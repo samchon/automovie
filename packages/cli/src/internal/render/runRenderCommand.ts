@@ -4,9 +4,7 @@ import type {
   IAutoMovieCaptureRequestSource,
 } from "@automovie/interface";
 import type { AutoMovieRenderVideo } from "@automovie/render";
-import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
-import { createRequire } from "node:module";
 import * as path from "node:path";
 
 import { AutoMovieCliCaptureHost } from "../../capture/AutoMovieCliCaptureHost";
@@ -15,8 +13,10 @@ import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import type { AutoMovieCliRenderTypes } from "../../render/AutoMovieCliRenderTypes";
 import type { FfmpegStaticPath } from "../ffmpeg/FfmpegStaticPath";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
+import { hashText } from "../file/hashText";
 import { parseJsonFile } from "../file/parseJsonFile";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
 import { formatCount } from "../text/formatCount";
 import { assertRenderBackgroundPasses } from "./assertRenderBackgroundPasses";
 import { assertRenderRequestKeys } from "./assertRenderRequestKeys";
@@ -84,22 +84,14 @@ export async function runRenderCommand(
       ? undefined
       : {
           ...options.checkpoint,
-          rendererIdentity: createHash("sha256")
-            .update(
-              JSON.stringify([
-                options.module,
-                options.backend,
-                props.env.CHROME_PATH ?? null,
-              ]),
-            )
-            .update(
-              await fs.readFile(
-                createRequire(path.join(root, "package.json")).resolve(
-                  "@automovie/render",
-                ),
-              ),
-            )
-            .digest("hex"),
+          rendererIdentity: hashText(
+            JSON.stringify([
+              options.module,
+              options.backend,
+              props.env.CHROME_PATH ?? null,
+              await readProductionSdkIdentity(root, "process"),
+            ]),
+          ),
         };
 
   // Open the host within the attempt so build and launch failures can leave a

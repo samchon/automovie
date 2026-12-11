@@ -140,17 +140,18 @@ describe("runProductionCheck", () => {
     });
   });
 
-  test.each(["unversioned", "Git-managed", "installed"] as const)("invalidates validation when the %s SDK runtime changes and preserves unchanged measurements", async (versioning): Promise<void> => {
+  test.each(["unversioned", "Git-managed", "linked build", "installed"] as const)("invalidates validation when the %s SDK runtime changes and preserves unchanged measurements", async (versioning): Promise<void> => {
     await withRoot(async (root: string, measured: string[]): Promise<void> => {
       const modules: string = path.join(root, "node_modules", "@automovie");
       const installed: boolean = versioning === "installed";
+      const built: boolean = versioning === "linked build" || installed;
       const packageFolder: string = path.join(modules, "camera-fixture");
       const sdk: string = installed ? packageFolder : path.join(root, "linked-sdk");
-      const entryFolder: string = installed ? path.join(sdk, "lib") : sdk;
-      const witness: string = path.join(entryFolder, installed ? "witness.mjs" : "witness.cjs");
+      const entryFolder: string = built ? path.join(sdk, "lib") : sdk;
+      const witness: string = path.join(entryFolder, built ? "witness.mjs" : "witness.cjs");
       const writeWitness = (clearance: number): Promise<void> => fs.writeFile(
         witness,
-        installed
+        built
           ? `export const clearance = ${clearance};\n`
           : `module.exports = { clearance: ${clearance} };\n`,
       );
@@ -161,12 +162,12 @@ describe("runProductionCheck", () => {
         JSON.stringify({
           name: "@automovie/camera-fixture",
           version: "1.0.0",
-          ...(installed ? { exports: "./lib/index.mjs" } : { main: "index.cjs" }),
+          ...(built ? { exports: "./lib/index.mjs" } : { main: "index.cjs" }),
         }),
       );
       await fs.writeFile(
-        path.join(entryFolder, installed ? "index.mjs" : "index.cjs"),
-        installed
+        path.join(entryFolder, built ? "index.mjs" : "index.cjs"),
+        built
           ? 'export { clearance } from "./witness.mjs";\n'
           : 'module.exports = require("./witness.cjs");\n',
       );
@@ -185,7 +186,7 @@ describe("runProductionCheck", () => {
           "commit", "-qm", "fixture files",
         ]);
       }
-      if (versioning === "Git-managed") {
+      if (versioning === "Git-managed" || versioning === "linked build") {
         const unused: string = path.join(modules, "unused");
         await fs.mkdir(unused);
         await fs.writeFile(
@@ -198,6 +199,7 @@ describe("runProductionCheck", () => {
           '{"name":"film","dependencies":{"@automovie/camera-fixture":"1.0.0"}}\n',
         );
         await fs.writeFile(path.join(sdk, "witness.test.cjs"), "exports.value = 1;\n");
+        if (built) await fs.writeFile(path.join(sdk, ".gitignore"), "/lib/\n");
         execFileSync("git", ["-C", root, "init", "-q"]);
         commit("linked-sdk");
       }

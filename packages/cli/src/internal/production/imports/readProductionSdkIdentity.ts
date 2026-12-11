@@ -9,10 +9,17 @@ import { hashText } from "../../file/hashText";
 import { readErrorCode } from "../../file/readErrorCode";
 import { readProductionSdkPackages } from "./readProductionSdkPackages";
 
-/** Identify the installed SDK and the current source of linked workspace packages. */
-export async function readProductionSdkIdentity(root: string): Promise<string> {
+/**
+ * Identify the resolved SDK's runtime bytes and linked workspace sources.
+ * Use process lookup for draw hosts that load SDK packages from the enclosing
+ * workspace. Production validation receipts start with declared dependencies.
+ */
+export async function readProductionSdkIdentity(
+  root: string,
+  scope: Parameters<typeof readProductionSdkPackages>[1] = "production",
+): Promise<string> {
   const packages: Awaited<ReturnType<typeof readProductionSdkPackages>> =
-    await readProductionSdkPackages(root, "production");
+    await readProductionSdkPackages(root, scope);
   const checkouts: Map<string, string[]> = new Map();
   const unversioned: string[] = [];
   for (const { folder } of packages) {
@@ -32,9 +39,9 @@ export async function readProductionSdkIdentity(root: string): Promise<string> {
       packages.map(({ signature, manifest }) => [signature, hashText(manifest)]),
       await Promise.all(
         packages.map(({ folder, runtimeEntries, signature }) =>
-          folder.split(path.sep).includes("node_modules")
-            ? readPublishedArtifacts(folder, runtimeEntries(), signature[2])
-            : Promise.resolve([]),
+          unversioned.includes(folder)
+            ? Promise.resolve([])
+            : readRuntimeArtifacts(folder, runtimeEntries(), signature[2]),
         ),
       ),
       await Promise.all(
@@ -50,7 +57,7 @@ export async function readProductionSdkIdentity(root: string): Promise<string> {
 }
 
 /** Hash the emitted runtime files next to the Node entries, including shared chunks. */
-async function readPublishedArtifacts(
+async function readRuntimeArtifacts(
   folder: string,
   entries: readonly string[],
   hashed: readonly (readonly [string, string | null])[],

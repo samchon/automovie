@@ -8,7 +8,7 @@ import { parseJsonFile } from "../../file/parseJsonFile";
 import { readErrorCode } from "../../file/readErrorCode";
 import { isProductionCheckPathWithin } from "./isProductionCheckPathWithin";
 
-/** One resolved SDK package and its existing capture signature. */
+/** A resolved SDK package, its manifest and its entry fingerprints. */
 interface IResolvedSdkPackage {
   readonly folder: string;
   readonly signature: InstalledPackage;
@@ -50,13 +50,12 @@ type ExportTarget =
 const SCOPE: string = "@automovie";
 
 /**
- * Every `@automovie/*` package the production resolves, found as
- * `loadProductionModule` finds one: the scope folders on the production's
- * `node_modules` lookup paths, then each found package's own `@automovie/*`
- * dependencies, resolved from that package's real folder, since a pnpm
- * install keeps transitive packages beside their dependent only. The first
- * lookup path holding a name wins, as in Node, and each real folder counts
- * once, sorted so the digest does not follow the file system's listing order.
+ * Resolve SDK dependencies through Node's lookup folders. Production scope
+ * starts with the project's declared SDK dependencies when present. Process
+ * scope and projects without declared SDK dependencies start with packages
+ * found along their lookup paths. Resolve each package's own dependencies
+ * from its real folder to follow pnpm's transitive links. Count each resolved
+ * folder once and sort the signatures independently of listing order.
  */
 export async function readProductionSdkPackages(
   root: string,

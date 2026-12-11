@@ -5,7 +5,7 @@ import * as path from "node:path";
 
 import { hashPresentFile } from "../file/hashPresentFile";
 import { hashText } from "../file/hashText";
-import { readProductionSdkPackages } from "../production/imports/readProductionSdkPackages";
+import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
 import type { IDigestCaptureSourceProps } from "./IDigestCaptureSourceProps";
 
 /**
@@ -20,11 +20,8 @@ import type { IDigestCaptureSourceProps } from "./IDigestCaptureSourceProps";
  * backend with its Chromium version, which no file in the tree states.
  *
  * Git ignores `node_modules`, and a linked SDK rebuilt in place changes no
- * lockfile, so the digest also adds every installed `@automovie/*` package:
- * its name, version and the bytes of the entry files its manifest names.
- * An unbundled entry only re-exports, so a rebuild of the files behind it
- * goes unseen; listing every installed file instead costs tens of seconds per
- * capture on tens of thousands of files.
+ * lockfile. Include the resolved SDK fingerprint so a shared chunk or linked
+ * source change invalidates the earlier stills.
  *
  * Outside a git checkout, or without git, nothing proves the source, so it
  * returns null.
@@ -71,7 +68,7 @@ export async function digestCaptureSource(
         : await fs.readFile(path.resolve(root, props.props), "utf8"),
       props.backend,
       files,
-      (await readProductionSdkPackages(root)).map(({ signature }) => signature),
+      await readProductionSdkIdentity(root, "process"),
     ]),
   );
 }
