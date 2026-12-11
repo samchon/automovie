@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
@@ -13,8 +14,8 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
 export function admitArchetypeTrajectoryLegs(
   archetype: string,
   result: IAutoMovieMotionTrajectory.IResult,
-): IAutoMovieMotionTrajectory.IPlan {
-  if (result.success) return result.value;
+): AutoMovieArchetype.IAdmission<IAutoMovieMotionTrajectory.IPlan> {
+  if (result.success) return { success: true, value: result.value };
   const errors = result.errors.map((error) => createArchetypeError({
     kind: "parameter",
     archetype,
@@ -25,5 +26,5 @@ export function admitArchetypeTrajectoryLegs(
     fix: error.fix,
     ...(error.location === undefined ? {} : { location: error.location }),
   }));
-  throw refusedArchetypeConstruction(errors);
+  return refusedArchetypeConstruction(errors);
 }

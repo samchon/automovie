@@ -41,13 +41,13 @@ const SPECIES: AutoMovieArchetypeQuadruped.ISpecies = {
 };
 
 // 12 m straight at an even 3 m/s, four seconds long; one stride a second.
-const PLAN: AutoMovieArchetypeTrajectory.IPlan = planArchetypeTrajectoryLegs("horse", {
+const PLAN: AutoMovieArchetypeTrajectory.IPlan = requireArchetypeFixture(planArchetypeTrajectoryLegs("horse", {
   start: { x: 0, z: 0, heading: 0 },
   legs: [{ kind: "straight", length: 12 }],
   cruise: 3,
   startSpeed: 3,
   endSpeed: 3,
-});
+}));
 
 const STRIDE: IQuadrupedStridePlanPreparedStride = {
   gait: "walk",

@@ -7,8 +7,8 @@ import type { IArchetypeTowedGeometryTowedRide } from "../internal/towing-geomet
 import type { IArchetypeTowedGeometryTowedSample } from "../internal/towing-geometry/IArchetypeTowedGeometryTowedSample";
 import type { IArchetypeTowingOptions } from "../internal/towing-geometry/IArchetypeTowingOptions";
 import { towedRideArchetype } from "../internal/towing-geometry/towedRideArchetype";
-import { alongRideArchetype } from "../internal/trajectory/alongRideArchetype";
 import { articulatedRideArchetype } from "../internal/trajectory/articulatedRideArchetype";
+import { prepareAlongRideArchetype } from "../internal/trajectory/prepareAlongRideArchetype";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
@@ -263,7 +263,7 @@ export namespace AutoMovieArchetypeRide {
     ) => IPose<Id, D>,
     instants: readonly IAlongInstant[] | undefined = undefined,
   ): AutoMovieArchetype.IAdmission<IRide<Id, D>> {
-    return prepareArchetypeOperation(() => alongRideArchetype<Id, D>(archetype, trajectory, pose, instants));
+    return prepareAlongRideArchetype(archetype, trajectory, pose, instants);
   }
 
   /**

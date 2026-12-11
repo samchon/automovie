@@ -11,6 +11,7 @@ import { planArchetypeTrajectoryLegs } from "../trajectory/planArchetypeTrajecto
 import type { EquineLateralTechnique } from "./EquineLateralTechnique";
 import type { IEquineLateralWindow } from "./IEquineLateralWindow";
 import { admitEquineLateral } from "./admitEquineLateral";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 type Hooves = Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, IAutoMovieVector3>>;
 
@@ -24,7 +25,7 @@ const STRAIGHT: AutoMovieArchetypeQuadruped.IRideLeg = { kind: "straight", lengt
 
 function plan(leg: AutoMovieArchetypeQuadruped.IRideLeg): AutoMovieArchetypeTrajectory.IPlan {
   // An even 3 m/s, so each second covers 3 m.
-  return planArchetypeTrajectoryLegs("horse", { start: { x: 0, z: 0, heading: 0 }, legs: [leg], cruise: 3, startSpeed: 3, endSpeed: 3 });
+  return requireArchetypeFixture(planArchetypeTrajectoryLegs("horse", { start: { x: 0, z: 0, heading: 0 }, legs: [leg], cruise: 3, startSpeed: 3, endSpeed: 3 }));
 }
 
 function admit(leg: AutoMovieArchetypeQuadruped.IRideLeg, technique: EquineLateralTechnique): IEquineLateralWindow {

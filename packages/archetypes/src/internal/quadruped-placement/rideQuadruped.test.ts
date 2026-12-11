@@ -23,10 +23,10 @@ describe("rideQuadruped", (): void => {
     // A 3.6 m/s trot down a 6 s timed trajectory: placement, seat and stirrups, and every posed part.
     const ride = rideQuadruped(
       horse,
-      planArchetypeTrajectoryTimed("horse", [
+      requireArchetypeFixture(planArchetypeTrajectoryTimed("horse", [
         { time: 0, x: 0, z: 0 },
         { time: 6, x: 0, z: 21.6 },
-      ]),
+      ])),
       "trot",
     );
     const contacts = ["seat", "leftStirrup", "rightStirrup"] as const;
@@ -70,10 +70,10 @@ describe("rideQuadruped", (): void => {
     const lift: number = ofQuadrupedGaitArchetype(species, "canter").lift.hind * withers;
     const ride = rideQuadruped(
       horse,
-      planArchetypeTrajectoryTimed("horse", [
+      requireArchetypeFixture(planArchetypeTrajectoryTimed("horse", [
         { time: 0, x: 0, z: 0 },
         { time: 6, x: 0, z: 36 },
-      ]),
+      ])),
       "canter",
     );
     const heights: Record<"leftHindPastern" | "rightHindPastern", { seconds: number; y: number }[]> = {

@@ -13,7 +13,6 @@ import { leanTrajectoryArchetype } from "../internal/trajectory/leanTrajectoryAr
 import { planArchetypeTrajectoryLegs as archetypeTrajectoryLegsPlan } from "../internal/trajectory/planArchetypeTrajectoryLegs";
 import { planArchetypeTrajectoryTimed as archetypeTrajectoryTimedPlan } from "../internal/trajectory/planArchetypeTrajectoryTimed";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * The path a moving support follows and how fast it goes along it: straight
@@ -233,10 +232,7 @@ export namespace AutoMovieArchetypeTrajectory {
     trajectory: ITrajectory | IPlan,
     limit: number,
   ): AutoMovieArchetype.IAdmission<null> {
-    return prepareArchetypeOperation(() => {
-      admitLeanTrajectoryArchetype(archetype, trajectory, limit);
-      return null;
-    });
+    return admitLeanTrajectoryArchetype(archetype, trajectory, limit);
   }
 
   /**
@@ -248,7 +244,7 @@ export namespace AutoMovieArchetypeTrajectory {
    * @param least The least radius the support follows, metres.
    * @param reason Why, as a refusal states it after the radius, such as `needs
    *   more steering than the car's lock gives`.
-   * The failure reports these input findings. At the first bend tighter than `least`:
+   * Reports each bend tighter than `least`:
    *   its radius field with the least radius, naming the second on a timed
    *   trajectory.
    */
@@ -258,10 +254,7 @@ export namespace AutoMovieArchetypeTrajectory {
     least: number,
     reason: string,
   ): AutoMovieArchetype.IAdmission<null> {
-    return prepareArchetypeOperation(() => {
-      admitRadiusTrajectoryArchetype(archetype, planned, least, reason);
-      return null;
-    });
+    return admitRadiusTrajectoryArchetype(archetype, planned, least, reason);
   }
 
   /**
@@ -281,7 +274,7 @@ export namespace AutoMovieArchetypeTrajectory {
    *   positive or falls where the support does not stop.
    */
   export function plan(archetype: string, trajectory: ITrajectory): AutoMovieArchetype.IAdmission<IPlan> {
-    return prepareArchetypeOperation(() => archetypeTrajectoryLegsPlan(archetype, trajectory));
+    return archetypeTrajectoryLegsPlan(archetype, trajectory);
   }
 
   /**
@@ -298,8 +291,8 @@ export namespace AutoMovieArchetypeTrajectory {
    *   second, positive.
    * @param reason Why, as a refusal states it after the stretch, such as `turns
    *   the steering wheel faster than a driver's hands`.
-   * The failure reports these input findings. At the first curvature step, naming the
-   *   leg after it and asking for a `transition`; else at the first clothoid
+   * Reports each curvature step, naming the
+   *   leg after it and asking for a `transition`, and each clothoid
    *   whose curvature turns faster than the bound, naming its leg or
    *   `trajectory.transition` with the shortest length that keeps within it.
    */
@@ -309,10 +302,7 @@ export namespace AutoMovieArchetypeTrajectory {
     bound: number,
     reason: string,
   ): AutoMovieArchetype.IAdmission<null> {
-    return prepareArchetypeOperation(() => {
-      admitSteeringTrajectoryArchetype(archetype, planned, bound, reason);
-      return null;
-    });
+    return admitSteeringTrajectoryArchetype(archetype, planned, bound, reason);
   }
 
   /**
@@ -330,7 +320,7 @@ export namespace AutoMovieArchetypeTrajectory {
    *   seconds do not increase, or an interior hold cannot preserve its facing.
    */
   export function timed(archetype: string, samples: readonly ISample[]): AutoMovieArchetype.IAdmission<IPlan> {
-    return prepareArchetypeOperation(() => archetypeTrajectoryTimedPlan(archetype, samples));
+    return archetypeTrajectoryTimedPlan(archetype, samples);
   }
 
   /**

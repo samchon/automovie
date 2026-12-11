@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeManoeuvre } from "../../core/AutoMovieArchetypeManoeuvre";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /**
@@ -13,11 +14,11 @@ export function admitSpeedManoeuvre(
   omega: number,
   range: AutoMovieArchetypeManoeuvre.ISpeedRange,
   width: number,
-): void {
+): AutoMovieArchetype.IAdmission<null> {
   const least: number = range.minimum / omega;
   const most: number = range.maximum / omega - width;
-  if (radius >= least && radius <= most) return;
-  throw createArchetypeError({
+  if (radius >= least && radius <= most) return { success: true, value: null };
+  return refuseArchetypeOperation({
     kind: "parameter",
     archetype,
     axis,

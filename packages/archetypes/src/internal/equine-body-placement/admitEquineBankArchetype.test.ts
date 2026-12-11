@@ -6,12 +6,13 @@ import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovie
 import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { planArchetypeTrajectoryLegs } from "../trajectory/planArchetypeTrajectoryLegs";
 import { admitEquineBankArchetype } from "./admitEquineBankArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("admitEquineBankArchetype", (): void => {
   // Down 3 m over 4 m (grade 0.75), then a 6 m run-out.
   const face: AutoMovieArchetypeQuadruped.IRideLeg = { kind: "straight", length: 4, rise: -3 };
   const legs: AutoMovieArchetypeQuadruped.IRideLeg[] = [face, { kind: "straight", length: 6 }];
-  const plan = planArchetypeTrajectoryLegs("horse", {
+  const plan = requireArchetypeFixture(planArchetypeTrajectoryLegs("horse", {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
     cruise: 1,
@@ -19,7 +20,7 @@ describe("admitEquineBankArchetype", (): void => {
     acceleration: 1,
     deceleration: 1,
     legs,
-  });
+  }));
   const footing: AutoMovieArchetypeQuadrupedFooting.IScene = {
     planes: [{ id: "face", origin: { x: 0, y: 0, z: 0 }, x: [-5, 5], z: [-5, 20], slope: { x: 0, z: -0.75 } }],
   };

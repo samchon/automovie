@@ -54,6 +54,7 @@ import { departureQuadrupedHoofTrack as quadrupedHoofTrackDeparture } from "../q
 import { eventsQuadrupedStridePlan } from "../quadruped-gait/eventsQuadrupedStridePlan";
 import { ofQuadrupedGaitArchetype } from "../quadruped-gait/ofQuadrupedGaitArchetype";
 import { ofQuadrupedTimedRoute as quadrupedTimedRouteOf } from "../quadruped-gait/ofQuadrupedTimedRoute";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { prepareCrossingsQuadrupedPoleSwing } from "../quadruped-gait/prepareCrossingsQuadrupedPoleSwing";
 import { prepareQuadrupedSwingGoal as quadrupedSwingGoalPrepare } from "../quadruped-gait/prepareQuadrupedSwingGoal";
 import { rangeQuadrupedGaitArchetype } from "../quadruped-gait/rangeQuadrupedGaitArchetype";
@@ -274,7 +275,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
   const rig: ReturnType<typeof readQuadrupedJoints> =
     readQuadrupedJoints(animal);
   const { plan, trajectory, holds }: IQuadrupedTimedRouteRoute =
-    quadrupedTimedRouteOf(species, route, withers, gait);
+    readArchetypeOperation(quadrupedTimedRouteOf(species, route, withers, gait));
   const departure: AutoMovieArchetypeTrajectory.IState | undefined =
     quadrupedHoofTrackDeparture(
       plan,

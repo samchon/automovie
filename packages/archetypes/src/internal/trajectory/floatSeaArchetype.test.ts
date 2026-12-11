@@ -22,7 +22,7 @@ const RIDE = alongRideArchetype(
   undefined,
   [{ time: 2, label: "mark" }],
 );
-const SEA = ofSeaArchetype({ height: 1.5, seed: 24 });
+const SEA = requireArchetypeFixture(ofSeaArchetype({ height: 1.5, seed: 24 }));
 const close = (a: number, b: number, what: string): void => assert.ok(Math.abs(a - b) <= 1e-12, `${what}: ${a} is not ${b}`);
 
 test("keeps the ride's plan, length and instants", (): void => {

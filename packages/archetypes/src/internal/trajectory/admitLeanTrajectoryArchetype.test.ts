@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieEngineGravity } from "@automovie/engine";
 
-import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
@@ -26,27 +25,24 @@ const PLAN: AutoMovieArchetypeTrajectory.IPlan = readArchetypeOperation(AutoMovi
 const limitAt = (speed: number, radius: number): number =>
   Math.atan((speed * speed) / (AutoMovieEngineGravity.STANDARD * radius)) / AutoMovieArchetypeUnits.DEGREE;
 
-/** Catch a refusal, so its feasible range can be read. */
-function refusal(run: () => void): IAutoMovieArchetypeError {
-  try {
-    run();
-  } catch (error) {
-    if (isArchetypeError(error)) return error;
-    throw error;
-  }
-  assert.fail("admitted");
+/** Read the refused trajectory's feasible range. */
+function refusal(result: ReturnType<typeof admitLeanTrajectoryArchetype>): IAutoMovieArchetypeError {
+  assert.equal(result.success, false);
+  const [error] = result.errors;
+  assert.ok(error);
+  return error;
 }
 
 test("admits a turn whose lean v^2 / (g r) stays within the limit, from the trajectory or its plan", (): void => {
   // 16 / (9.80665 * 8) = 0.204: about 11.5 degrees.
   const lean: number = limitAt(4, 8);
-  admitLeanTrajectoryArchetype("bicycle", TRAJECTORY, lean + 1e-6);
-  admitLeanTrajectoryArchetype("bicycle", PLAN, 45);
+  assert.equal(admitLeanTrajectoryArchetype("bicycle", TRAJECTORY, lean + 1e-6).success, true);
+  assert.equal(admitLeanTrajectoryArchetype("bicycle", PLAN, 45).success, true);
 });
 
 test("refuses a cruising turn by its radius, with the least radius v^2 / (g tan limit) the limit allows", (): void => {
   const limit: number = limitAt(4, 16);
-  const error: IAutoMovieArchetypeError = refusal(() => admitLeanTrajectoryArchetype("bicycle", TRAJECTORY, limit));
+  const error: IAutoMovieArchetypeError = refusal(admitLeanTrajectoryArchetype("bicycle", TRAJECTORY, limit));
   assert.equal(error.axis, "trajectory.legs[1].radius");
   assert.equal(error.value, 8);
   assert.ok(error.feasible?.kind === "range" && error.feasible.maximum === null && error.feasible.minimum !== null);
@@ -58,7 +54,7 @@ test("refuses a sampled bend by its speed, with the most speed sqrt(g r tan limi
   // A bend of radius 5 m at 7 m/s at sample 3, 1.5 s in.
   const bend = { radiusField: "samples[3]", speedField: "samples[3]", radius: 5, speed: 7, time: 1.5 };
   const limit: number = limitAt(3.5, 5);
-  const error: IAutoMovieArchetypeError = refusal(() => admitLeanTrajectoryArchetype("bicycle", { ...PLAN, bends: [bend] }, limit));
+  const error: IAutoMovieArchetypeError = refusal(admitLeanTrajectoryArchetype("bicycle", { ...PLAN, bends: [bend] }, limit));
   assert.equal(error.axis, "samples[3]");
   assert.equal(error.value, 7);
   assert.ok(error.feasible?.kind === "range" && error.feasible.minimum === 0);

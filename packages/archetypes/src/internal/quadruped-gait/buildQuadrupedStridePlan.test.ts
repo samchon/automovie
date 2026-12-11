@@ -11,6 +11,7 @@ import { planArchetypeTrajectoryLegs } from "../trajectory/planArchetypeTrajecto
 import { buildQuadrupedStridePlan } from "./buildQuadrupedStridePlan";
 import type { IQuadrupedStridePlanPlan } from "./IQuadrupedStridePlanPlan";
 import type { IQuadrupedStridePlanStride } from "./IQuadrupedStridePlanStride";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 function gait(phases: Record<AutoMovieArchetypeQuadrupedBody.Limb, number>): AutoMovieArchetypeQuadrupedGait.IGait {
   return {
@@ -42,13 +43,13 @@ const SPECIES: AutoMovieArchetypeQuadruped.ISpecies = {
 };
 
 // 12 m straight at an even 3 m/s, four seconds long.
-const PLAN: AutoMovieArchetypeTrajectory.IPlan = planArchetypeTrajectoryLegs("horse", {
+const PLAN: AutoMovieArchetypeTrajectory.IPlan = requireArchetypeFixture(planArchetypeTrajectoryLegs("horse", {
   start: { x: 0, z: 0, heading: 0 },
   legs: [{ kind: "straight", length: 12 }],
   cruise: 3,
   startSpeed: 3,
   endSpeed: 3,
-});
+}));
 
 /** A clock with no holds whose every gait strides each `period` seconds at duty one half. */
 function clock(period: number): IQuadrupedRideClockClock {

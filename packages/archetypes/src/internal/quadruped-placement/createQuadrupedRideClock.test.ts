@@ -14,7 +14,7 @@ describe("createQuadrupedRideClock", (): void => {
   const withers: number = horse.dimensions.withersHeight ?? Number.NaN;
   const tempo: number = horse.dimensions.tempo ?? 0;
   // From a halt to a 1.5 m/s walk down 10 m and back to a halt.
-  const { plan, trajectory } = ofQuadrupedTimedRoute(
+  const { plan, trajectory } = requireArchetypeFixture(ofQuadrupedTimedRoute(
     species,
     {
       start: { x: 0, z: 0, heading: 0 },
@@ -27,7 +27,7 @@ describe("createQuadrupedRideClock", (): void => {
     },
     withers,
     "walk",
-  );
+  ));
   const clock = (holds?: Parameters<typeof createQuadrupedRideClock>[5]) =>
     createQuadrupedRideClock(species, trajectory, plan, tempo, withers, holds);
 

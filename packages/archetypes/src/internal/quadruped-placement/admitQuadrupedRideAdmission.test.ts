@@ -24,7 +24,7 @@ describe("admitQuadrupedRideAdmission", (): void => {
     route: Partial<AutoMovieArchetypeQuadruped.IRideTrajectory>,
     gait?: AutoMovieArchetypeQuadrupedGait.Gait,
   ): () => void {
-    const { plan, trajectory } = ofQuadrupedTimedRoute(
+    const { plan, trajectory } = requireArchetypeFixture(ofQuadrupedTimedRoute(
       species,
       {
         start: { x: 0, z: 0, heading: 0 },
@@ -38,7 +38,7 @@ describe("admitQuadrupedRideAdmission", (): void => {
       },
       withers,
       gait,
-    );
+    ));
     return (): void => admitQuadrupedRideAdmission(species, trajectory, plan, gait, tempo, withers, rig, horse.dimensions);
   }
   function refusedOn(axis: string): (error: unknown) => boolean {

@@ -8,6 +8,7 @@ import { planArchetypeTrajectoryTimed } from "../trajectory/planArchetypeTraject
 import type { IQuadrupedHoofTrackStraightAnchor } from "./IQuadrupedHoofTrackStraightAnchor";
 import type { IQuadrupedHoofTrackWorldAnchor } from "./IQuadrupedHoofTrackWorldAnchor";
 import { prepareTargetQuadrupedHoofTrack } from "./prepareTargetQuadrupedHoofTrack";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const IDENTITY: IAutoMovieTransform = {
   translation: { x: 0, y: 0, z: 0 },
@@ -17,10 +18,10 @@ const IDENTITY: IAutoMovieTransform = {
 
 describe("prepareTargetQuadrupedHoofTrack", (): void => {
   // A 1 m/s walk down 10 m: a state at a chosen progress.
-  const plan = planArchetypeTrajectoryTimed("horse", [
+  const plan = requireArchetypeFixture(planArchetypeTrajectoryTimed("horse", [
     { time: 0, x: 0, z: 0 },
     { time: 10, x: 0, z: 10 },
-  ]);
+  ]));
   const at = (progress: number) => ({ ...plan.at(1), progress });
   // A hoof planted 0.2 m ahead of its hip, covering 0.6 m of travel, then the next one 1.5 m on.
   const planted: IQuadrupedHoofTrackStraightAnchor = { kind: "straight", local: 0.2, progress: 1, travel: 0.6 };
