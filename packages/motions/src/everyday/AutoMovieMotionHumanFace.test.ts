@@ -412,6 +412,39 @@ describe("everyday hand to face", () => {
   test("Mimed cup and phone acts preserve the cues without creating prop custody", checkMimedActs);
 
   /**
+   * Saved contact occurrences retain their authored hand, dwell and cue names.
+   *
+   * @evidence contracts/development/testing.md#behavioral-verification The earlier occurrence shape still enters the public face template.
+   * @evidence contracts/development/testing.md#independent-expectations The saved left palm and 0.8 s dwell constrain the contact aliases.
+   */
+  test("Existing face contact occurrences retain their contact and release cues", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const saved: AutoMovieMotionHumanFace.IHandToFace = {
+      contact: { type: "cover", region: "cheekLeft" },
+      hand: "left",
+      hold: 0.8,
+    };
+    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFace.handToFace(
+      motionActionContext(body, saved),
+    );
+    assert.equal(plan.decisive, "contact");
+    assert.equal(instant(plan, "contact"), instant(plan, "ready"));
+    assert.equal(instant(plan, "release"), instant(plan, "relax"));
+    assert.ok(nclose(instant(plan, "release") - instant(plan, "contact"), 0.8));
+    assert.ok(plan.contacts.some(({ part, support }) =>
+      part === "leftHand" && support.kind === "person" && support.region === "cheekLeft",
+    ));
+    assert.throws(
+      () => AutoMovieMotionHumanFace.handToFace(motionActionContext(body, {
+        contact: { type: "wipe", region: "mouth" },
+        hold: 0,
+      })),
+      (error: unknown): boolean =>
+        error instanceof AutoMovieMotionHumanRefusal && error.axis === "hold",
+    );
+  });
+
+  /**
    * Phone, camera and grooming rows distinguish the cued presentation and the virtual lighter target.
    *
    * @evidence contracts/development/testing.md#behavioral-verification Public Face entries start from the same free-hand fixture, while the viewfinder action requires custody.

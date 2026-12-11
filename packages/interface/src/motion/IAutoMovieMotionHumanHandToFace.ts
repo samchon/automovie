@@ -87,6 +87,13 @@ export namespace IAutoMovieMotionHumanHandToFace {
     count?: number;
 
     /**
+     * Authored seconds from the start to the end of all strokes, before the
+     * dwell. Zero holds the presented pose without a stroke. When absent the
+     * task's movement determines the stroke duration.
+     */
+    strokeSeconds?: number;
+
+    /**
      * Seconds at the face after the repetitions, at least 0, or two such bounds
      * the seed draws them between, evenly (a puff on a cigarette lasts 1.6 to
      * 2.1 s); the row's when absent.

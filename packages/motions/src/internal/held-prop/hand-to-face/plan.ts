@@ -219,7 +219,9 @@ export function plan(
   const head: number =
     row.region === null && row.view !== "level"
       ? handToFaceSheetPrepareHead(context, first)(entry)
-      : row.head;
+      : row.upright === true && p.strokeSeconds === 0
+        ? 0
+        : row.head;
   const turn: IAutoMovieMotionHumanJoints.Angles = prepareHumanHeadShare(0)(
     head * modifiers.extent,
   );
@@ -405,10 +407,12 @@ export function plan(
   const drinking: boolean = task.type === "named" && task.name === "drink";
   const approach: number = drinking ? Math.max(1.15, transport) : transport;
   const retract: number = drinking ? Math.max(1.77, transport) : transport;
-  const repetition: number = prepareHumanTouchFormPeriod(
-    body,
-    row.kind,
-  )(humanTimingSeconds(HUMAN_TOUCH_FORM_FORMS[row.kind].period));
+  const strokeSeconds: number = p.strokeSeconds === undefined
+    ? count *
+      prepareHumanTouchFormPeriod(body, row.kind)(
+        humanTimingSeconds(HUMAN_TOUCH_FORM_FORMS[row.kind].period),
+      )
+    : AutoMovieMotionHumanRefusal.Bound.least("strokeSeconds", p.strokeSeconds, 0, "s");
   const support: boolean =
     kept !== null && p.prop !== undefined && p.other !== undefined;
   // Present the held tool before the support starts. The extra hold
@@ -417,11 +421,14 @@ export function plan(
     motionClockPhrase({
       prepare: approach,
       ...(support ? { delay: transport } : {}),
-      attack: count * repetition,
+      attack: strokeSeconds,
       hold: hold + (support ? transport : 0),
       retract,
     }),
     modifiers,
+    p.strokeSeconds === undefined
+      ? {}
+      : { fixed: ["strokeStart", "stroke", "strokeEnd"] },
   );
   const clock: IAutoMovieMotionClock = motionClock(timed.end, [
     ...timed.instants,
