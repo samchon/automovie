@@ -1,15 +1,21 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLimits } from "../authoring/AutoMovieMotionHumanLimits";
+import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import type { IMatRow } from "../internal/exercise-floor/IMatRow";
 import { MAT_PUSH_UP_ROWS } from "../internal/exercise-floor/MAT_PUSH_UP_ROWS";
 import { MAT_ROWS } from "../internal/exercise-floor/MAT_ROWS";
+import { MAT_POSES } from "../internal/exercise-floor/MAT_POSES";
 import type { MatFamily } from "../internal/exercise-floor/MatFamily";
 import { matSalutationPoses } from "../internal/exercise-floor/matSalutationPoses";
 import { matStances } from "../internal/exercise-floor/matStances";
@@ -46,6 +52,89 @@ export namespace AutoMovieMotionHumanMat {
 
     /** Stay in the exercise's support at the end; come up and stand when absent. */
     stay?: boolean;
+  }
+
+  /** A supported hip thrust set at a bench. */
+  export interface IHipThrust extends Pick<ISet, "count" | "hold"> {
+    /** The level bench edge that bears the upper back. */
+    on: Extract<IAutoMovieMotionTarget, { kind: "prop" }>;
+    /** Seconds to lower from standing into the ready position. */
+    enter: number;
+    /** Seconds of the hip extension in each repetition. */
+    rise: number;
+    /** Seconds of the hip flexion in each repetition. */
+    lower: number;
+    /** Seconds to return to standing. */
+    recover: number;
+    /** The angle of the lowered trunk above horizontal, in degrees. */
+    loweredAngle: number;
+  }
+
+  /**
+   * Lower onto a bench edge, drive the hips up with both feet planted, and
+   * stand after the last repetition. The upper back bears at the same point
+   * throughout the set. Each `thrust<i>` reaches the open hip key and each
+   * `lower<i>` returns to the authored trunk angle.
+   *
+   * @param context The standing performer, bench edge and repetition clock.
+   * @returns The prepared support transfers and repetitions.
+   * @throws {AutoMovieMotionHumanRefusal} For unsupported entry, a bench edge
+   *   the back cannot reach, or invalid times or lowering angle.
+   * @mechanics delegated
+   */
+  export function hipThrust(
+    context: IAutoMovieMotionHumanActionContext<IHipThrust>,
+  ): IAutoMovieMotionHumanPrepared {
+    AutoMovieMotionHumanEntry.base(context, ["standing"]);
+    AutoMovieMotionHumanEntry.planted(context);
+    const { on, enter, rise, lower, recover, loweredAngle } = context.params;
+    const { above, integer, least, within } = AutoMovieMotionHumanRefusal.Bound;
+    const count: number = integer("count", context.params.count);
+    above("enter", enter, 0, "s");
+    above("rise", rise, 0, "s");
+    above("lower", lower, 0, "s");
+    above("recover", recover, 0, "s");
+    within("loweredAngle", loweredAngle, 0, 90, "deg", "both");
+    const hold: number = least("hold", context.params.hold ?? 0, 0, "s");
+    const feet: readonly IAutoMovieMotionHumanSupport.IContact[] = [
+      { part: "leftFoot", kind: "bear" },
+      { part: "rightFoot", kind: "bear" },
+    ];
+    const back: IAutoMovieMotionHumanSupport.IContact = { part: "back", kind: "bear", target: "on" };
+    const support: readonly IAutoMovieMotionHumanSupport.IContact[] = [back, ...feet];
+    const down: IAutoMovieMotionHumanLieDown.IPose = { ...MAT_POSES.hook, pitch: -90 + loweredAngle };
+    // At full extension the torso and thighs continue horizontally from the
+    // bench, with a right angle at the knees to plant the soles below them.
+    const open: IAutoMovieMotionHumanLieDown.IPose = {
+      ...MAT_POSES.bridged, pitch: -90,
+      joints: {
+        ...MAT_POSES.bridged.joints,
+        leftLowerLeg: [90, 0, 0], rightLowerLeg: [90, 0, 0],
+        leftFoot: [0, 0, 0], rightFoot: [0, 0, 0],
+      },
+    };
+    const { pitch, roll, joints } = context.entry.posture;
+    const stances: IAutoMovieMotionHumanSupport.IStance[] = [
+      {
+        contacts: [back, ...feet.map((foot) => ({ ...foot, step: true }))],
+        prefer: down, duration: enter, event: "benchOn",
+      },
+      ...matStances.repeat(count, [
+        { name: "thrust", contacts: support, prefer: open, seconds: rise, top: true },
+        { name: "lower", contacts: support, prefer: down, seconds: lower },
+      ], hold),
+      {
+        contacts: feet, free: ["back"], prefer: { pitch, roll, joints },
+        duration: recover, event: "stood",
+      },
+    ];
+    const base = AutoMovieMotionHumanBase.support(context, { stances, on, ends: { kind: "standing" } });
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "support", length: base.end, fixed: true, event: false }],
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases, base, parts: [], decisive: `thrust${count}`,
+    });
   }
 
   /**

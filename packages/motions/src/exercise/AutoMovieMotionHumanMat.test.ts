@@ -219,8 +219,7 @@ async function standing<P extends object>(params: P): Promise<{
  * @evidence contracts/development/testing.md#independent-expectations Cue times are running sums of the authored move seconds; pose bounds come from the body's own heights and segment lengths at the entry and the mat at height zero.
  */
 describe("exercise mat floor rows", () => {
-  // Skipped until #4994 fixes the motion it measures.
-  test.skip("A crunch lies back from standing, curls the shoulders and lays them down", async () => {
+  test("A crunch lies back from standing, curls the shoulders and lays them down", async () => {
     const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
     const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.crunch(context);
     for (const [name, second] of [["palms", 1], ["seated", 2], ["lying", 3], ["curl1", 4], ["lower1", 5]] as const)
@@ -235,8 +234,7 @@ describe("exercise mat floor rows", () => {
     assert.ok(nclose(shoulders(sample(5).bones), shoulders(lying), 0.05), "the shoulders lie back down");
   });
 
-  // Skipped until #4994 fixes the motion it measures.
-  test.skip("A sit-up brings the head up toward the knees", async () => {
+  test("A sit-up brings the head up toward the knees", async () => {
     const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
     const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.sitUp(context);
     const sample = sampler(body, context, plan);
@@ -245,8 +243,7 @@ describe("exercise mat floor rows", () => {
     assert.ok(joint(sample(at(plan, "down1")).bones, "head").y < 0.35, "the head lies back down");
   });
 
-  // Skipped until #4994 fixes the motion it measures.
-  test.skip("A bicycle crunch draws each knee in turn toward the chest", async () => {
+  test("A bicycle crunch draws each knee in turn toward the chest", async () => {
     const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
     const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.bicycleCrunch(context);
     const sample = sampler(body, context, plan);
@@ -259,8 +256,7 @@ describe("exercise mat floor rows", () => {
     assert.ok(Math.min(joint(left, "leftFoot").y, joint(left, "rightFoot").y) > 0.15, "the feet are off the mat");
   });
 
-  // Skipped until #4994 fixes the motion it measures.
-  test.skip("A lying leg raise lifts the straight legs and lays them down", async () => {
+  test("A lying leg raise lifts the straight legs and lays them down", async () => {
     const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
     const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.lyingLegRaise(context);
     const sample = sampler(body, context, plan);
@@ -270,8 +266,7 @@ describe("exercise mat floor rows", () => {
     assert.ok(joint(sample(at(plan, "lower1")).bones, "leftFoot").y < 0.2, "the ankles come down");
   });
 
-  // Skipped until #4994 fixes the motion it measures.
-  test.skip("A glute bridge lifts the hips off the mat", async () => {
+  test("A glute bridge lifts the hips off the mat", async () => {
     const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
     const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.gluteBridge(context);
     const sample = sampler(body, context, plan);
@@ -313,7 +308,7 @@ describe("exercise mat floor rows", () => {
 });
 
 /** The top of the bench prop, a set's raised surface. */
-const BENCH: IAutoMovieMotionTarget = { kind: "prop", subject: "bench", point: "top" };
+const BENCH: Extract<IAutoMovieMotionTarget, { kind: "prop" }> = { kind: "prop", subject: "bench", point: "top" };
 
 /** A bench whose top is 0.45 m high and `z` metres ahead of the performer, facing up. */
 function bench(z: number): IAutoMovieMotionHumanProp {
@@ -323,6 +318,38 @@ function bench(z: number): IAutoMovieMotionHumanProp {
     points: { top: { point: { x: 0, y: 0.45, z: 0 }, normal: { x: 0, y: 1, z: 0 } } },
   };
 }
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation The bench supports the back across both repetitions, the hips rise at the authored cues and the performer stands after the release.
+ * @evidence contracts/development/testing.md#behavioral-verification The public hip thrust template is prepared from standing with a bench edge behind the performer.
+ * @evidence contracts/development/testing.md#independent-expectations The authored duration separates the extension and return cues, the two feet and back are supported through the work, and the hips are higher at extension.
+ */
+test("hip thrust repeats on the bench with both feet bearing", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const params: AutoMovieMotionHumanMat.IHipThrust = {
+    on: BENCH, count: 2, enter: 1.5, rise: 1, lower: 1.25, recover: 1.5, loweredAngle: 35,
+  };
+  const context = motionActionContext(body, params, { props: [bench(-0.6)] });
+  const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.hipThrust(context);
+  const ready: number = at(motion, "benchOn");
+  const first: number = at(motion, "thrust1");
+  const lowered: number = at(motion, "lower1");
+  const last: number = at(motion, "thrust2");
+  assert.ok(nclose(first - ready, params.rise, SECONDS));
+  assert.ok(nclose(lowered - first, params.lower, SECONDS));
+  assert.ok(nclose(last - lowered, params.rise, SECONDS));
+  assert.equal(motion.decisive, "thrust2");
+  assert.equal(motion.ends?.kind, "standing");
+  for (const part of ["back", "leftFoot", "rightFoot"]) {
+    assert.ok(motion.contacts.some((window) => window.part === part &&
+      window.start * motion.end <= ready + SECONDS && window.end * motion.end >= last - SECONDS));
+  }
+  const shown = sampler(body, context, motion);
+  assert.ok(joint(shown(first).bones, "hips").y > joint(shown(ready).bones, "hips").y);
+  assert.throws(() => AutoMovieMotionHumanMat.hipThrust({
+    ...context, params: { ...params, loweredAngle: 0 },
+  }), (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "loweredAngle");
+});
 
 /**
  * Pin the push-up variants' and the side plank's cue sequences.
