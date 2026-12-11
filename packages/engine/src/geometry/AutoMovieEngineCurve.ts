@@ -388,15 +388,15 @@ export namespace AutoMovieEngineCurve {
    *
    * @deprecated Use {@link measureCurveLengthResult64} for new calls.
    */
-  export function measureCurveLength64(
-    pieces: IAutoMovieMeasureCurveLength64.IPieces,
-    subdivisions?: number,
-  ): IAutoMovieCurveLengthMeasurement64;
   export function measureCurveLength64<ErrorT extends IAutoMovieError>(
     pieces: readonly IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>[],
     subdivisions: number,
     checked: true,
   ): IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null>;
+  export function measureCurveLength64(
+    pieces: IAutoMovieMeasureCurveLength64.IPieces,
+    subdivisions?: number,
+  ): IAutoMovieCurveLengthMeasurement64;
   export function measureCurveLength64<ErrorT extends IAutoMovieError>(
     pieces: readonly (IAutoMovieMeasureCurveLength64.IPiece | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>)[],
     subdivisions: number = 1,
