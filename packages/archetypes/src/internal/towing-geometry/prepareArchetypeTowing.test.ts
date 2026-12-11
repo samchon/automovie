@@ -6,8 +6,9 @@ import { AutoMovieArchetypeCart } from "../../index";
 import type { IArchetypeTowingPlane } from "./IArchetypeTowingPlane";
 import type { IArchetypeTowingPrepared } from "./IArchetypeTowingPrepared";
 import { prepareArchetypeTowing } from "./prepareArchetypeTowing";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-type Cart = ReturnType<typeof AutoMovieArchetypeCart.create>;
+type Cart = Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["data"];
 type Id = AutoMovieArchetypeCart.Affordance;
 
 /** Level ground at height zero, read wherever the axle stands. */
@@ -17,10 +18,10 @@ function ground(x: number, z: number): IArchetypeTowingPlane {
 
 describe("ArchetypeTowing.prepare", (): void => {
   test("reads authored terrain instead of the trajectory datum under a single axle", (): void => {
-    const gig: Cart = AutoMovieArchetypeCart.create({
+    const gig: Cart = requireArchetypeFixture(AutoMovieArchetypeCart.create({
       kind: "cart",
       model: "dennettGig",
-    });
+    }));
     const support: ReturnType<typeof AutoMovieArchetypeCart.towing> =
       AutoMovieArchetypeCart.towing(gig);
     assert.ok(support.kind === "singleAxle");
@@ -42,7 +43,7 @@ describe("ArchetypeTowing.prepare", (): void => {
   });
 
   test("retains the front steering pivot on a level four-wheel carriage", (): void => {
-    const carriage: Cart = AutoMovieArchetypeCart.create({ kind: "carriage" });
+    const carriage: Cart = requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "carriage" }));
     const support: ReturnType<typeof AutoMovieArchetypeCart.towing> =
       AutoMovieArchetypeCart.towing(carriage);
     assert.ok(support.kind === "fixedGround");

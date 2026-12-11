@@ -32,7 +32,7 @@ function sag(points: readonly IAutoMovieVector3[]): number {
 describe("createEquineTeamArchetype", (): void => {
   const left = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "harness" }, 31));
   const right = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "harness" }, 32));
-  const carriage = AutoMovieArchetypeCart.create({ kind: "carriage" }, 33);
+  const carriage = requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "carriage" }, 33));
 
   test("arranges a pair on opposite sides of the pole and shifts from pull to brake when stopping", (): void => {
     const team = createEquineTeamArchetype([left, right], carriage, {

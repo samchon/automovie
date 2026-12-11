@@ -8,6 +8,7 @@ import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
  * Two-body towing consumers for visual inspection. The straight tandem limbers
@@ -29,11 +30,11 @@ export function archetypeCaptureSupportProps(): Readonly<
     "towing-limbered-wagon": (): IArchetypeCaptureSubject => limberedWagon(limberLeader()),
     "towing-limbers": (): IArchetypeCaptureSubject => {
       const leader: ReturnType<typeof limberLeader> = limberLeader();
-      const trailing: ReturnType<typeof AutoMovieArchetypeCart.create> =
-        AutoMovieArchetypeCart.create({
+      const trailing: Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["data"] =
+        requireArchetypeFixture(AutoMovieArchetypeCart.create({
           kind: "limber",
           id: "trailing-limber",
-        });
+        }));
       const trailer: AutoMovieArchetypeRide.IRide<
         AutoMovieArchetypeCart.Affordance,
         AutoMovieArchetypeCart.Dimension
@@ -41,7 +42,7 @@ export function archetypeCaptureSupportProps(): Readonly<
         support: AutoMovieArchetypeCart.towing(trailing),
         pose: (
           state: AutoMovieArchetypeTrajectory.IState,
-        ): ReturnType<typeof AutoMovieArchetypeCart.create> =>
+        ): Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["data"] =>
           rolling(trailing, state.progress),
       });
       return {
@@ -88,11 +89,11 @@ function limberLeader(): AutoMovieArchetypeRide.IRide<
   AutoMovieArchetypeCart.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
-  const leading: ReturnType<typeof AutoMovieArchetypeCart.create> =
-    AutoMovieArchetypeCart.create({
+  const leading: Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["data"] =
+    requireArchetypeFixture(AutoMovieArchetypeCart.create({
       kind: "limber",
       id: "leading-limber",
-    });
+    }));
   const road: AutoMovieArchetypeTrajectory.ITrajectory = {
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 12 }],
@@ -108,9 +109,9 @@ function limberLeader(): AutoMovieArchetypeRide.IRide<
  * preserving signed rolling without changing geometry.
  */
 function rolling(
-  cart: ReturnType<typeof AutoMovieArchetypeCart.create>,
+  cart: Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["data"],
   distance: number,
-): ReturnType<typeof AutoMovieArchetypeCart.create> {
+): Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["data"] {
   const angle: number = AutoMovieEngineMath.positiveModulo(
     (360 * distance) / (Math.PI * cart.dimensions.wheelDiameter!),
     360,
@@ -194,8 +195,8 @@ function limberedWagon(
     AutoMovieArchetypeCart.Dimension
   >,
 ): IArchetypeCaptureSubject {
-  const wagon: ReturnType<typeof AutoMovieArchetypeCart.create> =
-    AutoMovieArchetypeCart.create({ kind: "wagon" });
+  const wagon: Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["data"] =
+    requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "wagon" }));
   const follower: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
@@ -203,7 +204,7 @@ function limberedWagon(
     support: AutoMovieArchetypeCart.towing(wagon),
     pose: (
       state: AutoMovieArchetypeTrajectory.IState,
-    ): ReturnType<typeof AutoMovieArchetypeCart.create> => {
+    ): Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["data"] => {
       const front: number = AutoMovieEngineMath.positiveModulo(
         (360 * state.progress) /
           (Math.PI * wagon.dimensions.frontWheelDiameter!),

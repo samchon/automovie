@@ -4,6 +4,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { checkSteeringArchetypeTowing } from "./checkSteeringArchetypeTowing";
 import type { IArchetypeTowingFront } from "./IArchetypeTowingFront";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 // A heading whose two links part by the given degrees at each knot.
 function heading(times: readonly number[], degrees: readonly number[]) {
@@ -17,7 +18,7 @@ function heading(times: readonly number[], degrees: readonly number[]) {
 }
 
 describe("checkSteeringArchetypeTowing", (): void => {
-  const wagon = AutoMovieArchetypeCart.create({ kind: "wagon" });
+  const wagon = requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "wagon" }));
   const lock = wagon.affordance("frontAxle").travel!;
   const front: IArchetypeTowingFront<AutoMovieArchetypeCart.Affordance> = {
     pivot: wagon.affordance("frontAxle").frame.translation,

@@ -7,6 +7,7 @@ import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { towedRideArchetype } from "../towing-geometry/towedRideArchetype";
 import { prepareDriverTowedCartDriverArchetype } from "./prepareDriverTowedCartDriverArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: string): void {
   assert.ok(
@@ -16,8 +17,8 @@ function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: str
 }
 
 // A cart drawn 12 m straight from rest, towing a second cart by its coupling.
-const CART = AutoMovieArchetypeCart.create({ kind: "cart" });
-const LEADER = AutoMovieArchetypeRide.along(AutoMovieArchetypeCart.create({ kind: "cart" }), {
+const CART = requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "cart" }));
+const LEADER = AutoMovieArchetypeRide.along(requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "cart" })), {
   start: { x: 0, z: 0, heading: 0 },
   startSpeed: 0,
   cruise: 2,

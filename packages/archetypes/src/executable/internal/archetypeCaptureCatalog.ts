@@ -303,7 +303,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "cart",
           AutoMovieArchetypeCart.KINDS,
           (kind: AutoMovieArchetypeCart.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeCart.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind })),
         ),
         ...archetypeCaptureKinds(
           "wheelchair",
@@ -579,7 +579,7 @@ export function archetypeCaptureCatalog(): Readonly<
     "ride-trolley": (): IArchetypeCaptureSubject => createMovingArchetypeCaptureSubject(
       "trolley",
       AutoMovieArchetypeRide.along(
-        AutoMovieArchetypeCart.create({ kind: "trolley" }),
+        requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "trolley" })),
         {
           ...archetypeCaptureTrajectory,
           cruise: 1.3,

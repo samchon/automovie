@@ -8,10 +8,11 @@ import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { towedRideArchetype } from "./towedRideArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 /** A cart drawn along `legs` from rest, its hitch its own coupling. */
 function leader(legs: readonly AutoMovieArchetypeTrajectory.Leg[]) {
-  return AutoMovieArchetypeRide.along(AutoMovieArchetypeCart.create({ kind: "cart" }), {
+  return AutoMovieArchetypeRide.along(requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "cart" })), {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
     cruise: 2,
@@ -28,7 +29,7 @@ function yaw(direction: IAutoMovieVector3): number {
 
 describe("towedRideArchetype", (): void => {
   const straight = leader([{ kind: "straight", length: 12 }]);
-  const cart = AutoMovieArchetypeCart.create({ kind: "cart" });
+  const cart = requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "cart" }));
 
   test("holds the trailer's coupling on the leader's hitch at every second", (): void => {
     const ride = towedRideArchetype(straight, "coupling", cart, "coupling");
