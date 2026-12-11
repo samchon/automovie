@@ -177,12 +177,15 @@ test("an earlier sampled warning does not hide a later error", (): void => {
   assert.deepEqual(errors, [firstError]);
 });
 
+const CUE_VEHICLE_ROUTE: NonNullable<IPlaygroundComposition.IObject["trajectory"]> = {
+  cruise: 1,
+  acceleration: 1,
+  deceleration: 1,
+  legs: [{ kind: "straight", length: 4 }],
+};
+
 test("an unavailable vehicle cue holds its prop and dependent action while other motion plays", (): void => {
   const { act, object, person } = SceneBuild;
-  const route: NonNullable<IPlaygroundComposition.IObject["trajectory"]> = {
-    cruise: 1,
-    legs: [{ kind: "straight", length: 4 }],
-  };
   const composition: IPlaygroundComposition = {
     version: 3,
     seed: "independent-vehicle-cues",
@@ -200,11 +203,11 @@ test("an unavailable vehicle cue holds its prop and dependent action while other
     objects: [
       {
         ...object("released", "createCar", "sedan", 4, 0),
-        trajectory: { ...route, at: [{ of: "ready", event: "end" }] },
+        trajectory: { ...CUE_VEHICLE_ROUTE, at: [{ of: "ready", event: "end" }] },
       },
       {
         ...object("held", "createCar", "sedan", 7, 0),
-        trajectory: { ...route, at: [{ of: "ready", event: "unplayed" }] },
+        trajectory: { ...CUE_VEHICLE_ROUTE, at: [{ of: "ready", event: "unplayed" }] },
       },
     ],
   };
@@ -216,7 +219,7 @@ test("an unavailable vehicle cue holds its prop and dependent action while other
   ]) {
     const prepared = PlaygroundPerformance.prepare({
       ...composition,
-      objects: [releasedObject!, { ...heldObject!, trajectory: { ...route, at: [unavailable] } }],
+      objects: [releasedObject!, { ...heldObject!, trajectory: { ...CUE_VEHICLE_ROUTE, at: [unavailable] } }],
     });
     assert(!prepared.success && prepared.value !== null);
     if (unavailable.of === "ready")
@@ -254,7 +257,7 @@ test("an unavailable overlay cue retains its base and the following action", ():
     mutuals: [],
     objects: [{
       ...object("car", "createCar", "sedan", 4, 0),
-      trajectory: { at: [{ of: "missing", event: "end" }], cruise: 1, legs: [{ kind: "straight", length: 4 }] },
+      trajectory: { ...CUE_VEHICLE_ROUTE, at: [{ of: "missing", event: "end" }] },
     }],
   });
   assert(!prepared.success && prepared.value !== null);
@@ -283,7 +286,7 @@ test("an unavailable joint key retains the same vehicle's drive and earlier join
     mutuals: [],
     objects: [{
       ...object("car", "createCar", "sedan", 4, 0),
-      trajectory: { at: [{ of: "ready", event: "end" }], cruise: 1, legs: [{ kind: "straight", length: 4 }] },
+      trajectory: { ...CUE_VEHICLE_ROUTE, at: [{ of: "ready", event: "end" }] },
       joints: { driverDoor: [
         { seconds: 0, value: 0 },
         { seconds: [opened], value: 25 },
@@ -321,8 +324,8 @@ test("two vehicles cannot create each other's departure cues", (): void => {
     objects: links.map(({ car }, index) => ({
       ...object(car, "createCar", "sedan", index * 3 + 4, 0),
       trajectory: {
+        ...CUE_VEHICLE_ROUTE,
         at: [{ of: `${car}-ready`, event: "end" }],
-        cruise: 1, legs: [{ kind: "straight", length: 4 }],
       },
     })),
   });
