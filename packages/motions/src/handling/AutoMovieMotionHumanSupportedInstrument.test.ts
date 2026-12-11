@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -27,13 +28,11 @@ import {
 import { prepareHumanCollidersPlaced } from "../internal/collider-placement/prepareHumanCollidersPlaced";
 import { prepareSupportedInstrument } from "../internal/instrument-performance/prepareSupportedInstrument";
 import { instrumentGuitarVoiceFixture } from "../internal/test/motions/authoring/instrumentGuitarVoiceFixture";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A strap carries the stock guitar while two free hands fret and strum.
@@ -165,10 +164,11 @@ test("A supported guitar keeps its mount while both hands play actual strings", 
       ...unmounted, frame,
       worn: { subject: seated.subject, bone: "leftUpperLeg", offset: AutoMovieEngineRigidTransform.prepareRelative(lapBase)(frame) },
     };
-    const read = { prop, frame: (): IAutoMovieRigidTransform => frame };
+    const read: IAutoMovieMotionHumanPropReader = { prop, frame: (): IAutoMovieRigidTransform => frame };
+    const supported: ReturnType<typeof prepareSupportedInstrument> = prepareSupportedInstrument(seated, read, lap);
     if (gap === 0)
-      assert.equal(prepareSupportedInstrument(seated, read, lap).contact.material?.bone, "leftUpperLeg");
+      assert.equal(requireMotionValue(supported).contact.material?.bone, "leftUpperLeg");
     else
-      assert.equal(captureRefusal(isHumanMotionAbort, () => prepareSupportedInstrument(seated, read, lap))?.axis, "support");
+      assert.equal(readMotionFinding(supported).axis, "support");
   }
 });

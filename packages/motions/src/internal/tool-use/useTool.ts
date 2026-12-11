@@ -12,6 +12,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import type { IHumanPlanOver } from "../action-preparation/IHumanPlanOver";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { motionHumanToolCycles } from "./motionHumanToolCycles";
 
@@ -22,8 +23,8 @@ export function useTool(
   const planned: ReturnType<typeof motionHumanToolCycles> = motionHumanToolCycles(
     context,
   );
-  if (!planned.success && planned.value === null) return { ...planned, value: null };
-  const plan: IAutoMovieMotionHumanActionPlan = planned.value;
+  const plan: IAutoMovieMotionHumanActionPlan | null = planned.value;
+  if (plan === null) return noHumanMotionValue(planned);
   const resolved: ReturnType<typeof readHumanValidation<ReturnType<typeof planHumanAction>>> = readHumanValidation(context, (): ReturnType<typeof planHumanAction> => planHumanAction(plan, context));
   if (!resolved.success) return resolved;
   const motion: ReturnType<typeof planHumanAction> = resolved.value;

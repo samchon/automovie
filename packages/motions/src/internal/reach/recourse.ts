@@ -670,18 +670,14 @@ export function recourse(
     if (refusal !== undefined) return refusal;
   }
   if (turn !== undefined) {
-    const refusal: ReturnType<typeof place> = place(readHumanValidation(
-      context,
-      (): IAutoMovieMotionHumanPreparedPart => AutoMovieMotionHumanTrunk.turn(context, {
-        phases: props.phases,
-        start: turn.from,
-        end: uprightName,
-        rise: turn.rise,
-        fall: turn.fall,
-        by: { type: "yaw", degrees: turn.amount },
-      }),
-      props.phases.time(turn.from),
-    ));
+    const refusal: ReturnType<typeof place> = place(AutoMovieMotionHumanTrunk.turn(context, {
+      phases: props.phases,
+      start: turn.from,
+      end: uprightName,
+      rise: turn.rise,
+      fall: turn.fall,
+      by: { type: "yaw", degrees: turn.amount },
+    }));
     if (refusal !== undefined) return refusal;
   }
   if (risen !== undefined)

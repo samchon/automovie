@@ -12,6 +12,7 @@ import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanInstrumentStroke,
 } from "../../authoring";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { PERCUSSION_STROKE_HEIGHT } from "./PERCUSSION_STROKE_HEIGHT";
 
 /** Compose the full stick stroke with the entering grip still held. */
@@ -31,8 +32,9 @@ export function prepareHumanPercussionStroke(
     axis,
     height: PERCUSSION_STROKE_HEIGHT,
   });
-  if (!stroke.success && stroke.value === null) return { ...stroke, value: null };
-  const phases: AutoMovieMotionHumanInstrumentStroke.IStickStrokePlan["phases"] = stroke.value.phases;
+  const plan: (typeof stroke)["value"] = stroke.value;
+  if (plan === null) return noHumanMotionValue(stroke);
+  const phases: AutoMovieMotionHumanInstrumentStroke.IStickStrokePlan["phases"] = plan.phases;
   const custody: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
     phases,
     prop: stick,

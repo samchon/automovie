@@ -16,7 +16,7 @@ import type { IInstrumentDigitFits } from "./IInstrumentDigitFits";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../../test/motions/readMotionFinding";
 
 const INDEX_TIP: IInstrumentDigit = { digit: "rightIndex", surface: "indexTip" };
 
@@ -75,12 +75,11 @@ test("refuses a miss as a reach on the note's axis", async () => {
   const fits: IInstrumentDigitFits = prepare(context, "right", [INDEX_TIP]);
   const pose: IAutoMoviePose = context.entry.pose;
   const tip: IAutoMovieVector3 = sited(context, fits, pose, "indexTip");
-  fits.verify(pose, 1, { rightIndex: { surface: "tip", point: tip } }, () => "notes[3]");
-  assert.throws(
-    () => fits.verify(pose, 1, { rightIndex: { surface: "tip", point: { ...tip, y: tip.y + 0.02 } } }, () => "notes[3]"),
-    (error: unknown): boolean =>
-      isHumanMotionAbort(error) && error.kind === "reach" && error.axis === "notes[3]",
-  );
+  assert.equal(fits.verify(pose, 1, { rightIndex: { surface: "tip", point: tip } }, (): string => "notes[3]").success, true);
+  const error: ReturnType<typeof readMotionFinding> = readMotionFinding(fits.verify(
+    pose, 1, { rightIndex: { surface: "tip", point: { ...tip, y: tip.y + 0.02 } } }, (): string => "notes[3]",
+  ));
+  assert.deepEqual([error.kind, error.axis], ["reach", "notes[3]"]);
 });
 
 test("fits a missed digit onto a goal its own curl reaches", async () => {

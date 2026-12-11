@@ -22,13 +22,13 @@ export function prepareHumanConduct(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConduct.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { baton, meter }: IAutoMovieMotionHumanConduct.IParams = context.params;
-  const figure = AutoMovieMotionHumanInstrumentStroke.beatFigure(context, {
-      ...context.params,
-      ictuses: HUMAN_CONDUCTING_FIGURES[meter],
-    });
+  const figure: ReturnType<typeof AutoMovieMotionHumanInstrumentStroke.beatFigure> = AutoMovieMotionHumanInstrumentStroke.beatFigure(context, {
+    ...context.params,
+    ictuses: HUMAN_CONDUCTING_FIGURES[meter],
+  });
   if (figure.value === null) return noHumanMotionValue(figure);
-  const { phases, side, path, ratios } = figure.value;
-  const held = prepareCustodyCarry(context, {
+  const { phases, side, path, ratios }: AutoMovieMotionHumanInstrumentStroke.IBeatFigurePlan = figure.value;
+  const held: ReturnType<typeof prepareCustodyCarry> = prepareCustodyCarry(context, {
     phases,
     prop: baton,
     sides: [side],
@@ -66,7 +66,7 @@ export function prepareHumanConduct(
     ...(figure.warnings ?? []),
     ...(authored.warnings ?? []),
   ];
-  const metadata = warnings.length === 0 ? {} : { warnings };
+  const metadata: Pick<typeof authored, "warnings"> = warnings.length === 0 ? {} : { warnings };
   if (!figure.success)
     return {
       success: false,

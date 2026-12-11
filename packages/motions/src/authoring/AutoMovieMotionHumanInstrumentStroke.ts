@@ -79,7 +79,7 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
    * one beat. A cue track must leave a positive opening, and its last
    * interval times recovery. Figure size and rebound are provisional.
    *
-   * @throws {Error} For a missing or shared grip, a
+   * @returns The figure or its usable portion with findings for a missing or shared grip, a
    *   missing tip, invalid bars or beats, or a nonpositive opening.
    * @see https://github.com/cuthbertLab/music21/blob/40e95ae567fe8b8e35317447dc74d5cdbb2fb83d/music21/tempo.py#L791-L810 for quarter-note timing.
    */
