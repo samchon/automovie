@@ -28,18 +28,21 @@ export function humanSpeechLining(prepared: IAutoMovieHumanPreparedSkin): IAutoM
   const targets: IAutoMovieMeshMorphTarget[] = [];
   for (const target of body.targets ?? []) {
     if (target.name !== "jaw_open_corrective" && !target.name.startsWith("viseme_")) continue;
-    const positions: number[] = new Array(3 * vertices.length).fill(0);
-    const sparse: number[] | null | undefined = target.indices;
-    if (sparse != null)
+    const sparse: number[] | undefined = target.indices ?? undefined;
+    let positions: number[];
+    if (sparse === undefined) positions = gather(target.positions, 3);
+    else {
+      positions = new Array(3 * vertices.length).fill(0);
       sparse.forEach((v: number, j: number): void => {
         const i: number | undefined = local.get(v);
         if (i !== undefined)
           for (let k: number = 0; k < 3; ++k)
             positions[3 * i + k] = target.positions[3 * j + k]!;
       });
+    }
     targets.push({
       name: target.name,
-      positions: sparse == null ? gather(target.positions, 3) : positions,
+      positions,
       normals: null,
       driver: target.driver ?? null,
     });
