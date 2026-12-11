@@ -49,6 +49,7 @@ import type {
 import { constructionKnownPort as constructionKnownPortImplementation } from "../internal/construction-port/constructionKnownPort";
 import { constructionPortAddress as constructionPortAddressImplementation } from "../internal/construction-port/constructionPortAddress";
 import { constructionPortRadialRange as constructionPortRadialRangeImplementation } from "../internal/construction-port/constructionPortRadialRange";
+import { readGeometryFailureReason } from "../internal/geometry-result/readGeometryFailureReason";
 import { constructionPortRealize as constructionPortRealizeImplementation } from "../internal/construction-port/constructionPortRealize";
 import { constructionNativeProfile as constructionNativeProfileImplementation } from "../internal/construction-profile/constructionNativeProfile";
 import { constructionProfileRealize as constructionProfileRealizeImplementation } from "../internal/construction-profile/constructionProfileRealize";
@@ -313,13 +314,13 @@ export namespace AutoMovieEngineConstruction {
    * level root only at the omitted boundary need not remain bracketed; no claim
    * of complete finite-input support or root-branch uniqueness is made.
    */
-  export function constructionPortRadialRange(
+  export function constructionPortRadialRangeResult(
     loop: IAutoMovieConstructionPortLoop,
     clock: number,
     station: readonly [number, number],
     phase: readonly [number, number],
     originalShare: number,
-  ): number {
+  ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
     return constructionPortRadialRangeImplementation(
       loop,
       clock,
@@ -327,6 +328,23 @@ export namespace AutoMovieEngineConstruction {
       phase,
       originalShare,
     );
+  }
+
+  /**
+   * Read the radial range with the original numeric signature.
+   *
+   * @deprecated Use {@link constructionPortRadialRangeResult} to receive geometry findings.
+   */
+  export function constructionPortRadialRange(
+    loop: IAutoMovieConstructionPortLoop,
+    clock: number,
+    station: readonly [number, number],
+    phase: readonly [number, number],
+    originalShare: number,
+  ): number {
+    const result = constructionPortRadialRangeResult(loop, clock, station, phase, originalShare);
+    if (!result.success) throw new Error(readGeometryFailureReason(result));
+    return result.value;
   }
 
   /**
