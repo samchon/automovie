@@ -7,8 +7,10 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeKayak } from "../../vehicles/AutoMovieArchetypeKayak";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { KAYAK_BANDS } from "./KAYAK_BANDS";
 import { KAYAK_FLOOR } from "./KAYAK_FLOOR";
 import { KAYAK_POLYMER } from "./KAYAK_POLYMER";
@@ -23,20 +25,21 @@ import { hullKayak } from "./hullKayak";
  * @param params Optional scene ID and values equal to the fixed figures in
  *   `KAYAK_BANDS`.
  * @param seed Draws within each free dimension's band. Omit for midpoints.
- * @returns The kayak.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+ * @returns The kayak or independent invalid-dimension findings.
  */
 export function createKayakArchetype(
   params: AutoMovieArchetypeKayak.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeKayak.Affordance,
   AutoMovieArchetypeKayak.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeKayak.Dimension> =
-    new AutoMovieArchetypeDrawSession("kayak", KAYAK_UNITS, seed, params);
+    new AutoMovieArchetypeDrawSession("kayak", KAYAK_UNITS, seed, params, errors);
   const dimensions: Record<AutoMovieArchetypeKayak.Dimension, number> =
     draw.dimensions(KAYAK_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: KayakBuilder = new AutoMovieArchetypeBuilder({
     material: "composite",
     acoustic: "plastic",
@@ -93,5 +96,5 @@ export function createKayakArchetype(
     ["rightFoot", -1],
   ] as const)
     braceKayak(builder, name, sign);
-  return builder.build(dimensions.mass);
+  return { success: true, data: builder.build(dimensions.mass) };
 }

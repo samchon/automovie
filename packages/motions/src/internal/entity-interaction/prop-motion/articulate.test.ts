@@ -11,6 +11,7 @@ import { captureRefusal } from "../../test/motions/captureRefusal";
 import { motionHumanBody } from "../../test/human/motionHumanBody";
 import { vehicleEntities } from "../../test/motions/vehicleEntities";
 import { drive as vehicleDrive } from "../../nonhuman-transport/vehicle-motion/drive";
+import { requireArchetypeFixture } from "../../test/requireArchetypeFixture";
 
 /** Assert a condition, naming the check. */
 function predicate(title: string, condition: boolean): void {
@@ -432,8 +433,8 @@ describe("sport aquatic crew closeout", () => {
    *    course, with two opposing working ends on its paddle.
    */
   function paddleEquipment(): void {
-    const canoe = AutoMovieArchetypeCanoe.create({ id: "canoe" }, 7);
-    const kayak = AutoMovieArchetypeKayak.create({ id: "kayak" }, 7);
+    const canoe = requireArchetypeFixture(AutoMovieArchetypeCanoe.create({ id: "canoe" }, 7));
+    const kayak = requireArchetypeFixture(AutoMovieArchetypeKayak.create({ id: "kayak" }, 7));
     const course = vehicleEntities.plan({
       start: { x: 2, z: 3, heading: 0 },
       legs: [{ kind: "turn", radius: 4, angle: 90 }],
@@ -478,8 +479,8 @@ describe("sport aquatic crew closeout", () => {
         left(end).position.z < seat(end).position.z &&
         right(end).position.z > seat(end).position.z,
     );
-    const single = AutoMovieArchetypeCanoePaddle.create({}, 7);
-    const double = AutoMovieArchetypeKayakPaddle.create({}, 7);
+    const single = requireArchetypeFixture(AutoMovieArchetypeCanoePaddle.create({}, 7));
+    const double = requireArchetypeFixture(AutoMovieArchetypeKayakPaddle.create({}, 7));
     equals(
       "one blade and two distinct grips on the canoe paddle",
       single.affordances.map(({ id }) => id).sort((a, b) => a.localeCompare(b)),
@@ -504,7 +505,7 @@ describe("sport aquatic crew closeout", () => {
    *    same hull. Scrubbing across the branch point preserves its neutral pose.
    */
   function dinghyControls(): void {
-    const dinghy = AutoMovieArchetypeDinghy.create({ id: "dinghy" }, 7);
+    const dinghy = requireArchetypeFixture(AutoMovieArchetypeDinghy.create({ id: "dinghy" }, 7));
     const entity = AutoMovieEngineEntity.fromModel(dinghy);
     const placement: IAutoMovieRigidTransform = {
       position: { x: 2, y: 0.1, z: 4 },

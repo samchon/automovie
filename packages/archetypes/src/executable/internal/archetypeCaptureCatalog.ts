@@ -315,7 +315,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "boat",
           AutoMovieArchetypeBoat.KINDS,
           (kind: AutoMovieArchetypeBoat.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeBoat.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeBoat.create({ kind })),
         ),
       }),
     deck: (): IArchetypeCaptureSubject =>

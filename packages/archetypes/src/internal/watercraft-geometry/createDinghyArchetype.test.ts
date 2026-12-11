@@ -5,6 +5,7 @@ import type { IAutoMovieAffordance } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { createDinghyArchetype } from "./createDinghyArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 /** The roundoff of a prepared site against the fully posed dinghy. */
 const ROUNDING: number = 128 * Number.EPSILON;
@@ -12,19 +13,19 @@ const ROUNDING: number = 128 * Number.EPSILON;
 describe("createDinghyArchetype", (): void => {
   test("builds the fixed 3.64 by 1.42 m hull whatever the seed", (): void => {
     for (const seed of [undefined, 2]) {
-      const dinghy = createDinghyArchetype({}, seed);
+      const dinghy = requireArchetypeFixture(createDinghyArchetype({}, seed));
       assert.equal(dinghy.dimensions.length, 3.64);
       assert.equal(dinghy.dimensions.beam, 1.42);
     }
   });
 
   test("hangs the rudder at the transom of the drawn length", (): void => {
-    const rudder: IAutoMovieAffordance = createDinghyArchetype().affordance("rudder");
+    const rudder: IAutoMovieAffordance = requireArchetypeFixture(createDinghyArchetype()).affordance("rudder");
     assert.ok(Math.abs(rudder.frame.translation.z + 1.82) < 1e-12);
   });
 
   test("reads the rudder's tiller and extension from the prepared site as the fully posed dinghy places them", (): void => {
-    const dinghy = createDinghyArchetype();
+    const dinghy = requireArchetypeFixture(createDinghyArchetype());
     const read = dinghy.prepareArticulateSite();
     assert.ok(read !== undefined);
     const steering = { rudder: 22, extensionSwing: -15, extensionLift: 25 };
@@ -40,7 +41,7 @@ describe("createDinghyArchetype", (): void => {
   });
 
   test("leaves a moved sheet and the sheet grip to the full pose, the held tail along its block-to-hand line", (): void => {
-    const dinghy = createDinghyArchetype();
+    const dinghy = requireArchetypeFixture(createDinghyArchetype());
     const read = dinghy.prepareArticulateSite();
     assert.ok(read !== undefined);
     const steering = { rudder: 22, extensionSwing: -15, extensionLift: 25 };
