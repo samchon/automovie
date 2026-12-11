@@ -2,6 +2,7 @@ import type { AutoMovieEngineSparseQuadratic } from "../../math/AutoMovieEngineS
 import type { IQuadraticData } from "./IQuadraticData";
 import type { IQuadraticEdge } from "./IQuadraticEdge";
 import { solveQuadraticInterior } from "./quadraticProgram/solveQuadraticInterior";
+import { refuseSparseQuadratic } from "./refuseSparseQuadratic";
 import type { ISparseQuadraticConic } from "./sparseQuadratic/ISparseQuadraticConic";
 import type { ISparseQuadraticEdgeSlot } from "./sparseQuadratic/ISparseQuadraticEdgeSlot";
 import type { ISparseQuadraticNumeric } from "./sparseQuadratic/ISparseQuadraticNumeric";
@@ -55,9 +56,7 @@ export function prepareSparseQuadratic(
   return {
     solve(
       problem: AutoMovieEngineSparseQuadratic.IProblem,
-    ):
-      | AutoMovieEngineSparseQuadratic.ISolved
-      | AutoMovieEngineSparseQuadratic.IRefused {
+    ): AutoMovieEngineSparseQuadratic.IResult {
       if (
         !matchesSparseQuadraticPattern(hessian, problem.hessian) ||
         !matchesSparseQuadraticPattern(constraints, problem.constraints) ||
@@ -77,7 +76,7 @@ export function prepareSparseQuadratic(
         const upper: number = upperBounds[row]!;
         const lower: number = lowerBounds[row]!;
         if (lower > upper || upper === -Infinity || lower === Infinity)
-          return { success: false, type: "infeasible" };
+          return refuseSparseQuadratic("infeasible", { row, lower, upper });
         // Clarabel.rs b6aa042, src/solver/core/cones/supportedcone.rs:
         // ZeroConeT gives a fixed row one equation and no barrier diagonal.
         if (lower === upper) {
@@ -196,16 +195,10 @@ export function prepareSparseQuadratic(
         numeric.initialize,
       );
       if (result.status === 1)
-        return { success: true, x: result.primal, cost: result.objective };
-      return {
-        success: false,
-        type:
-          result.status === 2
-            ? "infeasible"
-            : result.status === 3
-              ? "unbounded"
-              : "stalled",
-      };
+        return { success: true, value: { x: result.primal, cost: result.objective } };
+      return refuseSparseQuadratic(
+        result.status === 2 ? "infeasible" : result.status === 3 ? "unbounded" : "stalled",
+      );
     },
   };
 }

@@ -59,7 +59,7 @@ describe("sparse quadratic program", () => {
       const got = reused(problem);
       const fresh = prepareSparseQuadratic(pattern).solve(problem);
       assert.ok(got.success && fresh.success, JSON.stringify([got, fresh]));
-      solved(got, fresh.x, fresh.cost);
+      solved(got, fresh.value.x, fresh.value.cost);
     }
   });
 
@@ -78,16 +78,22 @@ describe("sparse quadratic program", () => {
     data.upper[2] = 0.9;
     solved(solve(data), [0.25, 0.75], 1.875);
     data.upper[2] = 0.65;
-    assert.deepEqual(solve({ ...data, upper: [1, 0.4, 0.4] }), { success: false, type: "infeasible" });
+    const infeasible = solve({ ...data, upper: [1, 0.4, 0.4] });
+    assert.ok(!infeasible.success);
+    assert.deepEqual(infeasible.value, { type: "infeasible" });
+    assert.equal(infeasible.errors[0]?.kind, "range");
 
     // Along (-t,t) the rank-one Hessian vanishes and the objective is -2*t.
-    assert.deepEqual(solve({
+    const unbounded = solve({
       ...data,
       hessian: { ...data.hessian, value: [1, 1, 1] },
       linear: [1, -1],
       lower: [-Infinity, -Infinity, -Infinity],
       upper: [1, 1, Infinity],
-    }), { success: false, type: "unbounded" });
+    });
+    assert.ok(!unbounded.success);
+    assert.deepEqual(unbounded.value, { type: "unbounded" });
+    assert.equal(unbounded.errors[0]?.kind, "range");
     solved(solve({
       ...data,
       hessian: { ...data.hessian, value: [2, 0, 2] },
@@ -142,23 +148,24 @@ describe("sparse quadratic program", () => {
       const fresh = prepareSparseQuadratic(pattern).solve(problem);
       assert.equal(got.success, fresh.success);
       if (got.success && fresh.success) {
-        assert.ok(Object.is(got.cost, fresh.cost), `cost mismatch: ${got.cost} vs ${fresh.cost}`);
-        assert.equal(got.x.length, fresh.x.length);
-        for (let i: number = 0; i < got.x.length; ++i)
-          assert.ok(Object.is(got.x[i], fresh.x[i]), `x[${i}] mismatch`);
+        assert.ok(Object.is(got.value.cost, fresh.value.cost), `cost mismatch: ${got.value.cost} vs ${fresh.value.cost}`);
+        assert.equal(got.value.x.length, fresh.value.x.length);
+        for (let i: number = 0; i < got.value.x.length; ++i)
+          assert.ok(Object.is(got.value.x[i], fresh.value.x[i]), `x[${i}] mismatch`);
       } else if (!got.success && !fresh.success) {
-        assert.equal(got.type, fresh.type);
+        assert.equal(got.value.type, fresh.value.type);
       }
     }
   });
 });
 
 function solved(
-  value: AutoMovieEngineSparseQuadratic.ISolved | AutoMovieEngineSparseQuadratic.IRefused,
+  result: AutoMovieEngineSparseQuadratic.IResult,
   expected: readonly number[],
   cost: number,
 ): void {
-  assert.ok(value.success, JSON.stringify(value));
+  assert.ok(result.success, JSON.stringify(result));
+  const value = result.value;
   assert.equal(value.x.length, expected.length);
   expected.forEach((entry, i) => assert.ok(Math.abs(value.x[i]! - entry) < 1e-7));
   assert.ok(Math.abs(value.cost - cost) < 1e-7);

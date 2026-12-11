@@ -1,3 +1,5 @@
+import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
+
 import { prepareSparseQuadratic } from "../internal/quadratic-program/prepareSparseQuadratic";
 
 /**
@@ -67,9 +69,6 @@ export namespace AutoMovieEngineSparseQuadratic {
 
   /** A solved program. */
   export interface ISolved {
-    /** Discriminant. */
-    success: true;
-
     /** The minimiser. */
     x: number[];
 
@@ -79,15 +78,17 @@ export namespace AutoMovieEngineSparseQuadratic {
 
   /** A program not solved. */
   export interface IRefused {
-    /** Discriminant. */
-    success: false;
-
     /**
      * Why: `infeasible` bounds, an `unbounded` cost, no convergence within the
      * iteration limit (`stalled`).
      */
-    type: "infeasible" | "unbounded" | "stalled" | "unimplemented";
+    type: "infeasible" | "unbounded" | "stalled";
   }
+
+  /** A minimizer or the solver's retained termination status. */
+  export type IResult =
+    | IAutoMovieResult.ISuccess<ISolved, IAutoMovieConstraintError>
+    | IAutoMovieResult.IFailure<IRefused, IAutoMovieConstraintError>;
 
   /** A sparsity pattern and its most recent conic and numeric bindings. */
   export interface IPrepared {
@@ -97,7 +98,7 @@ export namespace AutoMovieEngineSparseQuadratic {
      * @param problem The program.
      * @returns The minimiser, or the refusal.
      */
-    solve: (problem: IProblem) => ISolved | IRefused;
+    solve: (problem: IProblem) => IResult;
   }
 
   /**

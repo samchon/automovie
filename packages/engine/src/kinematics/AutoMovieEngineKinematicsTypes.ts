@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieHingedArmArticulation,
   IAutoMovieHingedArmSwivel,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -249,14 +251,11 @@ export namespace AutoMovieEngineKinematicsTypes {
    * category.
    */
   export type IAutoMovieEngineKinematicsSolveResolvedRateResult =
-    | IAutoMovieEngineKinematicsSolveResolvedRateSolved
-    | IAutoMovieEngineKinematicsSolveResolvedRateRefusal;
+    | IAutoMovieResult.ISuccess<IAutoMovieEngineKinematicsSolveResolvedRateSolved, IAutoMovieConstraintError>
+    | IAutoMovieResult.IFailure<IAutoMovieEngineKinematicsSolveResolvedRateRefusal, IAutoMovieConstraintError>;
 
   /** A named tagged refusal for invalid, singular, or unrepresentable systems. */
   export interface IAutoMovieEngineKinematicsSolveResolvedRateRefusal {
-    /** Always false: the solve refused. */
-    success: false;
-
     /**
      * Unsupported means invalid/non-square inputs; singular is the existing LU
      * pivot gate; unrepresentable means arithmetic or diagnostics lost
@@ -269,11 +268,6 @@ export namespace AutoMovieEngineKinematicsTypes {
    * bound.
    */
   export interface IAutoMovieEngineKinematicsSolveResolvedRateSolved {
-    /**
-     * Actual completed square numerical solve, subject to the measured
-     * diagnostics.
-     */
-    success: true;
     /** Coordinate units/second, in the supplied Jacobian's column order. */
     velocity: number[];
     /** J*velocity-goalRate, in each original task row's units/second. */
