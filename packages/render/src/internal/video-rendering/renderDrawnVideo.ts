@@ -113,6 +113,11 @@ export async function renderDrawnVideo(
 
   if (!planned.success) return planned;
   const plan: IAutoMovieVideoEncodingPlan = planned.value;
+  const admittedPasses: ReturnType<typeof admitDrawControlPasses> =
+    admitDrawControlPasses(props.controls?.passes ?? []);
+  if (!admittedPasses.success) return admittedPasses;
+  const passes: Exclude<AutoMovieGuidePass, "beauty">[] = admittedPasses.value;
+
   // The sound list is mixed before any frame is drawn, so a refused receipt
   // or a missing file costs no drawing. A transparent layer writes no
   // soundtrack, but its figures still speak, so its lines are admitted alone.
@@ -120,36 +125,48 @@ export async function renderDrawnVideo(
   let mixed: IAutoMovieMixFilmSound.IResult | undefined;
   let speech: ISpeech | undefined;
   if (filmSound !== undefined) {
-    if (soundtrack !== null) {
-      mixed = await mixFilmSound({
-        sound: filmSound,
+    let soundPath: string = "$input.session.subject.sound";
+    try {
+      if (soundtrack !== null) {
+        mixed = await mixFilmSound({
+          sound: filmSound,
+          frameRate,
+          totalFrames: plan.frameCount,
+          read: props.read,
+          ...(subject.delivery?.loudness === undefined
+            ? {}
+            : { loudness: subject.delivery.loudness }),
+          ...(subject.soundEvents === undefined
+            ? {}
+            : { events: subject.soundEvents }),
+        });
+        soundPath = "$input.write";
+        await props.write(soundtrack, mixed.wav);
+        soundPath = "$input.session.subject.sound";
+      }
+      const lines: IAutoMovieMixFilmSound.ILine[] =
+        mixed?.lines ??
+        (await admitFilmDialogue({
+          sound: filmSound,
+          frameRate,
+          totalFrames: plan.frameCount,
+          read: props.read,
+        }));
+      const track: IAutoMovieDialogueMouthTrack = planDialogueMouths({
+        lines,
+        speakers: filmSound.speakers,
         frameRate,
-        totalFrames: plan.frameCount,
-        read: props.read,
-        ...(subject.delivery?.loudness === undefined
-          ? {}
-          : { loudness: subject.delivery.loudness }),
-        ...(subject.soundEvents === undefined
-          ? {}
-          : { events: subject.soundEvents }),
       });
-      await props.write(soundtrack, mixed.wav);
+      soundPath = "$input.session.speak";
+      await props.session.speak(track);
+      speech = { lines, track };
+    } catch (cause: unknown) {
+      return {
+        success: false,
+        value: null,
+        errors: [videoBackendFailure("audio", soundPath, cause)],
+      };
     }
-    const lines: IAutoMovieMixFilmSound.ILine[] =
-      mixed?.lines ??
-      (await admitFilmDialogue({
-        sound: filmSound,
-        frameRate,
-        totalFrames: plan.frameCount,
-        read: props.read,
-      }));
-    const track: IAutoMovieDialogueMouthTrack = planDialogueMouths({
-      lines,
-      speakers: filmSound.speakers,
-      frameRate,
-    });
-    await props.session.speak(track);
-    speech = { lines, track };
   }
 
   // The cut is mapped onto the very instants the frames are drawn at, before
@@ -164,9 +181,6 @@ export async function renderDrawnVideo(
       : planDeliveredCut({ timeline: subject.cut, times });
 
   // Control channels are admitted before any frame is drawn.
-  const admittedPasses: ReturnType<typeof admitDrawControlPasses> = admitDrawControlPasses(props.controls?.passes ?? []);
-  if (!admittedPasses.success) return admittedPasses;
-  const passes: Exclude<AutoMovieGuidePass, "beauty">[] = admittedPasses.value;
   const channels: IControlChannelWriter | undefined =
     props.controls === undefined || passes.length === 0
       ? undefined

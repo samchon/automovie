@@ -140,6 +140,7 @@ export async function runRenderCommand(
       if (written.value !== null) process.stderr.write(`${written.value.report}\n`);
       return 1;
     }
+    for (const { reason } of written.warnings ?? []) process.stderr.write(`${reason}\n`);
     const result: (typeof written)["value"] = written.value;
     process.stdout.write(
       `render: ${formatCount(result.frames, "frame")} into ${result.video}\nbackend ${result.backend}\n${result.report}\n` +

@@ -228,7 +228,9 @@ export async function renderVideoImplementation(
   let reservationTicket: string | undefined;
   let staging: string | undefined;
   let scratch: string | undefined;
-  try {
+  let phase: string = "reserve";
+  let priorFindings: readonly AutoMovieCliRender.IRenderError[] = [];
+  async function renderAttempt(): ReturnType<typeof renderVideoImplementation> {
     await fs.mkdir(out, { recursive: true });
     staging = await fs.mkdtemp(path.join(out, ".render-"));
     reservationTicket = await reserveRenderOutput(
@@ -272,6 +274,8 @@ export async function renderVideoImplementation(
       failure: IDeliveryReportFailure,
       cause: unknown,
     ): Promise<AutoMovieCliRender.IRenderFailureOutput> {
+      priorFindings = failure.findings ?? [];
+      phase = "report";
       accepting = false;
       attempt.video = null;
       if (attempt.status !== "blocked") attempt.status = "failed";
@@ -280,6 +284,7 @@ export async function renderVideoImplementation(
         ...(failure.findings === undefined ? {} : {
           findings: failure.findings.map(
             (finding: AutoMovieCliRender.IRenderError): AutoMovieCliRender.IRenderError =>
+              (finding.kind === "audio" && finding.path !== "$input.audio") ||
               finding.kind === "draw" || finding.kind === "encode" ||
               finding.kind === "cleanup" || finding.kind === "delivery" ||
               finding.kind === "delivery-decode"
@@ -307,7 +312,7 @@ export async function renderVideoImplementation(
         );
       }
     }
-    let phase: string = "mount";
+    phase = "mount";
     let recordingRefusal: boolean = false;
     const soundtrack: string | null = transparent
       ? null
@@ -735,8 +740,6 @@ export async function renderVideoImplementation(
               },
             }),
       });
-      // The new report no longer names an earlier refused cut.
-      await fs.rm(blockedVideo, { force: true });
       return {
         ...drawnResult,
         value: {
@@ -756,16 +759,56 @@ export async function renderVideoImplementation(
       );
       return { success: false, value, errors: [finding] };
     }
-  } finally {
-    await Promise.all([
-      ...(session === undefined ? [] : [session.close()]),
-      ...(staging === undefined ? [] : [fs.rm(staging, { recursive: true })]),
-      ...(scratch === undefined ? [] : [fs.rm(scratch, { recursive: true })]),
-      ...(reservationTicket === undefined
-        ? []
-        : [releaseRenderOutput(reservation, reservationTicket)]),
-    ]);
   }
+  let rendered: Awaited<ReturnType<typeof renderVideoImplementation>>;
+  try {
+    rendered = await renderAttempt();
+  } catch (cause: unknown) {
+    rendered = {
+      success: false,
+      value: null,
+      errors: [...priorFindings, renderDeliveryFailure(phase, cause)],
+    };
+  }
+
+  // Cleanup cannot replace an already published film or its original refusal.
+  async function clean(
+    resource: string,
+    release: () => Promise<void> | undefined,
+  ): Promise<IAutoMovieVideoEncodingError | null> {
+    try {
+      await release();
+      return null;
+    } catch (cause: unknown) {
+      return {
+        ...renderDeliveryFailure(resource, cause),
+        kind: "cleanup",
+        severity: rendered.success ? "warning" : "error",
+        expected: "The render releases its temporary resources.",
+      };
+    }
+  }
+  const cleaned: (IAutoMovieVideoEncodingError | null)[] = await Promise.all([
+    clean("session.close", (): Promise<void> | undefined => session?.close()),
+    clean("staging.remove", (): Promise<void> | undefined =>
+      staging === undefined ? undefined : fs.rm(staging, { recursive: true })),
+    clean("scratch.remove", (): Promise<void> | undefined =>
+      scratch === undefined ? undefined : fs.rm(scratch, { recursive: true })),
+    clean("candidate.remove", (): Promise<void> | undefined =>
+      rendered.success ? fs.rm(blockedVideo, { force: true }) : undefined),
+  ]);
+  // Keep the reservation until the filesystem effects on this output finish.
+  if (reservationTicket !== undefined)
+    cleaned.push(await clean("reservation.release", (): Promise<void> =>
+      releaseRenderOutput(reservation, reservationTicket)));
+  const cleanupFindings: IAutoMovieVideoEncodingError[] = cleaned.filter(
+    (finding: IAutoMovieVideoEncodingError | null): finding is IAutoMovieVideoEncodingError =>
+      finding !== null,
+  );
+  if (cleanupFindings.length === 0) return rendered;
+  return rendered.success
+    ? { ...rendered, warnings: [...(rendered.warnings ?? []), ...cleanupFindings] }
+    : { ...rendered, errors: [...rendered.errors, ...cleanupFindings] };
 }
 
 /** Keep the rejected delivery phase and its original host failure. */

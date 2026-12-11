@@ -144,6 +144,45 @@ describe("render progress", () => {
       assert.deepEqual(await fs.readFile(host.video), published);
     });
   });
+
+  test("keeps the publish result or the original refusal when session cleanup fails", async (): Promise<void> => {
+    await withHost(async (host: Host): Promise<void> => {
+      const cleanup: Error = new Error("Fixture close stopped");
+      const input: AutoMovieCliRender.IRenderVideoInput = {
+        ...host.input,
+        host: {
+          ...host.input.host,
+          async session(
+            props: Parameters<AutoMovieCliRender.IRenderVideoInputHost["session"]>[0],
+          ): Promise<AutoMovieCliRender.IRenderVideoSession> {
+            const session: AutoMovieCliRender.IRenderVideoSession = await host.input.host.session(props);
+            return {
+              ...session,
+              async close(): Promise<void> {
+                throw cleanup;
+              },
+            };
+          },
+        },
+      };
+      const published: Awaited<ReturnType<typeof renderVideoImplementation>> =
+        await renderVideoImplementation(input, host.run);
+      assert.equal(published.success, true);
+      assert.equal(published.value.video, host.video);
+      assert.equal(published.warnings?.[0]?.kind, "cleanup");
+      assert.equal(published.warnings?.[0]?.severity, "warning");
+      assert.equal(published.warnings?.[0]?.value, cleanup);
+
+      host.state.refuseEncode = true;
+      const failed: Awaited<ReturnType<typeof renderVideoImplementation>> =
+        await renderVideoImplementation(input, host.run);
+      assert.equal(failed.success, false);
+      assert.equal(failed.value?.report, host.report);
+      assert.match(failed.errors[0]?.reason ?? "", /Fixture encoder refused input/u);
+      assert.equal(failed.errors[1]?.kind, "cleanup");
+      assert.equal(failed.errors[1]?.value, cleanup);
+    });
+  });
 });
 
 describe("published cut", () => {

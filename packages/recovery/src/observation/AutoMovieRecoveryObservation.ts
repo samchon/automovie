@@ -307,8 +307,8 @@ export namespace AutoMovieRecoveryObservation {
    *
    * Keep pixels unchanged until return. Views zero and one seed the
    * unit-baseline gauge. A completed observation returns `partial` , with an
-   * accepted or seed-only map or refusal reasons. Admission, callback and
-   * cancellation failures return diagnostics without a map.
+   * accepted or seed-only map or refusal reasons. Cancellation returns the
+   * last usable map observation when one was completed.
    */
   export function estimateCameraMap(
     input: IAutoMovieRecoveryCameraMapInput,
@@ -321,8 +321,8 @@ export namespace AutoMovieRecoveryObservation {
    * Qualifies the relative pose of two corrected RGB8 views of a fixed scene.
    *
    * Keep pixels unchanged until return. A completed `partial` result carries a
-   * unit-baseline pose or refusal reasons. Admission, execution and
-   * cancellation failures return diagnostics without an observation.
+   * unit-baseline pose or refusal reasons. Cancellation retains any completed
+   * pair observation.
    */
   export function estimateCameraPair(
     input: IAutoMovieRecoveryCameraPairInput,
@@ -336,8 +336,8 @@ export namespace AutoMovieRecoveryObservation {
    *
    * Keep pixels unchanged until return. Views zero and one establish the unit
    * seed baseline. Inspect registered views, null poses and the stop reason for
-   * coverage in a `partial` result. Admission, callback and cancellation
-   * failures return diagnostics without a value.
+   * coverage in a `partial` result. Cancellation retains a completed scene
+   * checkpoint when one exists.
    */
   export function estimateCameraScene(
     input: IAutoMovieRecoveryCameraSceneInput,

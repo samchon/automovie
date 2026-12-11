@@ -2,7 +2,7 @@ import type { IAutoMovieVideoEncodingError } from "@automovie/interface";
 
 /** Identify the host operation that failed and retain its original cause. */
 export function videoBackendFailure(
-  kind: "draw" | "encode" | "cleanup",
+  kind: "audio" | "draw" | "encode" | "cleanup",
   path: string,
   cause: unknown,
   filmTime?: number,
