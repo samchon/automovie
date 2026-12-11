@@ -227,7 +227,7 @@ export function prepareSceneModel(
       try {
         for (const tpl of templates) {
           if (tpl.geometry === null) {
-            placeUndrawnModelPart(tpl.part, group, bones, parts);
+            placeUndrawnModelPart(tpl.part, group, bones, parts, geometryFindings.get(tpl.part.id) ?? []);
             continue;
           }
           const deformation:

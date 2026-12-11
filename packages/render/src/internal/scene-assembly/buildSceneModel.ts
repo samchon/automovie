@@ -217,7 +217,7 @@ export function buildSceneModel(
         const findings: readonly IAutoMovieGeometryError[] = [...(built.success ? [] : built.errors), ...(built.warnings ?? [])];
         if (findings.length !== 0) geometryFindings.set(part.id, findings);
         if (built.value === null) {
-          placeUndrawnModelPart(part, group, bones, parts);
+          placeUndrawnModelPart(part, group, bones, parts, findings);
           continue;
         }
         let geo: THREE.BufferGeometry<
