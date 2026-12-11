@@ -55,7 +55,7 @@ import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
 import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 
 /** Prepare a planted chest push and release toward the requested world target. */
 export function prepareCourtChestPass(
@@ -139,7 +139,7 @@ export function prepareCourtChestPass(
   const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = watch.success ? [crouch] : [crouch, watch];
   if (watch.success) for (const side of SIDES) {
       const grip: IChestPassGrip | undefined = carrying.includes(side) ? heldGrip : undefined;
-      const arm: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPreparedPart>> = readHumanValidation(crouched, () => AutoMovieMotionHumanReach.arm(crouched, {
+      const arm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(crouched, {
         phases,
         side,
         // Fit the bilateral chest-level push with each elbow outside its palm.
@@ -166,10 +166,14 @@ export function prepareCourtChestPass(
         ],
         back: "end",
         recourse: [],
-      }));
-      parts.push(arm);
-      if (!arm.success) break;
-      arms.push(arm.value);
+      });
+      if (!arm.success) {
+        parts.push(arm);
+        break;
+      }
+      const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([...arm.value.base, arm.value.part]);
+      parts.push({ ...arm, value });
+      arms.push(value);
   }
   if (arms.length === SIDES.length) {
     parts.push(...SIDES.map(

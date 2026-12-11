@@ -2,6 +2,7 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
@@ -28,7 +29,7 @@ import {
 import {
   AutoMovieMotionHumanTrunk,
 } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { COURT_CONTEST_CUTS } from "./COURT_CONTEST_CUTS";
 import type {
   ContestInstant,
@@ -87,8 +88,8 @@ export function prepareHighHandContest(
     parts: [
       crouch,
       ...(["left", "right"] as const).map(
-        (side: AutoMovieHumanSide): ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPreparedPart>> =>
-          readHumanValidation(crouched, () => AutoMovieMotionHumanReach.arm(crouched, {
+        (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPartOutcome => {
+          const arm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(crouched, {
             phases,
             side,
             shape: "flat",
@@ -107,7 +108,9 @@ export function prepareHighHandContest(
               },
             ],
             back: "end",
-          })),
+          });
+          return arm.success ? { ...arm, value: joinHumanParts([...arm.value.base, arm.value.part]) } : arm;
+        },
       ),
       ...(watch === undefined ? [] : [{ ...watch, value: { ...watch.value, events: [] } }]),
     ],

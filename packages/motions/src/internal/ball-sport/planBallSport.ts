@@ -42,8 +42,7 @@ import {
 import {
   composeMotionHumanAction,
 } from "../phase-clock/composeMotionHumanAction";
-import { motionManner } from "../phase-clock/motionManner";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { readMotionManner } from "../phase-clock/readMotionManner";
 import { courtStroke } from "../racket-stroke/courtStroke";
 import {
   prepareHumanFramePoint,
@@ -155,8 +154,7 @@ export function planBallSport(
     kind: "range", minimum: 0, maximum: Number.MAX_VALUE, unit: "s",
   });
   if (!admittedHold.success) return admittedHold;
-  const manner: ReturnType<typeof readHumanValidation<IAutoMovieMotionManner.IModifiers>> =
-    readHumanValidation(context, () => motionManner(context, p.manner));
+  const manner: ReturnType<typeof readMotionManner> = readMotionManner(context, p.manner);
   if (!manner.success) return manner;
   const modifiers: IAutoMovieMotionManner.IModifiers = manner.value;
   // The ready stance has no stroke: it is held through `strokeEnd`, as the

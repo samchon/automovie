@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
 import type { IAutoMovieMotionHumanThighTrap } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
-import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
+import type { IThighTrapPlan } from "../internal/ball-sport/IThighTrapPlan";
+import { planThighTrap } from "../internal/ball-sport/planThighTrap";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
@@ -34,24 +33,16 @@ test("fits a left bearing sole while the right thigh damps the ball at the trap 
     settle: { seconds: 0.125, posture: standing },
   };
   const context = motionActionContext(body, params);
-  const base = vi.spyOn(AutoMovieMotionHumanBase, "support").mockReturnValue({ success: true, value: prepareHumanPart({}) });
-  const strike = vi.spyOn(AutoMovieMotionHumanCustody, "strike").mockReturnValue({ success: true, value: prepareHumanPart({}) });
-  try {
-    const plan = requireMotionValue(AutoMovieMotionHumanSport.thighTrap(context));
-    const contact = strike.mock.lastCall?.[1];
-    assert.deepEqual(contact?.effector, { type: "segment", link: "rightUpperLeg", share: 0.6, face: "front" });
-    assert.equal(contact?.contact, "sphere");
-    assert.deepEqual(contact?.aim, { type: "deflect", restitution: 0 });
-    assert.deepEqual(base.mock.lastCall?.[1].contacts.map(({ effector, start, end }) => [
-      effector.type === "foot" ? effector.side : effector.type, start, end,
-    ]), [["left", undefined, undefined], ["right", undefined, "lift"], ["right", "feetDown", undefined]]);
-    assert.equal(plan.decisive, "trap");
-    assert.equal(plan.events.find(({ name }) => name === "trap")?.time, 0.5);
-    const declined: ReturnType<typeof AutoMovieMotionHumanSport.thighTrap> = AutoMovieMotionHumanSport.thighTrap({ ...context, params: { ...params, share: 1 } });
-    assert.equal(readMotionFinding(declined).axis, "share");
-    assert.equal(declined.value, null);
-  } finally {
-    base.mockRestore();
-    strike.mockRestore();
-  }
+  const plan: IThighTrapPlan = requireMotionValue(planThighTrap(context));
+  assert.deepEqual(plan.strike.effector, { type: "segment", link: "rightUpperLeg", share: 0.6, face: "front" });
+  assert.equal(plan.strike.contact, "sphere");
+  assert.deepEqual(plan.strike.aim, { type: "deflect", restitution: 0 });
+  assert.deepEqual(plan.support.contacts.map(({ effector, start, end }) => [
+    effector.type === "foot" ? effector.side : effector.type, start, end,
+  ]), [["left", undefined, undefined], ["right", undefined, "lift"], ["right", "feetDown", undefined]]);
+  assert.equal(plan.strike.time, "trap");
+  assert.equal(plan.phases.events().find(({ name }) => name === "trap")?.time, 0.5);
+  const declined: ReturnType<typeof AutoMovieMotionHumanSport.thighTrap> = AutoMovieMotionHumanSport.thighTrap({ ...context, params: { ...params, share: 1 } });
+  assert.equal(readMotionFinding(declined).axis, "share");
+  assert.equal(declined.value, null);
 });

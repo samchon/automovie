@@ -1,16 +1,13 @@
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import assert from "node:assert/strict";
-import { type MockInstance, test, vi } from "vitest";
+import { test } from "vitest";
 
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanProp } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanGrip } from "../authoring/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
-import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
+import type { IImplementHitPlan } from "../internal/racket-stroke/IImplementHitPlan";
+import { planImplementHit } from "../internal/racket-stroke/planImplementHit";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
@@ -23,7 +20,7 @@ import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
  * @evidence contracts/development/testing.md#independent-expectations The second grip precedes the stroke, and impact lands at the sum of preparation and swing.
  */
 test("places club and bat faces on the same clock as their ball contact", async (): Promise<void> => {
-  const body = await humanFixtureBody("m-average");
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const tool: IAutoMovieMotionHumanProp = {
     subject: "tool",
     frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
@@ -50,38 +47,20 @@ test("places club and bat faces on the same clock as their ball contact", async 
     [{ ...stage, ...full, kind: "golfDrive" }, "face"],
     [{ ...stage, ...full, kind: "baseballHit" }, "strike"],
   ] as const satisfies readonly (readonly [AutoMovieMotionHumanSport.ImplementHit, string])[];
-  const call = (params: AutoMovieMotionHumanSport.ImplementHit): ReturnType<typeof AutoMovieMotionHumanSport.implementHit> =>
-    AutoMovieMotionHumanSport.implementHit(motionActionContext(body, params, {
-      holds: { right: tool.subject },
-      props: [tool],
-    }));
-  const reach = vi.spyOn(AutoMovieMotionHumanReach, "strike").mockReturnValue(prepareHumanPart({}));
-  const grip: MockInstance<typeof AutoMovieMotionHumanGrip.on> =
-    vi.spyOn(AutoMovieMotionHumanGrip, "on").mockReturnValue({
-      success: true,
-      value: prepareHumanPart({}),
-    });
-  const strike = vi.spyOn(AutoMovieMotionHumanCustody, "strike").mockReturnValue({ success: true, value: prepareHumanPart({}) });
-  const turn = vi.spyOn(AutoMovieMotionHumanTrunk, "turn").mockReturnValue(prepareHumanPart({}));
-  try {
-    for (const [params, site] of rows) {
-      turn.mockClear();
-      const plan = requireMotionValue(call(params));
-      assert.equal(plan.events.find(({ name }) => name === "impact")?.time, 0.375);
-      assert.equal(plan.decisive, "impact");
-      assert.deepEqual(reach.mock.lastCall?.[1].goal.effector, { type: "held", prop: "tool", site });
-      assert.equal(grip.mock.lastCall?.[1].side, "left");
-      assert.equal(grip.mock.lastCall?.[1].time, "ready");
-      assert.equal(strike.mock.lastCall?.[1].contact, "sphere");
-      assert.equal(turn.mock.calls.length, params.kind === "golfPutt" ? 0 : 2);
-    }
-    const refusal: ReturnType<typeof call> = call({ ...rows[0][0], velocity: { x: 0, y: 1, z: 3 } });
-    assert.equal(readMotionFinding(refusal).axis, "velocity.y");
-    assert.equal(refusal.value, null);
-  } finally {
-    reach.mockRestore();
-    grip.mockRestore();
-    strike.mockRestore();
-    turn.mockRestore();
+  const context = (params: AutoMovieMotionHumanSport.ImplementHit): IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanSport.ImplementHit> =>
+    motionActionContext(body, params, { holds: { right: tool.subject }, props: [tool] });
+  for (const [params, site] of rows) {
+    const plan: IImplementHitPlan = requireMotionValue(planImplementHit(context(params)));
+    assert.equal(plan.phases.events().find(({ name }) => name === "impact")?.time, 0.375);
+    assert.equal(plan.ball.time, "impact");
+    assert.deepEqual(plan.reach.goal.effector, { type: "held", prop: "tool", site });
+    assert.equal(plan.grip.side, "left");
+    assert.equal(plan.grip.time, "ready");
+    assert.equal(plan.ball.contact, "sphere");
+    assert.equal(requireMotionValue(plan.turns).length, params.kind === "golfPutt" ? 0 : 2);
   }
+  const refusal: ReturnType<typeof AutoMovieMotionHumanSport.implementHit> =
+    AutoMovieMotionHumanSport.implementHit(context({ ...rows[0][0], velocity: { x: 0, y: 1, z: 3 } }));
+  assert.equal(readMotionFinding(refusal).axis, "velocity.y");
+  assert.equal(refusal.value, null);
 });

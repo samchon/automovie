@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanDive,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -47,10 +48,13 @@ export function prepareGroundDefense(
   }) : { success: true as const, value: 0 };
   if (!lean.success) return lean;
   const twists = mirror * lean.value;
-  const launch = AutoMovieMotionHumanPhases.sequence(context, {
+  const launchClock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"push">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [{ name: "push", length: push, fixed: true }],
   });
-  const departure = AutoMovieMotionHumanFlight.takeoff(context, {
+  if (!launchClock.success) return launchClock;
+  const warnings: IAutoMovieMotionError[] = [...(launchClock.warnings ?? [])];
+  const launch: typeof launchClock.value = launchClock.value;
+  const departure: ReturnType<typeof AutoMovieMotionHumanFlight.takeoff> = AutoMovieMotionHumanFlight.takeoff(context, {
     phases: launch,
     start: "start",
     time: "end",
@@ -58,9 +62,10 @@ export function prepareGroundDefense(
     velocity: p.velocity,
     arms: !tackle,
   });
-  if (!departure.success) return departure;
-  const takeoff = departure.value;
-  const pushed = AutoMovieMotionHumanAuthoring.over(context, [takeoff]);
+  if (!departure.success) return withEarlierWarnings(departure);
+  warnings.push(...(departure.warnings ?? []));
+  const takeoff: IAutoMovieMotionHumanPreparedPart = departure.value;
+  const pushed: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [takeoff]);
   const turn: Omit<IAutoMovieMotionHumanFlight.IMeasureRotate, "release"> = {
     axis: tackle ? "transverse" : "sagittal",
     somersaults: tackle ? -0.25 : mirror * 0.25,
@@ -71,36 +76,38 @@ export function prepareGroundDefense(
     landing: "body",
     landingPlacement: "height",
   };
-  const measured = AutoMovieMotionHumanFlight.measureRotate(pushed, {
+  const measured: ReturnType<typeof AutoMovieMotionHumanFlight.measureRotate> = AutoMovieMotionHumanFlight.measureRotate(pushed, {
     ...turn,
     release: push,
   });
-  if (!measured.success) return { ...measured, value: AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases: { ...launch, events: () => [] }, base: takeoff, parts: [],
-  }) };
-  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+  if (!measured.success) return withEarlierWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    phases: launch, base: takeoff, parts: [measured],
+  }));
+  warnings.push(...(measured.warnings ?? []));
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"push" | "flight" | "touchdown">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "push", length: push, fixed: true, event: false },
       { name: "flight", length: measured.value.duration, fixed: true },
       { name: "touchdown", length: settle, fixed: true },
     ],
   });
-  const turning = AutoMovieMotionHumanFlight.rotate(pushed, {
+  if (!clock.success) return withEarlierWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    phases: launch, base: takeoff, parts: [clock],
+  }));
+  warnings.push(...(clock.warnings ?? []));
+  const phases: typeof clock.value = clock.value;
+  const turning: ReturnType<typeof AutoMovieMotionHumanFlight.rotate> = AutoMovieMotionHumanFlight.rotate(pushed, {
     ...turn,
     phases,
     start: "flight",
     end: "touchdown",
   });
-  if (!turning.success) return {
-    ...turning,
-    value: AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases: { ...phases, events: () => [] },
-      base: takeoff,
-      parts: turning.value === null ? [] : [turning.value],
-    }),
-  };
-  const { ends: _airborne, ...flight } = turning.value;
-  const slide = AutoMovieMotionHumanBase.slide(
+  if (!turning.success) return withEarlierWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    phases, base: takeoff, parts: [turning],
+  }));
+  warnings.push(...(turning.warnings ?? []));
+  const { ends: _airborne, ...flight }: IAutoMovieMotionHumanPreparedPart = turning.value;
+  const slide: ReturnType<typeof AutoMovieMotionHumanBase.slide> = AutoMovieMotionHumanBase.slide(
     AutoMovieMotionHumanAuthoring.over(context, [takeoff, flight]),
     {
       phases,
@@ -111,9 +118,9 @@ export function prepareGroundDefense(
       friction,
     },
   );
-  const share = launch.end / phases.end;
-  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases: slide.success ? phases : { ...phases, events: () => [] },
+  const share: number = launch.end / phases.end;
+  return withEarlierWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    phases,
     family: tackle ? "slidingTackle" : "goalkeeperDive",
     base: {
       ...takeoff,
@@ -123,8 +130,11 @@ export function prepareGroundDefense(
         end: contact.end * share,
       })),
     },
-    parts: slide.value === null ? [flight] : [flight, slide.value],
-    ...(slide.success ? { decisive: "touchdown" } : {}),
-  });
-  return { ...slide, value };
+    parts: [flight, slide],
+    decisive: "touchdown",
+  }));
+
+  function withEarlierWarnings(result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult>): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+    return warnings.length === 0 ? result : { ...result, warnings: [...warnings, ...(result.warnings ?? [])] };
+  }
 }

@@ -18,8 +18,8 @@ import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanT
 import type { IImplementAddress } from "./IImplementAddress";
 import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 
 /** Place the feet, trunk and two hands of an authored sporting setup. */
 export function prepareImplementAddress(
@@ -122,9 +122,8 @@ export function prepareImplementAddress(
       AutoMovieMotionHumanAuthoring.over(context, [base, ...trunk]);
     const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [...trunk];
     if (prop === undefined && hands !== undefined) {
-      for (const side of ["left", "right"] as const)
-        parts.push(
-          readHumanValidation(under, () => AutoMovieMotionHumanReach.arm(under, {
+      for (const side of ["left", "right"] as const) {
+        const arm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(under, {
             phases,
             side,
             start: "start",
@@ -142,8 +141,10 @@ export function prepareImplementAddress(
                 },
               },
             ],
-          })),
-        );
+        });
+        parts.push(arm.success ? { ...arm, value: joinHumanParts([...arm.value.base, arm.value.part]) } : arm);
+        if (!arm.success) break;
+      }
     } else if (prop !== undefined && tool !== undefined) {
       const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, {
         prop,

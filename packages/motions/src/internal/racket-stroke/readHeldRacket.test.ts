@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp } from "@automovie/interface";
+import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanStrikingHeld } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -54,7 +54,7 @@ describe("readHeldRacket", () => {
       },
     );
 
-    const tool = requireMotionValue(readHeldRacket(context, "right", "racket"));
+    const tool: IAutoMovieMotionHumanStrikingHeld.ITool = requireMotionValue(readHeldRacket(context, "right", "racket"));
     assert.equal(tool.prop, "racket");
     assert.equal(tool.side, "right");
     assert.ok(nclose(tool.length, 0.52, 1e-12));

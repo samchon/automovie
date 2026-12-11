@@ -1,6 +1,7 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -10,6 +11,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -25,8 +27,8 @@ import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 
 /**
  * The dribbling palm's attitude along the root frame: its outward normal (`+Y`)
@@ -158,7 +160,7 @@ export function prepareCourtDribble(
   const under: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [
     base,
   ]);
-  const arm: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPreparedPart>> = readHumanValidation(under, () => AutoMovieMotionHumanReach.arm(under, {
+  const plannedArm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(under, {
     phases,
     side: hand,
     stages: [
@@ -170,10 +172,15 @@ export function prepareCourtDribble(
     ],
     shape: "flat",
     recourse: [],
-  }));
-  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [arm];
-  if (arm.success) {
-    const acted: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(under, [arm.value]);
+  });
+  const admittedArm: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> = plannedArm.success
+    ? { ...plannedArm, value: joinHumanParts([...plannedArm.value.base, plannedArm.value.part]) }
+    : plannedArm;
+  let arm: IAutoMovieMotionHumanAuthoring.IPartOutcome = admittedArm;
+  const launches: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [];
+  if (admittedArm.success) {
+    const value: IAutoMovieMotionHumanPreparedPart = admittedArm.value;
+    const acted: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(under, [value]);
     for (const i of pushes) {
       const launch: ReturnType<typeof AutoMovieMotionHumanCustody.prepareLaunch> = AutoMovieMotionHumanCustody.prepareLaunch(acted, {
         phases,
@@ -183,14 +190,14 @@ export function prepareCourtDribble(
         time: `release${i}`,
         aim: { type: "rebound", time: i === count ? "held" : `push${i + 1}` },
       });
-      parts.push(launch);
+      launches.push(launch);
       if (!launch.success) {
         // The aggregate drops the requested clock on failure. Keep the cues
         // before the refused push attached to its already admitted arm.
         const refusedAt: number = phases.time(`push${i}`);
-        parts[0] = { ...arm, value: {
-          ...arm.value,
-          events: [...arm.value.events, ...phases.events().filter(
+        arm = { ...admittedArm, value: {
+          ...value,
+          events: [...value.events, ...phases.events().filter(
             (event: IAutoMovieMotionEvent): boolean => event.time < refusedAt,
           )],
         } };
@@ -201,7 +208,7 @@ export function prepareCourtDribble(
   const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
-    parts,
+    parts: [arm, ...launches],
     decisive: "release1",
     family: "dribble",
     interrupts: DRIBBLE_INTERRUPTS,

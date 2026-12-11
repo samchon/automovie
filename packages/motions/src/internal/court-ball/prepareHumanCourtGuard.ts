@@ -30,8 +30,8 @@ import { walkCuts } from "../locomotion/walkCuts";
 import { walkWalking } from "../locomotion/walkWalking";
 import { contestPalm } from "./prepare-high-hand-contest/contestPalm";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 
 /** Follow the delayed attacker-to-goal line with a crouched stepping plan. */
 export function prepareHumanCourtGuard(
@@ -39,12 +39,12 @@ export function prepareHumanCourtGuard(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { opponent, protect, gap, seconds, bias = 0, contest } = context.params;
   for (const [axis, value, unit] of [["gap", gap, "m"], ["seconds", seconds, "s"]] as const) {
-    const valid = admitHumanNumericRange(axis, value, { kind: "range", minimum: 0, maximum: null, open: "minimum", unit });
+    const valid: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, value, { kind: "range", minimum: 0, maximum: null, open: "minimum", unit });
     if (!valid.success) return valid;
   }
   const reactionLag: number = context.params.reactionLag ??
     (0.22 - 0.04 * context.skill.axes.reaction);
-  const lag = admitHumanNumericRange("reactionLag", reactionLag, {
+  const lag: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("reactionLag", reactionLag, {
     kind: "range", minimum: 0, maximum: null, unit: "s",
   });
   if (!lag.success) return lag;
@@ -120,7 +120,7 @@ export function prepareHumanCourtGuard(
       },
     },
   };
-  const walking = walkWalking(WALK_FROUDE.normal);
+  const walking: ReturnType<typeof walkWalking> = walkWalking(WALK_FROUDE.normal);
   const entry: IAutoMovieVector3 = context.entry.posture.root;
   const planted: boolean = context.entry.feet.left.planted && context.entry.feet.right.planted;
   const inPlace: boolean = planted && samples.every(({ x, z }): boolean =>
@@ -141,34 +141,44 @@ export function prepareHumanCourtGuard(
         fix: "turn the defender toward the opponent before the guard or author a stepping approach",
       }, context.offset + misaligned.time, entry);
       if (misaligned.time === 0) return facing;
-      const phase = AutoMovieMotionHumanPhases.sequence(context, {
+      const prefixClock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"guarding">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
         phases: [{ name: "guarding", length: misaligned.time, fixed: true, event: false }],
       });
-      return { ...facing, value: AutoMovieMotionHumanAuthoring.prepare(context, {
-        phases: phase, base: AutoMovieMotionHumanBase.entered(context, { phases: phase, standing: true }), parts: [],
-      }) };
+      if (!prefixClock.success) return { ...prefixClock, errors: [...facing.errors, ...prefixClock.errors] };
+      const prefix: typeof prefixClock.value = prefixClock.value;
+      const gait: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases: prefix,
+        base: AutoMovieMotionHumanBase.entered(context, { phases: prefix, standing: true }),
+        parts: [facing],
+      });
+      return prefixClock.warnings === undefined ? gait : {
+        ...gait, warnings: [...prefixClock.warnings, ...(gait.warnings ?? [])],
+      };
     }
   }
-  const route = inPlace
+  const route: ReturnType<typeof AutoMovieMotionHumanStep.gait> | undefined = inPlace
     ? undefined
     : AutoMovieMotionHumanStep.gait(
       { ...context, params },
       { gait: { ...walking, called: true, width: 0.2, lean: 7, bob: { mean: -0.1, amplitude: 0 } } },
     );
-  const rejectedRoute = route?.success === false ? route : undefined;
-  const warnings = [...(refused?.warnings ?? []), ...(route?.warnings ?? [])];
-  const errors = [...(refused?.errors ?? []), ...(rejectedRoute?.errors ?? [])];
-  const notices = warnings.length === 0 ? {} : { warnings };
-  if (rejectedRoute?.value === null) return { success: false, value: null, errors, ...notices };
-  const gait = route?.value ?? undefined;
+  const rejectedRoute: Extract<NonNullable<typeof route>, { success: false }> | undefined = route?.success === false ? route : undefined;
+  const warnings: IAutoMovieMotionError[] = [...(refused?.warnings ?? []), ...(route?.warnings ?? [])];
+  const errors: IAutoMovieMotionError[] = [...(refused?.errors ?? []), ...(rejectedRoute?.errors ?? [])];
+  if (rejectedRoute?.value === null) return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
+  const gait: IAutoMovieMotionHumanPreparedPart | undefined = route?.value ?? undefined;
   const duration: number = gait?.end ?? (last.time - context.offset);
-  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"guarding" | "contest" | "recover">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "guarding", length: 0.35 * duration, fixed: true, event: false },
       { name: "contest", length: 0.3 * duration, fixed: true, event: false },
       { name: "recover", length: 0.35 * duration, fixed: true, event: false },
     ],
   });
+  warnings.push(...(clock.warnings ?? []));
+  const notices: Pick<typeof clock, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  if (!clock.success) return { ...clock, errors: [...errors, ...clock.errors], ...notices };
+  const phases: typeof clock.value = clock.value;
   const base: IAutoMovieMotionHumanPreparedPart = gait ??
     AutoMovieMotionHumanBase.entered(context, { phases, standing: true });
   if (errors.length > 0) return {
@@ -188,8 +198,8 @@ export function prepareHumanCourtGuard(
       pitch: 7,
     })]
     : [];
-  const traveling = AutoMovieMotionHumanAuthoring.over(context, [base, ...parts]);
-  const watch = AutoMovieMotionHumanLook.at(traveling, {
+  const traveling: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base, ...parts]);
+  const watch: ReturnType<typeof AutoMovieMotionHumanLook.at> = AutoMovieMotionHumanLook.at(traveling, {
     phases,
     start: "start",
     end: "end",
@@ -199,8 +209,8 @@ export function prepareHumanCourtGuard(
     delay: reactionLag,
     fall: 0,
   });
-  const observations = [...warnings, ...(watch.warnings ?? [])];
-  const gazeNotices = observations.length === 0 ? {} : { warnings: observations };
+  const observations: IAutoMovieMotionError[] = [...warnings, ...(watch.warnings ?? [])];
+  const gazeNotices: Pick<typeof watch, "warnings"> = observations.length === 0 ? {} : { warnings: observations };
   if (!watch.success) return { ...watch, ...gazeNotices, value: AutoMovieMotionHumanAuthoring.prepare(context, {
     phases: { ...phases, events: () => [] },
     base,
@@ -210,7 +220,7 @@ export function prepareHumanCourtGuard(
   const assembled: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [...parts];
   if (contest !== undefined) {
     const contextAtContest: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base, ...parts]);
-    assembled.push(readHumanValidation(contextAtContest, () => AutoMovieMotionHumanReach.arm(contextAtContest, {
+    const arm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(contextAtContest, {
       phases,
       side: contest,
       shape: "flat",
@@ -222,7 +232,8 @@ export function prepareHumanCourtGuard(
         end: "recover",
       }],
       back: "end",
-    }), phases.time("contest")));
+    });
+    assembled.push(arm.success ? { ...arm, value: joinHumanParts([...arm.value.base, arm.value.part]) } : arm);
   }
   const result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
