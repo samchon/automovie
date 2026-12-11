@@ -132,6 +132,10 @@ export namespace AutoMovieEngineMotionTake {
         "take-time: outputSeconds must lie within the edited sequence",
         "Output seconds between the start and end of this edit.",
         "Choose a time within the edited sequence.", { kind: "range", minimum: 0, maximum: runtime, unit: "s" });
+    if (side !== "before" && side !== "after")
+      return refuseMotionTakeAnchor("side", side, seconds, 'take-side: side must be "before" or "after"',
+        "The incoming or outgoing side of the selected output instant.",
+        "Choose before or after.", { kind: "alternatives", values: ["before", "after"] });
 
     const live: IAutoMoviePlaybackEntry = AutoMovieEnginePlayback.playbackEntryAt(
       entries,

@@ -133,6 +133,12 @@ describe("AutoMovieEngineMotionTake.resolveMotionTakeAnchor", (): void => {
         after.sourceSeconds === 0.3, "both sides share the exact source instant");
 
     const overlapSeconds: number = 0.575;
+    refusesAnchor("take-side",
+      AutoMovieEngineMotionTake.resolveMotionTakeAnchor(cut.value.sequence, layout, {
+        outputSeconds: overlapSeconds,
+        side: "unknown" as IAutoMovieMotionTakeAnchor["side"],
+      }),
+    );
     refusesAnchor("take-overlap",
       AutoMovieEngineMotionTake.resolveMotionTakeAnchor(cut.value.sequence, layout, {
         outputSeconds: overlapSeconds,
