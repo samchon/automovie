@@ -191,7 +191,6 @@ export namespace AutoMovieEngineShotContract {
           success: false,
           value: null,
           errors: fromViolations("performance", performed.errors),
-          value: null,
           ...(warnings.length === 0 ? {} : { warnings }),
         };
 
@@ -230,6 +229,7 @@ export namespace AutoMovieEngineShotContract {
       if (measured.diagnostics.length !== 0)
         return {
           success: false,
+          value: null,
           ...(warnings.length === 0 ? {} : { warnings }),
           errors: measured.diagnostics.map(
             (
@@ -274,7 +274,6 @@ export namespace AutoMovieEngineShotContract {
       };
       return {
         success: true,
-        value: null,
         ...(warnings.length === 0 ? {} : { warnings }),
         value: {
           source,
@@ -294,6 +293,7 @@ export namespace AutoMovieEngineShotContract {
       const message: string = errorText(error);
       return {
         success: false,
+        value: null,
         ...(warnings.length === 0 ? {} : { warnings }),
         errors: [
           {
