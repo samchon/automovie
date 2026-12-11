@@ -228,7 +228,11 @@ export function resolveHumanPerformanceSchedule(
       }
     },
   });
-  if (result.success) return result.value;
+  if (result.success) {
+    if (result.value === null)
+      throw new Error("An admitted performance schedule must provide its placements.");
+    return result.value;
+  }
   for (const finding of result.errors) {
     if (finding.cause === "callback") {
       const error: unknown = finding.value;

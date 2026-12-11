@@ -76,6 +76,7 @@ describe("AutoMovieEngineMotionRetargeting.retargetChains", (): void => {
     };
     const result = AutoMovieEngineMotionRetargeting.retargetChains(props);
     if (!result.success) throw new Error(result.errors.map(({ fix }) => fix).join(" "));
+    assert.ok(result.value);
     if (result.value.plants.length !== 4)
       throw new Error("Expected four held feet.");
     for (const t of [0.83, 0.15, 1]) {
@@ -138,7 +139,7 @@ describe("AutoMovieEngineMotionRetargeting.retargetHumanoidMotion", (): void => 
       target,
       contacts: { enabled: false },
     });
-    assert.ok(accepted.success);
+    assert.ok(accepted.success && accepted.value !== null);
     assert.equal(accepted.value.motion.skeleton, "target-rig", "source-valid motion reaches target conversion");
 
     const sourceRomFailure: ReturnType<
@@ -302,7 +303,7 @@ describe("AutoMovieEngineMotionRetargeting.retargetHumanoidMotion", (): void => 
       target,
       contacts: { enabled: false },
     });
-    assert.ok(accepted.success);
+    assert.ok(accepted.success && accepted.value !== null);
     assert.equal(accepted.value.motion.skeleton, "target-rig", "a new call has no leftover bone requirements");
   });
 });

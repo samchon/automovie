@@ -18,7 +18,7 @@ describe("secondaryPrepare", () => {
   };
   const tip = (chain: IAutoMovieSecondaryChain.IProps, t: number) => {
     const result = secondaryPrepare(chain);
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     return result.value.sample(t).segments[0]!.tip;
   };
 
@@ -49,7 +49,7 @@ describe("secondaryPrepare", () => {
         return [{ type: "plane", point: anchor.translation, normal: { x: 0, y: 1, z: 0 } }];
       },
     });
-    assert.ok(prepared.success);
+    assert.ok(prepared.success && prepared.value !== null);
     const bakedReads: number = reads;
     const pose: IAutoMovieSecondaryChain.IPose = prepared.value.sample(t, supplied);
     assert.equal(reads, bakedReads);

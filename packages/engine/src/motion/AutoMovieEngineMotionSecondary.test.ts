@@ -59,7 +59,8 @@ describe("AutoMovieEngineMotionSecondary.prepare", (): void => {
     const result: IAutoMovieSecondaryChain.IResult =
       AutoMovieEngineMotionSecondary.prepare(props);
     if (!result.success) assert.fail(result.errors.map(({ reason }) => reason).join(". "));
-    return result.data;
+    assert.ok(result.value);
+    return result.value;
   }
 
   /*
@@ -436,7 +437,8 @@ describe("AutoMovieEngineMotionSecondary.prepare", (): void => {
         step: 0.5,
       });
       if (!result.success) assert.fail(result.errors.map(({ reason }) => reason).join(". "));
-      const chain: IAutoMovieSecondaryChain.IPrepared = result.data;
+      assert.ok(result.value);
+      const chain: IAutoMovieSecondaryChain.IPrepared = result.value;
       for (const t of [1.5, 0.5, 1.5, 0.5])
         assert.ok(
           vclose(chain.sample(t).segments[0]!.tip, t < 1 ? rim : tip, 1e-12),
@@ -567,7 +569,8 @@ describe("AutoMovieEngineMotionSecondary.prepare", (): void => {
       const result: IAutoMovieSecondaryChain.IResult =
         AutoMovieEngineMotionSecondary.prepare(input);
       if (!result.success) assert.fail(result.errors.map(({ reason }) => reason).join(". "));
-      return result.data;
+      assert.ok(result.value);
+      return result.value;
     }
   });
 });

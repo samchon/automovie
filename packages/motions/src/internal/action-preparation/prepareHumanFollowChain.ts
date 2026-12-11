@@ -70,5 +70,7 @@ export function prepareHumanFollowChain(
       reason: `the chain cannot follow: ${result.errors.map(({ reason }) => reason).join(". ")}`,
       fix: "name bones whose tips lie apart from their bases",
     });
+  if (result.value === null)
+    throw new Error("An admitted secondary chain must provide its motion reader.");
   return result.value;
 }

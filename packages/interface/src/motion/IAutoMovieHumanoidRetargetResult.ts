@@ -9,9 +9,10 @@ import type { IAutoMovieMotion } from "./IAutoMovieMotion";
  * retain the admitted clip. The output clip borrows unchanged pose and expression data
  * from the source, so consumers treat it as immutable.
  */
-export type IAutoMovieHumanoidRetargetResult =
-  | IAutoMovieResult.ISuccess<IAutoMovieHumanoidRetargetResult.IValue, IAutoMovieConstraintError>
-  | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>;
+export type IAutoMovieHumanoidRetargetResult = IAutoMovieResult<
+  IAutoMovieHumanoidRetargetResult.IValue | null,
+  IAutoMovieConstraintError
+>;
 
 export namespace IAutoMovieHumanoidRetargetResult {
   /** An admitted clip and the binding needed to play it. */
