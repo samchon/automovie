@@ -1,4 +1,4 @@
-import { AutoMovieEnginePicture } from "@automovie/engine";
+import { AutoMovieEnginePicture, AutoMovieEngineText } from "@automovie/engine";
 
 import { digestSkinField } from "./digestSkinField";
 
@@ -11,7 +11,9 @@ export function digestSkinArgument(input: unknown): string {
     if (value === null || typeof value !== "object") return value;
     const record: Record<string, unknown> = value as Record<string, unknown>;
     return Object.fromEntries(
-      Object.keys(record).sort().map((name: string): [string, unknown] => [name, record[name]]),
+      Object.keys(record)
+        .sort(AutoMovieEngineText.compareCodeUnits)
+        .map((name: string): [string, unknown] => [name, record[name]]),
     );
   });
   return AutoMovieEnginePicture.digestAutoMovieBytes(new TextEncoder().encode(json));

@@ -1,3 +1,4 @@
+import { AutoMovieEngineText } from "@automovie/engine";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHumanSegmentFrame,
@@ -45,7 +46,7 @@ export function digestHumanSkin(
       HUMAN_TONGUE_METAHUMAN,
       HUMAN_SPOKEN_VISEMES,
       HUMAN_VISEME_TONGUE_CONTACTS,
-      [...HUMAN_MOUTH_LINING_OWNERS].sort(),
+      [...HUMAN_MOUTH_LINING_OWNERS].sort(AutoMovieEngineText.compareCodeUnits),
       HUMAN_EYE_TURN,
       ...((options.eyePieces?.length ?? 0) === 0 ? [] : [HUMAN_LID_LAW]),
       ...(options.bodyRig === true

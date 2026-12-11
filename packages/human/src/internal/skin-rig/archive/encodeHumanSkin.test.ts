@@ -6,6 +6,7 @@ import type {
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinPoint,
+  IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -56,6 +57,12 @@ describe("prepared skin archive", (): void => {
     const copy: IAutoMovieHumanPreparedSkin = Skin.decode(backing.subarray(1), identity, bytes.length);
     backing.fill(0);
     assert.deepEqual(copy.stages, []);
+    // The comparison below must exercise both the rest contact fields and
+    // the stored single-joint corrections on an articulated skin.
+    assert.ok((prepared.bodyMesh.contact?.pairs.length ?? 0) > 0);
+    assert.ok(prepared.bodyMesh.targets?.some(
+      (target: IAutoMovieMeshMorphTarget): boolean => target.name.startsWith("contact."),
+    ));
     assert.deepEqual(copy.model, prepared.model);
     assert.deepEqual(copy.coordinates, prepared.coordinates);
     assert.equal(copy.skeleton, copy.model.skeleton);
@@ -198,7 +205,7 @@ describe("prepared skin archive", (): void => {
   test("changes the archive version with prepared output", (): void => {
     assert.deepEqual(
       [Skin.version, createHash("sha256").update(bytes).digest("hex")],
-      [1, "d8cfa6c83f22e20debebb61895ebf158b708e942c4978bbfe3879ea8c3821660"],
+      [2, "fea840bf0199d4f56bae1024f545e5f45c422a0af2c81b49b835889893fe6fc4"],
     );
   });
 });

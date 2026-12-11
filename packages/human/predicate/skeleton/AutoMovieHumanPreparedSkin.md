@@ -12,7 +12,7 @@ The mouth and face landmarks use the same millimetre coordinates as the segment 
 
 ## @evidence contracts/development/design.md#principled-representation
 
-The alias exposes the preparer's own options. The figure builder supplies the mouth, facial landmarks and the named pieces from the same neutral anatomy. A caller supplying globes provides both sides. The skinning method chooses one of two blends. The body rig needs the skin to enclose the joints where it measures helper depth. Corrective shapes and contact are independent switches because the capture subjects isolate each effect.
+The alias exposes the preparer's own options. The figure builder supplies the mouth, facial landmarks and the named pieces from the same neutral anatomy. Each supplied globe binds independently. A name ending in `.mirror` selects the left eye. The other names select the right eye. The skinning method chooses one of two blends. The body rig needs the skin to enclose the joints where it measures helper depth. Corrective shapes and contact are independent switches because the capture subjects isolate each effect.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
