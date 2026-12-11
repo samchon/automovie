@@ -1,7 +1,7 @@
-import type { IAutoMovieResult } from "@automovie/interface";
 import type {
   IAutoMovieCameraError,
   IAutoMovieCameraInspection,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";

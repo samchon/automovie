@@ -1,6 +1,9 @@
-import type { IAutoMovieNearSurfaceError, IAutoMovieResult } from "@automovie/interface";
 import { AutoMovieEngineText } from "@automovie/engine";
-import type { IAutoMovieMeshRayHit } from "@automovie/interface";
+import type {
+  IAutoMovieMeshRayHit,
+  IAutoMovieNearSurfaceError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";

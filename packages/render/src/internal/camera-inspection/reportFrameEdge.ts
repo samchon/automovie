@@ -1,5 +1,8 @@
-import type { IAutoMovieFrameEdgeError, IAutoMovieResult } from "@automovie/interface";
-import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+import type {
+  IAutoMovieFrameEdgeError,
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import type { IRow } from "./IRow";

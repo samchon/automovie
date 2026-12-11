@@ -1,6 +1,9 @@
-import type { IAutoMovieCameraError, IAutoMovieResult } from "@automovie/interface";
 import { AutoMovieEnginePlayback } from "@automovie/engine";
-import type { IAutoMoviePlaybackEntry } from "@automovie/interface";
+import type {
+  IAutoMovieCameraError,
+  IAutoMoviePlaybackEntry,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";

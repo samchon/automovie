@@ -1,5 +1,3 @@
-import type { IAutoMovieResult } from "@automovie/interface";
-import type { IAutoMovieRetainedRootError } from "@automovie/interface";
 import type {
   IAutoMovieAssertCaptureClockExpected,
   IAutoMovieAssertCaptureClockHost,
@@ -11,6 +9,8 @@ import type {
   IAutoMovieCaptureSubject,
   IAutoMoviePlanVideoFramesProps,
   IAutoMoviePlaybackEvent,
+  IAutoMovieResult,
+  IAutoMovieRetainedRootError,
   IAutoMovieRetainedWorldRootComparison,
 } from "@automovie/interface";
 

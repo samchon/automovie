@@ -1,5 +1,8 @@
-import type { IAutoMovieNearSurfaceError, IAutoMovieResult } from "@automovie/interface";
-import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieNearSurfaceError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import { DEFAULT_NEAR_SURFACE } from "./DEFAULT_NEAR_SURFACE";

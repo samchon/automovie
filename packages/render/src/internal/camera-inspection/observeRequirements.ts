@@ -1,7 +1,9 @@
-import type { IAutoMovieNearClipError, IAutoMoviePlacedPixelsError, IAutoMovieResult } from "@automovie/interface";
 import type {
   IAutoMovieCameraInspection,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieNearClipError,
+  IAutoMoviePlacedPixelsError,
+  IAutoMovieResult,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 import { Mesh, Object3D, type Vector3 } from "three";

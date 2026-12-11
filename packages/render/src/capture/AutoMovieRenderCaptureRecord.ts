@@ -1,7 +1,9 @@
-import type { IAutoMovieCaptureObservationError } from "@automovie/interface";
-import type { IAutoMovieResult } from "@automovie/interface";
 import { AutoMovieEngineCaptureRecord } from "@automovie/engine";
-import type { IAutoMovieCaptureRecord } from "@automovie/interface";
+import type {
+  IAutoMovieCaptureObservationError,
+  IAutoMovieCaptureRecord,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /** Admit stored capture journals and expose the data each reader can use. */
 export namespace AutoMovieRenderCaptureRecord {

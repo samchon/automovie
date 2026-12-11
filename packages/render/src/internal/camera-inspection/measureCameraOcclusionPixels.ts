@@ -1,11 +1,12 @@
-import type { IAutoMoviePlacedPixelsError, IAutoMovieResult } from "@automovie/interface";
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import type {
+  IAutoMoviePlacedPixelsError,
+  IAutoMovieResult,
   IAutoMovieSemanticMaskBinding,
   IAutoMovieSemanticMaskEntry,
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import { maskRoots } from "../semantic-mask/maskRoots";
 import { nearestSemanticMaskRoot } from "../semantic-mask/nearestSemanticMaskRoot";
 import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
