@@ -1,11 +1,13 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanClinch,
+  IAutoMovieMotionHumanGrapple,
   IAutoMovieMotionHumanLexiconStageFightParams,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { clinch as prepareClinch } from "../internal/clinch/clinch";
+import { stageGrapple } from "../internal/staged-motion/partner-sequences/stageGrapple";
 import { AutoMovieMotionHumanTouch } from "../touch/AutoMovieMotionHumanTouch";
 
 /**
@@ -14,6 +16,32 @@ import { AutoMovieMotionHumanTouch } from "../touch/AutoMovieMotionHumanTouch";
  * data.
  */
 export namespace AutoMovieMotionHumanGrappling {
+  /**
+   * Play an actor's posture cue on a paired stage clock. Cast both roles with
+   * `AutoMovieMotionHumanSocial.grappling` or attach each role to the same
+   * start with its own scene marks. Each actor turns, dips or settles on its
+   * own support. The pair acts without inter-performer contact.
+   *
+   * The `seoiNage` screen beat pairs a chest turn with a settle on the back.
+   * In `singleLeg` a shallow dip is answered by a settle on the chosen side.
+   * A denied beat answers with a standing movement. Author two posture cues
+   * for any other named story beat.
+   *
+   * Events: the shared `accent` at a quarter of the scene (decisive) and
+   * `settled` at seven eighths.
+   *
+   * @param context The occurrence, with its role, cast partner and shared scene.
+   * @returns The actor's prepared posture cue.
+   * @throws {AutoMovieMotionHumanRefusal} For an absent or repeated performer,
+   *   a nonpositive duration, missing blocking or an inadmissible entry base.
+   * @mechanics delegated
+   */
+  export function grapple(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGrapple.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return stageGrapple(context);
+  }
+
   /**
    * Take a clinch grip on a partner within reach, hold it and let go: the
    * two-handed neck tie of Muay Thai (`plum`), judo's collar and sleeve grip

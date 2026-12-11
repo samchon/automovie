@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanClinch,
+  IAutoMovieMotionHumanGrapple,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionTargetPerson,
@@ -19,6 +20,7 @@ import {
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { syntheticHumanPlan } from "../internal/test/motions/synthetic/syntheticHumanPlan";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanGrappling } from "./AutoMovieMotionHumanGrappling";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
@@ -254,6 +256,91 @@ describe("AutoMovieMotionHumanGrappling rows", () => {
     assert.deepEqual(
       shape(AutoMovieMotionHumanGrappling.restrain(hold)),
       shape(AutoMovieMotionHumanGrappling.clinch({ ...hold, params: { partner: "b", hold: 3 } })),
+    );
+  });
+});
+
+/**
+ * The staged grappling beat coordinates independent role cues on one clock.
+ *
+ * Scenarios:
+ * 1. The completed receiver settles, the denied receiver stays upright, and
+ *    both versions keep their accent in sync with the initiator.
+ * 2. Director-authored role cues select the terminal posture for other beats.
+ * 3. An occurrence without a distinct cast partner is refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Each scenario identifies its cast and the action plan it expects.
+ * @evidence contracts/development/testing.md#behavioral-verification The public template is prepared from each occurrence and its clock, terminal support, contact and force declarations are read.
+ * @evidence contracts/development/testing.md#independent-expectations A four-second scene puts the accent at one second and the settled pose at three and a half seconds. A denied role stays off the floor regardless of cast.
+ */
+describe("AutoMovieMotionHumanGrappling.grapple", () => {
+  test("both roles share the accent while the outcome changes the receiver's support", async () => {
+    const scene: IAutoMovieMotionHumanGrapple.IRehearsedScene = {
+      kind: "singleLeg",
+      side: "left",
+      duration: 4,
+    };
+    const initiator: IAutoMovieMotionHumanPrepared =
+      AutoMovieMotionHumanGrappling.grapple(
+        await facing<IAutoMovieMotionHumanGrapple.IParams>({
+          ...scene,
+          role: "initiator",
+          partner: "b",
+        }),
+      );
+    for (const outcome of ["complete", "denied"] as const) {
+      const receiver: IAutoMovieMotionHumanPrepared =
+        AutoMovieMotionHumanGrappling.grapple(
+          await facing<IAutoMovieMotionHumanGrapple.IParams>({
+            ...scene,
+            outcome,
+            role: "receiver",
+            partner: "b",
+          }),
+        );
+      assert.equal(receiver.ends?.kind === "lying", outcome === "complete");
+      for (const motion of [initiator, receiver]) {
+        assert.equal(motion.end, 4);
+        assert.equal(motion.decisive, "accent");
+        assert.equal(motion.events.find(({ name }) => name === "accent")?.time, 1);
+        assert.equal(motion.events.find(({ name }) => name === "settled")?.time, 3.5);
+        assert.ok(motion.contacts.every(({ support }) => support?.kind !== "person"));
+        assert.deepEqual(motion.forces, []);
+      }
+    }
+  });
+
+  test("director-authored blocking determines each role's terminal support", async () => {
+    const scene: IAutoMovieMotionHumanGrapple.IAuthoredScene = {
+      kind: "mmaReset",
+      blocking: { initiator: "hold", receiver: "sit" },
+    };
+    for (const role of ["initiator", "receiver"] as const) {
+      const motion: IAutoMovieMotionHumanPrepared =
+        AutoMovieMotionHumanGrappling.grapple(
+          await facing<IAutoMovieMotionHumanGrapple.IParams>({
+            ...scene,
+            role,
+            partner: "b",
+          }),
+        );
+      assert.equal(motion.ends?.kind === "seated", role === "receiver");
+    }
+  });
+
+  test("refuses a cast without a second performer", async () => {
+    const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGrapple.IParams> =
+      await facing<IAutoMovieMotionHumanGrapple.IParams>({
+        kind: "seoiNage",
+        role: "receiver",
+        partner: "a",
+      });
+    assert.throws(
+      (): IAutoMovieMotionHumanPrepared => AutoMovieMotionHumanGrappling.grapple(context),
+      (error: unknown): boolean =>
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.kind === "participant" &&
+        error.axis === "partner",
     );
   });
 });
