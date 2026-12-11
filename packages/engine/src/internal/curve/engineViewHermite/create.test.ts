@@ -7,6 +7,7 @@ import type {
   IAutoMovieViewHermite,
   IAutoMovieViewPart,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { create } from "./create";
@@ -15,7 +16,7 @@ import { create } from "./create";
 function pair(
   jet: IAutoMovieConstructionOutlineJet | undefined,
   maximum: number,
-): IAutoMovieGeometryError.IResult<IAutoMovieViewHermite.ICurve> {
+): IAutoMovieResult<IAutoMovieViewHermite.ICurve, IAutoMovieGeometryError, null> {
   const knots: IAutoMovieViewPart.IKnot[] = [
     { site: "low", station: 0, value: 0.5, jet },
     { site: "high", station: 1, value: 0.5 },
@@ -36,7 +37,7 @@ describe("create", () => {
     assert.equal((1 - 0.5) / ((2 * first) / 5) < 1, true);
     assert.equal(0.5 + (2 * first) / 5, 1);
     const curve = pair({ first, second: 0 }, 1);
-    assert.ok(curve.success && curve.value !== null, curve.success ? "" : readGeometryFailureReason(curve));
+    assert.ok(curve.success, curve.success ? "" : readGeometryFailureReason(curve));
     // The authored jet is never scaled.
     assert.equal(curve.value.first[0], first);
     assert.equal(curve.value.second[0], 0);
@@ -62,7 +63,7 @@ describe("create", () => {
       knots,
       { minimum: 0, maximum: 1 },
     );
-    assert.ok(curve.success && curve.value !== null, curve.success ? "" : readGeometryFailureReason(curve));
+    assert.ok(curve.success, curve.success ? "" : readGeometryFailureReason(curve));
     assert.deepEqual(
       [curve.value.first, curve.value.second],
       [[2, -1.25], [-6, 0]],
@@ -79,7 +80,7 @@ describe("create", () => {
       knots,
       undefined,
     );
-    assert.ok(curve.success && curve.value !== null);
+    assert.ok(curve.success);
     assert.deepEqual([curve.value.first[0], curve.value.second[0]], [8, -2]);
   });
 });

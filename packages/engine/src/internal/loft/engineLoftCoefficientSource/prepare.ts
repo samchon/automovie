@@ -4,6 +4,7 @@ import type {
   IAutoMovieLoftChain,
   IAutoMovieLoftCoefficientSource,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { at } from "../../curve/engineViewParameter/at";
@@ -24,12 +25,16 @@ import { poleStation } from "./poleStation";
 export function prepare(
   chain: IAutoMovieLoftChain,
   parameter: IAutoMovieConstructionOutlineParameter,
-): IAutoMovieGeometryError.IResult<IAutoMovieLoftChain> {
-  const prepared: IAutoMovieGeometryError.IResult<IAutoMovieConstructionOutlineParameter | undefined> = prepareParameter(parameter);
-  if (!prepared.success) return { ...prepared, value: null };
-  const admitted: IAutoMovieConstructionOutlineParameter | undefined | null =
+): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> {
+  const prepared: IAutoMovieResult<
+    IAutoMovieConstructionOutlineParameter | undefined,
+    IAutoMovieGeometryError,
+    null,
+  > = prepareParameter(parameter);
+  if (!prepared.success) return prepared;
+  const admitted: IAutoMovieConstructionOutlineParameter | undefined =
     prepared.value;
-  if (admitted === undefined || admitted === null)
+  if (admitted === undefined)
     return refuseGeometry("surface", "a capped coefficient source needs a pole parameter");
   const bottom: number | undefined = poleStation(admitted, "bottom");
   const top: number | undefined = poleStation(admitted, "top");

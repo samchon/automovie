@@ -2,6 +2,7 @@ import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieViewOutline,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
@@ -14,7 +15,7 @@ export function distanceStations(
   targetStation: number,
   targetValue: number,
   domain: readonly [number, number],
-): IAutoMovieGeometryError.IResult<number[]> {
+): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   if (
     domain.length !== 2 ||
     domain[0] > domain[1] ||

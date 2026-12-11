@@ -3,6 +3,7 @@ import type {
   IAutoMovieLoftChain,
   IAutoMovieLoftCoefficientSource,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import * as implementation from "../internal/loft/engineLoftCoefficientSource";
@@ -19,7 +20,7 @@ export namespace AutoMovieEngineLoftCoefficientSource {
   export function prepare(
     chain: IAutoMovieLoftChain,
     parameter: IAutoMovieConstructionOutlineParameter,
-  ): IAutoMovieGeometryError.IResult<IAutoMovieLoftChain> {
+  ): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> {
     return implementation.prepare(chain, parameter);
   }
 

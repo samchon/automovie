@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import { create } from "../../curve/engineViewOutline/create";
-import { readViewOutlineError } from "../../curve/engineViewOutline/readViewOutlineError";
 
 /** Admit one outline curve, attaching its source identity to a failure. */
 export function curve(
@@ -20,8 +19,6 @@ export function curve(
     result.errors.forEach(append);
     return null;
   }
-  if (result.value === null)
-    findings.push(readViewOutlineError("outline", path, outline, `${name}: The outline has no admitted curve.`));
   return result.value;
 
   function append(finding: IAutoMovieViewOutline.IError): void {

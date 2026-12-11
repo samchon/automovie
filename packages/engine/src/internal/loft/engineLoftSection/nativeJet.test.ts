@@ -18,7 +18,6 @@ const line = (a: number, b: number = a): IAutoMovieViewOutline.IOutline => {
     ],
   });
   if (!out.success) throw new Error(out.errors.map(({ reason }) => reason).join("\n"));
-  assert.ok(out.value !== null);
   return out.value;
 };
 const view: IAutoMovieLoftViewSource.ISource = {

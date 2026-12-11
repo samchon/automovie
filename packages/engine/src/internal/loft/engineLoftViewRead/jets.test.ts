@@ -1,7 +1,7 @@
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieViewOutline, IAutoMovieViewSectionField, IAutoMovieGeometryError } from "@automovie/interface";
+import type { IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieViewOutline, IAutoMovieViewSectionField, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { create } from "../../curve/engineViewOutline/create";
 import { jets } from "./jets";
@@ -17,7 +17,6 @@ const line = (a: number, b: number = a): IAutoMovieViewOutline.IOutline => {
     ],
   });
   if (!out.success) throw new Error(out.errors.map(({ reason }) => reason).join("\n"));
-  assert.ok(out.value !== null);
   return out.value;
 };
 const source = (
@@ -39,11 +38,11 @@ const close = (actual: IAutoMovieViewSectionField.IStationJet[], expected: numbe
 
 describe("jets", () => {
   test("reads extent jets as positive distances and repeats the owner shoulder", () => {
-    const out: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> = jets(
+    const out: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError, null> = jets(
       source({ kind: "shoulder", owner: line(0.4), departures: null }),
       5,
     );
-    assert.ok(out.success && out.value !== null);
+    assert.ok(out.success);
     if (!out.success) return;
     // The negative quarters' outlines run -1 to -3 and -5: distances 2 and 5.
     close(out.value.extents, [[3, 0.2, 0], [3, 0, 0], [2, 0.2, 0], [5, 0, 0]]);
@@ -56,7 +55,7 @@ describe("jets", () => {
       source({ kind: "shoulder", owner: line(0.4), departures: [line(0), line(0.1), line(-0.1), line(0, 0.2)] }),
       5,
     );
-    assert.ok(out.success && out.value !== null);
+    assert.ok(out.success);
     if (out.success) close(out.value.shoulders, [[0.4, 0, 0], [0.5, 0, 0], [0.3, 0, 0], [0.5, 0.02, 0]]);
   });
 
@@ -67,7 +66,7 @@ describe("jets", () => {
       source({ kind: "shoulder", owner: line(0.4), departures: null }, [{ pole: 0, near: 4, span: 4 }]),
       2,
     );
-    assert.ok(out.success && out.value !== null);
+    assert.ok(out.success);
     if (out.success)
       close(out.value.shoulders, Array(4).fill([E + 0.5 * (0.4 - E), -0.46875 * (E - 0.4), 0]));
   });
@@ -88,7 +87,7 @@ describe("jets", () => {
       ),
       2,
     );
-    assert.ok(out.success && out.value !== null);
+    assert.ok(out.success);
     if (!out.success) return;
     close(out.value.shoulders, [[0.3, 0, 0], [0.4, 0, 0], [0.5, 0, 0], [0.6, 0, 0]]);
     close(out.value.touch!, [[1, 0, 0], [-1, 0, 0], [0.5, 0, 0], [0, 0, 0]]);

@@ -6,6 +6,7 @@ import type {
   IAutoMovieLoftSectionConnect,
   IAutoMovieLoftViewRead,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { create } from "../engineLoftSectionBoundary/create";
@@ -23,7 +24,7 @@ export function connect(
   lower: IAutoMovieLoftChain.ILayer,
   last: IAutoMovieFamily,
   upper: IAutoMovieLoftChain.ILayer,
-): IAutoMovieGeometryError.IResult<IAutoMovieLoftSectionConnect.ISpan> {
+): IAutoMovieResult<IAutoMovieLoftSectionConnect.ISpan, IAutoMovieGeometryError, null> {
   const from: number = lower.y;
   const to: number = upper.y;
   if (to <= from)
@@ -40,13 +41,11 @@ export function connect(
     first.kind === "native" ? first.inputs : constant(native.inputs);
   const end: IAutoMovieLoftViewRead.IJets =
     last.kind === "native" ? last.inputs : constant(native.inputs);
-  const law: IAutoMovieGeometryError.IResult<IAutoMovieLoftSectionBoundary.IBridge> = create(
+  const law: IAutoMovieResult<IAutoMovieLoftSectionBoundary.IBridge, IAutoMovieGeometryError, null> = create(
     { station: from, inputs: start },
     { station: to, inputs: end },
   );
-  if (!law.success) return { ...law, value: null };
-  if (law.value === null)
-    return refuseGeometry("surface", "The endpoints have no admitted connecting section law.");
+  if (!law.success) return law;
   if (first.kind === "native" && last.kind === "native")
     return { ...law, value: { kind: "native", law: law.value } };
   const other: Basis = first.kind === "basis" ? first : (last as Basis);

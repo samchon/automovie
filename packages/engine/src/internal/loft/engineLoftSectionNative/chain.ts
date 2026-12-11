@@ -3,6 +3,7 @@ import type {
   IAutoMovieLoftViewRead,
   IAutoMovieViewChain,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineViewChain } from "../../../geometry/AutoMovieEngineViewChain";
@@ -16,14 +17,12 @@ import { valued } from "./valued";
  */
 export function chain(
   inputs: IAutoMovieLoftViewRead.IValues,
-): IAutoMovieGeometryError.IResult<IAutoMovieViewChain.ISection> {
+): IAutoMovieResult<IAutoMovieViewChain.ISection, IAutoMovieGeometryError, null> {
   if (!declares(inputs))
     return refuseGeometry("surface", "the source declares no touch offset or split; it is a four-quarter section");
-  const input: IAutoMovieGeometryError.IResult<IAutoMovieViewChain.IFieldInput> =
+  const input: IAutoMovieResult<IAutoMovieViewChain.IFieldInput, IAutoMovieGeometryError, null> =
     valued(inputs);
-  if (!input.success) return { ...input, value: null };
-  if (input.value === null)
-    return refuseGeometry("surface", "The source has no native chain controls.");
+  if (!input.success) return input;
   const prepared: IAutoMovieViewChain.ISection = AutoMovieEngineViewChain.of(
     AutoMovieEngineViewChain.primal(input.value),
   );

@@ -6,6 +6,7 @@ import type {
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftViewRead,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftAdmissionError } from "../AutoMovieEngineLoftAdmissionError";
@@ -31,12 +32,10 @@ export function jet(
     throw new AutoMovieEngineLoftAdmissionError(
       "The collapsed original pole has no regular physical2 chart.",
     );
-  const inputs: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> =
+  const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError, null> =
     jets(chain.nativeSource!.data, station);
   if (!inputs.success)
     throw new AutoMovieEngineLoftAdmissionError(readGeometryFailureReason(inputs));
-  if (inputs.value === null)
-    throw new AutoMovieEngineLoftAdmissionError("The cap source has no admitted section jet.");
   if (owner.axis.jet === undefined)
     throw new AutoMovieEngineLoftAdmissionError(
       "The original cap axis has no physical2 owner.",

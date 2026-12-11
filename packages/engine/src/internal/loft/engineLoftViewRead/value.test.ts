@@ -14,7 +14,6 @@ const line: IAutoMovieViewOutline.IOutline = (() => {
     ],
   });
   if (!out.success) throw new Error(out.errors.map(({ reason }) => reason).join("\n"));
-  assert.ok(out.value !== null);
   return out.value;
 })();
 // An outline refuses only stations outside its parameter's domain: the same line on an angle parameter over [-1, 11].
@@ -27,7 +26,6 @@ const bounded: IAutoMovieViewOutline.IOutline = (() => {
     parameter: { type: "angle", bottom: -1, top: 11 },
   });
   if (!out.success) throw new Error(out.errors.map(({ reason }) => reason).join("\n"));
-  assert.ok(out.value !== null);
   return out.value;
 })();
 

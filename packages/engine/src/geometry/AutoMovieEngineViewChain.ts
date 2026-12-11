@@ -2,6 +2,7 @@ import type {
   AutoMovieVector2Tuple,
   IAutoMovieViewChain,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import * as implementation from "../internal/conic/engineViewChain";
@@ -125,7 +126,7 @@ export namespace AutoMovieEngineViewChain {
    */
   export function jets(
     input: IAutoMovieViewChain.IFieldInput,
-  ): IAutoMovieGeometryError.IResult<Reader> {
+  ): IAutoMovieResult<Reader, IAutoMovieGeometryError, null> {
     return implementation.jets(input);
   }
 

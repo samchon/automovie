@@ -1,7 +1,7 @@
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionBoundary, IAutoMovieLoftViewRead, IAutoMovieViewSectionField, IAutoMovieGeometryError } from "@automovie/interface";
+import type { IAutoMovieLoftSectionBoundary, IAutoMovieLoftViewRead, IAutoMovieViewSectionField, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { read } from "./read";
 import { transform } from "./transform";
@@ -30,8 +30,12 @@ const bridge = (s0: number, s1: number): IAutoMovieLoftSectionBoundary.IBridge =
 describe("read", () => {
   test("reproduces log-linear extents and constant shoulders inside the span", () => {
     for (const s of [2.5, 5, 7.25]) {
-      const out: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> = read(bridge(0, 10), s);
-      assert.ok(out.success && out.value !== null);
+      const out: IAutoMovieResult<
+        IAutoMovieLoftViewRead.IJets,
+        IAutoMovieGeometryError,
+        null,
+      > = read(bridge(0, 10), s);
+      assert.ok(out.success);
       if (!out.success) continue;
       const expected: IAutoMovieLoftViewRead.IJets = at(s);
       [...out.value.extents, ...out.value.shoulders].forEach(
@@ -50,7 +54,7 @@ describe("read", () => {
     const b: IAutoMovieLoftSectionBoundary.IBridge = bridge(0, 10);
     for (const [s, end] of [[0, b.ends[0]], [10, b.ends[1]]] as const) {
       const out = read(b, s);
-      assert.ok(out.success && out.value !== null);
+      assert.ok(out.success);
       if (!out.success) continue;
       assert.deepEqual(out.value, end.inputs);
       assert.notEqual(out.value.extents[0], end.inputs.extents[0]);

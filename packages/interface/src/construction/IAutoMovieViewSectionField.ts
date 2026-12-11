@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 import type { IAutoMovieConicFieldJet } from "./IAutoMovieConicFieldJet";
 import type { IAutoMovieViewConic } from "./IAutoMovieViewConic";
@@ -23,10 +24,10 @@ export namespace IAutoMovieViewSectionField {
    * returns its six radial components. A failed preparation or query returns
    * the failed premise and its input path.
    */
-  export type IRead = IAutoMovieGeometryError.IResult<IRadialJet>;
+  export type IRead = IAutoMovieResult<IRadialJet, IAutoMovieGeometryError, null>;
 
   /** The regular station fields or the findings from preparing them. */
-  export type IPreparation = IAutoMovieGeometryError.IResult<IPrepared>;
+  export type IPreparation = IAutoMovieResult<IPrepared, IAutoMovieGeometryError, null>;
 
   /**
    * One original regular station's field geometry and derived numeric

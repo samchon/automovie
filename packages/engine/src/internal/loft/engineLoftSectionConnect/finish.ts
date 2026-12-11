@@ -3,6 +3,7 @@ import type {
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionConnect,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { admitted } from "../engineLoftSection/admitted";
@@ -26,9 +27,9 @@ export function finish(chain: IAutoMovieLoftChain): IAutoMovieLoftChain {
     const b: Layer = chain.layers[index + 1]!;
     if (a.sectionSource === undefined && b.sectionSource === undefined)
       continue;
-    const first: IAutoMovieGeometryError.IResult<IAutoMovieFamily> = capture(chain, a.y);
-    const last: IAutoMovieGeometryError.IResult<IAutoMovieFamily> = capture(chain, b.y);
-    const law: IAutoMovieGeometryError.IResult<IAutoMovieLoftSectionConnect.ISpan> = connect(
+    const first: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError, null> = capture(chain, a.y);
+    const last: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError, null> = capture(chain, b.y);
+    const law: IAutoMovieResult<IAutoMovieLoftSectionConnect.ISpan, IAutoMovieGeometryError, null> = connect(
       admitted(first),
       a,
       admitted(last),

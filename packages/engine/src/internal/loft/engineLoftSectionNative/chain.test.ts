@@ -18,7 +18,7 @@ describe("chain", () => {
       shoulders: [E, E, E, E],
       touch: [0, 0, 0, 0],
     });
-    assert.ok(out.success && out.value !== null);
+    assert.ok(out.success);
     if (out.success) assert.equal(out.value.fault, null);
   });
 

@@ -4,6 +4,7 @@ import type {
   IAutoMovieLoftViewSource,
   IAutoMovieViewOutline,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { CapReading } from "./CapReading";
@@ -23,7 +24,7 @@ import { value } from "./value";
 export function values(
   source: IAutoMovieLoftViewSource.ISource,
   station: number,
-): IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IValues> {
+): IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError, null> {
   try {
     structure(source);
     const extents: number[] = source.extents.map(

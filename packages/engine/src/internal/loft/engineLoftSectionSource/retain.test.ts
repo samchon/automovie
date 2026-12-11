@@ -15,7 +15,6 @@ const constant = (v: number, bounded: boolean = false): IAutoMovieViewOutline.IO
     ...(bounded ? { parameter: { type: "angle" as const, bottom: -1, top: 11 } } : {}),
   });
   if (!out.success) throw new Error(out.errors.map(({ reason }) => reason).join("\n"));
-  assert.ok(out.value !== null);
   return out.value;
 };
 const data: IAutoMovieLoftViewSource.ISource = {

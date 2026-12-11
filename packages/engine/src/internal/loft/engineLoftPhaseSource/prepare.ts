@@ -3,6 +3,7 @@ import type {
   IAutoMovieLoftPhaseSource,
   IAutoMovieViewConic,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { readLoftSeamCurvatures } from "../loftSeamSpline/readLoftSeamCurvatures";
@@ -18,7 +19,7 @@ import { finiteWeights } from "./finiteWeights";
 export function prepare(
   coordinates: readonly number[],
   curves: readonly IAutoMovieViewConic.ICurve[],
-): IAutoMovieGeometryError.IResult<IAutoMovieLoftPhaseSource.ISource> {
+): IAutoMovieResult<IAutoMovieLoftPhaseSource.ISource, IAutoMovieGeometryError, null> {
   const knots: number[] = [...coordinates];
   const n: number = knots.length;
   if (

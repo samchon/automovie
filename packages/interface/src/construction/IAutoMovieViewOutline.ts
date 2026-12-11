@@ -1,4 +1,4 @@
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 import type { IAutoMovieConstructionOutlineParameter } from "./IAutoMovieConstructionOutlineParameter";
 import type { IAutoMovieNaturalCubicSpline } from "./IAutoMovieNaturalCubicSpline";
@@ -78,7 +78,7 @@ export namespace IAutoMovieViewOutline {
    * Result of preparing an original outline. A prepared value includes knots
    * and interpolation data. A refusal carries the source findings.
    */
-  export type IResult = IAutoMovieResult<IOutline | null, IError>;
+  export type IResult = IAutoMovieResult<IOutline, IError, null>;
 
   /**
    * Original scalar outline value and derivative information at a physical

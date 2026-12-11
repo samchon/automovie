@@ -9,6 +9,7 @@ import {
   AutoMovieEngineViewSectionField,
 } from "../index";
 import type {
+  IAutoMovieResult,
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieViewJointedPath,
   IAutoMovieViewOutline,
@@ -38,7 +39,11 @@ describe("view source admission", () => {
       bottom: 0,
       top: 8,
     };
-    const identity: IAutoMovieGeometryError.IResult<IAutoMovieConstructionOutlineParameter | undefined> = AutoMovieEngineViewParameter.prepare(undefined);
+    const identity: IAutoMovieResult<
+      IAutoMovieConstructionOutlineParameter | undefined,
+      IAutoMovieGeometryError,
+      null,
+    > = AutoMovieEngineViewParameter.prepare(undefined);
     check(
       "identity map at finite station",
       identity.success &&
@@ -46,11 +51,14 @@ describe("view source admission", () => {
         AutoMovieEngineViewParameter.at(undefined, 4) === 4 &&
         AutoMovieEngineViewParameter.contains(undefined, 4),
     );
-    const copied: IAutoMovieGeometryError.IResult<IAutoMovieConstructionOutlineParameter | undefined> = AutoMovieEngineViewParameter.prepare(root);
+    const copied: IAutoMovieResult<
+      IAutoMovieConstructionOutlineParameter | undefined,
+      IAutoMovieGeometryError,
+      null,
+    > = AutoMovieEngineViewParameter.prepare(root);
     check(
       "copied root map and 9mm roundtrip",
       copied.success &&
-        copied.value !== null &&
         copied.value !== root &&
         AutoMovieEngineViewParameter.at(copied.value, 9) === 3 &&
         AutoMovieEngineViewParameter.station(copied.value, 3) === 9,
@@ -90,7 +98,7 @@ describe("view source admission", () => {
       return Math.abs(x - y) <= 1e-12;
     }
 
-    const straight: IAutoMovieGeometryError.IResult<IAutoMovieViewJointedPath.IPath> =
+    const straight: IAutoMovieResult<IAutoMovieViewJointedPath.IPath, IAutoMovieGeometryError, null> =
       AutoMovieEngineViewJointedPath.prepare(
         [
           [0, 0, 0],
@@ -101,14 +109,13 @@ describe("view source admission", () => {
     check(
       "3-4-5 physical length and direction",
       straight.success &&
-        straight.value !== null &&
         straight.value.lengths[0] === 5 &&
         close(straight.value.directions[0]![0], 3 / 5) &&
         close(straight.value.directions[0]![1], 4 / 5) &&
         straight.value.directions[0]![2] === 0,
     );
     for (const length of [Number.MIN_VALUE, Number.MAX_VALUE / 4]) {
-      const path: IAutoMovieGeometryError.IResult<IAutoMovieViewJointedPath.IPath> =
+      const path: IAutoMovieResult<IAutoMovieViewJointedPath.IPath, IAutoMovieGeometryError, null> =
         AutoMovieEngineViewJointedPath.prepare(
           [
             [0, 0, 0],
@@ -119,7 +126,6 @@ describe("view source admission", () => {
       check(
         "finite extreme axis length " + length,
         path.success &&
-          path.value !== null &&
           path.value.lengths[0] === length &&
           close(path.value.directions[0]![0], 1),
       );
@@ -128,14 +134,14 @@ describe("view source admission", () => {
       [0, 0, 0],
       [Number.MAX_VALUE, Number.MAX_VALUE, 0],
     ] as const) {
-      const path: IAutoMovieGeometryError.IResult<IAutoMovieViewJointedPath.IPath> =
+      const path: IAutoMovieResult<IAutoMovieViewJointedPath.IPath, IAutoMovieGeometryError, null> =
         AutoMovieEngineViewJointedPath.prepare([[0, 0, 0], [...end]], []);
       check(
         "unrepresentable centre separation " + end,
         !path.success && readGeometryFailureReason(path).includes("centres 0 and 1"),
       );
     }
-    const badTurn: IAutoMovieGeometryError.IResult<IAutoMovieViewJointedPath.IPath> =
+    const badTurn: IAutoMovieResult<IAutoMovieViewJointedPath.IPath, IAutoMovieGeometryError, null> =
       AutoMovieEngineViewJointedPath.prepare(
         [
           [0, 0, 0],
@@ -148,7 +154,7 @@ describe("view source admission", () => {
       "straight centre still needs a nonnegative authored turn half length",
       !badTurn.success && readGeometryFailureReason(badTurn).includes("at centre 1"),
     );
-    const tooLong: IAutoMovieGeometryError.IResult<IAutoMovieViewJointedPath.IPath> =
+    const tooLong: IAutoMovieResult<IAutoMovieViewJointedPath.IPath, IAutoMovieGeometryError, null> =
       AutoMovieEngineViewJointedPath.prepare(
         [
           [0, 0, 0],
@@ -180,15 +186,14 @@ describe("view source admission", () => {
       0,
     ]);
     const field = AutoMovieEngineViewSectionField.prepare(extents, shoulders);
-    check("finite circular station derivatives admitted", field.success && field.value !== null);
-    if (field.success && field.value !== null)
+    check("finite circular station derivatives admitted", field.success);
+    if (field.success)
       for (const phi of [0, -2 * Math.PI, 2 * Math.PI]) {
         const read: IAutoMovieViewSectionField.IRead =
           AutoMovieEngineViewSectionField.read(field.value, phi);
         check(
           "periodic radius and its physical station derivatives " + phi,
           read.success &&
-            read.value !== null &&
             read.value[0] === 8 &&
             read.value[1] === 2 &&
             read.value[3] === -1,
@@ -212,24 +217,22 @@ describe("view source admission", () => {
     };
     const source: IAutoMovieViewOutline.IResult =
       AutoMovieEngineViewOutline.create(outline);
-    check("finite natural line admitted", source.success && source.value !== null);
-    if (source.success && source.value !== null) {
+    check("finite natural line admitted", source.success);
+    if (source.success) {
       const line: IAutoMovieViewOutline.IOutline = source.value;
-      const midpoint: IAutoMovieGeometryError.IResult<IAutoMovieViewOutline.IReading> =
+      const midpoint: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError, null> =
         AutoMovieEngineViewOutlineRead.at(line, 1);
-      const extension: IAutoMovieGeometryError.IResult<IAutoMovieViewOutline.IReading> =
+      const extension: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError, null> =
         AutoMovieEngineViewOutlineRead.at(line, 3);
       check(
         "finite natural midpoint and first derivative",
         midpoint.success &&
-          midpoint.value !== null &&
           midpoint.value.value === 4 &&
           midpoint.value.stationJet?.[0] === 2,
       );
       check(
         "finite tangent extension and copied knots",
         extension.success &&
-          extension.value !== null &&
           extension.value.value === 8 &&
           line.knots !== outline.knots &&
           line.knots[0] !== outline.knots[0],

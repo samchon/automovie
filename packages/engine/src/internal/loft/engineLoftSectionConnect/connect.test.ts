@@ -30,7 +30,7 @@ describe("connect", () => {
 
   test("bridges two native ends", () => {
     const out = connect(native(2, 0.1), lower, native(3, -0.1), upper);
-    assert.ok(out.success && out.value !== null && out.value.kind === "native");
+    assert.ok(out.success && out.value.kind === "native");
     if (!out.success || out.value.kind !== "native") return;
     assert.deepEqual(out.value.law.ends, [
       { station: 0, inputs: jets(2, 0.1) },
@@ -40,7 +40,7 @@ describe("connect", () => {
 
   test("mixes a native bottom with a basis top, extending the native end as a constant", () => {
     const out = connect(native(2, 0.1), lower, basis, upper);
-    assert.ok(out.success && out.value !== null && out.value.kind === "mixed");
+    assert.ok(out.success && out.value.kind === "mixed");
     if (!out.success || out.value.kind !== "mixed") return;
     assert.equal(out.value.nativeEnd, "bottom");
     assert.deepEqual([out.value.from, out.value.to], [0, 10]);
@@ -56,7 +56,7 @@ describe("connect", () => {
 
   test("mixes a basis bottom with a native top, binding the basis to the lower layer", () => {
     const out = connect(basis, lower, native(3, 0.2), upper);
-    assert.ok(out.success && out.value !== null && out.value.kind === "mixed");
+    assert.ok(out.success && out.value.kind === "mixed");
     if (!out.success || out.value.kind !== "mixed") return;
     assert.equal(out.value.nativeEnd, "top");
     if (out.value.native.kind === "native")

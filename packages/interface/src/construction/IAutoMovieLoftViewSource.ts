@@ -1,4 +1,4 @@
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { AutoMovieLoftViewSourceOutlines } from "./AutoMovieLoftViewSourceOutlines";
 import type { IAutoMovieLoftViewSourceCap } from "./IAutoMovieLoftViewSourceCap";
 import type { IAutoMovieLoftViewSourceFullness } from "./IAutoMovieLoftViewSourceFullness";
@@ -57,5 +57,5 @@ export namespace IAutoMovieLoftViewSource {
   }
 
   /** The prepared field or the independently collected source findings. */
-  export type IResult = IAutoMovieResult<ISource | null, IAutoMovieViewOutline.IError>;
+  export type IResult = IAutoMovieResult<ISource, IAutoMovieViewOutline.IError, null>;
 }

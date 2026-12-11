@@ -3,6 +3,7 @@ import type {
   IAutoMovieLoftSectionBoundary,
   IAutoMovieLoftSectionBoundaryControls,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { CHAIN } from "./CHAIN";
@@ -21,7 +22,7 @@ import { valid } from "./valid";
 export function create(
   first: IAutoMovieLoftSectionBoundary.IEnd,
   last: IAutoMovieLoftSectionBoundary.IEnd,
-): IAutoMovieGeometryError.IResult<IAutoMovieLoftSectionBoundary.IBridge> {
+): IAutoMovieResult<IAutoMovieLoftSectionBoundary.IBridge, IAutoMovieGeometryError, null> {
   if (chained(first.inputs) || chained(last.inputs))
     return refuseGeometry("surface", CHAIN);
   if (

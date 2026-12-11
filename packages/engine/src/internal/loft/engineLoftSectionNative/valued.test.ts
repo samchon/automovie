@@ -11,7 +11,7 @@ describe("valued", () => {
       shoulders: [E, E, E, E],
       splits: [[0.5, 0.5, 1, 0.3], [0.5, 0.5, 2, 0.3], [0.5, 0.5, 3, 0.3], [0.5, 0.5, 4, 0.3]],
     });
-    assert.ok(out.success && out.value !== null);
+    assert.ok(out.success);
     if (!out.success) return;
     assert.deepEqual(out.value.points[0], [
       [1, 0, 0, 0, 0, 0],

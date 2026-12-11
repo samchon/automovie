@@ -5,6 +5,7 @@ import type {
   IAutoMovieViewHermite,
   IAutoMovieViewPart,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstructionRelativeTolerance } from "../../../geometry/AutoMovieEngineConstructionRelativeTolerance";
@@ -15,7 +16,7 @@ export function create(
   spline: IAutoMovieNaturalCubicSpline,
   knots: readonly IAutoMovieViewPart.IKnot[],
   range: IAutoMovieConstructionOutlineRange | undefined,
-): IAutoMovieGeometryError.IResult<IAutoMovieViewHermite.ICurve> {
+): IAutoMovieResult<IAutoMovieViewHermite.ICurve, IAutoMovieGeometryError, null> {
   const { xs, ys, curvatures }: IAutoMovieNaturalCubicSpline = spline;
   const n: number = xs.length;
   const span: number = xs[n - 1]! - xs[0]!;

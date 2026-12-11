@@ -2,6 +2,7 @@ import type {
   IAutoMovieLoftPhaseSource,
   IAutoMovieViewConic,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import * as implementation from "../internal/loft/engineLoftPhaseSource";
@@ -23,7 +24,7 @@ export namespace AutoMovieEngineLoftPhaseSource {
   export function prepare(
     coordinates: readonly number[],
     curves: readonly IAutoMovieViewConic.ICurve[],
-  ): IAutoMovieGeometryError.IResult<IAutoMovieLoftPhaseSource.ISource> {
+  ): IAutoMovieResult<IAutoMovieLoftPhaseSource.ISource, IAutoMovieGeometryError, null> {
     return implementation.prepare(coordinates, curves);
   }
 

@@ -7,6 +7,7 @@ import type {
   IAutoMovieLoftSectionPhase,
   IAutoMovieLoftViewRead,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { place } from "../../surface-frame/engineLoftFrame/place";
@@ -29,12 +30,10 @@ export function phase(
   const owner: IAutoMovieLoftCapSource.ISource | null =
     capAt(chain, station);
   if (owner === null) return null;
-  const result: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IValues> =
+  const result: IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError, null> =
     values(chain.nativeSource!.data, station);
   if (!result.success)
     throw new AutoMovieEngineLoftAdmissionError(readGeometryFailureReason(result));
-  if (result.value === null)
-    throw new AutoMovieEngineLoftAdmissionError("The cap source has no admitted section.");
   const inputs: IAutoMovieLoftViewRead.IValues = result.value;
   const frame: IAutoMovieLoftSectionFrame = owner.axis.at(station);
   const collapsed: boolean =

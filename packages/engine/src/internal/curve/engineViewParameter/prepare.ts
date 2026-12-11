@@ -2,6 +2,7 @@ import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 /**
@@ -12,7 +13,7 @@ import type {
  */
 export function prepare(
   parameter: IAutoMovieConstructionOutlineParameter | undefined,
-): IAutoMovieGeometryError.IResult<IAutoMovieConstructionOutlineParameter | undefined> {
+): IAutoMovieResult<IAutoMovieConstructionOutlineParameter | undefined, IAutoMovieGeometryError, null> {
   if (parameter === undefined) return { success: true, value: undefined };
   if (parameter.type === "root")
     return { success: true, value: { ...parameter } };

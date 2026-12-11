@@ -4,6 +4,7 @@ import type {
   IAutoMovieViewChain,
   IAutoMovieViewSectionField,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
@@ -21,7 +22,7 @@ export function controls(
   shoulders: readonly IAutoMovieViewSectionField.IStationJet[],
   touch: readonly IAutoMovieViewSectionField.IStationJet[] | undefined,
   quarters: readonly (readonly (readonly IAutoMovieViewSectionField.IStationJet[])[])[] | undefined,
-): IAutoMovieGeometryError.IResult<IAutoMovieViewChain.IFieldInput> {
+): IAutoMovieResult<IAutoMovieViewChain.IFieldInput, IAutoMovieGeometryError, null> {
   if (
     extents.length !== 4 ||
     shoulders.length !== 4 ||

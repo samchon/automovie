@@ -9,7 +9,7 @@ describe("create", () => {
       { site: "b", station: 1, value: 2 },
     ];
     const result = create({ knots });
-    assert.ok(result.success && result.value !== null);
+    assert.ok(result.success);
     assert.deepEqual(result.value.domain, [0, 1]);
     assert.equal(result.value.parameter, undefined);
     assert.deepEqual(result.value.spline, { xs: [0, 1], ys: [0, 2], curvatures: [0, 0] });
@@ -28,7 +28,7 @@ describe("create", () => {
       },
       { bottom: 0, top: 1 },
     );
-    assert.ok(result.success && result.value !== null);
+    assert.ok(result.success);
     assert.deepEqual(result.value.parameter, { type: "angle", bottom: 0, top: 1 });
     const [x0, x1, x2] = result.value.spline.xs;
     assert.equal(x0, 0);
@@ -90,8 +90,8 @@ describe("create", () => {
         { site: "b", station: 1, value: 1 },
       ],
     });
-    assert.ok(result.success && result.value !== null && result.value.hermite !== undefined);
+    assert.ok(result.success && result.value.hermite !== undefined);
     // An authored first derivative is divided by the whole span 1.
-    assert.equal(result.success && result.value !== null && result.value.hermite!.first[0], 1);
+    assert.equal(result.success && result.value.hermite!.first[0], 1);
   });
 });

@@ -1,7 +1,7 @@
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieViewOutline, IAutoMovieGeometryError } from "@automovie/interface";
+import type { IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieViewOutline, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { create } from "../../curve/engineViewOutline/create";
 import { values } from "./values";
@@ -18,7 +18,6 @@ const line = (a: number, b: number = a, bounded: boolean = false): IAutoMovieVie
     ...(bounded ? { parameter: { type: "angle" as const, bottom: -1, top: 11 } } : {}),
   });
   if (!out.success) throw new Error(out.errors.map(({ reason }) => reason).join("\n"));
-  assert.ok(out.value !== null);
   return out.value;
 };
 const source = (
@@ -38,11 +37,11 @@ const close = (actual: number[], expected: number[]): void =>
 
 describe("values", () => {
   test("reads extents as positive distances and repeats the owner shoulder", () => {
-    const out: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IValues> = values(
+    const out: IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError, null> = values(
       source({ kind: "shoulder", owner: line(0.4), departures: null }),
       5,
     );
-    assert.ok(out.success && out.value !== null);
+    assert.ok(out.success);
     if (!out.success) return;
     close(out.value.extents, [3, 3, 2, 5]);
     close(out.value.shoulders, [0.4, 0.4, 0.4, 0.4]);
@@ -58,7 +57,7 @@ describe("values", () => {
       }),
       5,
     );
-    assert.ok(out.success && out.value !== null);
+    assert.ok(out.success);
     if (out.success) close(out.value.shoulders, [0.4, 0.5, 0.3, 0.5]);
   });
 
@@ -68,7 +67,7 @@ describe("values", () => {
       source({ kind: "shoulder", owner: line(0.4), departures: null }, [{ pole: 0, near: 4, span: 4 }]),
       2,
     );
-    assert.ok(out.success && out.value !== null);
+    assert.ok(out.success);
     if (out.success) close(out.value.shoulders, Array(4).fill(E + 0.5 * (0.4 - E)));
   });
 
@@ -81,7 +80,7 @@ describe("values", () => {
       ),
       2,
     );
-    assert.ok(out.success && out.value !== null);
+    assert.ok(out.success);
     if (!out.success) return;
     close(out.value.shoulders, [0.3, 0.4, 0.5, 0.6]);
     close(out.value.touch!, [1, -1, 0.5, 0]);

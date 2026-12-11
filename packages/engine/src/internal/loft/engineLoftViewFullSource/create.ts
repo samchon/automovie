@@ -8,6 +8,7 @@ import type {
   IAutoMovieLoftViewSource,
   IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
@@ -24,7 +25,7 @@ export function create(
 ): IAutoMovieLoftViewFullSource.IReader {
   const prepared: IAutoMovieLoftViewSource.IResult | null =
     createViewSource(input);
-  if (prepared === null || !prepared.success || prepared.value === null)
+  if (prepared === null || !prepared.success)
     throw new AutoMovieEngineLoftAdmissionError(
       "Full native reader needs an admitted direct scalar source: " +
         JSON.stringify(prepared?.success === false ? prepared.errors : []),
@@ -55,12 +56,10 @@ export function create(
    */
   function pointAt(s: number): (t: number) => AutoMovieVector3Tuple {
     admit(s);
-    const reading: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IValues> =
+    const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError, null> =
       readValues(source, s);
     if (!reading.success)
       throw new AutoMovieEngineLoftAdmissionError(readGeometryFailureReason(reading));
-    if (reading.value === null)
-      throw new AutoMovieEngineLoftAdmissionError("The original view source has no admitted point reading.");
     const frame: IAutoMovieLoftSectionFrame = axis.at(s);
     const values: IAutoMovieLoftViewRead.IValues = reading.value;
     const pole: boolean = source.caps.some(
@@ -101,12 +100,10 @@ export function create(
         throw new AutoMovieEngineLoftAdmissionError(
           "The collapsed original pole has no regular physical2 chart.",
         );
-      const original: IAutoMovieGeometryError.IResult<IAutoMovieSolidSurface.IJet> =
+      const original: IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError, null> =
         worldJet(s, t);
       if (!original.success)
         throw new AutoMovieEngineLoftAdmissionError(readGeometryFailureReason(original));
-      if (original.value === null)
-        throw new AutoMovieEngineLoftAdmissionError("The original view source has no admitted surface jet.");
       const bare: IAutoMovieSolidSurface.IJet = original.value;
       const full: IAutoMovieLoftSurfaceJet = {
         p: bare.p,

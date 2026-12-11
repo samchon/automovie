@@ -30,7 +30,7 @@ describe("at", () => {
       v: [0, 0, 1],
     } as unknown as IAutoMovieLoftSectionFrame;
     const reading = at(curve, axis(() => frame), 1);
-    assert.ok(reading.success && reading.value !== null);
+    assert.ok(reading.success);
     assert.equal(reading.value.scalar.value, 2);
     assert.deepEqual(reading.value.point, [10, 2, 0]);
   });

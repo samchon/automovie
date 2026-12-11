@@ -3,6 +3,7 @@ import type {
   IAutoMovieViewOutline,
   IAutoMovieViewSectionField,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { at } from "../../curve/engineViewOutlineRead/at";
@@ -13,12 +14,11 @@ export function jet(
   station: number,
   name: string,
 ): IAutoMovieViewSectionField.IStationJet {
-  const result: IAutoMovieGeometryError.IResult<IAutoMovieViewOutline.IReading> = at(
+  const result: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError, null> = at(
     outline,
     station,
   );
   if (!result.success) throw new Error(`${name}: ${readGeometryFailureReason(result)}`);
-  if (result.value === null) throw new Error(`${name}: The outline has no jet.`);
   const reading: IAutoMovieViewOutline.IReading = result.value;
   if (reading.stationJet === null)
     throw new Error(

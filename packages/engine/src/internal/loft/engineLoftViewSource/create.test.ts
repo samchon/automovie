@@ -20,7 +20,6 @@ const ys = (outlines: readonly IAutoMovieViewOutline.IOutline[] | null | undefin
 const source = (input: IAutoMovieLoftViewSource.IInput): IAutoMovieLoftViewSource.ISource => {
   const out: IAutoMovieLoftViewSource.IResult | null = create(input);
   if (out === null || !out.success) throw new Error(JSON.stringify(out?.errors));
-  assert.ok(out.value !== null);
   assert.deepEqual(out.warnings ?? [], []);
   return out.value;
 };

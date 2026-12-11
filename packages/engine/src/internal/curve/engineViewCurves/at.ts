@@ -6,6 +6,7 @@ import type {
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { at as atViewOutlineRead } from "../engineViewOutlineRead/at";
@@ -15,15 +16,13 @@ export function at(
   curve: IAutoMovieViewCurves.ICurve,
   axis: IAutoMovieViewPart["axis"],
   station: number,
-): IAutoMovieGeometryError.IResult<IAutoMovieViewCurves.IReading> {
+): IAutoMovieResult<IAutoMovieViewCurves.IReading, IAutoMovieGeometryError, null> {
   if (curve.outline === null)
     return refuseGeometry("surface", `${curve.name} has no admitted source outline`);
-  const result: IAutoMovieGeometryError.IResult<IAutoMovieViewOutline.IReading> =
+  const result: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError, null> =
     atViewOutlineRead(curve.outline, station);
   if (!result.success)
     return mapGeometryFailureReason(result, (reason) => `${curve.name}: ${reason}`);
-  if (result.value === null)
-    return refuseGeometry("surface", `${curve.name}: The source outline has no reading at ${station}.`);
   const scalar: IAutoMovieViewOutline.IReading = result.value;
   let frame: IAutoMovieLoftSectionFrame;
   try {

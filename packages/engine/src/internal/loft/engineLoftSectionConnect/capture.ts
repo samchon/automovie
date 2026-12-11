@@ -8,6 +8,7 @@ import type {
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { read } from "../engineLoftSectionBoundary/read";
@@ -25,7 +26,7 @@ export function capture(
   chain: IAutoMovieLoftChain,
   station: number,
   sign: 1 | -1 = 1,
-): IAutoMovieGeometryError.IResult<IAutoMovieFamily> {
+): IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError, null> {
   try {
     const [lo, hi]: [number, number] = readLoftChainLayerBracket(
       chain,
@@ -50,13 +51,11 @@ export function capture(
         station,
       );
       if (span?.kind === "native") {
-        const inputs: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> = read(
+        const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError, null> = read(
           span.law,
           station,
         );
-        if (!inputs.success) return { ...inputs, value: null };
-        if (inputs.value === null)
-          return refuseGeometry("surface", "The endpoint has no admitted native section.");
+        if (!inputs.success) return inputs;
         warnings = inputs.warnings;
         field = { kind: "native", inputs: inputs.value };
       } else if (span?.kind === "mixed") {
@@ -74,24 +73,20 @@ export function capture(
             : span.basis;
         if (law.kind === "endpoint") field = law.field;
         else {
-          const inputs: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> =
+          const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError, null> =
             law.kind === "view" ? jets(law, station) : read(law, station);
-          if (!inputs.success) return { ...inputs, value: null };
-          if (inputs.value === null)
-            return refuseGeometry("surface", "The endpoint has no admitted native section.");
+          if (!inputs.success) return inputs;
           warnings = inputs.warnings;
           field = { kind: "native", inputs: inputs.value };
         }
       } else if (span?.kind === "basis" || source === null)
         field = captureBasis(chain, station);
       else {
-        const inputs: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> = jets(
+        const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError, null> = jets(
           source.data,
           station,
         );
-        if (!inputs.success) return { ...inputs, value: null };
-        if (inputs.value === null)
-          return refuseGeometry("surface", "The endpoint has no admitted native section.");
+        if (!inputs.success) return inputs;
         warnings = inputs.warnings;
         field = { kind: "native", inputs: inputs.value };
       }

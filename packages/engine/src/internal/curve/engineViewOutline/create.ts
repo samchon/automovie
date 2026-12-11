@@ -83,12 +83,14 @@ export function create(
         : ends.top !== undefined
           ? { type: "root", end: "top", pole: ends.top }
           : undefined;
-  const prepared: IAutoMovieGeometryError.IResult<IAutoMovieConstructionOutlineParameter | undefined> = prepareViewParameter(outline.parameter ?? inferred);
+  const prepared: IAutoMovieResult<
+    IAutoMovieConstructionOutlineParameter | undefined,
+    IAutoMovieGeometryError,
+    null,
+  > = prepareViewParameter(outline.parameter ?? inferred);
   if (!prepared.success)
     return prefix(prepared);
   retainWarnings(prepared.warnings);
-  if (prepared.value === null)
-    return refuse("pole parameter", "$input.parameter", outline.parameter, "the outline has no admitted coordinate map");
   const chosen: IAutoMovieConstructionOutlineParameter | undefined =
     prepared.value;
   if (inferred !== undefined && outline.parameter !== undefined) {
@@ -146,14 +148,12 @@ export function create(
   const requested: boolean =
     outline.range !== undefined ||
     knots.some((k: IAutoMovieViewPart.IKnot): boolean => k.jet !== undefined);
-  const hermite: IAutoMovieGeometryError.IResult<IAutoMovieViewHermite.ICurve> | undefined =
+  const hermite: IAutoMovieResult<IAutoMovieViewHermite.ICurve, IAutoMovieGeometryError, null> | undefined =
     requested ? createViewHermite(spline, knots, outline.range) : undefined;
   // An outline without declared jets or range has no Hermite curve to refuse.
   if (hermite !== undefined && !hermite.success)
     return prefix(hermite);
   retainWarnings(hermite?.warnings);
-  if (hermite?.value === null)
-    return refuse("outline", "$input.knots", knots, "the outline has no prepared Hermite curve");
   return {
     success: true,
     ...(warnings.length === 0 ? {} : { warnings }),

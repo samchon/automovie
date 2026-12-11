@@ -5,6 +5,7 @@ import type {
   IAutoMovieViewOutline,
   IAutoMovieViewSectionField,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineViewSection } from "../../../geometry/AutoMovieEngineViewSection";
@@ -25,7 +26,7 @@ import { structure } from "./structure";
 export function jets(
   source: IAutoMovieLoftViewSource.ISource,
   station: number,
-): IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> {
+): IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError, null> {
   try {
     structure(source);
     const extents: IAutoMovieViewSectionField.IStationJet[] =

@@ -4,6 +4,7 @@ import type {
   IAutoMovieLoftViewRead,
   IAutoMovieViewSectionField,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
@@ -17,7 +18,7 @@ import { valid } from "./valid";
 export function read(
   bridge: IAutoMovieLoftSectionBoundary.IBridge,
   station: number,
-): IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> {
+): IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError, null> {
   const fault: string | null = admit(bridge, station);
   if (fault !== null) return refuseGeometry("measurement", fault);
   const [a, b]: readonly [

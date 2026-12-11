@@ -48,8 +48,6 @@ export function jet(
     throw new AutoMovieEngineLoftAdmissionError(
       `Native physical source2: ${readGeometryFailureReason(prepared)}`,
     );
-  if (prepared.value === null)
-    throw new AutoMovieEngineLoftAdmissionError("Native physical source2 has no admitted station field.");
   const source: IAutoMovieViewSectionField.IPrepared = prepared.value;
 
   /**
@@ -70,8 +68,6 @@ export function jet(
       throw new AutoMovieEngineLoftAdmissionError(
         `Native physical source2: ${readGeometryFailureReason(radial)}`,
       );
-    if (radial.value === null)
-      throw new AutoMovieEngineLoftAdmissionError("Native physical source2 has no admitted radial jet.");
     return cartesianJet(direction(ray), radial.value);
   };
 }

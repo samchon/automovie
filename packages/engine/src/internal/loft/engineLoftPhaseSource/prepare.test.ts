@@ -1,7 +1,7 @@
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftPhaseSource, IAutoMovieViewConic, IAutoMovieGeometryError } from "@automovie/interface";
+import type { IAutoMovieLoftPhaseSource, IAutoMovieViewConic, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { NUMBER } from "../../conic/engineConicFieldJet/NUMBER";
 import { curvatures } from "../../conic/engineConicPreparation/curvatures";
@@ -21,7 +21,11 @@ const SHAPE: string =
 describe("prepare", () => {
   test("gives two stations the linear cardinal slopes and no curvature", () => {
     const curves: IAutoMovieViewConic.ICurve[] = [circle(2), circle(4)];
-    const result: IAutoMovieGeometryError.IResult<IAutoMovieLoftPhaseSource.ISource> = prepare([0, 1], curves);
+    const result: IAutoMovieResult<
+      IAutoMovieLoftPhaseSource.ISource,
+      IAutoMovieGeometryError,
+      null,
+    > = prepare([0, 1], curves);
     assert.deepEqual(result, {
       success: true,
       value: {

@@ -3,6 +3,7 @@ import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailu
 import type {
   IAutoMovieViewOutline,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
@@ -17,7 +18,7 @@ export function supportStations(
   slope: number,
   valueScale: number,
   domain: readonly [number, number],
-): IAutoMovieGeometryError.IResult<number[]> {
+): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   if (
     domain.length !== 2 ||
     domain[0] >= domain[1] ||
@@ -69,7 +70,11 @@ export function supportStations(
     }
     let roots: number[];
     if (p?.type === "angle") {
-      const found: IAutoMovieGeometryError.IResult<number[]> = AutoMovieEngineConstruction.rootsViewSinPolynomial(
+      const found: IAutoMovieResult<
+        number[],
+        IAutoMovieGeometryError,
+        null,
+      > = AutoMovieEngineConstruction.rootsViewSinPolynomial(
         polynomial,
         x0,
         h,
@@ -78,8 +83,6 @@ export function supportStations(
       );
       if (!found.success)
         return mapGeometryFailureReason(found, (reason) => `affine source support interval ${i}: ${reason}`);
-      if (found.value === null)
-        return refuseGeometry("surface", `Affine source support interval ${i} has no root result.`);
       roots = found.value;
     } else
       roots = AutoMovieEngineConstruction.rootsViewPolynomial(polynomial).filter(

@@ -7,6 +7,7 @@ import type {
   IAutoMovieViewOutline,
   IAutoMovieViewSectionField,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -100,7 +101,6 @@ describe("AutoMovieEngineViewSectionField.prepare", (): void => {
       const value: IAutoMovieViewSectionField.IPreparation =
         AutoMovieEngineViewSectionField.prepare(extents, shoulders);
       if (!value.success) throw new Error(readGeometryFailureReason(value));
-      assert.ok(value.value !== null);
       return value.value;
     }
     function radial(
@@ -110,7 +110,6 @@ describe("AutoMovieEngineViewSectionField.prepare", (): void => {
       const value: IAutoMovieViewSectionField.IRead =
         AutoMovieEngineViewSectionField.read(at, phi);
       if (!value.success) throw new Error(readGeometryFailureReason(value));
-      assert.ok(value.value !== null);
       return value.value;
     }
 
@@ -210,14 +209,12 @@ describe("AutoMovieEngineViewSectionField.prepare", (): void => {
           ],
         });
       if (!curve.success) throw new Error(curve.errors.map(({ reason }) => reason).join("\n"));
-      assert.ok(curve.value !== null);
       return curve.value;
     }
     function scalar(source: IAutoMovieViewOutline.IOutline, s: number): Scalar {
-      const result: IAutoMovieGeometryError.IResult<IAutoMovieViewOutline.IReading> =
+      const result: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError, null> =
         AutoMovieEngineViewOutlineRead.at(source, s);
       if (!result.success) throw new Error(readGeometryFailureReason(result));
-      assert.ok(result.value !== null);
       const reading: IAutoMovieViewOutline.IReading = result.value;
       if (reading.stationJet === null)
         throw new Error(`no station jet: ${reading.stationJetStatus}`);

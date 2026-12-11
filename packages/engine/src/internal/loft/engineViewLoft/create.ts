@@ -13,6 +13,7 @@ import type {
   IAutoMovieViewPart,
   IAutoMovieViewSection,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
@@ -102,10 +103,6 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
   if (admitted !== null && !admitted.success) {
     for (const fault of admitted.errors)
       report(fault.contract, fault.reason);
-    return empty();
-  }
-  if (admitted?.value === null) {
-    report("outline", "The part has no admitted direct view source.");
     return empty();
   }
   const direct: IAutoMovieLoftViewSource.ISource | null =
@@ -271,14 +268,12 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
   const chains: IAutoMovieViewLoft.IChainStation[] = [];
   for (const s of stations) {
     const at: string = `station ${s} mm`;
-    const reading: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IValues> | null =
+    const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError, null> | null =
       direct === null ? null : AutoMovieEngineLoftViewRead.values(direct, s);
     // Without a direct source there is no reading, and the generic readers
     // below take its place.
-    if (reading !== null && (!reading.success || reading.value === null)) {
-      report("outline", reading.success
-        ? `${at}: The direct view source has no admitted section.`
-        : readGeometryFailureReason(reading));
+    if (reading !== null && !reading.success) {
+      report("outline", readGeometryFailureReason(reading));
       continue;
     }
     const actual: IAutoMovieLoftViewRead.IValues | null =
@@ -331,13 +326,10 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
         actual.splits !== undefined ||
         actual.pieces !== undefined)
     ) {
-      const prepared: IAutoMovieGeometryError.IResult<IAutoMovieViewChain.ISection> =
+      const prepared: IAutoMovieResult<IAutoMovieViewChain.ISection, IAutoMovieGeometryError, null> =
         AutoMovieEngineLoftSectionNative.chain(actual);
-      if (!prepared.success || prepared.value === null) {
-        const detail: string = prepared.success
-          ? "The view source has no admitted chain."
-          : readGeometryFailureReason(prepared);
-        report("view chain", `${at}: ${detail}`);
+      if (!prepared.success) {
+        report("view chain", `${at}: ${readGeometryFailureReason(prepared)}`);
         continue;
       }
       chains.push({
@@ -495,12 +487,10 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
       closes.length === 2
         ? { type: "angle", bottom: first, top: last }
         : { type: "root", end: closes[0]!, pole: tips[0]! };
-    const coefficients: IAutoMovieGeometryError.IResult<IAutoMovieLoftChain> =
+    const coefficients: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> =
       AutoMovieEngineLoftCoefficientSource.prepare(chain, parameter);
-    if (!coefficients.success || coefficients.value === null) {
-      report("coefficient parameter", coefficients.success
-        ? "The coefficient source has no admitted loft chain."
-        : readGeometryFailureReason(coefficients));
+    if (!coefficients.success) {
+      report("coefficient parameter", readGeometryFailureReason(coefficients));
       return { ...empty(), sections, chains };
     }
     chain = coefficients.value;
