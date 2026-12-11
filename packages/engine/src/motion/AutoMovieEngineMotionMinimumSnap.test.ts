@@ -73,7 +73,7 @@ function checkRefusals(): void {
       only.errors[0]!.cause === "keys" &&
       only.errors[0]!.axis === "keys" &&
       only.errors[0]!.value === 1 &&
-      only.feasible?.minimum === 2, "the key count gives its permitted minimum");
+      only.errors[0]?.feasible?.minimum === 2, "the key count gives its permitted minimum");
   for (const time of [2, 1.5]) {
     const outOfOrder: ReturnType<
       typeof AutoMovieEngineMotionMinimumSnap.prepare

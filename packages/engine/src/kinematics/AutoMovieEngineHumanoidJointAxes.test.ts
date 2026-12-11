@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineHumanoidJointAxes } from "./AutoMovieEngineHumanoidJointAxes";
-import { AutoMovieEngineHumanoidRestFrame } from "./AutoMovieEngineHumanoidRestFrame";
+import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 
 describe("canonical hip joint axes", () => {

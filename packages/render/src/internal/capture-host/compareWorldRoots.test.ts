@@ -24,6 +24,8 @@ import { planRenderCapture } from "./planRenderCapture";
 import { run } from "./run";
 import { requireVideoValue } from "../test/requireVideoValue";
 
+type CompareResult = Awaited<ReturnType<typeof compareWorldRoots>>;
+
 interface ICapture {
   readonly name: string;
   readonly second: number;
@@ -207,7 +209,7 @@ async function nativeRounds(): Promise<Root.IProps> {
 
 describe("compareWorldRoots", (): void => {
   test("keeps the world displacement of two native rounds whose camera crops differ", async (): Promise<void> => {
-    const result: Root.IResult = await compareWorldRoots(await nativeRounds());
+    const result: CompareResult = await compareWorldRoots(await nativeRounds());
     assert.ok(result.success && result.value !== null);
     const compared = result.value;
     assert.deepEqual(
@@ -233,7 +235,7 @@ describe("compareWorldRoots", (): void => {
       current: await capture({ name: "next-cue", second: nextCue.globalTime, position: 4, cue: nextCue }),
       match: { type: "played-cue", earlier: firstCue, current: nextCue },
     };
-    const result: Root.IResult = await compareWorldRoots(named);
+    const result: CompareResult = await compareWorldRoots(named);
     assert.ok(result.success && result.value !== null);
     const changed = result.value;
     assert.deepEqual([changed.earlier.cue?.entry, changed.current.cue?.entry, changed.current.time.frame], [1, 2, null]);
@@ -312,7 +314,7 @@ describe("compareWorldRoots", (): void => {
   test("pairs a phase of two intervals and refuses another phase or an empty interval", async (): Promise<void> => {
     // Second 1 is half of [0, 2] s and half of [0.5, 1.5] s, but a quarter of [0, 4] s.
     const native: Root.IProps = await nativeRounds();
-    const phased: Root.IResult = await compareWorldRoots({
+    const phased: CompareResult = await compareWorldRoots({
       ...native,
       match: { type: "phase", earlier: { from: 0, to: 2 }, current: { from: 0.5, to: 1.5 } },
     });
@@ -330,7 +332,7 @@ describe("compareWorldRoots", (): void => {
 });
 
 /** Check the exact comparison refusal with its canonical envelope. */
-function refused(result: Root.IResult, detail: Root.IRefusal): void {
+function refused(result: CompareResult, detail: Root.IRefusal): void {
   assert.ok(!result.success && result.value === null);
   assert.equal(result.errors[0]?.kind, "retained-root");
   assert.deepEqual(result.errors[0]?.detail, detail);

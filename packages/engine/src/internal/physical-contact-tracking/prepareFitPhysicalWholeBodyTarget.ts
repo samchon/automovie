@@ -168,7 +168,7 @@ export function prepareFitPhysicalWholeBodyTarget(
         iterations: input.iterations,
         tolerance: input.tolerance,
       });
-    if (!solved.success && solved.value === null) return { ...solved, value: null };
+    if (solved.value === null) return { ...solved, value: null };
     const rows: number[] = measure(solved.value.targets);
     const { [pivot]: _pivot, ...targets } = solved.value.targets;
     const value: IAutoMovieFitPhysicalWholeBodyTarget.IResult = {

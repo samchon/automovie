@@ -3160,9 +3160,7 @@ describe("AutoMovieEngineDrawing space schedule", (): void => {
 
   /** The one row a zone owns, since a room schedule gives each zone its own. */
   function row(
-    schedule: ReturnType<
-      typeof AutoMovieEngineDrawing.deriveAutoMovieDrawingSchedule
-    >,
+    schedule: IAutoMovieDrawingSchedule,
     space: string,
   ): {
     place: IAutoMovieDrawingSpacePlace | null;

@@ -91,7 +91,13 @@ function compileSupport(
     plants,
     previous,
     seconds = 1,
-  }: { plants?: IAutoMovieEngineShotRuntime["plants"]; previous?: IAutoMovieBeatEndState; seconds?: number } = {},
+    synthesisSpeed = 0.25,
+  }: {
+    plants?: IAutoMovieEngineShotRuntime["plants"];
+    previous?: IAutoMovieBeatEndState;
+    seconds?: number;
+    synthesisSpeed?: number;
+  } = {},
 ): ReturnType<typeof AutoMovieEngineShotContract.compileDefinedShot> {
   const rig: IAutoMovieSkeleton = createSkeleton();
   rig.bones.find(
@@ -119,7 +125,7 @@ function compileSupport(
           gaits: [walk],
           position: actor.position,
           facingDeg: actor.facingDeg,
-          speed: 0.25,
+          speed: synthesisSpeed,
           eyeHeight: 1.6,
           restPose: makePose([]),
         },
@@ -407,6 +413,24 @@ describe("AutoMovieEngineShotContract.realizeShotContract", (): void => {
 });
 
 describe("AutoMovieEngineShotContract.compileDefinedShot", (): void => {
+  test("carries the refused locomotion speed from the reference synthesizer into the shot result", (): void => {
+    const compiled = compileSupport(stageOf(LOWER_CROSSING, 0), 0.25, {
+      synthesisSpeed: 0,
+    });
+    assert.ok(!compiled.success);
+    assert.equal(compiled.value, null);
+    assert.deepEqual(compiled.errors.map(({ phase, cause }) => [
+      phase, cause?.path, cause?.value, cause?.location?.subject,
+    ]), [
+      ["performance", "$input.speed", 0, "knightA"],
+      ["performance", "$input.speed", 0, "knightB"],
+    ]);
+    for (const finding of compiled.errors) {
+      assert.equal(finding.cause?.reason, "Locomotion speed must be positive.");
+      assert.equal(finding.cause?.fix, "Request a positive speed in metres per second.");
+    }
+  });
+
   test("preserves measured shot and beat state on a duplicate carried plant entry", (): void => {
     const stage = stageOf(LOWER_CROSSING, 0);
     const compiled = compileSupport(stage, 0.25, {

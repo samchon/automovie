@@ -79,14 +79,14 @@ export function preparePlanPhysicalContactTargets(
         ),
       linearize: prepareLinearizePhysicalTargetRows(prepared.rows),
     });
-    if (!result.success && result.value === null) return { ...result, value: null };
-    const fitted: IAutoMovieSolvePhysicalArticulationTargets.IResult = result.value!;
+    if (result.value === null) return { ...result, value: null };
+    const fitted: IAutoMovieSolvePhysicalArticulationTargets.IResult = result.value;
     const residuals: Map<string, number> = new Map();
     for (const entry of [...prepared.bindings, ...prepared.points])
       residuals.set(entry.id, Math.hypot(...entry.rows.measure(fitted.targets)));
     const value: IAutoMoviePlanPhysicalContactTargets.IResult = {
       targets: fitted.targets, residuals: Object.fromEntries(residuals),
     };
-    return result.success ? { success: true, value } : { ...result, value };
+    return { ...result, value };
   };
 }

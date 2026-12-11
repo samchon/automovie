@@ -79,6 +79,7 @@ function preparedFloor(): IBuiltRouteFloor {
       size: 2,
       columns: 2,
       rows: 2,
+      maximumDiscRadius: 2,
       margin: 0,
       cells: [[0, 3], [0, 1], [2, 3], [1, 2]],
       marks: new Uint32Array(4),

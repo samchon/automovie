@@ -442,9 +442,9 @@ describe("AutoMovieEngineMotionCycle.metachronal", (): void => {
         result.errors[0]!.axis !== axis ||
         result.errors[0]!.cause !== type ||
         result.errors[0]!.value !== value ||
-        result.feasible?.minimum !== minimum ||
-        result.feasible?.maximum !== maximum ||
-        result.feasible?.unit !== unit
+        result.errors[0]?.feasible?.minimum !== minimum ||
+        result.errors[0]?.feasible?.maximum !== maximum ||
+        result.errors[0]?.feasible?.unit !== unit
       )
         findings.push(`wrong refusal for ${axis} at ${value}`);
     }

@@ -201,7 +201,7 @@ describe("AutoMovieEngineMotionSecondary.prepare", (): void => {
     const chain: IAutoMovieSecondaryChain.IPrepared = prepared(swinging);
     const shared: readonly number[] = [-0.25, 0, 1 / 12, 5 / 12, 2.5, 3, 3.5];
     const forward: readonly IAutoMovieSecondaryChain.IPose[] = shared.map(
-      chain.sample,
+      (time: number): IAutoMovieSecondaryChain.IPose => chain.sample(time),
     );
     for (const index of [6, 4, 2, 5, 3, 1, 0, 4, 2]) {
       const t: number = shared[index]!;

@@ -320,6 +320,17 @@ export namespace AutoMovieEngineShot {
     const bound: IAutoMovieActionSynthesizer = bindPreviousActorSynthesis(
       props.synthesize,
       props.previous,
+      (action, actor, finding): void => {
+        const located: IAutoMovieConstraintError = {
+          ...finding,
+          location: {
+            ...finding.location,
+            subject: finding.location?.subject ?? actor,
+            act: finding.location?.act ?? action.verb,
+          },
+        };
+        out.items.push(located);
+      },
     );
     const synthesize: IAutoMovieActionSynthesizer = (
       action: IAutoMovieActionCall,

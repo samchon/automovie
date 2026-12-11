@@ -22,23 +22,17 @@ describe("soundWaveform", (): void => {
     const source: IAutoMovieCompiledShotSource = productionSoundCompiled();
     // A three-second film whose first two seconds play the sound shot.
     const film = { fps: 20, totalFrames: 60 };
+    const lowered: ReturnType<typeof lowerFilmSoundEvents> = lowerFilmSoundEvents({
+      ...film,
+      film: "film",
+      entries: [{ entry: 0, shot: "sound-shot", start: 0, played: 2, offset: 0 }],
+      shots: new Map([
+        ["sound-shot", { contract: productionSoundContract(), compiled: source }],
+      ]),
+    });
+    assert.ok(lowered.success);
     const plan: IAutoMovieProductionSoundPlan = {
-      ...createSoundPropagationTestInputs().planOf(
-        film,
-        lowerFilmSoundEvents({
-          ...film,
-          film: "film",
-          entries: [
-            { entry: 0, shot: "sound-shot", start: 0, played: 2, offset: 0 },
-          ],
-          shots: new Map([
-            [
-              "sound-shot",
-              { contract: productionSoundContract(), compiled: source },
-            ],
-          ]),
-        }),
-      ),
+      ...createSoundPropagationTestInputs().planOf(film, lowered.value),
       dialogue: [
         {
           id: "line",

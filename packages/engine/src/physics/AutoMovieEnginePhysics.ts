@@ -490,9 +490,6 @@ import type {
   AutoMovieEnginePhysicsContactTypes,
 } from "./AutoMovieEnginePhysicsContactTypes";
 import type {
-  AutoMovieEnginePhysicsFaceContactTypes,
-} from "./AutoMovieEnginePhysicsFaceContactTypes";
-import type {
   AutoMovieEnginePhysicsGjkTypes,
 } from "./AutoMovieEnginePhysicsGjkTypes";
 import type {

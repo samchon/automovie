@@ -13,8 +13,8 @@ import type {
 
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import type { AutoMovieEngineMotionJointProjection } from "../../motion/AutoMovieEngineMotionJointProjection";
-import type { IAutoMovieEngineMotionJointProjectionPairReader } from "../../motion/IAutoMovieEngineMotionJointProjectionPairReader";
-import type { IAutoMovieEngineMotionWristChord } from "../../motion/IAutoMovieEngineMotionWristChord";
+import type { AutoMovieEngineMotionJointProjectionPairReader } from "../../motion/AutoMovieEngineMotionJointProjectionPairReader";
+import type { AutoMovieEngineMotionWristChord } from "../../motion/AutoMovieEngineMotionWristChord";
 import { prepareCardinalWristChord } from "../distal-twist/prepareCardinalWristChord";
 import type { IJointClamp } from "../joint-projection/IJointClamp";
 import type { IJointProjectionClamp } from "../joint-projection/IJointProjectionClamp";
@@ -187,7 +187,7 @@ export function jointProjectionPrepare(
           props.basis,
         )
       : null;
-  const chord: IAutoMovieEngineMotionWristChord | undefined =
+  const chord: AutoMovieEngineMotionWristChord | undefined =
     box &&
     constraint !== null &&
     constraint.twist === null &&
@@ -626,7 +626,7 @@ export function jointProjectionPrepare(
   /**
    * The paired projection, carrying its independently admitted bound.
    */
-  const withQuaternion: IAutoMovieEngineMotionJointProjectionPairReader &
+  const withQuaternion: AutoMovieEngineMotionJointProjectionPairReader &
     AutoMovieEngineMotionJointProjection.IChorded = Object.assign(
     prepareEvaluate(true) as (
       rotation: IAutoMovieQuaternion,

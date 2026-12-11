@@ -40,7 +40,7 @@ export function prepareFollowPathMotion(
     return refuseTrajectory("turnWindow", turnWindow, "path turn window must be non-negative", "Use a nonnegative turn window.");
 
   const prepared = buildFollowPathSegments(props.waypoints);
-  if (!prepared.success && prepared.value === null) return { ...prepared, value: null };
+  if (prepared.value === null) return { ...prepared, value: null };
   const segments: IFollowPathSegment[] = prepared.value;
   const last: IFollowPathSegment = segments[segments.length - 1]!;
   const length: number = last.from + last.length;
@@ -49,11 +49,15 @@ export function prepareFollowPathMotion(
     Math.round(length / (props.speed * props.gait.duration)),
   );
   const duration: number = cycles * props.gait.duration;
-  if (duration <= 0)
-    return refuseTrajectory("gait.duration", duration, "path duration must be positive", "Use a gait with a representable cycle duration.");
-  // Detects arithmetic overflow of the baked cycle count, not an invalid input.
-  if (duration === Infinity)
-    return refuseTrajectory("gait.duration", duration, "path duration overflows binary64", "Shorten the path or use a faster gait.");
+  if (duration <= 0 || duration === Infinity) {
+    const refused = duration <= 0
+      ? refuseTrajectory("gait.duration", duration, "path duration must be positive", "Use a gait with a representable cycle duration.")
+      : refuseTrajectory("gait.duration", duration, "path duration overflows binary64", "Shorten the path or use a faster gait.");
+    const errors: readonly IAutoMovieMotionTrajectory.IError[] = prepared.success
+      ? refused.errors
+      : [...prepared.errors, ...refused.errors];
+    return { ...refused, errors, ...(prepared.warnings === undefined ? {} : { warnings: prepared.warnings }) };
+  }
   const speed: number = length / duration;
   const locate: (s: number) => number = prepareFollowPathSegmentIndex(segments);
   const yaws: readonly ((s: number) => number)[] = prepareFollowPathYaws(
@@ -151,7 +155,5 @@ export function prepareFollowPathMotion(
     speed,
     cycles,
   };
-  return prepared.success
-    ? { success: true, value }
-    : { ...prepared, value };
+  return { ...prepared, value };
 }

@@ -1,5 +1,5 @@
-import type { IAutoMovieCaptureObservationError } from "@automovie/interface";
 import type {
+  IAutoMovieCaptureObservationError,
   IAutoMovieCaptureRecord,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieCaptureClockError,

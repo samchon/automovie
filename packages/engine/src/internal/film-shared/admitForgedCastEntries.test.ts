@@ -4,7 +4,6 @@ import { describe, test } from "vitest";
 import { createModel } from "../test/engine/createModel";
 import { admitForgedCastEntries } from "./admitForgedCastEntries";
 
-    assert.ok(valid.value !== null);
 describe("admitForgedCastEntries", (): void => {
   /**
    * Join stand-in models by the declared cast node, preserving their identity.

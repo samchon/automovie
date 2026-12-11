@@ -306,8 +306,8 @@ describe("AutoMovieEngineMotionRotorcraft.prepare", (): void => {
         onMarker.errors[0]!.cause === "height" &&
         onMarker.errors[0]!.axis === "position.y" &&
         onMarker.errors[0]!.value === 8 &&
-        onMarker.feasible === null &&
-        onMarker.fix === "Place the entry above the shot's ground and flare marker.", "entry exactly at the flare marker preserves the height refusal");
+        onMarker.errors[0]?.feasible === null &&
+        onMarker.errors[0]?.fix === "Place the entry above the shot's ground and flare marker.", "entry exactly at the flare marker preserves the height refusal");
     const result = Rotorcraft.autorotate(props);
     if (!result.success) throw new Error(result.errors[0]!.fix);
     const plan: Rotorcraft.IPlan = result.value;

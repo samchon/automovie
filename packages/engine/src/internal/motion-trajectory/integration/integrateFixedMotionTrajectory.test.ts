@@ -76,7 +76,7 @@ describe("integrateFixedMotionTrajectory", () => {
 
   test("retains precisely the completed knots when a rate refuses a later step", () => {
     const finding: IAutoMovieConstraintError = {
-      domain: "constraint", kind: "spatial", severity: "error", path: "$input.footing",
+      domain: "constraint", kind: "range", severity: "error", path: "$input.footing",
       value: 0.625, expected: "a rate under declared footing", reason: "the ground ends",
       fix: "extend the ground", location: { filmTime: 0.625 },
     };

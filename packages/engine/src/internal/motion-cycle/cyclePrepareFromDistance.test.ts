@@ -4,16 +4,17 @@ import { describe, test } from "vitest";
 import type { IAutoMovieSpeedProfile } from "@automovie/interface";
 
 import { prepareMotionSpeedProfile } from "../motion-trajectory/speed-profile/prepareMotionSpeedProfile";
+import { requireTrajectoryValue } from "../test/engine/motion/requireTrajectoryValue";
 import { cyclePrepareFromDistance } from "./cyclePrepareFromDistance";
 
 // Rest to rest from 0.5 s: 2 m/s^2 up, 3 m/s^2 down, capped at 4 m/s over 20 m.
-const profile: IAutoMovieSpeedProfile.IProfile = prepareMotionSpeedProfile({
+const profile: IAutoMovieSpeedProfile.IProfile = requireTrajectoryValue(prepareMotionSpeedProfile({
   start: 0.5,
   speed: 0,
   acceleration: 2,
   deceleration: 3,
   stretches: [{ kind: "distance", length: 20, speed: 0, cap: 4 }],
-});
+}));
 const cruise: number = 10 / 3;
 
 describe("cyclePrepareFromDistance", () => {
@@ -63,12 +64,12 @@ describe("cyclePrepareFromDistance", () => {
   test("keeps the first arrival at a trailing hold and no outgoing cadence when stopped", () => {
     const held = distanceClock({
       name: "held",
-      profile: prepareMotionSpeedProfile({
+      profile: requireTrajectoryValue(prepareMotionSpeedProfile({
         start: 2,
         speed: 1,
         deceleration: 1,
         stretches: [{ kind: "seconds", duration: 2, speed: 0 }, { kind: "seconds", duration: 1, speed: 0 }],
-      }),
+      })),
       strides: [{ speed: 0, length: 5 }],
       offset: 0.9,
     });
@@ -80,7 +81,9 @@ describe("cyclePrepareFromDistance", () => {
   test("stops the period at the window end but publishes a moving outgoing cadence", () => {
     const moving = distanceClock({
       name: "moving",
-      profile: prepareMotionSpeedProfile({ start: 2, speed: 1, stretches: [{ kind: "seconds", duration: 1, speed: 1 }] }),
+      profile: requireTrajectoryValue(prepareMotionSpeedProfile({
+        start: 2, speed: 1, stretches: [{ kind: "seconds", duration: 1, speed: 1 }],
+      })),
       strides: [{ speed: 0, length: 5 }],
     });
     assert.equal(moving.period(2.5), 5);

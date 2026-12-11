@@ -30,7 +30,7 @@ function network(unit: AutoMovieServiceUnit = "cubic-meter-per-second"): IAutoMo
     systems: [
       system({ unit }),
       system({ id: "waste", discipline: "drainage", medium: "waste-water", flow: "to-root", root: "gully" }),
-      system({ id: "power", discipline: "electrical", medium: "power", unit: "watt" }),
+      system({ id: "power", discipline: "electrical", medium: "electric-power", unit: "watt" }),
     ],
     nodes: [
       node({
@@ -38,7 +38,7 @@ function network(unit: AutoMovieServiceUnit = "cubic-meter-per-second"): IAutoMo
         position: { x: 0.5, y: 0.8, z: 1.5 },
         ports: [
           port({ id: "basin-in", unit, demand: 0.002 }),
-          port({ id: "lamp", system: "power", medium: "power", unit: "watt", demand: 60 }),
+          port({ id: "lamp", system: "power", medium: "electric-power", unit: "watt", demand: 60 }),
         ],
       }),
       node({

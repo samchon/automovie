@@ -70,17 +70,24 @@ export async function runVideo(
   // 1. What a file cannot give is refused before the folder is touched.
   const { request } = props;
   if (request.cue !== undefined)
-    throw new Error(
+    return refuseCaptureAdmission(
+      "source", "$input.request.cue", request.cue,
+      "Frame numbers or times on the encoded source clock.",
       "A video file has no played source cues. Capture its frames by number or time.",
+      "Select the file's frames or seconds instead of a played cue.",
     );
-  if (
-    request.views.join(";") !== "film" ||
-    request.passes.length !== 1 ||
-    request.sweep !== null ||
-    formatInspectionRequest(request.inspection).length !== 0
-  )
-    throw new Error(
+  const drawingRequest: "views" | "passes" | "sweep" | "inspection" | undefined =
+    request.views.join(";") !== "film" ? "views"
+      : request.passes.length !== 1 || request.passes[0] !== "beauty" ? "passes"
+      : request.sweep !== null ? "sweep"
+      : formatInspectionRequest(request.inspection).length !== 0 ? "inspection"
+      : undefined;
+  if (drawingRequest !== undefined)
+    return refuseCaptureAdmission(
+      "source", `$input.request.${drawingRequest}`, request[drawingRequest],
+      "The file's already drawn film view without extra drawing options.",
       "A video file's capture takes no views, passes, sweep or inspection: its pixels are drawn already",
+      "Use the file's film view with the default beauty pass and omit drawing options.",
     );
   const subject: IAutoMovieCaptureSubject = {
     ...props.subject,
@@ -104,7 +111,7 @@ export async function runVideo(
     );
     if (between !== undefined)
       return refuseCaptureAdmission(
-        "clock", "request.sampling.seconds", between.time.seconds,
+        "clock", "$input.request.sampling.seconds", between.time.seconds,
         "A time on the native frame grid.",
         `Second ${between.time.seconds} falls between the frames of ${props.file}`,
         "Choose a native frame or an even sampling of the file.",

@@ -99,7 +99,7 @@ describe("AutoMovieEngineMotionTraffic.prepare", (): void => {
       end: 1,
     });
     assert.ok(!overlapping.success && overlapping.errors[0]!.cause === "overlap" &&
-      overlapping.errors[0]!.axis === "vehicles[0].distance" && overlapping.errors[0]!.value === 80 && overlapping.feasible?.minimum === 82, "overlapping entry is refused");
+      overlapping.errors[0]!.axis === "vehicles[0].distance" && overlapping.errors[0]!.value === 80 && overlapping.errors[0]?.feasible?.minimum === 82, "overlapping entry is refused");
 
     const left: Traffic.ILane = lane("left", -4, 0, -4, 250);
     const ego: Traffic.IVehicle = car("ego", "main", 20, 10, {

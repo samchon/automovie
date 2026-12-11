@@ -40,14 +40,15 @@ describe("metachronal gait stance", () => {
         frequency: 1,
         footfalls: timing.value,
       });
-      const footfalls = cycle.footfalls(0);
+      assert.ok(cycle.success);
+      const footfalls = cycle.value.footfalls(0);
       assert.equal(footfalls.length, phases.length);
       const plans = footfalls.map((footfall, index) => {
         const pair = pairs[Math.floor(index / 2)]!;
         assert.equal(footfall.effector, index % 2 === 0 ? pair.left : pair.right);
         const plan = Stride.preparePlan({
           carrier,
-          cycle,
+          cycle: cycle.value,
           footfall,
           mount: { x: 0, y: 0, z: 0 },
           lift: 0.1,

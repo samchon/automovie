@@ -355,11 +355,15 @@ async function replay(
   assert(identity.success);
   const run = await Simulation.compute(input);
   assert(run.success);
-  return Playback.decode(
-    await Playback.encode(run.value.cache, 4_000_000),
+  const encoded: Awaited<ReturnType<typeof Playback.encode>> = await Playback.encode(run.value.cache, 4_000_000);
+  assert.ok(encoded.success);
+  const decoded: ReturnType<typeof Playback.decode> = Playback.decode(
+    encoded.value,
     identity.value,
     { maximumBytes: 4_000_000, maximumFrames: 121, maximumSegments: 1 },
   );
+  assert.ok(decoded.success);
+  return decoded.value;
 }
 
 /** The earliest solver step with a positive impulse and no separation. */
