@@ -184,6 +184,23 @@ describe("runProductionCheck", () => {
       assert.equal(stale.items[0]?.state, "stale");
       assert.equal(stale.items[0]?.validation, undefined);
       assert.equal(calls, 1);
+
+      const withoutProduct: IAutoMovieProductionCheckValidation = {
+        ...camera,
+        validate: () => ({ success: false, value: null, errors: [error, clipped] }),
+      };
+      const noProduct: IAutoMovieProductionCheck.IReport = await check(root, measured, {
+        checks: [withoutProduct], run: true,
+      });
+      assert.equal(noProduct.items[0]?.state, "failed");
+      assert.deepEqual(noProduct.items[0]?.validation, {
+        success: false, value: null, errors: [error, clipped],
+      });
+      const savedNoProduct: IAutoMovieProductionCheck.IReport = await check(root, measured, {
+        checks: [withoutProduct], run: false,
+      });
+      assert.equal(savedNoProduct.items[0]?.state, "failed");
+      assert.deepEqual(savedNoProduct.items[0]?.validation, noProduct.items[0]?.validation);
     });
   });
 

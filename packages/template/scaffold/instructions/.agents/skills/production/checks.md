@@ -12,9 +12,9 @@ Name the participant, effector, prop and interval in the check's `scope`. When t
 
 ## Headless camera checks
 
-<!-- @reference `IAutoMovieProductionCheckValidation` and `IAutoMovieValidation` in `@automovie/interface`; `AutoMovieRenderInspectionCamera.precheckFilm` and `IAutoMovieRenderFilmProduction.inspectionCamera` in `@automovie/render`. -->
+<!-- @reference `IAutoMovieProductionCheckValidation` and `IAutoMovieResult` in `@automovie/interface`; `AutoMovieRenderInspectionCamera.precheckFilm` and `IAutoMovieRenderFilmProduction.inspectionCamera` in `@automovie/render`. -->
 
-Use a `kind: "validate"` check to sample the delivery camera before opening the renderer. In the check module, import the film from `src/composition/films`, choose a named subject and call `AutoMovieRenderInspectionCamera.precheckFilm(name, film)` from `validate`. Declare the inputs outside the loaded source graph as for a measurement. The check keeps the report on both result branches.
+Use a `kind: "validate"` check to sample the delivery camera before opening the renderer. In the check module, import the film from `src/composition/films`, choose a named subject and call `AutoMovieRenderInspectionCamera.precheckFilm(name, film)` from `validate`. Declare the inputs outside the loaded source graph as for a measurement. The receipt keeps the `value` from either branch, `null` when no report is available, and all errors from a failed check.
 
 Declare the subjects the delivery camera must show in the film's `inspectionCamera` reader. If the film and renderer load separate copies of Three.js, pass the film's namespace as `{ three: THREE }` to `precheckFilm` and include the lockfile that resolves it in the check's `inputs`. Inspect unmeasured subjects and confirm their visibility in the rendered view before accepting that criterion.
 

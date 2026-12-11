@@ -4,9 +4,9 @@ The vocabulary refuses an unsupported composition when it builds the performance
 
 ## Read the result
 
-<!-- @reference `AutoMovieMotionHumanPerformance.prepare` in `@automovie/motions`; `IAutoMovieValidation` and `IAutoMovieMotionError` in `@automovie/interface`. -->
+<!-- @reference `AutoMovieMotionHumanPerformance.prepare` in `@automovie/motions`; `IAutoMovieResult` and `IAutoMovieMotionError` in `@automovie/interface`. -->
 
-Prepare the performance with `AutoMovieMotionHumanPerformance.prepare`. Inspect `errors` when `success` is false and `warnings` on either branch. The playable `data` covers the scene for inspection even when an action cannot be realized. Use a [draft preview overlay](../../video/rendering/preview.md#preview-the-cut) to locate red error witnesses and amber warning witnesses beside the movement.
+Prepare the performance with `AutoMovieMotionHumanPerformance.prepare`. Read `value` on either branch and inspect every `errors` entry when `success` is false. Read `warnings` on either branch. The performance in `value` plays the prepared portion of the scene for inspection. Use a [draft preview overlay](../../video/rendering/preview.md#preview-the-cut) to locate red error witnesses and amber warning witnesses beside the movement.
 
 ## Repairing the named axis
 
