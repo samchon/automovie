@@ -79,12 +79,11 @@ export function prepareBaseKneelDown<Instant extends string>(
   const supports: ReturnType<typeof prepareBasePhaseSupport> =
     prepareBasePhaseSupport(context, phases.end);
   if (!supports.success) return supports;
-  const preparePalm: ((
-    descent: IAutoMovieMotionHumanPreparedPart,
-  ) => IAutoMovieMotionHumanPreparedPart) | undefined =
+  const preparePalm: ReturnType<typeof prepareBaseKneelPalm> | undefined =
     hands === "floor" && props.palm !== undefined
       ? prepareBaseKneelPalm(context, props, props.palm, settled, supports.value)
       : undefined;
+  if (preparePalm?.success === false) return preparePalm;
   // The single-knee pose settles on contact. A later authored settled mark
   // lies on its hold, while the two-knee settled mark lands the second knee.
   const landing: number = knees === "one" ? contact : settled;
@@ -138,7 +137,15 @@ export function prepareBaseKneelDown<Instant extends string>(
     phases.end,
     events,
   );
-  if (preparePalm !== undefined) return { ...planned, value: preparePalm(descent) };
+  if (preparePalm !== undefined) {
+    const palm: ReturnType<typeof preparePalm.value> = preparePalm.value(descent);
+    const warnings: readonly IAutoMovieMotionError[] = [
+      ...(planned.warnings ?? []),
+      ...(preparePalm.warnings ?? []),
+      ...(palm.warnings ?? []),
+    ];
+    return warnings.length === 0 ? palm : { ...palm, warnings };
+  }
   if (knees !== "one" || hands !== "free" || context.carrier !== undefined)
     return { ...planned, value: descent };
   // Keep the descent identifiable when it becomes the next action's entry.

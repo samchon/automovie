@@ -4,11 +4,12 @@ import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
+import { readMotionFinding } from "../../test/motions/readMotionFinding";
+import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { admitBasePhaseSupport } from "../../phase-clock/admitBasePhaseSupport";
+import { prepareBasePhaseSupport } from "../../phase-clock/prepareBasePhaseSupport";
 import { prepareBaseKneelPalm } from "./prepareBaseKneelPalm";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareBaseKneelPalm", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -46,7 +47,8 @@ describe("prepareBaseKneelPalm", () => {
         { name: "palm", length: 0.5, fixed: true },
       ],
     });
-    const supports = admitBasePhaseSupport(ctx, phases.end);
+    const supports: NonNullable<ReturnType<typeof prepareBasePhaseSupport>["value"]> =
+      requireMotionValue(prepareBasePhaseSupport(ctx, phases.end));
     const props = {
       phases,
       knees: "both" as const,
@@ -59,30 +61,26 @@ describe("prepareBaseKneelPalm", () => {
       arrival: "palm" as const,
     };
 
-    assert.throws(
-      () =>
-        prepareBaseKneelPalm(
+    assert.equal(
+      readMotionFinding(prepareBaseKneelPalm(
           ctx,
           props,
           { ...pad, arrival: "settled" },
           1.0,
           supports,
-        ),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.axis === "palm.arrival",
+      )).axis,
+      "palm.arrival",
     );
 
-    assert.throws(
-      () =>
-        prepareBaseKneelPalm(
+    assert.equal(
+      readMotionFinding(prepareBaseKneelPalm(
           ctx,
           { ...props, knees: "one" },
           pad,
           1.0,
           supports,
-        ),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.axis === "hands",
+      )).axis,
+      "hands",
     );
 
     const raisedBase = motionActionContext(body, {}, { props: [matProp(0.2)] });
@@ -90,10 +88,9 @@ describe("prepareBaseKneelPalm", () => {
       ...raisedBase,
       prop: (name: string) => ({ ...raisedBase.prop(name), restsThrough: () => true }),
     };
-    assert.throws(
-      () => prepareBaseKneelPalm(raisedCtx, props, pad, 1.0, supports),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.axis === "palm.site",
+    assert.equal(
+      readMotionFinding(prepareBaseKneelPalm(raisedCtx, props, pad, 1.0, supports)).axis,
+      "palm.site",
     );
   });
 });
