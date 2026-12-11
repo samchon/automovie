@@ -89,7 +89,7 @@ export function prepareSupportContactForm(
         : c.part === "back"
           ? prepareTrunk(
               body.surfaces.regions.upperBack,
-              /^(hips|spine|chest)$/,
+              /^(chest|upperChest)$/,
               normals,
             )
           : c.part === "front"

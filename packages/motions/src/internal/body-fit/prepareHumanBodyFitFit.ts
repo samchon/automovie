@@ -372,6 +372,10 @@ export function prepareHumanBodyFitFit(
     exteriorClear && merit.holds(solved.evaluation.misses);
     return {
     posture: r.written,
+    ...(bearing.length === 0 ? {} : {
+      bearing: r.parts.map((height: number): number | null =>
+        height === Infinity ? null : height * HUMAN_BODY_FIT_MM),
+    }),
     ...(closest === undefined ? {} : { exterior: exteriorResidual(closest) }),
     ...(exteriorContacts.length === 0 ? {} : { exteriorContacts }),
     residuals: targets.map(

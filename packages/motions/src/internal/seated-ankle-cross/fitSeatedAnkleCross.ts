@@ -391,6 +391,28 @@ export function fitSeatedAnkleCross(
     return visit(0, 1);
   }
 
+  // The ankle can rise by bending the knee as well as the hip. Solve its
+  // elevated points with the same inverted chain that places the bearing.
+  function* elevated(
+    ankle: IAutoMovieVector3,
+    swivel: number,
+  ): Generator<ISeatedAnkleCrossLegPose> {
+    for (const rise of [outlineHeight / 2, outlineHeight]) {
+      const target: IAutoMovieVector3 = { ...ankle, y: ankle.y + rise };
+      const close: ReturnType<typeof prepareAt> = prepareAt(target);
+      if (close === undefined) continue;
+      const sample: number = AutoMovieEngineHingedArmSwivel.STEP;
+      for (let step = 0; step < 360 / sample; ++step) {
+        const turn: number = swivel + Math.ceil(step / 2) * (step % 2 === 0 ? -sample : sample);
+        const over: ISeatedAnkleCrossLegPose | undefined = at(close, turn);
+        if (over === undefined) continue;
+        const placed: IReading = read(over);
+        if (placed.order > 0 && AutoMovieEngineVector3.distance(placed.ankle, target) <= fitGap)
+          yield over;
+      }
+    }
+  }
+
   // Choose the bearing position itself from the convex body witnesses. Try
   // both sides of the chart seam, in the engine's normal swivel increments.
   const initial = prepareAt(geometry.target);
@@ -427,13 +449,18 @@ export function fitSeatedAnkleCross(
         contact <= SEATED_ANKLE_CROSS_SURFACE_PRECISION
       ) {
         let lifted = false;
-        for (const over of liftedAbove(
+        const hipLifts: Iterable<ISeatedAnkleCrossLegPose> = liftedAbove(
           end,
           positioned.ankle.y,
           outlineHeight,
           admits,
           (leg) => framesOf(leg)[footIndex]!.worldPosition.y,
-        )) {
+        );
+        const lifts = function* (): Generator<ISeatedAnkleCrossLegPose> {
+          yield* hipLifts;
+          yield* elevated(positioned.ankle, swivel);
+        };
+        for (const over of lifts()) {
           lifted = true;
           if (!certify(over, end, 6, "settling onto the bearing thigh"))
             continue;
@@ -448,7 +475,7 @@ export function fitSeatedAnkleCross(
             ) {
               const opened: ISeatedAnkleCrossLegPose = {
                 hip: { ...over.hip, flexion, abduction, twist: 0 },
-                knee: end.knee,
+                knee: over.knee,
               };
               if (
                 !admits(opened) ||
@@ -479,7 +506,7 @@ export function fitSeatedAnkleCross(
           }
         }
         if (!lifted && report !== undefined && furthest < 5)
-          record(5, `the ankle bears at ${contact} m clearance but the fitted hip cannot lift it by ${outlineHeight / 2} m`);
+          record(5, `the ankle bears at ${contact} m clearance but its fitted leg cannot lift it by ${outlineHeight / 2} m`);
         break;
       }
       if (report !== undefined && furthest < 4)

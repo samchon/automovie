@@ -20,7 +20,6 @@ import { prepareSupportKeyHeels } from "../body-kinematics/prepareSupportKeyHeel
 import { prepareSupportSeed } from "../body-kinematics/prepareSupportSeed";
 import { type ISupportKeyHeelsPlaced } from "../locomotion/ISupportKeyHeelsPlaced";
 import { SUPPORT_KEY_BRACED } from "../locomotion/SUPPORT_KEY_BRACED";
-import type { SupportKeyResidual } from "../locomotion/SupportKeyResidual";
 import { admittedSupportPosture } from "../locomotion/admittedSupportPosture";
 import type { ContactPoint } from "./ContactPoint";
 import { type ISupportContactForm } from "./ISupportContactForm";
@@ -92,6 +91,25 @@ export function prepareSupportKeySolved(
       (f: ISupportContactForm): RegExp[] =>
         f.bearing === undefined ? [] : [f.bearing],
     );
+    let floorIndex: number = 0;
+    const floors: readonly (number | undefined)[] = forms.map(
+      ({ bearing }: ISupportContactForm, k: number): number | undefined => {
+        if (bearing === undefined) return undefined;
+        if (!body.colliders.segments.some(({ bone, shapes }): boolean =>
+          bearing.test(bone) && shapes.length > 0))
+          throw missing(contacts[k]!);
+        return floorIndex++;
+      },
+    );
+    function missing(contact: ISupportContactPlaced): AutoMovieMotionHumanRefusal {
+      return new AutoMovieMotionHumanRefusal({
+        kind: "base",
+        axis: "stances",
+        value: { contact: contact.part, key: label },
+        reason: `the body has no displayed bearing geometry for ${contact.part} at ${label}`,
+        fix: "give the body a collider for that bearing region or author another support",
+      });
+    }
     const holding: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [
       ...forms.map(
         (f: ISupportContactForm): IAutoMovieMotionHumanBodyFitTypes.ITarget =>
@@ -200,10 +218,15 @@ export function prepareSupportKeySolved(
       });
     }
     function misses(r: IAutoMovieMotionHumanBodyFitTypes.IResult): boolean {
-      return r.residuals.some(
-        (residual: SupportKeyResidual, k: number): boolean =>
-          k < contacts.length && points[k] !== null && residual.point > miss,
-      );
+      return contacts.some((_contact, k: number): boolean => {
+        const gap: number | null = measured(r, k);
+        return gap === null || gap > miss;
+      });
+    }
+    function measured(r: IAutoMovieMotionHumanBodyFitTypes.IResult, k: number): number | null {
+      const floor: number | undefined = floors[k];
+      const height: number | null = floor === undefined ? 0 : r.bearing?.[floor] ?? null;
+      return height === null ? null : Math.max(Math.abs(height), points[k] === null ? 0 : r.residuals[k]!.point);
     }
     // A stepping part's swing is an aim of the step, never one of what
     // bears: where its top cannot be reached with every contact kept (a
@@ -264,14 +287,16 @@ export function prepareSupportKeySolved(
       );
       result = fitted([...locked, ...angles], result.posture);
     }
-    result.residuals.forEach((r: SupportKeyResidual, k: number): void => {
+    contacts.forEach((contact: ISupportContactPlaced, k: number): void => {
       const limit: number = stations?.[k] === true ? stationMiss : miss;
-      if (k < contacts.length && points[k] !== null && r.point > limit)
+      const gap: number | null = measured(result, k);
+      if (gap === null) throw missing(contact);
+      if (gap > limit)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "stances",
-          value: r.point,
-          reason: `the ${contacts[k]!.part} misses its target by ${r.point.toFixed(1)} mm at ${label}, past the ${limit} mm a contact may miss by`,
+          value: gap,
+          reason: `the ${contact.part} misses its target by ${gap.toFixed(1)} mm at ${label}, past the ${limit} mm a contact may miss by`,
           fix: "move the target nearer the stance's other contacts, or add a stance between",
         });
     });
