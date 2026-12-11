@@ -6,15 +6,16 @@ import {
 import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanSeatedTransitions } from "../../everyday/AutoMovieMotionHumanSeatedTransitions";
 import { AutoMovieMotionHumanStandingTransitions } from "../../everyday/AutoMovieMotionHumanStandingTransitions";
 import { prepareHumanObstacle } from "../../internal/obstacle-clearance/prepareHumanObstacle";
-import { motionActionContext } from "../../internal/test/motions/motionActionContext";
-import { requireArchetypeFixture } from "../../internal/test/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
@@ -131,12 +132,35 @@ function step(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
     requireArchetypeFixture(AutoMovieArchetypeKerb.create({ kind: "kerb", height: 0.1 })),
     { at: { x: 0, y: 0, z: 0.405 }, yaw: 180, fixed: true },
   );
-  const probe = motionActionContext(body, {}, { props: [kerb], seed: "everyday" });
-  const { standOff } = AutoMovieMotionHumanStep.measureOver(probe, { obstacle: kerb.subject });
-  const room = Math.min(AutoMovieEngineFilmTolerance.SITE, (standOff.maximum - standOff.minimum) / 2);
-  const distance = Math.max(standOff.minimum + room, Math.min(standOff.actual, standOff.maximum - room));
-  const at = { x: 0, y: 0, z: standOff.actual - distance };
-  const obstacle = prepareHumanObstacle(probe, kerb.subject)(at);
+  const measured = FamilyCaseKit.attempt(out, name, () => {
+    let entry: {
+      standOff: ReturnType<typeof AutoMovieMotionHumanStep.measureOver>["standOff"];
+      at: IAutoMovieVector3;
+      distance: number;
+      obstacle: ReturnType<ReturnType<typeof prepareHumanObstacle>>;
+    } | undefined;
+    FamilyCaseKit.perform(
+      "everyday",
+      [{ subject: "a", body }],
+      AutoMovieMotionHumanChain.subject("a").play({
+        name: "stand",
+        params: { hold: 0.1 },
+        template: (context) => {
+          const { standOff } = AutoMovieMotionHumanStep.measureOver(context, { obstacle: kerb.subject });
+          const room: number = Math.min(AutoMovieEngineFilmTolerance.SITE, (standOff.maximum - standOff.minimum) / 2);
+          const distance: number = Math.max(standOff.minimum + room, Math.min(standOff.actual, standOff.maximum - room));
+          const at: IAutoMovieVector3 = { x: 0, y: 0, z: standOff.actual - distance };
+          entry = { standOff, at, distance, obstacle: prepareHumanObstacle(context, kerb.subject)(at) };
+          return AutoMovieMotionHumanEveryday.stand(context);
+        },
+      }).node,
+      [kerb],
+    );
+    if (entry === undefined) throw new Error("The standing probe did not stage its crossing entry");
+    return entry;
+  });
+  if (measured === null) return;
+  const { standOff, at, distance, obstacle } = measured;
   const performance: IAutoMovieMotionHumanPerformance.IView | null =
     FamilyCaseKit.attempt(out, name, () =>
       everydayCaseKit.perform(

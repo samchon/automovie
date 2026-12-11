@@ -2,7 +2,7 @@ import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSeated } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
 
 /** Put the chair's named face at the existing sweep's front edge and height. */

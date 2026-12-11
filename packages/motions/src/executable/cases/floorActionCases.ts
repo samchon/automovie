@@ -9,7 +9,7 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSeatedTransitions } from "../../everyday/AutoMovieMotionHumanSeatedTransitions";
 import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor";
-import { requireArchetypeFixture } from "../../internal/test/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";

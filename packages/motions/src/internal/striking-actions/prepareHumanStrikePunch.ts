@@ -52,8 +52,7 @@ import {
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_PLACEMENT_BASIS } from "../frame-composition/humanPlacementBasis";
-import type { IHumanPlacementBasisContext } from "../frame-composition/humanPlacementBasis";
+import { HUMAN_PLACEMENT_BASIS, type IHumanPlacementBasisContext } from "../frame-composition/humanPlacementBasis";
 import { HumanMotionRefusals } from "../human-refusal-diagnostics/HumanMotionRefusals";
 import { STRIKING_DISCIPLINE } from "./STRIKING_DISCIPLINE";
 import { STRIKING_MISS } from "./STRIKING_MISS";

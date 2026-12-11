@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -67,11 +68,14 @@ export function prepareBaseBodySlide<Instant extends string>(
     arrival?.contact ?? entered!;
   const pose: IAutoMovieMotionHumanPosture = arrival?.posture ?? prepareHumanBeneath(context)(0);
   const velocity: IAutoMovieVector3 = arrival?.velocity ?? props.velocity ?? entry.velocity.linear;
+  const rotation: IAutoMovieQuaternion = arrival === undefined && entry.pose.root !== null
+    ? entry.pose.root.rotation
+    : humanPostureHeading(pose);
   const prepared: ReturnType<typeof AutoMovieEnginePhysicalProp.slide> =
     AutoMovieEnginePhysicalProp.slide({
       from: {
         position: pose.root,
-        rotation: (arrival === undefined ? entry.pose.root?.rotation : undefined) ?? humanPostureHeading(pose),
+        rotation,
       },
       surface: {
         point: {

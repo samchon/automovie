@@ -18,7 +18,7 @@ import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHuma
 import { AutoMovieMotionHumanStandingTransitions } from "../../everyday/AutoMovieMotionHumanStandingTransitions";
 import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
-import { requireArchetypeFixture } from "../../internal/test/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";

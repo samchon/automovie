@@ -18,8 +18,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanOverlayChannels } from "../action-channels/humanOverlayChannels";
 import type { IHumanPlacedPrefix } from "../frame-composition/IHumanPlacedPrefix";
 import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
-import { HUMAN_PLACEMENT_BASIS, prepareHumanPlacementBasis } from "../frame-composition/humanPlacementBasis";
-import type { IHumanPlacementBasisContext } from "../frame-composition/humanPlacementBasis";
+import { HUMAN_PLACEMENT_BASIS, prepareHumanPlacementBasis, type IHumanPlacementBasisContext } from "../frame-composition/humanPlacementBasis";
 import { hold as humanPerformanceContactsHold } from "../human-contact-windows/human-performance-contacts/hold";
 import type { IResult as IPrepareHumanContextResult } from "../human-performance-aim/prepare-human-context/IResult";
 import { prepareHumanContext } from "../human-performance-aim/prepareHumanContext";

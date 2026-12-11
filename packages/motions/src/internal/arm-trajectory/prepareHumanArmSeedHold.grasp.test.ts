@@ -20,7 +20,7 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRA
 import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
 import { pickUpStance } from "../pickup/pickUpStance";
 import { placePickUpTargetAlongGrip } from "../pickup/placePickUpTargetAlongGrip";
-import { handlingGraspBottle } from "../test/motions/authoring/handlingGraspBottle";
+import { handlingGraspBottle } from "../grasp/handlingGraspBottle";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import type { IProblem } from "./clearance/human-arm-seed/IProblem";

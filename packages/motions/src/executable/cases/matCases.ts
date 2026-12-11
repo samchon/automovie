@@ -8,7 +8,7 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../internal/test/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanMat } from "../../exercise/AutoMovieMotionHumanMat";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
