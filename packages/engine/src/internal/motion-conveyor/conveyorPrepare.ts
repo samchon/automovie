@@ -63,6 +63,7 @@ export function conveyorPrepare(
   function refuse(value: number, reason: string): IAutoMovieMotionConveyor.IResult {
     return {
       success: false,
+      value: null,
       errors: [{
         domain: "constraint",
         kind: "range",

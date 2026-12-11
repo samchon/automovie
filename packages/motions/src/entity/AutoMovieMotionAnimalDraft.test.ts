@@ -22,7 +22,7 @@ import { AutoMovieMotionAnimalDraft } from "./AutoMovieMotionAnimalDraft";
  * Pose a yoked ox and its cart on the ox's placed route.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The case names the legged plan, its hitch and the stock cart's coupling, and exercises an absent hitch.
- * @evidence contracts/development/testing.md#behavioral-verification The public draft operator returns both placed plans and rejects a missing animal site.
+ * @evidence contracts/development/testing.md#behavioral-verification The public draft operator returns both plans on success and preserves the independently prepared animal pose when the hitch is missing.
  * @evidence contracts/development/testing.md#independent-expectations The model's coupling and hitch are the material points that have to coincide on the same film clock.
  */
 test("a draft cart uses the animal's posed hitch and film span", () => {
@@ -88,7 +88,9 @@ test("a draft cart uses the animal's posed hitch and film span", () => {
     animal: { ...animal, neck: "neck", tail: "tail" },
     cart: { ...tow, site: "missing" },
   });
-  assert.ok(!absent.success && absent.errors.some(
-    ({ path }) => path === "$input.cart.site",
-  ));
+  assert.equal(absent.success, false);
+  assert.ok(absent.errors.some(({ path }) => path === "$input.cart.site"));
+  assert.ok(absent.value !== null);
+  const midpoint = (plan.start + plan.end) / 2;
+  assert.deepEqual(absent.value.animal.plan.pose(midpoint).root, plan.pose(midpoint).root);
 });

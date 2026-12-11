@@ -56,7 +56,7 @@ export function driveAckermann<Link extends string>(
     ...(admitVehicleLock(vehicle, trajectory)?.errors ?? []),
     ...(admitVehicleSteps(trajectory)?.errors ?? []),
   ];
-  if (errors.length > 0) return { success: false, errors };
+  if (errors.length > 0) return { success: false, value: null, errors };
   const slides = props.slips?.length
     ? prepareVehicleSlides(vehicle, trajectory, props.slips)
     : undefined;

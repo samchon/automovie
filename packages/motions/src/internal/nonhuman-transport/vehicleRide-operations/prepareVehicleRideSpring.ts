@@ -42,6 +42,7 @@ export function prepareVehicleRideSpring(
   if (prepared.success) return prepared.value;
   return {
     success: false,
+    value: null,
     errors: prepared.errors.map((error) => ({
       ...error,
       path: `$input.vehicle.suspension.${error.path.slice("$input.".length)}`,

@@ -28,7 +28,7 @@ import { prefixPreparedDomainFinding } from "../../entity-interaction/prefixPrep
  * retain playback state.
  *
  * @param props Admitted fluid inputs, consecutive solved states and a film cue.
- * @returns Placed spray and surface readers, or located domain, state or clock violations.
+ * @returns Placed spray and surface readers, or null with located domain, state or clock violations.
  * @see {@link AutoMovieEngineFluid.prepareFluidSpray}
  * @see {@link AutoMovieEngineFluid.prepareFluidSurfaceGeometry}
  * @evidence contracts/development/common.md#meaningful-documentation Specifies the cue, half-open stepping, solver clock and refusals.
@@ -37,13 +37,16 @@ import { prefixPreparedDomainFinding } from "../../entity-interaction/prefixPrep
  */
 export function spray(
   props: AutoMovieMotionWave.ISpray,
-): IAutoMovieResult<AutoMovieMotionWave.IPreparedSpray, IAutoMovieConstraintError> {
+):
+  | IAutoMovieResult.ISuccess<AutoMovieMotionWave.IPreparedSpray, IAutoMovieConstraintError>
+  | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
   const { domain, start }: AutoMovieMotionWave.ISpray = props;
   const domainCheck: IAutoMovieConstraintValidation =
     AutoMovieEngineFluid.validateFluidDomain({ domain });
   if (!domainCheck.success)
     return {
       success: false,
+      value: null,
       errors: domainCheck.errors.map(prefixPreparedDomainFinding),
       ...(domainCheck.warnings === undefined ? {} : {
         warnings: domainCheck.warnings.map(prefixPreparedDomainFinding),
@@ -118,7 +121,7 @@ export function spray(
   ];
   const advice: Pick<IAutoMovieConstraintValidation, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
-  if (!validation.success) return { ...validation, ...advice };
+  if (!validation.success) return { ...validation, value: null, ...advice };
 
   const contains: (time: number) => boolean =
     AutoMovieEngineMotionSampling.prepareContains({ start, end });

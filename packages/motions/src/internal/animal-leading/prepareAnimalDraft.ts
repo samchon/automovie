@@ -30,6 +30,7 @@ export function prepareAnimalDraft<
     );
     return {
       success: false,
+      value: moved.success ? { animal: moved.value } : null,
       errors: [...(moved.success ? [] : moved.errors), ...refused.errors],
       ...(moved.warnings === undefined ? {} : { warnings: moved.warnings }),
     };
@@ -50,5 +51,10 @@ export function prepareAnimalDraft<
   const notes = warnings.length === 0 ? {} : { warnings };
   return cart.success
     ? { success: true, value: { animal: moved.value, cart: cart.value }, ...notes }
-    : { success: false, errors: cart.errors, ...notes };
+    : {
+        success: false,
+        value: { animal: moved.value },
+        errors: cart.errors,
+        ...notes,
+      };
 }

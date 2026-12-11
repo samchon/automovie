@@ -38,6 +38,7 @@ export function readVehicleFittedRide(
   if (!probe.success)
     return {
       success: false,
+      value: null,
       errors: probe.errors.map((error) => ({
         ...error,
         path: error.path.replace(/^\$input\.contacts/, "$input.vehicle.samples"),

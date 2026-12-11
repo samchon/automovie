@@ -13,7 +13,8 @@ export namespace AutoMovieMotionAnimalDraft {
    * ahead of the pair.
    *
    * @param props The animal's legged motion, vehicle sheet and hitch site.
-   * @returns The two plans in `value` or the motion owners' findings in `errors`.
+   * @returns The two plans, or the motion owners' findings and any independently
+   *   prepared animal plan.
    * @mechanics delegated
    */
   export function prepare<

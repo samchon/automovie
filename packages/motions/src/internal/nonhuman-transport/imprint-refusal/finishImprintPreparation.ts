@@ -21,6 +21,7 @@ export function finishImprintPreparation(
     ? result
     : {
         success: false,
+        value: null,
         errors,
         ...(result.warnings === undefined ? {} : { warnings: result.warnings }),
       };

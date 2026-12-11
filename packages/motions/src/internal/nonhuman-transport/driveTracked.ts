@@ -105,6 +105,7 @@ export function driveTracked<Link extends string>(
     if (!conveyor.success)
       return {
         success: false,
+        value: null,
         errors: conveyor.errors.map((error) => ({
           ...error,
           path: `$input.${field}.${error.path.slice("$input.".length)}`,

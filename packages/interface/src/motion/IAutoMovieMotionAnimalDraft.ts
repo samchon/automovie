@@ -40,14 +40,19 @@ export namespace IAutoMovieMotionAnimalDraft {
     cart: IAutoMovieMotionEntityPlan<Cart>;
   }
 
-  /** A realized draft pair or the legged or vehicle owner's findings. */
+  /** A realized pair, or findings with the prepared animal motion when available. */
   export type IResult<
     Gait extends string,
     Effector extends string,
     Animal extends string,
     Cart extends string,
-  > = IAutoMovieResult<
-    IPlans<Gait, Effector, Animal, Cart>,
-    IAutoMovieMotionError | IAutoMovieMotionVehicleDrive.IError
-  >;
+  > =
+    | IAutoMovieResult.ISuccess<
+        IPlans<Gait, Effector, Animal, Cart>,
+        IAutoMovieMotionError | IAutoMovieMotionVehicleDrive.IError
+      >
+    | IAutoMovieResult.IFailure<
+        Pick<IPlans<Gait, Effector, Animal, Cart>, "animal"> | null,
+        IAutoMovieMotionError | IAutoMovieMotionVehicleDrive.IError
+      >;
 }

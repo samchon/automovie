@@ -142,7 +142,7 @@ export function prepareVehicleSlides<Link extends string>(
       },
     });
   }
-  if (errors.length > 0) return { success: false, errors };
+  if (errors.length > 0) return { success: false, value: null, errors };
   if (windows.length === 0) return undefined;
   const after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
     windows.length,

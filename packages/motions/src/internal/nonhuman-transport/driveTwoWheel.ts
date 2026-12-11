@@ -58,7 +58,7 @@ export function driveTwoWheel<Link extends string>(
       ...(admitVehicleForward(trajectory)?.errors ?? []),
       ...(admitVehicleCoasts(props.coasts ?? [], trajectory)?.errors ?? []),
     );
-  if (errors.length > 0) return { success: false, errors };
+  if (errors.length > 0) return { success: false, value: null, errors };
   const wheels: IPreparedVehicleWheels<Link> = prepareVehicleWheels(
     props.entity,
     vehicle.wheels,

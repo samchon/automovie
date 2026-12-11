@@ -40,5 +40,5 @@ export function admitVehicleLinks<Link extends string>(
       fix: `name a ${kinds} link of the vehicle's rig`,
     });
   }
-  return errors.length === 0 ? null : { success: false, errors };
+  return errors.length === 0 ? null : { success: false, value: null, errors };
 }

@@ -44,11 +44,11 @@ The result returns the plans their owners produced. It creates no second motion 
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Success carries both plans in `value`. The `errors` array identifies a rejected animal course, hitch or vehicle constraint.
+Success carries both plans in `value`. The `errors` array identifies a rejected animal course, hitch or vehicle constraint. When only the cart cannot be prepared, the failure value preserves the admitted animal motion.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-The result uses the shared success discriminant and preserves the component error types and warnings.
+The shared success discriminant distinguishes the coupled pair from an independently prepared animal. A failed animal course leaves the result value null. Component error types and warnings retain their original meanings.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 

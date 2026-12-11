@@ -40,7 +40,7 @@ export function suspensionPrepare(
     if (damping < 0)
       errors.push(refuse(`${mode}.damping`, damping, "a nonnegative damping ratio", `the ${mode} damping ratio ${damping} is negative`));
   }
-  if (errors.length !== 0) return { success: false, errors };
+  if (errors.length !== 0) return { success: false, value: null, errors };
   const modes: readonly IMode[] = [
     prepareMode(
       props.pitch,

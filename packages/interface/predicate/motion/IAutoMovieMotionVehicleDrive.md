@@ -2,11 +2,11 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Read the prepared pose, rate, cycles and instants through `data` when the drive succeeds. A failure carries the located authored constraints in `errors` and has no motion plan.
+Read the prepared pose, rate, cycles and instants through `value` when the drive succeeds. A failure returns a null value and the located authored constraints in `errors`.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-The result uses the shared SDK validation discriminant. A vehicle depends on the admitted links and trajectory, so an unavailable joint or physically infeasible plan cannot produce a success payload.
+The result uses the shared SDK success discriminant. A vehicle motion requires admitted links, support and a physically feasible trajectory. Refused inputs give findings for the affected requirements.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
