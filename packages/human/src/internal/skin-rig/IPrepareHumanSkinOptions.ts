@@ -17,6 +17,9 @@ export interface IPrepareHumanSkinOptions {
   /** Include shape-scaled joint-driven corrective morph targets (default `true`). */
   correctives?: boolean;
 
+  /** Bake and resolve skin contact. Disable for the undeformed baseline. */
+  contact?: boolean;
+
   /** Optional separate eye globe pieces (metres) to attach to `leftEye`/`rightEye`. */
   eyePieces?: readonly {
     name: string;

@@ -8,13 +8,11 @@ import type {
   IAutoMovieConstructionRealization,
   IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
-  IAutoMovieHumanMaterialCoordinate,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinDiscardSummary,
-  IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinPreparationStage,
   IAutoMovieHumanSkinWeightBinding,
   IAutoMovieMesh,
@@ -50,7 +48,6 @@ import type { IHumanTongueRig } from "./IHumanTongueRig";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 import { buildHumanSkinCorrectives } from "./buildHumanSkinCorrectives";
 import { chainCoincidentHumanSkinVertices } from "./chainCoincidentHumanSkinVertices";
-import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { deriveHumanJawRig } from "./deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
@@ -61,8 +58,8 @@ import { humanVisemeJoints } from "./humanVisemeJoints";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 import { prepareHumanSkinWeightEvaluator } from "./prepareHumanSkinWeightEvaluator";
-import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
+import { restoreHumanSkin } from "./restoreHumanSkin";
 import { smoothHumanSkinWeights } from "./smoothHumanSkinWeights";
 import { solveHumanVisemeTongues } from "./solveHumanVisemeTongues";
 import { swapSkinJointSide } from "./swapSkinJointSide";
@@ -612,20 +609,22 @@ export function prepareHumanSkin(
 
   // Implicit skinning's contact: the single-joint contacts baked as driven
   // targets, the multi-joint ones resolved per pose.
-  const implicit = prepareHumanImplicitContact({
-    mesh: bodyMesh,
-    skeleton,
-    restBones,
-    jointAxes: rig.jointAxes,
-    restFrames: rig.restFrames,
-    coordinates: mesh.coordinates,
-    owners: mesh.owners,
-    lining: HUMAN_MOUTH_LINING_OWNERS,
-  });
-  if (implicit.targets.length > 0)
-    bodyMesh.targets = [...(bodyMesh.targets ?? []), ...implicit.targets];
-  if (implicit.contact !== null) bodyMesh.contact = implicit.contact;
-  lap("contact");
+  if (options.contact !== false) {
+    const implicit = prepareHumanImplicitContact({
+      mesh: bodyMesh,
+      skeleton,
+      restBones,
+      jointAxes: rig.jointAxes,
+      restFrames: rig.restFrames,
+      coordinates: mesh.coordinates,
+      owners: mesh.owners,
+      lining: HUMAN_MOUTH_LINING_OWNERS,
+    });
+    if (implicit.targets.length > 0)
+      bodyMesh.targets = [...(bodyMesh.targets ?? []), ...implicit.targets];
+    if (implicit.contact !== null) bodyMesh.contact = implicit.contact;
+    lap("contact");
+  }
 
   const parts: IAutoMovieModelPart[] = [
     {
@@ -714,8 +713,7 @@ export function prepareHumanSkin(
     );
   }
 
-  lap("model");
-  const prepared: IAutoMovieHumanPreparedSkin = {
+  const prepared: IAutoMovieHumanPreparedSkin = restoreHumanSkin({
     revision,
     stages,
     skeleton,
@@ -737,22 +735,8 @@ export function prepareHumanSkin(
     },
     tongueMotions: tongue.motions,
     discardedWeightStats,
-    coordinate(vertex: number): IAutoMovieHumanMaterialCoordinate {
-      return {
-        owner: mesh.owners[coordinates[3 * vertex]!]!,
-        station: coordinates[3 * vertex + 1]!,
-        phase: coordinates[3 * vertex + 2]!,
-      };
-    },
-    locate: prepareLocateHumanSkinPoint({
-      coordinates,
-      owners: mesh.owners,
-      indices,
-    }),
-    instantiate(): IAutoMovieHumanSkinInstance {
-      return createHumanSkinInstance(prepared);
-    },
-  };
+  });
+  lap("model");
   return prepared;
 }
 /**

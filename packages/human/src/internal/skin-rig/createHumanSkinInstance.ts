@@ -1,6 +1,6 @@
 import {
   AutoMovieEngineArkitChannels,
-  AutoMovieEngineImplicitSkinning,
+  type AutoMovieEngineImplicitSkinning,
   AutoMovieEngineKinematics,
   AutoMovieEngineSkinning,
   AutoMovieEngineValidation,
@@ -62,6 +62,7 @@ interface IPosedPart {
  */
 export function createHumanSkinInstance(
   prepared: IAutoMovieHumanPreparedSkin,
+  contact: AutoMovieEngineImplicitSkinning.IProjectMeshContact | undefined,
 ): IAutoMovieHumanSkinInstance {
   const bonesByName: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map(
     prepared.skeleton.bones.map(
@@ -84,15 +85,6 @@ export function createHumanSkinInstance(
     helpers,
     prepared.jointAxes,
   );
-  const contact =
-    prepared.bodyMesh.contact === undefined
-      ? null
-      : AutoMovieEngineImplicitSkinning.prepareMeshContact(
-          prepared.bodyMesh,
-          prepared.restBones,
-          helpers,
-          prepared.jointAxes,
-        );
   const bindings: readonly IAutoMovieExpressionJoint[] =
     prepared.model.expressionJoints ?? [];
   const visemeBindings: readonly IAutoMovieVisemeJoint[] =
@@ -264,6 +256,9 @@ export function createHumanSkinInstance(
             visemeBindings,
           );
     const driven: (number | undefined)[] = readDrivenMorphs(cachedPlaced);
+    // Project the same driven skin as render, before expression morphs.
+    const displacement: AutoMovieEngineImplicitSkinning.IDisplacement | undefined =
+      contact?.(cachedBones, driven, cachedPlaced.helpers);
     for (const [name, value] of Object.entries(expressionWeights)) {
       const idx: number | undefined = targetIndexByName.get(name);
       if (idx !== undefined)
@@ -277,8 +272,8 @@ export function createHumanSkinInstance(
     skinInto(cachedBones, positionBuffer!, cachedMorphs, cachedPlaced.helpers);
     // The multi-joint contacts move the skinned vertices onto their creases,
     // as render skins the same displacement from rest.
-    if (contact !== null) {
-      const { vertices, shifts } = contact(cachedBones, positionBuffer!, cachedPlaced.helpers);
+    if (displacement !== undefined) {
+      const { vertices, shifts } = displacement;
       vertices.forEach((v: number, at: number): void => {
         for (let k: number = 0; k < 3; ++k)
           positionBuffer![3 * v + k] = positionBuffer![3 * v + k]! + shifts[3 * at + k]!;
@@ -530,6 +525,9 @@ function cloneHelperPose(pose: IAutoMovieHelperPose): IAutoMovieHelperPose {
     flexion: pose.flexion,
     abduction: pose.abduction,
     twist: pose.twist,
+    ...(pose.scale === undefined
+      ? {}
+      : { scale: pose.scale === null ? null : { ...pose.scale } }),
     ...(pose.translation === undefined
       ? {}
       : {
