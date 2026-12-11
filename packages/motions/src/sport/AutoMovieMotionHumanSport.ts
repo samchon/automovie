@@ -686,6 +686,7 @@ export namespace AutoMovieMotionHumanSport {
    *   a baseball's diameter above it (Official Baseball Rules 3.01), reaching
    *   from the body that lean carries. With `grounder`, the non-throwing hand
    *   receives the anchored moving ball at `ready` from the fitted crouch.
+   *   An authored `grounder.glove` receives at the worn pocket.
    *
    * The throwing hand is the performer's dominant one
    * (`AutoMovieMotionHumanDominance`); the glove is on the other.

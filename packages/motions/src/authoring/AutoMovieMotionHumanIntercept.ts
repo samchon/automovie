@@ -8,6 +8,7 @@ import { prepareHumanPairedIntercept } from "../internal/action-preparation/prep
 import { interceptGive } from "../internal/intercept/interceptGive";
 import { interceptPrepareSingle } from "../internal/intercept/interceptPrepareSingle";
 import { interceptTake } from "../internal/intercept/interceptTake";
+import { interceptTakeGloved } from "../internal/intercept/interceptTakeGloved";
 import {
   prepareHumanReachIntercept,
 } from "../internal/reach-placement/prepareHumanReachIntercept";
@@ -31,6 +32,25 @@ import {
  * yes-or-no condition, so it never depends on a seed.
  */
 export namespace AutoMovieMotionHumanIntercept {
+  /**
+   * Receive a ball into a worn glove's declared pocket over a prepared base.
+   * The pocket follows the fitted arm at contact and the captured ball stays
+   * with that hand through the give. Play with a catching reservation for
+   * the named ball and hand.
+   *
+   * @param context The acting performer and its prepared support beneath.
+   * @param props The act's clock, launch anchor, worn glove and catching hand.
+   * @returns The arm, receiving events and captured hold.
+   * @throws {AutoMovieMotionHumanRefusal} When the glove or its pocket is
+   *   unavailable, the ball misses the fitted reach or the give cannot finish.
+   */
+  export function takeGloved<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanIntercept.IGloved<Instant>,
+  ): IAutoMovieMotionHumanPreparedPart {
+    return interceptTakeGloved(context, props);
+  }
+
   /**
    * Where and when a hand meets a moving prop: the earliest second in the
    * window at which the prop's flight comes within the hand's reach in time, or

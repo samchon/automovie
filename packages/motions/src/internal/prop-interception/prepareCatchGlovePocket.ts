@@ -41,7 +41,9 @@ export function prepareCatchGlovePocket(
 ): IAutoMovieVector3 {
   const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
   const side: AutoMovieHumanSide = sides[0]!;
-  const worn: IAutoMovieMotionHumanProp.IWorn | undefined = read.prop.worn;
+  const worn: Pick<IAutoMovieMotionHumanProp.IWorn, "subject" | "bone"> | undefined = read.wearerAt === undefined
+    ? read.prop.worn
+    : read.wearerAt(context.offset);
   if (
     sides.length !== 1 ||
     worn === undefined ||

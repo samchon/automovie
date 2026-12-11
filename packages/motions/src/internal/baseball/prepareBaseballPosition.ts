@@ -112,25 +112,12 @@ export function prepareBaseballPosition(
   const lowered: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base, crouched]);
   if (!catcher && params.grounder !== undefined) {
-    const { ball, partner } = params.grounder;
-    const ready = phases.time("ready");
-    const meeting = AutoMovieMotionHumanIntercept.solve(lowered, {
-      prop: ball,
-      sides: [gloved],
-      anchor: partner,
-      start: 0,
-      end: ready,
-      time: ready,
-      reachAxis: "partner",
-    });
-    const taking = AutoMovieMotionHumanIntercept.take(lowered, {
-      phases,
-      prop: ball,
-      sides: [gloved],
-      meeting,
-      start: "start",
-      time: "ready",
-    });
+    const { ball, partner, glove } = params.grounder;
+    const taking = glove === undefined
+      ? bareGrounder(ball, partner)
+      : AutoMovieMotionHumanIntercept.takeGloved(lowered, {
+          phases, time: "ready", ball, partner, glove, side: gloved,
+        });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base,
@@ -222,4 +209,15 @@ export function prepareBaseballPosition(
     decisive: "ready",
     parts: [crouched, gloveArm, bareArm],
   });
+
+  function bareGrounder(ball: string, partner: string): IAutoMovieMotionHumanPreparedPart {
+    const ready = phases.time("ready");
+    const meeting = AutoMovieMotionHumanIntercept.solve(lowered, {
+      prop: ball, sides: [gloved], anchor: partner,
+      start: 0, end: ready, time: ready, reachAxis: "partner",
+    });
+    return AutoMovieMotionHumanIntercept.take(lowered, {
+      phases, prop: ball, sides: [gloved], meeting, start: "start", time: "ready",
+    });
+  }
 }

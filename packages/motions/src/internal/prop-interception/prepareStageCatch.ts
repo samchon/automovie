@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCatchObject,
   IAutoMovieMotionHumanPlacedAction,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropHold,
   IAutoMovieMotionPropLaunch,
@@ -25,6 +26,7 @@ import { stageCatchHands } from "./stageCatchHands";
 /** The staged plan and the source prop and launch it admitted. */
 export function prepareStageCatch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCatchObject.IStageParams>,
+  staged?: { time: number; posture: (time: number) => IAutoMovieMotionHumanPosture },
 ): {
   plan: IAutoMovieMotionHumanCatchObject.IPlan;
   launch: IAutoMovieMotionPropLaunch;
@@ -66,7 +68,9 @@ export function prepareStageCatch(
     });
 
   const released: number = source.offset + launch.time;
-  const specified: number | undefined = context.params.intercept;
+  const specified: number | undefined = staged === undefined
+    ? context.params.intercept
+    : context.offset + staged.time - released;
   const hands: readonly AutoMovieHumanSide[] = stageCatchHands(
     context.params,
     AutoMovieMotionHumanDominance.hand(context),
@@ -81,7 +85,7 @@ export function prepareStageCatch(
   let approach: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined;
   let pinned: number | undefined;
   if (specified !== undefined) {
-    const at: number = released + specified;
+    const at: number = staged === undefined ? released + specified : context.offset + staged.time;
     if (specified <= 0 || at <= context.offset)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
@@ -126,11 +130,12 @@ export function prepareStageCatch(
         reason: "the ball has already come to rest at interception",
         fix: "intercept the ball in motion, or pick it up after it settles",
       });
-    const contact: number = at - context.offset;
+    const contact: number = staged?.time ?? at - context.offset;
     interception = {
       contact,
       radius: geometry.radius,
       ...(sphereHands ? { sphereHands: true } : {}),
+      ...(staged === undefined ? {} : { posture: staged.posture }),
       speed: AutoMovieEngineVector3.scale(movement, 1 / (at - previous)),
       before: (t: number): IAutoMovieVector3 =>
         t < contact

@@ -73,6 +73,9 @@ export namespace IAutoMovieMotionHumanBaseball {
 
     /** The anchor of the playing that sent the ball. */
     partner: string;
+
+    /** The fielder's worn glove. Omit to catch with the bare receiving hand. */
+    glove?: string;
   }
 
   /** Positions available before a pitch, catch or swing. */

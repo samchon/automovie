@@ -107,10 +107,14 @@ export function planCatchObject(
   const contact: number = timing.contact;
   // A staged overlay may meet the ball from a carrier such as an immersed
   // body. Read its shoulders and elbow geometry at the interception.
+  const prepared = interception?.posture;
+  const moving = prepared === undefined
+    ? interception === undefined ? undefined : context.carrier
+    : { posture: prepared };
   const standing: IAutoMovieMotionHumanPosture =
     interception === undefined
       ? neutral
-      : (context.carrier?.posture(contact) ??
+      : (moving?.posture(contact) ??
         (spherical ? context.entry.posture : neutral));
   const meet: IAutoMovieVector3 = timing.before(contact);
   const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
@@ -119,13 +123,11 @@ export function planCatchObject(
   // The carrier the catch moves with, when it meets a placed flight: a
   // walking or swimming body carries the hands, the give and the ball it
   // holds with it (`carried`).
-  const moving: IAutoMovieMotionHumanActionContext["carrier"] =
-    interception === undefined ? undefined : context.carrier;
   const carried = prepareCatchCarried(
     context,
     moving,
     contact,
-    spherical ? standing : undefined,
+    spherical || prepared !== undefined ? standing : undefined,
   );
   // Measure the incoming flight relative to the point on the moving body
   // that receives it. Taking the rate on the incoming side also works when
@@ -152,7 +154,7 @@ export function planCatchObject(
       return AutoMovieEngineVector3.length(receptionSpeed) > 1e-9
         ? AutoMovieEngineVector3.normalize(receptionSpeed)
         : along;
-    const carrier: IAutoMovieMotionHumanActionContext["carrier"] = moving;
+    const carrier = moving;
     if (carrier === undefined) return along;
     const step: number = HUMAN_SEGMENT_CLOCK_STEP;
     const ahead: IAutoMovieVector3 = carrier.posture(contact + step).root;
@@ -249,7 +251,7 @@ export function planCatchObject(
       : prepareCatchGlovePocket(context, context.params.glove, sides);
   const resolveBefore = prepareResolveHumanPosture(body);
   const reachingFrom: IAutoMovieMotionHumanPosture | undefined =
-    spherical && reach > 0 ? moving?.posture(reach) : undefined;
+    (spherical || prepared !== undefined) && reach > 0 ? moving?.posture(reach) : undefined;
   const reachPose: IAutoMovieMotionHumanEntryState["pose"] =
     reachingFrom === undefined
       ? context.entry.pose
@@ -909,10 +911,9 @@ export function planCatchObject(
   }
   const ball = prepareCatchBall(context.params.ball, radius);
 
-  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
-    context,
-    duration,
-  );
+  const base: IAutoMovieMotionHumanActionPlan = prepared === undefined
+    ? humanBaseUnder(context, duration)
+    : { end: duration, events: [], contacts: [], posture: prepared };
   // The arm before the catch: the carrier's own as the reach begins,
   // its goal for this arm stripped, or the entry's when nothing carries
   // or the reach begins as the catch is entered. Entered there, the arm is
@@ -923,7 +924,7 @@ export function planCatchObject(
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanEntryState["pose"] {
     const carried: IAutoMovieMotionHumanPosture | undefined =
-      reach <= 0 ? undefined : context.carrier?.posture(reach);
+      reach <= 0 ? undefined : (prepared ?? context.carrier?.posture)?.(reach);
     if (carried === undefined) return context.entry.pose;
     const { leftArm, rightArm, ...legs } = carried.limbs;
     const other: IAutoMovieMotionHumanPosture["limbs"] =

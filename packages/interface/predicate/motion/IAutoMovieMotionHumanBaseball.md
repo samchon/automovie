@@ -16,11 +16,11 @@ The addressed stance shares the same measured or authored setup and tool path co
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The optional request names the moving ball and the action that sent it. The fielder takes the ball at the prepared crouch's `ready` event.
+The optional request names the moving ball and the action that sent it. A stated glove receives the ball at its worn pocket. The fielder takes the ball at the prepared crouch's `ready` event.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-The fitted crouch supplies the receiving body. The interception uses the source playing's launch and fits the non-throwing hand at the contact cue.
+The fitted crouch supplies the receiving body. The interception uses the source playing's launch and fits the non-throwing hand at the contact cue, accounting for the glove's worn offset when given.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 

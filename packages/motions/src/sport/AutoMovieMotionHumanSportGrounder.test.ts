@@ -35,6 +35,7 @@ test("fields an anchored ball with the opposite hand at the ready cue", async ()
     variations: [],
   }));
   const take = vi.spyOn(AutoMovieMotionHumanIntercept, "take").mockReturnValue(prepareHumanPart({}));
+  const takeGloved = vi.spyOn(AutoMovieMotionHumanIntercept, "takeGloved").mockReturnValue(prepareHumanPart({}));
   try {
     const plan = AutoMovieMotionHumanSport.baseball({
       ...context,
@@ -50,8 +51,18 @@ test("fields an anchored ball with the opposite hand at the ready cue", async ()
     });
     assert.equal(take.mock.lastCall?.[1].time, "ready");
     assert.equal(take.mock.lastCall?.[1].meeting.time, ready.time);
+    AutoMovieMotionHumanSport.baseball({
+      ...context,
+      dominance: { hand: "right", foot: "right" },
+      params: { ...params, grounder: { partner: "hit", ball: "baseball", glove: "mitt" } },
+    });
+    assert.equal(takeGloved.mock.lastCall?.[0].beneath?.length, 2);
+    const pocket = takeGloved.mock.lastCall?.[1];
+    assert.equal(pocket?.phases.time(pocket.time), ready.time);
+    assert.deepEqual([pocket?.glove, pocket?.side, pocket?.ball, pocket?.partner], ["mitt", "left", "baseball", "hit"]);
   } finally {
     solve.mockRestore();
     take.mockRestore();
+    takeGloved.mockRestore();
   }
 });
