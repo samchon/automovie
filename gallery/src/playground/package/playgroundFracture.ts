@@ -32,12 +32,12 @@ export function playgroundFracture(
   const entity = { ...AutoMovieEngineEntity.fromModel(model), id: object.subject };
   const errors: IAutoMovieError[] = [];
   const warnings: IAutoMovieError[] = [];
-  const context = (error: IAutoMovieError): IAutoMovieError => {
+  function context<Finding extends IAutoMovieError>(error: Finding): Finding {
     const location = { point: initial.position, ...error.location, subject: error.location?.subject ?? object.subject };
     return error.domain === "motion"
       ? { ...error, performer: object.subject, location }
       : { ...error, location };
-  };
+  }
   const source: IAutoMovieMotionEntityPlan = {
     entity, start: 0, end, cycles: [], instants: [],
     pose: () => ({ root: initial, links: {}, travels: {} }),

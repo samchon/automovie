@@ -329,7 +329,9 @@ test("two vehicles cannot create each other's departure cues", (): void => {
   assert(!prepared.success && prepared.value !== null);
   const film = prepared.value.performance;
   for (const { car, cue } of links) {
-    const cause = prepared.errors.find((finding) => finding.domain === "constraint" && finding.location?.subject === car);
+    const cause: IAutoMovieError | undefined = prepared.errors.find(
+      (finding: IAutoMovieError): boolean => finding.domain === "constraint" && finding.location?.subject === car,
+    );
     assert.equal(cause?.path, "object.cue");
     assert(cause?.reason.includes("east:trajectory") && cause.reason.includes("west:trajectory"));
     const ride = film.prop(car);

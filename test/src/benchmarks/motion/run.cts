@@ -11,6 +11,7 @@ import type {
 } from "@automovie/gallery/compute";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieError,
   IAutoMovieFormationDesign,
   IAutoMovieFormationSlotMotion,
   IAutoMovieHumanBindBone,
@@ -25,6 +26,7 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMoviePhysicalShape,
   IAutoMovieResolveContactEvents,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type * as Motions from "@automovie/motions";
@@ -824,18 +826,22 @@ function heroInput(count: number, seed: number): IPlaygroundComposition {
   };
 }
 
-function measureComposition(composition: IPlaygroundComposition, workload: string, seed: number, source: IHumanSource, inputHash?: string): void {
-  measureHuman(
+function measureComposition(
+  composition: IPlaygroundComposition,
+  workload: string,
+  seed: number,
+  source: IHumanSource,
+  inputHash?: string,
+): IAutoMovieResult<null, IAutoMovieError> {
+  return measureHuman(
     composition,
     workload,
     seed,
     source,
-    (): Motions.AutoMovieMotionHumanPerformance => {
+    (): IAutoMovieResult<Motions.AutoMovieMotionHumanPerformance, IAutoMovieError> => {
       const result: ReturnType<typeof PlaygroundPerformance.prepare> =
         source.PlaygroundPerformance.prepare(composition);
-      assert.ok(result.success, result.success ? undefined :
-        result.errors.map((error): string => error.reason).join("\n"));
-      return result.value.performance;
+      return { ...result, value: result.value.performance };
     },
     inputHash,
   );
@@ -846,19 +852,27 @@ function measureHuman(
   workload: string,
   seed: number,
   { engine, PlaygroundBodies }: Pick<IHumanSource, "engine" | "PlaygroundBodies">,
-  prepare: () => Motions.AutoMovieMotionHumanPerformance,
+  prepare: () => IAutoMovieResult<Motions.AutoMovieMotionHumanPerformance, IAutoMovieError>,
   inputHash: string = hash(JSON.stringify(composition)),
-): void {
+): IAutoMovieResult<null, IAutoMovieError> {
   const count = composition.performers.length;
   print("start", { workload, count, inputHash });
   const bodies = new Set(composition.performers.map(({ body }) => body));
   const fixture = measure(() => {
     for (const body of bodies) PlaygroundBodies.get(body);
   });
-  const cold = measure(() => prepare().end);
+  const cold = measure((): IAutoMovieResult<number, IAutoMovieError> => {
+    const result: ReturnType<typeof prepare> = prepare();
+    return { ...result, value: result.value.end };
+  });
+  if (!cold.value.success) return { ...cold.value, value: null };
   const warm = measure(prepare);
-  const performance = warm.value;
-  assert.equal(performance.end, cold.value);
+  if (!warm.value.success) return { ...warm.value, value: null };
+  const warnings: readonly IAutoMovieError[] | undefined = warm.value.warnings?.length
+    ? warm.value.warnings
+    : undefined;
+  const performance: Motions.AutoMovieMotionHumanPerformance = warm.value.value;
+  assert.equal(performance.end, cold.value.value);
   const bind = measure(() =>
     composition.performers.map(({ subject }) =>
       performance.preparePerformer(subject).prepareBones(bones),
@@ -942,7 +956,16 @@ function measureHuman(
     sample,
     verify: verify.timing,
     requestedActorReads: times.length * count,
+    ...(warnings === undefined ? {} : { warnings }),
   });
+  return { success: true, value: null, ...(warnings === undefined ? {} : { warnings }) };
+}
+
+/** Expose preparation findings and mark the workload as refused. */
+function recordMeasurementRefusal(workload: string, result: IAutoMovieResult<null, IAutoMovieError>): void {
+  if (result.success) return;
+  print("refusal", { workload, errors: result.errors, warnings: result.warnings });
+  process.exitCode = 1;
 }
 
 function measureOfficeControl(seed: number, source: IOfficeControlSource): void {
@@ -976,7 +999,7 @@ function measureOfficeControl(seed: number, source: IOfficeControlSource): void 
   const prepare = () => {
     let chain = motions.AutoMovieMotionHumanChain.subject(subject);
     for (let i = 0; i < input.actions; ++i) chain = chain.play({ name: "stand", template: stand, params: {} });
-    return new motions.AutoMovieMotionHumanPerformance({
+    return motions.AutoMovieMotionHumanPerformance.prepare({
       seed: input.seed,
       performers: [
         {
@@ -990,7 +1013,7 @@ function measureOfficeControl(seed: number, source: IOfficeControlSource): void 
       composition: chain.node,
     });
   };
-  measureHuman(input, "office-40", seed, source, prepare);
+  recordMeasurementRefusal("office-40", measureHuman(input, "office-40", seed, source, prepare));
 }
 
 function isInstanceMesh(child: THREE.Object3D): child is THREE.InstancedMesh {
@@ -1142,11 +1165,11 @@ function scalePolygonSkeleton(base: PolygonFixtureSkeleton, scale: number): Poly
     posed: base.posed.map(
       (placement): IAutoMovieHumanBonePlacement => ({
         bone: placement.bone,
-        position: [
-          placement.position[0] * scale,
-          placement.position[1] * scale,
-          placement.position[2] * scale,
-        ],
+        position: {
+          x: placement.position.x * scale,
+          y: placement.position.y * scale,
+          z: placement.position.z * scale,
+        },
         rotation: placement.rotation,
       }),
     ),
@@ -1183,9 +1206,9 @@ function buildSyntheticActorTrack(
       const bone = order[row]!;
       const placement = restByBone.get(bone);
       const offset = frameBase + row * 8;
-      values[offset] = placement ? placement.position[0] : 0;
-      values[offset + 1] = placement ? placement.position[1] : 0;
-      values[offset + 2] = placement ? placement.position[2] : 0;
+      values[offset] = placement?.position.x ?? 0;
+      values[offset + 1] = placement?.position.y ?? 0;
+      values[offset + 2] = placement?.position.z ?? 0;
       values[offset + 3] = 0;
       if (bone.includes("Arm") || bone.includes("Leg")) {
         const sign = bone.startsWith("left") ? 1 : -1;
@@ -1194,10 +1217,10 @@ function buildSyntheticActorTrack(
         values[offset + 6] = sign * sq;
         values[offset + 7] = cq;
       } else {
-        values[offset + 4] = placement ? placement.rotation[0] : 0;
-        values[offset + 5] = placement ? placement.rotation[1] : 0;
-        values[offset + 6] = placement ? placement.rotation[2] : 0;
-        values[offset + 7] = placement ? placement.rotation[3] : 1;
+        values[offset + 4] = placement?.rotation.x ?? 0;
+        values[offset + 5] = placement?.rotation.y ?? 0;
+        values[offset + 6] = placement?.rotation.z ?? 0;
+        values[offset + 7] = placement?.rotation.w ?? 1;
       }
     }
     const rootOffset = frameBase + order.length * 8;
@@ -1779,8 +1802,8 @@ async function measureCollisionSync(count: number, seed: number, source: ICollis
   const display = canonical.prepareDisplay(body);
   const rest = display.bones.map((bone: IAutoMovieHumanBindBone): IAutoMovieHumanBonePlacement => ({
     bone: bone.bone,
-    position: [...bone.position],
-    rotation: [0, 0, 0, 1],
+    position: { x: bone.position[0], y: bone.position[1], z: bone.position[2] },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
   }));
   const columns = Math.ceil(Math.sqrt(count));
   const duration = (frameCount - 1) / filmFps;
@@ -2103,17 +2126,18 @@ function measureOffice(
   const job = checkSceneTakesApi.list(["office"])[0]!;
   const composition = measure(() => checkSceneTakesApi.compose(job));
   const inputHash = hash(JSON.stringify(composition.value));
-  try {
-    measureComposition(composition.value, "office", seed, source, inputHash);
-  } catch (error: unknown) {
-    const { PlaygroundChain } = source.galleryCompute;
-    if (!(error instanceof PlaygroundChain.MissingAction)) throw error;
+  const result: ReturnType<typeof measureComposition> = measureComposition(composition.value, "office", seed, source, inputHash);
+  if (!result.success) {
+    const missing: IAutoMovieError | undefined = result.errors.find(
+      (error: IAutoMovieError): boolean => error.path === source.galleryCompute.PlaygroundChain.MISSING_ACTION_PATH,
+    );
     print("office-refusal", {
       job,
       inputHash,
-      kind: "missing-action",
-      action: error.action,
-      reason: error.message,
+      kind: missing === undefined ? "preparation" : "missing-action",
+      ...(missing === undefined ? {} : { action: missing.value, reason: missing.reason }),
+      errors: result.errors,
+      warnings: result.warnings,
     });
     return false;
   }
@@ -2763,10 +2787,11 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
       } else {
         // The published contact take exercises a clasp across a supported seat change.
         const job = takeSource.list(["supported-chair-to-bed"])[0]!;
-        measureComposition(takeSource.compose(job), workload, seed, source);
+        recordMeasurementRefusal(workload, measureComposition(takeSource.compose(job), workload, seed, source));
       }
     } else {
-      for (const count of counts) measureComposition(heroInput(count, seed), workload, seed, source);
+      for (const count of counts)
+        recordMeasurementRefusal(workload, measureComposition(heroInput(count, seed), workload, seed, source));
     }
   });
 }
