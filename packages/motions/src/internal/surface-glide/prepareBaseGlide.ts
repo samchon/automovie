@@ -41,6 +41,7 @@ import { SIDES } from "../reference-frames/SIDES";
 import { UP } from "../reference-frames/UP";
 import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import { HumanMotionRefusals } from "../human-refusal-diagnostics/HumanMotionRefusals";
 import { SURFACE_GLIDE_ACQUIRE } from "./SURFACE_GLIDE_ACQUIRE";
 import { SURFACE_GLIDE_BRAKE } from "./SURFACE_GLIDE_BRAKE";
 import { ACROSS } from "./prepareBaseGlide-operations/ACROSS";
@@ -223,12 +224,27 @@ export function prepareBaseGlide<Instant extends string>(
       Vector.add(leftContact.position, rightContact.position),
       0.5,
     );
-    const path = AutoMovieEngineMotionPath.prepare({
+    const pathResult = AutoMovieEngineMotionPath.prepare({
       points: [startCentre, ...route.path],
     });
-    if (!path.success) throw parameter("on.path", path.value, path.fix);
+    if (!pathResult.success)
+      throw new HumanMotionRefusals(pathResult.errors.map((error) => {
+        const index: string | undefined = /^\$input\.points\[(\d+)\]/u.exec(error.path)?.[1];
+        return {
+          refusal: new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: index === undefined || Number(index) === 0 ? "on.path" : `on.path[${Number(index) - 1}]`,
+            value: error.value,
+            reason: error.reason,
+            fix: error.fix,
+          }),
+          point: error.location?.point,
+          time: error.location?.filmTime,
+        };
+      }));
+    const path: AutoMovieEngineMotionPath.IPrepared = pathResult.data;
     const span: number = to - from;
-    const average: number = path.value.length / span;
+    const average: number = path.length / span;
     if (average > speed || (route.stop === true && average >= speed))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -241,10 +257,10 @@ export function prepareBaseGlide<Instant extends string>(
     const brake: number = route.stop === true
       ? Math.min(
           SURFACE_GLIDE_BRAKE * span,
-          2 * (span - path.value.length / speed),
+          2 * (span - path.length / speed),
         )
       : 0;
-    const cruise: number = path.value.length / (span - brake / 2);
+    const cruise: number = path.length / (span - brake / 2);
     const trajectory: IAutoMovieSpeedProfile.IProfile = AutoMovieEngineMotionTrajectory.speedProfile(
       {
         start: from,
@@ -261,7 +277,7 @@ export function prepareBaseGlide<Instant extends string>(
       left: humanSupportFrameContact(context, "leftFoot"),
       right: humanSupportFrameContact(context, "rightFoot"),
     };
-    const first: AutoMovieEngineMotionPath.ISample = path.value.at(0);
+    const first: AutoMovieEngineMotionPath.ISample = path.at(0);
     const inPath: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
       AutoMovieEngineRigidTransform.prepareRelative(firstFrame(first));
     const drop: number = stanceDrop(entry.feet.left, entry.feet.right);
@@ -299,7 +315,7 @@ export function prepareBaseGlide<Instant extends string>(
         time: stroke.start,
       }),
     );
-    const sample: AutoMovieEngineMotionPath.IPrepared["at"] = path.value.at;
+    const sample: AutoMovieEngineMotionPath.IPrepared["at"] = path.at;
     return prepareHumanPlan({
       end: phases.end,
       events,
