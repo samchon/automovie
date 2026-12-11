@@ -480,7 +480,7 @@ export namespace AutoMovieEngineGeometry {
   export function createMeshDepthSampler(
     mesh: IAutoMovieMesh,
     axis: "x" | "y" | "z",
-  ): IAutoMovieCreateMeshDepthSampler.IResult {
+  ): IAutoMovieCreateMeshDepthSampler.Sample {
     return createMeshDepthSamplerImplementation(mesh, axis);
   }
 
@@ -629,7 +629,7 @@ export namespace AutoMovieEngineGeometry {
    */
   export function createSupportSectionQuery(
     input: IAutoMovieCreateSupportSectionQuery.IInput,
-  ): IAutoMovieCreateSupportSectionQuery.IResult {
+  ): IAutoMovieCreateSupportSectionQuery.Query {
     return createSupportSectionQueryImplementation(input);
   }
 

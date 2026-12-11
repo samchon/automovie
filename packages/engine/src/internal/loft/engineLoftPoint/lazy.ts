@@ -30,7 +30,7 @@ import type { Pick } from "./Pick";
 export function lazy(
   chain: IAutoMovieLoftChain,
   s: number,
-): IAutoMovieLoftSectionNative.IReader<AutoMovieVector3Tuple> {
+): IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple> {
   const layers: readonly IAutoMovieLoftChain.ILayer[] = chain.layers;
   const [lo, hi]: [number, number] = readLoftChainLayerBracket(chain, s);
   const a: IAutoMovieLoftChain.ILayer = layers[lo]!;

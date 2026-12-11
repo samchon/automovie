@@ -42,7 +42,7 @@ export function planSupportLoft64(
     events: 0,
     tolerance,
   };
-  const query: IAutoMovieCreateSupportSectionQuery.IResult =
+  const query: IAutoMovieCreateSupportSectionQuery.Query =
     createSupportSectionQuery({
       normals,
       minimumDirectionSine,

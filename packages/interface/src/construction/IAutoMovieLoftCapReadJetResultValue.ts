@@ -8,7 +8,7 @@ export interface IAutoMovieLoftCapReadJetResultValue {
    * radians; the closure retains its prepared scalar geometry and returns
    * fresh mutable vectors on success.
    */
-  native: IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionJet>;
+  native: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>;
 
   /**
    * Three copied rows in value, first-station and second-station order, each

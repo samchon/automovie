@@ -14,7 +14,7 @@ import type { Family } from "./Family";
 /** Read a complete endpoint family's values without station derivatives. */
 export function familyPhase(
   field: Family,
-): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionPhase>, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase>, IAutoMovieGeometryError, null> {
   // Point and derivative readers must keep the same declared native geometry.
   if (field.kind === "native")
     return nativePhase({

@@ -168,7 +168,7 @@ export namespace AutoMovieEngineCurve {
     local: Map<string, IAutoMovieBicubicAtlas64.IVertex>,
     cursor: IAutoMovieBicubicAtlasVertex64.ICursor,
     currentChunk: () => IAutoMovieBicubicAtlasTessellation64.IChunk,
-    jet: IAutoMovieBicubicAtlasVertex64.IJet,
+    jet: IAutoMovieBicubicAtlasVertex64.Jet,
     edgeUV: (side: number, t: number) => [number, number],
     SIDES: readonly (readonly number[])[],
   ): (
@@ -373,25 +373,14 @@ export namespace AutoMovieEngineCurve {
    *
    * @param pieces Original derivative readers with finite closed domains.
    * @param subdivisions Panels per piece in the coarse estimate.
-   * @returns Finite finer length and observed difference, in millimetres.
-   * @throws Error for invalid charts or unresolved arithmetic. A derivative
-   *   callback's exception propagates unchanged.
+   * @returns Finite finer length and observed difference in millimetres, or the
+   * findings from a refused original derivative, chart or quadrature step.
    */
-  export function measureCurveLength64<ErrorT extends IAutoMovieError>(
-    pieces: readonly IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>[],
-    subdivisions: number,
-    checked: true,
-  ): IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null>;
-  export function measureCurveLength64(
-    pieces: IAutoMovieMeasureCurveLength64.IPieces,
-    subdivisions?: number,
-  ): IAutoMovieCurveLengthMeasurement64;
-  export function measureCurveLength64<ErrorT extends IAutoMovieError>(
+  export function measureCurveLength64<ErrorT extends IAutoMovieError = never>(
     pieces: readonly (IAutoMovieMeasureCurveLength64.IPiece | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>)[],
     subdivisions: number = 1,
-    checked?: true,
-  ): IAutoMovieCurveLengthMeasurement64 | IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null> {
-    return implementation.measureCurveLength64(pieces, subdivisions, checked);
+  ): IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null> {
+    return implementation.measureCurveLength64(pieces, subdivisions);
   }
 
   /**

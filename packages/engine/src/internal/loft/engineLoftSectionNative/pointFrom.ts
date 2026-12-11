@@ -13,7 +13,7 @@ import { cartesian } from "./cartesian";
 /** Prepare the point reader of prepared conic geometry. */
 export function pointFrom(
   geometry: IAutoMovieViewConic.ICurve,
-): IAutoMovieLoftSectionNative.IReader<AutoMovieVector2Tuple> {
+): IAutoMovieLoftSectionNative.Reader<AutoMovieVector2Tuple> {
   if (geometry.failure !== null) {
     const failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> =
       refuseGeometry("surface", `Native value source: ${geometry.failure}`);

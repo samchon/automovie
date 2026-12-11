@@ -18,7 +18,7 @@ import { valued } from "./valued";
 /** Prepare the native section's scalar radius without derivatives. */
 export function value(
   inputs: IAutoMovieLoftViewRead.IValues,
-): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<number>, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<number>, IAutoMovieGeometryError, null> {
   if (declares(inputs)) {
     const mapped: IAutoMovieResult<IAutoMovieViewChain.IFieldInput, IAutoMovieGeometryError, null> = valued(inputs);
     if (!mapped.success) return mapped;

@@ -22,7 +22,7 @@ import { extension } from "./extension";
 export function otherPhase(
   span: IAutoMovieLoftSectionConnectSpanMixed,
   station: number,
-): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionPhase>, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase>, IAutoMovieGeometryError, null> {
   if (span.basis.kind === "view")
     return withSectionReading(values(span.basis, station), nativePhase);
   const basis: IAutoMovieLoftSectionLegacy.IPrepared = extension(

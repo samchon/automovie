@@ -19,7 +19,7 @@ import { valued } from "./valued";
 /** Prepare a native section's radius jet reader. */
 export function radial(
   inputs: IAutoMovieLoftViewRead.IValues,
-): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMoviePolarSector.Jet>, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMoviePolarSector.Jet>, IAutoMovieGeometryError, null> {
   if (declares(inputs)) {
     const mapped: IAutoMovieResult<IAutoMovieViewChain.IFieldInput, IAutoMovieGeometryError, null> = valued(inputs);
     if (!mapped.success) return mapped;

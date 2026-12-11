@@ -19,7 +19,7 @@ import { withSectionReading } from "../withSectionReading";
 export function nativePhase(
   span: IAutoMovieLoftSectionConnectSpanMixed,
   station: number,
-): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionPhase>, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase>, IAutoMovieGeometryError, null> {
   return withSectionReading(
     span.native.kind === "view"
       ? viewValues(span.native, station)

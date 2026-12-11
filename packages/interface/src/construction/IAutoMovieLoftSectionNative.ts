@@ -19,7 +19,7 @@ import type { IAutoMovieLoftSectionPhase } from "./IAutoMovieLoftSectionPhase";
  */
 export namespace IAutoMovieLoftSectionNative {
   /** Read one phase of prepared local geometry in radians. */
-  export type IReader<T> = (phi: number) => IAutoMovieResult<T, IAutoMovieGeometryError, null>;
+  export type Reader<T> = (phi: number) => IAutoMovieResult<T, IAutoMovieGeometryError, null>;
 
   /**
    * Reusable local point and phase capability for one prepared native station.
@@ -31,13 +31,13 @@ export namespace IAutoMovieLoftSectionNative {
     /**
      * Read the local [u, v] point in millimetres at polar phase phi in radians.
      */
-    point: IReader<AutoMovieVector2Tuple>;
+    point: Reader<AutoMovieVector2Tuple>;
 
     /**
      * Read the same point plus first and second phase derivatives at polar
      * phase phi in radians. The starting arc supplies the sided second
      * derivative at a split-chain join.
      */
-    phase: IReader<IAutoMovieLoftSectionPhase>;
+    phase: Reader<IAutoMovieLoftSectionPhase>;
   }
 }

@@ -20,7 +20,7 @@ import { whole } from "./whole";
 export function sampler(
   chain: IAutoMovieLoftChain,
   s: number,
-): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<AutoMovieVector3Tuple>, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>, IAutoMovieGeometryError, null> {
   if (chain.solid !== undefined) {
     const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(chain, s);
     if (!admitted.success) return admitted;

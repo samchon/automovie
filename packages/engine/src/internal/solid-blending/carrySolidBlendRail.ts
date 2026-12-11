@@ -9,7 +9,7 @@ import { AutoMovieEngineSolidVector as Vector } from "../../geometry/AutoMovieEn
 import { carrySurfaceConstructionSplitEdge } from "../construction-split/carrySurfaceConstructionSplitEdge";
 import { CARRY_SOLID_BLEND_RAIL_EDGE_SHARE } from "./CARRY_SOLID_BLEND_RAIL_EDGE_SHARE";
 import { CARRY_SOLID_BLEND_RAIL_REPAIR_ROWS } from "./CARRY_SOLID_BLEND_RAIL_REPAIR_ROWS";
-import type { ICarrySolidBlendRailRibbon } from "./ICarrySolidBlendRailRibbon";
+import type { BlendRailRibbonReader } from "./BlendRailRibbonReader";
 import type { ISolidBlendCarriedRail } from "./ISolidBlendCarriedRail";
 import { carrySolidBlendRailDirection } from "./carrySolidBlendRailDirection";
 import { carrySolidBlendRailInside } from "./carrySolidBlendRailInside";
@@ -101,7 +101,7 @@ export function carrySolidBlendRail(
     : { success: true as const, value: null };
   if (!repair.success) return repair;
   const repaired = repair.value;
-  const a: ICarrySolidBlendRailRibbon | null =
+  const a: BlendRailRibbonReader | null =
     left === null || !startRegular || repaired !== null
       ? null
       : carrySolidBlendRailRibbon(
@@ -110,7 +110,7 @@ export function carrySolidBlendRail(
           left,
           CARRY_SOLID_BLEND_RAIL_EDGE_SHARE,
         );
-  const b: ICarrySolidBlendRailRibbon | null =
+  const b: BlendRailRibbonReader | null =
     right === null || !endRegular || repaired !== null
       ? null
       : carrySolidBlendRailRibbon(

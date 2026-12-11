@@ -51,7 +51,7 @@ export function create(
   /**
    * Value preparation requests no physical-station derivatives.
    */
-  function pointAt(s: number): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<AutoMovieVector3Tuple>, IAutoMovieGeometryError, null> {
+  function pointAt(s: number): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>, IAutoMovieGeometryError, null> {
     const admitted: ReturnType<typeof admit> = admit(s);
     if (!admitted.success) return admitted;
     const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError, null> =
@@ -77,7 +77,7 @@ export function create(
     return {
       ...reading,
       value(t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
-        const local: ReturnType<IAutoMovieLoftSectionNative.IReader<[number, number]>> | null =
+        const local: ReturnType<IAutoMovieLoftSectionNative.Reader<[number, number]>> | null =
           read === null ? null : read.value(t);
         if (local?.success === false) return local;
         const p: AutoMovieVector3Tuple =
@@ -95,7 +95,7 @@ export function create(
     domain,
     pointAt,
     point: (s: number, t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> =>
-      withSectionReading(pointAt(s), (read: IAutoMovieLoftSectionNative.IReader<AutoMovieVector3Tuple>) => read(t)),
+      withSectionReading(pointAt(s), (read: IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>) => read(t)),
     jet: (s: number, t: number): IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError, null> => {
       const admitted: ReturnType<typeof admit> = admit(s);
       if (!admitted.success) return admitted;

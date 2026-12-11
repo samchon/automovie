@@ -273,7 +273,7 @@ export namespace IAutoMovieLoftChain {
    * The capability retains its station preparation while it is in use.
    */
   export type IPhaseSamplerResult = IAutoMovieResult<
-    IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftPhaseReading>,
+    IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftPhaseReading>,
     IAutoMovieGeometryError,
     null
   >;

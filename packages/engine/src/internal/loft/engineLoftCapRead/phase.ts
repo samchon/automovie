@@ -24,7 +24,7 @@ import { values } from "../engineLoftViewRead/values";
 export function phase(
   chain: IAutoMovieLoftChain,
   station: number,
-): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftPhaseReading> | null, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftPhaseReading> | null, IAutoMovieGeometryError, null> {
   const owner: IAutoMovieLoftCapSource.ISource | null =
     capAt(chain, station);
   if (owner === null) return { success: true, value: null };

@@ -31,7 +31,7 @@ import { weight } from "./types/weight";
 export function jet(
   chain: IAutoMovieLoftChain,
   station: number,
-): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionJet> | null, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet> | null, IAutoMovieGeometryError, null> {
   if (!present(chain)) return { success: true, value: null };
   const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(chain, station);
   if (!admitted.success) return admitted;
@@ -63,8 +63,8 @@ export function jet(
     mixed,
     station,
   );
-  return withSectionReading(native, (on: IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionJet>) =>
-    withSectionReading(other, (off: IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionJet>) => ({
+  return withSectionReading(native, (on: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>) =>
+    withSectionReading(other, (off: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>) => ({
       success: true,
       value: (phi: number): IAutoMovieResult<IAutoMovieLoftSectionJet, IAutoMovieGeometryError, null> =>
         withSectionReading(on(phi), (a: IAutoMovieLoftSectionJet) =>

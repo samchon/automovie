@@ -18,7 +18,7 @@ import { valued } from "./valued";
 /** Prepare a native section's point reader. */
 export function point(
   inputs: IAutoMovieLoftViewRead.IValues,
-): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<AutoMovieVector2Tuple>, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<AutoMovieVector2Tuple>, IAutoMovieGeometryError, null> {
   if (declares(inputs)) {
     const mapped: IAutoMovieResult<IAutoMovieViewChain.IFieldInput, IAutoMovieGeometryError, null> = valued(inputs);
     if (!mapped.success) return mapped;

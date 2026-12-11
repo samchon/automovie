@@ -18,7 +18,7 @@ export namespace AutoMovieEngineLoftPoint {
   export function sampler(
     chain: IAutoMovieLoftChain,
     s: number,
-  ): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<AutoMovieVector3Tuple>, IAutoMovieGeometryError, null> {
+  ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>, IAutoMovieGeometryError, null> {
     return implementation.sampler(chain, s);
   }
 

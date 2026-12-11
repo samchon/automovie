@@ -4,7 +4,7 @@ import { requireGeometryValue } from "../test/engine/geometry/requireGeometryVal
 import type { AutoMovieVector3Tuple, IAutoMovieSolidSurface } from "@automovie/interface";
 
 
-import type { ICarrySolidBlendRailRibbon } from "./ICarrySolidBlendRailRibbon";
+import type { BlendRailRibbonReader } from "./BlendRailRibbonReader";
 import { carrySolidBlendRailSplice } from "./carrySolidBlendRailSplice";
 
 describe("carrySolidBlendRailSplice", () => {
@@ -24,7 +24,7 @@ describe("carrySolidBlendRailSplice", () => {
       },
     }),
   };
-  const continuation: ICarrySolidBlendRailRibbon = (s: number, c: number) => ({
+  const continuation: BlendRailRibbonReader = (s: number, c: number) => ({
     success: true,
     value: {
       p: v(s, c, 5),

@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieEngineSolidVector as Vector } from "../../geometry/AutoMovieEngineSolidVector";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
-import type { ICarrySolidBlendRailRibbon } from "./ICarrySolidBlendRailRibbon";
+import type { BlendRailRibbonReader } from "./BlendRailRibbonReader";
 import { carrySolidBlendRailRibbon } from "./carrySolidBlendRailRibbon";
 import { carrySolidBlendRailSquare } from "./carrySolidBlendRailSquare";
 import { carrySolidBlendRailWeight } from "./carrySolidBlendRailWeight";
@@ -36,13 +36,13 @@ export function carrySolidBlendRailRepair(
   if (across === null || beyond === null)
     return { success: true, value: null };
   // Hestenes' cross parameter reaches 0.4 at the other side of the strip.
-  const left: ICarrySolidBlendRailRibbon | null = carrySolidBlendRailRibbon(
+  const left: BlendRailRibbonReader | null = carrySolidBlendRailRibbon(
     parent,
     from,
     across,
     0.4,
   );
-  const right: ICarrySolidBlendRailRibbon | null = carrySolidBlendRailRibbon(
+  const right: BlendRailRibbonReader | null = carrySolidBlendRailRibbon(
     part,
     to,
     beyond,

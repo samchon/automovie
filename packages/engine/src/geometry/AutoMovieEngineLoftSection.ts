@@ -28,7 +28,7 @@ export namespace AutoMovieEngineLoftSection {
   export function phase(
     chain: IAutoMovieLoftChain,
     station: number,
-  ): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionPhase> | null, IAutoMovieGeometryError, null> {
+  ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase> | null, IAutoMovieGeometryError, null> {
     return implementation.phase(chain, station);
   }
 
@@ -36,7 +36,7 @@ export namespace AutoMovieEngineLoftSection {
   export function jet(
     chain: IAutoMovieLoftChain,
     station: number,
-  ): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionJet> | null, IAutoMovieGeometryError, null> {
+  ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet> | null, IAutoMovieGeometryError, null> {
     return implementation.jet(chain, station);
   }
 }

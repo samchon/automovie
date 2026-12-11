@@ -31,7 +31,7 @@ import { weight } from "./types/weight";
 export function phase(
   chain: IAutoMovieLoftChain,
   station: number,
-): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionPhase> | null, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase> | null, IAutoMovieGeometryError, null> {
   if (!present(chain)) return { success: true, value: null };
   const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(chain, station);
   if (!admitted.success) return admitted;
@@ -63,8 +63,8 @@ export function phase(
     mixed,
     station,
   );
-  return withSectionReading(native, (on: IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionPhase>) =>
-    withSectionReading(other, (off: IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionPhase>) => ({
+  return withSectionReading(native, (on: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase>) =>
+    withSectionReading(other, (off: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase>) => ({
       success: true,
       value: (phi: number): IAutoMovieResult<IAutoMovieLoftSectionPhase, IAutoMovieGeometryError, null> =>
         withSectionReading(on(phi), (a: IAutoMovieLoftSectionPhase) =>

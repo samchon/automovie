@@ -17,7 +17,7 @@ import { extension } from "./extension";
 export function otherJet(
   span: IAutoMovieLoftSectionConnectSpanMixed,
   station: number,
-): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionJet>, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>, IAutoMovieGeometryError, null> {
   if (span.basis.kind === "view")
     return withSectionReading(jets(span.basis, station), nativeJet);
   const basis: IAutoMovieLoftSectionLegacy.IPrepared = extension(

@@ -23,7 +23,7 @@ import { readLoftChainSection } from "../loftChainSampling/readLoftChainSection"
 export function whole(
   chain: IAutoMovieLoftChain,
   s: number,
-): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<AutoMovieVector3Tuple>, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>, IAutoMovieGeometryError, null> {
   const cap: ReturnType<typeof capPhase> = capPhase(
     chain,
     s,

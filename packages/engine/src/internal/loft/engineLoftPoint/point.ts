@@ -9,5 +9,5 @@ export function point(
   s: number,
   t: number,
 ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
-  return withSectionReading(sampler(chain, s), (read: IAutoMovieLoftSectionNative.IReader<AutoMovieVector3Tuple>) => read(t));
+  return withSectionReading(sampler(chain, s), (read: IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>) => read(t));
 }

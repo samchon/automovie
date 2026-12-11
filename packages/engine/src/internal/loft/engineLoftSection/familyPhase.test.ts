@@ -25,7 +25,7 @@ describe("familyPhase", () => {
           ...(touch === undefined ? {} : { touch: [...touch] }),
         },
       };
-      const read: IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionPhase> =
+      const read: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase> =
         requireGeometryValue(familyPhase(field));
       for (const phi of [0.1, 1.7, 3.3, 4.9]) {
         const c: number = Math.cos(phi);
@@ -46,7 +46,7 @@ describe("familyPhase", () => {
     ];
     const field: Family = { kind: "basis", order: 1, rows };
     const prepared: IAutoMovieLoftSectionLegacy.IPrepared = { kind: "value", order: 1, rows: [rows[0]] };
-    const read: IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionPhase> =
+    const read: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase> =
       requireGeometryValue(familyPhase(field));
     for (const phi of [0.2, 2.9])
       assert.deepEqual(requireGeometryValue(read(phi)), legacyPhase(prepared, phi));

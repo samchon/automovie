@@ -15,7 +15,7 @@ import { towards } from "./towards";
 /** Read a chain's point and two phase derivatives along its rays. */
 export function chainPhase(
   read: Reader,
-): IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionPhase> {
+): IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase> {
   return (phi: number): IAutoMovieResult<IAutoMovieLoftSectionPhase, IAutoMovieGeometryError, null> => {
     const at: IAutoMovieResult<IAutoMovieViewChain.IReading, IAutoMovieGeometryError, null> = met(read, phi);
     if (!at.success) return at;

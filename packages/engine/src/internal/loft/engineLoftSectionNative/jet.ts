@@ -28,7 +28,7 @@ import { reader } from "./types/reader";
 /** Prepare a native section's second-order jet reader. */
 export function jet(
   inputs: IAutoMovieLoftViewRead.IJets,
-): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionJet>, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>, IAutoMovieGeometryError, null> {
   if (declares(inputs)) {
     type StationJet = IAutoMovieViewSectionField.IStationJet;
     const split: IAutoMovieResult<(readonly StationJet[])[] | undefined, IAutoMovieGeometryError, null> =

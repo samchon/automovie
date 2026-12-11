@@ -14,7 +14,7 @@ import { towards } from "./towards";
 /** Read a chain's arc point at a phase, without derivatives. */
 export function chainPoint(
   chain: IAutoMovieViewChain.ISection,
-): IAutoMovieLoftSectionNative.IReader<AutoMovieVector2Tuple> {
+): IAutoMovieLoftSectionNative.Reader<AutoMovieVector2Tuple> {
   return (phi: number): IAutoMovieResult<AutoMovieVector2Tuple, IAutoMovieGeometryError, null> => {
     const at: IAutoMovieViewChain.IRead | null = AutoMovieEngineViewChain.read(
       chain,

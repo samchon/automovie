@@ -13,7 +13,7 @@ import type { Family } from "./Family";
 /** Read a retained endpoint family's complete local jet. */
 export function familyJet(
   field: Family,
-): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionJet>, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>, IAutoMovieGeometryError, null> {
   if (field.kind === "native") return nativeJet(field.inputs);
   const basis: IAutoMovieLoftSectionLegacy.IPrepared = {
     kind: "jet",

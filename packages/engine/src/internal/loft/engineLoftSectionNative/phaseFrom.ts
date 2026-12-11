@@ -15,7 +15,7 @@ import { direction } from "./types/direction";
 /** Prepare the phase reader of prepared conic geometry. */
 export function phaseFrom(
   geometry: IAutoMovieViewConic.ICurve,
-): IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionPhase> {
+): IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase> {
   if (geometry.failure !== null) {
     const failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> =
       refuseGeometry("surface", `Native value source: ${geometry.failure}`);

@@ -32,7 +32,7 @@ export namespace IAutoMovieCreateSupportSectionQuery {
    * Every call takes offsets in original direction order. A refused
    * intersection throws without transferring a partial polygon.
    */
-  export type IResult = (
+  export type Query = (
     offsets: readonly number[],
   ) => IAutoMovieSupportSectionVertex[];
 }

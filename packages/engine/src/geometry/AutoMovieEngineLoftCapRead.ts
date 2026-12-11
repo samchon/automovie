@@ -15,7 +15,7 @@ export namespace AutoMovieEngineLoftCapRead {
   export function phase(
     chain: IAutoMovieLoftChain,
     station: number,
-  ): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftPhaseReading> | null, IAutoMovieGeometryError, null> {
+  ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftPhaseReading> | null, IAutoMovieGeometryError, null> {
     return implementation.phase(chain, station);
   }
 

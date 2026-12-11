@@ -15,7 +15,7 @@ import { withSectionReading } from "../withSectionReading";
 export function nativeJet(
   span: IAutoMovieLoftSectionConnectSpanMixed,
   station: number,
-): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionJet>, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>, IAutoMovieGeometryError, null> {
   return withSectionReading(
     span.native.kind === "view"
       ? jets(span.native, station)

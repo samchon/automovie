@@ -44,21 +44,21 @@ export namespace AutoMovieEngineLoftSectionNative {
   /** Prepare finite value/phase geometry using NUMBER alone. */
   export function phase(
     inputs: IAutoMovieLoftViewRead.IValues,
-  ): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionPhase>, IAutoMovieGeometryError, null> {
+  ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase>, IAutoMovieGeometryError, null> {
     return implementation.phase(inputs);
   }
 
   /** Prepare the radial phase jet without inspection partitions. */
   export function radial(
     inputs: IAutoMovieLoftViewRead.IValues,
-  ): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMoviePolarSector.Jet>, IAutoMovieGeometryError, null> {
+  ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMoviePolarSector.Jet>, IAutoMovieGeometryError, null> {
     return implementation.radial(inputs);
   }
 
   /** Prepare original radius values for scalar dimension constraints. */
   export function value(
     inputs: IAutoMovieLoftViewRead.IValues,
-  ): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<number>, IAutoMovieGeometryError, null> {
+  ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<number>, IAutoMovieGeometryError, null> {
     return implementation.value(inputs);
   }
 
@@ -72,14 +72,14 @@ export namespace AutoMovieEngineLoftSectionNative {
   /** Prepare exactly the finite Cartesian value capability of the native source. */
   export function point(
     inputs: IAutoMovieLoftViewRead.IValues,
-  ): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<AutoMovieVector2Tuple>, IAutoMovieGeometryError, null> {
+  ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<AutoMovieVector2Tuple>, IAutoMovieGeometryError, null> {
     return implementation.point(inputs);
   }
 
   /** Prepare actual physical source2 and retain its one numeric primal lookup. */
   export function jet(
     inputs: IAutoMovieLoftViewRead.IJets,
-  ): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionJet>, IAutoMovieGeometryError, null> {
+  ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>, IAutoMovieGeometryError, null> {
     return implementation.jet(inputs);
   }
 }

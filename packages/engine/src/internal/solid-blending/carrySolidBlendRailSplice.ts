@@ -6,13 +6,13 @@ import type {
 
 import { AutoMovieEngineSolidVector as Vector } from "../../geometry/AutoMovieEngineSolidVector";
 import { CARRY_SOLID_BLEND_RAIL_EDGE_SHARE } from "./CARRY_SOLID_BLEND_RAIL_EDGE_SHARE";
-import type { ICarrySolidBlendRailRibbon } from "./ICarrySolidBlendRailRibbon";
+import type { BlendRailRibbonReader } from "./BlendRailRibbonReader";
 import { carrySolidBlendRailWeight } from "./carrySolidBlendRailWeight";
 
 /** Blend the kept-side continuation into the strip before its middle. */
 export function carrySolidBlendRailSplice(
   strip: IAutoMovieSolidSurface,
-  continuation: ICarrySolidBlendRailRibbon,
+  continuation: BlendRailRibbonReader,
   u: number,
   c: number,
   s: number,

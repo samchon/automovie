@@ -38,7 +38,7 @@ export namespace IAutoMovieLoftViewFullSource {
      * fresh world points in millimetres by polar phase t in radians. It reads
      * the same values as {@link point}.
      */
-    pointAt(s: number): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<AutoMovieVector3Tuple>, IAutoMovieGeometryError, null>;
+    pointAt(s: number): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>, IAutoMovieGeometryError, null>;
 
     /**
      * Read a fresh world point in millimetres at physical station s in
