@@ -25,6 +25,7 @@ import type {
 
 import {
   AutoMovieEngineConstruction,
+  AutoMovieEngineConstructionAdmission,
   AutoMovieEngineConstructionSeeds,
   AutoMovieEngineConstructionWidths,
   AutoMovieEngineLoftPoint,
@@ -2443,33 +2444,27 @@ describe("AutoMovieEngineConstruction.split", (): void => {
    * 2. A split with two children for two seams.
    * 3. A profile reach of 0.
    *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the non-enclosing seam, mismatched child count and zero reach refusals.
-   * @evidence contracts/development/testing.md#behavioral-verification Submits one invalid fan premise per construction and checks its admission failure.
-   * @evidence contracts/development/testing.md#independent-expectations A farther seam must enclose the inner one. Two separators require three children. A zero reach cannot establish a positive profile span.
    */
   test("a split with further seams refuses what it cannot realize at admission", (): void => {
-    function refused(root: IAutoMovieConstructionSplit, why: string): void {
-      let admitted: boolean = true;
-      try {
-        F.realize(root);
-      } catch {
-        admitted = false;
-      }
-      assert.equal(admitted, false, `${why} refused`);
+    function refused(root: IAutoMovieConstructionSplit, reason: RegExp): void {
+      const admitted = AutoMovieEngineConstructionAdmission.admit(root);
+      assert.ok(!admitted.success);
+      assert.equal(admitted.value, null);
+      assert.match(admitted.errors[0]?.reason ?? "", reason);
     }
     const t: number = F.T;
     refused(
       F.split({
         outer: [{ seam: { startPhaseRad: -t / 2, endPhaseRad: Math.PI - t } }],
       }),
-      "an outer seam inside seam 0",
+      /outer seam.*does not enclose/,
     );
     refused(
       F.split({
         outer: F.OUTER,
         children: [F.child("f.0", 0.0165), F.child("f.2", -0.0165)],
       }),
-      "two children for two seams",
+      /2 children for 2 seams/,
     );
     refused(
       F.split({
@@ -2480,7 +2475,7 @@ describe("AutoMovieEngineConstruction.split", (): void => {
           reach: 0,
         },
       }),
-      "a reach of 0",
+      /profile reach 0 is not in/,
     );
   });
 

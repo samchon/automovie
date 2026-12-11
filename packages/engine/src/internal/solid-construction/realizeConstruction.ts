@@ -1,4 +1,5 @@
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   IAutoMovieResult,
   AutoMovieVector3Tuple,
@@ -120,11 +121,14 @@ export function realizeConstruction(
 ):
   | IAutoMovieConstructionRealization.IRealization
   | IAutoMovieConstructionRealization.IWithoutSkin {
-  if (props.chord <= 0)
-    throw new Error(
-      `realizeAutoMovieConstruction: chord ${props.chord} m is not positive`,
-    );
-  admitConstruction(construction.root);
+  const admitted = props.chord <= 0
+    ? refuseGeometry(
+        "construction",
+        `realizeAutoMovieConstruction: chord ${props.chord} m is not positive`,
+        { path: "$input.chord", value: props.chord },
+      )
+    : admitConstruction(construction.root);
+  if (!admitted.success) throw new Error(readGeometryFailureReason(admitted));
 
   /**
    * The call's request, read once without changing construction admission.
@@ -255,11 +259,18 @@ export function realizeConstruction(
       state.chainList.push(chain);
       state.chainSurfaces.push(surface);
     } catch (error: unknown) {
-      if (node.type !== "source") throw error;
+      const reason = error instanceof Error ? error.message : String(error);
+      const failure = refuseGeometry("surface", reason, {
+        path: "$input.root",
+        value: node.name,
+      });
       return report(
         node.name,
-        "source",
-        `evaluated source ${node.source} failed while preparing its face: ${error instanceof Error ? error.message : String(error)}`,
+        node.type === "source" ? "source" : "surface",
+        node.type === "source"
+          ? `evaluated source ${node.source} failed while preparing its face: ${reason}`
+          : reason,
+        failure.errors,
       );
     }
   }
