@@ -1,11 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieConstraintViolation } from "./IAutoMovieConstraintViolation";
 
-/** A measured support contact, tagged by `success` and then `kind`. */
+/** A measured support contact. */
 export interface IAutoMoviePlacedContactCheckedSupportResult {
-  /** The contact was measured. */
-  readonly success: true;
-
   /** A support contact. */
   readonly kind: "support";
 
