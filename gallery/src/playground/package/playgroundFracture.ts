@@ -47,7 +47,16 @@ export function playgroundFracture(
   for (const warning of split.warnings ?? []) warnings.push(context(warning));
   if (!split.success) {
     errors.push(...split.errors.map(context));
-    return { plan: intact(() => initial) };
+    const partition = split.value;
+    if (partition === null) return { plan: intact(() => initial) };
+    return {
+      plan: intact(() => partition.frame),
+      fracture: {
+        subject: object.subject,
+        partition: true,
+        parts: partition.shards.map(displayPart),
+      },
+    };
   }
   const fall = AutoMovieMotionProp.fractureSettle({ source: split.value, end, floor });
   for (const warning of fall.warnings ?? []) warnings.push(context(warning));

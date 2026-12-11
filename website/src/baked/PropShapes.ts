@@ -77,7 +77,7 @@ export namespace PropShapes {
         return { subject, parts };
       let model: IAutoMovieRenderModelObject;
       const fracture = fractures.get(subject);
-      const fractureFrom: number | undefined = fracture === undefined
+      const fractureFrom: number | undefined = fracture === undefined || "partition" in fracture
         ? undefined
         : "impact" in fracture ? fracture.impact : fracture.from;
       try {

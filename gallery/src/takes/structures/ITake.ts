@@ -52,7 +52,7 @@ export interface ITake {
   /** Native human-performed textiles on the same frame grid. */
   textiles?: ITake.ITextile[];
 
-  /** Prepared geometry swapped in for intact props at their fracture cues. */
+  /** Prepared replacements and drawable refused fracture data. */
   fractures?: ITake.IFracture[];
 
   /** Each performer's placed actions and their named instants on the film clock. */
@@ -91,8 +91,8 @@ export namespace ITake {
     cordRadius?: number;
   }
 
-  /** The visible pieces from a planned breakaway or its available drop preview. */
-  export type IFracture = IFractureImpact | IFracturePreview;
+  /** The visible pieces from a planned breakaway or its available preview. */
+  export type IFracture = IFractureImpact | IFracturePreview | IFracturePartitionPreview;
 
   /** The authored breakaway begins at its admitted common impact. */
   export interface IFractureImpact extends IFractureParts {
@@ -102,6 +102,12 @@ export namespace ITake {
   /** A drawable physical drop where the authored common impact was refused. */
   export interface IFracturePreview extends IFractureParts {
     from: number;
+  }
+
+  /** Closed pieces shown at the captured placement as a static inspection. */
+  export interface IFracturePartitionPreview extends IFractureParts {
+    /** A partition was partially built without a replacement plan. */
+    partition: true;
   }
 
   interface IFractureParts {

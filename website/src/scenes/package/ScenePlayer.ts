@@ -231,7 +231,7 @@ export namespace ScenePlayer {
           const fracture = fractures.get(subject);
           const model: IAutoMovieRenderModelObject =
             AutoMovieRenderSceneLayout.buildModel(withSceneFractureParts(archetype, fracture));
-          if (fracture !== undefined) {
+          if (fracture !== undefined && !("partition" in fracture)) {
             const intact = archetype.parts.map(({ id }) => model.parts.get(id)!);
             const shards = fracture.parts.map(({ id }) => model.parts.get(id)!);
             const visibleFrom: number = "impact" in fracture ? fracture.impact : fracture.from;

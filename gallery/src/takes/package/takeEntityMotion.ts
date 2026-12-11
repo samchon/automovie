@@ -303,7 +303,7 @@ export function takeEntityMotion(
   }
   const sampled: number = observe === undefined ? 0 : performance.now();
   const displayedFractures = fractures.filter((fracture) =>
-    ("impact" in fracture ? fracture.impact : fracture.from) <= end,
+    "partition" in fracture || ("impact" in fracture ? fracture.impact : fracture.from) <= end,
   );
   const displayedTracks = packed.success ? tracks : tracks.flatMap((track) => {
     const spans = track.spans.filter(({ from }) => from <= end).map((span) => ({

@@ -99,6 +99,45 @@ test("unusable fracture sites preserve the intact prop only in preview", (): voi
   );
 });
 
+test("a refused partition can show its closed shard without a fracture cue", (): void => {
+  const composition = SCENE_BREAKAWAY.composition!;
+  const motion = composition.entityMotion!;
+  const [law] = motion.laws;
+  assert(law?.name === "AutoMovieMotionProp.fracture");
+  const corners = [0, 1].flatMap((x) =>
+    [0, 1].flatMap((y) => [0, 1].map((z) => ({ x, y, z }))),
+  );
+  const { response } = TakeCompute.answer({
+    kind: "take",
+    id: 10,
+    fps: 24,
+    preview: true,
+    composition: {
+      ...composition,
+      entityMotion: {
+        ...motion,
+        laws: [{ ...law, params: {
+          ...law.params,
+          geometry: { corners, sites: [
+            { x: 0.25, y: 0.125, z: 0.5 },
+            { x: 0.5, y: 0.875, z: 0.5 },
+          ] },
+        } }],
+      },
+    },
+  });
+  assert(response.kind === "refusal" && response.value !== null);
+  const take = response.value;
+  const [fracture] = take.fractures ?? [];
+  assert(fracture && "partition" in fracture);
+  assert.deepEqual(fracture.parts.map(({ id }) => id), ["fracture-1"]);
+  assert.deepEqual(response.refusal.errors?.map(({ domain, path, location }) => [
+    domain, path, location?.subject, location?.filmTime,
+  ]), [["geometry", "$input.sites[0]", law.subject, law.params.release]]);
+  assert(take.timeline.tracks.every(({ subject }) => subject !== law.subject));
+  assert.deepEqual(SceneTrack.sample(take.track, 0), SceneTrack.sample(take.track, take.duration));
+});
+
 test("a drop that ends before contact keeps its fragment poses without a false impact", (): void => {
   const composition = SCENE_BREAKAWAY.composition!;
   const motion = composition.entityMotion!;
