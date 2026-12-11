@@ -25,7 +25,7 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 export function planDressPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDressPartner>,
   bond?: IAutoMovieMotionHumanCustody.IBond,
-): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepare, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepareResult, IAutoMovieMotionError, null> {
   const params: IAutoMovieMotionHumanDressPartner = context.params;
   if (params.partner === context.subject)
     return refuseHumanMotion({

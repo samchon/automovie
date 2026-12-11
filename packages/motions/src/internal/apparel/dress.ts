@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDress,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -51,7 +50,7 @@ import { oppositeSide } from "./dress/oppositeSide";
  */
 export function dress(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDress.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const params: IAutoMovieMotionHumanDress.IParams = context.params;
   const holder: AutoMovieHumanSide =
     params.hand ?? selectHeldPropHand(context.entry.holds, params.prop, undefined);
@@ -112,7 +111,7 @@ export function dress(
       ],
       names: { strokeStart: "ready" },
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "dress",
     interrupts: {
       stand: [

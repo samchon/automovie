@@ -7,12 +7,14 @@ import {
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -36,7 +38,7 @@ import { prepareHeld } from "./prepareHeld";
 import { preparePlacements } from "./preparePlacements";
 import { prepareSupportingGrip } from "./prepareSupportingGrip";
 import { readGripSocket } from "./readGripSocket";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * A grasp of a prop's affordance, read at the closing second: the wrist the grasp
@@ -51,13 +53,14 @@ export function prepareAffordance<Instant extends string>(
   reader: IAutoMovieMotionHumanPropReader,
   start: number,
   take: boolean,
-): (t: number) => IGrasp {
+  t: number,
+): IAutoMovieResult<IGrasp, IAutoMovieMotionError, null> {
   const prop: string = reader.prop.subject;
   const declared: IAutoMovieAffordance | undefined = (
     reader.prop.affordances ?? []
   ).find((a: IAutoMovieAffordance): boolean => a.id === props.target.site);
   if (declared === undefined)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "reach",
       axis: "affordance",
       value: props.target.site,
@@ -69,7 +72,7 @@ export function prepareAffordance<Instant extends string>(
       },
       reason: `the prop ${prop} declares no affordance ${props.target.site}`,
       fix: "name an affordance the prop declares",
-    });
+    }], t);
   const supporting: IPreparedSupportingGrip | undefined = take
     ? undefined
     : prepareSupportingGrip(context, props.side, reader, declared);
@@ -96,9 +99,9 @@ export function prepareAffordance<Instant extends string>(
     AutoMovieMotionHumanFrame.prepareAt(context, {
       target: { type: "root", entity: prop },
     });
-  const shift: number =
+  const placedAlong =
     props.along === undefined
-      ? 0
+      ? undefined
       : alongGrip(
           context,
           props,
@@ -107,6 +110,8 @@ export function prepareAffordance<Instant extends string>(
           start,
           props.along,
         );
+  if (placedAlong?.success === false) return placedAlong;
+  const shift: number = placedAlong?.value ?? 0;
   // The hand arrives along the grasp's approach, its last stretch straight
   // along it (the `place.setback` default), so the open digits come onto the
   // part from the side the grasp closes on and never sweep through it; the
@@ -115,132 +120,131 @@ export function prepareAffordance<Instant extends string>(
     AutoMovieMotionHumanDefaults.number(context, { key: "place.setback" });
   const preshape: ReturnType<typeof prepareOpenHandPreshape> =
     prepareOpenHandPreshape(context.body, props.side);
-  return (t: number): IGrasp => {
-    const fitted: ReturnType<IPreparedSupportingGrip["fit"]> | undefined =
-      supporting?.fit(t);
-    const placed: IAutoMovieMotionHumanPropReader = fitted?.reader ?? reader;
-    const view: IAutoMovieMotionHumanActionContext = fitted === undefined
-      ? context
-      : {
-          ...context,
-          prop: (subject: string): IAutoMovieMotionHumanPropReader =>
-            subject === prop ? placed : context.prop(subject),
-        };
-    const choosing: IAutoMovieMotionHumanActionContext = shift === 0
-      ? view
-      : atGripPoint(view, placed, declared, shift);
-    const rides: IAutoMovieRigidTransform[] = placements(t);
-    const options: IHumanGripChoiceProps = {
-      prop,
-      site: props.target.site,
-      side: props.side,
-      ...(props.grip === undefined ? {} : { grip: props.grip }),
-      ...(props.use === undefined ? {} : { use: props.use }),
-      ...(fitted === undefined ? {} : { posture: fitted.posture }),
-      time: t,
-      ...(rides.length === 0 ? {} : { rides }),
-    };
-    let chosen: IHumanGripChoiceChosen = motionHumanGripChoice(
-      choosing,
-      options,
-    );
-    const close = prepareCloseHumanGrip(context.body, props.side, chosen.grip);
-    let closure: IAutoMovieMotionHumanGrip.ICloseResult =
-      close(chosen.wrist, chosen.colliders);
-    const calibrated = calibrateGripCapsule(
-      view,
-      placed,
-      declared,
-      shift,
-      options,
-      chosen,
-      closure,
-      close,
-    );
-    if (calibrated !== undefined) {
-      chosen = calibrated.chosen;
-      closure = calibrated.closure;
-    }
-    const inside: [string, number] | undefined = Object.entries(
-      closure.gaps,
-    ).find(([digit, gap]: [string, number | undefined]): boolean =>
-      (props.digits?.close === undefined ||
-        props.digits.close.includes(digit as IAutoMovieMotionHumanGrip.Digit)) &&
-      (gap ?? 0) < 0) as
-      | [string, number]
-      | undefined;
-    if (inside !== undefined)
-      throw createHumanMotionAbort({
-        kind: "reach",
-        axis: "affordance",
-        value: props.target.site,
-        feasible: null,
-        reason: `the ${inside[0]} would close ${(-inside[1] * 1000).toFixed(1)} mm inside the part`,
-        fix: "choose another grip kind or affordance",
-      });
-    const held: IHeldGrasp = {
-      point: chosen.wrist.point,
-      rotation: chosen.wrist.rotation,
-      joints: closure.joints,
-      aperture: chosen.aperture,
-      freedom: chosen.freedom,
-    };
-    const rotation: IAutoMovieQuaternion = held.rotation;
-    const rest: ReturnType<typeof gripSocket> = gripSocket();
-    const socket: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.add(
-        held.point,
-        AutoMovieEngineQuaternion.rotateVector(rotation, rest.point),
-      ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(rotation, rest.aligned),
-      ),
-    };
-    const site: IAutoMovieRigidTransform = fitted?.site ?? siteFrame(t);
-    const offset: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareRelative(site)(socket);
-    const freedom: IAutoMovieMotionContactFreedom | undefined =
-      gripSlide(props.freedom ?? held.freedom, shift, rotation, site);
-    const axialRoll: boolean | undefined = take
-      ? freedom?.type === "cylinder" &&
-        held.freedom?.type === "cylinder" &&
-        Math.abs(
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.normalize(freedom.axis),
-            held.freedom.axis,
-          ),
-        ) >= Math.cos((AutoMovieEngineRomTolerance * Math.PI) / 180)
-      : undefined;
-    return {
-      side: props.side,
-      kind: chosen.grip,
-      ...(chosen.fixedWrist === undefined ? {} : { fixedWrist: chosen.fixedWrist }),
-      aperture: held.aperture,
-      ...(axialRoll === undefined ? {} : { axialRoll }),
-      goal: {
-        effector: { type: "hand", side: props.side, surface: "grip" },
-        target: {
-          type: "offset",
-          of: supporting?.target ?? props.target,
-          transform: offset,
-        },
-        align: "frame",
-        ...(supporting === undefined ? {} : { track: "live" }),
-        approach: AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(socket.rotation),
-          chosen.approach,
-        ),
-        setback: setback.value,
-        ...(freedom === undefined ? {} : { freedom }),
-      },
-      defaults: [setback.use],
-      hand: rotation,
-      socket: AutoMovieEngineRigidTransform.prepareCompose(site)(offset),
-      prop: fitted?.frame ?? propFrame(t),
-      open: preshape(held.joints, held.aperture, margin.value).joints,
-      fingers: held.joints,
-      colliders: chosen.colliders,
-      variations: [margin.use],
-    };
+  const fitted: ReturnType<IPreparedSupportingGrip["fit"]> | undefined =
+    supporting?.fit(t);
+  const placed: IAutoMovieMotionHumanPropReader = fitted?.reader ?? reader;
+  const view: IAutoMovieMotionHumanActionContext = fitted === undefined
+    ? context
+    : {
+        ...context,
+        prop: (subject: string): IAutoMovieMotionHumanPropReader =>
+          subject === prop ? placed : context.prop(subject),
+      };
+  const choosing: IAutoMovieMotionHumanActionContext = shift === 0
+    ? view
+    : atGripPoint(view, placed, declared, shift);
+  const rides: IAutoMovieRigidTransform[] = placements(t);
+  const options: IHumanGripChoiceProps = {
+    prop,
+    site: props.target.site,
+    side: props.side,
+    ...(props.grip === undefined ? {} : { grip: props.grip }),
+    ...(props.use === undefined ? {} : { use: props.use }),
+    ...(fitted === undefined ? {} : { posture: fitted.posture }),
+    time: t,
+    ...(rides.length === 0 ? {} : { rides }),
   };
+  let chosen: IHumanGripChoiceChosen = motionHumanGripChoice(
+    choosing,
+    options,
+  );
+  const close = prepareCloseHumanGrip(context.body, props.side, chosen.grip);
+  let closure: IAutoMovieMotionHumanGrip.ICloseResult =
+    close(chosen.wrist, chosen.colliders);
+  const calibrated = calibrateGripCapsule(
+    view,
+    placed,
+    declared,
+    shift,
+    options,
+    chosen,
+    closure,
+    close,
+  );
+  if (calibrated !== undefined) {
+    chosen = calibrated.chosen;
+    closure = calibrated.closure;
+  }
+  const inside: [string, number] | undefined = Object.entries(
+    closure.gaps,
+  ).find(([digit, gap]: [string, number | undefined]): boolean =>
+    (props.digits?.close === undefined ||
+      props.digits.close.includes(digit as IAutoMovieMotionHumanGrip.Digit)) &&
+    (gap ?? 0) < 0) as
+    | [string, number]
+    | undefined;
+  if (inside !== undefined)
+    return humanValidationFailure(context, [{
+      kind: "reach",
+      axis: "affordance",
+      value: props.target.site,
+      feasible: null,
+      reason: `the ${inside[0]} would close ${(-inside[1] * 1000).toFixed(1)} mm inside the part`,
+      fix: "choose another grip kind or affordance",
+    }], t, chosen.wrist.point);
+  const held: IHeldGrasp = {
+    point: chosen.wrist.point,
+    rotation: chosen.wrist.rotation,
+    joints: closure.joints,
+    aperture: chosen.aperture,
+    freedom: chosen.freedom,
+  };
+  const rotation: IAutoMovieQuaternion = held.rotation;
+  const rest: ReturnType<typeof gripSocket> = gripSocket();
+  const socket: IAutoMovieRigidTransform = {
+    position: AutoMovieEngineVector3.add(
+      held.point,
+      AutoMovieEngineQuaternion.rotateVector(rotation, rest.point),
+    ),
+    rotation: AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(rotation, rest.aligned),
+    ),
+  };
+  const site: IAutoMovieRigidTransform = fitted?.site ?? siteFrame(t);
+  const offset: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareRelative(site)(socket);
+  const freedom: IAutoMovieMotionContactFreedom | undefined =
+    gripSlide(props.freedom ?? held.freedom, shift, rotation, site);
+  const axialRoll: boolean | undefined = take
+    ? freedom?.type === "cylinder" &&
+      held.freedom?.type === "cylinder" &&
+      Math.abs(
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.normalize(freedom.axis),
+          held.freedom.axis,
+        ),
+      ) >= Math.cos((AutoMovieEngineRomTolerance * Math.PI) / 180)
+    : undefined;
+  const value: IGrasp = {
+    side: props.side,
+    kind: chosen.grip,
+    ...(chosen.fixedWrist === undefined ? {} : { fixedWrist: chosen.fixedWrist }),
+    aperture: held.aperture,
+    ...(axialRoll === undefined ? {} : { axialRoll }),
+    goal: {
+      effector: { type: "hand", side: props.side, surface: "grip" },
+      target: {
+        type: "offset",
+        of: supporting?.target ?? props.target,
+        transform: offset,
+      },
+      align: "frame",
+      ...(supporting === undefined ? {} : { track: "live" }),
+      approach: AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(socket.rotation),
+        chosen.approach,
+      ),
+      setback: setback.value,
+      ...(freedom === undefined ? {} : { freedom }),
+    },
+    defaults: [setback.use],
+    hand: rotation,
+    socket: AutoMovieEngineRigidTransform.prepareCompose(site)(offset),
+    prop: fitted?.frame ?? propFrame(t),
+    open: preshape(held.joints, held.aperture, margin.value).joints,
+    fingers: held.joints,
+    colliders: chosen.colliders,
+    variations: [margin.use],
+  };
+  return { success: true, value, ...(placedAlong?.warnings === undefined ? {} : { warnings: placedAlong.warnings }) };
 }

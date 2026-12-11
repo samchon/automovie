@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanHandover,
   IAutoMovieMotionHumanHandoverAction,
   IAutoMovieMotionHumanHandshake,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanReceive,
 } from "@automovie/interface";
 

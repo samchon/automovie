@@ -19,7 +19,7 @@ import { THREAD_ROWS } from "./prepare-wardrobe-thread/THREAD_ROWS";
 /** Retain the authored opening and recovery stops when the limb threads the garment. */
 export function prepareWardrobeThread(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IThread>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { kind, prop, side }: AutoMovieMotionHumanWardrobe.IThread =
     context.params;
   const row: IThreadRow = THREAD_ROWS[kind];
@@ -68,15 +68,16 @@ export function prepareWardrobeThread(
       phases,
       times: { opening: "crossing", clear: "recovery" },
   });
-  if (!written.success) return written;
-  const part = written.value;
-  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
+  const warnings: readonly IAutoMovieMotionError[] = [...(natural?.warnings ?? []), ...(recovery.warnings ?? [])];
+  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "wardrobe",
     phases,
-    base: sleeve ? AutoMovieMotionHumanBase.entered(context, { phases }) : part,
-    parts: sleeve ? [part] : [],
+    base: sleeve ? AutoMovieMotionHumanBase.entered(context, { phases }) : written,
+    parts: sleeve ? [written] : [],
     decisive: row.clearEvent,
     interrupts: WARDROBE_RECOVERY_CUTS,
   });
-  return { ...written, value };
+  return warnings.length === 0
+    ? prepared
+    : { ...prepared, warnings: [...warnings, ...(prepared.warnings ?? [])] };
 }

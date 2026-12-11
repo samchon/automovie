@@ -1,3 +1,4 @@
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
@@ -122,12 +123,12 @@ describe("handling finger acts plan", () => {
     function stationary(subject: string): IAutoMovieMotionHumanPropReader {
       return { ...context.prop(subject), restsThrough: (): boolean => true };
     }
-    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFingerActs.text(
+    const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFingerActs.text(
       {
         ...context,
         prop: stationary,
       },
-    );
+    ));
 
     assertDeepClose(namedEvents(motion), [
         ["tap1", 0.125],
@@ -174,7 +175,7 @@ describe("handling finger acts plan", () => {
         props: [screen],
         seed: "another",
       });
-    assert.deepStrictEqual(AutoMovieMotionHumanFingerActs.text({ ...other, prop: stationary }), motion, "a different seed keeps both exact finger plans");
+    assert.deepStrictEqual(requireMotionValue(AutoMovieMotionHumanFingerActs.text({ ...other, prop: stationary })), motion, "a different seed keeps both exact finger plans");
     assert.deepStrictEqual(captureRefusal(isHumanMotionAbort, () => AutoMovieMotionHumanFingerActs.text(context))?.kind, "reach", "a screen without a stationary material window refuses");
   }
 
@@ -408,7 +409,7 @@ describe("handling finger regrasp plan", () => {
           contact.inHand !== undefined,
         ]),
     });
-    const shifted: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFingerActs.regrasp(context);
+    const shifted: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFingerActs.regrasp(context));
     const expected = {
       events: [["regrasped", 0.5]],
       decisive: "regrasped",
@@ -416,16 +417,16 @@ describe("handling finger regrasp plan", () => {
       grips: [["rightHand", "cylinder", 0, 0.5, true]],
     };
     assertDeepClose(summary(shifted), expected, "the shift closes its new grip at the authored length");
-    const twisted: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFingerActs.regrasp({
+    const twisted: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFingerActs.regrasp({
       ...context,
       params: { ...params, move: { type: "twist", axis: "near", angle: 3 } },
-    });
+    }));
     assertDeepClose(
       [namedEvents(twisted), twisted.decisive, twisted.holds.map(({ prop, side }) => [prop, side])],
       [[["regrasped", 0.5]], "regrasped", [["cylinder", "right"]]],
       "the twist ends at the same cue and keeps the hold",
     );
-    assertDeepClose(summary(AutoMovieMotionHumanFingerActs.regrasp(held("another"))), expected, "another seed keeps the cue and the window");
+    assertDeepClose(summary(requireMotionValue(AutoMovieMotionHumanFingerActs.regrasp(held("another")))), expected, "another seed keeps the cue and the window");
     const instant: HumanMotionAbort | null = captureRefusal(
       isHumanMotionAbort,
       () => AutoMovieMotionHumanFingerActs.regrasp({ ...context, params: { ...params, duration: 0 } }),

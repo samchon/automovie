@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDrawFromCarrier,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -26,7 +25,7 @@ import {
  */
 export function prepareDrawFromCarrier(
   context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanDrawFromCarrier, "pull">>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { prop, hand = "right", from } = context.params;
   const seat: IAutoMovieMotionFrameTargetSite = {
     type: "site",
@@ -60,7 +59,7 @@ export function prepareDrawFromCarrier(
       ],
       names: { end: "drawn" },
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [

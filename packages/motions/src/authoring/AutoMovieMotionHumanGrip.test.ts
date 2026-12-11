@@ -1,3 +1,5 @@
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import assert from "node:assert/strict";
 import {
   describe,
@@ -115,16 +117,16 @@ describe("AutoMovieMotionHumanGrip.on", () => {
     } as const;
     let plain: unknown;
     try {
-      plain = AutoMovieMotionHumanGrip.on(context, options).contacts.length;
+      plain = requireMotionValue(AutoMovieMotionHumanGrip.on(context, options)).contacts.length;
     } catch (error) {
       plain = String(error);
     }
     let beside: unknown;
     try {
-      beside = AutoMovieMotionHumanGrip.on(context, {
+      beside = requireMotionValue(AutoMovieMotionHumanGrip.on(context, {
         ...options,
         offset: { type: "offset", up: 0, out: 0.03 },
-      }).contacts.length;
+      })).contacts.length;
     } catch (error) {
       beside = String(error);
     }
@@ -508,7 +510,12 @@ describe("grip drive hinge stop", () => {
           input(travel).success,
           `hinge travel ${travel}° is outside its range`,
         );
-        return rail.articulate!(state);
+        const articulation = rail.articulate!(state);
+        if ("success" in articulation) {
+          assert.ok(articulation.success);
+          return articulation.value;
+        }
+        return articulation;
       },
     };
     const film: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
@@ -932,14 +939,14 @@ describe("grip freedom", () => {
         approach: 0.6,
         hold: 0.5,
       });
-      const take = AutoMovieMotionHumanGrip.on(entered, {
+      const take = requireMotionValue(AutoMovieMotionHumanGrip.on(entered, {
         phases,
         target: { type: "site", entity: "crate", site: "handle" },
         side: "right",
         time: "contact",
         grip: kind,
         ...(explicitFixed ? { freedom: { type: "fixed" as const } } : {}),
-      });
+      }));
       assert.deepEqual(take.holds.map(({ site, grip, axialRoll }) => ({ site, grip, axialRoll })), [{ site: "handle", grip: kind, axialRoll }], `acquisition records the ${kind} grip on the round handle`);
     }
 
@@ -1054,13 +1061,13 @@ describe("grip on", () => {
 
     // 1. A grip released within the action.
     const released: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanGrip.on(context, {
+      requireMotionValue(AutoMovieMotionHumanGrip.on(context, {
         phases,
         target: handle,
         side: "right",
         time: "contact",
         release: "release",
-      });
+      }));
     assert.ok(released.tracks.some((track) => track.type === "limb" && track.limb === "rightArm") &&
         released.tracks.some((track) => track.type === "joint" && track.bone.startsWith("rightIndex")), "the prepared grip reaches with its right arm and closes the right fingers");
     const peak: number = AutoMovieMotionHumanDefaults.number(context, {
@@ -1120,10 +1127,10 @@ describe("grip on", () => {
     // planner admits the grasp the grip chose.
     for (const side of ["left", "right"] as const)
       assert.deepEqual(refusal(() => {
-          const grip = AutoMovieMotionHumanGrip.on(context, {
+          const grip = requireMotionValue(AutoMovieMotionHumanGrip.on(context, {
             phases, target: { type: "site", entity: "carton", site: side },
             side, time: "contact", release: "release",
-          });
+          }));
           const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
             phases, base: AutoMovieMotionHumanBase.entered(context, { phases }), parts: [grip],
           });
@@ -1134,12 +1141,12 @@ describe("grip on", () => {
 
     // 2. A take.
     const taken: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanGrip.on(context, {
+      requireMotionValue(AutoMovieMotionHumanGrip.on(context, {
         phases,
         target: handle,
         side: "right",
         time: "contact",
-      });
+      }));
     assert.deepEqual(taken.holds.map((hold) => [hold.side, hold.prop, hold.site, hold.grip, hold.start]), [["right", "carton", "right", "power", contact / duration]], "a take holds the named handle of the carton from the contact share");
     assert.deepEqual(taken.claims.map((c: IAutoMovieMotionSlot.IClaim) => [
         c.start,
@@ -1155,20 +1162,20 @@ describe("grip on", () => {
       { props: [carton], holds: { left: "carton" } },
     );
     const support: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanGrip.on(holding, {
+      requireMotionValue(AutoMovieMotionHumanGrip.on(holding, {
         phases: phasesOf(holding),
         target: handle,
         side: "right",
         time: "contact",
-      });
+      }));
     const pass: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanGrip.on(holding, {
+      requireMotionValue(AutoMovieMotionHumanGrip.on(holding, {
         phases: phasesOf(holding),
         target: handle,
         side: "right",
         time: "contact",
         take: true,
-      });
+      }));
     assert.ok(support.holds.length === 0 &&
         pass.holds.length === 1 &&
         (support.contacts ?? []).every(
@@ -1192,7 +1199,7 @@ describe("grip on", () => {
     );
     const selfPhases: IAutoMovieMotionHumanPhases = phasesOf(self);
     const forearm = { type: "site", site: "forearmLeft" } as const;
-    const own: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.on(
+    const own: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanGrip.on(
       self,
       {
         phases: selfPhases,
@@ -1201,7 +1208,7 @@ describe("grip on", () => {
         time: "contact",
         release: "release",
       },
-    );
+    ));
     assert.deepEqual([own.holds, margins(own), (own.contacts ?? []).map((w) => w.support)], [
         [],
         [],
@@ -1217,7 +1224,7 @@ describe("grip on", () => {
 
     // 4b. Gripped and set down in one act.
     const worn: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanGrip.on(context, {
+      requireMotionValue(AutoMovieMotionHumanGrip.on(context, {
         phases,
         target: handle,
         side: "right",
@@ -1233,12 +1240,12 @@ describe("grip on", () => {
             },
           },
         },
-      });
+      }));
     assert.deepEqual(worn.wears.map((wear) => [wear.prop, wear.bone, wear.start]), [["carton", "head", release / duration]], "a placement wears the carton on the head from the release");
     assert.deepEqual((worn.contacts ?? []).map((w) => w.support), [{ kind: "prop", subject: "carton" }], "a placement's window carries the carton to the release");
     // 4c. Gripped, lifted and let go in one act.
     const lifted: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanGrip.on(context, {
+      requireMotionValue(AutoMovieMotionHumanGrip.on(context, {
         phases,
         target: handle,
         side: "right",
@@ -1263,7 +1270,7 @@ describe("grip on", () => {
           },
         ],
         release: "release",
-      });
+      }));
     assert.deepEqual((lifted.contacts ?? []).map((w) => w.support), [{ kind: "prop", subject: "carton" }], "a stage that moves the gripped carton makes its window carry it");
     assert.deepEqual(worn.defaults.some(
         (use: IAutoMovieMotionHumanDefault.IUse): boolean =>
@@ -1271,7 +1278,13 @@ describe("grip on", () => {
       ), true, "a placement reports the set-down's setback");
 
     // 5. Refusals.
-    assert.deepEqual(refusal(() =>
+    function gripFinding(result: ReturnType<typeof AutoMovieMotionHumanGrip.on>): readonly [string, string] | null {
+      if (result.success) return null;
+      const finding = readMotionFinding(result);
+      assert.equal(result.value, null);
+      return [finding.kind, finding.axis];
+    }
+    assert.deepEqual(gripFinding(
         AutoMovieMotionHumanGrip.on(context, {
           phases,
           target: handle,
@@ -1291,7 +1304,7 @@ describe("grip on", () => {
           },
         }),
       ), ["parameter", "place"], "a placement with no release refuses on place");
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(gripFinding(
         AutoMovieMotionHumanGrip.on(context, {
           phases,
           target: handle,
@@ -1301,7 +1314,7 @@ describe("grip on", () => {
           take: true,
         }),
       ), ["parameter", "take"], "a take with a release refuses on take");
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(gripFinding(
         AutoMovieMotionHumanGrip.on(self, {
           phases: selfPhases,
           target: forearm,
@@ -1310,7 +1323,7 @@ describe("grip on", () => {
           take: true,
         }),
       ), ["parameter", "take"], "a take of a body site refuses on take");
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(gripFinding(
         AutoMovieMotionHumanGrip.on(context, {
           phases,
           target: handle,
@@ -1324,7 +1337,7 @@ describe("grip on", () => {
       {},
       { props: [carton], holds: { right: "cup" } },
     );
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(gripFinding(
         AutoMovieMotionHumanGrip.on(busy, {
           phases: phasesOf(busy),
           target: handle,
@@ -1371,7 +1384,7 @@ describe("grip on body contact", () => {
     } as const;
     const show = GripGeometryFixture.displayed(
       context,
-      AutoMovieMotionHumanGrip.on(context, options),
+      requireMotionValue(AutoMovieMotionHumanGrip.on(context, options)),
     );
     const landmark = body.surfaces.regions.forearmLeft;
     const palm = body.surfaces.sockets.palmRight;
@@ -1395,11 +1408,11 @@ describe("grip on body contact", () => {
       );
       assert.ok(AutoMovieEngineVector3.distance(palmPoint, contact) <= AutoMovieEngineFilmTolerance.SITE, "the palm seats on the other arm's displayed material");
     }
-    const refused = captureRefusal(isHumanMotionAbort, () =>
+    const refused = readMotionFinding(
       AutoMovieMotionHumanGrip.on(context, { ...options, along: "nearest" }),
     );
-    assert.deepEqual(refused?.axis, "along", "body contact has no bar length");
-    const own = captureRefusal(isHumanMotionAbort, () =>
+    assert.deepEqual(refused.axis, "along", "body contact has no bar length");
+    const own = readMotionFinding(
       AutoMovieMotionHumanGrip.on(context, { ...options, side: "left" }),
     );
     assert.deepEqual(own?.axis, "target", "the reaching arm cannot follow its own forearm");
@@ -1435,12 +1448,12 @@ describe("grip on capsule", () => {
     );
     const context = motionActionContext(body, {}, { props: [bottle] });
     const phases = GripGeometryFixture.phasesOf(context);
-    const grip = AutoMovieMotionHumanGrip.on(context, {
+    const grip = requireMotionValue(AutoMovieMotionHumanGrip.on(context, {
       phases,
       side: "right",
       target: { type: "site", entity: "bottle", site: "handle" },
       time: "contact",
-    });
+    }));
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       bottle.frame.position,
       collider.transform.position,
@@ -1529,13 +1542,13 @@ describe("grip on moving", () => {
               phases,
               base: AutoMovieMotionHumanBase.entered(context, { phases }),
               parts: [
-                AutoMovieMotionHumanGrip.on(context, {
+                requireMotionValue(AutoMovieMotionHumanGrip.on(context, {
                   phases,
                   target: GripGeometryFixture.BAR,
                   side: "right",
                   time: "close",
                   arrive: "moving",
-                }),
+                })),
               ],
             });
           },
@@ -1711,11 +1724,11 @@ describe("grip on rail digits", () => {
       time: "contact",
     } as const;
     const contact: number = phases.time("contact");
-    const nearest = AutoMovieMotionHumanGrip.on(context, {
+    const nearest = requireMotionValue(AutoMovieMotionHumanGrip.on(context, {
       ...options,
       along: "nearest",
       take: false,
-    });
+    }));
     const show = GripGeometryFixture.displayed(context, nearest);
     const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(
       context.entry.pose,
@@ -1750,23 +1763,23 @@ describe("grip on rail digits", () => {
           affordance.aperture! / 2 + body.measure.handBreadth / 4, `${bone} stays wrapped around the rail`);
     }
 
-    const selected = AutoMovieMotionHumanGrip.on(context, {
+    const selected = requireMotionValue(AutoMovieMotionHumanGrip.on(context, {
       ...options,
       along: "nearest",
       digits: { close: ["Thumb", "Index"] },
-    });
+    }));
     assert.ok(selected.tracks.some((track) => track.type === "joint" && track.bone.startsWith("rightThumb")) &&
         selected.tracks.filter((track) => track.type === "joint" && track.bone.startsWith("right"))
           .every((track) => track.type === "joint" && /^right(?:Thumb|Index)/.test(track.bone)) &&
         Object.keys(selected.holds[0]!.fingers ?? {}).every((bone) => /^right(?:Thumb|Index)/.test(bone)), "only the assigned fingers get joint tracks and custody angles");
-    const duplicate = captureRefusal(isHumanMotionAbort, () =>
+    const duplicate = readMotionFinding(
       AutoMovieMotionHumanGrip.on(context, {
         ...options,
         digits: { close: ["Index", "Index"] },
       }),
     );
     assert.deepEqual(duplicate?.axis, "digits.close", "duplicates are rejected");
-    const outside = captureRefusal(isHumanMotionAbort, () =>
+    const outside = readMotionFinding(
       AutoMovieMotionHumanGrip.on(context, { ...options, along: 1.001 }),
     );
     assert.deepEqual(outside?.axis, "along", "the share ends at 1");

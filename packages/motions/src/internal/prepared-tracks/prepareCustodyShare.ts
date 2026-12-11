@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -29,7 +31,9 @@ import { pathKeys } from "./prepare-custody-share/pathKeys";
 import { prepareCourse } from "./prepare-custody-share/prepareCourse";
 import { prepareHand } from "./prepare-custody-share/prepareHand";
 import { prepareShareRecourse } from "./prepare-custody-share/prepareShareRecourse";
-import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /** Put each acting hand on the same independently driven rigid body. */
 export function prepareCustodyShare<Instant extends string>(
@@ -37,7 +41,18 @@ export function prepareCustodyShare<Instant extends string>(
   props: IAutoMovieMotionHumanCustody.IShare<Instant>,
   capture?: IShareWornCapture,
 ): IAutoMovieMotionHumanPreparedPart {
-  const path: readonly IShareKey[] = pathKeys(props);
+  return requireHumanValidation(prepareCustodyShareResult(context, props, capture));
+}
+
+/** Prepare the shared load on its complete grip window and return the authored findings. */
+export function prepareCustodyShareResult<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanCustody.IShare<Instant>,
+  capture?: IShareWornCapture,
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  const keyed = pathKeys(props, context.offset);
+  if (!keyed.success) return keyed;
+  const path: readonly IShareKey[] = keyed.value;
   const model: IAutoMovieMotionHumanPropReader = capture?.model ?? context.prop(props.prop);
   if (
     model.prop.fixed === true ||
@@ -46,30 +61,32 @@ export function prepareCustodyShare<Instant extends string>(
     (capture === undefined &&
       (model.prop.worn !== undefined || model.prop.mounted !== undefined))
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "prop",
       value: props.prop,
       reason: "the shared path needs a free rigid prop",
       fix: "name a movable rigid prop with no other placement owner",
-    });
-  const holders: readonly IShareHolder[] = holderWindows(
+    }, context.offset);
+  const windows = holderWindows(
     context,
     props,
     model.prop.affordances ?? [],
     path,
   );
+  if (!windows.success) return windows;
+  const holders: readonly IShareHolder[] = windows.value;
   const local: readonly IShareHolder[] = holders.filter(
     ({ subject }: IShareHolder): boolean => subject === context.subject,
   );
   if (local.length === 0)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "participant",
       axis: "holders",
       value: context.subject,
       reason: "this performer has no hand in the shared hold",
       fix: "name one of this performer's hands or omit share from their act",
-    });
+    }, context.offset);
 
   if (capture !== undefined &&
       (path[0]!.time !== capture.capture ||
@@ -78,13 +95,13 @@ export function prepareCustodyShare<Instant extends string>(
         holders.some(({ start, startsHeld, continues }: IShareHolder): boolean =>
           start !== capture.capture || startsHeld || !continues,
         )))
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "holders",
       value: capture.capture,
       reason: "a worn handoff starts its course with both hands closing together",
       fix: "start both retained grips and the rigid course at capture",
-    });
+    }, context.offset + capture.capture);
 
   const beneath: (t: number) => IAutoMovieMotionHumanPosture =
     prepareHumanBeneath(context, props.phases.end);
@@ -179,7 +196,7 @@ export function prepareCustodyShare<Instant extends string>(
       context, props, setup, bindings, hands, prepareKeys, error,
     });
   }
-  return joinHumanParts([
+  const value = joinHumanParts([
     prepareHumanPart({
       inputs: [
         input,
@@ -192,4 +209,5 @@ export function prepareCustodyShare<Instant extends string>(
     }),
     ...parts,
   ]);
+  return { success: true, value };
 }

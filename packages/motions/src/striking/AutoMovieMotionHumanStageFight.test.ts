@@ -25,6 +25,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { syntheticHumanPlan } from "../internal/test/motions/synthetic/syntheticHumanPlan";
 import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
@@ -49,7 +50,7 @@ describe("AutoMovieMotionHumanStageFight.propCue", () => {
         props: [prop],
         holds: { right: prop.subject },
       });
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanStageFight.propCue(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanStageFight.propCue(context));
 
     assert.equal(plan.overlay, true);
     assert.equal(plan.decisive, "accent");
@@ -79,7 +80,7 @@ describe("AutoMovieMotionHumanStageFight.propCue", () => {
         holds: { left: prop.subject, right: prop.subject },
       });
     assert.throws(
-      (): IAutoMovieMotionHumanPrepared => AutoMovieMotionHumanStageFight.propCue(context),
+      () => AutoMovieMotionHumanStageFight.propCue(context),
       (error: unknown): boolean =>
         isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
@@ -95,7 +96,7 @@ describe("AutoMovieMotionHumanStageFight.propCue", () => {
         holds: { left: prop.subject },
       });
     assert.throws(
-      (): IAutoMovieMotionHumanPrepared => AutoMovieMotionHumanStageFight.propCue(context),
+      () => AutoMovieMotionHumanStageFight.propCue(context),
       (error: unknown): boolean =>
         isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
@@ -232,14 +233,14 @@ describe("AutoMovieMotionHumanStageFight rows", () => {
       assert.deepEqual(
         shape(row(context as IAutoMovieMotionHumanActionContext<never>)),
         shape(
-          AutoMovieMotionHumanTouch.touch({
+          requireMotionValue(AutoMovieMotionHumanTouch.touch({
             ...context,
             params: {
               target,
               ...fixed,
               hand: AutoMovieMotionHumanDominance.hand(context),
             },
-          }),
+          })),
         ),
         name,
       );
@@ -317,11 +318,11 @@ describe("AutoMovieMotionHumanStageFight aim", () => {
       manner: { variation: 1 },
     });
     const slap: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanStageFight.slap(context);
+      requireMotionValue(AutoMovieMotionHumanStageFight.slap(context));
     assert.deepEqual(
       shape(slap),
       shape(
-        AutoMovieMotionHumanTouch.touch({
+        requireMotionValue(AutoMovieMotionHumanTouch.touch({
           ...context,
           params: {
             target: { ...target, tangent: offset },
@@ -332,11 +333,11 @@ describe("AutoMovieMotionHumanStageFight aim", () => {
             tangent: "across",
             hand: AutoMovieMotionHumanDominance.hand(context),
           },
-        }),
+        })),
       ),
     );
     assert.deepEqual(
-      shape(AutoMovieMotionHumanStageFight.slap(context)),
+      shape(requireMotionValue(AutoMovieMotionHumanStageFight.slap(context))),
       shape(slap),
       "the seed replays",
     );

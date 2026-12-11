@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionFrameTargetRoot,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStageProp,
   IAutoMovieRigidTransform,
@@ -22,7 +21,7 @@ import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBou
 /** Stage a held prop's cue as a movement of the gripping arm. */
 export function stagePropCue(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStageProp.ICue>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { approach, hand, hold, pose, prop, recover }: IAutoMovieMotionHumanStageProp.ICue =
     context.params;
   if (context.entry.holds[hand] !== prop)
@@ -68,7 +67,7 @@ export function stagePropCue(
     { target: { type: "root", entity: prop }, in: frame },
   )(0);
   const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
-  const display: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.move(
+  const display = AutoMovieMotionHumanCustody.move(
     AutoMovieMotionHumanAuthoring.over(context, [base]),
     {
       phases,
@@ -84,7 +83,7 @@ export function stagePropCue(
       recourse: [],
     },
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts: [display],

@@ -185,7 +185,11 @@ export namespace GripDriveFixture {
         hinge: travel(t),
       }),
       prepareSite: (id: string) => (t: number): IAutoMovieRigidTransform => {
-        const site: IAutoMovieAffordance = prop.articulate!({ hinge: travel(t) }).affordances.find((a) => a.id === id)!;
+        const articulation = prop.articulate!({ hinge: travel(t) });
+        if ("success" in articulation && !articulation.success)
+          throw new Error(articulation.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
+        const posed = "success" in articulation ? articulation.value : articulation;
+        const site: IAutoMovieAffordance = posed.affordances.find((a) => a.id === id)!;
         return place({
           position: site.frame.translation,
           rotation: site.frame.rotation,

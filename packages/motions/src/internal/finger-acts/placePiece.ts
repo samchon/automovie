@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -17,7 +16,7 @@ export function placePiece(
   family: "dealCard" | "countMoney",
   landed: "cardLanded" | "pieceLanded",
   released: "cardDealt" | "pieceCounted",
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { piece, side, bearing, target, approach, hold, recover } = context.params;
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "approach" | typeof landed | typeof released | "end"
@@ -28,7 +27,7 @@ export function placePiece(
       { name: released, length: recover, fixed: true },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [

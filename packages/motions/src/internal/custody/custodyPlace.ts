@@ -1,13 +1,14 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
-  IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
+  IAutoMovieResult,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -16,7 +17,7 @@ import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGr
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { admitCustodyRest } from "../prop-custody/admitCustodyRest";
@@ -25,7 +26,7 @@ import { humanCustodyFrame } from "../prop-custody/humanCustodyFrame";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { prepareHumanCustodyPlaced } from "../prop-custody/prepareHumanCustodyPlaced";
 import { defaulted } from "./defaulted";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Set a held prop at a rest, wear or mount destination and release it.
@@ -33,21 +34,23 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function custodyPlace<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IPlace<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
-  const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  const grip = readMotionHumanHeld(
     context,
     props.side,
     props.prop,
   );
+  if (!grip.success) return grip;
+  const held = grip.value;
   if (props.bond !== undefined && props.target.type !== "wear")
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "bond",
       value: props.target.type,
       feasible: { kind: "alternatives", values: ["wear"] },
       reason: "only a worn prop keeps a tie after it is placed",
       fix: "wear the prop to tie it, or drop the bond",
-    });
+    }]);
   const read: IAutoMovieMotionHumanDefault.INumbered | undefined =
     props.setback === undefined
       ? defaulted(context, "place.setback")
@@ -106,26 +109,25 @@ export function custodyPlace<Instant extends string>(
     support !== undefined &&
     (support.side === props.side || props.phases.time(supportRelease) > end)
   )
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "support",
       value: support,
       reason: "placement needs a different supporting hand that releases by the transfer",
       fix: "give the free hand and have it open by the placement's release",
-    });
+    }], end);
   const motionEnd: number = props.phases.end;
   const rest: boolean = props.target.type === "rest";
   if (rest && props.attitude !== undefined && props.attitude < 0)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "attitude",
       value: props.attitude,
       feasible: { kind: "range", minimum: 0, maximum: Infinity, unit: "deg" },
       reason: "a placement attitude bound is a nonnegative angle",
       fix: "give the allowable turn in nonnegative degrees",
-    });
-  const reach: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanReach.arm(context, {
+    }], end);
+  const reached = AutoMovieMotionHumanReach.prepareArm(context, {
       phases: props.phases,
       side: props.side,
       stages: [
@@ -138,6 +140,11 @@ export function custodyPlace<Instant extends string>(
       ...(props.keep === undefined ? {} : { keep: props.keep }),
       upright: props.upright ?? props.end,
     });
+  if (!reached.success) return reached;
+  const reach: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
+    ...reached.value.base,
+    reached.value.part,
+  ]);
   if (rest)
     admitCustodyRest(
       AutoMovieMotionHumanAuthoring.over(context, [reach]),
@@ -146,11 +153,9 @@ export function custodyPlace<Instant extends string>(
       props.phases.time(props.time),
       end,
     );
-  return joinHumanParts([
-    reach,
-    ...(support === undefined
-      ? []
-      : [AutoMovieMotionHumanGrip.on(
+  const supporting = support === undefined
+    ? undefined
+    : AutoMovieMotionHumanGrip.on(
           AutoMovieMotionHumanAuthoring.over(context, [reach]),
           {
             phases: props.phases,
@@ -161,7 +166,16 @@ export function custodyPlace<Instant extends string>(
             release: supportRelease,
             back: props.end,
           },
-        )]),
+    );
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(reached.warnings ?? []),
+    ...(supporting?.warnings ?? []),
+  ];
+  const findings = warnings.length === 0 ? {} : { warnings };
+  if (supporting?.success === false) return { ...supporting, ...findings };
+  const value = joinHumanParts([
+    reach,
+    ...(supporting === undefined ? [] : [supporting.value]),
     AutoMovieMotionHumanHand.shape(context, {
       phases: props.phases,
       side: props.side,
@@ -180,4 +194,5 @@ export function custodyPlace<Instant extends string>(
       )(end / motionEnd),
     }),
   ]);
+  return { success: true, value, ...findings };
 }

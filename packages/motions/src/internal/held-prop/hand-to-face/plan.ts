@@ -136,7 +136,7 @@ export function plan(
   const isPhone: boolean = task.type === "named" && task.name === "phone";
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const repeats = admitHumanNumericRange("count", p.count ?? row.count, {
-    kind: "range", minimum: 1, maximum: Number.MAX_SAFE_INTEGER, whole: true,
+    kind: "range", minimum: 1, maximum: Number.MAX_SAFE_INTEGER, whole: true, unit: "",
   });
   if (!repeats.success) return repeats;
   const count = repeats.value;

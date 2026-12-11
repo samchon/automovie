@@ -24,7 +24,7 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
 
 export function coatPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoatPartner>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const params: IAutoMovieMotionHumanCoatPartner = context.params;
   if (params.partner === context.subject)
     return refuseHumanMotion({
@@ -89,7 +89,7 @@ export function coatPartner(
       ],
       names: { end: "relax" },
     });
-  return { success: true, value: AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "coatPartner",
     interrupts: {
       any: [
@@ -122,5 +122,5 @@ export function coatPartner(
       }),
     ],
     decisive: "jacketWorn",
-  }) };
+  });
 }

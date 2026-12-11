@@ -1,8 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
@@ -24,7 +22,7 @@ import { HOUSEHOLD_END_CUT } from "../household-placement/HOUSEHOLD_END_CUT";
  */
 export function prepareHumanInhalerAction(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanHousehold.IUseInhaler>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const {
     inhaler, side, mouth, sealed, lowered, press, raiseSeconds, pressSeconds,
     releaseSeconds, lowerSeconds,
@@ -39,8 +37,7 @@ export function prepareHumanInhalerAction(
       { name: "lower", length: lowerSeconds, fixed: true },
     ],
   });
-  const moved: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanCustody.move(context, {
+  const moved = AutoMovieMotionHumanCustody.move(context, {
       phases,
       prop: inhaler,
       lead: side,
@@ -50,14 +47,14 @@ export function prepareHumanInhalerAction(
         { time: "lower", pose: sealed },
         { time: "end", pose: lowered },
       ],
-    });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  });
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
       moved,
-      AutoMovieMotionHumanHand.sequence(
-        AutoMovieMotionHumanAuthoring.over(context, [moved]),
+      ...(moved.success ? [AutoMovieMotionHumanHand.sequence(
+        AutoMovieMotionHumanAuthoring.over(context, [moved.value]),
         {
           phases,
           side,
@@ -66,7 +63,7 @@ export function prepareHumanInhalerAction(
           back: "lower",
           keys: [{ time: "actuated", digits: [press], stop: true }],
         },
-      ),
+      )] : []),
     ],
     decisive: "actuated",
     interrupts: HOUSEHOLD_END_CUT,

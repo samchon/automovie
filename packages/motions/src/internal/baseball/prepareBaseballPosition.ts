@@ -227,8 +227,11 @@ export function prepareBaseballPosition(
       start: 0, end: ready, time: ready, reachAxis: "partner",
     });
     if (!meeting.success) return meeting;
-    return { ...meeting, value: AutoMovieMotionHumanIntercept.take(lowered, {
+    const caught = AutoMovieMotionHumanIntercept.take(lowered, {
       phases, prop: ball, sides: [gloved], meeting: meeting.value, start: "start", time: "ready",
-    }) };
+    });
+    return meeting.warnings === undefined
+      ? caught
+      : { ...caught, warnings: [...meeting.warnings, ...(caught.warnings ?? [])] };
   }
 }

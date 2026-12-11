@@ -5,11 +5,13 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -17,7 +19,8 @@ import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBone
 import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
 import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
-import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * Read the prop a hand holds at an action's entry.
@@ -34,13 +37,22 @@ export function motionHumanHeld(
   side: AutoMovieHumanSide,
   prop: string,
 ): IAutoMovieMotionHumanHeld.IHeld {
+  return requireHumanValidation(readMotionHumanHeld(context, side, prop));
+}
+
+/** Read the grip frame from the entered hand, with its custody and body findings. */
+export function readMotionHumanHeld(
+  context: Pick<IAutoMovieMotionHumanActionContext, "body" | "entry" | "prop">,
+  side: AutoMovieHumanSide,
+  prop: string,
+): IAutoMovieResult<IAutoMovieMotionHumanHeld.IHeld, IAutoMovieMotionError, null> {
   const left: boolean = side === "left";
   const hand: "leftHand" | "rightHand" = left ? "leftHand" : "rightHand";
   const held: string | undefined = left
     ? context.entry.holds.left
     : context.entry.holds.right;
   if (held !== prop)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "prop",
       value: prop,
@@ -50,10 +62,10 @@ export function motionHumanHeld(
       },
       reason: `the ${side} hand ${held === undefined ? "holds nothing" : `holds ${held}`}, not ${prop}`,
       fix: `pick ${prop} up with the ${side} hand first, or perform the action with the hand that holds it`,
-    });
+    }, context.entry.time);
   // A body without that hand's bone has no frame to hold anything in.
-  function handless(): HumanMotionAbort {
-    return createHumanMotionAbort({
+  function handless(): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    return refuseHumanMotion({
       kind: "participant",
       axis: "side",
       value: side,
@@ -69,9 +81,9 @@ export function motionHumanHeld(
       },
       reason: `the body has no ${hand} bone to hold ${prop} in`,
       fix: "perform the action with a hand the body has, or with a body whose skeleton has that hand",
-    });
+    }, context.entry.time);
   }
-  if (readHumanBone(context.body, hand) === undefined) throw handless();
+  if (readHumanBone(context.body, hand) === undefined) return handless();
   const read: IAutoMovieMotionHumanPropReader = context.prop(prop);
   const world: IAutoMovieRigidTransform = read.frame(context.entry.time);
   const bones: IAutoMovieResolvedBones = preparePoseBones(
@@ -80,11 +92,11 @@ export function motionHumanHeld(
   )(context.entry.pose);
   const rotation: IAutoMovieQuaternion | undefined =
     bones[AutoMovieEngineBoneIndex[hand]]?.worldRotation;
-  if (rotation === undefined) throw handless();
+  if (rotation === undefined) return handless();
   const inverse: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.inverse(rotation);
   const { site, grip, axialRoll } = context.entry.holdSites?.[side] ?? {};
-  return {
+  const value: IAutoMovieMotionHumanHeld.IHeld = {
     prop,
     side,
     ...(site === undefined ? {} : { site }),
@@ -104,4 +116,5 @@ export function motionHumanHeld(
     },
     affordances: read.prop.affordances ?? [],
   };
+  return { success: true, value };
 }

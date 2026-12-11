@@ -6,6 +6,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
@@ -15,6 +16,7 @@ import type {
   IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -69,14 +71,14 @@ export function preparePickUp(
   widthOf: (
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IWidth,
-  ) => number,
+  ) => IAutoMovieResult<number, IAutoMovieMotionError, null>,
   gripOn: (
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IOn<string>,
     verifyAcquisition: boolean,
     retainSteadyGrip: boolean,
-  ) => IAutoMovieMotionHumanPreparedPart,
-): IAutoMovieMotionHumanAuthoring.IPrepare {
+  ) => IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>,
+): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepareResult, IAutoMovieMotionError, null> {
   const params: IAutoMovieMotionHumanPickUp.IParams = context.params;
   const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
     context,
@@ -88,14 +90,17 @@ export function preparePickUp(
   if (calibrated !== undefined) {
     const plan = planHumanAction(calibrated, context);
     return {
-      phases: AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "pickup", length: plan.end, fixed: true, event: false },
-        ],
-      }),
-      base: prepareHumanPlan(plan),
-      parts: [],
-      decisive: "gripClosed",
+      success: true,
+      value: {
+        phases: AutoMovieMotionHumanPhases.sequence(context, {
+          phases: [
+            { name: "pickup", length: plan.end, fixed: true, event: false },
+          ],
+        }),
+        base: prepareHumanPlan(plan),
+        parts: [],
+        decisive: "gripClosed",
+      },
     };
   }
   const lift: number = liftPlan.height;
@@ -116,10 +121,11 @@ export function preparePickUp(
       target: grip,
     })(0);
   const reach: number = measured.travel;
-  const width: number = widthOf(context, {
+  const width = widthOf(context, {
     target: grip,
     side,
   });
+  if (!width.success) return width;
   // Where the grip lies as the action enters, the lifted place straight above
   // it, and how far the carrying place lies from there.
   const raised: IAutoMovieVector3 = AutoMovieEngineVector3.add(taken.position, {
@@ -144,7 +150,7 @@ export function preparePickUp(
       phases: [
         {
           name: "reach",
-          length: { type: "aimed", reach, target: width },
+          length: { type: "aimed", reach, target: width.value },
           event: false,
         },
         {
@@ -236,7 +242,7 @@ export function preparePickUp(
       ];
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
-  return {
+  const value: IAutoMovieMotionHumanAuthoring.IPrepareResult = {
     phases,
     base: {
       ...base,
@@ -260,4 +266,5 @@ export function preparePickUp(
     ],
     decisive: "gripClosed",
   };
+  return { ...width, value };
 }

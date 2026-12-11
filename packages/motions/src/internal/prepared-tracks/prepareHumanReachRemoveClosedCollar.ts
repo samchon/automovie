@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import {
   prepareHumanClosedCollarRemovalCourse as course,
 } from "../apparel/hands/prepareHumanClosedCollarRemovalCourse";
@@ -21,14 +22,14 @@ export function prepareHumanReachRemoveClosedCollar<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IThread<Instant>,
   times: IHumanThreadMeasure,
-): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const { garment, phases, held }: typeof props = props;
   const prepared = course(context, props, times.opening);
   if (!prepared.success) return prepared;
   const route = prepared.value;
   const lift = certifyLift(garment, route);
   if (!lift.success) return lift;
-  const grip: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.on(
+  const acquired = AutoMovieMotionHumanGrip.on(
     context,
     {
       phases,
@@ -53,6 +54,14 @@ export function prepareHumanReachRemoveClosedCollar<Instant extends string>(
       ],
     },
   );
+  const warnings: IAutoMovieMotionError[] = [
+    ...(prepared.warnings ?? []),
+    ...(lift.warnings ?? []),
+    ...(acquired.warnings ?? []),
+  ];
+  if (!acquired.success)
+    return warnings.length === 0 ? acquired : { ...acquired, warnings };
+  const grip = acquired.value;
   const tracks: IAutoMovieMotionHumanPreparedTrack[] = [];
   for (const track of grip.tracks) {
     if (track.type !== "limb" || track.limb !== `${held!.hand}Arm`) {
@@ -60,7 +69,15 @@ export function prepareHumanReachRemoveClosedCollar<Instant extends string>(
       continue;
     }
     const wrist = prepareLiftWrist(context, track, route, times, lift.value);
-    if (!wrist.success) return wrist;
+    warnings.push(...(wrist.warnings ?? []));
+    if (!wrist.success) return {
+      ...wrist,
+      ...(warnings.length === 0 ? {} : { warnings }),
+      value: prepareHumanPart({ tracks: [
+        { ...track, end: times.opening },
+        ...(wrist.value === null ? [] : [wrist.value]),
+      ] }),
+    };
     tracks.push({ ...track, end: times.opening }, wrist.value);
   }
   // The retained hold owns custody from closure. Keep the contact for film
@@ -79,5 +96,5 @@ export function prepareHumanReachRemoveClosedCollar<Instant extends string>(
     ),
     events: [...grip.events, { name: "collarClear", time: times.clear }],
   };
-  return { ...prepared, value };
+  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
 }

@@ -62,7 +62,7 @@ import { readWardrobeHoldingHand } from "../wardrobe/readWardrobeHoldingHand";
  */
 export function slipRing(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSlipRing>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const params: IAutoMovieMotionHumanSlipRing = context.params;
   if (params.partner === context.subject)
     return refuseHumanMotion({
@@ -196,7 +196,7 @@ export function slipRing(
       ],
       names: { strokeStart: "ready" },
     });
-  return { ...roll, value: AutoMovieMotionHumanAuthoring.prepare(context, {
+  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "slipRing",
     interrupts: {},
     phases,
@@ -243,5 +243,8 @@ export function slipRing(
       }),
     ],
     decisive: "strokeEnd",
-  }) };
+  });
+  return roll.warnings === undefined
+    ? prepared
+    : { ...prepared, warnings: [...roll.warnings, ...(prepared.warnings ?? [])] };
 }

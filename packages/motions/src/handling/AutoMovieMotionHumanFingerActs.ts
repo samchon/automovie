@@ -45,7 +45,7 @@ export namespace AutoMovieMotionHumanFingerActs {
    */
   export function text(
     context: IAutoMovieMotionHumanActionContext<IText>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof fingerActsText> {
     return fingerActsText(context);
   }
 
@@ -92,7 +92,7 @@ export namespace AutoMovieMotionHumanFingerActs {
    */
   export function dealCard(
     context: IAutoMovieMotionHumanActionContext<IPiecePlacement>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof fingerActsDealCard> {
     return fingerActsDealCard(context);
   }
 
@@ -111,7 +111,7 @@ export namespace AutoMovieMotionHumanFingerActs {
    */
   export function countMoney(
     context: IAutoMovieMotionHumanActionContext<IPiecePlacement>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof fingerActsCountMoney> {
     return fingerActsCountMoney(context);
   }
 
@@ -142,7 +142,7 @@ export namespace AutoMovieMotionHumanFingerActs {
    */
   export function regrasp(
     context: IAutoMovieMotionHumanActionContext<IRegrasp>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof fingerActsRegrasp> {
     return fingerActsRegrasp(context);
   }
 

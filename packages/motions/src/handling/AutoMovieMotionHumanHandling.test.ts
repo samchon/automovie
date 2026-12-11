@@ -993,7 +993,7 @@ describe("handling pickup digit trajectory", () => {
         settled: true,
       };
     const motion: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanHandling.pickUp(context);
+      requireMotionValue(AutoMovieMotionHumanHandling.pickUp(context));
     assert.deepStrictEqual([motion.decisive, ...motion.events.map((event) => event.name)], ["gripClosed", "gripClosed", "grip", "liftOff", "lifted", "upright"], "the decisive event and named instants");
     const [closed, grip, loaded, lifted, upright]: readonly number[] =
       motion.events.map((event): number => event.time);
@@ -1053,10 +1053,10 @@ describe("handling pickup digit trajectory", () => {
     }
 
     const inPlace: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanHandling.pickUp({
+      requireMotionValue(AutoMovieMotionHumanHandling.pickUp({
         ...context,
         params: { ...PARAMS, lift: 0 },
-      });
+      }));
     const closedInPlace = inPlace.events.find(
       (event) => event.name === "gripClosed",
     );
@@ -1088,11 +1088,11 @@ describe("handling pickup digit trajectory", () => {
         }),
     );
     assert.deepStrictEqual([steadying?.kind, steadying?.axis, steadying?.feasible], ["parameter", "lift", { kind: "range", minimum: 0, maximum: 0, unit: "m" }], "the steadying hand admits only zero lift");
-    const supported: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanHandling.pickUp({
+    const supported: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanHandling.pickUp({
       ...context,
       params: { ...context.params, lift: 0 },
       entry: { ...context.entry, holds: { left: PARAMS.prop } },
-    });
+    }));
     assert.equal(supported.holds[0]?.side, "right", "the free hand keeps the new grip");
     assert.equal(supported.holds[0]?.prop, PARAMS.prop);
     assert.deepEqual(
@@ -1686,7 +1686,7 @@ describe("handling selective set down", () => {
         },
       },
     };
-    const peeled: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanHandling.pickUp(
+    const peeled: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanHandling.pickUp(
       motionActionContext(
         body,
         { prop: stackTop.subject, handle: "grip", hand: "left" } satisfies IAutoMovieMotionHumanPickUp.IParams,
@@ -1698,7 +1698,7 @@ describe("handling selective set down", () => {
           },
         },
       ),
-    );
+    ));
     assert.ok(
       peeled.contacts.some((contact): boolean =>
         contact.part === "leftHand" &&
@@ -1746,7 +1746,7 @@ describe("handling take from carrier plan", () => {
       at: { x: -0.57, y: 0, z: 0 },
     });
     const motion: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanHandling.takeFromCarrier(context);
+      requireMotionValue(AutoMovieMotionHumanHandling.takeFromCarrier(context));
     assert.deepStrictEqual([motion.decisive, ...motion.holds.map(({ side, prop }) => [side, prop])], ["gripClosed", ["left", "carton"]], "take records closure and retains the carton");
     assert.deepStrictEqual(motion.interrupts.stand?.map(({ window, keep }) => [window.start, keep]), [
         [0, undefined],

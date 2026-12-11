@@ -1,13 +1,11 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
@@ -15,11 +13,12 @@ import type {
   AutoMovieMotionHumanUtensilTasks,
 } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
 import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
+import { prepareCustodyCarry } from "../custody/custodyCarry";
 
 /** Stage the scissors' open, close and repeat grip. */
 export function prepareHumanSnip(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.ISnip>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { scissors, side, thumbRing, openSeconds, dwellSeconds, closeSeconds }: AutoMovieMotionHumanUtensilTasks.ISnip =
     context.params;
   const phases: IAutoMovieMotionHumanPhases<"start" | "opening" | "opened" | "closing" | "snipped" | "end"> =
@@ -31,17 +30,13 @@ export function prepareHumanSnip(
         { name: "snipped", length: 0, fixed: true },
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const held = prepareCustodyCarry(context, { phases, prop: scissors, sides: [side], start: "start", end: "end" });
+  if (!held.success) return held;
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
-      AutoMovieMotionHumanCustody.carry(context, {
-        phases,
-        prop: scissors,
-        sides: [side],
-        start: "start",
-        end: "end",
-      }),
+      held,
       AutoMovieMotionHumanHand.driveHeld(context, {
         phases,
         prop: scissors,

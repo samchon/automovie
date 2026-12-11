@@ -29,6 +29,7 @@ import { admitHumanDrivenGripKeys } from "../object-articulation/admitHumanDrive
 import {
   prepareHumanObjectAffordance,
 } from "../object-articulation/prepareHumanObjectAffordance";
+import { readHumanObjectArticulation } from "../object-articulation/readHumanObjectArticulation";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
@@ -171,10 +172,10 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   const place: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
     AutoMovieEngineRigidTransform.prepareCompose(root);
   const project: NonNullable<typeof contact.articulated> = contact.articulated;
-  const initial: IAutoMovieMotionHumanProp.IPosed = prop.articulate({
+  const initial: IAutoMovieMotionHumanProp.IPosed = readHumanObjectArticulation(prop, {
     ...state,
     [articulation]: base,
-  });
+  }).value;
   const initialSite: IAutoMovieAffordance | undefined = contact.posed(
     initial.affordances,
   );

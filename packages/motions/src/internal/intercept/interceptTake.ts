@@ -21,7 +21,7 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function interceptTake<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanIntercept.ITake<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): ReturnType<typeof AutoMovieMotionHumanGrip.on<Instant>> {
   const {
     phases,
     meeting,
@@ -106,7 +106,7 @@ export function interceptTake<Instant extends string>(
       context.offset + start,
       sides.length,
     );
-  const grip: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.on(
+  const acquired = AutoMovieMotionHumanGrip.on(
     context,
     {
       phases,
@@ -118,6 +118,8 @@ export function interceptTake<Instant extends string>(
       stages,
     },
   );
+  if (!acquired.success) return acquired;
+  const grip = acquired.value;
   const response: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanIntercept.give(
     AutoMovieMotionHumanAuthoring.over(context, [grip]),
     {
@@ -129,7 +131,7 @@ export function interceptTake<Instant extends string>(
   );
   const part: IAutoMovieMotionHumanPreparedPart =
     joinHumanParts([grip, response]);
-  return {
+  const value: IAutoMovieMotionHumanPreparedPart = {
     ...part,
     events: [...grip.events, { name: "caught", time }, ...response.events],
     holds: grip.holds.map(
@@ -137,4 +139,5 @@ export function interceptTake<Instant extends string>(
         ({ ...hold, caught }),
     ),
   };
+  return { ...acquired, value };
 }

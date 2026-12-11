@@ -37,11 +37,13 @@ test("finds a turn and elbow swivel when the entered wrist twist is blocked", as
   const readWrist = preparePoseBones(body, ["rightHand"]);
   const index = AutoMovieEngineBoneIndex.rightHand;
   const wrist = readWrist(entry.pose)[index]!;
+  const elbow = preparePoseBones(body, ["rightLowerArm"])(entry.pose)[AutoMovieEngineBoneIndex.rightLowerArm]!;
   const contact = { x: 0, y: 0, z: 0 };
   const normal = { x: 0, y: 0, z: 1 };
   const goal: IAutoMovieHumanLimbGoal = {
     point: wrist.worldPosition,
     rotation: wrist.worldRotation,
+    bend: elbow.worldPosition,
     contact,
     freedom: { type: "slab", normal, turn: { from: -40, to: 40 } },
   };

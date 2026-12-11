@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanCustodyRegripRoll,
   IAutoMovieMotionHumanCustodyRegripShift,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRegrasp,
 } from "@automovie/interface";
 
@@ -52,7 +51,7 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
  */
 export function regrasp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRegrasp.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanRegrasp.IParams = context.params;
   if (context.entry.holds[p.hand] !== p.prop)
     throw createHumanMotionAbort({
@@ -83,7 +82,7 @@ export function regrasp(
   const duration: number =
     move.type === "twist" ? (QUARTER * Math.abs(move.angle)) / 90 : QUARTER;
   const phases: ReturnType<typeof clock> = clock(context, duration);
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [

@@ -3,19 +3,20 @@ import type {
   AutoMovieHumanDigit,
   IAutoMovieAffordance,
   IAutoMovieHumanDigitGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareHeldDigits } from "../held-prop/prepareHeldDigits";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import type { IDigitKey } from "./IDigitKey";
 import { digitTracks } from "./digitTracks";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Drives the hinge or slider of a held prop with the pad of one digit. Use it
@@ -26,13 +27,15 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function handDriveHeld<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanHand.IDriveHeld<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { phases, prop, side, by } = props;
-  const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
+  const grip = readMotionHumanHeld(
     context,
     side,
     prop,
   );
+  if (!grip.success) return grip;
+  const held = grip.value;
   const contact: IAutoMovieAffordance | undefined = held.affordances.find(
     (a: IAutoMovieAffordance): boolean => a.id === by.site,
   );
@@ -44,26 +47,26 @@ export function handDriveHeld<Instant extends string>(
     joint.travel === undefined ||
     (joint.kind !== "hinge" && joint.kind !== "slider")
   )
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "affordance",
       axis: "by.site",
       value: by.site,
       reason:
         "the digit needs a site riding a hinge or slider that declares its travel",
       fix: "name the contacted site on the prop's driven joint",
-    });
+    }]);
   const start: number = phases.time(props.start);
   const driven: number = phases.time(props.time);
   const release: number = phases.time(props.holdEnd);
   const end: number = phases.time(props.end);
   if (!(start < driven && driven <= release && release < end))
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "at",
       value: [start, driven, release, end],
       reason: "the joint needs a positive movement and return window",
       fix: "give instants in the order from < at <= until < to",
-    });
+    }], start);
   const rest: number =
     context.prop(prop).state?.(context.offset)?.[joint.id] ?? 0;
   const declared: number = joint.travel;
@@ -95,7 +98,7 @@ export function handDriveHeld<Instant extends string>(
         },
       ],
     );
-  return prepareHumanPart({
+  const value = prepareHumanPart({
     tracks: digitTracks(
       context,
       stops.map(
@@ -126,4 +129,5 @@ export function handDriveHeld<Instant extends string>(
       },
     ],
   });
+  return { success: true, value };
 }

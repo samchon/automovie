@@ -1,19 +1,18 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanCut,
   AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { prepareCustodyShareResult } from "../prepared-tracks/prepareCustodyShare";
 
 /**
  * Plan the rigid load course on each holder's shared clock.
@@ -24,7 +23,7 @@ import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHuman
  */
 export function prepareHumanWorkLoadCarry(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTasks.ICarryWorkLoad>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof prepareHumanSupportedAction> {
   const {
     load, frame, departure, arrival, holders, route, travelSeconds, settleSeconds,
   }: AutoMovieMotionHumanTasks.ICarryWorkLoad = context.params;
@@ -37,8 +36,8 @@ export function prepareHumanWorkLoadCarry(
     });
   AutoMovieMotionHumanEntry.base(context, ["standing"]);
   AutoMovieMotionHumanEntry.planted(context);
-  const base: IAutoMovieMotionHumanPreparedPart = route === undefined
-    ? AutoMovieMotionHumanBase.entered(context, { phases })
+  const support: ReturnType<typeof AutoMovieMotionHumanBase.travel> = route === undefined
+    ? { success: true, value: AutoMovieMotionHumanBase.entered(context, { phases }) }
     : AutoMovieMotionHumanBase.travel(context, {
         ...route,
         phases,
@@ -46,11 +45,11 @@ export function prepareHumanWorkLoadCarry(
         start: "carry",
         end: "carried",
       });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return prepareHumanSupportedAction(context, phases, support, (base) => AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts: [
-      AutoMovieMotionHumanCustody.share(
+      prepareCustodyShareResult(
         AutoMovieMotionHumanAuthoring.over(context, [base]),
         {
           phases,
@@ -75,5 +74,5 @@ export function prepareHumanWorkLoadCarry(
         },
       ],
     }),
-  });
+  }));
 }

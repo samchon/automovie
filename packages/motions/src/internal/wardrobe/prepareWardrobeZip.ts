@@ -19,7 +19,7 @@ import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHa
 /** Drive the zip from its displayed start to the requested physical stop. */
 export function prepareWardrobeZip(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IZip>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { kind, prop, side } = context.params;
   const free = admitHumanEntryFreeHand(context, { side, axis: "side" });
   if (!free.success) return free;

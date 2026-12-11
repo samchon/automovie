@@ -234,7 +234,7 @@ describe("prepareWardrobeFootSupport", () => {
     // This is the presentation whose opening seed reported left upper arm
     // against right upper leg. The neutral collider offset must ride the posed
     // thigh, including the actual working leg goal when the shoe opening arrives.
-    const challenged = passage.at({ knee: 86, abduction: 11, lean: "range" });
+    const challenged = requireMotionValue(passage.at({ knee: 86, abduction: 11, lean: "range" }));
     const hovered: IAutoMovieMotionHumanPosture = challenged.plan.posture(
       opening,
     );

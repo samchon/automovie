@@ -1,4 +1,3 @@
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
@@ -50,7 +49,7 @@ export function prepareHumanDrill(
         start: "start",
         end: "end",
       }),
-      readHumanValidation(context, () => AutoMovieMotionHumanHand.driveHeld(context, {
+      AutoMovieMotionHumanHand.driveHeld(context, {
         phases,
         prop: tool,
         side,
@@ -59,7 +58,7 @@ export function prepareHumanDrill(
         time: "feed",
         holdEnd: "withdrawn",
         end: "end",
-      })),
+      }),
       AutoMovieMotionHumanTrace.along(context, {
         phases,
         start: "feed",

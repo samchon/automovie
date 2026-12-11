@@ -9,6 +9,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
@@ -19,6 +20,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionSlot,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -28,6 +30,9 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { refuseMovingGrip } from "../grasp/refuseMovingGrip";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { setGripArrival } from "../prepared-track-sampling/setGripArrival";
@@ -48,7 +53,6 @@ import { prepareStill } from "./prepareStill";
 import { preshape } from "./preshape";
 import { readProp } from "./readProp";
 import { refuseAcquisition } from "./refuseAcquisition";
-import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Static pickup owns a verified material receipt before taking custody. */
 export function planGrip<Instant extends string>(
@@ -56,7 +60,7 @@ export function planGrip<Instant extends string>(
   props: IAutoMovieMotionHumanGrip.IOn<Instant>,
   verifyAcquisition: boolean,
   retainSteadyGrip: boolean = false,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const duration: number = props.phases.end;
   const start: number =
     props.start === undefined ? 0 : props.phases.time(props.start);
@@ -73,12 +77,14 @@ export function planGrip<Instant extends string>(
     props.arrive === "moving" &&
     (reader?.prop.fixed === true || reader?.prop.motion !== undefined)
   )
-    refuseMovingGrip(
+    return refuseMovingGrip(
+      context,
       closed,
       "the hand cannot brake a fixture or a prop on its own motion",
     );
+  const authored: IHumanMotionAbortProps[] = [];
   if (props.along !== undefined && reader === undefined)
-    throw createHumanMotionAbort({
+    authored.push({
       kind: "parameter",
       axis: "along",
       value: props.along,
@@ -86,7 +92,7 @@ export function planGrip<Instant extends string>(
       fix: "omit along for a body site",
     });
   if (props.offset !== undefined && reader !== undefined)
-    throw createHumanMotionAbort({
+    authored.push({
       kind: "parameter",
       axis: "offset",
       value: props.offset,
@@ -94,7 +100,7 @@ export function planGrip<Instant extends string>(
       fix: "omit offset for a prop site",
     });
   if (props.take === true && (release !== undefined || prop === undefined))
-    throw createHumanMotionAbort({
+    authored.push({
       kind: "parameter",
       axis: "take",
       value: true,
@@ -105,7 +111,7 @@ export function planGrip<Instant extends string>(
       fix: "let the prop go through AutoMovieMotionHumanCustody, or grip without taking",
     });
   if (props.back !== undefined && release === undefined)
-    throw createHumanMotionAbort({
+    authored.push({
       kind: "parameter",
       axis: "back",
       value: props.back,
@@ -116,7 +122,7 @@ export function planGrip<Instant extends string>(
     props.place !== undefined &&
     (release === undefined || prop === undefined)
   )
-    throw createHumanMotionAbort({
+    authored.push({
       kind: "parameter",
       axis: "place",
       value: props.place.target.type,
@@ -130,7 +136,7 @@ export function planGrip<Instant extends string>(
           : "name the release at which the prop is set down",
     });
   if (props.place?.bond !== undefined && props.place.target.type !== "wear")
-    throw createHumanMotionAbort({
+    authored.push({
       kind: "parameter",
       axis: "place.bond",
       value: props.place.target.type,
@@ -139,13 +145,14 @@ export function planGrip<Instant extends string>(
       fix: "wear the prop to tie it, or drop the bond",
     });
   if (props.use !== undefined && prop === undefined)
-    throw createHumanMotionAbort({
+    authored.push({
       kind: "parameter",
       axis: "use",
       value: props.use.line,
       reason: "only a prop's grasp is chosen for a later use",
       fix: "grip a prop's affordance, or grip without use",
     });
+  if (authored.length !== 0) return humanValidationFailure(context, authored, closed);
   // A hand that enters holding another prop may grip once the act has let
   // that prop go (a throw, a placement): the performance reads the act's
   // custody timeline and refuses a hand holding two things at once.
@@ -185,12 +192,17 @@ export function planGrip<Instant extends string>(
     context,
     "grip.preshapePeak",
   );
-  let grasp: IGrasp =
-    prop === undefined
-      ? body(context, props, closed)
-      : prepareAffordance(context, props, reader!, start, take)(closed);
-  const bones: readonly AutoMovieHumanoidBone[] | undefined =
-    gripDigitBones(props.side, grasp.kind, props.digits?.close);
+  const preparedGrasp = reader === undefined
+    ? body(context, props, closed)
+    : prepareAffordance(context, props, reader, start, take, closed);
+  if (!preparedGrasp.success) return preparedGrasp;
+  let grasp: IGrasp = preparedGrasp.value;
+  const selectedDigits = gripDigitBones(props.side, grasp.kind, props.digits?.close, context.offset + closed);
+  if (!selectedDigits.success)
+    return preparedGrasp.warnings === undefined
+      ? selectedDigits
+      : { ...selectedDigits, warnings: [...preparedGrasp.warnings, ...(selectedDigits.warnings ?? [])] };
+  const bones: readonly AutoMovieHumanoidBone[] | undefined = selectedDigits.value;
   // A placement lays the prop on its destination as the last stage, at the
   // release, the way a held prop is set down.
   // Stages before the closure move the arm on its way to the grip (a held
@@ -232,15 +244,18 @@ export function planGrip<Instant extends string>(
   const attached: boolean =
     prop !== undefined &&
     (take || props.place !== undefined || after.some(moves));
-  const velocity: IAutoMovieVector3 | undefined =
-    props.arrive !== "moving"
-      ? undefined
-      : attached
-        ? readGripArrival(context, grasp.goal.target, closed)
-        : refuseMovingGrip(
-            closed,
-            "a moving grip must carry the prop as it brakes",
-          );
+  if (props.arrive === "moving" && !attached)
+    return refuseMovingGrip(context, closed, "a moving grip must carry the prop as it brakes");
+  const arrival = props.arrive === "moving"
+    ? readGripArrival(context, grasp.goal.target, closed)
+    : undefined;
+  if (arrival?.success === false) return arrival;
+  const velocity: IAutoMovieVector3 | undefined = arrival?.value;
+  const warnings: IAutoMovieMotionError[] = [
+    ...(preparedGrasp.warnings ?? []),
+    ...(selectedDigits.warnings ?? []),
+    ...(arrival?.warnings ?? []),
+  ];
   const brakeAt: Instant | undefined =
     velocity === undefined
       ? undefined
@@ -277,9 +292,20 @@ export function planGrip<Instant extends string>(
     braked !== undefined &&
     (braked <= closed || (brake.length === 0 && later[0]?.type !== "goal"))
   )
-    refuseMovingGrip(braked, "the first stage after closure must finish at a later goal");
+    return finish(refuseMovingGrip(context, braked, "the first stage after closure must finish at a later goal"));
   const until: Instant | undefined =
     later.length === 0 ? (props.release ?? hold) : hold;
+  const translated: IAutoMovieMotionHumanReach.IStage<Instant>[] = [];
+  for (const [index, stage] of later.entries()) {
+    if (stage.type !== "goal" || !moves(stage)) {
+      translated.push(stage);
+      continue;
+    }
+    const prepared = prepareRigid(context, grasp, stage.goal, before.length + brake.length + 1 + index, closed);
+    if (!prepared.success) return finish(prepared);
+    warnings.push(...(prepared.warnings ?? []));
+    translated.push({ ...stage, goal: prepared.value });
+  }
   const stages: IAutoMovieMotionHumanReach.IStage<Instant>[] = [
     ...before,
     {
@@ -299,25 +325,7 @@ export function planGrip<Instant extends string>(
       ...(until === undefined || velocity !== undefined ? {} : { end: until }),
     },
     ...brake,
-    ...later.map(
-      (
-        stage: IAutoMovieMotionHumanReach.IStage<Instant>,
-        i: number,
-      ): IAutoMovieMotionHumanReach.IStage<Instant> =>
-        stage.type === "goal" &&
-        stage.goal.effector.type === "held" &&
-        stage.goal.effector.prop === prop
-          ? {
-              ...stage,
-              goal: prepareRigid(
-                context,
-                grasp,
-                stage.goal,
-                before.length + brake.length + 1 + i,
-              )(closed),
-            }
-          : stage,
-    ),
+    ...translated,
   ];
   if (velocity !== undefined && brake.length === 0) {
     const index: number = before.length + 1;
@@ -339,11 +347,11 @@ export function planGrip<Instant extends string>(
       ...(props.recourse === undefined ? {} : { recourse: props.recourse }),
       ...(props.beneath === undefined ? {} : { beneath: props.beneath }),
     });
-  const approach = arm(stages);
-  const joined = ({
-    base,
-    part,
-  }: typeof approach): IAutoMovieMotionHumanPreparedPart =>
+  const approached = arm(stages);
+  if (!approached.success) return finish(approached);
+  warnings.push(...(approached.warnings ?? []));
+  const approach = approached.value;
+  const joined = ({ base, part }: IAutoMovieMotionHumanReach.IPreparedArm): IAutoMovieMotionHumanPreparedPart =>
     joinHumanParts([...base, part]);
   let fitted = joined(approach);
   if (
@@ -355,20 +363,24 @@ export function planGrip<Instant extends string>(
   ) {
     const candidate = prepareAcquisition(context, props, grasp, closed);
     const reached = candidate(fitted);
-    const bind = (chosen: IGrasp): IAutoMovieMotionHumanReach.IStage<Instant>[] =>
-      stages.map(
-        (stage, index): IAutoMovieMotionHumanReach.IStage<Instant> => {
-          if (index === before.length && stage.type === "goal")
-            return { ...stage, goal: chosen.goal, fixedWrist: true };
-          const original = later[index - before.length - 1];
-          return original?.type === "goal" && moves(original)
-            ? {
-                ...original,
-                goal: prepareRigid(context, chosen, original.goal, index)(closed),
-              }
-            : stage;
-        },
-      );
+    function bind(chosen: IGrasp): IAutoMovieResult<IAutoMovieMotionHumanReach.IStage<Instant>[], IAutoMovieMotionError, null> {
+      const value: IAutoMovieMotionHumanReach.IStage<Instant>[] = [];
+      for (const [index, stage] of stages.entries()) {
+        if (index === before.length && stage.type === "goal") {
+          value.push({ ...stage, goal: chosen.goal, fixedWrist: true });
+          continue;
+        }
+        const original = later[index - before.length - 1];
+        if (original?.type !== "goal" || !moves(original)) {
+          value.push(stage);
+          continue;
+        }
+        const prepared = prepareRigid(context, chosen, original.goal, index, closed);
+        if (!prepared.success) return prepared;
+        value.push({ ...original, goal: prepared.value });
+      }
+      return { success: true, value };
+    }
     if (reached === undefined) {
       const pinches = prepareBoxAcquisitions(
         context,
@@ -380,9 +392,17 @@ export function planGrip<Instant extends string>(
       let placed: IGrasp | undefined;
       for (const pinch of pinches) {
         try {
-          const trial = joined(arm(bind(pinch)));
+          const bound = bind(pinch);
+          if (!bound.success) return finish(bound);
+          const prepared = arm(bound.value);
+          if (!prepared.success) {
+            if (prepared.errors.every((finding) => finding.kind === "reach")) continue;
+            return finish(prepared);
+          }
+          const trial = joined(prepared.value);
           placed = prepareAcquisition(context, props, pinch, closed)(trial);
           if (placed === undefined) continue;
+          warnings.push(...(prepared.warnings ?? []));
           fitted = trial;
           break;
         } catch (error) {
@@ -394,8 +414,14 @@ export function planGrip<Instant extends string>(
         }
       }
       if (placed === undefined) {
-        fitted = joined(arm(bind(grasp)));
-        placed = candidate(fitted) ?? refuseAcquisition(props.target.site);
+        const bound = bind(grasp);
+        if (!bound.success) return finish(bound);
+        const prepared = arm(bound.value);
+        if (!prepared.success) return finish(prepared);
+        warnings.push(...(prepared.warnings ?? []));
+        fitted = joined(prepared.value);
+        placed = candidate(fitted);
+        if (placed === undefined) return finish(refuseAcquisition(context, props.target.site, closed));
       }
       grasp = placed;
     } else {
@@ -414,16 +440,22 @@ export function planGrip<Instant extends string>(
           ...grasp,
           goal: { ...grasp.goal, margin: { type: "share", share: 1 } },
         };
+        const bound = bind(acquired);
+        if (!bound.success) return finish(bound);
         const carried = arm(
-          bind(acquired),
+          bound.value,
           AutoMovieMotionHumanAuthoring.over(context, approach.base),
         );
+        if (!carried.success) return finish(carried);
+        warnings.push(...(carried.warnings ?? []));
         fitted = joinHumanParts([
           ...approach.base,
-          ...carried.base,
-          carried.part,
+          ...carried.value.base,
+          carried.value.part,
         ]);
-        grasp = candidate(fitted) ?? refuseAcquisition(props.target.site);
+        const held = candidate(fitted);
+        if (held === undefined) return finish(refuseAcquisition(context, props.target.site, closed));
+        grasp = held;
       }
     }
   }
@@ -431,18 +463,21 @@ export function planGrip<Instant extends string>(
     velocity === undefined || props.beneath === undefined
       ? context
       : AutoMovieMotionHumanAuthoring.over(context, [props.beneath]);
-  const reach: IAutoMovieMotionHumanPreparedPart =
-    velocity === undefined
-      ? fitted
-      : {
-          ...fitted,
-          tracks: fitted.tracks.map(
-            (track: IAutoMovieMotionHumanPreparedTrack): IAutoMovieMotionHumanPreparedTrack =>
-              track.type === "limb" && track.limb === `${props.side}Arm`
-                ? setGripArrival(gripFit, track, closed, braked!, velocity)
-                : track,
-          ),
-        };
+  let reach: IAutoMovieMotionHumanPreparedPart = fitted;
+  if (velocity !== undefined) {
+    const tracks: IAutoMovieMotionHumanPreparedTrack[] = [];
+    for (const track of fitted.tracks) {
+      if (track.type !== "limb" || track.limb !== `${props.side}Arm`) {
+        tracks.push(track);
+        continue;
+      }
+      const brakedTrack = setGripArrival(gripFit, track, closed, braked!, velocity);
+      if (!brakedTrack.success) return finish(brakedTrack);
+      warnings.push(...(brakedTrack.warnings ?? []));
+      tracks.push(brakedTrack.value);
+    }
+    reach = { ...fitted, tracks };
+  }
   const closing: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanHand.close(
       AutoMovieMotionHumanAuthoring.over(context, [reach]),
@@ -508,7 +543,7 @@ export function planGrip<Instant extends string>(
           props.place.target,
           props.place.bond,
         )(release! / duration);
-  return joinHumanParts([
+  const value = joinHumanParts([
     reach,
     close,
     prepareHumanPart({
@@ -603,4 +638,13 @@ export function planGrip<Instant extends string>(
       mounts: placed.mounts,
     }),
   ]);
+  return finish({ success: true, value });
+
+  function finish(
+    result: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+    return warnings.length === 0
+      ? result
+      : { ...result, warnings: [...warnings, ...(result.warnings ?? [])] };
+  }
 }

@@ -65,7 +65,7 @@ export namespace AutoMovieMotionHumanStageFight {
    */
   export function propCue(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStageProp.ICue>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof stagePropCue> {
     return stagePropCue(context);
   }
 
@@ -88,7 +88,7 @@ export namespace AutoMovieMotionHumanStageFight {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["slap"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof strike> {
     return strike(context, {
       ...context.params,
       target: aim(context, context.params.target, "slap"),
@@ -115,7 +115,7 @@ export namespace AutoMovieMotionHumanStageFight {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["backhand"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof strike> {
     return strike(context, {
       ...context.params,
       target: aim(context, context.params.target, "backhand"),
@@ -143,7 +143,7 @@ export namespace AutoMovieMotionHumanStageFight {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["poke"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof strike> {
     return strike(context, {
       ...context.params,
       target: aim(context, context.params.target, "poke"),
@@ -171,7 +171,7 @@ export namespace AutoMovieMotionHumanStageFight {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["shove"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof strike> {
     return strike(context, {
       ...context.params,
       target: aim(context, context.params.target, "shove"),
@@ -200,7 +200,7 @@ export namespace AutoMovieMotionHumanStageFight {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["stageSlap"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof strike> {
     return strike(context, {
       ...context.params,
       target: aim(context, context.params.target, "stageSlap"),
@@ -268,7 +268,7 @@ export namespace AutoMovieMotionHumanStageFight {
   function strike(
     context: IAutoMovieMotionHumanActionContext<object>,
     params: IAutoMovieMotionHumanTouch.IParams,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof AutoMovieMotionHumanTouch.touch> {
     return AutoMovieMotionHumanTouch.touch({
       ...context,
       params: {

@@ -75,7 +75,7 @@ import { variationBand } from "../internal/test/motions/variationBand";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The give carries a hand's goal along the incoming velocity and back by the
@@ -741,7 +741,7 @@ describe("intercept take", () => {
     assert.ok(vclose(meeting.point, expected, 1e-12));
     assert.ok(vclose(meeting.velocity, { x: 0, y: 0, z: -SPEED }, 1e-10));
     const part: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanIntercept.take(context, props);
+      requireMotionValue(AutoMovieMotionHumanIntercept.take(context, props));
     assert.equal(part.holds.length, 1);
     const hold = part.holds[0]!;
     assert.equal(hold.prop, "ball");

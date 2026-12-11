@@ -14,7 +14,8 @@ import {
 import { drivenCarrierFixture } from "../internal/test/motions/authoring/drivenCarrierFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 describe("AutoMovieMotionHumanPropActs.pushPull", () => {
   test("names the missing cue input or incompatible mode", async () => {
@@ -27,33 +28,25 @@ describe("AutoMovieMotionHumanPropActs.pushPull", () => {
       [{ prop: "crate", way: "push" }, "to"],
       [{ prop: "crate", way: "drag", to: { x: 0, y: 0, z: -2 } }, "to"],
     ];
-    for (const [params, axis] of cases)
-      assert.throws(
-        () =>
-          AutoMovieMotionHumanPropActs.pushPull(
-            motionActionContext<IAutoMovieMotionHumanPushPull.IParams>(
-              performer,
-              params,
-            ),
-          ),
-        (error: unknown) =>
-          isHumanMotionAbort(error) &&
-          error.kind === "parameter" &&
-          error.axis === axis,
-      );
+    for (const [params, axis] of cases) {
+      const finding = readMotionFinding(AutoMovieMotionHumanPropActs.pushPull(
+        motionActionContext(performer, params),
+      ));
+      assert.deepEqual([finding.kind, finding.axis], ["parameter", axis]);
+    }
   });
 
   test("holds two flat palms for the authored dwell while retaining both plants and leaving the prop at rest", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const prop: IAutoMovieMotionHumanProp = drivenCarrierFixture(body);
     const duration: number = 1.37;
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanPropActs.pushPull(
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanPropActs.pushPull(
       motionActionContext<IAutoMovieMotionHumanPushPull.IParams>(
         body,
         { prop: prop.subject, way: "push", moves: false, load: "light", duration },
         { props: [prop], offset: 0.8, tempo: 1.2 },
       ),
-    );
+    ));
     const press: number = event(plan, "press");
     const release: number = event(plan, "release");
     assert.ok(press > 0 && release < plan.end, "approach and return surround the dwell");
@@ -87,18 +80,18 @@ describe("AutoMovieMotionHumanPropActs.pushPull", () => {
         rotation: front.frame.rotation,
       },
     };
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanPropActs.pushPull(
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanPropActs.pushPull(
       motionActionContext<IAutoMovieMotionHumanPushPull.IParams>(
         body,
         { prop: rear.subject, way: "drag", to: { x: 0, y: 0, z: 1 }, load: "light" },
         { props: [rear] },
       ),
-    );
+    ));
     const roll: number = event(plan, "roll");
     const release: number = event(plan, "release");
     assert.ok(roll < release);
-    const [route] = plan.tracks.filter(({ type }) => type === "prop");
-    assert.ok(route?.prop === rear.subject);
+    const route = plan.tracks.find((track) => track.type === "prop" && track.prop === rear.subject);
+    assert.ok(route?.type === "prop");
     assert.deepEqual(plan.inputs.find(({ name }) => name === route.input)?.target, { type: "root" });
     for (const side of ["left", "right"] as const) {
       const grip = plan.contacts.find(({ part }) => part === `${side}Hand`);

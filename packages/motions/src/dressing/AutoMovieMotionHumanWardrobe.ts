@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBindPartner,
   IAutoMovieMotionHumanCoatPartner,
@@ -14,6 +15,7 @@ import type {
   IAutoMovieMotionHumanTipHat,
   IAutoMovieMotionHumanWardrobeJacket,
   IAutoMovieMotionHumanWardrobeSide,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { bindPartner as prepareBindPartner } from "../internal/apparel/bindPartner";
@@ -48,7 +50,7 @@ export namespace AutoMovieMotionHumanWardrobe {
       start: Instant,
       worn: Instant,
       end: Instant,
-    ): IAutoMovieMotionHumanPreparedPart;
+    ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
   }
 
   /**
@@ -97,7 +99,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function bindPartner(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBindPartner>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+  ): ReturnType<typeof prepareBindPartner> {
     return prepareBindPartner(context);
   }
 
@@ -109,7 +111,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function coatPartner(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoatPartner>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+  ): ReturnType<typeof prepareCoatPartner> {
     return prepareCoatPartner(context);
   }
 
@@ -121,7 +123,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function dressPartner(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDressPartner>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+  ): ReturnType<typeof prepareDressPartner> {
     return prepareDressPartner(context);
   }
 

@@ -1,19 +1,21 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedHold,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { prepareHumanLevelTrack } from "../prepared-tracks/prepareHumanLevelTrack";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * Keeps a held prop in its hands through a window, turned with the hand or
@@ -23,14 +25,26 @@ export function custodyCarry<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.ICarry<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
+  return requireHumanValidation(prepareCustodyCarry(context, props));
+}
+
+/** Prepare a carried prop only when each authored hand has its grip at entry. */
+export function prepareCustodyCarry<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanCustody.ICarry<Instant>,
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
   const motionEnd: number = props.phases.end;
-  const helds: readonly IAutoMovieMotionHumanHeld.IHeld[] = props.sides.map(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanHeld.IHeld =>
-      motionHumanHeld(context, side, props.prop),
-  );
-  return prepareHumanPart({
+  const helds: IAutoMovieMotionHumanHeld.IHeld[] = [];
+  const errors: IAutoMovieMotionError[] = [];
+  for (const side of props.sides) {
+    const held = readMotionHumanHeld(context, side, props.prop);
+    if (held.success) helds.push(held.value);
+    else errors.push(...held.errors);
+  }
+  if (errors.length !== 0) return { success: false, value: null, errors };
+  const value = prepareHumanPart({
     tracks: props.orientation === "upright"
       ? helds.map((held) =>
           prepareHumanLevelTrack({
@@ -61,4 +75,5 @@ export function custodyCarry<Instant extends string>(
       }),
     ),
   });
+  return { success: true, value };
 }

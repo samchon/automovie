@@ -95,14 +95,21 @@ export function interceptPrepareSingle(
       time: closure,
     });
   if (!meeting.success) return meeting;
-  const part: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanIntercept.take(supported, {
+  const caught = AutoMovieMotionHumanIntercept.take(supported, {
       phases,
       prop: ball,
       sides: [hand],
       meeting: meeting.value,
       start: "approach",
       time: "contact",
-    });
-  return { ...anchor, value: { phases, base, part } };
+  });
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(anchor.warnings ?? []),
+    ...(meeting.warnings ?? []),
+    ...(caught.warnings ?? []),
+  ];
+  const findings = warnings.length === 0 ? {} : { warnings };
+  return caught.success
+    ? { success: true, value: { phases, base, part: caught.value }, ...findings }
+    : { ...caught, ...findings };
 }

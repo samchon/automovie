@@ -2,7 +2,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -21,7 +20,7 @@ import { thumbKeys } from "./thumbKeys";
  */
 export function fingerActsText(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanFingerActs.IText>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { taps, settle, held } = context.params;
   const strokes: readonly IStroke[] = taps.map(
     (tap: AutoMovieMotionHumanFingerActs.IThumbTap, i: number): IStroke => ({
@@ -53,7 +52,7 @@ export function fingerActsText(
       ),
     });
   const last: IStroke = strokes.at(-1)!;
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: held === undefined

@@ -698,7 +698,7 @@ export namespace AutoMovieMotionHumanHand {
   export function driveHeld<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IDriveHeld<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof handDriveHeld<Instant>> {
     return handDriveHeld<Instant>(context, props);
   }
 

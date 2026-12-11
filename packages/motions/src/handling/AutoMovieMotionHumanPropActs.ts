@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPushPull,
   IAutoMovieMotionHumanRelease,
 } from "@automovie/interface";
@@ -69,7 +68,7 @@ export namespace AutoMovieMotionHumanPropActs {
    */
   export function pushPull(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPushPull.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof pushPullPushPull> {
     return pushPullPushPull(context);
   }
 }

@@ -204,7 +204,7 @@ export namespace AutoMovieMotionHumanIntercept {
   export function take<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanIntercept.ITake<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof interceptTake<Instant>> {
     return interceptTake<Instant>(context, props);
   }
 

@@ -91,6 +91,7 @@ import {
 } from "../internal/test/motions/authoring/typingWitness";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
@@ -669,7 +670,7 @@ describe("hand drive held", () => {
           { name: "release", length: 0.2, fixed: true },
         ],
       });
-    function drive(site: string): IAutoMovieMotionHumanPreparedPart {
+    function drive(site: string): ReturnType<typeof AutoMovieMotionHumanHand.driveHeld> {
       return AutoMovieMotionHumanHand.driveHeld(context, {
         phases,
         prop: "tool",
@@ -681,7 +682,7 @@ describe("hand drive held", () => {
         end: "end",
       });
     }
-    const part: IAutoMovieMotionHumanPreparedPart = drive("lever");
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(drive("lever"));
     const [actuation] = part.drives;
     if (actuation === undefined) throw new Error("The held lever has no drive");
     const { times, degree, coefficients } = actuation.travel;
@@ -725,7 +726,7 @@ describe("hand drive held", () => {
         AutoMovieEngineVector3.distance(closed, initial) > contact &&
         vclose(at(0.9 - 1e-6), initial, contact) &&
         vclose(at(0.5), closed, 1e-12), "the displayed pad follows the held lever and returns");
-    assert.deepEqual(captureRefusal(isHumanMotionAbort, () => drive("body"))?.axis, "by.site", "a site that rides nothing refuses");
+    assert.deepEqual(readMotionFinding(drive("body")).axis, "by.site", "a site that rides nothing refuses");
   });
 });
 

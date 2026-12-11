@@ -19,7 +19,7 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
 /** Fit the spoon's course in the authored frame while holding the entry base. */
 export function prepareHumanScoop(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.IScoop>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const {
     spoon,
     side,

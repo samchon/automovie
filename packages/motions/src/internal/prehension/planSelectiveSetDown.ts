@@ -20,6 +20,7 @@ import type {
   IAutoMovieHumanLimbGoalAxisRange,
   IAutoMovieHumanLimbGoalAxisValues,
   IAutoMovieHumanLimbReference,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanColliders,
@@ -88,6 +89,8 @@ import { readPrehensionCarryDuration } from "./readPrehensionCarryDuration";
 import { readPrehensionDuration } from "./readPrehensionDuration";
 import { readPrehensionPeak } from "./readPrehensionPeak";
 import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { IHumanMotionFinding } from "../human-refusal-diagnostics/IHumanMotionFinding";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Plan one hand's selective set-down: pinch the retained item, lift it and
@@ -1651,15 +1654,20 @@ export function planSelectiveSetDown(
     // The arm trajectory requests the base without its goal once fitted.
     preparePosture: (channels) =>
       channels.includes(limb) ? posture : readWithoutAim,
-    verifyDisplayed: (prepareBones, span): void => {
+    verifyDisplayed: (prepareBones, span): readonly IAutoMovieMotionError[] => {
       if (
         span !== undefined &&
         (span.start > start + retainedClosed || span.end < start + released)
       )
-        throw refusal(
+        return [displayFinding(
           "clock",
           "keep both closed grips, settlement and selective release in the played span",
-        );
+          retainedClosed,
+        )];
+      const findings: IAutoMovieMotionError[] = [];
+      function displayFinding(axis: string, reason: string, time: number): IAutoMovieMotionError {
+        return toHumanMotionError(selectiveFinding(axis, reason), start + time);
+      }
       const sample = prepareBones();
       const wristIndex: number = AutoMovieEngineBoneIndex[wristName];
       function wristOf(
@@ -1718,10 +1726,11 @@ export function planSelectiveSetDown(
         Math.hypot(landedCentre.x - mark.x, landedCentre.z - mark.z) >
           AutoMovieEngineFilmTolerance.SELF
       )
-        throw refusal(
+        findings.push(displayFinding(
           "selected.release",
           "fit the displayed set-down to the named tabletop mark",
-        );
+          settled,
+        ));
       // The displayed hand and items are read at the act's key instants, each
       // grip's closure, each item's lift, the store, the landing and the
       // release; between them the planner's admitted trajectory holds the hand.
@@ -1789,48 +1798,54 @@ export function planSelectiveSetDown(
             conflicts.push(
               `the items are ${(1000 * separation).toFixed(3)} mm apart, requiring more than ${(1000 * SELECTIVE_SET_DOWN_CONTACT).toFixed(3)} mm`,
             );
-          throw refusal(
+          findings.push(displayFinding(
             "clearance",
             `keep the displayed hand and both objects clear of unowned material at ${t.toFixed(6)} s (film ${(start + t).toFixed(6)} s): ${conflicts.join(", ")}`,
-          );
+            t,
+          ));
         }
         if (
           t >= retainedClosed &&
           t <= retainedLifted &&
           !actual.selected(keeper.shape, secondary, keys.retainedAxis.unit)
         )
-          throw refusal(
+          findings.push(displayFinding(
             "retained.grip",
             `the retained pinch at ${t.toFixed(3)} s must keep both pads on opposed faces through the lift: ${actual.pinchGaps(keeper.shape, secondary, keys.retainedAxis.unit)}`,
-          );
+            t,
+          ));
         if (
           t >= stored &&
           !actual.retained(keeper.shape, secondary, pocketAxis.unit)
         )
-          throw refusal(
+          findings.push(displayFinding(
             "retained.grip",
             "keep the displayed palm and ring finger on the stored item",
-          );
+            t,
+          ));
         if (
           t >= selectedClosed &&
           t <= settled &&
           !actual.selected(chosen.shape, primary, keys.selectedAxis.unit)
         )
-          throw refusal(
+          findings.push(displayFinding(
             "selected.grip",
             "keep opposed displayed thumb and index contacts until settlement",
-          );
+            t,
+          ));
         if (
           chosenGap(primary) < -SELECTIVE_SET_DOWN_CONTACT ||
           keeperGap(secondary) < -SELECTIVE_SET_DOWN_CONTACT ||
           (t >= settled &&
             keeperGap(secondary) <= SELECTIVE_SET_DOWN_CONTACT)
         )
-          throw refusal(
+          findings.push(displayFinding(
             "table",
             "keep the retained item clear while the selected item takes support",
-          );
+            t,
+          ));
       }
+      return findings;
     },
   });
   const plan: IAutoMovieMotionHumanActionPlan = preparePlan(
@@ -2150,11 +2165,15 @@ interface IKeys {
   destination: IAutoMovieRigidTransform;
 }
 function refusal(axis: string, reason: string): HumanMotionAbort {
-  return createHumanMotionAbort({
+  return createHumanMotionAbort(selectiveFinding(axis, reason));
+}
+
+function selectiveFinding(axis: string, reason: string): IHumanMotionFinding {
+  return {
     kind: "affordance",
     axis: `selectiveSetDown.${axis}`,
     value: "unadmitted",
     reason,
     fix: "adjust the loose item geometry, the working hand's reach or the named tabletop mark",
-  });
+  };
 }

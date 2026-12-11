@@ -1,3 +1,4 @@
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
@@ -147,7 +148,7 @@ describe("daily household plan", () => {
     }
 
     const laundry: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanHousehold.loadLaundry(
+      requireMotionValue(AutoMovieMotionHumanHousehold.loadLaundry(
         held<AutoMovieMotionHumanHousehold.ILoadLaundry>({
           bundle: prop.subject,
           side: "right",
@@ -157,7 +158,7 @@ describe("daily household plan", () => {
           dwellSeconds: 0.2,
           retractSeconds: 0.45,
         }),
-      );
+      ));
     expectCues(laundry, "loaded", [
       ["loaded", 0.55],
       ["released", 0.75],
@@ -179,9 +180,9 @@ describe("daily household plan", () => {
     function wash(seed: string): (time: number) => IAutoMovieRigidTransform {
       const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanHousehold.IWashDish> =
         held(scrub, seed);
-      const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanHousehold.washDish(
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanHousehold.washDish(
         context,
-      );
+      ));
       expectCues(plan, "scrubStart", [
         ["scrubStart", 0.4],
         ["scrubTurn", 0.8],
@@ -219,7 +220,7 @@ describe("daily household plan", () => {
       assert.ok(vclose(turn.position, replay.position) && qclose(turn.rotation, replay.rotation), "the scrub's turn replays its position and attitude");
 
     const chop: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanHousehold.chopOnBoard(
+      requireMotionValue(AutoMovieMotionHumanHousehold.chopOnBoard(
         held<AutoMovieMotionHumanHousehold.IChopOnBoard>({
           knife: prop.subject,
           side: "right",
@@ -231,7 +232,7 @@ describe("daily household plan", () => {
           cutSeconds: 0.35,
           liftSeconds: 0.35,
         }),
-      );
+      ));
     expectCues(chop, "cut", [
       ["raised", 0.4],
       ["cut", 0.75],
@@ -239,7 +240,7 @@ describe("daily household plan", () => {
     expectGrip(chop, 1.1);
 
     const medicine: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanHousehold.takeMedicine(
+      requireMotionValue(AutoMovieMotionHumanHousehold.takeMedicine(
         held<AutoMovieMotionHumanHousehold.ITakeMedicine>({
           cup: prop.subject,
           side: "right",
@@ -257,7 +258,7 @@ describe("daily household plan", () => {
           dwellSeconds: 0.3,
           lowerSeconds: 0.6,
         }),
-      );
+      ));
     expectCues(medicine, "tipped", [
       ["atLips", 0.6],
       ["tipped", 0.9],
@@ -292,7 +293,7 @@ describe("daily household plan", () => {
         pressing,
       );
     const inhaler: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanHousehold.useInhaler(inhalerContext);
+      requireMotionValue(AutoMovieMotionHumanHousehold.useInhaler(inhalerContext));
     expectCues(inhaler, "actuated", [
       ["sealed", 0.55],
       ["actuated", 0.75],

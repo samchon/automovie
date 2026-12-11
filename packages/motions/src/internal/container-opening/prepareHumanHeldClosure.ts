@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import {
@@ -20,7 +19,7 @@ export function prepareHumanHeldClosure(
   vessel: string,
   closure: string,
   family: "openJar" | "openBottle",
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { frame, side, steady, loosened, lifted, turnSeconds, liftSeconds } =
     context.params;
   const phases: IAutoMovieMotionHumanPhases<"start" | "turn" | "loosened" | "opened" | "end"> =
@@ -31,7 +30,7 @@ export function prepareHumanHeldClosure(
         { name: "opened", length: 0, fixed: true },
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [

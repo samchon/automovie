@@ -2,7 +2,6 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
@@ -20,7 +19,7 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function custodySeize<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.ISeize<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): ReturnType<typeof AutoMovieMotionHumanGrip.on<Instant>> {
   const time: number = props.phases.time(props.time);
   const film: number = context.offset + time;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
@@ -61,17 +60,19 @@ export function custodySeize<Instant extends string>(
       reason: "the prop has no taking site",
       fix: "declare a grip site on the prop",
     });
-  return joinHumanParts([
-    AutoMovieMotionHumanGrip.on(context, {
+  const grip = AutoMovieMotionHumanGrip.on(context, {
       phases: props.phases,
       target: { type: "site", entity: props.prop, site: site.id },
       side: props.hand,
       time: props.time,
       take: true,
       ...(props.grip === undefined ? {} : { grip: props.grip }),
-    }),
+  });
+  if (!grip.success) return grip;
+  return { ...grip, value: joinHumanParts([
+    grip.value,
     prepareHumanPart({
       events: transferEvent(props.phases.events(), "taken", time),
     }),
-  ]);
+  ]) };
 }

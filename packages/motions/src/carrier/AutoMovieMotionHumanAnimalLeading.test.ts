@@ -1,3 +1,4 @@
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { nclose } from "@automovie/config";
 import {
   AutoMovieEngineBoneIndex,
@@ -66,7 +67,7 @@ test("the handler's authored grip reads the live lead through release", async ()
   };
   const context = motionActionContext(body, params, { props: [prop] });
   const plan: IAutoMovieMotionHumanPrepared =
-    AutoMovieMotionHumanAnimalLeading.leadAnimal(context);
+    requireMotionValue(AutoMovieMotionHumanAnimalLeading.leadAnimal(context));
   assert.ok(plan.overlay);
   assert.equal(plan.decisive, "grip");
   assert.ok(nclose(plan.events.find(({ name }) => name === "grip")!.time, 0.5));

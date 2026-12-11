@@ -37,7 +37,7 @@ export function prepareLiftWrist(
   route: IRemovalCourse,
   times: IHumanThreadMeasure,
   radius: number,
-): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedLimb | null> {
   const { body }: IAutoMovieMotionHumanActionContext = context;
   const { opening, clear }: IHumanThreadMeasure = times;
   const side = track.limb === "rightArm" ? "right" : "left";
@@ -152,10 +152,15 @@ export function prepareLiftWrist(
         2 * radius * Math.sin(angle / 2)) / AutoMovieEngineFilmTolerance.REFINEMENT;
     };
   }
-  const keys: readonly number[] = placeHumanKeys({
+  const placed = placeHumanKeys({
     times: [opening, clear],
     error: (seconds) => error(lift(seconds)),
   });
+  if (!placed.success) return {
+    ...placed,
+    value: placed.value === null ? null : { ...lift(placed.value), end: placed.value.at(-1)! },
+  };
+  const keys = placed.value;
   const fitted: IAutoMovieMotionHumanPreparedLimb = lift(keys);
   const measured: (time: number) => number = error(fitted);
   const missed: number | undefined = keys.find((time) => measured(time) > 1);

@@ -45,13 +45,12 @@ export namespace AutoMovieMotionHumanHandling {
    * `flowStart` and `flowEnd`, then rights and returns to its carry.
    *
    * @param context The source, receiver, grip and authored stage lengths.
-   * @returns The prepared pour with its grip and liquid-transfer interval.
-   * @throws {Error} For an incompatible entry, vessel,
-   *   timing or reach.
+   * @returns The prepared pour with its grip and liquid-transfer interval, or
+   *   findings on the entered grip, vessels, timing or reach.
    */
   export function pour(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPour.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof preparePour> {
     return preparePour(context);
   }
 
@@ -87,7 +86,7 @@ export namespace AutoMovieMotionHumanHandling {
    */
   export function pickUp(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof preparePickUpAction> {
     return preparePickUpAction(context);
   }
 
@@ -109,7 +108,7 @@ export namespace AutoMovieMotionHumanHandling {
    */
   export function takeFromCarrier(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareTakeFromCarrierAction> {
     return prepareTakeFromCarrierAction(context);
   }
 
@@ -139,7 +138,7 @@ export namespace AutoMovieMotionHumanHandling {
    */
   export function drawFromCarrier(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanDrawFromCarrier, "pull">>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareDrawFromCarrier> {
     return prepareDrawFromCarrier(context);
   }
 

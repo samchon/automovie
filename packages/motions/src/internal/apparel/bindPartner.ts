@@ -34,7 +34,7 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
  */
 export function bindPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBindPartner>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const link: IAutoMovieMotionHumanBindPartnerLink = admitHumanBindingPartner(
     context.params.link,
   );
@@ -67,9 +67,12 @@ export function bindPartner(
       : AutoMovieMotionHumanFrame.of(context, { target: link.target });
   const planned = planDressPartner(context, { to, length: link.slack });
   if (!planned.success) return planned;
-  return { success: true, value: AutoMovieMotionHumanAuthoring.prepare(context, {
+  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     ...planned.value,
     family: "bindPartner",
     interrupts: {},
-  }) };
+  });
+  return planned.warnings === undefined
+    ? prepared
+    : { ...prepared, warnings: [...planned.warnings, ...(prepared.warnings ?? [])] };
 }

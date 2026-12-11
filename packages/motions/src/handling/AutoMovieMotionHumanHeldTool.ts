@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanHeldWork,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanWrite,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -66,7 +65,7 @@ export namespace AutoMovieMotionHumanHeldTool {
    */
   export function workHeld(
     context: IAutoMovieMotionHumanActionContext<IWorkHeld>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHeldToolWorkAction> {
     return prepareHeldToolWorkAction(context);
   }
 

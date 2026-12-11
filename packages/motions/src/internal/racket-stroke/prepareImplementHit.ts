@@ -2,7 +2,6 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -23,7 +22,7 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
 /** Drive a held face through checked ball contact with both sporting grips. */
 export function prepareImplementHit(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanSport.ImplementHit>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: AutoMovieMotionHumanSport.ImplementHit = context.params;
   AutoMovieMotionHumanEntry.planted(context);
   const ready: number = HumanMotionBound.above("ready", p.ready, 0, "s");
@@ -109,7 +108,7 @@ export function prepareImplementHit(
     end: "end",
   });
   const carrying: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(poised, [strike]);
-  const second: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.on(carrying, {
+  const second = AutoMovieMotionHumanGrip.on(carrying, {
     phases,
     side: lead === "left" ? "right" : "left",
     target: { type: "site", entity: p.tool, site: p.support.site },
@@ -117,6 +116,13 @@ export function prepareImplementHit(
     time: "ready",
     take: false,
   });
+  if (!second.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [...parts, second],
+      family: p.kind,
+    });
   const held: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.carry(context, {
     phases,
     prop: p.tool,
@@ -125,7 +131,7 @@ export function prepareImplementHit(
     end: "end",
   });
   const ball: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.strike(
-    AutoMovieMotionHumanAuthoring.over(carrying, [second]),
+    AutoMovieMotionHumanAuthoring.over(carrying, [second.value]),
     {
       phases,
       prop: p.ball,
@@ -136,7 +142,7 @@ export function prepareImplementHit(
       contact: "sphere",
     },
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts: [...parts, strike, second, held, ball],

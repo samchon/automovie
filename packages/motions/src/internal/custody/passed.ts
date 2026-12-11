@@ -35,7 +35,7 @@ export function passed<Instant extends string>(
   held: IAutoMovieMotionHumanHeld.IHeld,
   move: IAutoMovieMotionHumanCustodyRegripPass,
   window: IWindow,
-): IAutoMovieMotionHumanPreparedPart {
+): ReturnType<typeof AutoMovieMotionHumanGrip.on<Instant>> {
   const motionEnd: number = props.phases.end;
   const receiving: AutoMovieHumanSide =
     props.side === "left" ? "right" : "left";
@@ -110,21 +110,23 @@ export function passed<Instant extends string>(
     turn === undefined
       ? context
       : withTurningProp(context, turn, held.prop, motionEnd);
-  return joinHumanParts([
-    ...(turn === undefined ? [] : [turn]),
-    AutoMovieMotionHumanGrip.on(receivingContext, {
+  const grip = AutoMovieMotionHumanGrip.on(receivingContext, {
       phases: props.phases,
       target: { type: "site", entity: props.prop, site: move.site.site },
       side: receiving,
       start: props.start,
       time: props.end,
       take: true,
-    }),
+  });
+  if (!grip.success) return grip;
+  return { ...grip, value: joinHumanParts([
+    ...(turn === undefined ? [] : [turn]),
+    grip.value,
     prepareHumanPart({
       contacts: [
         humanCustodyGrip(props.side, props.prop, 0, release / motionEnd),
       ],
       defaults: [overlap.use],
     }),
-  ]);
+  ]) };
 }

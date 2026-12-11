@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustodyWear,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -76,7 +75,7 @@ export function prepareWardrobeJacketSeat(
       start: Instant,
       worn: Instant,
       end: Instant,
-    ): IAutoMovieMotionHumanPreparedPart {
+    ): ReturnType<typeof AutoMovieMotionHumanCustody.place<Instant>> {
       return AutoMovieMotionHumanCustody.place(context, {
         phases,
         prop,

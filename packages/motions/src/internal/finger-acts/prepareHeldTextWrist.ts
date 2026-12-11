@@ -15,6 +15,7 @@ import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
 import { readHeldFrameTarget } from "../reference-frames/readHeldFrameTarget";
 
 /** Keep the wrist in a fixed material frame during the taps, as in Drake's FixedOffsetFrame. */
@@ -28,6 +29,7 @@ export function prepareHeldTextWrist(
   const carrier = readHeldFrameTarget(context, prop, holding);
   const anchor = prepareHumanFrame(context, carrier.of)(beneath).at;
   const rest = prepareHumanFrame(context, { type: "link", link: `${typing}Hand` })(beneath).at;
+  const elbow = prepareHumanPostureLinkFrame(context.body, `${typing}LowerArm`);
   const inScreen: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(screen)(wrist);
   const held: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(carrier.transform)(inScreen);
   const keys: readonly IHumanLimbKey[] = [0, ...heldTimes, phases.end].map(
@@ -37,10 +39,15 @@ export function prepareHeldTextWrist(
       const goal: IAutoMovieRigidTransform = active
         ? held
         : AutoMovieEngineRigidTransform.prepareRelative(frame)(rest(time));
-      const pose: IAutoMoviePose = display(beneath(time));
+      const posture = beneath(time);
+      const pose: IAutoMoviePose = display(posture);
       return {
         type: "stop", time, frame, pose,
-        goal: { point: goal.position, rotation: goal.rotation },
+        goal: {
+          point: goal.position,
+          rotation: goal.rotation,
+          bend: AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(elbow(posture).position),
+        },
         ...(active ? { fixedWrist: true, placed: [holding] } as const : {}),
       };
     },

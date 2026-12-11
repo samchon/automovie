@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import {
@@ -22,7 +21,7 @@ import { HOUSEHOLD_END_CUT } from "../household-placement/HOUSEHOLD_END_CUT";
  */
 export function prepareHumanMedicineAction(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanHousehold.ITakeMedicine>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const {
     cup, side, mouth, atLips, tipped, lowered, raiseSeconds, tipSeconds,
     dwellSeconds, lowerSeconds,
@@ -37,7 +36,7 @@ export function prepareHumanMedicineAction(
       { name: "lower", length: lowerSeconds, fixed: true },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [

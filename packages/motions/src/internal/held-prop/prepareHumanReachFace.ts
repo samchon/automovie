@@ -42,6 +42,7 @@ import { keepHumanHeldContact } from "./keepHumanHeldContact";
 import { prepareHeldPropEffector } from "./prepareHeldPropEffector";
 import { readHumanHeldContactSides } from "./readHumanHeldContactSides";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /**
  * Prepare one face reach using the daily hand-to-face placement and arm fit.
@@ -235,8 +236,8 @@ export function prepareHumanReachFace<Instant extends string>(
     ...(composed.warnings ?? []),
   ];
   const findings = warnings.length === 0 ? {} : { warnings };
+  if (composed.value === null) return { ...noHumanMotionValue(composed), ...findings };
   const plan = composed.value;
-  if (plan === null) return { ...composed, ...findings, value: null };
   const kept: IAutoMovieMotionHumanActionPlan =
     prop === undefined || !composed.success ? plan : keepHumanHeldContact(context, plan, side, prop);
   const verify: IAutoMovieMotionHumanActionPlan["verifyDisplayed"] =

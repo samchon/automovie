@@ -25,6 +25,7 @@ import type { AutoMovieMotionHumanCarrier } from "../../carrier/AutoMovieMotionH
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /** Fit a standing arrival, then time and close the two real grips. */
 export function carrierApproachCart(
@@ -85,7 +86,7 @@ export function carrierApproachCart(
   const walk = AutoMovieMotionHumanStep.prepareLocomote(context, {
     mode: "walk", path: [point(gap)], speed: "normal", facing: { type: "yaw", yaw },
   });
-  if (walk.value === null) return { ...walk, value: null };
+  if (walk.value === null) return noHumanMotionValue(walk);
   const widths = walk.success
     ? handles.map(({ side, target }) => AutoMovieMotionHumanGrip.width(context, { side, target }))
     : [];
@@ -132,7 +133,7 @@ export function carrierApproachCart(
   if (!placed.success) return { ...placed, value: null, warnings };
   const base: IAutoMovieMotionHumanPreparedPart = placed.value;
   const arrived = AutoMovieMotionHumanAuthoring.over(context, [base]);
-  const value: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
+  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: { ...base, defaults: [...base.defaults, load.use] },
     parts: handles.map(({ side, target }) => AutoMovieMotionHumanGrip.on(arrived, {
@@ -140,7 +141,9 @@ export function carrierApproachCart(
     })),
     decisive: "handlesOn",
   });
-  return { success: true, value, warnings };
+  return warnings.length === 0
+    ? prepared
+    : { ...prepared, warnings: [...warnings, ...(prepared.warnings ?? [])] };
 
   function refused(axis: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     const finding: IAutoMovieMotionError = toHumanMotionError({

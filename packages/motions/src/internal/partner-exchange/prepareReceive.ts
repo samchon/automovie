@@ -25,7 +25,7 @@ import { prepareOfferPhases } from "./prepareOfferPhases";
  */
 export function prepareReceive(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExchange.IReceiveParams>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { prop, partner, handle }: AutoMovieMotionHumanExchange.IReceiveParams = context.params;
   const outcome: IAutoMovieMotionHumanHandover.Outcome =
     context.params.outcome ?? "transfer";
@@ -56,7 +56,7 @@ export function prepareReceive(
     outcome,
     outcome === "withdraw" ? { contact: "stopped" } : {},
   );
-  return { ...result, value: AutoMovieMotionHumanAuthoring.prepare(context, {
+  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "receive",
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -105,5 +105,8 @@ export function prepareReceive(
       }),
     ],
     interrupts: transfers ? RECEIVE_TAKEN_CUTS : RECEIVE_INTERRUPTS,
-  }) };
+  });
+  return result.warnings === undefined
+    ? prepared
+    : { ...prepared, warnings: [...result.warnings, ...(prepared.warnings ?? [])] };
 }

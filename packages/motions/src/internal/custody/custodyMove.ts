@@ -1,9 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
-  IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -12,12 +13,12 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { uprightPose } from "./uprightPose";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Moves a held prop along authored poses with one hand or two: a long tool
@@ -27,22 +28,24 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function custodyMove<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IMove<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
-  const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  const grip = readMotionHumanHeld(
     context,
     props.lead,
     props.prop,
   );
+  if (!grip.success) return grip;
+  const held = grip.value;
   const first: IAutoMovieMotionHumanCustody.IKey<Instant> | undefined =
     props.path[0];
   if (first === undefined)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "path",
       value: 0,
       reason: "a move names no pose of the prop",
       fix: "give the prop's pose at one instant at least",
-    });
+    }]);
   const last: IAutoMovieMotionHumanCustody.IKey<Instant> = props.path.at(-1)!;
   const upright: Instant = props.upright ?? last.time;
   const uprightTime: number = props.phases.time(upright);
@@ -71,14 +74,14 @@ export function custodyMove<Instant extends string>(
     }),
   );
   if (uprightTime < props.phases.time(last.time))
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "upright",
       value: upright,
       reason: "the upright instant precedes the last prop key",
       fix: "return the body at or after the last key",
-    });
-  const reach: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(
+    }], uprightTime);
+  const reached = AutoMovieMotionHumanReach.prepareArm(
     context,
     {
       phases: { ...props.phases, end: uprightTime },
@@ -88,6 +91,9 @@ export function custodyMove<Instant extends string>(
       ...(props.recourse === undefined ? {} : { recourse: props.recourse }),
     },
   );
+  if (!reached.success) return reached;
+  const reach: IAutoMovieMotionHumanPreparedPart =
+    joinHumanParts([...reached.value.base, reached.value.part]);
   const lead: IAutoMovieMotionHumanPreparedPart = {
     ...reach,
     tracks: reach.tracks.map((track) =>
@@ -96,12 +102,9 @@ export function custodyMove<Instant extends string>(
         : track,
     ),
   };
-  return joinHumanParts([
-    lead,
-    ...(props.support === undefined
-      ? []
-      : [
-          AutoMovieMotionHumanGrip.on(
+  const support = props.support === undefined
+    ? undefined
+    : AutoMovieMotionHumanGrip.on(
             AutoMovieMotionHumanAuthoring.over(context, [lead]),
             {
               phases: props.phases,
@@ -117,11 +120,21 @@ export function custodyMove<Instant extends string>(
                 ? {}
                 : { release: props.support.end }),
             },
-          ),
-        ]),
-    prepareHumanPart({
+    );
+  const custody: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
       contacts: [humanCustodyGrip(props.lead, props.prop, 0, 1)],
       holds: [humanHeldHold(context, held)],
-    }),
-  ]);
+  });
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(reached.warnings ?? []),
+    ...(support?.warnings ?? []),
+  ];
+  const findings = warnings.length === 0 ? {} : { warnings };
+  return support?.success === false
+    ? { ...support, ...findings }
+    : {
+        success: true,
+        value: joinHumanParts(support === undefined ? [lead, custody] : [lead, support.value, custody]),
+        ...findings,
+      };
 }

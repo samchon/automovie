@@ -1,3 +1,4 @@
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieArchetypePhone } from "@automovie/archetypes";
@@ -106,7 +107,7 @@ test("The free thumb follows a held screen across both text dwells", async () =>
     taps: [first, first], settle,
   };
   const context = motionActionContext(body, params, { posture, holds: { left: "phone" }, props: [phone] });
-  const motion = AutoMovieMotionHumanFingerActs.text(context);
+  const motion = requireMotionValue(AutoMovieMotionHumanFingerActs.text(context));
   assert.equal(motion.decisive, "tap2");
   const windows = motion.contacts.filter(({ region }) => region === "thumbPadRight");
   assert.equal(windows.length, 2);

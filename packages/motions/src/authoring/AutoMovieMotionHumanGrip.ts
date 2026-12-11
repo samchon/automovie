@@ -3,7 +3,6 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanOperate,
@@ -104,7 +103,7 @@ export namespace AutoMovieMotionHumanGrip {
    */
   export function preparePickUp(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
-  ): IAutoMovieMotionHumanAuthoring.IPrepare {
+  ): ReturnType<typeof preparePickupMotion> {
     return preparePickupMotion(context, width, planGrip);
   }
 
@@ -287,7 +286,7 @@ export namespace AutoMovieMotionHumanGrip {
   export function on<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IOn<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof gripOn<Instant>> {
     return gripOn<Instant>(context, props);
   }
 
@@ -321,7 +320,7 @@ export namespace AutoMovieMotionHumanGrip {
   export function together<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.ITogether<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof gripTogether<Instant>> {
     return gripTogether<Instant>(context, props);
   }
 

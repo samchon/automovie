@@ -43,7 +43,7 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
  */
 export function tipHat(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTipHat>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const params: IAutoMovieMotionHumanTipHat = context.params;
   const side: AutoMovieHumanSide = params.hand ?? "right";
   const admitted = requireHatHand(
@@ -115,7 +115,7 @@ export function tipHat(
       ],
       names: { relax: "strokeEnd" },
     });
-  return { ...admitted, ...findings, value: AutoMovieMotionHumanAuthoring.prepare(context, {
+  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "tipHat",
     interrupts: {
       stand: [
@@ -166,5 +166,8 @@ export function tipHat(
       }),
     ],
     decisive: "stroke",
-  }) };
+  });
+  return warnings.length === 0
+    ? prepared
+    : { ...prepared, warnings: [...warnings, ...(prepared.warnings ?? [])] };
 }

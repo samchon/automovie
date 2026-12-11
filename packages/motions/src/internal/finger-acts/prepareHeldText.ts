@@ -1,7 +1,6 @@
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -11,6 +10,7 @@ import type {
   IAutoMovieMotionFrameTargetHeld,
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieRigidTransform,
@@ -34,7 +34,7 @@ export function prepareHeldText(
   { prop, screen, wrist, move }: AutoMovieMotionHumanFingerActs.IHeldText,
   phases: IAutoMovieMotionHumanPhases<string>,
   strokes: readonly IStroke[],
-): IAutoMovieMotionHumanPreparedPart[] {
+): IAutoMovieMotionHumanAuthoring.IPrepareResult["parts"] {
   const holding: AutoMovieHumanSide = context.entry.holds.left === prop
     ? "left"
     : "right";
@@ -117,13 +117,16 @@ export function prepareHeldText(
   const start: number = heldTimes[0]!;
   const end: number = heldTimes.at(-1)!;
   positive("settle", phases.end - end, 0, "s");
-  const carry: IAutoMovieMotionHumanPreparedPart[] = move === undefined
-    ? []
-    : [AutoMovieMotionHumanCustody.move(context, {
+  const carry = move === undefined
+    ? undefined
+    : AutoMovieMotionHumanCustody.move(context, {
         phases, prop, lead: holding, frame: move.frame, path: [{ time: last.landed, pose: move.pose }],
         recourse: [],
-      })];
-  const under: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, carry);
+      });
+  if (carry?.success === false) return [carry];
+  const under: IAutoMovieMotionHumanActionContext = carry === undefined
+    ? context
+    : AutoMovieMotionHumanAuthoring.over(context, [carry.value]);
   const arm: IAutoMovieMotionHumanPreparedPart = prepareHeldTextWrist(under, {
     holding, typing, prop, phases, screen: screenFrame.transform, wrist,
     heldTimes,
@@ -133,5 +136,5 @@ export function prepareHeldText(
     { phases, side: typing, keys: thumbKeys(bound, typing), back: "end" },
     { prop, start, end },
   );
-  return [...carry, arm, keys];
+  return carry === undefined ? [arm, keys] : [carry, arm, keys];
 }

@@ -1,3 +1,4 @@
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
@@ -50,10 +51,10 @@ test("places club and bat faces on the same clock as their ball contact", async 
     [{ ...stage, ...full, kind: "baseballHit" }, "strike"],
   ] as const satisfies readonly (readonly [AutoMovieMotionHumanSport.ImplementHit, string])[];
   const call = (params: AutoMovieMotionHumanSport.ImplementHit) =>
-    AutoMovieMotionHumanSport.implementHit(motionActionContext(body, params, {
+    requireMotionValue(AutoMovieMotionHumanSport.implementHit(motionActionContext(body, params, {
       holds: { right: tool.subject },
       props: [tool],
-    }));
+    })));
   const reach = vi.spyOn(AutoMovieMotionHumanReach, "strike").mockReturnValue(prepareHumanPart({}));
   const grip = vi.spyOn(AutoMovieMotionHumanGrip, "on").mockReturnValue(prepareHumanPart({}));
   const strike = vi.spyOn(AutoMovieMotionHumanCustody, "strike").mockReturnValue(prepareHumanPart({}));

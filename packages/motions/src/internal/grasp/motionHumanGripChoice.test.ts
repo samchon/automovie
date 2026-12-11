@@ -1,3 +1,4 @@
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeCyclingHelmet } from "@automovie/archetypes";
@@ -219,7 +220,7 @@ describe("motionHumanGripChoice", () => {
                 phases,
                 base: AutoMovieMotionHumanBase.entered(action, { phases }),
                 parts: [
-                  AutoMovieMotionHumanGrip.on(action, {
+                  requireMotionValue(AutoMovieMotionHumanGrip.on(action, {
                     phases,
                     time: "close",
                     side: "right",
@@ -242,7 +243,7 @@ describe("motionHumanGripChoice", () => {
                               },
                             },
                           ],
-                  }),
+                  })),
                 ],
               });
             },

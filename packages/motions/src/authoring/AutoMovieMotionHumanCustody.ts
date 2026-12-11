@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { ballistic } from "../internal/custody/ballistic";
-import { custodyCarry } from "../internal/custody/custodyCarry";
+import { custodyCarry, prepareCustodyCarry } from "../internal/custody/custodyCarry";
 import { custodyCede } from "../internal/custody/custodyCede";
 import { custodyDemands } from "../internal/custody/custodyDemands";
 import { custodyDepth } from "../internal/custody/custodyDepth";
@@ -344,7 +344,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function seize<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ISeize<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof custodySeize<Instant>> {
     return custodySeize<Instant>(context, props);
   }
 
@@ -750,6 +750,21 @@ export namespace AutoMovieMotionHumanCustody {
   }
 
   /**
+   * Retain each authored grip and return its entry findings if it cannot carry.
+   *
+   * @param context The entered performer and its props.
+   * @param props The held prop, named hands, orientation and carry window.
+   * @returns The grip contacts and continuing holds, or the findings on the
+   *   hands that cannot retain the prop, in their authored order.
+   */
+  export function prepareCarry<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanCustody.ICarry<Instant>,
+  ): ReturnType<typeof prepareCustodyCarry<Instant>> {
+    return prepareCustodyCarry(context, props);
+  }
+
+  /**
    * Set a held prop at a rest, wear or mount destination and release it.
    *
    * The prop's `via` site, or its origin, arrives at `time`. For a rest, the
@@ -774,7 +789,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function place<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IPlace<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof custodyPlace<Instant>> {
     return custodyPlace<Instant>(context, props);
   }
 
@@ -877,7 +892,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function receive<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IReceive<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof custodyReceive<Instant>> {
     return custodyReceive<Instant>(context, props);
   }
 
@@ -924,7 +939,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function move<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IMove<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof custodyMove<Instant>> {
     return custodyMove<Instant>(context, props);
   }
 
@@ -1026,7 +1041,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function regrip<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IRegrip<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof custodyRegrip<Instant>> {
     return custodyRegrip<Instant>(context, props);
   }
 

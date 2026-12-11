@@ -33,12 +33,15 @@ import { planDressPartner } from "./planDressPartner";
  */
 export function dressPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDressPartner>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const planned = planDressPartner(context);
   if (!planned.success) return planned;
-  return { success: true, value: AutoMovieMotionHumanAuthoring.prepare(context, {
+  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     ...planned.value,
     family: "dressPartner",
     interrupts: {},
-  }) };
+  });
+  return planned.warnings === undefined
+    ? prepared
+    : { ...prepared, warnings: [...planned.warnings, ...(prepared.warnings ?? [])] };
 }

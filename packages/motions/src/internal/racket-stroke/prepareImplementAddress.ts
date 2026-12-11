@@ -2,13 +2,13 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRacket,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
@@ -23,7 +23,7 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
 export function prepareImplementAddress(
   context: IAutoMovieMotionHumanActionContext,
   props: IImplementAddress,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof prepareHumanSupportedAction> {
   const { address, family, prop, hand, manner }: IImplementAddress = props;
   if (address === undefined)
     throw createHumanMotionAbort({
@@ -103,8 +103,7 @@ export function prepareImplementAddress(
         { name: "relax", length: recovery, fixed: true },
       ],
     });
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.footwork(context, {
+  const support = AutoMovieMotionHumanBase.footwork(context, {
       phases,
       start: "start",
       end: "end",
@@ -113,7 +112,9 @@ export function prepareImplementAddress(
         { side: "right", target: address.feet.right, time: "ready", point: "sole" },
       ],
     });
+  return prepareHumanSupportedAction(context, phases, support, (base) => {
   const parts: IAutoMovieMotionHumanPreparedPart[] = [];
+  let moved: ReturnType<typeof AutoMovieMotionHumanCustody.move> | undefined;
   if (address.lean !== undefined)
     parts.push(
       AutoMovieMotionHumanTrunk.lean(
@@ -161,8 +162,7 @@ export function prepareImplementAddress(
       ...(hand === undefined ? {} : { side: hand }),
       axis: "implement",
     });
-    parts.push(
-      AutoMovieMotionHumanCustody.move(under, {
+    moved = AutoMovieMotionHumanCustody.move(under, {
         phases,
         prop,
         lead,
@@ -185,13 +185,12 @@ export function prepareImplementAddress(
           start: "ready",
         },
         recourse: [],
-      }),
-    );
+    });
   }
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
-    parts,
+    parts: moved === undefined ? parts : [...parts, moved],
     family,
     decisive: "ready",
     yields: ["head"],
@@ -201,5 +200,6 @@ export function prepareImplementAddress(
         { target: "stand", window: "fromRelax", blend: "deliberate" },
       ],
     }),
+  });
   });
 }

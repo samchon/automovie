@@ -77,7 +77,7 @@ export function prepareMeasured(
                   if (segment.kind === "capsule")
                     distance = Math.min(
                       distance,
-                      face(segment)(part.pose)?.clearance ?? Infinity,
+                      (face.success ? face.value(segment)(part.pose)?.clearance : undefined) ?? Infinity,
                     );
             return distance === Infinity
               ? "outside face"
@@ -187,7 +187,7 @@ function hasFace(
         // The global nearest feature can be an adjacent face or edge. A
         // pad can still bear on the stipulated finite face within the gap.
         face ??= prepareGripFace(shape, frame, axis);
-        const onFace = face(segment)(part.pose);
+        const onFace = face.success ? face.value(segment)(part.pose) : undefined;
         return (
           onFace !== undefined &&
           onFace.clearance >= -ROUNDING &&

@@ -112,7 +112,7 @@ describe("handling held tool work plan", () => {
       params: { ...params, position },
     };
     const positioned: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanHeldTool.workHeld(placed);
+      requireMotionValue(AutoMovieMotionHumanHeldTool.workHeld(placed));
     expectEvents(positioned, [
       ["squeeze", 0.25],
       ["actuated", 0.5],
@@ -143,12 +143,12 @@ describe("handling held tool work plan", () => {
         vclose(toolAt(time), working, AutoMovieEngineFilmTolerance.REFINEMENT),
       ), "the clamp reaches and keeps the working pose through the return");
 
-    const immediate: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanHeldTool.workHeld(
+    const immediate: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanHeldTool.workHeld(
       {
         ...context,
         params: { ...params, dwell: 0 },
       },
-    );
+    ));
     expectEvents(immediate, [
       ["squeeze", 0],
       ["actuated", 0.25],
@@ -164,7 +164,7 @@ describe("handling held tool work plan", () => {
           params: { ...params, position: { ...position, seconds: 0 } },
         }),
       )?.axis, "position.seconds", "an instantaneous move to the working pose refuses");
-    assert.deepStrictEqual(captureRefusal(isHumanMotionAbort, () =>
+    assert.deepStrictEqual(readMotionFinding(
         AutoMovieMotionHumanHeldTool.workHeld({
           ...context,
           params: {
@@ -175,19 +175,19 @@ describe("handling held tool work plan", () => {
             },
           },
         }),
-      )?.kind, "reach", "an unreachable pose refuses with an empty recourse list");
-    assert.deepStrictEqual(captureRefusal(isHumanMotionAbort, () =>
+      ).kind, "reach", "an unreachable pose refuses with an empty recourse list");
+    assert.deepStrictEqual(readMotionFinding(
         AutoMovieMotionHumanHeldTool.workHeld({
           ...context,
           params: { ...params, squeeze: 0 },
         }),
-      )?.axis, "at", "zero squeeze time refuses");
-    assert.deepStrictEqual(captureRefusal(isHumanMotionAbort, () =>
+      ).axis, "at", "zero squeeze time refuses");
+    assert.deepStrictEqual(readMotionFinding(
         AutoMovieMotionHumanHeldTool.workHeld({
           ...context,
           params: { ...params, by: { ...params.by, site: "handle" } },
         }),
-      )?.axis, "by.site", "a fixed handle cannot drive the slider");
+      ).axis, "by.site", "a fixed handle cannot drive the slider");
   });
 });
 

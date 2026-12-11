@@ -24,7 +24,7 @@ import { readWardrobeHoldingHand } from "./readWardrobeHoldingHand";
 /** Place a held hat or glasses while the free hand steadies the prop. */
 export function prepareWardrobeHeadwear(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDress.IParams>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { item, prop, hand, manner } = context.params;
   const hat: boolean = item === "hat";
   if (
@@ -91,7 +91,7 @@ export function prepareWardrobeHeadwear(
       ],
       names: { strokeStart: "ready" },
     });
-  return { ...held, value: AutoMovieMotionHumanAuthoring.prepare(context, {
+  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "dress",
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [
@@ -160,5 +160,8 @@ export function prepareWardrobeHeadwear(
       }),
     ],
     decisive: "stroke",
-  }) };
+  });
+  return held.warnings === undefined
+    ? prepared
+    : { ...prepared, warnings: [...held.warnings, ...(prepared.warnings ?? [])] };
 }

@@ -1,8 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
@@ -19,7 +17,7 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
 /** Prepare actuation and return while preserving the displayed tool grip. */
 export function prepareHeldToolWorkAction(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanHeldTool.IWorkHeld>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { tool, side, by, position, squeeze, dwell, release } =
     context.params;
   const phases: IAutoMovieMotionHumanPhases<
@@ -44,15 +42,15 @@ export function prepareHeldToolWorkAction(
       { name: "release", length: release, fixed: true },
     ],
   });
-  const custody: IAutoMovieMotionHumanPreparedPart =
+  const custody =
     position === undefined
-      ? AutoMovieMotionHumanCustody.carry(context, {
+      ? { success: true as const, value: AutoMovieMotionHumanCustody.carry(context, {
           phases,
           prop: tool,
           sides: [side],
           start: "start",
           end: "end",
-        })
+        }) }
       : AutoMovieMotionHumanCustody.move(context, {
           phases,
           prop: tool,
@@ -62,12 +60,12 @@ export function prepareHeldToolWorkAction(
           ...(position.recourse === undefined ? {} : { recourse: position.recourse }),
           ...(position.upright === undefined ? {} : { upright: position.upright }),
         });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
       custody,
-      AutoMovieMotionHumanHand.driveHeld(context, {
+      ...(custody.success ? [AutoMovieMotionHumanHand.driveHeld(context, {
         phases,
         prop: tool,
         side,
@@ -76,7 +74,7 @@ export function prepareHeldToolWorkAction(
         time: "actuated",
         holdEnd: "release",
         end: "end",
-      }),
+      })] : []),
     ],
     family: "workHeld",
     decisive: "actuated",

@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -11,22 +10,22 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanUtensilTasks } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
 import { ORIGIN } from "../reference-frames/ORIGIN";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Keep both wheel grips on the same axial withdrawal and installation. */
 export function prepareHumanWheelReseat(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.IWheelReseat>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { hub, wheel, lead, support } = context.params;
   if (hub.entity === wheel.entity)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "hub.entity",
       value: hub.entity,
       reason: "the wheel and its receiving hub are separate props",
       fix: "name the separate hub supporting that wheel",
-    });
+    }, context.offset);
   const { above, least } = HumanMotionBound;
   const clearance: number = above("clearance", context.params.clearance, 0, "m");
   const phases: IAutoMovieMotionHumanPhases<
@@ -47,7 +46,7 @@ export function prepareHumanWheelReseat(
     align: "frame",
     freedom: { type: "fixed" },
   };
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [AutoMovieMotionHumanCustody.place(context, {
