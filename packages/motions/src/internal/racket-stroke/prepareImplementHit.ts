@@ -8,7 +8,6 @@ import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGr
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import type { AutoMovieMotionHumanSport } from "../../sport/AutoMovieMotionHumanSport";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type { IImplementHitPlan } from "./IImplementHitPlan";
 import { planImplementHit } from "./planImplementHit";
 
@@ -52,8 +51,8 @@ export function prepareImplementHit(
       ));
     }
     const poised: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(footing, parts);
-    const strike: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPreparedPart>> =
-      readHumanValidation(poised, () => AutoMovieMotionHumanReach.strike(poised, plan.reach), phases.time(plan.ball.time));
+    const strike: ReturnType<typeof AutoMovieMotionHumanReach.strike> =
+      AutoMovieMotionHumanReach.strike(poised, plan.reach);
     if (!strike.success) return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases, base, parts: [...parts, strike], family: p.kind,
     });
