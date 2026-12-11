@@ -282,7 +282,9 @@ describe("tasks utensil template plan", () => {
     };
     const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.IWheelReseat> =
       motionActionContext(body, props, { posture, props: [hub, wheel], holds: { right: wheel.subject } });
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanUtensilTasks.reseatWheel(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanUtensilTasks.reseatWheel(context),
+    );
     assertEvents(plan, "mounted", [["supported", 0.5], ["removed", 1], ["mounted", 1.75], ["handsClear", 2.25]]);
     for (const hand of ["leftHand", "rightHand"] as const)
       assert.ok(plan.contacts.some(({ part, support, end }) =>
@@ -290,7 +292,7 @@ describe("tasks utensil template plan", () => {
         nclose(end * plan.end, 1.75),
       ), hand);
     assert.deepEqual(plan.mounts, [{ prop: wheel.subject, onto: hub.subject, point: "mount", start: 1.75 / 2.25 }]);
-    assertRefusal(
+    assertResultRefusal(
       () => AutoMovieMotionHumanUtensilTasks.reseatWheel({
         ...context,
         params: { ...props, hub: props.wheel },
@@ -408,7 +410,7 @@ describe("tasks utensil template plan", () => {
     };
     const rows: readonly IDriveExpectation[] = [
       {
-        plan: AutoMovieMotionHumanUtensilTasks.snip({ ...entered, params: snip }),
+        plan: requireMotionValue(AutoMovieMotionHumanUtensilTasks.snip({ ...entered, params: snip })),
         family: "snip",
         decisive: "snipped",
         events: [
@@ -421,10 +423,10 @@ describe("tasks utensil template plan", () => {
         digit: "rightThumb",
       },
       {
-        plan: AutoMovieMotionHumanUtensilTasks.pinchChopsticks({
+        plan: requireMotionValue(AutoMovieMotionHumanUtensilTasks.pinchChopsticks({
           ...entered,
           params: chopsticks,
-        }),
+        })),
         family: "pinchChopsticks",
         decisive: "pinched",
         events: [
@@ -473,17 +475,17 @@ describe("tasks utensil template plan", () => {
         drillPlan.inputs.some(({ name, target }) =>
           name === "trace.right" && target.type === "world"), "the feed arm reads the work frame only during the full trigger hold");
     const immediate: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanUtensilTasks.snip({
+      requireMotionValue(AutoMovieMotionHumanUtensilTasks.snip({
         ...entered,
         params: { ...snip, dwellSeconds: 0 },
-      });
+      }));
     assertEvents(immediate, "snipped", [
       ["opened", 0.25],
       ["closing", 0.25],
       ["snipped", 0.625],
     ]);
     assert.ok(sameTimes(immediate.drives[0]!.travel.times, [0, 0.25, 0.625]), "an immediate close shares one drive key with the opening");
-    assertRefusal(
+    assertResultRefusal(
       () =>
         AutoMovieMotionHumanUtensilTasks.snip({
           ...entered,
@@ -492,7 +494,7 @@ describe("tasks utensil template plan", () => {
       "affordance",
       "prop",
     );
-    assertRefusal(
+    assertResultRefusal(
       () =>
         AutoMovieMotionHumanUtensilTasks.pinchChopsticks({
           ...entered,
@@ -594,10 +596,10 @@ describe("tasks utensil template plan", () => {
         steady: true,
       },
       {
-        plan: AutoMovieMotionHumanUtensilTasks.openJar({
+        plan: requireMotionValue(AutoMovieMotionHumanUtensilTasks.openJar({
           ...entered,
           params: { ...closure, jar: left.subject, lid: right.subject },
-        }),
+        })),
         family: "openJar",
         decisive: "opened",
         events: [
@@ -608,7 +610,7 @@ describe("tasks utensil template plan", () => {
         steady: true,
       },
       {
-        plan: AutoMovieMotionHumanUtensilTasks.openBottle({
+        plan: requireMotionValue(AutoMovieMotionHumanUtensilTasks.openBottle({
           ...entered,
           params: {
             ...closure,
@@ -616,7 +618,7 @@ describe("tasks utensil template plan", () => {
             cap: right.subject,
             turnSeconds: 0.375,
           },
-        }),
+        })),
         family: "openBottle",
         decisive: "opened",
         events: [
@@ -627,10 +629,10 @@ describe("tasks utensil template plan", () => {
         steady: true,
       },
       {
-        plan: AutoMovieMotionHumanUtensilTasks.wrenchTurn({
+        plan: requireMotionValue(AutoMovieMotionHumanUtensilTasks.wrenchTurn({
           ...entered,
           params: wrench,
-        }),
+        })),
         family: "wrenchTurn",
         decisive: "turned",
         events: [["turned", 0.5]],
@@ -648,7 +650,7 @@ describe("tasks utensil template plan", () => {
       if (row.steady) assertGrip(row.plan, left.subject, "left");
     }
     assertRepeat(rows[0]!.plan, "cutWithKnifeAndFork");
-    assertRefusal(
+    assertResultRefusal(
       () =>
         AutoMovieMotionHumanUtensilTasks.openBottle({
           ...entered,

@@ -133,7 +133,7 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function setBrick(
     context: IAutoMovieMotionHumanActionContext<ISetBrick>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanBrickPlacement> {
     return prepareHumanBrickPlacement(context);
   }
 

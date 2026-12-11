@@ -28,11 +28,12 @@ describe("readHumanRepeatLength", async () => {
   });
 
   test("refuses a pace of no speed or a backward one", () => {
-    for (const speed of [0, -0.2])
+    for (const speed of [0, -0.2]) {
       const finding = readMotionFinding(readHumanRepeatLength(context, length({ count: 2, speed })));
       assert.ok(finding.kind === "parameter" &&
           finding.axis === "speed" &&
           finding.value === speed &&
           finding.reason === "a stroke paced at no speed never ends");
+    }
   });
 });

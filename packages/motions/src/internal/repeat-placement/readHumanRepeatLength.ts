@@ -18,6 +18,7 @@ export function readHumanRepeatLength(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanRepeat.ILength,
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+  const { stroke }: IAutoMovieMotionHumanRepeat.ILength = props;
   const count = readHumanValidation(context, () => admitHumanRepeatCount(props.count));
   if (!count.success) return count;
   if (props.cycleSeconds !== undefined) return { success: true, value: props.count * props.cycleSeconds };
@@ -35,11 +36,11 @@ export function readHumanRepeatLength(
       fix: "give a positive pace in metres per second",
     }, context.offset);
   // A trace runs its closed path once per cycle, not out and back.
-  if (props.stroke.type === "trace") {
-    const cycle = humanStrokeTraceCycle(context, props.stroke, speed);
+  if (stroke.type === "trace") {
+    const cycle = humanStrokeTraceCycle(context, stroke, speed);
     return cycle.success ? { ...cycle, value: props.count * cycle.value } : cycle;
   }
   return readHumanValidation(context, () =>
-    (props.count * 2 * excursion(context, props.stroke, props.effector)) / speed,
+    (props.count * 2 * excursion(context, stroke, props.effector)) / speed,
   );
 }

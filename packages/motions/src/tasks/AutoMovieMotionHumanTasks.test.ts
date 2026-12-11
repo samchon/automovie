@@ -330,7 +330,7 @@ describe("tasks work craft plans", () => {
       withdrawSeconds: 0.25,
     };
     const plan: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanTasks.setBrick({ ...context, params });
+      requireMotionValue(AutoMovieMotionHumanTasks.setBrick({ ...context, params }));
     assertEvent(plan, "bedded", 0.5);
     assertEvent(plan, "released", 0.75);
     assert.deepEqual(plan.decisive, "bedded", "bedding is decisive");
@@ -338,7 +338,7 @@ describe("tasks work craft plans", () => {
         part === "rightHand" && kind === "grip" && support.kind === "prop" &&
         support.subject === params.brick && nclose(start, 0, 1e-12) &&
         nclose(end, 0.75, 1e-12)), "the laying hand releases the named brick at the end of the dwell");
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(resultRefusal(() =>
         AutoMovieMotionHumanTasks.setBrick({
           ...context,
           params: { ...params, side: "left" },
@@ -467,7 +467,7 @@ describe("tasks work craft plans", () => {
     assert.ok(walking.events.some(
         ({ name, time }) => name === "lastFootfall" && time > 0 && time <= 2.5,
       ), "a carrier given a floor route takes a step before the shared arrival");
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(resultRefusal(() =>
         AutoMovieMotionHumanTasks.carryWorkLoad({
           ...rear,
           params: {
@@ -479,7 +479,7 @@ describe("tasks work craft plans", () => {
           },
         }),
       ), ["affordance", "holders[1].site"], "the carry refuses an unavailable site on the rear role");
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(resultRefusal(() =>
         AutoMovieMotionHumanTasks.carryWorkLoad({
           ...front,
           params: { ...params, travelSeconds: 0 },

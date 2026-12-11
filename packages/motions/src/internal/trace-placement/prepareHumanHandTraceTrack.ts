@@ -181,7 +181,8 @@ export function prepareHumanHandTraceTrack(
     ): IAutoMovieResult<ITraceKey, IAutoMovieMotionError, null> {
       const located = probe(time);
       if (!located.success) return located;
-      const { point, sample, local, posture }: ITraceProbe = located.value;
+      const admitted: ITraceProbe = located.value;
+      const { point, sample, local, posture }: ITraceProbe = admitted;
       const type: ITraceKey["type"] = stopped.has(time) ? "stop" : "pass";
       const center: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         point,
@@ -210,7 +211,7 @@ export function prepareHumanHandTraceTrack(
             swivel[0] = (seed.swivel * Math.PI) / 180;
             twist[0] = ((seed.twist ?? 0) * Math.PI) / 180;
           }
-          return atWrist(time, located.value);
+          return atWrist(time, admitted);
         }
       };
       let aimed = traceWristAim(previousWrist ?? center, point, touch / 8, aim);

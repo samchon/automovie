@@ -92,7 +92,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function reseatWheel(
     context: IAutoMovieMotionHumanActionContext<IWheelReseat>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanWheelReseat> {
     return prepareHumanWheelReseat(context);
   }
 
@@ -244,7 +244,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function snip(
     context: IAutoMovieMotionHumanActionContext<ISnip>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanSnip> {
     return prepareHumanSnip(context);
   }
 
@@ -265,7 +265,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function pinchChopsticks(
     context: IAutoMovieMotionHumanActionContext<IPinchChopsticks>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanChopstickPinch> {
     return prepareHumanChopstickPinch(context);
   }
 
@@ -430,7 +430,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function openJar(
     context: IAutoMovieMotionHumanActionContext<IOpenJar>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanJarOpening> {
     return prepareHumanJarOpening(context);
   }
 
@@ -450,7 +450,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function openBottle(
     context: IAutoMovieMotionHumanActionContext<IOpenBottle>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanBottleOpening> {
     return prepareHumanBottleOpening(context);
   }
 
@@ -471,7 +471,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function wrenchTurn(
     context: IAutoMovieMotionHumanActionContext<IWrenchTurn>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanWrenchTurn> {
     return prepareHumanWrenchTurn(context);
   }
 
