@@ -11,7 +11,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 describe("planEquineHobbleRows", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 17));
-  const body = prepareEquineBodyPose(horse);
+  const body = requireArchetypeFixture(prepareEquineBodyPose(horse));
   const rest = {
     trunk: AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),
     anchors: {

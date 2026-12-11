@@ -13,7 +13,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 describe("planEquineLibertyRows", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 49));
-  const body = prepareEquineBodyPose(horse);
+  const body = requireArchetypeFixture(prepareEquineBodyPose(horse));
   const nowhere: IAutoMovieVector3 = { x: Number.NaN, y: Number.NaN, z: Number.NaN };
   const start: IEquineStanceRowsState = {
     trunk: { rotation: AutoMovieEngineQuaternion.identity(), translation: { x: 0, y: 0, z: 0 } },

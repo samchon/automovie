@@ -106,11 +106,9 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
     rotation: heading,
     translation: { ...start.placement.translation, y: 0 },
   };
-  const prepared = planQuadrupedLateralRestArchetype(
-    animal,
-    restedEquineLibertyArchetype(animal, ground, cue.rest),
-    cue.lateral,
-  );
+  const rest = restedEquineLibertyArchetype(animal, ground, cue.rest);
+  if (!rest.success) return { ...rest, value: ride };
+  const prepared = planQuadrupedLateralRestArchetype(animal, rest.value, cue.lateral);
   if (!prepared.success) return { ...prepared, value: ride };
   const clip: AutoMovieArchetypeQuadrupedLateralRestPlan.IClip<Id, Dimension> = prepared.value;
   const down: number = clip.events.lateralOn;

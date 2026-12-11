@@ -13,7 +13,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 describe("kneelEquineLibertyRows", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 33));
-  const body = prepareEquineBodyPose(horse);
+  const body = requireArchetypeFixture(prepareEquineBodyPose(horse));
   const forward: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   const [upper, forearm, cannon, pastern] = segmentsEquineLibertyRows(body.chains.leftFore);
   const rest = body.chains.leftFore[0];

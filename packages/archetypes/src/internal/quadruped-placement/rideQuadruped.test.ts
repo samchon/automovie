@@ -5,7 +5,7 @@ import { AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics } from "@automovie
 import type { IAutoMovieQuaternion, IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
 import { ofQuadrupedGaitArchetype } from "../quadruped-gait/ofQuadrupedGaitArchetype";
 import { planArchetypeTrajectoryTimed } from "../trajectory/planArchetypeTrajectoryTimed";
@@ -18,6 +18,18 @@ function sameRotation(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): boolean
 
 describe("rideQuadruped", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1));
+
+  test("returns the source carriage finding before reading the malformed rig", (): void => {
+    const absent = "rightHindCannon";
+    const incomplete = horse.reposed(horse.parts.filter((part) => part.id !== absent));
+    const route = requireArchetypeFixture(planArchetypeTrajectoryTimed("horse", [
+      { time: 0, x: 0, z: 0 }, { time: 3, x: 0, z: 6 },
+    ]));
+    const refused = AutoMovieArchetypeQuadruped.ride(incomplete, route, "walk");
+    assert.ok(!refused.success);
+    assert.equal(refused.value, null);
+    assert.deepEqual(refused.errors.map(({ path, value }) => [path, value]), [["$input.animal.parts", absent]]);
+  });
 
   test("reads the same at a second however its seconds are read", (): void => {
     // A 3.6 m/s trot down a 6 s timed trajectory: placement, seat and stirrups, and every posed part.

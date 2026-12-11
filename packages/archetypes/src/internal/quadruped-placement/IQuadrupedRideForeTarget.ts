@@ -6,5 +6,5 @@ import type { QuadrupedRidePoseTypesTarget } from "./QuadrupedRidePoseTypesTarge
 export interface IQuadrupedRideForeTarget {
   target: QuadrupedRidePoseTypesTarget;
   input: Omit<IQuadrupedForeAttachment, "height">;
-  fit: (height: number) => IQuadrupedForeSolution | undefined;
+  fit: (height: number, z?: number) => IQuadrupedForeSolution | undefined;
 }

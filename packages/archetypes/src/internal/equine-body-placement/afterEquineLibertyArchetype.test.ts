@@ -66,6 +66,14 @@ describe("afterEquineLibertyArchetype", (): void => {
     assert.ok(!duringRide.success);
     assert.equal(duringRide.errors[0]?.path, "$input.from");
     assert.deepEqual(duringRide.value.instants, ride.instants);
+    const row: AutoMovieArchetypeEquineLibertyCue.IKneel = { kind: "kneel", from: ride.duration, entry: 1, hold: 1, exit: 1 };
+    const duringStance = afterEquineLibertyArchetype(horse, ride, [row], { from: ride.duration + 2, rest });
+    assert.ok(!duringStance.success);
+    assert.equal(duringStance.errors[0]?.path, "$input.from");
+    assert.deepEqual(duringStance.value.instants, afterEquineStanceArchetype(horse, ride, [row]).instants);
+  });
+
+  test("keeps the base ride and reports independent malformed stance and recline times", (): void => {
     const row: AutoMovieArchetypeEquineLibertyCue.IKneel = { kind: "kneel", from: ride.duration, entry: 0, hold: 1, exit: 1 };
     const duringStance = afterEquineLibertyArchetype(horse, ride, [row], { from: ride.duration + 1, rest });
     assert.ok(!duringStance.success);

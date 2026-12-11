@@ -11,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -38,6 +37,7 @@ import { solveQuadrupedForeAttachment } from "../quadruped-anatomy/solveQuadrupe
 import { turnQuadrupedPelvis } from "../quadruped-anatomy/turnQuadrupedPelvis";
 import { prepareQuadrupedRestFloor as quadrupedRestFloorPrepare } from "../quadruped-footing/prepareQuadrupedRestFloor";
 import type { IPrepareQuadrupedPosePrepared } from "./IPrepareQuadrupedPosePrepared";
+import type { IQuadrupedCarriageOfResult } from "./IQuadrupedCarriageOfResult";
 import type { IQuadrupedForeRootFit } from "./IQuadrupedForeRootFit";
 import type { IQuadrupedPosePlanState } from "./IQuadrupedPosePlanState";
 import type { IQuadrupedRideForeTarget } from "./IQuadrupedRideForeTarget";
@@ -59,31 +59,27 @@ import { betweenQuadrupedRigDelta } from "./betweenQuadrupedRigDelta";
 import { chooseQuadrupedBodyRoot } from "./chooseQuadrupedBodyRoot";
 import { moveQuadrupedRigDelta } from "./moveQuadrupedRigDelta";
 import { nearestQuadrupedForeRoot } from "./nearestQuadrupedForeRoot";
-import { ofQuadrupedCarriage } from "./ofQuadrupedCarriage";
 import { ofQuadrupedRideTerminal } from "./ofQuadrupedRideTerminal";
 import { prepareQuadrupedPose } from "./prepareQuadrupedPose";
 
 /**
  * Prepare lengths, terminal solids, carrier policy and shared FK once.
  * @param animal The neutral model, never changed by preparation or sampling.
- * @param species Declared carriage selectors of this ride's producer.
+ * @param bindings The admitted carriage of the same rig and model.
  * @param source Admitted independent joints and attachments read from that
  * same model.
- * @returns A sampler sharing each admitted root across that sample's readers.
- * @throws {RangeError} For unsupported terminal solids, malformed neutral
- * chains/carriers or physically incompatible current goals.
+ * @returns A sampler sharing each admitted root, or the terminal and chain findings.
+ * @throws {RangeError} If a prepared model or the sampler's exact current goals cannot be represented.
  */
 export function prepareQuadrupedRidePose<Id extends string, Dimension extends string>(
   animal: AutoMovieArchetype<Id, Dimension>,
-  species: AutoMovieArchetypeQuadruped.ISpecies,
+  bindings: IQuadrupedCarriageOfResult,
   source: ReturnType<typeof readQuadrupedJoints>,
-): (
+): AutoMovieArchetype.IAdmission<(
   goals: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, IQuadrupedRidePoseGoal>>,
   nod: number,
   preferredRoot: number,
-) => IQuadrupedRidePoseGoalsPrepared<Id, Dimension> {
-  const bindings: ReturnType<typeof ofQuadrupedCarriage> =
-    ofQuadrupedCarriage(animal, species);
+) => IQuadrupedRidePoseGoalsPrepared<Id, Dimension>> {
   const pose: IPrepareQuadrupedPosePrepared<Id, Dimension> =
     prepareQuadrupedPose(animal, bindings.parts, bindings.contacts, true);
   const neutral: IQuadrupedPosePlanState = pose.read();
@@ -113,7 +109,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
   });
   function end(
     limb: AutoMovieArchetypeQuadrupedBody.Limb,
-  ): QuadrupedRideTerminalBinding {
+  ): AutoMovieArchetype.IAdmission<QuadrupedRideTerminalBinding> {
     // The elbow's or stifle's declared flexion bounds the limb's reach band.
     return ofQuadrupedRideTerminal(
       limb,
@@ -123,6 +119,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
           part.id === AutoMovieArchetypeQuadrupedBody.BONES[limb][3],
       ),
       flexion(AutoMovieArchetypeQuadrupedBody.BONES[limb][1]),
+      animal.archetype,
     );
   }
   /** The authored clinical range used by a mounted limb's solver. */
@@ -135,16 +132,25 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       ? joint.limit.constraint.flexion ?? undefined
       : undefined;
   }
+  const leftFore = end("leftFore");
+  const rightFore = end("rightFore");
+  const leftHind = end("leftHind");
+  const rightHind = end("rightHind");
+  if (!leftFore.success || !rightFore.success || !leftHind.success || !rightHind.success)
+    return {
+      success: false, value: null,
+      errors: [leftFore, rightFore, leftHind, rightHind].flatMap((terminal) => terminal.success ? [] : terminal.errors),
+    };
   const ends: Readonly<
     Record<
       AutoMovieArchetypeQuadrupedBody.Limb,
       QuadrupedRideTerminalBinding
     >
   > = {
-    leftFore: end("leftFore"),
-    rightFore: end("rightFore"),
-    leftHind: end("leftHind"),
-    rightHind: end("rightHind"),
+    leftFore: leftFore.value,
+    rightFore: rightFore.value,
+    leftHind: leftHind.value,
+    rightHind: rightHind.value,
   };
   const sourceScale: number = Math.max(
     1,
@@ -196,7 +202,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         : [{ id: contact.id, bone, frame: contact.frame }];
     },
   );
-  return prepareSample;
+  return { success: true, value: prepareSample };
 
   /** Prepare the root once for the consumers that read this pose. */
   function prepareSample(
@@ -440,6 +446,8 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       return {
         endpoint,
         fold: goal.fold,
+        adjustSwing: blade !== undefined && goal.x === undefined && surface === undefined &&
+          goal.orientation === undefined && goal.lift > 0 && (goal.load ?? 1) < 1,
         attachment,
         solver: support.solver,
         ...(blade === undefined ? {} : { blade }),
@@ -479,12 +487,14 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         return [{
           target,
           input,
-          fit: (y: number): IQuadrupedForeSolution | undefined =>
+          fit: (y: number, z?: number): IQuadrupedForeSolution | undefined =>
             solveQuadrupedForeAttachment(
-              { ...input, height: y },
+              { ...input, height: y, target: z === undefined ? input.target : { ...input.target, z } },
               (shoulder: IAutoMovieVector3): readonly IAutoMovieVector3[] | undefined => {
                 try {
-                  return prepared.solve(shoulder, short(target, shoulder, coordinateScale));
+                  return prepared.solve(shoulder, z === undefined ? short(target, shoulder, coordinateScale) : {
+                    ...target.endpoint, z: target.endpoint.z + (z - input.target.z),
+                  });
                 } catch (error) {
                   if (error instanceof RangeError) return undefined;
                   throw error;
@@ -494,11 +504,11 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         }];
       },
     );
-    const nominal: ReadonlyMap<QuadrupedRidePoseTypesTarget, IQuadrupedForeSolution> = at(height);
+    const nominal: Map<QuadrupedRidePoseTypesTarget, IQuadrupedForeSolution> = at(height);
     if (nominal.size === fore.length || fore.some(({ input }): boolean =>
       Math.abs(input.target.x - input.joint.glenoid.x) > input.margin / 4,
     )) return { height, fit: nominal };
-    return nearestQuadrupedForeRoot(
+    const exact = nearestQuadrupedForeRoot(
       height,
       range,
       fore.flatMap(({ input }): number[] => cutsQuadrupedForeRoot(input)),
@@ -507,10 +517,26 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         const fitted: ReadonlyMap<QuadrupedRidePoseTypesTarget, IQuadrupedForeSolution> = at(y);
         return fitted.size === fore.length ? fitted : undefined;
       },
-    ) ?? { height, fit: nominal };
+    );
+    if (exact !== undefined) return exact;
+    // The exact body-height search has priority. When only a free swing
+    // refuses, clip its fore-aft reach without disturbing its lift or any
+    // planted foot. Its allowed interval comes from the same joint circles.
+    for (const { target, input, fit } of fore) {
+      if (nominal.has(target) || !target.adjustSwing) continue;
+      const z: number = input.target.z;
+      const span: number = AutoMovieEngineVector3.distance(input.joint.glenoid, input.joint.pivot) + input.reach.maximum;
+      const middle: number = input.joint.pivot.z;
+      const adjusted = nearestQuadrupedForeRoot(
+        z, { minimum: middle - span, maximum: middle + span }, cutsQuadrupedForeRoot(input, height),
+        input.margin, (position: number): IQuadrupedForeSolution | undefined => fit(height, position),
+      );
+      if (adjusted !== undefined) nominal.set(target, adjusted.fit);
+    }
+    return { height, fit: nominal };
 
     /** Solve both forelimbs against one actual shared root. */
-    function at(y: number): ReadonlyMap<QuadrupedRidePoseTypesTarget, IQuadrupedForeSolution> {
+    function at(y: number): Map<QuadrupedRidePoseTypesTarget, IQuadrupedForeSolution> {
       const fitted: Map<QuadrupedRidePoseTypesTarget, IQuadrupedForeSolution> = new Map();
       for (const candidate of fore) {
         const solution: IQuadrupedForeSolution | undefined = candidate.fit(y);

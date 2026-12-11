@@ -8,8 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { solveQuadrupedSupportPlane } from "../quadruped-footing/solveQuadrupedSupportPlane";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IQuadrupedLimbFold } from "./IQuadrupedLimbFold";
 import type { IQuadrupedLimbOriented } from "./IQuadrupedLimbOriented";
 import type { IQuadrupedLimbPiece } from "./IQuadrupedLimbPiece";
@@ -26,22 +28,20 @@ import type { IQuadrupedLimbRange } from "./IQuadrupedLimbRange";
  *   elbow or the stifle, degrees from the source's neutral angle, positive
  *   swinging its far end backward; the reach band holds that joint within it.
  *   Absent, the joint turns freely and the band is the triangle's whole one.
- * @returns A source-independent prepared chain for support planning and
- *   playback.
- * @throws {RangeError} For a source without five controls, nonpositive
- *   lengths, nonplanarity beyond numerical roundoff or a degenerate neutral
- *   lower carriage.
+ * @param owner The archetype and exact path of the chain in its source.
+ * @returns A prepared chain or the control, length, plane or range finding.
  */
 export function prepareQuadrupedLimb(
   source: readonly IAutoMovieVector3[],
   fore: boolean,
-  flexion?: IAutoMovieAngleRange,
-): IQuadrupedLimbPrepared {
+  flexion: IAutoMovieAngleRange | undefined,
+  owner: { readonly archetype: string; readonly path: string },
+): AutoMovieArchetype.IAdmission<IQuadrupedLimbPrepared> {
   if (source.length !== 5)
-    throw new RangeError(
+    return refuse(source.length, "",
       "A quadruped limb requires five actual controls and a fore/hind branch",
+      "Supply five neutral controls from the limb's root through the terminal.",
     );
-
   const lengths: readonly number[] = source
     .slice(1)
     .map((point: IAutoMovieVector3, index: number): number =>
@@ -51,9 +51,11 @@ export function prepareQuadrupedLimb(
         point.z - source[index]!.z,
       ),
     );
-  if (lengths.some((length: number): boolean => length <= 0))
-    throw new RangeError(
+  const invalidLength: number = lengths.findIndex((length: number): boolean => length <= 0);
+  if (invalidLength !== -1)
+    return refuse(lengths[invalidLength], `[${invalidLength + 1}]`,
       "A quadruped limb requires four positive actual lengths",
+      "Give each successive control a positive separation from the previous one.",
     );
 
   const plane: number = source[0]!.x;
@@ -66,14 +68,11 @@ export function prepareQuadrupedLimb(
     ]),
   );
   const roundoff: number = 64 * Number.EPSILON * sourceScale;
-  if (
-    source.some(
-      (point: IAutoMovieVector3): boolean =>
-        Math.abs(point.x - plane) > roundoff,
-    )
-  )
-    throw new RangeError(
+  const outside: number = source.findIndex((point: IAutoMovieVector3): boolean => Math.abs(point.x - plane) > roundoff);
+  if (outside !== -1)
+    return refuse(source[outside]!.x, `[${outside}].x`,
       "Actual quadruped controls must share a sagittal plane",
+      "Place all neutral controls on the root's sagittal plane.",
     );
 
   const a: number = lengths[0]!;
@@ -268,8 +267,14 @@ export function prepareQuadrupedLimb(
     return solved;
   }
 
-  piece(0, false);
-  return {
+  try {
+    piece(0, false);
+  } catch (error: unknown) {
+    if (!(error instanceof RangeError)) throw error;
+    return refuse(flexion ?? source, "", error.message,
+      "Supply a neutral carriage and middle joint range with a positive reach interval.");
+  }
+  const value: IQuadrupedLimbPrepared = {
     range: (fold: number): IQuadrupedLimbRange => {
       const lower: IQuadrupedLimbPiece = piece(fold, false);
       return { minimum: lower.minimum, maximum: lower.maximum };
@@ -361,4 +366,11 @@ export function prepareQuadrupedLimb(
       };
     },
   };
+  return { success: true, value };
+
+  function refuse(value: unknown, suffix: string, reason: string, fix: string): AutoMovieArchetype.IAdmission<never> {
+    return { success: false, value: null, errors: [createArchetypeError({
+      kind: "articulation", archetype: owner.archetype, axis: "limb", path: `${owner.path}${suffix}`, value, reason, fix,
+    })] };
+  }
 }

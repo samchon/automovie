@@ -9,8 +9,9 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArche
 import type { AutoMovieArchetypeQuadruped } from "../../../animals/AutoMovieArchetypeQuadruped";
 import { readQuadrupedJoints } from "../../quadruped-anatomy/readQuadrupedJoints";
 import type { IQuadrupedRidePoseGoal } from "../../quadruped-placement/IQuadrupedRidePoseGoal";
-import type { IQuadrupedRidePosePrepared } from "../../quadruped-placement/IQuadrupedRidePosePrepared";
+import { ofQuadrupedCarriage } from "../../quadruped-placement/ofQuadrupedCarriage";
 import { prepareQuadrupedRidePose } from "../../quadruped-placement/prepareQuadrupedRidePose";
+import { requireArchetypeFixture } from "../../seeded-parameters/requireArchetypeFixture";
 
 /** One nanometre for chained rigid arithmetic in metres. */
 const ROUNDING: number = 1e-9;
@@ -42,7 +43,7 @@ export function quadrupedAttachmentObservation<Id extends string, Dimension exte
 ): void {
   const source: string = JSON.stringify(animal);
   const rig: ReturnType<typeof readQuadrupedJoints> = readQuadrupedJoints(animal);
-  const prepared: IQuadrupedRidePosePrepared<Id, Dimension> = prepareQuadrupedRidePose(animal, species, rig);
+  const prepared = requireArchetypeFixture(prepareQuadrupedRidePose(animal, ofQuadrupedCarriage(animal, species), rig));
   const placement: IAutoMovieTransform = {
     translation: { x: 2, y: 0, z: -3 },
     rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(29),

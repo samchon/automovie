@@ -158,6 +158,20 @@ describe("prepareTimingQuadrupedGaitArchetype", (): void => {
     );
   });
 
+  test("returns the independent clock inputs and retains the declared speed boundary", (): void => {
+    const refused = AutoMovieArchetypeQuadrupedGait.timing(source(), "walk", 4, 2, 0);
+    assert.ok(!refused.success);
+    assert.equal(refused.value, null);
+    assert.deepEqual(refused.errors.map(({ path, value }) => [path, value]), [
+      ["$input.withers", 0], ["$input.tempo", 2], ["$input.gait", "walk"],
+    ]);
+    const speed = AutoMovieArchetypeQuadrupedGait.timing(source(), "canter", 7);
+    assert.ok(!speed.success);
+    assert.deepEqual(speed.errors.map(({ path, value, feasible }) => [path, value, feasible]), [
+      ["$input.speed", 7, { kind: "range", minimum: 2, maximum: 6, unit: "m/s" }],
+    ]);
+  });
+
   test("looks the gait up once in preparation and never while sampling", (): void => {
     const table: AutoMovieArchetypeQuadrupedGait.ClockSource = source();
     const gaits: AutoMovieArchetypeQuadrupedGait.ITable["gaits"] =

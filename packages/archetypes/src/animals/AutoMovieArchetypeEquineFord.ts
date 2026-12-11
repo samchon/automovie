@@ -26,7 +26,7 @@ import { prepareQuadrupedRestFloor } from "../internal/quadruped-footing/prepare
 import type { IQuadrupedWorldPosePose } from "../internal/quadruped-placement/IQuadrupedWorldPosePose";
 import type { IQuadrupedWorldPosePrepared } from "../internal/quadruped-placement/IQuadrupedWorldPosePrepared";
 import { QuadrupedWorldPose } from "../internal/quadruped-placement/QuadrupedWorldPose";
-import { ofQuadrupedCarriage } from "../internal/quadruped-placement/ofQuadrupedCarriage";
+import { admitQuadrupedCarriage } from "../internal/quadruped-placement/admitQuadrupedCarriage";
 import { prepareBridgeQuadrupedWorldPose } from "../internal/quadruped-placement/prepareBridgeQuadrupedWorldPose";
 import { refusedArchetypeConstruction } from "../internal/seeded-parameters/refusedArchetypeConstruction";
 import { AutoMovieArchetypeEquineFordPlan } from "./AutoMovieArchetypeEquineFordPlan";
@@ -210,9 +210,11 @@ function equineFord<Id extends string, D extends string>(
 
   const species: AutoMovieArchetypeQuadruped.ISpecies =
     AutoMovieArchetypeQuadruped.species(animal);
+  const carriers = admitQuadrupedCarriage(animal, species);
+  if (!carriers.success) return carriers;
   const world: IQuadrupedWorldPosePrepared<Id, Dimension> = QuadrupedWorldPose(
     animal,
-    ofQuadrupedCarriage(animal, species),
+    carriers.value,
   );
   const bridge: ReturnType<typeof prepareBridgeQuadrupedWorldPose> =
     prepareBridgeQuadrupedWorldPose();

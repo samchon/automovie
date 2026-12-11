@@ -11,7 +11,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 describe("prepareEquineBodyPose", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 31));
-  const body = prepareEquineBodyPose(horse);
+  const body = requireArchetypeFixture(prepareEquineBodyPose(horse));
   const still = { rotation: AutoMovieEngineQuaternion.identity(), translation: { x: 0, y: 0, z: 0 } };
   const unturned = (limb: AutoMovieArchetypeQuadrupedBody.Limb): EquineBodyPoseLimb => ({
     kind: "folded",

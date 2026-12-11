@@ -1,8 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
-import { afterEquineStanceArchetype } from "../internal/equine-footing/afterEquineStanceArchetype";
+import { prepareEquineStanceArchetype } from "../internal/equine-footing/prepareEquineStanceArchetype";
 import type { AutoMovieArchetypeEquineStanceCue } from "./AutoMovieArchetypeEquineStanceCue";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * An equid's standing performance after its ride halts: authored whole-body
@@ -36,6 +35,6 @@ export namespace AutoMovieArchetypeEquineStance {
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
     cues: readonly AutoMovieArchetypeEquineStanceCue.Cue[],
   ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.IRide<Id, D>> {
-    return prepareArchetypeOperation(() => afterEquineStanceArchetype<Id, D>(animal, ride, cues));
+    return prepareEquineStanceArchetype(animal, ride, cues);
   }
 }

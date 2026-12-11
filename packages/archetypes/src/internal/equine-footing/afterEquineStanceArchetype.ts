@@ -19,6 +19,7 @@ import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBo
 import { prepareEquineBodyPose } from "../equine-body-placement/prepareEquineBodyPose";
 import type { IQuadrupedBarrelBar } from "../quadruped-anatomy/IQuadrupedBarrelBar";
 import { findQuadrupedBarrel } from "../quadruped-anatomy/findQuadrupedBarrel";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { IEquineStanceArchetypeSpan } from "./IEquineStanceArchetypeSpan";
 import type { IEquineStanceRowsEvent } from "./IEquineStanceRowsEvent";
 import type { IEquineStanceRowsPlan } from "./IEquineStanceRowsPlan";
@@ -35,9 +36,8 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
   ride: AutoMovieArchetypeRide.IRide<Id, D>,
   cues: readonly AutoMovieArchetypeEquineStanceCue.Cue[],
+  body: IEquineBodyPosePrepared<Id, D> = requireStockArchetype(prepareEquineBodyPose(animal)),
 ): AutoMovieArchetypeRide.IRide<Id, D> {
-  const body: IEquineBodyPosePrepared<Id, D> =
-    prepareEquineBodyPose(animal);
   const halt: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(ride.duration);
   const parts: readonly IAutoMovieModelPart[] = halt.archetype.parts;
   const trunkPart: IAutoMovieModelPart = partEquineStanceArchetype(

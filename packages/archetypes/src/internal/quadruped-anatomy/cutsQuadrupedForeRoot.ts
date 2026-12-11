@@ -10,12 +10,13 @@ import { QUADRUPED_SCAPULA_RANGE } from "./QUADRUPED_SCAPULA_RANGE";
  * and outer tangency circles. In the interior of all three angles the
  * endpoint Jacobian can lose rank only when the bars are collinear. Their
  * collinear cases are included in the two-link reach bounds. Return the
- * vertical line's intersections with these circles. Some cuts are on the
- * opposite bend branch, so the caller tests each resulting interval with
- * the actual limb solver before admitting a height.
+ * vertical line's intersections with these circles, or a horizontal line's
+ * intersections when the root height is fixed for an unloaded swing. Some
+ * cuts are on the opposite bend branch, so the caller tests each interval.
  */
 export function cutsQuadrupedForeRoot(
   input: Omit<IQuadrupedForeAttachment, "height">,
+  fixedHeight?: number,
 ): number[] {
   const { joint, target, reach, upper, flexion, lowerLength } = input;
   const degree: number = AutoMovieArchetypeUnits.DEGREE;
@@ -65,9 +66,10 @@ export function cutsQuadrupedForeRoot(
 
   /** Intersect the fixed fore-aft goal line with a boundary circle. */
   function cut(y: number, z: number, radius: number): void {
-    const across: number = Math.abs(goalZ - z);
+    const across: number = Math.abs(fixedHeight === undefined ? goalZ - z : goalY - fixedHeight - y);
     if (across > radius) return;
     const rise: number = Math.sqrt((radius - across) * (radius + across));
-    cuts.push(goalY - y - rise, goalY - y + rise);
+    const centre: number = fixedHeight === undefined ? goalY - y : joint.pivot.z + z;
+    cuts.push(centre - rise, centre + rise);
   }
 }

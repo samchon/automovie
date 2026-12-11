@@ -27,7 +27,7 @@ describe("restedEquineLibertyArchetype", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create());
 
   test("lays the floor under the placement in the horse's own frame", (): void => {
-    const raised = restedEquineLibertyArchetype(
+    const raised = requireArchetypeFixture(restedEquineLibertyArchetype(
       horse,
       {
         translation: { x: 3, y: 0.5, z: -2 },
@@ -35,9 +35,9 @@ describe("restedEquineLibertyArchetype", (): void => {
         scale: { x: 1, y: 1, z: 1 },
       },
       REST,
-    );
+    ));
     assert.equal(raised.floorY, -0.5);
-    const sunk = restedEquineLibertyArchetype(
+    const sunk = requireArchetypeFixture(restedEquineLibertyArchetype(
       horse,
       {
         translation: { x: 0, y: -0.25, z: 0 },
@@ -45,12 +45,12 @@ describe("restedEquineLibertyArchetype", (): void => {
         scale: { x: 1, y: 1, z: 1 },
       },
       REST,
-    );
+    ));
     assert.equal(sunk.floorY, 0.25);
   });
 
   test("keeps the authored rest and gives every part and contact its carrier", (): void => {
-    const params = restedEquineLibertyArchetype(
+    const params = requireArchetypeFixture(restedEquineLibertyArchetype(
       horse,
       {
         translation: { x: 0, y: 0, z: 0 },
@@ -58,7 +58,7 @@ describe("restedEquineLibertyArchetype", (): void => {
         scale: { x: 1, y: 1, z: 1 },
       },
       REST,
-    );
+    ));
     assert.equal(params.loweringSeconds, 2);
     assert.equal(params.restingSeconds, 3);
     assert.equal(params.risingSeconds, 1.5);

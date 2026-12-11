@@ -72,7 +72,10 @@ export function prepareProjectedQuadrupedRestLimb(
     link: ReturnType<typeof segment>,
     reference: number,
   ): AutoMovieEnginePlanarSupport.IBounds {
-    return { minimum: reference - link.upper, maximum: reference - link.lower };
+    // FK reads the solved heading through a chain of unit rotations. Reserve
+    // representable room for that round trip inside the clinical interval.
+    const roundoff: number = Math.min((link.upper - link.lower) / 4, 64 * Number.EPSILON * Math.PI);
+    return { minimum: reference - link.upper + roundoff, maximum: reference - link.lower - roundoff };
   }
 
   function principal(angle: number): number {

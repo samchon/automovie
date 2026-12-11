@@ -3,7 +3,6 @@ import type { IAutoMovieArchetypeError, IAutoMovieResult, IAutoMovieTransform } 
 import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/AutoMovieArchetypeEquineLibertyCue";
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
 import { AutoMovieArchetypeEquineStance } from "../../animals/AutoMovieArchetypeEquineStance";
-import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
@@ -49,15 +48,16 @@ export function afterEquineLibertyArchetype<Id extends string, D extends string>
   if (errors.length !== 0)
     return { success: false, value: stance, errors, warnings: stood.warnings };
   const halt: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(ride.duration);
-  const params: AutoMovieArchetypeQuadrupedRestPlan.IParams = restedEquineLibertyArchetype(
+  const params = restedEquineLibertyArchetype(
     animal,
     halt.placement,
     recline.rest,
   );
+  if (!params.success) return { ...params, value: stance, warnings: stood.warnings };
   const prepared =
     recline.lateral === undefined
-      ? planQuadrupedRestArchetype(animal, params)
-      : planQuadrupedLateralRestArchetype(animal, params, recline.lateral);
+      ? planQuadrupedRestArchetype(animal, params.value)
+      : planQuadrupedLateralRestArchetype(animal, params.value, recline.lateral);
   const warnings: IAutoMovieArchetypeError[] = [...(stood.warnings ?? []), ...(prepared.warnings ?? [])];
   const advisory = warnings.length === 0 ? {} : { warnings };
   if (prepared.value === null) return { ...prepared, value: stance, ...advisory };

@@ -8,10 +8,8 @@ export function phaseQuadrupedGaitArchetype(
   species: AutoMovieArchetypeQuadrupedGait.ClockSource,
   stride: AutoMovieArchetypeQuadrupedGait.IStride,
   limb: AutoMovieArchetypeQuadrupedBody.Limb,
+  phases: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, number>> = ofQuadrupedGaitArchetype(species, stride.gait).phases,
 ): number {
-  const phases: Readonly<
-    Record<AutoMovieArchetypeQuadrupedBody.Limb, number>
-  > = ofQuadrupedGaitArchetype(species, stride.gait).phases;
   if (stride.lead === "left" || !QUADRUPED_LEADED_GAITS.includes(stride.gait))
     return phases[limb];
   const mirror: AutoMovieArchetypeQuadrupedBody.Limb =

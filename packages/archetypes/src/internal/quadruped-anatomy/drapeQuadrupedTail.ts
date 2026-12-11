@@ -11,8 +11,9 @@ import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovie
 import { QUADRUPED_CAUDAL_LIMIT } from "./QUADRUPED_CAUDAL_LIMIT";
 import { QUADRUPED_TAIL_REST } from "./QUADRUPED_TAIL_REST";
 
-// Each caudal joint's bound, radians.
-const LIMIT: number = (QUADRUPED_CAUDAL_LIMIT * Math.PI) / 180;
+// Convert at the inner side of the bound to keep quaternion composition and
+// decomposition inside the declared joint range in binary64.
+const LIMIT: number = (QUADRUPED_CAUDAL_LIMIT * Math.PI) / 180 * (1 - 32 * Number.EPSILON);
 
 /**
  * Drape a tail over the ground beneath it: from the dock out, each caudal bar

@@ -14,10 +14,11 @@ import { prepareCarryQuadrupedTail } from "./prepareCarryQuadrupedTail";
 import { readQuadrupedTailBars } from "./readQuadrupedTailBars";
 import { speciesQuadrupedArchetype } from "./speciesQuadrupedArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
 
 describe("prepareCarryQuadrupedTail", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 23));
-  const species = speciesQuadrupedArchetype(horse);
+  const carriers = ofQuadrupedCarriage(horse, speciesQuadrupedArchetype(horse));
   const identity: IAutoMovieTransform = {
     translation: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -52,14 +53,14 @@ describe("prepareCarryQuadrupedTail", (): void => {
   }
 
   test("leaves a tail that hangs clear of the ground untouched", (): void => {
-    const carry = prepareCarryQuadrupedTail(horse, species, floor(0));
+    const carry = prepareCarryQuadrupedTail(horse, carriers, floor(0));
     assert.equal(carry(horse, identity), horse);
   });
 
   test("turns a tail its ground reaches up and back, off the ground", (): void => {
     // Ground raised to the tail's lowest end: that end no longer keeps its rest clearance.
     const before: number = low(horse);
-    const carried = prepareCarryQuadrupedTail(horse, species, floor(before))(horse, identity);
+    const carried = prepareCarryQuadrupedTail(horse, carriers, floor(before))(horse, identity);
     assert.notEqual(carried, horse);
     assert.ok(low(carried) > before);
   });
@@ -67,7 +68,7 @@ describe("prepareCarryQuadrupedTail", (): void => {
   test("drapes a tail the ground reaches halfway down: each far end rests on the ground unless its joint is at its limit", (): void => {
     const rest: IQuadrupedTailBar[] = bars(horse);
     const ground: number = (rest[0]!.base.y + rest[rest.length - 1]!.tip.y) / 2;
-    const draped: IQuadrupedTailBar[] = bars(prepareCarryQuadrupedTail(horse, species, floor(ground))(horse, identity));
+    const draped: IQuadrupedTailBar[] = bars(prepareCarryQuadrupedTail(horse, carriers, floor(ground))(horse, identity));
     let turnedAny: boolean = false;
     draped.forEach((bar: IQuadrupedTailBar, k: number): void => {
       const turned: number = Math.abs(bend(bar, k === 0 ? rest[0]! : draped[k - 1]!) - (k === 0 ? 0 : bend(rest[k]!, rest[k - 1]!)));
@@ -82,7 +83,7 @@ describe("prepareCarryQuadrupedTail", (): void => {
   });
 
   test("moves no part but the caudal bars", (): void => {
-    const carried = prepareCarryQuadrupedTail(horse, species, floor(low(horse)))(horse, identity);
+    const carried = prepareCarryQuadrupedTail(horse, carriers, floor(low(horse)))(horse, identity);
     for (const part of horse.parts) {
       if (part.id === "tail" || part.id === "tailMiddle" || part.id === "tailTip" || part.transform === null) continue;
       const moved: IAutoMovieModelPart | undefined = carried.parts.find((each: IAutoMovieModelPart): boolean => each.id === part.id);

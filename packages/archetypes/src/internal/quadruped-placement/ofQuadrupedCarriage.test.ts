@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { ofQuadrupedCarriage } from "./ofQuadrupedCarriage";
+import { admitQuadrupedCarriage } from "./admitQuadrupedCarriage";
 
 const BONES: readonly string[] = [
   "trunk",
@@ -36,6 +37,20 @@ function refusal(message: string): (error: unknown) => boolean {
 }
 
 describe("ofQuadrupedCarriage", (): void => {
+  test("reports independent carrier coordinates without emitting a partial layout", (): void => {
+    const result = admitQuadrupedCarriage(
+      animal([...BONES, "saddle", "saddle"], ["reins", "reins"]),
+      { nodding: ["saddle", "saddle"], headed: ["bridle"] },
+    );
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.deepEqual(result.errors.map(({ path, value }) => [path, value]), [
+      ["$input.animal.record.species.nodding[1]", "saddle"],
+      ["$input.animal.record.species.headed[0]", "bridle"],
+      [`$input.animal.parts[${BONES.length + 1}].id`, "saddle"],
+      ["$input.animal.affordances[1].id", "reins"],
+    ]);
+  });
   test("leaves bones self-carried, nods the named tack with the neck and keeps the rest on the trunk", (): void => {
     const carriage = ofQuadrupedCarriage(animal(["bridle", ...BONES, "saddle", "leftNostril"]), {
       nodding: ["bridle", "leftNostril", "breastplate"],

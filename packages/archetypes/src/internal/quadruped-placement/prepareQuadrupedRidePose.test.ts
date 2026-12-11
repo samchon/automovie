@@ -15,6 +15,7 @@ import { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
 import { quadrupedAttachmentObservation } from "../test/archetypes/quadrupedAttachmentObservation";
 import { prepareQuadrupedRidePose } from "./prepareQuadrupedRidePose";
+import { ofQuadrupedCarriage } from "./ofQuadrupedCarriage";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 type EquidTack = Extract<AutoMovieArchetypeEquine.Tack, "saddle" | "harness" | "both" | "pack">;
@@ -23,7 +24,7 @@ describe("prepareQuadrupedRidePose", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle" }, 41));
   const species = speciesQuadrupedArchetype(horse);
   const source = readQuadrupedJoints(horse);
-  const prepared = prepareQuadrupedRidePose(horse, species, source);
+  const prepared = requireArchetypeFixture(prepareQuadrupedRidePose(horse, ofQuadrupedCarriage(horse, species), source));
   const neutralGoals = {
     leftFore: { z: source.limbs.leftFore[4]!.z, lift: 0, fold: 0 },
     rightFore: { z: source.limbs.rightFore[4]!.z, lift: 0, fold: 0 },

@@ -7,7 +7,6 @@ import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQua
 import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedLateralRestPlan";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
 import { planQuadrupedLateralRestArchetype } from "./planQuadrupedLateralRestArchetype";
-import { planQuadrupedRestArchetype } from "../quadruped-anatomy/planQuadrupedRestArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
 
@@ -38,8 +37,7 @@ const LATERAL: AutoMovieArchetypeQuadrupedLateralRestPlan.IParams = {
   tuckDegrees: 30,
 };
 
-test("reports invalid roll parameters alongside any independent sternal refusal", (): void => {
-  const sternal = planQuadrupedRestArchetype(DOG, REST);
+test("refuses an invalid roll parameter and keeps the admitted sternal rest", (): void => {
   for (const [name, change] of [
     ["instant turn", { turnSeconds: 0 }],
     ["negative hold", { holdSeconds: -1 }],
@@ -52,16 +50,18 @@ test("reports invalid roll parameters alongside any independent sternal refusal"
   {
     const result = planQuadrupedLateralRestArchetype(DOG, REST, { ...LATERAL, ...change });
     assert.ok(!result.success, name);
-    assert.deepEqual(result.errors.map((error) => error.path), [
-      ...(sternal.success ? [] : sternal.errors.map((error) => error.path)),
-      ...Object.keys(change).map((axis) => `$input.${axis}`),
-    ], name);
-    if (sternal.success) {
-      assert.ok(result.value !== null, name);
-      assert.equal(result.value.sample(result.value.events.bellyOn).kind, "sternal");
-      assert.equal("lateralOn" in result.value.events, false);
-    } else assert.equal(result.value, null);
+    assert.deepEqual(result.errors.map((error) => error.path), Object.keys(change).map((axis) => `$input.${axis}`), name);
+    assert.ok(result.value !== null, name);
+    assert.equal(result.value.sample(result.value.events.bellyOn).kind, "sternal");
+    assert.equal("lateralOn" in result.value.events, false);
   }
+});
+
+test("reports the independent sternal and lateral input refusals together", (): void => {
+  const result = planQuadrupedLateralRestArchetype(DOG, { ...REST, loweringSeconds: 0 }, { ...LATERAL, turnSeconds: 0 });
+  assert.ok(!result.success);
+  assert.equal(result.value, null);
+  assert.deepEqual(result.errors.map((error) => error.path), ["$input.loweringSeconds", "$input.turnSeconds"]);
 });
 
 test("admits the domain's closed ends: a zero hold and offset, a half-turn roll and no tuck", (): void => {

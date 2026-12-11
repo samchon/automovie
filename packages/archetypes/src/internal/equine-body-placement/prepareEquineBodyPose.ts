@@ -21,11 +21,11 @@ import { curlQuadrupedTail } from "../quadruped-anatomy/curlQuadrupedTail";
 import { prepareOfQuadrupedSkeletonArchetype } from "../quadruped-anatomy/prepareOfQuadrupedSkeletonArchetype";
 import { prepareQuadrupedRigOrder } from "../quadruped-anatomy/prepareQuadrupedRigOrder";
 import { prepareQuadrupedLimb as quadrupedLimbPrepare } from "../quadruped-anatomy/prepareQuadrupedLimb";
-import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
 import type { QuadrupedRestFloorPartFloor } from "../quadruped-footing/QuadrupedRestFloorPartFloor";
 import { preparePoseQuadrupedRestFloor } from "../quadruped-footing/preparePoseQuadrupedRestFloor";
 import { emitApplyQuadrupedCarrierPose } from "../quadruped-placement/emitApplyQuadrupedCarrierPose";
-import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
+import { admitQuadrupedCarriage } from "../quadruped-placement/admitQuadrupedCarriage";
+import { admitQuadrupedRecord } from "../quadruped-placement/admitQuadrupedRecord";
 import { EQUINE_LATERAL } from "./EQUINE_LATERAL";
 import type { EquineBodyPoseLimb } from "./EquineBodyPoseLimb";
 import type { IEquineBodyPoseGoal } from "./IEquineBodyPoseGoal";
@@ -40,7 +40,11 @@ import { foldEquineBodyPose } from "./foldEquineBodyPose";
  */
 export function prepareEquineBodyPose<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
-): IEquineBodyPosePrepared<Id, D> {
+): AutoMovieArchetype.IAdmission<IEquineBodyPosePrepared<Id, D>> {
+  const record = admitQuadrupedRecord(animal);
+  if (!record.success) return record;
+  const carriers = admitQuadrupedCarriage(animal, record.value.species);
+  if (!carriers.success) return carriers;
   const reader: IAutoMovieArticulatedRigReader<AutoMovieArchetypeQuadrupedBody.Bone> =
     AutoMovieEngineKinematics.prepareArticulatedRig(
       prepareOfQuadrupedSkeletonArchetype(animal)(animal),
@@ -91,20 +95,34 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
     leftHind: read("leftHind"),
     rightHind: read("rightHind"),
   };
+  const leftFore = limb("leftFore");
+  const rightFore = limb("rightFore");
+  const leftHind = limb("leftHind");
+  const rightHind = limb("rightHind");
+  if (!leftFore.success || !rightFore.success || !leftHind.success || !rightHind.success)
+    return {
+      success: false, value: null,
+      errors: [leftFore, rightFore, leftHind, rightHind].flatMap((result) => result.success ? [] : result.errors),
+    };
   const solvers: Readonly<
     Record<AutoMovieArchetypeQuadrupedBody.Limb, IQuadrupedLimbPrepared>
   > = {
-    leftFore: quadrupedLimbPrepare(chains.leftFore, true),
-    rightFore: quadrupedLimbPrepare(chains.rightFore, true),
-    leftHind: quadrupedLimbPrepare(chains.leftHind, false),
-    rightHind: quadrupedLimbPrepare(chains.rightHind, false),
+    leftFore: leftFore.value,
+    rightFore: rightFore.value,
+    leftHind: leftHind.value,
+    rightHind: rightHind.value,
   };
-  const carriers: ReturnType<typeof ofQuadrupedCarriage> =
-    ofQuadrupedCarriage(animal, speciesQuadrupedArchetype(animal));
+  const binding = carriers.value;
   // Each part's floor reader, at the part's place; every posed model keeps the parts in order.
   const floors: readonly QuadrupedRestFloorPartFloor[] = preparePoseQuadrupedRestFloor(
     animal,
   );
+
+  function limb(id: AutoMovieArchetypeQuadrupedBody.Limb): AutoMovieArchetype.IAdmission<IQuadrupedLimbPrepared> {
+    return quadrupedLimbPrepare(chains[id], id.endsWith("Fore"), undefined, {
+      archetype: animal.archetype, path: `$input.animal.limbs.${id}`,
+    });
+  }
 
   function chain(
     limb: AutoMovieArchetypeQuadrupedBody.Limb,
@@ -151,7 +169,7 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
     leftHind: terminal("leftHind"),
     rightHind: terminal("rightHind"),
   };
-  return {
+  const value: IEquineBodyPosePrepared<Id, D> = {
     chains,
     centre: animal.properties.centerOfMass,
     trunk: rest[QUADRUPED_SKELETON_INDEX.trunk]!,
@@ -228,8 +246,8 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
           animal,
           rest,
           posed,
-          carriers.parts,
-          carriers.contacts,
+          binding.parts,
+          binding.contacts,
         );
       for (const [place, part] of model.parts.entries()) {
         if (part.transform === null) continue;
@@ -245,4 +263,5 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
       return model;
     },
   };
+  return { success: true, value };
 }

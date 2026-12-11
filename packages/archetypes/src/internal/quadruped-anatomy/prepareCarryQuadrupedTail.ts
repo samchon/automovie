@@ -5,15 +5,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IQuadrupedWorldPosePose } from "../quadruped-placement/IQuadrupedWorldPosePose";
+import type { IQuadrupedCarriageOfResult } from "../quadruped-placement/IQuadrupedCarriageOfResult";
 import type { IQuadrupedWorldPosePrepared } from "../quadruped-placement/IQuadrupedWorldPosePrepared";
 import { QuadrupedWorldPose } from "../quadruped-placement/QuadrupedWorldPose";
-import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
 import type { IQuadrupedTailBar } from "./IQuadrupedTailBar";
 import { QUADRUPED_SKELETON_INDEX } from "./QUADRUPED_SKELETON_INDEX";
 import { drapeQuadrupedTail } from "./drapeQuadrupedTail";
@@ -23,14 +22,14 @@ import { readQuadrupedTailBars } from "./readQuadrupedTailBars";
  * Prepare the carry of a posed model's tail over the footing beneath it, so a
  * tail the ground reaches drapes over it (`drapeQuadrupedTail`).
  * @param animal The source animal in its neutral pose.
- * @param species The animal's species, which names its carriers.
+ * @param carriers The source animal's admitted carrier layout.
  * @param footing The prepared footing.
  * @returns The reader of a posed model and its world placement: the model,
  * its tail turned when it would enter the footing, else unchanged.
  */
 export function prepareCarryQuadrupedTail<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
-  species: AutoMovieArchetypeQuadruped.ISpecies,
+  carriers: IQuadrupedCarriageOfResult,
   footing: AutoMovieArchetypeQuadrupedFooting.IPlan,
 ): (
   model: AutoMovieArchetype<Id, D>,
@@ -42,7 +41,7 @@ export function prepareCarryQuadrupedTail<Id extends string, D extends string>(
   );
   const prepared: IQuadrupedWorldPosePrepared<Id, D> = QuadrupedWorldPose(
     animal,
-    ofQuadrupedCarriage(animal, species),
+    carriers,
   );
   return carry;
 

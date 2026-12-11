@@ -66,7 +66,8 @@ import { leanTrajectoryArchetype } from "../trajectory/leanTrajectoryArchetype";
 import type { IQuadrupedRideClockClock } from "./IQuadrupedRideClockClock";
 import type { IPreparedQuadrupedTail } from "./IPreparedQuadrupedTail";
 import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
-import { QuadrupedRecord } from "./QuadrupedRecord";
+import { admitQuadrupedCarriage } from "./admitQuadrupedCarriage";
+import { admitQuadrupedRecord } from "./admitQuadrupedRecord";
 import { admitQuadrupedRideAdmission } from "./admitQuadrupedRideAdmission";
 import { createQuadrupedRideClock } from "./createQuadrupedRideClock";
 import { legIndexQuadrupedRideAdmission } from "./legIndexQuadrupedRideAdmission";
@@ -258,8 +259,9 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     right: (phase: number) => number;
   }
 
-  const source: AutoMovieArchetypeQuadruped.ISpecies =
-    QuadrupedRecord(animal).species;
+  const record = admitQuadrupedRecord(animal);
+  if (!record.success) return record;
+  const source: AutoMovieArchetypeQuadruped.ISpecies = record.value.species;
   const species: AutoMovieArchetypeQuadruped.ISpecies =
     table === undefined
       ? source
@@ -272,6 +274,8 @@ export function rideQuadruped<Affordance extends string, D extends string>(
   > = animal.dimensions;
   const tempo: number = dimensions.tempo ?? 0;
   const withers: number = dimensions.withersHeight!;
+  const carriage = admitQuadrupedCarriage(animal, species);
+  if (!carriage.success) return carriage;
   const rig: ReturnType<typeof readQuadrupedJoints> =
     readQuadrupedJoints(animal);
   const routed = quadrupedTimedRouteOf(species, route, withers, gait);
@@ -302,6 +306,9 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       warnings,
     };
   const departure: AutoMovieArchetypeTrajectory.IState | undefined = departed.value;
+  const posing = prepareQuadrupedRidePose(animal, carriage.value, rig);
+  if (!posing.success) return { ...posing, warnings };
+  const pose = posing.value;
   const surface = prepareEquineRideTerrain(
       animal,
       species,
@@ -310,6 +317,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       gait,
       rig,
       route.kind !== "plan" && route.kind !== "cued",
+      carriage.value,
     );
   warnings.push(...(surface.warnings ?? []));
   if (!surface.success) return { ...surface, warnings };
@@ -373,8 +381,6 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       animal.parts,
       rig.limbs,
     );
-  const pose =
-    prepareQuadrupedRidePose(animal, species, rig);
   const tucks: IEquineTuckFores = foresEquineTuck(rig.limbs, withers);
 
   /**

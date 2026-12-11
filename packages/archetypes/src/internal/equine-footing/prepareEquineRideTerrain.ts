@@ -15,6 +15,7 @@ import { prepareCarryQuadrupedTail } from "../quadruped-anatomy/prepareCarryQuad
 import type { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import { prepareQuadrupedFootingArchetype } from "../quadruped-footing/prepareQuadrupedFootingArchetype";
 import type { QuadrupedCornerClear } from "../quadruped-placement/QuadrupedCornerClear";
+import type { IQuadrupedCarriageOfResult } from "../quadruped-placement/IQuadrupedCarriageOfResult";
 import { ofQuadrupedCorner } from "../quadruped-placement/ofQuadrupedCorner";
 import { prepareArchetypeOperation } from "../seeded-parameters/prepareArchetypeOperation";
 import type { EquineFootworkLimbGoal } from "./EquineFootworkLimbGoal";
@@ -43,6 +44,7 @@ export function prepareEquineRideTerrain<Id extends string, D extends string>(
   gait: AutoMovieArchetypeQuadrupedGait.Gait | undefined,
   rig: ReturnType<typeof readQuadrupedJoints>,
   fixedFooting: boolean,
+  carriers: IQuadrupedCarriageOfResult,
 ): AutoMovieArchetype.IAdmission<IEquineRideTerrainTerrain<Id, D>> {
   const techniques = prepareArchetypeOperation(() => prepareEquineFootwork(
     species.archetype,
@@ -108,7 +110,7 @@ export function prepareEquineRideTerrain<Id extends string, D extends string>(
       ) => AutoMovieArchetype<Id, D>)
     | undefined =
     ground !== undefined && footwork.bank.length + footwork.scramble.length > 0
-      ? prepareCarryQuadrupedTail(animal, species, ground)
+      ? prepareCarryQuadrupedTail(animal, carriers, ground)
       : undefined;
   const value: IEquineRideTerrainTerrain<Id, D> = {
     footwork,

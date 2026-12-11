@@ -1,14 +1,5 @@
-import type {
-  IAutoMovieAffordance,
-  IAutoMovieModelPart,
-} from "@automovie/interface";
-
-import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { skinnedArchetypePart } from "../model-assembly/skinnedArchetypePart";
-import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
+import { admitQuadrupedCarriage } from "./admitQuadrupedCarriage";
 import type { IQuadrupedCarriageOfResult } from "./IQuadrupedCarriageOfResult";
-import { selectorsQuadrupedCarriage } from "./selectorsQuadrupedCarriage";
 
 /*
  * Explicit rigid carriers for a quadruped's accessories and contacts. Species
@@ -44,99 +35,11 @@ import { selectorsQuadrupedCarriage } from "./selectorsQuadrupedCarriage";
  * that is a bone or nodding.
  */
 export function ofQuadrupedCarriage(
-  animal: {
-    readonly parts: readonly (Pick<IAutoMovieModelPart, "id"> &
-      Partial<Pick<IAutoMovieModelPart, "geometry">>)[];
-    readonly affordances: readonly Pick<IAutoMovieAffordance, "id">[];
-  },
-  species: Pick<
-    AutoMovieArchetypeQuadruped.ISpecies,
-    "nodding" | "headed" | "quartered" | "noddingContacts" | "headedContacts"
-  >,
+  animal: Parameters<typeof admitQuadrupedCarriage>[0],
+  species: Parameters<typeof admitQuadrupedCarriage>[1],
 ): IQuadrupedCarriageOfResult {
-  const bones: readonly string[] = QUADRUPED_SKELETON_BONES;
-  const nodding: readonly string[] = selectorsQuadrupedCarriage(
-    species.nodding,
-    "nodding",
-  );
-  const headed: readonly string[] = selectorsQuadrupedCarriage(
-    species.headed ?? [],
-    "headed",
-  );
-  for (const id of headed)
-    if (!nodding.includes(id))
-      throw new RangeError(
-        `Headed quadruped part ${id} is not nodding`,
-      );
-  const quartered: readonly string[] = selectorsQuadrupedCarriage(
-    species.quartered ?? [],
-    "quartered",
-  );
-  for (const id of quartered)
-    if (bones.includes(id) || nodding.includes(id))
-      throw new RangeError(
-        `Quartered quadruped part ${id} is a bone or nodding`,
-      );
-  const noddingContacts: readonly string[] = selectorsQuadrupedCarriage(
-    species.noddingContacts ?? [],
-    "noddingContacts",
-  );
-  const headedContacts: readonly string[] = selectorsQuadrupedCarriage(
-    species.headedContacts ?? [],
-    "headedContacts",
-  );
-  for (const id of headedContacts)
-    if (!noddingContacts.includes(id))
-      throw new RangeError(
-        `Headed quadruped contact ${id} is not a nodding contact`,
-      );
-  for (const id of nodding)
-    if (bones.includes(id) && id !== "neck" && id !== "head")
-      throw new RangeError(
-        `Self-carried quadruped bone ${id} cannot be a neck accessory`,
-      );
-
-  const partIds: string[] = [];
-  const contactIds: string[] = [];
-  const parts: (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[] = [];
-  const contacts: AutoMovieArchetypeQuadrupedBody.Bone[] = [];
-  for (const { id, geometry } of animal.parts) {
-    if (partIds.includes(id))
-      throw new RangeError(`Duplicate quadruped part identity ${id}`);
-    partIds.push(id);
-    parts.push(
-      bones.includes(id) ||
-        (geometry !== undefined && skinnedArchetypePart({ geometry }))
-        ? undefined
-        : headed.includes(id)
-          ? "head"
-          : nodding.includes(id)
-            ? "neck"
-            : quartered.includes(id)
-              ? "hindquarters"
-              : "trunk",
-    );
-  }
-  for (const bone of bones)
-    if (
-      !partIds.includes(bone) &&
-      !(AutoMovieArchetypeQuadrupedBody.FACE as readonly string[]).includes(bone)
-    )
-      throw new RangeError(
-        `Quadruped carriage is missing actual bone ${bone}`,
-      );
-
-  for (const { id } of animal.affordances) {
-    if (contactIds.includes(id))
-      throw new RangeError(`Duplicate quadruped contact identity ${id}`);
-    contactIds.push(id);
-    contacts.push(
-      headedContacts.includes(id)
-        ? "head"
-        : noddingContacts.includes(id)
-          ? "neck"
-          : "trunk",
-    );
-  }
-  return { parts, contacts };
+  const admitted = admitQuadrupedCarriage(animal, species);
+  if (!admitted.success)
+    throw new RangeError(admitted.errors[0]!.reason, { cause: admitted.errors });
+  return admitted.value;
 }

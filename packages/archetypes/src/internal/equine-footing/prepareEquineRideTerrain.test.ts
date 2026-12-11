@@ -9,17 +9,19 @@ import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadruped
 import { prepareEquineRideTerrain } from "./prepareEquineRideTerrain";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
+import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
 
 describe("prepareEquineRideTerrain", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 89));
   const species = speciesQuadrupedArchetype(horse);
   const rig = readQuadrupedJoints(horse);
+  const carriers = ofQuadrupedCarriage(horse, species);
   /** One 10 m leg at 2 m/s, on the given footing. */
   function ride(legs: readonly AutoMovieArchetypeQuadruped.IRideLeg[], footing?: AutoMovieArchetypeQuadruped.IRideTrajectory["footing"]): AutoMovieArchetypeQuadruped.IRideTrajectory {
     return { start: { x: 0, z: 0, heading: 0 }, legs, cruise: 2, acceleration: 1, deceleration: 1, ...(footing === undefined ? {} : { footing }) };
   }
   function prepare(trajectory: AutoMovieArchetypeQuadruped.IRideTrajectory) {
-    return prepareEquineRideTerrain(horse, species, trajectory, readArchetypeOperation(AutoMovieArchetypeTrajectory.plan("horse", trajectory)), undefined, rig, true);
+    return prepareEquineRideTerrain(horse, species, trajectory, readArchetypeOperation(AutoMovieArchetypeTrajectory.plan("horse", trajectory)), undefined, rig, true, carriers);
   }
 
   test("on level ground without footwork, prepares no ground and leaves footholds and the tail alone", (): void => {

@@ -1,17 +1,16 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
 
-import { ofQuadrupedGaitArchetype } from "../internal/quadruped-gait/ofQuadrupedGaitArchetype";
+import { admitQuadrupedGaitArchetype } from "../internal/quadruped-gait/admitQuadrupedGaitArchetype";
+import { admitPhaseQuadrupedGaitArchetype } from "../internal/quadruped-gait/admitPhaseQuadrupedGaitArchetype";
+import { admitRangeQuadrupedGaitArchetype } from "../internal/quadruped-gait/admitRangeQuadrupedGaitArchetype";
 import { QUADRUPED_GAIT_LIMBS } from "../internal/quadruped-gait/QUADRUPED_GAIT_LIMBS";
 import { QUADRUPED_LEADED_GAITS } from "../internal/quadruped-gait/QUADRUPED_LEADED_GAITS";
-import { phaseQuadrupedGaitArchetype } from "../internal/quadruped-gait/phaseQuadrupedGaitArchetype";
 import { prepareTimingQuadrupedGaitArchetype } from "../internal/quadruped-gait/prepareTimingQuadrupedGaitArchetype";
-import { rangeQuadrupedGaitArchetype } from "../internal/quadruped-gait/rangeQuadrupedGaitArchetype";
 import { scaleQuadrupedGaitArchetype } from "../internal/quadruped-gait/scaleQuadrupedGaitArchetype";
-import { timingQuadrupedGaitArchetype } from "../internal/quadruped-gait/timingQuadrupedGaitArchetype";
+import { readTimingQuadrupedGaitArchetype } from "../internal/quadruped-gait/readTimingQuadrupedGaitArchetype";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * Reads stride periods, stance fractions and touchdown phases from species
@@ -133,7 +132,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
    *   lists the automatic gait alternatives.
    */
   export function of(species: ClockSource, gait: Gait): AutoMovieArchetype.IAdmission<IGait> {
-    return prepareArchetypeOperation(() => ofQuadrupedGaitArchetype(species, gait));
+    return admitQuadrupedGaitArchetype(species, gait);
   }
 
   /**
@@ -164,7 +163,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     gait: Gait,
     withers: number | undefined = undefined,
   ): AutoMovieArchetype.IAdmission<IRangeResult> {
-    return prepareArchetypeOperation(() => rangeQuadrupedGaitArchetype(species, gait, withers));
+    return admitRangeQuadrupedGaitArchetype(species, gait, withers);
   }
 
   /**
@@ -193,7 +192,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     tempo: number | undefined = undefined,
     withers: number | undefined = undefined,
   ): AutoMovieArchetype.IAdmission<ITiming> {
-    return prepareArchetypeOperation(() => timingQuadrupedGaitArchetype(species, gait, speed, tempo, withers));
+    return readTimingQuadrupedGaitArchetype(species, gait, speed, tempo, withers);
   }
 
   /** Bind an admitted gait table and height to read stride timing by speed. */
@@ -223,7 +222,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     stride: IStride,
     limb: AutoMovieArchetypeQuadrupedBody.Limb,
   ): AutoMovieArchetype.IAdmission<number> {
-    return prepareArchetypeOperation(() => phaseQuadrupedGaitArchetype(species, stride, limb));
+    return admitPhaseQuadrupedGaitArchetype(species, stride, limb);
   }
 
   /** The result of `range`. */

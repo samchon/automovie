@@ -46,10 +46,9 @@ export function foalingEquineFoalArchetype<Id extends string, D extends string>(
       z: -timing.behind,
     }),
   };
-  const prepared = planQuadrupedRestArchetype(
-      foal,
-      restedEquineLibertyArchetype(foal, place, timing.foal),
-    );
+  const rest = restedEquineLibertyArchetype(foal, place, timing.foal);
+  if (!rest.success) return { ...rest, value: { mare: lying, foal: null }, warnings: reclined.warnings };
+  const prepared = planQuadrupedRestArchetype(foal, rest.value);
   const warnings: IAutoMovieArchetypeError[] = [...(reclined.warnings ?? []), ...(prepared.warnings ?? [])];
   if (!prepared.success) return { ...prepared, value: { mare: lying, foal: null }, warnings };
   const clip: AutoMovieArchetypeQuadrupedRestPlan.IClip<Id, Dimension> = prepared.value;
