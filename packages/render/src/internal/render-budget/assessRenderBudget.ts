@@ -9,6 +9,9 @@ import type {
   IAutoMovieAssessRenderBudgetProps,
   IAutoMovieRenderBudgetAssessment,
   IAutoMovieRenderTextureSource,
+  IAutoMovieResult,
+  IAutoMovieSemanticMask,
+  IAutoMovieSemanticMaskError,
 } from "@automovie/interface";
 
 /**
@@ -30,17 +33,20 @@ import type {
  */
 export function assessRenderBudget(
   props: IAutoMovieAssessRenderBudgetProps,
-): IAutoMovieRenderBudgetAssessment {
+): IAutoMovieResult<IAutoMovieRenderBudgetAssessment, IAutoMovieSemanticMaskError> {
   if (props.renderer === null)
     return {
-      shot: props.shot,
-      status: "not-run",
-      reason:
-        "the capture host reported no graphics identity, so no render target could be sealed and no budget verdict is attributable to a renderer",
-      report: null,
-      inventory: null,
-      mask: null,
-      target: null,
+      success: true,
+      value: {
+        shot: props.shot,
+        status: "not-run",
+        reason:
+          "the capture host reported no graphics identity, so no render target could be sealed and no budget verdict is attributable to a renderer",
+        report: null,
+        inventory: null,
+        mask: null,
+        target: null,
+      },
     };
   try {
     // The film's settings are a draw-scene fact no compiled shot carries, so
@@ -55,9 +61,23 @@ export function assessRenderBudget(
       }),
       ...(props.film === undefined ? {} : { film: props.film }),
     };
-    const mask: ReturnType<
-      typeof AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask
-    > = AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask(subject);
+    const derived = AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask(subject);
+    if (!derived.success)
+      return {
+        ...derived,
+        value: {
+          shot: props.shot,
+          status: "not-run",
+          reason: derived.errors.map((error: IAutoMovieSemanticMaskError): string =>
+            error.reason
+          ).join("\n"),
+          report: null,
+          inventory: null,
+          mask: null,
+          target: null,
+        },
+      };
+    const mask: IAutoMovieSemanticMask = derived.value;
     const inventory: ReturnType<
       typeof AutoMovieEngineRenderMeasure.measureAutoMovieRenderInventory
     > = AutoMovieEngineRenderMeasure.measureAutoMovieRenderInventory({
@@ -94,13 +114,16 @@ export function assessRenderBudget(
       target,
     });
     return {
-      shot: props.shot,
-      status: report.status,
-      reason: null,
-      report,
-      inventory,
-      mask,
-      target,
+      success: true,
+      value: {
+        shot: props.shot,
+        status: report.status,
+        reason: null,
+        report,
+        inventory,
+        mask,
+        target,
+      },
     };
   } catch (error) {
     // Add the caller's shot id to engine validation context and retain the original thrown value as the cause; String(error) contributes only the diagnostic representation.

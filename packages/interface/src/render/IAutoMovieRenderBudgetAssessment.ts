@@ -14,8 +14,8 @@ export interface IAutoMovieRenderBudgetAssessment {
   /**
    * The verdict, including the two that are not a pass.
    *
-   * `not-run` is this record's own: no report exists because no renderer
-   * identity was supplied. A report's `incomplete` retains its measured
+   * `not-run` means no report exists because a renderer identity or an
+   * admitted semantic mask is unavailable. A report's `incomplete` retains its measured
    * findings while one or more analyses have unresolved inputs or bounds;
    * neither state is clearance.
    */
@@ -33,6 +33,6 @@ export interface IAutoMovieRenderBudgetAssessment {
   /** The palette the report's owners resolve in, or `null` as above. */
   mask: IAutoMovieSemanticMask | null;
 
-  /** The sealed target, or `null` when the renderer was never identified. */
+  /** The sealed target, or `null` when the assessment did not run. */
   target: IAutoMovieRenderTarget | null;
 }

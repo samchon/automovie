@@ -2,12 +2,13 @@ import type {
   IAutoMovieRenderSubject,
   IAutoMovieResult,
   IAutoMovieSemanticMask,
+  IAutoMovieSemanticMaskCapacityError,
   IAutoMovieSemanticMaskEntry,
   IAutoMovieSemanticMaskError,
   IAutoMovieSemanticMaskResolution,
 } from "@automovie/interface";
 
-import { assertSemanticMaskCapacity as assertSemanticMaskCapacityInternal } from "../internal/semantic-mask/assertSemanticMaskCapacity";
+import { admitSemanticMaskCapacity as admitSemanticMaskCapacityInternal } from "../internal/semantic-mask/admitSemanticMaskCapacity";
 import { canonicalSemanticMaskPayload as canonicalSemanticMaskPayloadInternal } from "../internal/semantic-mask/canonicalSemanticMaskPayload";
 import { deriveSemanticMask as deriveSemanticMaskInternal } from "../internal/semantic-mask/deriveSemanticMask";
 import { digestSemanticMask as digestSemanticMaskInternal } from "../internal/semantic-mask/digestSemanticMask";
@@ -26,8 +27,10 @@ export namespace AutoMovieEngineRenderSemanticMask {
    * truncating structural evidence. This check does not certify claim identities,
    * drawable coverage or the optional slot population.
    */
-  export function assertAutoMovieSemanticMaskCapacity(entities: number): void {
-    return assertSemanticMaskCapacityInternal(entities);
+  export function admitAutoMovieSemanticMaskCapacity(
+    entities: number,
+  ): IAutoMovieResult<null, IAutoMovieSemanticMaskCapacityError> {
+    return admitSemanticMaskCapacityInternal(entities);
   }
 
   /**
@@ -84,13 +87,11 @@ export namespace AutoMovieEngineRenderSemanticMask {
    * `flame:<node>/<cue>`, and each is owned by its prop's node, so a screen's
    * face or a candle's flame resolves to itself first and then the prop.
    *
-   * Throws when the subject declares more entities than one bounded mask can
-   * address. Silently dropping the excess would make a mask that segments a
-   * different world than the one drawn.
+   * Duplicate identities and required claims above capacity refuse derivation.
    */
   export function deriveAutoMovieSemanticMask(
     subject: IAutoMovieRenderSubject,
-  ): IAutoMovieSemanticMask {
+  ): IAutoMovieResult<IAutoMovieSemanticMask, IAutoMovieSemanticMaskError, null> {
     return deriveSemanticMaskInternal(subject);
   }
 

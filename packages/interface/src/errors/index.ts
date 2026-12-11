@@ -42,6 +42,8 @@ export type * from "./IAutoMovieResult";
 export type * from "./IAutoMovieRouteError";
 export type * from "./IAutoMovieScheduleCallbackError";
 export type * from "./IAutoMovieScheduleError";
+export type * from "./IAutoMovieSemanticMaskCapacityError";
+export type * from "./IAutoMovieSemanticMaskDuplicateIdentityError";
 export type * from "./IAutoMovieSemanticMaskError";
 export type * from "./IAutoMovieSolidMeshPlanConstructionError";
 export type * from "./IAutoMovieSolidMeshPlanPartitionError";

@@ -74,7 +74,9 @@ export type ValidationContract = readonly [
   Assert<Equal<IAutoMovieError.Mapper["schedule"], IAutoMovieScheduleError | IAutoMovieScheduleCallbackError>>,
   Assert<Equal<IAutoMovieError.Mapper["semantic-mask"], IAutoMovieSemanticMaskError>>,
   Assert<Equal<IAutoMovieError.Mapper["trajectory-integration"], IAutoMovieTrajectoryIntegrationError>>,
-  Assert<Equal<IAutoMovieSemanticMaskError["kind"], "unsupported" | "invalid" | "digest-mismatch">>,
+  Assert<Equal<IAutoMovieSemanticMaskError["kind"],
+    "unsupported" | "invalid" | "digest-mismatch" | "capacity" | "duplicate-identity"
+  >>,
   Assert<Equal<IAutoMovieErrorBase<"outside", "arbitrary"> extends IAutoMovieError ? true : false, false>>,
   Assert<Equal<IAutoMovieErrorBase<"motion", "parameter"> extends IAutoMovieError ? true : false, false>>,
   Assert<Equal<Extract<IAutoMovieResult<IRequested>, { success: false }>["errors"], readonly IAutoMovieError[]>>,
