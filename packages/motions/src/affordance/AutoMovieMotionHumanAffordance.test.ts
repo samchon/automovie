@@ -36,6 +36,7 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 describe("affordance operate lean", () => {
   const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -340,7 +341,7 @@ describe("affordance operate washer stop", () => {
    */
   test("Close a washer door from its previously open articulation through playback", async () => {
     const body = await humanFixtureBody("m-average");
-    const washer = AutoMovieArchetypeWashingMachine.create({}, 1);
+    const washer = requireArchetypeFixture(AutoMovieArchetypeWashingMachine.create({}, 1));
     const placement: IAutoMovieVector3 = { x: 0, y: 0.914, z: 0.77 };
     const film = new AutoMovieMotionHumanPerformance({
       seed: "washer-stop",
