@@ -271,25 +271,53 @@ export namespace AutoMovieEngineCompositionPose {
    * regions; no figure package is needed.
    *
    * @param input The performer, the goal and the bodies.
-   * @returns The reader of the time, seconds: the performer's fitted pose and
-   *   residual report.
+   * @returns A time reader when the performer is available. In its active
+   *   window an unavailable target or region gives a finding and the actual
+   *   prior, with no measured point or residual.
    */
   export function prepareRelationalGoal(
     input: Omit<IAutoMovieResolveRelationalGoal.IInput, "time">,
-  ): (t: number) => IAutoMovieResolveRelationalGoal.Outcome {
+  ): IAutoMovieResult<
+    (t: number) => IAutoMovieResolveRelationalGoal.Outcome,
+    IAutoMovieConstraintError,
+    null
+  > {
     const performer: IAutoMovieResolveRelationalGoal.IBody | undefined =
-      input.bodies[input.performer];
-    const target: IAutoMovieResolveRelationalGoal.IBody | undefined =
-      input.bodies[input.goal.target.subject];
-    if (!performer || !target)
-      throw new Error(`Unknown relational subject of ${input.performer}`);
-    const { start, end }: { start: number; end: number } = input.goal.window;
+      Object.hasOwn(input.bodies, input.performer) ? input.bodies[input.performer] : undefined;
+    if (performer === undefined)
+      return {
+        success: false,
+        value: null,
+        errors: [compositionError({
+          kind: "type",
+          path: "$relationalGoal.performer",
+          value: input.performer,
+          location: { subject: input.performer },
+          expected: "The bodies contain the performing subject.",
+          reason: `Unknown relational performer "${input.performer}"`,
+          fix: "Supply the performer body or select a supplied performer.",
+        })],
+      };
+    const { subject, region: name } = input.goal.target;
+    const target = Object.hasOwn(input.bodies, subject) ? input.bodies[subject] : undefined;
+    const { start, end } = input.goal.window;
     const region: IAutoMovieResolveRelationalGoal.IRegion | undefined =
-      target.regions[input.goal.target.region];
+      target !== undefined && Object.hasOwn(target.regions, name)
+        ? target.regions[name]
+        : undefined;
     const iterations: number = input.iterations ?? 32;
     const tolerance: number = input.tolerance ?? 1e-4;
     const weight: number = input.approachWeight ?? 0.05;
-    return (t: number): IAutoMovieResolveRelationalGoal.Outcome => {
+    const approach =
+      input.goal.approach && input.goal.surface.localDirection
+        ? {
+            localDirection: input.goal.surface.localDirection,
+            direction: input.goal.approach,
+            weight,
+          }
+        : undefined;
+    let frozenPoint: IAutoMovieVector3 | undefined;
+    const value = (t: number): IAutoMovieResolveRelationalGoal.Outcome => {
       const prior: Record<string, IAutoMovieRigidTransform> = performer.pose(t);
       if (t < start || t >= end)
         return {
@@ -303,18 +331,35 @@ export namespace AutoMovieEngineCompositionPose {
             approach: 0,
           },
         };
-      if (!region)
-        throw new Error(
-          `Unknown region ${input.goal.target.subject}.${input.goal.target.region}`,
-        );
-      const read: Record<string, IAutoMovieRigidTransform> = target.pose(
-        input.goal.lock === "freeze" ? start : t,
-      );
-      const pose: IAutoMovieRigidTransform = read[region.bone]!;
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        pose.position,
-        AutoMovieEngineQuaternion.rotateVector(pose.rotation, region.localPoint),
-      );
+      if (target === undefined || region === undefined)
+        return {
+          success: false,
+          value: { targets: prior, point: null, active: true },
+          errors: [compositionError(
+            target === undefined
+              ? {
+                  kind: "type",
+                  path: "$relationalGoal.goal.target.subject",
+                  value: subject,
+                  location: { subject, filmTime: t },
+                  expected: "The bodies contain the relational target subject.",
+                  reason: `Unknown relational target "${subject}"`,
+                  fix: "Supply the target body or select an available one.",
+                }
+              : {
+                  kind: "type",
+                  path: "$relationalGoal.goal.target.region",
+                  value: name,
+                  location: { subject, filmTime: t },
+                  expected: "The target body defines the selected region.",
+                  reason: `Unknown region ${subject}.${name}`,
+                  fix: "Use a region declared on the target body.",
+                },
+          )],
+        };
+      const point: IAutoMovieVector3 = input.goal.lock === "freeze"
+        ? (frozenPoint ??= readRegion(target, region, start))
+        : readRegion(target, region, t);
       const support: IAutoMovieResolveRelationalGoal.ISupport =
         performer.support(t);
       const held: IAutoMovieRigidTransform = prior[support.bone]!;
@@ -342,105 +387,148 @@ export namespace AutoMovieEngineCompositionPose {
           bone: input.goal.surface.bone,
           localPoint: input.goal.surface.localPoint,
           point,
-          ...(input.goal.approach && input.goal.surface.localDirection
-            ? {
-                approach: {
-                  localDirection: input.goal.surface.localDirection,
-                  direction: input.goal.approach,
-                  weight,
-                },
-              }
-            : {}),
+          ...(approach === undefined ? {} : { approach }),
         },
       });
       if (!fit.success)
         return {
           ...fit,
-          value: fit.value === null ? null : { ...fit.value, point, active: true },
+          value: fit.value === null
+            ? { targets: prior, point, active: true }
+            : { ...fit.value, point, active: true },
         };
       return { ...fit, value: { ...fit.value, point, active: true } };
     };
+    return { success: true, value };
+  }
+
+  function readRegion(
+    target: IAutoMovieResolveRelationalGoal.IBody,
+    region: IAutoMovieResolveRelationalGoal.IRegion,
+    time: number,
+  ): IAutoMovieVector3 {
+    const pose: IAutoMovieRigidTransform = target.pose(time)[region.bone]!;
+    return AutoMovieEngineVector3.add(
+      pose.position,
+      AutoMovieEngineQuaternion.rotateVector(pose.rotation, region.localPoint),
+    );
   }
   /**
    * Prepare a camera pose that meets a framing goal.
    *
    * @param goal The framing goal.
-   * @returns The reader of the subjects' bounds at one moment.
+   * @returns A reader for an admitted goal. The reader reports missing
+   *   subjects and retains a camera when some bounds resolve.
    */
   export function prepareResolveFraming(
     goal: IAutoMovieFramingGoal,
-  ): (
-    state: IAutoMovieResolveFraming.State,
-  ) => IAutoMovieResolveFraming.ICamera {
-    if (
-      goal.subjects.length === 0 ||
-      goal.fill <= 0 ||
-      goal.fill > 1 ||
-      goal.fieldOfView <= 0 ||
-      goal.fieldOfView >= Math.PI ||
-      Math.abs(goal.elevation) >= Math.PI / 2
-    )
-      throw new Error("Invalid AutoMovie framing goal");
-    const fitted: number = goal.fill * Math.tan(goal.fieldOfView / 2);
+  ): IAutoMovieResult<
+    (state: IAutoMovieResolveFraming.State) => IAutoMovieResolveFraming.IResult,
+    IAutoMovieConstraintError,
+    null
+  > {
+    const errors: IAutoMovieConstraintError[] = [];
+    if (goal.subjects.length === 0)
+      errors.push(compositionError({
+        kind: "range",
+        path: "$framing.goal.subjects",
+        value: goal.subjects,
+        expected: "At least one framed subject.",
+        reason: "The framing goal has no subjects.",
+        fix: "List a subject the camera should frame.",
+      }));
+    range("fill", goal.fill > 0 && goal.fill <= 1, "greater than 0 and at most 1");
+    range("fieldOfView", goal.fieldOfView > 0 && goal.fieldOfView < Math.PI, "between 0 and π radians");
+    range("elevation", Math.abs(goal.elevation) < Math.PI / 2, "between −π/2 and π/2 radians");
+    range("bearing", Number.isFinite(goal.bearing), "a finite angle in radians");
+    if (errors.length > 0) return { success: false, value: null, errors };
+
+    const subjects: readonly string[] = [...goal.subjects];
+    const fieldOfView: number = goal.fieldOfView;
+    const fitted: number = goal.fill * Math.tan(fieldOfView / 2);
     const level: number = Math.cos(goal.elevation);
     const raised: number = Math.sin(goal.elevation);
     const east: number = Math.sin(goal.bearing);
     const north: number = Math.cos(goal.bearing);
-    return (
-      state: IAutoMovieResolveFraming.State,
-    ): IAutoMovieResolveFraming.ICamera => {
-      const spheres: IAutoMovieResolveFraming.ISubjectBounds[] = goal.subjects.map(
-      (id: string): IAutoMovieResolveFraming.ISubjectBounds => {
-        const sphere: IAutoMovieResolveFraming.ISubjectBounds | undefined =
-          state[id];
-        if (!sphere) throw new Error(`Unknown framed subject ${id}`);
-        return sphere;
+    return {
+      success: true,
+      value: (state) => {
+        const bounds: IAutoMovieResolveFraming.ISubjectBounds[] = [];
+        const refused: IAutoMovieConstraintError[] = [];
+        subjects.forEach((id, index) => {
+          const sphere = Object.hasOwn(state, id) ? state[id] : undefined;
+          if (sphere !== undefined) bounds.push(sphere);
+          else
+            refused.push(compositionError({
+              kind: "type",
+              path: `$framing.goal.subjects[${index}]`,
+              value: id,
+              location: { subject: id },
+              expected: "The state contains the selected subject's bounds.",
+              reason: `Unknown framed subject ${id}`,
+              fix: "Supply this subject's bounds or reference a subject in the scene.",
+            }));
+        });
+        if (bounds.length === 0) return { success: false, value: null, errors: refused };
+
+        const target: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+        for (const sphere of bounds) {
+          target.x += sphere.center.x;
+          target.y += sphere.center.y;
+          target.z += sphere.center.z;
+        }
+        target.x /= bounds.length;
+        target.y /= bounds.length;
+        target.z /= bounds.length;
+        let radius: number = -Infinity;
+        for (const sphere of bounds)
+          radius = Math.max(
+            radius,
+            Math.hypot(
+              sphere.center.x - target.x,
+              sphere.center.y - target.y,
+              sphere.center.z - target.z,
+            ) + sphere.radius,
+          );
+        const distance: number = radius / fitted;
+        const horizontal: number = distance * level;
+        const value: IAutoMovieResolveFraming.ICamera = {
+          position: {
+            x: target.x + horizontal * east,
+            y: target.y + distance * raised,
+            z: target.z + horizontal * north,
+          },
+          target,
+          fieldOfView,
+          radius,
+        };
+        return refused.length === 0
+          ? { success: true, value }
+          : { success: false, value, errors: refused };
       },
-    );
-      const n: number = spheres.length;
-      const target: IAutoMovieVector3 = {
-      x:
-        spheres.reduce(
-          (s: number, c: IAutoMovieResolveFraming.ISubjectBounds): number =>
-            s + c.center.x,
-          0,
-        ) / n,
-      y:
-        spheres.reduce(
-          (s: number, c: IAutoMovieResolveFraming.ISubjectBounds): number =>
-            s + c.center.y,
-          0,
-        ) / n,
-      z:
-        spheres.reduce(
-          (s: number, c: IAutoMovieResolveFraming.ISubjectBounds): number =>
-            s + c.center.z,
-          0,
-        ) / n,
     };
-      const radius: number = Math.max(
-      ...spheres.map(
-        (c: IAutoMovieResolveFraming.ISubjectBounds): number =>
-          Math.hypot(
-            c.center.x - target.x,
-            c.center.y - target.y,
-            c.center.z - target.z,
-          ) + c.radius,
-      ),
-    );
-      const distance: number = radius / fitted;
-      const horizontal: number = distance * level;
-      return {
-        position: {
-          x: target.x + horizontal * east,
-          y: target.y + distance * raised,
-          z: target.z + horizontal * north,
-        },
-        target,
-        fieldOfView: goal.fieldOfView,
-        radius,
-      };
-    };
+
+    function range(
+      field: "fill" | "fieldOfView" | "elevation" | "bearing",
+      valid: boolean,
+      condition: string,
+    ): void {
+      if (!valid)
+        errors.push(compositionError({
+          kind: "range",
+          path: `$framing.goal.${field}`,
+          value: goal[field],
+          expected: condition,
+          reason: `The framing goal's ${field} must be ${condition}.`,
+          fix: `Set the framing goal's ${field} to a value satisfying this range.`,
+        }));
+    }
+  }
+
+  function compositionError(
+    error: Omit<IAutoMovieConstraintError, "domain" | "severity">,
+  ): IAutoMovieConstraintError {
+    return { ...error, domain: "constraint", severity: "error" };
   }
 
   /*

@@ -63,8 +63,24 @@ export namespace IAutoMovieResolveRelationalGoal {
     active: boolean;
   }
 
-  /** A sampled fit or the physical solver's original findings. */
-  export type Outcome = IAutoMovieResult<IResult, IAutoMoviePhysicalSimulationError, IResult | null>;
+  /** The performer's actual prior pose when the active fit has no fitted pose. */
+  export interface IUnfittedPose {
+    /** World poses supplied by the performer at this instant. */
+    targets: IResult["targets"];
+
+    /** The resolved world point, or null when the target could not resolve. */
+    point: IAutoMovieVector3 | null;
+
+    /** The goal's window includes this instant. */
+    active: true;
+  }
+
+  /** A sampled fit, a partial fit, or the prior pose when its target is unavailable. */
+  export type Outcome = IAutoMovieResult<
+    IResult,
+    IAutoMoviePhysicalSimulationError | IAutoMovieConstraintError,
+    IResult | IUnfittedPose | null
+  >;
 
   /**
    * Realize a relational goal at one instant: read the target subject's region
@@ -92,3 +108,4 @@ export namespace IAutoMovieResolveRelationalGoal {
     /** Metres of residual per unit approach difference; 0.05 by default. */ approachWeight?: number;
   };
 }
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";

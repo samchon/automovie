@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { nclose, throwsError, vclose } from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import type { IAutoMovieFramingGoal, IAutoMoviePhysicalSegment, IAutoMovieResolveRelationalGoal, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { PhysicalModelFixtures } from "../internal/test/engine/PhysicalModelFixtures";
@@ -46,32 +46,54 @@ describe("AutoMovieEngineCompositionPose.prepareResolveFraming", (): void => {
       left: { center: { x: -2, y: 0, z: 0 }, radius: 1 },
       right: { center: { x: 2, y: 0, z: 0 }, radius: 1 },
     };
-    const one = AutoMovieEngineCompositionPose.prepareResolveFraming(
+    const prepareOne = AutoMovieEngineCompositionPose.prepareResolveFraming(
       goal(["a"], 0),
-    )(state);
+    );
+    assert.ok(prepareOne.success);
+    const oneResult = prepareOne.value(state);
+    assert.ok(oneResult.success);
+    const one = oneResult.value;
     assert.ok(nclose(one.radius, 1, 1e-12), "one radius");
     assert.ok(nclose(one.position.x, 0, 1e-12) &&
         nclose(one.position.y, 0, 1e-12) &&
         nclose(one.position.z, 2, 1e-12), "one camera");
-    const two = AutoMovieEngineCompositionPose.prepareResolveFraming(
+    const prepareTwo = AutoMovieEngineCompositionPose.prepareResolveFraming(
       goal(["left", "right"], Math.PI / 2),
-    )(state);
+    );
+    assert.ok(prepareTwo.success);
+    const twoResult = prepareTwo.value(state);
+    assert.ok(twoResult.success);
+    const two = twoResult.value;
     assert.deepEqual(two.target, { x: 0, y: 0, z: 0 }, "two target");
     assert.ok(nclose(two.radius, 3, 1e-12), "two radius");
     assert.ok(nclose(two.position.x, 6, 1e-12) &&
         nclose(two.position.y, 0, 1e-12) &&
         nclose(two.position.z, 0, 1e-12), "two camera");
-    assert.ok(throwsError(() =>
-        AutoMovieEngineCompositionPose.prepareResolveFraming(goal(["ghost"], 0))(
-          state,
-        ),
-      ), "unknown");
-    assert.ok(throwsError(() =>
-        AutoMovieEngineCompositionPose.prepareResolveFraming(goal(["a"], 0, 0)),
-      ), "fill");
-    assert.ok(throwsError(() =>
-        AutoMovieEngineCompositionPose.prepareResolveFraming(goal([], 0)),
-      ), "empty");
+    const prepareMissing = AutoMovieEngineCompositionPose.prepareResolveFraming(goal(["ghost"], 0));
+    assert.ok(prepareMissing.success);
+    const missing = prepareMissing.value(state);
+    assert.ok(!missing.success);
+    assert.equal(missing.value, null);
+    assert.deepEqual(
+      missing.errors.map(({ path, value, reason }) => [path, value, reason]),
+      [["$framing.goal.subjects[0]", "ghost", "Unknown framed subject ghost"]],
+    );
+    const preparePartial = AutoMovieEngineCompositionPose.prepareResolveFraming(goal(["a", "ghost"], 0));
+    assert.ok(preparePartial.success);
+    const partial = preparePartial.value(state);
+    assert.ok(!partial.success);
+    assert.deepEqual(partial.value, one, "the bound that resolved still yields a camera");
+    assert.deepEqual(partial.errors.map(({ path, value }) => [path, value]), [
+      ["$framing.goal.subjects[1]", "ghost"],
+    ]);
+    const zero = AutoMovieEngineCompositionPose.prepareResolveFraming(goal(["a"], 0, 0));
+    assert.ok(!zero.success);
+    assert.equal(zero.value, null);
+    assert.deepEqual(zero.errors.map(({ path, value }) => [path, value]), [["$framing.goal.fill", 0]]);
+    const empty = AutoMovieEngineCompositionPose.prepareResolveFraming(goal([], 0));
+    assert.ok(!empty.success);
+    assert.equal(empty.value, null);
+    assert.deepEqual(empty.errors.map(({ path, value }) => [path, value]), [["$framing.goal.subjects", []]]);
   });
 });
 
@@ -231,22 +253,25 @@ describe("AutoMovieEngineCompositionPose relational goals", (): void => {
         ],
       };
     }
+    const targetReads: number[] = [];
     const bodies: Record<string, IAutoMovieResolveRelationalGoal.IBody> = {
       a: body(() => ({ x: 0, y: 0, z: 0 })),
-      b: body((seconds: number) => ({
-        x: -0.9,
-        y: -0.15,
-        z: -0.4 - 0.1 * seconds,
-      })),
+      b: body((seconds: number) => {
+        targetReads.push(seconds);
+        return { x: -0.9, y: -0.15, z: -0.4 - 0.1 * seconds };
+      }),
     };
     function prepareReach(
       lock: "freeze" | "track",
-    ): (t: number) => IAutoMovieResolveRelationalGoal.Outcome {
+      subject: string = "b",
+      region: string = "head",
+      performer: string = "a",
+    ): ReturnType<typeof AutoMovieEngineCompositionPose.prepareRelationalGoal> {
       return AutoMovieEngineCompositionPose.prepareRelationalGoal({
-        performer: "a",
+        performer,
         goal: {
           surface: { bone: "rightHand", localPoint: { x: -0.05, y: 0, z: 0 } },
-          target: { subject: "b", region: "head" },
+          target: { subject, region },
           window: { start: 1, end: 2 },
           lock,
         },
@@ -268,8 +293,9 @@ describe("AutoMovieEngineCompositionPose relational goals", (): void => {
     }
     const freeze = prepareReach("freeze");
     const track = prepareReach("track");
-    const frozenResult = freeze(1.5);
-    const trackedResult = track(1.5);
+    assert.ok(freeze.success && track.success);
+    const frozenResult = freeze.value(1.5);
+    const trackedResult = track.value(1.5);
     assert.ok(frozenResult.success && trackedResult.success);
     const frozen = frozenResult.value;
     const tracked = trackedResult.value;
@@ -281,11 +307,42 @@ describe("AutoMovieEngineCompositionPose relational goals", (): void => {
         AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(hand(frozen), frozen.point!),
         ) < REACH, "frozen and tracked targets");
-    const outsideResult = track(2.5);
+    const outsideResult = track.value(2.5);
     assert.ok(outsideResult.success);
     const outside = outsideResult.value;
     assert.ok(!outside.active &&
         outside.point === null &&
         JSON.stringify(outside.targets) === JSON.stringify(bodies.a!.pose(2.5)), "outside the window the prior stands");
+    const frozenAgain = freeze.value(1.75);
+    assert.ok(frozenAgain.success);
+    assert.deepEqual(frozenAgain.value.point, frozen.point);
+    assert.deepEqual(targetReads, [1, 1.5], "freeze reads the entry target once");
+
+    const missingActor = prepareReach("track", "b", "head", "absent");
+    assert.ok(!missingActor.success);
+    assert.equal(missingActor.value, null);
+    assert.deepEqual(
+      missingActor.errors.map(({ path, value }) => [path, value]),
+      [["$relationalGoal.performer", "absent"]],
+    );
+    const missingRegion = prepareReach("track", "b", "absent");
+    const missingTarget = prepareReach("track", "absent");
+    assert.ok(missingRegion.success && missingTarget.success);
+    const region = missingRegion.value(1.5);
+    const subject = missingTarget.value(1.5);
+    assert.ok(!region.success && !subject.success);
+    const held = { targets: bodies.a!.pose(1.5), point: null, active: true };
+    assert.deepEqual(region.value, held);
+    assert.deepEqual(subject.value, held);
+    assert.deepEqual(
+      region.errors.map(({ path, value, location }) => [path, value, location]),
+      [["$relationalGoal.goal.target.region", "absent", { subject: "b", filmTime: 1.5 }]],
+    );
+    assert.deepEqual(subject.errors.map(({ path, value }) => [path, value]), [
+      ["$relationalGoal.goal.target.subject", "absent"],
+    ]);
+    const inactive = missingTarget.value(2.5);
+    assert.ok(inactive.success);
+    assert.deepEqual(inactive.value, outside);
   });
 });

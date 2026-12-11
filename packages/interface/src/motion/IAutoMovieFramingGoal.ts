@@ -4,9 +4,9 @@
  * elevation about their common centre.
  * `AutoMovieEngineCompositionPose.prepareResolveFraming` turns it into a camera
  * pose from the subjects' actual bounds. The resolver checks nonempty subjects
- * and the fill, elevation and field-of-view intervals, and rejects unknown ids.
- * The caller supplies finite bearing and finite nonnegative subject bounds;
- * those quantities are not admitted here.
+ * and the fill, bearing, elevation and field of view. Missing subjects
+ * produce findings and a camera for any available bounds. The caller
+ * supplies finite nonnegative subject bounds.
  */
 export interface IAutoMovieFramingGoal {
   /** Stable ids of the subjects to show; at least one. */
