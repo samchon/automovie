@@ -10,18 +10,22 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSegment,
   IAutoMovieMotionTargetPerson,
 } from "@automovie/interface";
 
 import {
+  AutoMovieMotionHumanChain,
   AutoMovieMotionHumanDefaults,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanFloor,
+  AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanReaction,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanStrike,
   AutoMovieMotionHumanTouch,
 } from "../index";
+import { prepareHumanColliderMinima } from "../internal/collider-placement/bounds/prepareHumanColliderMinima";
 import { humanMotionDrives } from "../internal/held-stroke/humanMotionDrives";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
@@ -64,6 +68,68 @@ test("records both feet and the seat's witness at the knockdown landing", async 
   assert.equal(plan.ends?.kind, "lying");
   assert.ok(nclose(plan.end, down + 1, 1e-9));
 });
+
+/**
+ * Display a knockdown for the small and tall sweep bodies. Read the lowest
+ * seat collider and each foot separately at the published seating second.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Each body uses the same public knockdown and grounded standing entry.
+ * @evidence contracts/development/testing.md#behavioral-verification The test places the public template in the performance and measures the displayed bones at the placed landing event.
+ * @evidence contracts/development/testing.md#independent-expectations The acceptance bound is 10 mm from the ground plane for each of the three regions, including penetration.
+ */
+test.each(["f-small", "m-tall"] as const)(
+  "%s reaches the floor with the seat and both feet at the knockdown landing",
+  async (size: "f-small" | "m-tall") => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody(size);
+    const prepared = AutoMovieMotionHumanPerformance.prepare({
+      seed: "reaction",
+      performers: [
+        {
+          subject: "a",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "knockdown",
+        template: AutoMovieMotionHumanReaction.knockdown,
+        params: {},
+      }).node,
+    });
+    assert.ok(
+      prepared.success,
+      prepared.success ? undefined : prepared.errors
+        .map((error) => AutoMovieMotionHumanRefusal.message(error))
+        .join("\n"),
+    );
+    const performance: AutoMovieMotionHumanPerformance = prepared.data;
+    const segment: IAutoMovieMotionHumanSegment | undefined =
+      performance.segments("a").find(({ name }) => name === "knockdown");
+    assert.ok(segment);
+    const seated: number | undefined = segment.motion.events
+      .find(({ name }) => name === "seated")?.time;
+    assert.ok(seated !== undefined);
+
+    const minimum: ReturnType<typeof prepareHumanColliderMinima> =
+      prepareHumanColliderMinima(body, [
+        ["hips", "leftUpperLeg", "rightUpperLeg"],
+        ["leftLowerLeg", "leftFoot", "leftToes"],
+        ["rightLowerLeg", "rightFoot", "rightToes"],
+      ]);
+    const heights: readonly number[] =
+      minimum(performance.bones("a")(segment.offset + seated));
+    const regions: readonly string[] = ["seat", "left foot", "right foot"];
+    for (const [index, region] of regions.entries()) {
+      const height: number = heights[index]!;
+      assert.ok(
+        Math.abs(height) <= 0.01,
+        `${size} ${region} is ${(height * 1000).toFixed(1)} mm from the floor at seated`,
+      );
+    }
+  },
+);
 
 /**
  * Start the capture response at the scheduled disturbance cue.
