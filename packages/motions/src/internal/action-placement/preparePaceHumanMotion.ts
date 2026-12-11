@@ -68,12 +68,17 @@ export function preparePaceHumanMotion<Motion>(
           ...paced,
           handover,
           ...(paced.notice === undefined ? {} : {
-            notice: (finding, witness): void => {
-              (notices ??= []).push({ finding, ...(witness === undefined ? {} : { witness }) });
+            notice: (finding, witness, severity): void => {
+              (notices ??= []).push({
+                finding,
+                ...(witness === undefined ? {} : { witness }),
+                ...(severity === undefined ? {} : { severity }),
+              });
             },
           }),
         });
-        for (const { finding, witness } of notices ?? []) paced.notice?.(finding, witness);
+        for (const { finding, witness, severity } of notices ?? [])
+          paced.notice?.(finding, witness, severity);
         return {
           context: paced,
           motion,

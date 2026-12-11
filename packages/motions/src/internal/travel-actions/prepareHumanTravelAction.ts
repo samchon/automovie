@@ -17,11 +17,8 @@ import { prepareHumanTravelClock } from "./prepareHumanTravelClock";
 /** Plan the gait within a fixed travel and terminal stance window. */
 export function prepareHumanTravelAction(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLocomotion.ITravel>,
+  phases: HumanTravelClock = prepareHumanTravelClock(context, context.params),
 ): IAutoMovieMotionHumanPrepared {
-  const phases: HumanTravelClock = prepareHumanTravelClock(
-    context,
-    context.params,
-  );
   const { seconds: _seconds, wait: _wait, hold: _hold, ...request }: AutoMovieMotionHumanLocomotion.ITravel =
     context.params;
   return AutoMovieMotionHumanAuthoring.prepare(context, {

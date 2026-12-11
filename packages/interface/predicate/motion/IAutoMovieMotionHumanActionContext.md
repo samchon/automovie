@@ -11,3 +11,13 @@ The peer retains the actual root motion and the times of its boundaries. A peer 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
 The clearance owner uses the knot list to segment its search without acquiring the peer's private motion tracks or preparing its display again.
+
+# src/motion/IAutoMovieMotionHumanActionContext.ts#IAutoMovieMotionHumanActionContext.notice
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+An action that provides playable motion can attach a finding with film second and world point. The default is a warning. An error leaves the supplied motion playable and makes the performance result unsuccessful.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The placement stage attaches findings to the retained action and keeps independent errors even when they concern the same named axis.

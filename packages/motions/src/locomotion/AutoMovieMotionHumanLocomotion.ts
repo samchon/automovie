@@ -211,14 +211,14 @@ export namespace AutoMovieMotionHumanLocomotion {
    * Query the mesh once for `from` and `to`, then step its waypoints with
    * {@link travel}. Place the performer at `from` and include the gait's
    * lateral clearance when preparing the mesh. The resulting motion uses
-   * the same windows and gait events as an authored route.
+   * the same windows and gait events as an authored route. A failed route can
+   * play its continuous prefix and publish `routeLimit` at the terminal stance.
+   * An unavailable prefix holds the entered pose. Both retain the route findings.
    *
    * @param context The occurrence with its prepared mesh and floor endpoints.
    * @returns The prepared walk around obstructions on the mesh.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` on the mesh's endpoint or
-   *   connectivity axis when it cannot route. `parameter` on `path` for
-   *   coincident endpoints or `links` when the path needs a separately
-   *   authored crossing. Also inherits {@link travel}'s refusals.
+   * @throws {AutoMovieMotionHumanRefusal} Inherits {@link travel}'s refusal
+   *   for an incompatible standing entry or authored travel window.
    * @mechanics delegated
    */
   export function navigate(

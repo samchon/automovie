@@ -1,6 +1,7 @@
 import type { IAutoMovieRandom } from "../core/IAutoMovieRandom";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieMotionError } from "../validation/IAutoMovieMotionError";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
@@ -352,13 +353,20 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    */
   work?: (work: IAutoMovieMotionHumanWork) => void;
 
-  /** Report a plausibility concern while admitting the motion as authored. */
-  notice?: (finding: IAutoMovieMotionHumanRefusal.IProps, witness?: IAutoMovieMotionHumanActionContext.INoticeWitness) => void;
+  /**
+   * Report a finding alongside prepared motion. Warnings admit the authored
+   * motion. Errors retain a displayed attempt and fail the delivery check.
+   */
+  notice?: (
+    finding: IAutoMovieMotionHumanRefusal.IProps,
+    witness?: IAutoMovieMotionHumanActionContext.INoticeWitness,
+    severity?: IAutoMovieMotionError["severity"],
+  ) => void;
 }
 
 /** Contracts of the context a template prepares from. */
 export namespace IAutoMovieMotionHumanActionContext {
-  /** The displayed witness of a non-blocking preparation finding. */
+  /** The displayed witness of a preparation finding. */
   export interface INoticeWitness {
     /** Its second on the film clock. */
     filmTime: number;

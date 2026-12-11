@@ -119,25 +119,25 @@ describe("locomotion template plan", () => {
       return root.z > 2 && root.z < 4 && Math.abs(root.x) > 1;
     });
     assert.ok(detours, "travel passes beside the obstacle");
-    const failure: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () =>
-        AutoMovieMotionHumanLocomotion.navigate({
-          ...context,
-          params: { ...params, to: { x: 0, y: 0, z: 3 } },
-        }),
-    );
-    assert.deepEqual([failure?.kind, failure?.axis], ["reach", "to"], "an endpoint inside the obstacle propagates the mesh refusal");
-    const coincident: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () =>
-        AutoMovieMotionHumanNavigation.walkPath({
-          mesh: mesh.value,
-          from: params.from,
-          to: params.from,
-        }),
-    );
-    assert.deepEqual([coincident?.kind, coincident?.axis], ["parameter", "path"], "coincident mesh endpoints refuse a walking path");
+    const blocked = { x: 0, y: 0, z: 3 };
+    const findings: unknown[] = [];
+    const attempted = AutoMovieMotionHumanLocomotion.navigate({
+      ...context,
+      params: { ...params, to: blocked },
+      notice: (finding, witness, severity) => {
+        findings.push([finding.kind, finding.axis, witness?.point, severity]);
+      },
+    });
+    assert.deepEqual(findings, [["reach", "to", blocked, "error"]]);
+    assert.ok(attempted.events.every((event) => event.name !== "arrive"));
+    const coincident = AutoMovieMotionHumanNavigation.walkPath({
+      mesh: mesh.value,
+      from: params.from,
+      to: params.from,
+    });
+    assert.ok(!coincident.success);
+    assert.equal(coincident.value.type, "unavailable");
+    assert.deepEqual(coincident.errors.map((error) => error.path), ["$input.path"]);
   }
 
   type Foot = "leftFoot" | "rightFoot";

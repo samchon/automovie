@@ -27,3 +27,17 @@ The prop's advances and pauses follow the same authored stations as the actor's 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 The owner prepares the aid trajectory and its time reader once. The result samples it in the shifted film clock.
+
+# src/locomotion/AutoMovieMotionHumanLocomotion.ts#AutoMovieMotionHumanLocomotion.navigate
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+An authored floor mesh can be used directly or supplied after preparation. Navigation reports a failed endpoint at its world location and the start of the affected move.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The prepared mesh supplies the safe route. The ordinary gait consumes a verified reachable prefix and settles there. Its end event is `routeLimit`. With no available prefix the action holds the actual entry pose for the authored interval.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The motion places the walk and records its findings on the same phase clock. Path preparation and display sampling are separate stages.

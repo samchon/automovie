@@ -17,13 +17,7 @@ export function readHumanVerdictInspection(source: IAutoMovieMotionHumanVerdicts
   const start: number = source.start ?? 0;
   const { performance } = source;
   const end: number = source.end ?? performance.end;
-  const diagnostics: (IAutoMovieMotionError | IAutoMovieActingRhythmError)[] = [];
-  for (const finding of [...(performance.errors ?? []), ...(performance.warnings ?? [])]) {
-    const filmTime: number | undefined = finding.location?.filmTime;
-    if (filmTime === undefined) diagnostics.push(finding);
-    else if (start <= filmTime && filmTime <= end)
-      diagnostics.push({ ...finding, location: { ...finding.location, filmTime: filmTime - start } });
-  }
+  const diagnostics: (IAutoMovieMotionError | IAutoMovieActingRhythmError)[] = readPreparedHumanMotion(source);
   const report: IAutoMovieMotionHumanVerdicts.IReport = readHumanMotionVerdicts(
     performance, 24, { start, end },
     (bones): void => {
@@ -61,4 +55,21 @@ export function readHumanVerdictInspection(source: IAutoMovieMotionHumanVerdicts
     start,
   );
   return diagnostics.length === 0 ? packet : { ...packet, motionDiagnostics: diagnostics };
+}
+
+/** Read the prepared findings on the displayed film clock. */
+export function readPreparedHumanMotion(
+  source: Pick<IAutoMovieMotionHumanVerdicts.ISource, "performance" | "start" | "end">,
+): (IAutoMovieMotionError | IAutoMovieActingRhythmError)[] {
+  const { performance } = source;
+  const start: number = source.start ?? 0;
+  const end: number = source.end ?? performance.end;
+  const diagnostics: (IAutoMovieMotionError | IAutoMovieActingRhythmError)[] = [];
+  for (const finding of [...(performance.errors ?? []), ...(performance.warnings ?? [])]) {
+    const filmTime: number | undefined = finding.location?.filmTime;
+    if (filmTime === undefined) diagnostics.push(finding);
+    else if (start <= filmTime && filmTime <= end)
+      diagnostics.push({ ...finding, location: { ...finding.location, filmTime: filmTime - start } });
+  }
+  return diagnostics;
 }

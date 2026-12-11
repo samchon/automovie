@@ -132,12 +132,12 @@ export function preparePlaceHumanIntent(
     )(start);
     admit(start);
     type Notice = Parameters<NonNullable<IAutoMovieMotionHumanActionContext["notice"]>>;
-    let warnings: Map<string, Notice> | undefined;
+    let notices: Map<string | number, Notice> | undefined;
     function prepared(
       blend: number | undefined,
       results?: IPreparePaceHumanMotionResults,
     ): IPreparedPlacement {
-      warnings = undefined;
+      notices = undefined;
       const entered: IAutoMovieMotionHumanEntryState = entry(start, blend);
       const { context, rebase, settle }: IPrepareHumanContextResult = prepareHumanContext(
         self,
@@ -160,8 +160,8 @@ export function preparePlaceHumanIntent(
           : {
               ...context,
               notice: (...notice: Notice): void => {
-                const notices = (warnings ??= new Map<string, Notice>());
-                notices.set(notice[0].axis, notice);
+                const placed = (notices ??= new Map<string | number, Notice>());
+                placed.set(notice[2] === "error" ? placed.size : notice[0].axis, notice);
               },
             };
       return { ...pace(authoring, results), rebase, settle };
@@ -337,7 +337,7 @@ export function preparePlaceHumanIntent(
       firstEntry = cut === undefined ? 0 : humanSegmentCutEntry(first.motion, cut);
       // A cut that enters within the action puts its time zero before the cut, and
       // the action is prepared again there.
-      if (firstEntry > 0) warnings = undefined;
+      if (firstEntry > 0) notices = undefined;
       paced =
         firstEntry > 0
           ? pace(first.rebase(first.context, start - firstEntry), first.results)
@@ -380,8 +380,8 @@ export function preparePlaceHumanIntent(
             end: Math.min(end, overlay.end),
           });
     }
-    const warningPlace: IAutoMovieMotionHumanRefusal.IWhere | undefined =
-      warnings === undefined ? undefined : readHumanPerformanceWhere(self, intent);
+    const noticePlace: IAutoMovieMotionHumanRefusal.IWhere | undefined =
+      notices === undefined ? undefined : readHumanPerformanceWhere(self, intent);
     // An action aligned into its performer's previous one ends that one where
     // it starts, as the cut the motions just allowed.
     const truncated: boolean =
@@ -416,7 +416,7 @@ export function preparePlaceHumanIntent(
       humanPerformanceContactsHold(person, bare, over, truncated ? previous?.entry : undefined);
     placeHumanDrivenProps(self, bare);
     if (tracking !== undefined && session?.recorded !== undefined) {
-      if (session.recorded.has(intent) || warnings !== undefined)
+      if (session.recorded.has(intent) || notices !== undefined)
         session.unrecordedSubjects?.add(intent.subject);
       else
         session.recorded.set(intent, {
@@ -471,17 +471,18 @@ export function preparePlaceHumanIntent(
       carrier !== undefined,
       anchor,
     );
-    for (const [finding, witness] of warnings?.values() ?? []) {
-      if (witness !== undefined && (witness.filmTime < start || witness.filmTime > end)) continue;
+    for (const [finding, witness, severity = "warning"] of notices?.values() ?? []) {
+      if (severity === "warning" && witness !== undefined &&
+          (witness.filmTime < start || witness.filmTime > end)) continue;
       recordHumanRefusal(
         self,
         new AutoMovieMotionHumanRefusal({
-          ...warningPlace,
+          ...noticePlace,
           ...finding,
         }),
-        witness?.filmTime ?? start,
+        severity === "error" ? Math.max(start, witness?.filmTime ?? start) : witness?.filmTime ?? start,
         witness?.point ?? context.entry.posture.root,
-        "warning",
+        severity,
       );
     }
     composeHumanPerson(
