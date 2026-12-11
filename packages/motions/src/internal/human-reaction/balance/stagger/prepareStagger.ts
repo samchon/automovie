@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -22,11 +22,9 @@ import { planRecoveredStagger } from "./planRecoveredStagger";
  * caught by the recovery `staggerRecovery` lays, cut and accepted as a
  * perturbation is (`perturb` plays the same recovery past its absorb).
  *
- * A push no recovery steps catch is refused on `speed`, bounded by the fastest
- * push this body catches from this entry and direction: the greatest speed a
- * bisection over the recovery's own reader finds caught, to a 2⁻¹⁰ share of
- * the asked speed (ten readings). A body that catches no push at all, such as
- * one standing on one foot, is refused with no feasible speed.
+ * A push no recovery steps catch is refused on `speed`. The same recovery
+ * reader searches down toward the standing capture bound for an admitted
+ * witness, then brackets its upper edge to a 2⁻¹⁰ share of the asked speed.
  *
  * @param context The stagger's context.
  * @returns The prepared recovery.
@@ -41,30 +39,52 @@ export function prepareStagger(
   if (admitted.recovery === null) {
     const missed = (asked: number): number =>
       admitted.catches(asked) === null ? 1 : 0;
-    const fastest: number | null =
-      missed(Number.MIN_VALUE) === 1
-        ? null
-        : AutoMovieEngineMath.bracketedCrossing({
-            f: missed,
-            past: (value: number): boolean => value > 0,
-            low: Number.MIN_VALUE,
-            high: speed,
-            known: { low: 0, high: 1 },
-            tolerance: speed / 1024,
-          }).low;
+    const { centre, outlines, w } = admitted.fixed;
+    // The standing support can hold an extrapolated centre no farther than
+    // its forwardmost sole point. Tiny pushes inside it need not yield an
+    // admissible step, so a failed near-zero trial cannot rule out recovery.
+    const extent: number = Math.max(0, ...[...outlines.left, ...outlines.right].map((point) =>
+      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(point, centre), admitted.push),
+    ));
+    const standing: number = Math.min(speed, w * extent);
+    const resolution: number = speed / 1024;
+    let high: number = speed;
+    let witness: number | undefined;
+    // Search both sides of the standing bound, nearer the asked speed first.
+    for (const floor of [standing, 0]) {
+      while (high - floor > resolution) {
+        const probe: number = floor + (high - floor) / 2;
+        if (missed(probe) === 0) {
+          witness = probe;
+          break;
+        }
+        high = probe;
+      }
+      if (witness !== undefined) break;
+    }
+    const range = witness === undefined ? null : {
+      kind: "range" as const,
+      minimum: witness,
+      maximum: AutoMovieEngineMath.bracketedCrossing({
+        f: missed,
+        past: (value: number): boolean => value > 0,
+        low: witness,
+        high,
+        known: { low: 0, high: 1 },
+        tolerance: resolution,
+      }).low,
+      unit: "m/s",
+    };
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "speed",
       value: speed,
-      feasible:
-        fastest === null
-          ? null
-          : { kind: "range", minimum: 0, maximum: fastest, unit: "m/s" },
+      feasible: range,
       reason: `no ${STAGGER_MAX_STEPS} recovery steps catch a push of ${speed} m/s from this stance`,
       fix:
-        fastest === null
+        range === null
           ? "stand on both feet before the push, or play a knockdown"
-          : `give a push of at most ${fastest.toFixed(2)} m/s, or play a knockdown`,
+          : `give a push within the measured range, or play a knockdown`,
     });
   }
   const plan: IAutoMovieMotionHumanActionPlan = planRecoveredStagger(
