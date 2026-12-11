@@ -1,3 +1,4 @@
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
@@ -95,7 +96,7 @@ test("reads the moving rigid bar once for each bilateral placement", async () =>
       { name: "support", length: 1, fixed: true },
     ],
   });
-  const plan = planHumanHang(context, {
+  const plan = requireMotionValue(planHumanHang(context, {
     phases,
     stances: [{
       time: "support",
@@ -104,7 +105,7 @@ test("reads the moving rigid bar once for each bilateral placement", async () =>
         target: { type: "site", entity: SUBJECT, site: side },
       })),
     }],
-  });
+  }));
 
   const preparationReads = calls.slice();
   assert.deepEqual(plan.contacts.map(({ support }) => support), [

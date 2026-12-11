@@ -6,10 +6,11 @@ import {
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { motionManner } from "../phase-clock/motionManner";
@@ -21,6 +22,7 @@ import { readSurfaceSwimPeriod } from "./readSurfaceSwimPeriod";
 import { readSurfaceSwimStrokeLength } from "./readSurfaceSwimStrokeLength";
 import { requireSurfaceSwimWater } from "./requireSurfaceSwimWater";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * Bind authored waypoints to the native straight crawl or butterfly stroke.
@@ -34,7 +36,16 @@ export function prepareBaseSwimPath(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IMeasureSwim,
   path: readonly IAutoMovieVector3[],
-): IPreparedSwimPath {
+): IAutoMovieResult<IPreparedSwimPath, IAutoMovieMotionError, null> {
+  const prepared = readHumanValidation(context, () => bind(context, props, path));
+  return prepared.success ? prepared.value : prepared;
+}
+
+function bind(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBase.IMeasureSwim,
+  path: readonly IAutoMovieVector3[],
+): IAutoMovieResult<IPreparedSwimPath, IAutoMovieMotionError, null> {
   const { body, entry } = context;
   const { water: declaredWater, stroke } = props;
   const water: number = requireSurfaceSwimWater(declaredWater);
@@ -69,7 +80,7 @@ export function prepareBaseSwimPath(
   const secondsPerMetre: number = stroke === "butterfly"
     ? tempo / BUTTERFLY_V50_SPEED
     : (readSurfaceSwimPeriod(context, true).value * tempo) / metresPerCycle;
-  const motion: IHumanPlan = prepareSurfaceStroke({
+  const planned = prepareSurfaceStroke({
     ...context,
     // The path starts at the displayed hips. Without a previous stroke, the
     // surface producer takes its horizontal origin from the entry posture.
@@ -82,6 +93,8 @@ export function prepareBaseSwimPath(
     },
     params: { kind: stroke, water, count: cycles },
   });
+  if (!planned.success) return { ...planned, value: null };
+  const motion = planned.value;
   if (AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(at(0), hips),
   ) > AutoMovieEngineFilmTolerance.SITE)
@@ -98,7 +111,7 @@ export function prepareBaseSwimPath(
       refuse(point, `waypoint ${index + 1} falls off the straight surface stroke`);
     preceding = time;
   }
-  return { motion, measure: { cycles, duration: motion.end } };
+  return { ...planned, value: { motion, measure: { cycles, duration: motion.end } } };
 
   function at(time: number): IAutoMovieVector3 {
     return bones(

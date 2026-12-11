@@ -21,13 +21,13 @@ import {
   AutoMovieMotionHumanAquatic,
   AutoMovieMotionHumanEvaluator,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { variationBand } from "../internal/test/motions/variationBand";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 describe("sport aquatic surface plan", () => {
   /** The independent neutral cadence and extra cycle cues of one row. */
@@ -177,12 +177,12 @@ describe("sport aquatic surface plan", () => {
       if (fixed === undefined) continue;
 
       checkSurface(
-        fixed(motionActionContext(body, { water: 0.8 }, options)),
+        requireMotionValue(fixed(motionActionContext(body, { water: 0.8 }, options))),
         { ...row, cycles: 3 },
         1,
       );
       checkSurface(
-        fixed(
+        requireMotionValue(fixed(
           motionActionContext(
             body,
             { water: 0.8, cycles: 2 },
@@ -192,7 +192,7 @@ describe("sport aquatic surface plan", () => {
               seed: "fixed-surface-second-take",
             },
           ),
-        ),
+        )),
         { ...row, cycles: 2 },
         1.25,
       );
@@ -200,18 +200,14 @@ describe("sport aquatic surface plan", () => {
         [1, { base: { kind: "standing" } }, "base", "base"],
         [1.5, {}, "parameter", "cycles"],
       ] as const) {
-        const refusal: HumanMotionAbort | null = captureRefusal(
-          isHumanMotionAbort,
-          () =>
-            fixed(
+        const refusal = readMotionFinding(fixed(
               motionActionContext(
                 body,
                 { water: 0.8, cycles },
                 { ...options, ...override },
               ),
-            ),
-        );
-        assert.deepStrictEqual([refusal?.kind, refusal?.axis], [kind, axis], `${row.kind} fixed row refusal on ${axis}`);
+        ));
+        assert.deepStrictEqual([refusal.kind, refusal.axis], [kind, axis], `${row.kind} fixed row refusal on ${axis}`);
       }
     }
 
@@ -257,17 +253,21 @@ describe("sport aquatic surface plan", () => {
       [{ ...tread, cycles: 1.5 }, {}, "parameter", "cycles"],
       [{ ...falter, cycles: 2 }, {}, "parameter", "cycles"],
     ] as const) {
-      const refusal: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () => planAt(row, overrides),
-      );
-      assert.deepStrictEqual([refusal?.kind, refusal?.axis], [kind, axis], `${row.kind} refuses ${axis}`);
+      const refusal = readMotionFinding(prepare(row, overrides));
+      assert.deepStrictEqual([refusal.kind, refusal.axis], [kind, axis], `${row.kind} refuses ${axis}`);
     }
 
     function planAt(
-      { kind, cycles }: IRow,
+      row: IRow,
       override: motionActionContext.IOptions = {},
     ): IAutoMovieMotionHumanPrepared {
+      return requireMotionValue(prepare(row, override));
+    }
+
+    function prepare(
+      { kind, cycles }: IRow,
+      override: motionActionContext.IOptions = {},
+    ): ReturnType<typeof AutoMovieMotionHumanAquatic.surfaceInPlace> {
       return AutoMovieMotionHumanAquatic.surfaceInPlace(
         motionActionContext<AutoMovieMotionHumanAquatic.ISurfaceInPlace>(
           body,
@@ -303,7 +303,7 @@ describe("swim variation", async () => {
   /** The drawn crawl cycle period, seconds before tempo. */
   function period(seed: string, p: number): number {
     const plan: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanAquatic.surfaceInPlace({
+      requireMotionValue(AutoMovieMotionHumanAquatic.surfaceInPlace({
         ...motionActionContext<AutoMovieMotionHumanAquatic.ISurfaceInPlace>(
           body,
           { kind: "frontCrawl", water: 0.8, cycles: 1 },
@@ -322,7 +322,7 @@ describe("swim variation", async () => {
           },
         ),
         skill: motionActionContext.skill(p, seed),
-      });
+      }));
     const use = plan.variations?.find((use) => use.key === "swim.crawl.period");
     assert.ok(use !== undefined, "the crawl period is drawn and reported");
     return use.value;

@@ -121,7 +121,7 @@ export function planBallSport(
     case "bouncePass":
     case "setShot":
     case "handballThrow":
-      return { success: true, value: ballCourt(context, p.kind) };
+      return ballCourt(context, p.kind);
     case "highHandContest":
       return AutoMovieMotionHumanCourt.highHandContest(context);
     case "volleyballServe":

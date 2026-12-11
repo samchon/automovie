@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -94,7 +93,7 @@ export namespace AutoMovieMotionHumanBar {
    */
   export function pullUp(
     context: IAutoMovieMotionHumanActionContext<IPullUp>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof planned> {
     const { bar, grip, stay }: IPullUp = context.params;
     const count: number = HumanMotionBound.integer(
       "count",
@@ -135,7 +134,7 @@ export namespace AutoMovieMotionHumanBar {
    */
   export function hangingKneeRaise(
     context: IAutoMovieMotionHumanActionContext<IOverhead>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof planned> {
     const { bar, stay }: IOverhead = context.params;
     const count: number = HumanMotionBound.integer(
       "count",
@@ -172,7 +171,7 @@ export namespace AutoMovieMotionHumanBar {
    */
   export function dip(
     context: IAutoMovieMotionHumanActionContext<IParallel>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof planned> {
     const { left, right, stay }: IParallel = context.params;
     const count: number = HumanMotionBound.integer(
       "count",
@@ -212,7 +211,7 @@ export namespace AutoMovieMotionHumanBar {
    */
   export function supportedKneeRaise(
     context: IAutoMovieMotionHumanActionContext<IParallel>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof planned> {
     const { left, right, stay }: IParallel = context.params;
     const count: number = HumanMotionBound.integer(
       "count",
@@ -249,7 +248,7 @@ export namespace AutoMovieMotionHumanBar {
     stay: boolean | undefined,
     rep: IBarRepetition,
     count: number,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof planned> {
     const soles: IAutoMovieMotionHumanBase.IHold[] = barStances.feet(
       sole(context),
     );
@@ -269,7 +268,7 @@ export namespace AutoMovieMotionHumanBar {
     stay: boolean | undefined,
     rep: IBarRepetition,
     count: number,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof planned> {
     const soles: IAutoMovieMotionHumanBase.IHold[] = barStances.feet(
       sole(context),
     );
@@ -298,7 +297,7 @@ export namespace AutoMovieMotionHumanBar {
     context: IAutoMovieMotionHumanActionContext,
     stances: readonly IBarStance[],
     stay: boolean | undefined,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
     const last: string = stances.at(-1)!.event;
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -320,7 +319,7 @@ export namespace AutoMovieMotionHumanBar {
         },
       ],
     };
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
       base: AutoMovieMotionHumanBase.hang(context, {
         phases,

@@ -530,7 +530,7 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function deadHang(
     context: IAutoMovieMotionHumanActionContext<IHang>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof workoutDeadHang> {
     return workoutDeadHang(context);
   }
 
@@ -551,7 +551,7 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function hangRings(
     context: IAutoMovieMotionHumanActionContext<IHang>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof workoutHangRings> {
     return workoutHangRings(context);
   }
 }

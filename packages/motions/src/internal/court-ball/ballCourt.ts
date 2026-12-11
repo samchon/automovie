@@ -6,11 +6,10 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -39,6 +38,7 @@ import {
   AutoMovieMotionHumanTrunk,
 } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { BALL_SPORT_INTERRUPTS } from "../ball-sport/BALL_SPORT_INTERRUPTS";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import type { BallCourtInstant } from "./BallCourtInstant";
 import type { IBallCourtHandTarget } from "./IBallCourtHandTarget";
@@ -83,12 +83,19 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
  * @param kind The selected court phrase.
  * @returns Planted motion with named beats and, for a release, a grip window
  * and the one prop launch.
- * @throws {Error} When the spherical prop or required aim is unavailable.
  */
 export function ballCourt(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IParams>,
   kind: Kind,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const result = readHumanValidation(context, () => prepare(context, kind));
+  return result.success ? result.value : result;
+}
+
+function prepare(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IParams>,
+  kind: Kind,
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { body, params }: typeof context = context;
   const row: (typeof PHRASES)[Kind] = PHRASES[kind];
   const dribble: boolean = kind === "dribbleRelease";
@@ -250,18 +257,20 @@ export function ballCourt(
     context.entry.holds[side] === prop;
   const carriers: readonly AutoMovieHumanSide[] = hands.filter(holding);
   const extend: boolean = kind === "setShot" || kind === "handballThrow";
-  const arms: IAutoMovieMotionHumanPreparedPart[] = hands.map(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart =>
-      AutoMovieMotionHumanReach.arm(context, {
+  const arms: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = hands.map(
+    (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPartOutcome => {
+      const arm = AutoMovieMotionHumanReach.prepareArm(context, {
         phases,
         side,
         stages: stages(side),
         back: "end",
         shape: "flat",
         recourse: [],
-      }),
+      });
+      return arm.success ? { ...arm, value: arm.value.part } : arm;
+    },
   );
-  const parts: IAutoMovieMotionHumanPreparedPart[] = [
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [
     // The knees give over the preparation and rise at the throw or return.
     AutoMovieMotionHumanTrunk.crouch(context, {
       phases,
@@ -287,16 +296,16 @@ export function ballCourt(
         track: "frozen",
       }),
     );
-  parts.push(
-    AutoMovieMotionHumanCustody.launch(context, {
+  if (parts.every((part): boolean => !("success" in part) || part.success)) parts.push(
+    readHumanValidation(context, () => AutoMovieMotionHumanCustody.launch(context, {
       phases,
       prop,
       sides: carriers,
       time: "stroke",
       aim: aim(context, ball, kind, row, target),
-    }),
+    })),
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts,

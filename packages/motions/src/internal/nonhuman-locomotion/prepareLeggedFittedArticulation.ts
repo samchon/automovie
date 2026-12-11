@@ -152,7 +152,7 @@ function finding(
   const unit: string = cause === "attitude" ? "deg" : "m";
   const source: IAutoMovieEngineKernelError = {
     domain: "constraint",
-    kind: "spatial",
+    kind: cause === "fit" ? "rom" : "physics",
     severity: "error",
     cause,
     axis,

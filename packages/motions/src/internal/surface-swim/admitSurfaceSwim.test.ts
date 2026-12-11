@@ -7,6 +7,7 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { admitSurfaceSwim } from "./admitSurfaceSwim";
 import { prepareBaseSwimPath } from "./prepareBaseSwimPath";
 import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 
 test("defaults to three surface cycles, or one falter", () => {
   assert.deepEqual(admitSurfaceSwim({ stroke: "frontCrawl", water: 0 }), {
@@ -54,12 +55,8 @@ test("refuses the same missing water plane before stationary count or path check
     cycles: 2,
   };
 
-  for (const prepare of [
-    (): unknown => admitSurfaceSwim(request),
-    (): unknown => prepareBaseSwimPath(context, { ...request, path: [] }, []),
-  ])
-    assert.throws(
-      prepare,
+  assert.throws(
+      () => admitSurfaceSwim(request),
       (error: unknown): boolean =>
         isHumanMotionAbort(error) &&
         error.kind === "base" &&
@@ -67,5 +64,11 @@ test("refuses the same missing water plane before stationary count or path check
         error.value === undefined &&
         error.reason === "the swim has no declared water surface" &&
         error.fix === "give the water's height in world metres",
-    );
+  );
+  const error = readMotionFinding(prepareBaseSwimPath(context, { ...request, path: [] }, []));
+  assert.equal(error.kind, "base");
+  assert.equal(error.axis, "water");
+  assert.equal(error.value, undefined);
+  assert.equal(error.reason, "the swim has no declared water surface");
+  assert.equal(error.fix, "give the water's height in world metres");
 });

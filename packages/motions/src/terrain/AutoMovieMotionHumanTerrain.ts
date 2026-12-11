@@ -221,7 +221,7 @@ export namespace AutoMovieMotionHumanTerrain {
    */
   export function climbStairs(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClimbStairs.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof terrainClimbStairs> {
     return terrainClimbStairs(context);
   }
 }

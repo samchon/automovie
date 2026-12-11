@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSwimImmersed,
 } from "@automovie/interface";
 
@@ -24,7 +23,7 @@ export namespace AutoMovieMotionHumanSwimming {
    */
   export function immersed(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwimImmersed>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof swimmingImmersed> {
     return swimmingImmersed(context);
   }
 
@@ -55,7 +54,7 @@ export namespace AutoMovieMotionHumanSwimming {
    */
   export function butterfly(
     context: IAutoMovieMotionHumanActionContext<IButterfly>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof swimmingButterfly> {
     return swimmingButterfly(context);
   }
 }

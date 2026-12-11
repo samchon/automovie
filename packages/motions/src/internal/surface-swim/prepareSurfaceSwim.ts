@@ -1,13 +1,12 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSwim,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { SURFACE_SWIM_CUTS } from "./SURFACE_SWIM_CUTS";
 import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
 
@@ -20,16 +19,18 @@ import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
  */
 export function prepareSurfaceSwim(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwim.IParams>,
-): IAutoMovieMotionHumanPrepared {
-  const stroke: IHumanPlan = prepareSurfaceStroke(context);
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const prepared = prepareSurfaceStroke(context);
+  const stroke = prepared.value;
+  if (stroke === null) return noHumanMotionValue(prepared);
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "surface", length: stroke.end, fixed: true, event: false },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases: { ...phases, events: () => [] },
-    base: prepareHumanPlan({ ...stroke, base: { kind: "immersed" } }),
+    base: { ...prepared, value: prepareHumanPlan({ ...stroke, base: { kind: "immersed" } }) },
     parts: [],
     family: "swim",
     interrupts: SURFACE_SWIM_CUTS,

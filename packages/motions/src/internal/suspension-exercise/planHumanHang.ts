@@ -1,12 +1,13 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -27,6 +28,8 @@ import { hangStagedAt } from "./hangStagedAt";
 import { prepareHangParentRead } from "./prepareHangParentRead";
 import { stanceHangHolds } from "./stanceHangHolds";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * A hang's plan: its stances' holds staged by name and solved by the support
@@ -41,7 +44,17 @@ export function planHumanHang(
     after: IAutoMovieVector3,
   ) => readonly IAutoMovieVector3[],
   fixedStations: boolean | IStationaryHangOpening = false,
-): IHumanPlan {
+): IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, IHumanPlan | null> {
+  const prepared = readHumanValidation(context, () => plan(context, props, stationaryHandWaypoints, fixedStations));
+  return prepared.success ? prepared.value : prepared;
+}
+
+function plan(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBase.IHang<string>,
+  stationaryHandWaypoints: Parameters<typeof planHumanHang>[2],
+  fixedStations: boolean | IStationaryHangOpening,
+): ReturnType<typeof planHumanHang> {
   if (props.stances.length === 0)
     throw createHumanMotionAbort({
       kind: "parameter",
@@ -149,11 +162,19 @@ export function planHumanHang(
           : stances,
     },
   };
-  let plan: IAutoMovieMotionHumanActionPlan;
+  let supported: ReturnType<typeof planSupport>;
   try {
-    plan = planSupport(support, trajectory, props.braced === true);
+    supported = planSupport(support, trajectory, props.braced === true);
   } finally {
     paired?.release();
   }
-  return frictionalHang(context, props, plan);
+  const action = supported.value;
+  if (action === null) return noHumanMotionValue(supported);
+  const checked = frictionalHang(context, props, action);
+  if (supported.success) return supported.warnings === undefined ? checked : {
+    ...checked, warnings: [...supported.warnings, ...(checked.warnings ?? [])],
+  };
+  return checked.success ? { ...supported, value: checked.value } : {
+    ...supported, value: null, errors: [...supported.errors, ...checked.errors],
+  };
 }

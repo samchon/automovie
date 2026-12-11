@@ -1,58 +1,54 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanBaseSwum,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanAquatic } from "../../sport/AutoMovieMotionHumanAquatic";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { SURFACE_SWIM_CUTS } from "./SURFACE_SWIM_CUTS";
+import { admitSurfaceSwimEntry } from "./admitSurfaceSwimEntry";
 import { measureBaseSwim } from "./measureBaseSwim";
 import { prepareBaseSwim } from "./prepareBaseSwim";
 
 /** Prepare an immersed swimmer's stroke after checking that both hands are free. */
 export function prepareSurfaceSwimInPlace(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanAquatic.ISurfaceInPlace>,
-): IAutoMovieMotionHumanPrepared {
-  AutoMovieMotionHumanEntry.base(context, ["immersed"]);
-  AutoMovieMotionHumanEntry.free(context, { side: "left", axis: "leftHand" });
-  AutoMovieMotionHumanEntry.free(context, {
-    side: "right",
-    axis: "rightHand",
-  });
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const entered = admitSurfaceSwimEntry(context);
+  if (!entered.success) return entered;
   const { kind, water, cycles }: AutoMovieMotionHumanAquatic.ISurfaceInPlace = context.params;
   const request: IAutoMovieMotionHumanBase.IMeasureSwim = {
     stroke: kind,
     water,
     ...(cycles === undefined ? {} : { cycles }),
   };
-  const measured: IAutoMovieMotionHumanBaseSwum =
-    requireHumanValidation(measureBaseSwim(context, request));
+  const measured = measureBaseSwim(context, request);
+  if (!measured.success) return measured;
   const phases: IAutoMovieMotionHumanPhases<"start" | "surface" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         {
           name: "surface",
-          length: measured.duration,
+          length: measured.value.duration,
           fixed: true,
           event: false,
         },
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
-    base: prepareBaseSwim(context, {
+  const stroke = prepareBaseSwim(context, {
       ...request,
-      cycles: measured.cycles,
+      cycles: measured.value.cycles,
       phases,
       start: "start",
       end: "end",
-    }),
+  });
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    phases,
+    base: measured.warnings === undefined ? stroke : {
+      ...stroke, warnings: [...measured.warnings, ...(stroke.warnings ?? [])],
+    },
     parts: [],
     family: "swim",
     interrupts: SURFACE_SWIM_CUTS,

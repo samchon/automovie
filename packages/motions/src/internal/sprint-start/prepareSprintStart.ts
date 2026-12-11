@@ -1,13 +1,9 @@
 import type {
-  IAutoMovieMotionError,
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAthletics,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -15,11 +11,12 @@ import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { SIDES } from "../reference-frames/SIDES";
 import { handEffectorFrame } from "../striking-body/handEffectorFrame";
 import { ATHLETICS_ACTION_NAME } from "./ATHLETICS_ACTION_NAME";
 import type { ISprintSetPalm } from "./ISprintSetPalm";
-import type { ISprintStartPlan } from "./ISprintStartPlan";
 import { SPRINT_START_INTERRUPTS } from "./SPRINT_START_INTERRUPTS";
 import { planSprintStart } from "./planSprintStart";
 
@@ -38,12 +35,23 @@ import { planSprintStart } from "./planSprintStart";
  */
 export function prepareSprintStart(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAthletics.IParams>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError> {
-  const planned: ISprintStartPlan = planSprintStart(context);
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const measured = readHumanValidation(context, () => planSprintStart(context));
+  if (!measured.success) return measured;
+  const result = measured.value;
+  const planned = result.value;
+  if (planned === null) return noHumanMotionValue(result);
   const start: ReturnType<typeof planHumanAction> = planHumanAction(
     planned.plan,
     context,
   );
+  const base = prepareHumanPlan(start);
+  if (!result.success) return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    phases: { end: start.end, events: () => [] },
+    base: { ...result, value: base },
+    parts: [],
+    family: ATHLETICS_ACTION_NAME,
+  });
   const clock: IAutoMovieMotionClock = planned.clock;
   // The act's instants as phases of fixed seconds: the crouch to the set,
   // the hold to the gun, and with a drive the reaction and the drive.
@@ -66,7 +74,6 @@ export function prepareSprintStart(
         : [{ name: "gun" as const, length: clock.end - gun, fixed: true }]),
     ],
   });
-  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan(start);
   const crouched: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base]);
   // Each set hand bears on the line (`AutoMovieMotionHumanBearing.bear`): its
@@ -98,16 +105,17 @@ export function prepareSprintStart(
       });
     },
   );
-  const errors = arms.flatMap((part) => part.success ? [] : part.errors);
-  const prepared = AutoMovieMotionHumanAuthoring.prepare(context, {
+  const complete: boolean = arms.every((arm): boolean => arm.success);
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases: { ...phases, events: () => [] },
-    base,
-    parts: arms.flatMap((part) => part.success ? [part.value] : []),
+    base: { ...result, value: complete ? base : {
+      ...base,
+      events: [],
+      contacts: base.contacts.filter(({ part }): boolean => part !== "leftHand" && part !== "rightHand"),
+    } },
+    parts: arms,
     family: ATHLETICS_ACTION_NAME,
-    interrupts: SPRINT_START_INTERRUPTS,
-    ...(start.decisive === undefined ? {} : { decisive: start.decisive }),
+    ...(complete ? { interrupts: SPRINT_START_INTERRUPTS } : {}),
+    ...(complete && start.decisive !== undefined ? { decisive: start.decisive } : {}),
   });
-  return errors.length === 0
-    ? { success: true, value: prepared }
-    : { success: false, value: prepared, errors };
 }

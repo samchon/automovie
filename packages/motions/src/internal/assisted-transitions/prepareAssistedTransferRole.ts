@@ -236,7 +236,7 @@ export function prepareAssistedTransferRole(
       rotation: AutoMovieEngineQuaternion.multiply(inverse, IDENTITY),
     },
   };
-  return { success: true, value: AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.hang(context, {
       phases,
@@ -289,7 +289,7 @@ export function prepareAssistedTransferRole(
       }),
     ],
     yields: ["head"],
-  }) };
+  });
 
   function refuse(axis: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return {

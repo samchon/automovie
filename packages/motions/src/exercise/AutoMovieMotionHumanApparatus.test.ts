@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
@@ -190,7 +192,7 @@ describe("exercise apparatus hold plan", () => {
         occurrence(body, row.apparatus);
       let timingReads: number = 0;
       const plan: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanApparatus.hold({
+        requireMotionValue(AutoMovieMotionHumanApparatus.hold({
           ...context,
           params: {
             ...context.params,
@@ -199,11 +201,11 @@ describe("exercise apparatus hold plan", () => {
               return 1;
             },
           },
-        });
+        }));
       const replay: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanApparatus.hold(
+        requireMotionValue(AutoMovieMotionHumanApparatus.hold(
           occurrence(body, row.apparatus, { seed: "other", offset: 3, tempo: 2 }),
-        );
+        ));
       for (const motion of [plan, replay]) {
         assert.deepEqual(motion.events.map(({ name }) => name), ["supported", "held"], `${row.apparatus} events`);
         assert.ok(nclose(motion.end, 1.5) &&
@@ -274,15 +276,11 @@ describe("exercise apparatus hold plan", () => {
         "stances[0].holds[0].target",
       ],
     ] as const) {
-      const refusal: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () =>
-          AutoMovieMotionHumanApparatus.hold({
+      const refusal = readMotionFinding(AutoMovieMotionHumanApparatus.hold({
             ...context,
             params: { ...context.params, ...props },
-          }),
-      );
-      assert.deepEqual([refusal?.kind, refusal?.axis], ["parameter", axis], `${axis} refusal`);
+      }));
+      assert.deepEqual([refusal.kind, refusal.axis], ["parameter", axis], `${axis} refusal`);
     }
   });
 });
@@ -375,9 +373,9 @@ describe("exercise rope swing template plan", () => {
       seconds: timing.duration,
     };
     const context = motionActionContext(body, params, { props: [rope] });
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanApparatus.ropeSwing(
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanApparatus.ropeSwing(
       context,
-    );
+    ));
     assert.equal(plan.decisive, "release");
     assert.equal(
       plan.events.find(({ name }) => name === "release")?.time,
@@ -400,12 +398,12 @@ describe("exercise rope swing template plan", () => {
     assert.equal(plan.contacts[2]!.end, 1);
     assert.deepEqual(plan.interrupts.stand?.[0]?.keep, ["stanceFoot"]);
     assert.equal(
-      captureRefusal(isHumanMotionAbort, () =>
+      readMotionFinding(
         AutoMovieMotionHumanApparatus.ropeSwing({
           ...context,
           params: { ...params, seconds: timing.touchdown },
         }),
-      )?.axis,
+      ).axis,
       "end",
     );
   });
@@ -449,11 +447,11 @@ describe("exercise trampoline template plan", () => {
     };
     const staged = motionActionContext(body, params, entry);
     const { duration }: IAutoMovieMotionHumanFlight.IBounced =
-      AutoMovieMotionHumanFlight.bounced(staged, params);
+      requireMotionValue(AutoMovieMotionHumanFlight.bounced(staged, params));
     const seconds: number = duration + 0.25;
     const context = motionActionContext(body, { ...params, seconds }, entry);
     const plan: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanApparatus.trampolineBounce(context);
+      requireMotionValue(AutoMovieMotionHumanApparatus.trampolineBounce(context));
     assert.equal(plan.decisive, "relax");
     assert.equal(plan.events.find(({ name }) => name === "relax")?.time, seconds);
     assert.equal(plan.end, seconds);
@@ -477,12 +475,12 @@ describe("exercise trampoline template plan", () => {
     );
     assert.deepEqual(plan.interrupts.stand?.[0]?.keep, ["stanceFoot"]);
     assert.equal(
-      captureRefusal(isHumanMotionAbort, () =>
+      readMotionFinding(
         AutoMovieMotionHumanApparatus.trampolineBounce({
           ...context,
           params: { ...context.params, seconds: duration / 2 },
         }),
-      )?.axis,
+      ).axis,
       "end",
     );
   });
@@ -576,12 +574,12 @@ describe("rope monkey traverse", () => {
 
   test("The base command prepares a hands-only course on its own clock, and invalid entries are refused", async () => {
     const { body, rope, tilted, params, remaining, context } = await stage();
-    const handsOnly = AutoMovieMotionHumanBase.prepareRopeTraverse(context, {
+    const handsOnly = requireMotionValue(AutoMovieMotionHumanBase.prepareRopeTraverse(context, {
       ...params,
       kind: "traverse",
       style: "hang",
       along: 0.25,
-    });
+    }));
     assert.ok(handsOnly.phases.time("grip") > 0);
     assert.deepEqual(handsOnly.base.contacts.filter(({ end }) => end === 1).map(({ part, kind }) =>
       ({ part, kind })).sort((a, b) => a.part.localeCompare(b.part)), [
@@ -624,11 +622,11 @@ describe("rope monkey traverse", () => {
       { kind: "base", axis: "base", context: { ...context, params: remaining } },
     ];
     for (const expected of refusals) {
-      const refusal = captureRefusal(isHumanMotionAbort, () =>
+      const refusal = readMotionFinding(
         AutoMovieMotionHumanApparatus.monkeyTraverse(expected.context),
       );
-      assert.equal(refusal?.kind, expected.kind);
-      assert.equal(refusal?.axis, expected.axis);
+      assert.equal(refusal.kind, expected.kind);
+      assert.equal(refusal.axis, expected.axis);
     }
   });
 
@@ -914,11 +912,11 @@ describe("rope monkey traverse", () => {
         },
       ];
       for (const control of controls) {
-        const refusal = captureRefusal(isHumanMotionAbort, () =>
+        const refusal = readMotionFinding(
           AutoMovieMotionHumanApparatus.monkeyTraverse(control.context),
         );
-        assert.equal(refusal?.kind, control.kind);
-        assert.equal(refusal?.axis, control.axis);
+        assert.equal(refusal.kind, control.kind);
+        assert.equal(refusal.axis, control.axis);
       }
       check(
         resumed.offset === offset + motion.end,
@@ -1300,7 +1298,7 @@ describe("exercise rope traverse template plan", () => {
         },
       ],
     });
-    const plan = AutoMovieMotionHumanApparatus.ropeTraverse(context);
+    const plan = requireMotionValue(AutoMovieMotionHumanApparatus.ropeTraverse(context));
     assert.equal(plan.ends?.kind, "hanging");
     assert.equal(plan.decisive, "settle");
     assert.ok(nclose(plan.end, 1.7));
@@ -1322,13 +1320,13 @@ describe("exercise rope traverse template plan", () => {
     assert.equal(plan.interrupts.ropeTraverse?.[0]?.window.start, "settle");
     assert.deepEqual(plan.interrupts.ropeTraverse?.[0]?.keep, ["grip"]);
 
-    const refusal = captureRefusal(isHumanMotionAbort, () =>
+    const refusal = readMotionFinding(
       AutoMovieMotionHumanApparatus.ropeTraverse({
         ...context,
         params: { ...params, seconds: 0 },
       }),
     );
-    assert.equal(refusal?.kind, "parameter");
-    assert.equal(refusal?.axis, "end");
+    assert.equal(refusal.kind, "parameter");
+    assert.equal(refusal.axis, "end");
   });
 });

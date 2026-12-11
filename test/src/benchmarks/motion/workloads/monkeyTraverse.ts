@@ -76,12 +76,14 @@ export async function monkeyTraverse(): Promise<void> {
     ],
   };
   const context = motionActionContext(body, params, { props: [rope] });
-  const handsOnly = AutoMovieMotionHumanBase.prepareRopeTraverse(context, {
+  const course = AutoMovieMotionHumanBase.prepareRopeTraverse(context, {
     ...params,
     kind: "traverse",
     style: "hang",
     along: 0.25,
   });
+  assert.ok(course.success, course.success ? undefined : course.errors.map(({ reason }) => reason).join("\n"));
+  const handsOnly = course.value;
   assert.ok(handsOnly.phases.time("grip") > 0);
   assert.deepEqual(handsOnly.base.contacts.filter(({ end }) => end === 1).map(({ part, kind }) =>
     ({ part, kind })).sort((a, b) => a.part.localeCompare(b.part)), [

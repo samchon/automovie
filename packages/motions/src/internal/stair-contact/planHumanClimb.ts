@@ -1,11 +1,15 @@
 import type {
   IAutoMovieMotionEvent,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type { IClimbStairsStepValues } from "./plan-human-climb/IClimbStairsStepValues";
 import { climb } from "./plan-human-climb/climb";
 
@@ -23,18 +27,21 @@ export function planHumanClimb<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IClimb<Instant>,
   values: IClimbStairsStepValues,
-): IHumanPlan {
-  const plan: IHumanPlan = planHumanAction(
-    climb(context, props, values),
-    context,
-  );
+): IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, IHumanPlan | null> {
+  const read = readHumanValidation(context, () => climb(context, props, values));
+  if (!read.success) return read;
+  const planned = read.value;
+  const action = planned.value;
+  if (action === null) return noHumanMotionValue(planned);
+  const plan: IHumanPlan = planHumanAction(action, context);
   const own: readonly string[] = props.phases
     .events()
     .map((event: IAutoMovieMotionEvent): string => event.name);
-  return {
+  const value: IHumanPlan = {
     ...plan,
     events: plan.events.filter(
       (event: IAutoMovieMotionEvent): boolean => !own.includes(event.name),
     ),
   };
+  return { ...planned, value };
 }

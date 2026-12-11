@@ -1,8 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSwimImmersed,
 } from "@automovie/interface";
 
@@ -17,9 +18,9 @@ import { AutoMovieMotionHumanWater } from "../../perform/AutoMovieMotionHumanWat
  */
 export function swimmingImmersed(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwimImmersed>,
-): IAutoMovieMotionHumanPrepared {
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanWater.prepareImmersed(context);
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+  const base = AutoMovieMotionHumanWater.prepareImmersed(context);
+  if (!base.success) return base;
   const phases: IAutoMovieMotionHumanPhases<"start" | "immersed" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -31,10 +32,10 @@ export function swimmingImmersed(
         },
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return { ...base, value: AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
-    base,
+    base: base.value,
     parts: [],
     family: "swim",
-  });
+  }) };
 }

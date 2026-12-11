@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanContactWindowPropSupport,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRopeDescend,
@@ -28,6 +27,8 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareBaseEntryGrip } from "../grasp/prepareBaseEntryGrip";
 import { standQuietKey } from "../locomotion/standQuietKey";
@@ -49,7 +50,15 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
 export function prepareRopeRappel(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanRopeDescend,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const prepared = readHumanValidation(context, () => place(context, props));
+  return prepared.success ? prepared.value : prepared;
+}
+
+function place(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanRopeDescend,
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   AutoMovieMotionHumanEntry.base(context, ["hanging"]);
 
   const { rope, line: site } = props;
@@ -206,15 +215,17 @@ export function prepareRopeRappel(
       ],
     },
   };
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.hang(
+  const prepared = AutoMovieMotionHumanBase.hang(
     staged,
     clock,
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const base: IAutoMovieMotionHumanPreparedPart | null = prepared.value;
+  if (base === null) return noHumanMotionValue(prepared);
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases: clock.phases,
-    base: {
+    base: { ...prepared, value: {
       ...base,
-      ends: { kind: "standing" },
+      ...(prepared.success ? { ends: { kind: "standing" } } : {}),
       contacts: base.contacts.map(
         (contact): IAutoMovieMotionHumanPreparedContact =>
           contact.support.kind === "prop" && contact.support.subject === rope
@@ -228,7 +239,7 @@ export function prepareRopeRappel(
               }
             : contact,
       ),
-    },
+    } },
     parts: [
       prepareHumanPart({
         defaults: [

@@ -7,8 +7,8 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionClock,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAthletics,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFoot,
@@ -16,6 +16,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionManner,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -43,6 +44,7 @@ import { sprintStartBlocks } from "./sprintStartBlocks";
 import { sprintStartSet } from "./sprintStartSet";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /**
  * The sprint start's crouch into the set position and its hold until the gun :
@@ -94,7 +96,7 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
  */
 export function planSprintStart(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAthletics.IParams>,
-): ISprintStartPlan {
+): IAutoMovieResult<ISprintStartPlan, IAutoMovieMotionError, ISprintStartPlan | null> {
   const p: IAutoMovieMotionHumanAthletics.IParams = context.params;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const hold: number = p.hold ?? 1.5;
@@ -338,7 +340,7 @@ export function planSprintStart(
   // Feet on a placed block bear on that prop, so its frame carries them.
   const footSupport: IAutoMovieMotionHumanContactWindow["support"] =
     p.on === undefined ? { kind: "ground" } : { kind: "prop", subject: p.on };
-  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+  const composed = composeMotionHumanAction({
     base: humanBaseStill(clock.end, entry, [
       {
         part: "leftFoot",
@@ -373,11 +375,13 @@ export function planSprintStart(
     primitives,
     contact: "set",
   });
-  return {
+  const action = composed.value;
+  if (action === null) return noHumanMotionValue(composed);
+  const value: ISprintStartPlan = {
     plan: {
-      ...composed,
+      ...action,
       variations: [
-        ...(composed.variations ?? []),
+        ...(action.variations ?? []),
         crouch.use,
         ...(reaction?.uses ?? []),
       ],
@@ -386,4 +390,5 @@ export function planSprintStart(
     palms: target.palms,
     drives: p.drive !== undefined,
   };
+  return { ...composed, value };
 }

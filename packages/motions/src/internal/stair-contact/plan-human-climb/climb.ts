@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -13,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanTrunk,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -67,7 +69,7 @@ export function climb<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   p: IAutoMovieMotionHumanStep.IClimb<Instant>,
   values: IClimbStairsStepValues,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const lead: AutoMovieHumanSide = AutoMovieMotionHumanDominance.foot(
     context,
@@ -314,12 +316,14 @@ export function climb<Instant extends string>(
   // The steps over the standing entry: the plants are the part's own, so
   // the legs' claim leaves them whole, and the steps' instants are its
   // events.
-  const planned: IAutoMovieMotionHumanActionPlan = {
-    ...composeMotionHumanAction({
+  const composed = composeMotionHumanAction({
       base: humanBaseStill(duration, standing),
       clock: p.phases.clock,
       primitives: [legs],
-    }),
+  });
+  if (!composed.success) return composed;
+  const planned = {
+    ...composed.value,
     events: [...p.phases.events(), ...clock.events()],
     contacts,
   };
@@ -345,11 +349,12 @@ export function climb<Instant extends string>(
   // The arms the climb leaves hanging are let out of the thighs the steps
   // raise and spread under them (`prepareSwungArms`); a hand on the rail is
   // the rail's.
-  return prepareSwungArms(
+  const arms = prepareSwungArms(
     moved,
     body,
     (["left", "right"] as const).filter(
       (side: AutoMovieHumanSide): boolean => p.rail?.hand !== side,
     ),
   );
+  return { ...composed, value: arms };
 }

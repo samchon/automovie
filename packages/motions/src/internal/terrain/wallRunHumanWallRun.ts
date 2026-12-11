@@ -22,7 +22,6 @@ import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanAuthoring } from "../part-composition/prepareHumanAuthoring";
 import type { IWallRunHumanWallRunWall as IWall } from "./IWallRunHumanWallRunWall";
 import { WALL_RUN_HUMAN_WALL_RUN_CAT as CAT } from "./WALL_RUN_HUMAN_WALL_RUN_CAT";
 import { WALL_RUN_HUMAN_WALL_RUN_HANGING as HANGING } from "./WALL_RUN_HUMAN_WALL_RUN_HANGING";
@@ -255,8 +254,13 @@ export function wallRunHumanWallRun(
       },
     );
   }
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.hang(context, { phases, stances });
+  const hanging = AutoMovieMotionHumanBase.hang(context, { phases, stances });
+  if (!hanging.success) return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    phases,
+    base: hanging,
+    parts: [],
+  });
+  const base: IAutoMovieMotionHumanPreparedPart = hanging.value;
   const arc = run
     ? AutoMovieMotionHumanFlight.arc(
         AutoMovieMotionHumanAuthoring.over(context, [base]),
@@ -279,7 +283,7 @@ export function wallRunHumanWallRun(
       ?? phases.time("wallStep");
     const share: number = end / phases.end;
     const { ends: _end, ...hang } = base;
-    const value: IAutoMovieMotionHumanPrepared = prepareHumanAuthoring(context, {
+    const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases: {
         ...phases,
         end,
@@ -307,14 +311,20 @@ export function wallRunHumanWallRun(
       interrupts: {},
       yields: [],
     });
-    return { ...arc, value };
+    return {
+      ...arc,
+      value: prepared.value,
+      errors: prepared.success ? arc.errors : [...arc.errors, ...prepared.errors],
+      warnings: [...(hanging.warnings ?? []), ...(arc.warnings ?? []), ...(prepared.warnings ?? [])],
+    };
   }
-  const value: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
+  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     interrupts: {},
     yields: [],
     phases,
     base: { ...base, ends: { kind: "standing" } },
     parts: arc === undefined ? [defaults] : [arc.value, defaults],
   });
-  return { success: true, value, warnings: arc?.warnings };
+  const warnings = [...(hanging.warnings ?? []), ...(arc?.warnings ?? []), ...(prepared.warnings ?? [])];
+  return warnings.length === 0 ? prepared : { ...prepared, warnings };
 }

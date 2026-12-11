@@ -99,11 +99,11 @@ export function template(
   return withLadder(
     AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
-      base: readHumanValidation(context, () => AutoMovieMotionHumanBase.hang(context, {
+      base: AutoMovieMotionHumanBase.hang(context, {
         phases,
         stances,
         braced: true,
-      })),
+      }),
       family: "climbLadder",
       parts: [
         prepareHumanPart({ defaults }),

@@ -1,3 +1,4 @@
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -62,7 +63,7 @@ describe("prepareRopeFastSlide", () => {
       { kind: "climb" as const, rope: "rope", line: "line", rise: 0.16 },
       { at: { x: 0, y: 0, z: 0 }, yaw: 0, props: [rope] },
     );
-    const climbed = upright(climbCtx, climbCtx.params);
+    const climbed = requireMotionValue(upright(climbCtx, climbCtx.params));
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const lockPose = display(
       AutoMovieMotionHumanEvaluator.prepareRead(body, climbed)(climbed.end, []),
@@ -137,7 +138,7 @@ describe("prepareRopeFastSlide", () => {
       { kind: "climb" as const, rope: "rope", line: "line", rise: 0.16 },
       { at: { x: 0, y: 0, z: 0 }, yaw: 0, props: [rope] },
     );
-    const climbed = upright(climbCtx, climbCtx.params);
+    const climbed = requireMotionValue(upright(climbCtx, climbCtx.params));
     const lockPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(
       AutoMovieMotionHumanEvaluator.prepareRead(body, climbed)(climbed.end, []),
     );

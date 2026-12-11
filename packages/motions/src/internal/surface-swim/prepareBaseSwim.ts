@@ -1,10 +1,12 @@
 import type {
   IAutoMovieMotionEvent,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
@@ -13,30 +15,43 @@ import { admitSurfaceSwim } from "./admitSurfaceSwim";
 import { prepareBaseSwimPath } from "./prepareBaseSwimPath";
 import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /** Fit strokes and their cues in the authored window, holding the entry before it. */
 export function prepareBaseSwim<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ISwim<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
+  const prepared = readHumanValidation(context, () => place(context, props));
+  return prepared.success ? prepared.value : prepared;
+}
+
+function place<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBase.ISwim<Instant>,
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const { stroke: kind } = props;
   let cycles: number;
-  let motion: IHumanPlan;
+  let planned: ReturnType<typeof prepareSurfaceStroke>;
   if (props.path === undefined) {
     const admitted: ReturnType<typeof admitSurfaceSwim> = admitSurfaceSwim(
       props,
     );
     cycles = admitted.cycles;
-    motion = prepareSurfaceStroke(
+    planned = prepareSurfaceStroke(
       { ...context, params: { kind, water: admitted.water } },
       { cycles },
     );
   } else {
     const prepared: ReturnType<typeof prepareBaseSwimPath> =
       prepareBaseSwimPath(context, props, props.path);
-    cycles = prepared.measure.cycles;
-    motion = prepared.motion;
+    if (!prepared.success) return prepared;
+    cycles = prepared.value.measure.cycles;
+    planned = { ...prepared, value: prepared.value.motion };
   }
+  const motion = planned.value;
+  if (motion === null) return noHumanMotionValue(planned);
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
   const earliest: number = start + motion.end;
@@ -59,11 +74,11 @@ export function prepareBaseSwim<Instant extends string>(
   const { preparePosture }: IHumanPlan = motion;
   const names: Set<string> = new Set(motion.events.map(({ name }) => name));
   const events: IAutoMovieMotionEvent[] = [...motion.events];
-  for (let i: number = 0; i < cycles; i++) {
+  for (let i: number = 0; planned.success && i < cycles; i++) {
     const name: string = `stroke${i + 1}`;
     if (!names.has(name)) events.push({ name, time: (i * motion.end) / cycles });
   }
-  return prepareHumanPlan({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan({
     ...motion,
     end: duration,
     base: { kind: "immersed" },
@@ -76,6 +91,7 @@ export function prepareBaseSwim<Instant extends string>(
       ? {}
       : { preparePosture: (channels) => inWindow(preparePosture(channels)) }),
   });
+  return { ...planned, value };
 
   function inWindow(
     read: IAutoMovieMotionHumanActionPlan.Read,

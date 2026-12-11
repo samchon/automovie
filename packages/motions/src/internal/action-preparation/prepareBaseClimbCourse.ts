@@ -53,11 +53,11 @@ function prepareCourse(
         ? "down"
         : "up";
       if (route.landing === undefined) {
-        return readHumanValidation(at, () => {
-          if (direction === "down") return planHumanAction(
+        const read = readHumanValidation(at, (): IAutoMovieResult<IClimbPlan, IAutoMovieMotionError, IClimbPlan | null> => {
+          if (direction === "down") return { success: true, value: planHumanAction(
             prepareLadderDescent(at, route.ladder, HumanLadder(at, route.ladder), count, route.grips ?? "rungs"),
             at,
-          );
+          ) };
           const course: ReturnType<typeof prepareLadderCourse> = prepareLadderCourse(
             at,
             route.ladder,
@@ -65,19 +65,23 @@ function prepareCourse(
             count,
             route.grips ?? "rungs",
           );
-          const hang: IHumanPlan = planHumanHang(at, {
+          const prepared = planHumanHang(at, {
             phases: course.phases,
             stances: course.stances,
             braced: true,
           });
+          if (!prepared.success) return prepared;
+          const hang: IHumanPlan = prepared.value;
           const { still: _still, ...moving } = hang;
-          return {
+          const value: IClimbPlan = {
             ...moving,
             base: { kind: "hanging" },
             events: course.phases.events(),
             defaults: [...course.defaults, ...(hang.defaults ?? [])],
-          } satisfies IClimbPlan;
+          };
+          return { ...prepared, value };
         });
+        return read.success ? read.value : read;
       }
       if (route.landing.direction !== undefined && route.landing.direction !== direction)
         return refuseHumanMotion({
@@ -111,14 +115,16 @@ function prepareCourse(
       const course = readHumanValidation(at, () => prepareBaseHandsCourse(at, route, horizon));
       return course.success ? course.value : course;
     }
-    case "rope":
-      return readHumanValidation(at, () => prepareBaseRopeCourse(
+    case "rope": {
+      const course = readHumanValidation(at, () => prepareBaseRopeCourse(
         context,
         route,
         hands ?? ["left", "right"],
         start,
         horizon,
       ));
+      return course.success ? course.value : course;
+    }
   }
 
   function carry(source: ReturnType<typeof planLadderAccess>): IAutoMovieResult<IClimbPlan, IAutoMovieMotionError, IClimbPlan | null> {

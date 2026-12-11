@@ -7,6 +7,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBaseClimbRope,
@@ -17,6 +18,7 @@ import type {
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -24,7 +26,8 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import type { IHumanPlan } from "../action-preparation/IHumanPlan";
+import type { IBaseClimbCourse } from "../climbing/IBaseClimbCourse";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { entry as humanSupportCarryEntry } from "../carrier-support/human-support-carry/entry";
@@ -52,7 +55,7 @@ export function prepareBaseRopeCourse(
   hands: readonly AutoMovieHumanSide[],
   start: number,
   horizon?: number,
-): IHumanPlan & { anchorVelocity?: IAutoMovieVector3 } {
+): IAutoMovieResult<IBaseClimbCourse, IAutoMovieMotionError, IBaseClimbCourse | null> {
   const { rise } = route;
   const { entity, site } = route.line;
   if (rise === 0)
@@ -293,16 +296,18 @@ export function prepareBaseRopeCourse(
     context,
     { key: "hang.clearance" },
   );
-  const plan: IHumanPlan = planHumanHang(context, clock, (from, into) => [
+  const prepared = planHumanHang(context, clock, (from, into) => [
     AutoMovieEngineVector3.addScaled(
       AutoMovieEngineVector3.prepareLerp(from, into)(0.5),
       normal,
       clearance.value,
     ),
   ]);
-  return {
+  const plan = prepared.value;
+  if (plan === null) return noHumanMotionValue(prepared);
+  const value: IBaseClimbCourse = {
     ...plan,
-    base: { kind: "hanging" },
+    ...(prepared.success ? { base: { kind: "hanging" } } : {}),
     ...(velocity === undefined ? {} : { anchorVelocity: velocity }),
     defaults: [...defaults, clearance.use, ...(plan.defaults ?? [])],
     contacts: plan.contacts.map((contact): IAutoMovieMotionHumanContactWindow =>
@@ -314,6 +319,7 @@ export function prepareBaseRopeCourse(
         : contact,
     ),
   };
+  return { ...prepared, value };
 
   function hand(side: AutoMovieHumanSide, height: number): IAutoMovieMotionHumanBase.IHold {
     return {

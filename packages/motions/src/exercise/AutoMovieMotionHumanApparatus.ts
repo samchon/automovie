@@ -146,7 +146,7 @@ export namespace AutoMovieMotionHumanApparatus {
    */
   export function hold(
     context: IAutoMovieMotionHumanActionContext<IHold>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof apparatusHold> {
     return apparatusHold(context);
   }
 
@@ -187,7 +187,7 @@ export namespace AutoMovieMotionHumanApparatus {
    */
   export function trampolineBounce(
     context: IAutoMovieMotionHumanActionContext<ITrampolineBounce>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareAuthoredTrampolineBounce> {
     return prepareAuthoredTrampolineBounce(context);
   }
 
@@ -206,7 +206,7 @@ export namespace AutoMovieMotionHumanApparatus {
    */
   export function ropeSwing(
     context: IAutoMovieMotionHumanActionContext<IRopeSwing>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof apparatusRopeSwing> {
     return apparatusRopeSwing(context);
   }
 
@@ -226,7 +226,7 @@ export namespace AutoMovieMotionHumanApparatus {
    */
   export function ropeTraverse(
     context: IAutoMovieMotionHumanActionContext<IRopeTraverse>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof apparatusRopeTraverse> {
     return apparatusRopeTraverse(context);
   }
 
@@ -261,7 +261,7 @@ export namespace AutoMovieMotionHumanApparatus {
    */
   export function monkeyTraverse(
     context: IAutoMovieMotionHumanActionContext<IMonkeyTraverse>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof apparatusMonkeyTraverse> {
     return apparatusMonkeyTraverse(context);
   }
 }

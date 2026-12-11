@@ -9,6 +9,7 @@ import { beforeAll, describe, test } from "vitest";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { prepareSurfaceSwim } from "./prepareSurfaceSwim";
 
 const SEEDS: readonly string[] = ["s1", "s2", "s3", "s4", "s5", "s6"];
@@ -36,7 +37,7 @@ function swim(
       ),
       skill: motionActionContext.skill(skill, seed),
     };
-  return prepareSurfaceSwim(context);
+  return requireMotionValue(prepareSurfaceSwim(context));
 }
 
 /** The distance a crawl cycle covers, as the prepared plan reports it. */

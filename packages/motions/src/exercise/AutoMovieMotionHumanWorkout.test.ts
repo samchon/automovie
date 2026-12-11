@@ -238,7 +238,7 @@ describe("exercise workout template plan rings", () => {
         tempo: 2,
       });
     const plan: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanWorkout.hangRings(context);
+      requireMotionValue(AutoMovieMotionHumanWorkout.hangRings(context));
     assert.ok(nclose(time(plan, "supported"), 0.5) &&
         nclose(time(plan, "held"), 1.5) &&
         nclose(plan.end, 1.5), "ring events are fixed and action-local");
@@ -265,7 +265,7 @@ describe("exercise workout template plan rings", () => {
         id: subject,
       })),
     };
-    const deadHang: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.deadHang(
+    const deadHang: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanWorkout.deadHang(
       motionActionContext<AutoMovieMotionHumanWorkout.IHang>(
         body,
         {
@@ -280,22 +280,18 @@ describe("exercise workout template plan rings", () => {
           props: [bar],
         },
       ),
-    );
+    ));
     assert.deepEqual(deadHang.contacts.filter(({ kind }) => kind === "grip").map(
         ({ support }) => support,
       ), [
         { kind: "prop", subject: "bar", point: "leftRing" },
         { kind: "prop", subject: "bar", point: "rightRing" },
       ], "the dead hang retains two grips on one bar");
-    const refused: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanWorkout.hangRings({
+    const refused = readMotionFinding(AutoMovieMotionHumanWorkout.hangRings({
           ...context,
           params: { ...params, hold: 0 },
-        }),
-    );
-    assert.deepEqual([refused?.kind, refused?.axis], ["parameter", "hold"], "zero ring hold");
+    }));
+    assert.deepEqual([refused.kind, refused.axis], ["parameter", "hold"], "zero ring hold");
   });
 });
 

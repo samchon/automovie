@@ -1,3 +1,4 @@
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -73,7 +74,7 @@ describe("prepareMonkeyTraverseEntry", () => {
     const hangPrepared = AutoMovieMotionHumanAuthoring.prepare(setupCtx, {
       phases,
       base: {
-        ...AutoMovieMotionHumanBase.hang(setupCtx, {
+        ...requireMotionValue(AutoMovieMotionHumanBase.hang(setupCtx, {
           phases,
           stances: [
             {
@@ -86,7 +87,7 @@ describe("prepareMonkeyTraverseEntry", () => {
               ],
             },
           ],
-        }),
+        })),
         ends: { kind: "hanging" },
       },
       parts: [],

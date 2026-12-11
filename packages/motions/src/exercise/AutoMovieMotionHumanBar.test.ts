@@ -1,3 +1,4 @@
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
@@ -136,7 +137,7 @@ describe("AutoMovieMotionHumanBar", () => {
       bar: { type: "site", entity: "bar", site: "bar" },
       count: 2,
     });
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanBar.pullUp(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanBar.pullUp(context));
     const cues: [string, number][] = [
       ["grip", 1],
       ["hang", 1.6],
@@ -198,7 +199,7 @@ describe("AutoMovieMotionHumanBar", () => {
       grip: "underhand",
       stay: true,
     });
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanBar.pullUp(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanBar.pullUp(context));
     assert.ok(nclose(plan.end, 4.1, SECONDS), "the set ends hanging at bottom1, 4.1 s");
     assert.equal(at(plan, "stood"), -1, "a staying set does not stand");
     const sample = sampler(context, plan);
@@ -213,7 +214,7 @@ describe("AutoMovieMotionHumanBar", () => {
       bar: { type: "site", entity: "bar", site: "bar" },
       count: 1,
     });
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanBar.hangingKneeRaise(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanBar.hangingKneeRaise(context));
     assert.ok(nclose(at(plan, "raised1"), 2.6, SECONDS) && nclose(at(plan, "lowered1"), 3.6, SECONDS), "raised at 2.6 s, lowered at 3.6 s");
     const sample = sampler(context, plan);
     const raised: IAutoMovieResolvedBones = sample(2.6);
@@ -228,7 +229,7 @@ describe("AutoMovieMotionHumanBar", () => {
       right: { type: "site", entity: "dips", site: "barRight" },
       count: 2,
     });
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanBar.dip(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanBar.dip(context));
     const cues: [string, number][] = [
       ["grip", 1],
       ["support", 1.6],
@@ -263,7 +264,7 @@ describe("AutoMovieMotionHumanBar", () => {
       count: 1,
       stay: true,
     });
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanBar.supportedKneeRaise(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanBar.supportedKneeRaise(context));
     assert.ok(nclose(plan.end, 3.6, SECONDS), "the set ends in the support at lowered1, 3.6 s");
     const raised: IAutoMovieResolvedBones = sampler(context, plan)(2.6);
     assert.ok(nclose(joint(raised, "rightLowerLeg").y, joint(raised, "rightUpperLeg").y, 0.15), "the thigh is level at raised1");

@@ -11,6 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
+import { requireHumanValidation } from "../../human-refusal-diagnostics/requireHumanValidation";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IMaterialBodyContact } from "./IMaterialBodyContact";
 
@@ -26,17 +28,21 @@ export function prepareHumanMaterialContactBody(
   bones: IAutoMovieResolvedBones,
   frame: IAutoMovieRigidTransform,
 ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
-  const placed = prepareHumanCollidersPlaced(body, names, ({ shapes }) =>
-    shapes.map((shape): ReturnType<IMaterialBodyContact> => {
-      try {
-        return contact(shape);
-      } catch (error) {
-        return (): never => {
-          throw error;
-        };
-      }
-    }),
-  );
+  const bind: AutoMovieEnginePhysicsFaceContactTypes.PrepareShape = contact.success
+    ? contact.value
+    : requireHumanValidation<never>({
+        success: false,
+        value: null,
+        errors: contact.errors.map((source) => toHumanMotionError({
+          kind: "affordance",
+          axis: source.path,
+          value: source.value,
+          reason: source.reason,
+          fix: source.fix,
+          source,
+        }, source.location?.filmTime, source.location?.point, source.severity)),
+      });
+  const placed = prepareHumanCollidersPlaced(body, names, ({ shapes }) => shapes.map(bind));
   return (bones, frame) => {
     const segments = placed(bones);
     if (segments.length === 0) return undefined;

@@ -18,9 +18,11 @@ export function measureBaseSwim(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IMeasureSwim,
 ): IAutoMovieMotionHumanBase.ISwimMeasure {
+  if (props.path !== undefined) {
+    const prepared = prepareBaseSwimPath(context, props, props.path);
+    return prepared.success ? { ...prepared, value: prepared.value.measure } : prepared;
+  }
   return readHumanValidation(context, () => {
-    if (props.path !== undefined)
-      return prepareBaseSwimPath(context, props, props.path).measure;
     const { cycles } = admitSurfaceSwim(props);
     const { tempo }: IAutoMovieMotionManner.IModifiers = motionManner(
       context,

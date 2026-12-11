@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionClockInstant,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrimitive,
@@ -32,7 +31,7 @@ import { surfaceSwimCycleInstants } from "./surfaceSwimCycleInstants";
 export function planSurfaceSwimCycle(
   context: IAutoMovieMotionHumanActionContext,
   props: ISurfaceSwimCycleProps,
-): IAutoMovieMotionHumanActionPlan {
+): ReturnType<typeof composeMotionHumanAction> {
   const { entry, prone, cycles, water, modifiers } = props;
   const body: IAutoMovieMotionHumanBody = context.body;
   const cycle: IAutoMovieMotionHumanVariation.IQuantified =
@@ -116,11 +115,12 @@ export function planSurfaceSwimCycle(
       }),
     ),
   ];
-  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+  const composed = composeMotionHumanAction({
     base: humanBaseStill(phases.end, entry),
     clock: phases.clock,
     primitives,
   });
+  if (!composed.success) return composed;
   const variations: IAutoMovieMotionHumanVariation.IUse[] = [
     ...(phases.uses ?? []),
     cycle.use,
@@ -129,7 +129,6 @@ export function planSurfaceSwimCycle(
   ];
   return {
     ...composed,
-    events,
-    ...(variations.length === 0 ? {} : { variations }),
+    value: { ...composed.value, events, ...(variations.length === 0 ? {} : { variations }) },
   };
 }

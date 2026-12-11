@@ -5,12 +5,13 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLieDown,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRope,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
@@ -62,11 +63,19 @@ import type { UprightP } from "./UprightP";
 export function upright(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRope.IParams>,
   p: UprightP,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const prepared = readHumanValidation(context, () => place(context, p));
+  return prepared.success ? prepared.value : prepared;
+}
+
+function place(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRope.IParams>,
+  p: UprightP,
+): ReturnType<typeof upright> {
   if (p.kind === "descend" && p.style !== undefined)
     return p.style === "rappel"
       ? prepareRopeRappel(context, p)
-      : prepareRopeFastSlide(context, p);
+      : { success: true, value: prepareRopeFastSlide(context, p) };
   const measure: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
   // The defaults the plan reads, each with the use it reports, in the order
@@ -336,13 +345,18 @@ export function upright(
     ropeHoldsOneFootAtATime(steps),
     p.manner,
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const hanging = AutoMovieMotionHumanBase.hang(context, clock);
+  const base = hanging.value;
+  if (base === null) return noHumanMotionValue(hanging);
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     yields: [],
     phases: clock.phases,
-    base: {
-      ...AutoMovieMotionHumanBase.hang(context, clock),
-      ends: p.kind === "climb" ? { kind: "hanging" } : { kind: "standing" },
-    },
+    base: { ...hanging, value: {
+      ...base,
+      ...(hanging.success ? {
+        ends: p.kind === "climb" ? { kind: "hanging" } : { kind: "standing" },
+      } : {}),
+    } },
     parts: [
       prepareHumanPart({
         defaults: [

@@ -1,12 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRopeTraverseRope,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -31,6 +33,8 @@ import { planHumanHang } from "../suspension-exercise/planHumanHang";
 import { ROPE_TRAVERSE_MONKEY } from "./ROPE_TRAVERSE_MONKEY";
 import { ROPE_TRAVERSE_TUCK } from "./ROPE_TRAVERSE_TUCK";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * Traverse a level rope hand over hand, hanging below it, or in a monkey
@@ -64,7 +68,15 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function prepareBaseRopeTraverse(
   context: IAutoMovieMotionHumanActionContext,
   p: IAutoMovieMotionHumanRopeTraverseRope | IAutoMovieMotionHumanBase.IHookedTraverseContinuation,
-): IAutoMovieMotionHumanBase.IPreparedRopeTraverse {
+): IAutoMovieResult<IAutoMovieMotionHumanBase.IPreparedRopeTraverse, IAutoMovieMotionError, IAutoMovieMotionHumanBase.IPreparedRopeTraverse | null> {
+  const prepared = readHumanValidation(context, () => plan(context, p));
+  return prepared.success ? prepared.value : prepared;
+}
+
+function plan(
+  context: IAutoMovieMotionHumanActionContext,
+  p: IAutoMovieMotionHumanRopeTraverseRope | IAutoMovieMotionHumanBase.IHookedTraverseContinuation,
+): ReturnType<typeof prepareBaseRopeTraverse> {
   const monkey: boolean = p.style === "monkey";
   const fromHanging: boolean = "entry" in p && p.entry === "hanging";
   if (monkey) {
@@ -331,15 +343,17 @@ export function prepareBaseRopeTraverse(
     if (!rest)
       throw refusal("line", p.line, "the crawl needs a stationary rope");
   }
-  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan(
-    planHumanHang(context, clock, undefined, monkey ? (opening ?? true) : false),
-  );
-  return {
+  const prepared = planHumanHang(context, clock, undefined, monkey ? (opening ?? true) : false);
+  const motion = prepared.value;
+  if (motion === null) return noHumanMotionValue(prepared);
+  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan(motion);
+  const value: IAutoMovieMotionHumanBase.IPreparedRopeTraverse = {
     phases: clock.phases,
     base: {
       ...base,
       defaults: [...base.defaults, stepped.use, beat.use, hooked.use],
-      ...(monkey ? { ends: { kind: "hanging" } } : {}),
+      ...(monkey && prepared.success ? { ends: { kind: "hanging" } } : {}),
     },
   };
+  return { ...prepared, value };
 }
