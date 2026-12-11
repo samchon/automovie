@@ -1,6 +1,7 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanSkinPreparationStageName,
+  AutoMovieQuaternionTuple,
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionRealization,
@@ -21,6 +22,7 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieResolvedBone,
   IAutoMovieSkeleton,
+  IAutoMovieVisemeJoint,
 } from "@automovie/interface";
 
 import type { IHumanFaceUnitsFollowers } from "../face-units/IHumanFaceUnitsFollowers";
@@ -43,13 +45,17 @@ import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { deriveHumanJawRig } from "./deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
+import { deriveHumanVisemeJaws } from "./deriveHumanVisemeJaws";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVertices";
+import { humanVisemeJoints } from "./humanVisemeJoints";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 import { prepareHumanSkinWeightEvaluator } from "./prepareHumanSkinWeightEvaluator";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
 import { smoothHumanSkinWeights } from "./smoothHumanSkinWeights";
+import { solveHumanVisemeTongues } from "./solveHumanVisemeTongues";
+import { swapSkinJointSide } from "./swapSkinJointSide";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 
 /**
@@ -106,22 +112,23 @@ export function prepareHumanSkin(
   const jawRest: IAutoMovieResolvedBone = restBones.find(
     (b: IAutoMovieResolvedBone): boolean => b.bone === "jaw",
   )!;
+  const jawFrame = {
+    position: [
+      jawRest.worldPosition.x,
+      jawRest.worldPosition.y,
+      jawRest.worldPosition.z,
+    ],
+    rotation: [
+      jawRest.worldRotation.x,
+      jawRest.worldRotation.y,
+      jawRest.worldRotation.z,
+      jawRest.worldRotation.w,
+    ] as AutoMovieQuaternionTuple,
+  };
   const tongue: IHumanTongueRig = deriveHumanTongueRig(
     mouth.tongue,
     jaw.headTurn,
-    {
-      position: [
-        jawRest.worldPosition.x,
-        jawRest.worldPosition.y,
-        jawRest.worldPosition.z,
-      ],
-      rotation: [
-        jawRest.worldRotation.x,
-        jawRest.worldRotation.y,
-        jawRest.worldRotation.z,
-        jawRest.worldRotation.w,
-      ],
-    },
+    jawFrame,
   );
   const skeleton: IAutoMovieSkeleton = {
     ...rig.skeleton,
@@ -408,12 +415,38 @@ export function prepareHumanSkin(
     );
     if (motion !== null) motions.set(channel.channel, motion);
   }
+  // The visemes' jaws: each visemes02 target's lower teeth, whose turn the
+  // jaw joint takes and whose target keeps what the turn leaves; the tongue
+  // closes each consonant's contact under its viseme's jaw.
+  for (const unit of region.units.targets)
+    if (unit.pack === "visemes02" && unit.name !== "viseme_sil") {
+      const motion: IHumanRigidMotion | null = fitHumanFaceUnitJaw(
+        region,
+        unit.name,
+      );
+      if (motion !== null) motions.set(unit.name, motion);
+    }
+  const visemeJaws: IHumanJawRig.IMotion[] = deriveHumanVisemeJaws(
+    jaw,
+    (name: string): IHumanRigidMotion | null => motions.get(name) ?? null,
+  );
+  const visemeJoints: IAutoMovieVisemeJoint[] = humanVisemeJoints(
+    visemeJaws,
+    solveHumanVisemeTongues({
+      rig: tongue,
+      tongue: mouth.tongue,
+      mouth,
+      jaw: jawFrame,
+      jaws: visemeJaws,
+    }),
+    tongue.motions,
+  );
   targets.push(
     ...carried.filter(
       (t: IAutoMovieMeshMorphTarget): boolean => !motions.has(t.name),
     ),
     ...prepareHumanJawTargets({
-      jaw,
+      jaw: { ...jaw, channels: [...jaw.channels, ...visemeJaws] },
       method,
       positions,
       jawWeights,
@@ -455,13 +488,13 @@ export function prepareHumanSkin(
   // the mandible, as the maxilla and the mandible carry them. Each is skinned
   // wholly to its bone, and a jaw channel's target slides the lower ones by
   // what its turn about the joint leaves of the jaw's motion.
-  const slides: IMouthSlide[] = jaw.channels
+  const slides: IMouthSlide[] = [...jaw.channels, ...visemeJaws]
     .filter(
-      (channel: IHumanJawRig.IChannel): boolean =>
+      (channel: IHumanJawRig.IMotion): boolean =>
         Math.hypot(...channel.residual) > SIGNIFICANT_SHIFT_METRES,
     )
     .map(
-      (channel: IHumanJawRig.IChannel): IMouthSlide => {
+      (channel: IHumanJawRig.IMotion): IMouthSlide => {
         // The target shifts the rest place by R^-1 r, which the joint's turn
         // R carries to the residual slide r.
         const [x, y, z, w] = channel.rotation;
@@ -588,6 +621,7 @@ export function prepareHumanSkin(
     parts,
     skeleton,
     expressionJoints,
+    ...(visemeJoints.length === 0 ? {} : { visemeJoints }),
     body: null,
     materials: [
       {
@@ -836,6 +870,7 @@ function skinnedMesh(
       truncateAndNormalizeWeights(
         weigh(positions.slice(3 * v, 3 * v + 3)),
         bone,
+        swapSkinJointSide,
       );
     for (let k: number = 0; k < 4; ++k) {
       let index: number = joints.indexOf(binding.joints[k]);

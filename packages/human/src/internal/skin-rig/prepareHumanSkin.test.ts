@@ -12,6 +12,7 @@ import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFac
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
 import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVertices";
+import { humanJawAngles } from "./humanJawAngles";
 import { prepareHumanSkin } from "./prepareHumanSkin";
 import { smoothHumanSkinWeights } from "./smoothHumanSkinWeights";
 
@@ -234,6 +235,24 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         .every((j) => tongueHelpers.has(j.joint)),
     );
     assert.ok(prepared.jaw.reach > 0 && prepared.jaw.protrusion > 0 && prepared.jaw.lateral > 0);
+    // Every viseme but sil turns the jaw joint, and the consonants that close
+    // the tongue on the roof move its helpers.
+    const visemeJoints = prepared.model.visemeJoints!;
+    assert.deepEqual(
+      [...new Set(visemeJoints.filter((j) => j.joint === "jaw").map((j) => j.viseme))].sort(),
+      ["CH", "DD", "E", "FF", "I", "O", "PP", "RR", "SS", "TH", "U", "aa", "kk", "nn"],
+    );
+    assert.deepEqual(
+      [...new Set(visemeJoints.filter((j) => j.joint !== "jaw").map((j) => j.viseme))].sort(),
+      ["CH", "DD", "RR", "SS", "TH", "kk", "nn"],
+    );
+    assert.ok(
+      visemeJoints.filter((j) => j.joint !== "jaw").every((j) => tongueHelpers.has(j.joint)),
+    );
+    // Each viseme keeps its own target on the face.
+    const bodyTargets = new Set((prepared.bodyMesh.targets ?? []).map((t) => t.name));
+    for (const viseme of ["aa", "PP", "TH", "kk", "U"])
+      assert.ok(bodyTargets.has(`viseme_${viseme}`), `viseme_${viseme}`);
 
     // Passes full engine model validation (including skin weights, roll helpers, and driven targets).
     const validation = AutoMovieEngineModelValidation.validateModel({
@@ -369,6 +388,37 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     const lowerDrop = restPos[29 * 3 + 1]! - openPos[29 * 3 + 1]!;
     assert.equal(jawWeight(28), 0, "the upper lip rides the head");
     assert.ok(lowerDrop > 0.015, `lower lip must drop with jaw, dropped ${lowerDrop} m`);
+  });
+
+  test("a viseme's weight moves the joints its viseme binds, in place of their channels", (): void => {
+    const prepared = prepareHumanSkin(
+      syntheticMesh(1),
+      createHumanSkinTubeFrames(1),
+      createHumanSkinTubeFace(1),
+    );
+    const flexion = (weights: Record<string, number>): number => {
+      const inst = prepared.instantiate();
+      assert.equal(inst.patch({ expressionWeights: weights }).success, true);
+      const jaw = inst.resolvedBones().find((b) => b.bone === "jaw")!;
+      const rest = prepared.restBones.find((b) => b.bone === "jaw")!;
+      // The jaw's turn from rest, split into its clinical angles.
+      const q = jaw.worldRotation;
+      const r = rest.worldRotation;
+      return humanJawAngles([
+        r.w * q.x - r.x * q.w - r.y * q.z + r.z * q.y,
+        r.w * q.y + r.x * q.z - r.y * q.w - r.z * q.x,
+        r.w * q.z - r.x * q.y + r.y * q.x - r.z * q.w,
+        r.w * q.w + r.x * q.x + r.y * q.y + r.z * q.z,
+      ])[0];
+    };
+    const visemeJoints = prepared.model.visemeJoints!;
+    const aa: number = visemeJoints.find((j) => j.viseme === "aa" && j.joint === "jaw")!.flexion!;
+    const open: number = prepared.model.expressionJoints!.find((j) => j.channel === "jawOpen")!.flexion!;
+    assert.ok(Math.abs(flexion({ viseme_aa: 1 }) - aa) < 1e-6, "aa sets the jaw alone");
+    // A held viseme takes the jaw from its channel; a half-spoken one shares it.
+    assert.ok(Math.abs(flexion({ viseme_aa: 1, jawOpen: 1 }) - aa) < 1e-6);
+    assert.ok(Math.abs(flexion({ viseme_aa: 0.5, jawOpen: 1 }) - (0.5 * aa + 0.5 * open)) < 1e-6);
+    assert.ok(Math.abs(flexion({ jawOpen: 1 }) - open) < 1e-6, "the channel alone outside speech");
   });
 
   test("two interleaved instances pose independently with atomic rollback, disposal and zero warm regen", (): void => {

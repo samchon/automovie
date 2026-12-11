@@ -375,7 +375,7 @@ function buildPoseMatrix(
         );
         rootGroup.updateMatrixWorld(true);
         (
-          instance.model.bones.get("tongueBlade") ??
+          instance.model.helpers?.get("tongueBlade") ??
           instance.model.bones.get("jaw")
         )?.getWorldPosition(aim);
         const [dx, dy, dz] = view.direction;

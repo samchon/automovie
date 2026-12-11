@@ -297,14 +297,15 @@ export function deriveHumanTongueRig(
       // and l = z / half, cleared of both divisions, which vanish at the ends.
       const y: number = point[1]! * 1000;
       const deep: number = section.up + section.down;
+      const rise: number =
+        (2 * (y - section.centre) + section.down - section.up) * section.half;
+      const across: number = point[2]! * 1000 * deep;
+      // An end's point has no section to take a phase in; it stands on the
+      // midline, read as the dorsum's phase, which both sides share.
       const angle: number =
-        (Math.atan2(
-          (2 * (y - section.centre) + section.down - section.up) *
-            section.half,
-          point[2]! * 1000 * deep,
-        ) *
-          180) /
-        Math.PI;
+        rise === 0 && across === 0
+          ? 90
+          : (Math.atan2(rise, across) * 180) / Math.PI;
       const weights: Map<AutoMovieSkinJoint, number> = new Map();
       const add = (joint: AutoMovieSkinJoint, w: number): void => {
         if (w > 0) weights.set(joint, (weights.get(joint) ?? 0) + w);

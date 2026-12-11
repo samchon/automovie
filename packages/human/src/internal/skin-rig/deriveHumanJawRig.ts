@@ -10,6 +10,7 @@ import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkelet
 import { HUMAN_JAW_METAHUMAN } from "./HUMAN_JAW_METAHUMAN";
 import type { IHumanJawMetaHuman } from "./IHumanJawMetaHuman";
 import type { IHumanJawRig } from "./IHumanJawRig";
+import { humanJawAngles } from "./humanJawAngles";
 
 /**
  * Derive a Human's jaw joint and the motion each ARKit jaw channel gives it
@@ -148,18 +149,12 @@ export function deriveHumanJawRig(
         incisor[1] - pivot[1],
         incisor[2] - pivot[2],
       ]);
-      const [x, y, z, w] = rotation;
-      // R = Rx(twist) Ry(-abduction) Rz(-flexion), the jaw's axes x, -y, -z.
-      const r00: number = 1 - 2 * (y * y + z * z);
-      const r01: number = 2 * (x * y - z * w);
-      const r02: number = 2 * (x * z + y * w);
-      const r12: number = 2 * (y * z - x * w);
-      const r22: number = 1 - 2 * (x * x + y * y);
+      const [flexion, abduction, twist] = humanJawAngles(rotation);
       return {
         channel: row.channel,
-        flexion: Math.atan2(r01, r00) * DEGREES,
-        abduction: -Math.asin(Math.max(-1, Math.min(1, r02))) * DEGREES,
-        twist: Math.atan2(-r12, r22) * DEGREES,
+        flexion,
+        abduction,
+        twist,
         rotation,
         residual: [
           residual[0] / 1000,

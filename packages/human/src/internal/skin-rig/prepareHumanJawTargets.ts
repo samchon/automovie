@@ -45,6 +45,10 @@ import type { IHumanJawRig } from "./IHumanJawRig";
  * channel's open the same face. `jawLeft`, `jawRight` and `jawForward` keep
  * their channel's name.
  *
+ * A viseme's motion (`deriveHumanVisemeJaws`) is MakeHuman's own, `M = H`, so
+ * its target reproduces `P(v) = v + T(v)`, the carried `viseme_<name>` shift,
+ * over the jaw's turn, and keeps its name.
+ *
  * References: J. P. Lewis, M. Cordner and N. Fong, "Pose space deformation: a
  * unified approach to shape interpolation and skeleton-driven deformation",
  * SIGGRAPH 2000, doi:10.1145/344779.344862; L. Kavan et al., "Geometric
@@ -57,7 +61,9 @@ import type { IHumanJawRig } from "./IHumanJawRig";
  * @returns The jaw's targets that move a vertex.
  */
 export function prepareHumanJawTargets(input: {
-  jaw: IHumanJawRig;
+  jaw: Pick<IHumanJawRig, "pivot" | "flexionLimit"> & {
+    channels: readonly IHumanJawRig.IMotion[];
+  };
   method: "linear" | "dual-quaternion";
   positions: ArrayLike<number>;
   jawWeights: Float64Array;
@@ -98,8 +104,8 @@ export function prepareHumanJawTargets(input: {
     }
 
   const pivot: readonly number[] = jaw.pivot;
-  const open: IHumanJawRig.IChannel | undefined = jaw.channels.find(
-    (c: IHumanJawRig.IChannel): boolean => c.channel === "jawOpen",
+  const open: IHumanJawRig.IMotion | undefined = jaw.channels.find(
+    (c: IHumanJawRig.IMotion): boolean => c.channel === "jawOpen",
   );
   const targets: IAutoMovieMeshMorphTarget[] = [];
   const point: number[] = [0, 0, 0];

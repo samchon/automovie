@@ -53,7 +53,7 @@ function place(
   helpers: readonly IAutoMovieHelperPose[] = [],
 ): Map<AutoMovieSkinJoint, IFrame> {
   const locals = AutoMovieEngineSkinning.prepareHelperLocals(rig.helpers)({
-    helpers,
+    helpers: [...helpers],
   });
   const frames: Map<AutoMovieSkinJoint, IFrame> = new Map([["jaw", jaw]]);
   rig.helpers.forEach((helper: IAutoMovieHelperBone, i: number): void => {

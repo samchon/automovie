@@ -31,9 +31,18 @@ export interface IHumanJawRig {
 }
 export namespace IHumanJawRig {
   /** One ARKit jaw channel's motion at weight 1. */
-  export interface IChannel {
+  export interface IChannel extends IMotion {
     /** The ARKit channel. */
     channel: "jawOpen" | "jawLeft" | "jawRight" | "jawForward";
+  }
+
+  /**
+   * The jaw's motion under one morph target at weight 1: an ARKit jaw
+   * channel's, or a viseme's (`viseme_<name>`).
+   */
+  export interface IMotion {
+    /** The target's name. */
+    channel: string;
 
     /** The jaw's flexion, degrees. */
     flexion: number;
