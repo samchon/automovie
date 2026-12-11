@@ -73,7 +73,11 @@ export namespace IAutoMovieMotionHumanGroup {
   }
 
   /** `crowd`'s result. */
-  export type ICrowdResult = IAutoMovieResult<IAutoMovieMotionHumanCrowd.IResult, IAutoMovieMotionError, null>;
+  export type ICrowdResult = IAutoMovieResult<
+    IAutoMovieMotionHumanCrowd.IResult,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanCrowd.IResult | null
+  >;
 
   /** A queue whose head leaves and whose others step up. */
   export interface IQueue {

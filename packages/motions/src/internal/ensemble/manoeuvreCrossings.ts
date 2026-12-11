@@ -1,5 +1,7 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanManoeuvre,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -9,7 +11,7 @@ import type { ICrossingWalker } from "./ICrossingWalker";
 import type { IEnsemble as IManoeuvreCrossingsEnsemble } from "./manoeuvre-crossings/IEnsemble";
 import type { IMember as IManoeuvreCrossingsMember } from "./manoeuvre-crossings/IMember";
 import { prepareCrossingWalker } from "./prepareCrossingWalker";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Refuse a manoeuvre whose ways cross: each member read on its way at its
@@ -20,7 +22,7 @@ export function manoeuvreCrossings(
   parts: readonly IAutoMovieMotionHumanManoeuvre.IPart[],
   speeds: readonly number[],
   at: number,
-): void {
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const members: readonly IManoeuvreCrossingsMember[] = ensemble.members;
   // One record per part, in the parts' order: its member, the place it stands
   // at the word and ends on, and where it is at a time after the word.
@@ -62,14 +64,15 @@ export function manoeuvreCrossings(
           points[i]!.z - points[j]!.z,
         );
         if (d < floor[i]![j]! - 1e-3)
-          throw createHumanMotionAbort({
+          return refuseHumanMotion({
             kind: "participant",
             performer: walkers[i]!.member.subject,
             axis: `${ensemble.input.id}.manoeuvre`,
             value: walkers[j]!.member.subject,
             reason: `${walkers[i]!.member.subject} and ${walkers[j]!.member.subject} come ${d.toFixed(3)} m apart ${t.toFixed(3)} s after the word, closer than ${floor[i]![j]!.toFixed(3)} m: their ways cross`,
             fix: "step off in another order, or let the crowd's steering take the crossing (path: steered)",
-          });
+          }, at + t, points[i]!);
       }
   }
+  return { success: true, value: undefined };
 }

@@ -21,7 +21,7 @@ import type { IWalked } from "./IWalked";
 import type { PlanPartsArrive } from "./PlanPartsArrive";
 import { flanked } from "./flanked";
 import { travelSpeeds } from "./travelSpeeds";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * Manoeuvres planned as each member's own travel, and appended to the members'
@@ -56,7 +56,7 @@ import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMot
 export function plan(
   ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble,
   manoeuvre: IAutoMovieMotionHumanManoeuvre,
-): IAutoMovieMotionHumanManoeuvre.IPart[] {
+): IAutoMovieMotionHumanManoeuvre.IResult {
   const rule: IAutoMovieMotionHumanManoeuvre.IRule =
     typeof manoeuvre.rule === "string"
       ? HUMAN_MANOEUVRES[manoeuvre.rule]
@@ -68,7 +68,7 @@ export function plan(
     (rule.path === "oblique" || rule.path === "flank") &&
     manoeuvre.from.blocks.length > manoeuvre.to.blocks.length
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: `${ensemble.input.id}.manoeuvre`,
       value: manoeuvre.from.blocks.length,
@@ -80,7 +80,7 @@ export function plan(
       },
       reason: `a deployment takes column block k to line block k, and the column has ${manoeuvre.from.blocks.length} blocks for the line's ${manoeuvre.to.blocks.length}`,
       fix: "give the line a block for every block of the column",
-    });
+    }, at);
 
   // Where each member stands, and the slot it takes.
   const column: IHumanFormationPrepared = humanFormationPrepare(manoeuvre.from);
@@ -107,17 +107,21 @@ export function plan(
   );
 
   // Each way: a wheel's arcs with the stations that keep its line straight, steered, straight, or none.
-  const wheel: IAutoMovieMotionHumanManoeuvreWheel.IWheel | null =
+  const wheeled =
     rule.path === "arc"
       ? manoeuvreWheel(ensemble, manoeuvre, walks, column, line)
-      : null;
+      : undefined;
+  if (wheeled?.success === false) return wheeled;
+  const wheel: IAutoMovieMotionHumanManoeuvreWheel.IWheel | null = wheeled?.value ?? null;
+  const steered = rule.path === "steered" ? manoeuvreSteered(ensemble, manoeuvre, walks) : undefined;
+  if (steered?.success === false) return steered;
   const flankHeading: number | undefined =
     rule.path === "flank" ? line.frame(at).heading : undefined;
   const ways: IAutoMovieVector3[][] =
     wheel !== null
       ? wheel.ways
-      : rule.path === "steered"
-        ? manoeuvreSteered(ensemble, manoeuvre, walks)
+      : steered !== undefined
+        ? steered.value
         : walks.map((walk: IHumanManoeuvreWalk): IAutoMovieVector3[] =>
             rule.path === "inPlace"
               ? [walk.start]
@@ -209,7 +213,10 @@ export function plan(
     },
   );
   // A wheel's turn is rigid, so no two of its members come closer than they stand.
-  if (rule.path !== "steered" && wheel === null)
-    manoeuvreCrossings(ensemble, parts, speeds, at);
-  return parts;
+  if (rule.path !== "steered" && wheel === null) {
+    const clearance = manoeuvreCrossings(ensemble, parts, speeds, at);
+    if (!clearance.success) return clearance;
+  }
+  const warnings = [...(wheeled?.warnings ?? []), ...(steered?.warnings ?? [])];
+  return { success: true, value: parts, ...(warnings.length === 0 ? {} : { warnings }) };
 }

@@ -108,5 +108,11 @@ export namespace IAutoMovieSteerCrowd {
      * globally sorted by onset.
      */
     contacts: readonly IAutoMovieCrowdAgent.IContact[];
+
+    /**
+     * Last integrated knot before the earliest recorded persistent overlap.
+     * Null when the overlap starts at the opening knot.
+     */
+    overlapPrefixEnd?: number | null;
   }
 }

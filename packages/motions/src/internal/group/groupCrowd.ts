@@ -8,9 +8,8 @@ import type {
 
 import { steer as humanCrowdSteer } from "../gait-admission/human-crowd/steer";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
+import type { IHumanMotionFinding } from "../human-refusal-diagnostics/IHumanMotionFinding";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Steer members to their goals around one another and fixed obstacles.
@@ -19,8 +18,8 @@ export function groupCrowd(
   props: IAutoMovieMotionHumanGroup.ICrowd,
 ): IAutoMovieMotionHumanGroup.ICrowdResult {
   const diagnostics: IAutoMovieMotionError[] = [];
-  function report(finding: IHumanMotionAbortProps): void {
-    recordHumanRefusal({ diagnostics }, createHumanMotionAbort(finding), props.start);
+  function report(finding: IHumanMotionFinding): void {
+    diagnostics.push(toHumanMotionError(finding, props.start));
   }
   if (props.end <= props.start)
     report({
@@ -103,7 +102,8 @@ export function groupCrowd(
     ...(props.groups === undefined ? {} : { groups: props.groups }),
     ...(panic === undefined ? {} : { panic }),
   };
-  return readHumanValidation({ subject: "", offset: props.start }, () =>
+  const result = readHumanValidation({ subject: "", offset: props.start }, () =>
     humanCrowdSteer(props.ensemble, request),
   );
+  return result.success ? result.value : result;
 }

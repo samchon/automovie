@@ -671,6 +671,7 @@ describe("AutoMovieEngineMotionCrowd.steer", (): void => {
         reported.other.index === 1 &&
         reported.time === pair.start &&
         nclose(reported.depth, 0.25, 1e-12), "ordinary steering reports the initial overlap at the first knot");
+    assert.equal(reference.overlapPrefixEnd, null);
 
     for (const i of [0, 1]) {
       const sign: number = i === 0 ? -1 : 1;

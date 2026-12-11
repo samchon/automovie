@@ -24,9 +24,17 @@ export function readBound(
   if (target.type === "world") return target.transform;
   const segments: readonly IAutoMovieMotionHumanSegment[] =
     readHumanPerformancePerson(self, wearer).segments;
-  const segment: IAutoMovieMotionHumanSegment | undefined = segments.find(
+  let segment: IAutoMovieMotionHumanSegment | undefined = segments.find(
     (s: IAutoMovieMotionHumanSegment): boolean => s.entryTime <= t && t < s.end,
-  ) ?? segments.findLast((s): boolean => s.offset <= t);
+  );
+  if (segment === undefined)
+    for (let i = segments.length - 1; i >= 0; --i) {
+      const candidate = segments[i]!;
+      if (candidate.offset <= t) {
+        segment = candidate;
+        break;
+      }
+    }
   const context: IAutoMovieMotionHumanSegment["context"] =
     segment === undefined ? segments[0]!.context : segment.context;
   return AutoMovieMotionHumanFrame.prepareAt(context, { target })(t - context.offset);

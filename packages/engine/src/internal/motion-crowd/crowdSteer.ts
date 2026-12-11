@@ -457,6 +457,13 @@ export function crowdSteer(
   });
   const { arrival, contacts }: ISteerCrowdContactsResult =
     steerCrowdContacts(seated, obstacleDistances, trajectory);
+  let overlapPrefixEnd: number | null | undefined;
+  if (contacts.length !== 0) {
+    const firstOverlap = contacts.reduce((first, contact) => Math.min(first, contact.time), Infinity);
+    let previous = trajectory.times.length - 1;
+    while (previous >= 0 && trajectory.times[previous]! >= firstOverlap) --previous;
+    overlapPrefixEnd = trajectory.times[previous] ?? null;
+  }
 
   return {
     trajectories: seated.map(
@@ -469,5 +476,6 @@ export function crowdSteer(
       }),
     ),
     contacts,
+    ...(overlapPrefixEnd === undefined ? {} : { overlapPrefixEnd }),
   };
 }

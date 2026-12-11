@@ -165,15 +165,13 @@ export namespace AutoMovieMotionHumanGroup {
    *
    * @param ensemble The group, from `create`.
    * @param props The two formations, the rule, the cue and the gait.
-   * @returns The parts, in member order.
-   * @throws {Error} `parameter` on `to` with another count:
-   *   match it; `parameter` on `rule` two members cannot walk without crossing: use
-   *   another rule.
+   * @returns The parts in member order, or the finding and any steered
+   *   frames prepared before the first persistent overlap.
    */
   export function manoeuvre(
     ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble,
     props: IAutoMovieMotionHumanManoeuvre,
-  ): readonly IAutoMovieMotionHumanManoeuvre.IPart[] {
+  ): IAutoMovieMotionHumanManoeuvre.IResult {
     return groupManoeuvre(ensemble, props);
   }
 
@@ -196,7 +194,8 @@ export namespace AutoMovieMotionHumanGroup {
    *   pressure law for panic.
    * @returns The frames and arrivals, or why it cannot be steered: `parameter` on
    *   `goals` without a list for each member, `end` not after `start`, invalid
-   *   group membership, or the shared crowd planner's contact refusal.
+   *   group membership, or the shared crowd planner's contact refusal. A
+   *   persistent overlap retains the frames through the preceding integration knot.
    */
   export function crowd(
     props: IAutoMovieMotionHumanGroup.ICrowd,
