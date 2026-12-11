@@ -12,7 +12,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 describe("rideEquineHobbleArchetype", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 21));
-  const hobble = requireArchetypeFixture(AutoMovieArchetypeHobble.create(0.035, { strap: 0.35 }));
+  const hobble = requireArchetypeFixture(AutoMovieArchetypeHobble.create({ cannon: 0.035, strap: 0.35 }));
   const ride = AutoMovieArchetypeRide.along(horse, {
     start: { x: 1, z: -2, heading: 30 },
     startSpeed: 0,

@@ -33,26 +33,27 @@ import { refuseEquipmentLength } from "./refuseEquipmentLength";
  */
 export function createHobble(
   cannon: number,
-  params: AutoMovieArchetypeHobble.IParams,
+  params?: AutoMovieArchetypeHobble.IParams,
 ): AutoMovieArchetype.IConstruction<never, never> {
   const errors: AutoMovieArchetypeRefusal[] = [];
   const validCannon = Number.isFinite(cannon) && cannon > 0;
   if (!validCannon) errors.push(refuseEquipmentLength("hobble", "cannon", cannon, 0));
   const ring = validCannon ? cannon + EQUINE_HOBBLE_CUFF.thickness : 0;
   const minimum = 2 * ring;
-  if (!Number.isFinite(params.strap) || params.strap <= minimum)
-    errors.push(refuseEquipmentLength("hobble", "strap", params.strap, minimum));
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
+  const strap: number | undefined = params?.strap;
+  if (strap === undefined || !Number.isFinite(strap) || strap <= minimum)
+    errors.push(refuseEquipmentLength("hobble", "strap", strap, minimum));
+  if (strap === undefined || errors.length > 0) return refusedArchetypeConstruction(errors);
   const draw: AutoMovieArchetypeDrawSession<never> =
     new AutoMovieArchetypeDrawSession<never>("hobble", {}, undefined, {});
   const builder: AutoMovieArchetypeBuilder<never, never> =
     new AutoMovieArchetypeBuilder({
       material: "leather",
-      id: params.id,
+      id: params?.id,
       name: "hobble",
       draw,
     });
-  const half: number = params.strap / 2;
+  const half: number = strap / 2;
   const wall: readonly AutoMovieArchetypeConvexCell.ICell[] =
     prepareAnnularFitting(cannon, ring, EQUINE_HOBBLE_CUFF.width);
   for (const [id, x] of [
@@ -79,7 +80,7 @@ export function createHobble(
     ),
     EQUINE_HOBBLE_STRAP,
     { color: "#4a2f1b" },
-    params.strap - 2 * ring,
+    strap - 2 * ring,
   );
   return { success: true, value: builder.build(EQUINE_HOBBLE_MASS) };
 }
