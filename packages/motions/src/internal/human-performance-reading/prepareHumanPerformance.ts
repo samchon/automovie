@@ -9,6 +9,7 @@ import { preparePlaced as humanPerformanceHoldPreparePlaced } from "../human-con
 import { seat as humanPerformanceHoldSeat } from "../human-contact-windows/human-performance-hold/seat";
 import { solve as humanPerformanceHitsSolve } from "../human-hit-resolution/human-performance-hits/solve";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
+import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
 import { settleHumanSegments } from "../limb-swivel/settleHumanSegments";
 import { prepareHumanPropFrame } from "../object-grips/prepareHumanPropFrame";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
@@ -19,7 +20,7 @@ import { prepareSelectFixedHumanCustody } from "../prop-custody/prepareSelectFix
 import { prepareSelectHumanFlight } from "../prop-custody/prepareSelectHumanFlight";
 import { solveHumanPerformanceSoft } from "../soft-prop-boundary/solveHumanPerformanceSoft";
 import { beginHumanTether } from "../tethered-props/beginHumanTether";
-import { prepareSweep as humanPropFlightPrepareSweep } from "./human-prop-flight/prepareSweep";
+import { prepareSweepResult } from "./human-prop-flight/prepareSweep";
 import type { IGripSeats } from "./prepare-human-performance/IGripSeats";
 import { placeGripArrivals } from "./prepare-human-performance/placeGripArrivals";
 import { prepareFlightGripSeats } from "./prepare-human-performance/prepareFlightGripSeats";
@@ -109,13 +110,10 @@ export function prepareHumanPerformance(
           state.grips!;
         const seat: ((flight: IAutoMovieMotionHumanPropFlight.IFlight) => void) | undefined =
           prepareFlightGripSeats(self, state.prop.subject, grips);
-        let flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[] = [];
-        try {
-          flights = humanPropFlightPrepareSweep(self, state, seat)();
-        } catch (error) {
-          if (!(isHumanMotionAbort(error))) throw error;
-          recordHumanRefusal(self, error);
-        }
+        const swept: ReturnType<ReturnType<typeof prepareSweepResult>> = prepareSweepResult(self, state, seat)();
+        const flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[] = swept.value;
+        for (const warning of swept.warnings ?? []) recordHumanMotionFinding(self, warning);
+        if (!swept.success) for (const error of swept.errors) recordHumanMotionFinding(self, error);
         state.flights =
           (): readonly IAutoMovieMotionHumanPropFlight.IFlight[] => flights;
         state.activeFlight = prepareSelectHumanFlight(flights, true);
