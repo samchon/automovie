@@ -21,13 +21,11 @@ export function humanStrokeArm(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanStrokeArm,
 ): IAutoMovieResult<IHumanStrokeStroked, IAutoMovieMotionError, null> {
-  const clock: IAutoMovieResult<IHumanStrokeClock, IAutoMovieMotionError, null> = readHumanValidation(context, (): IHumanStrokeClock =>
+  const clock: ReturnType<typeof humanStrokeClock> =
     props.stroke.type === "meeting" ||
     (props.stroke.type === "aim" && props.stroke.mode === "centered" && !props.stroke.vary)
-      ? humanStrokeShared(props)
-      : humanStrokeClock(context, props),
-    props.start,
-  );
+      ? humanStrokeShared(props, context)
+      : humanStrokeClock(context, props);
   if (!clock.success) return clock;
   const timing: IHumanStrokeClock = clock.value;
   const readStage: IAutoMovieResult<ReturnType<typeof prepareStrokeRead>, IAutoMovieMotionError, null> = readHumanValidation(context, (): ReturnType<typeof prepareStrokeRead> =>

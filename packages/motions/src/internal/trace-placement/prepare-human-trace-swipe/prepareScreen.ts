@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieErrorRange,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
@@ -14,9 +15,10 @@ import type {
 
 import type { IScreen } from "./IScreen";
 import type { ISwipe } from "./ISwipe";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
-import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Resolve the fixed glass and finite width shares as world geometry.
@@ -28,26 +30,18 @@ export function prepareScreen(
   context: IAutoMovieMotionHumanActionContext,
   props: ISwipe,
 ): IAutoMovieResult<IScreen, IAutoMovieMotionError, null> {
-  const firstShare: IAutoMovieResult<number, IAutoMovieMotionError, null> = readHumanValidation(context, (): number => HumanMotionBound.within(
-    "from",
-    props.from,
-    -0.5,
-    0.5,
-  ), props.start);
-  const lastShare: IAutoMovieResult<number, IAutoMovieMotionError, null> = readHumanValidation(context, (): number => HumanMotionBound.within(
-    "to",
-    props.to,
-    -0.5,
-    0.5,
-  ), props.start);
-  if (!firstShare.success && !lastShare.success)
-    return { success: false, value: null, errors: [...firstShare.errors, ...lastShare.errors] };
-  if (!firstShare.success) return firstShare;
-  if (!lastShare.success) return lastShare;
+  const widthShare: IAutoMovieErrorRange = { kind: "range", minimum: -0.5, maximum: 0.5, unit: "" };
+  const firstShare: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("from", props.from, widthShare);
+  const lastShare: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("to", props.to, widthShare);
+  if (!firstShare.success || !lastShare.success)
+    return humanValidationFailure(context, [
+      ...(firstShare.success ? [] : firstShare.errors),
+      ...(lastShare.success ? [] : lastShare.errors),
+    ], props.start);
   const from: number = firstShare.value;
   const to: number = lastShare.value;
   const { entity, site }: ISwipe["screen"] = props.screen;
-  const prop: ReturnType<typeof readHumanValidation<ReturnType<typeof context.prop>>> = readHumanValidation(context, (): ReturnType<typeof context.prop> => context.prop(entity), props.start);
+  const prop: IAutoMovieResult<IAutoMovieMotionHumanPropReader, IAutoMovieMotionError, null> = readHumanValidation(context, (): IAutoMovieMotionHumanPropReader => context.prop(entity), props.start);
   if (!prop.success) return prop;
   const read: IAutoMovieMotionHumanPropReader = prop.value;
   const screen: IAutoMovieAffordance | undefined = read.prop.affordances?.find(
@@ -77,13 +71,10 @@ export function prepareScreen(
     }, context.offset + props.start);
   const first: number = from * screen.width;
   const last: number = to * screen.width;
-  const extent: IAutoMovieResult<number, IAutoMovieMotionError, null> = readHumanValidation(context, (): number => HumanMotionBound.above(
-    "swipe distance",
-    Math.abs(last - first),
-    0,
-    "m",
-  ), props.start);
-  if (!extent.success) return extent;
+  const extent: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("swipe distance", Math.abs(last - first), {
+    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m",
+  });
+  if (!extent.success) return humanValidationFailure(context, extent.errors, props.start);
   const distance: number = extent.value;
   const frame: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareCompose(

@@ -372,11 +372,11 @@ describe("repeat joint", () => {
       base,
       parts: [part],
     });
-    const clock: IHumanStrokeClock = humanStrokeClock(context, {
+    const clock: IHumanStrokeClock = requireMotionValue(humanStrokeClock(context, {
       count: 3,
       start: 0.4,
       end: 1.6,
-    });
+    }));
 
     const readClock = prepareHumanStrokeAt(clock);
     const evaluate = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);

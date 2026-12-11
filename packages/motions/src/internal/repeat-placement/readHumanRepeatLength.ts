@@ -19,7 +19,7 @@ export function readHumanRepeatLength(
   props: IAutoMovieMotionHumanRepeat.ILength,
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const { stroke }: IAutoMovieMotionHumanRepeat.ILength = props;
-  const count: ReturnType<typeof readHumanValidation<ReturnType<typeof admitHumanRepeatCount>>> = readHumanValidation(context, (): ReturnType<typeof admitHumanRepeatCount> => admitHumanRepeatCount(props.count));
+  const count: ReturnType<typeof admitHumanRepeatCount> = admitHumanRepeatCount(props.count, context);
   if (!count.success) return count;
   if (props.cycleSeconds !== undefined) return { success: true, value: props.count * props.cycleSeconds };
   const speed: number =

@@ -1,5 +1,3 @@
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedPart,
@@ -33,7 +31,6 @@ export function prepareHumanRepeatedStroke<Instant extends string>(
       fix: "name an end instant after the start instant",
     }, context.offset + begins);
   if (props.stroke.type === "joint")
-    return readHumanValidation(context, (): ReturnType<typeof prepareHumanRepeatedJoints> =>
-      prepareHumanRepeatedJoints(context, props, begins, ends), begins);
+    return prepareHumanRepeatedJoints(context, props, begins, ends);
   return prepareHumanRepeatedArm(context, props, begins, ends);
 }

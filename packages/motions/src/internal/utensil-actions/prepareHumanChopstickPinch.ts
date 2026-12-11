@@ -25,7 +25,7 @@ export function prepareHumanChopstickPinch(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { chopsticks, side, indexSite, pinchSeconds, dwellSeconds, openSeconds }: AutoMovieMotionHumanUtensilTasks.IPinchChopsticks =
     context.params;
-  const clock = AutoMovieMotionHumanPhases.sequenceResult(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"closing" | "pinched" | "opening">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "closing", length: pinchSeconds, fixed: true, event: false },
       { name: "pinched", length: dwellSeconds, fixed: true },
@@ -34,7 +34,7 @@ export function prepareHumanChopstickPinch(
   });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | "closing" | "pinched" | "opening" | "end"> = clock.value;
-  const custody = AutoMovieMotionHumanCustody.prepareCarry(context, {
+  const custody: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
     phases,
     prop: chopsticks,
     sides: [side],

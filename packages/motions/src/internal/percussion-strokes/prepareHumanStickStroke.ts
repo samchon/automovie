@@ -2,9 +2,11 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetWorld,
+  IAutoMovieAffordance,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanVariation,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -39,20 +41,20 @@ export function prepareHumanStickStroke(
   IAutoMovieMotionError,
   Pick<AutoMovieMotionHumanInstrumentStroke.IStickStrokePlan, "phases"> | null
 > {
-  const grip = admitHumanEntryHeld(context, {
+  const grip: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, {
     prop: stick,
     side: hand,
     axis: "stick",
   });
   if (!grip.success) return grip;
-  const stickCheck = AutoMovieMotionHumanObject.check(context, {
+  const stickCheck: ReturnType<typeof AutoMovieMotionHumanObject.check> = AutoMovieMotionHumanObject.check(context, {
     prop: stick,
     sites: ["grip", "face"],
   });
   if (!stickCheck.success) return atInput(stickCheck, "stick");
-  const fixture = AutoMovieMotionHumanObject.check(context, { prop, kind: "fixture" });
+  const fixture: ReturnType<typeof AutoMovieMotionHumanObject.check> = AutoMovieMotionHumanObject.check(context, { prop, kind: "fixture" });
   if (!fixture.success) return atInput(fixture, axis);
-  const admittedSite = readHumanValidation(context, () => AutoMovieMotionHumanObject.site(context, {
+  const admittedSite: IAutoMovieResult<IAutoMovieAffordance, IAutoMovieMotionError, null> = readHumanValidation(context, (): IAutoMovieAffordance => AutoMovieMotionHumanObject.site(context, {
     prop,
     site,
     axis,
@@ -75,7 +77,7 @@ export function prepareHumanStickStroke(
     }]);
   const height: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range });
-  const admittedHeight = admitHumanNumericRange("height", height.value, {
+  const admittedHeight: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("height", height.value, {
     kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m",
   });
   if (!admittedHeight.success) return humanValidationFailure(context, admittedHeight.errors);
@@ -93,7 +95,7 @@ export function prepareHumanStickStroke(
     prop: stick,
     site: "face",
   };
-  const measured = readHumanValidation(context, () => AutoMovieMotionHumanReach.prepareMeasure(context, {
+  const measured: IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasured, IAutoMovieMotionError, null> = readHumanValidation(context, (): IAutoMovieMotionHumanReach.IMeasured => AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: hand === "left" ? "leftArm" : "rightArm",
     side: hand,
     target: raised,
@@ -101,7 +103,7 @@ export function prepareHumanStickStroke(
   })(0));
   if (!measured.success) return measured;
   const travel: number = measured.value.travel;
-  const clock = AutoMovieMotionHumanPhases.sequenceResult(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"raise" | "ready" | "contact1" | "recover">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       {
         name: "raise",
@@ -118,7 +120,7 @@ export function prepareHumanStickStroke(
     ...clock.value,
     uses: [height.use, ...(clock.value.uses ?? [])],
   };
-  const arm = AutoMovieMotionHumanReach.prepareArm(context, {
+  const arm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(context, {
     phases: clock.value,
     side: hand,
     stages: [
@@ -151,11 +153,11 @@ export function prepareHumanStickStroke(
     checked: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
     input: string,
   ): typeof checked {
-    if (checked.errors.some((error) => error.path === "prop"))
+    if (checked.errors.some((error: IAutoMovieMotionError): boolean => error.path === "prop"))
       requireHumanValidation(checked, input, "prop");
     return {
       ...checked,
-      errors: checked.errors.map((error) => {
+      errors: checked.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => {
         const path: string = checked.errors.length > 1 ? `${input}.${error.path}` : input;
         return { ...error, axis: path, path, source: error.source ?? error };
       }),

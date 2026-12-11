@@ -4,6 +4,7 @@ import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/en
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanVariation,
@@ -15,6 +16,7 @@ import { prepareHumanStickStroke } from "./prepareHumanStickStroke";
 import { PERCUSSION_STROKE_HEIGHT } from "./PERCUSSION_STROKE_HEIGHT";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import type { AutoMovieMotionHumanInstrumentStroke } from "../../authoring/AutoMovieMotionHumanInstrumentStroke";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { testAffordance } from "../test/motions/testAffordance";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -66,7 +68,7 @@ function stroke(
   context: Awaited<ReturnType<typeof stage>>,
   hand: AutoMovieHumanSide = "right",
   height: IAutoMovieMotionHumanVariation.IRange = PERCUSSION_STROKE_HEIGHT,
-) {
+): ReturnType<typeof prepareHumanStickStroke> {
   return prepareHumanStickStroke(context, { hand, stick: "stick", prop: "drum", site: "head", axis: "drum", height });
 }
 
@@ -75,7 +77,7 @@ function fixedHeight(metres: number): IAutoMovieMotionHumanVariation.IRange {
 }
 
 test("delivers and rebounds over equal clearances, and raises and recovers over equal travels", async () => {
-  const { phases } = requireMotionValue(stroke(await stage()));
+  const { phases }: AutoMovieMotionHumanInstrumentStroke.IStickStrokePlan = requireMotionValue(stroke(await stage()));
   const ready: number = phases.time("ready");
   const contact: number = phases.time("contact1");
   const recover: number = phases.time("recover");
@@ -87,19 +89,19 @@ test("delivers and rebounds over equal clearances, and raises and recovers over 
 
 test("lengthens the strike spans for a higher stroke", async () => {
   const context = await stage();
-  const span = (metres: number): number => {
-    const { phases } = requireMotionValue(stroke(context, "right", fixedHeight(metres)));
+  function span(metres: number): number {
+    const { phases }: AutoMovieMotionHumanInstrumentStroke.IStickStrokePlan = requireMotionValue(stroke(context, "right", fixedHeight(metres)));
     return phases.time("contact1") - phases.time("ready");
-  };
+  }
   assert.ok(span(0.15) < span(0.3));
 });
 
 test("refuses a non-positive height, the free hand, a tilted head and a portable drum", async () => {
   const context = await stage();
-  const assertAxis = (result: ReturnType<typeof stroke>, name: string): void => {
+  function assertAxis(result: ReturnType<typeof stroke>, name: string): void {
     assert.equal(result.success, false);
-    assert.ok(result.errors.some((error) => error.axis === name));
-  };
+    assert.ok(result.errors.some((error: IAutoMovieMotionError): boolean => error.axis === name));
+  }
   assertAxis(stroke(context, "right", fixedHeight(0)), "height");
   assertAxis(stroke(context, "left"), "stick");
   const tilted = await stage({ tilt: 30 });

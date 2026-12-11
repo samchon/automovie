@@ -223,7 +223,7 @@ describe("percussion full stroke plan", () => {
         ["portable instrument", { ...instrument, fixed: false }, "right", axis],
         ["wrong hand", instrument, "left", "stick"],
       ] as const) {
-        const refused = prepare(context(prop), hand);
+        const refused: ReturnType<IRow["prepare"]> = prepare(context(prop), hand);
         assert.equal(refused.success, false, `${axis} refuses ${label}`);
         assert.deepStrictEqual(
           [refused.errors[0]?.kind, refused.errors[0]?.axis],
