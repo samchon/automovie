@@ -1,15 +1,21 @@
 import assert from "node:assert/strict";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanStageProp,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionTargetPerson,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanDominance,
+  AutoMovieMotionHumanFrame,
+  AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanStageFight,
   AutoMovieMotionHumanStrike,
   AutoMovieMotionHumanTouch,
@@ -18,8 +24,115 @@ import {
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { syntheticHumanPlan } from "../internal/test/motions/synthetic/syntheticHumanPlan";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
+
+/**
+ * A prop cue keeps custody while exposing its authored screen events.
+ *
+ * Scenarios:
+ *
+ * 1. The hand holds a digital prop during an accent and return; the plan
+ *    declares itself composable over a carrier and emits no force or drive.
+ * 2. The same cue is refused when the prop is already held by both hands.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The single-grip cue and the two-grip refusal use the same staged pose.
+ * @evidence contracts/development/testing.md#behavioral-verification Both cases enter the public propCue template and read the prepared action or its refusal.
+ * @evidence contracts/development/testing.md#independent-expectations The decisive instant and restore second are the approach and approach plus hold supplied to the template. The hand and prop identity come from the fixture.
+ */
+describe("AutoMovieMotionHumanStageFight.propCue", () => {
+  test("places the cue on the authored clock and retains the held prop", async () => {
+    const { body, params, prop }: IPropCueFixture = await propCueFixture();
+    const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStageProp.ICue> =
+      motionActionContext(body, params, {
+        props: [prop],
+        holds: { right: prop.subject },
+      });
+    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanStageFight.propCue(context);
+
+    assert.equal(plan.overlay, true);
+    assert.equal(plan.decisive, "accent");
+    assert.equal(plan.end, 3);
+    assert.deepEqual(
+      plan.events
+        .filter(({ name }): boolean => name === "accent" || name === "restore")
+        .map(({ name, time }): [string, number] => [name, time]),
+      [["accent", 1], ["restore", 2]],
+    );
+    assert.ok(
+      plan.holds.some(
+        ({ side, prop: held }): boolean => side === "right" && held === prop.subject,
+      ),
+    );
+    assert.equal(plan.drives.length, 0);
+    assert.equal(plan.forces.length, 0);
+    assert.equal(plan.launches.length, 0);
+    assert.equal(plan.weapons.length, 0);
+  });
+
+  test("refuses moving the prop away from an existing second grip", async () => {
+    const { body, params, prop }: IPropCueFixture = await propCueFixture();
+    const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStageProp.ICue> =
+      motionActionContext(body, params, {
+        props: [prop],
+        holds: { left: prop.subject, right: prop.subject },
+      });
+    assert.throws(
+      (): IAutoMovieMotionHumanPrepared => AutoMovieMotionHumanStageFight.propCue(context),
+      (error: unknown): boolean =>
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.kind === "affordance" &&
+        error.axis === "hand",
+    );
+  });
+});
+
+/** Inputs shared by the admitted and refused prop cues. */
+interface IPropCueFixture {
+  body: IAutoMovieMotionHumanBody;
+  params: IAutoMovieMotionHumanStageProp.ICue;
+  prop: IAutoMovieMotionHumanProp;
+}
+
+/** A digital marker already held at the fixture performer's right grip. */
+async function propCueFixture(): Promise<IPropCueFixture> {
+  const body: IAutoMovieMotionHumanBody = await BODY;
+  const standing: IAutoMovieMotionHumanActionContext<object> = motionActionContext(body, {});
+  const grip: ReturnType<ReturnType<typeof AutoMovieMotionHumanHandFrame.prepareOfPose>> =
+    AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "grip")(standing.entry.pose);
+  const frame: IAutoMovieRigidTransform = {
+    position: grip.point,
+    rotation: body.poseResolution.resolveMap(standing.entry.pose)[AutoMovieEngineBoneIndex.rightHand]!.worldRotation,
+  };
+  const prop: IAutoMovieMotionHumanProp = {
+    subject: "marker",
+    frame,
+    points: {},
+    shapes: [],
+    affordances: [],
+  };
+  const entry: IAutoMovieMotionHumanActionContext<object> = motionActionContext(body, {}, {
+    props: [prop],
+    holds: { right: prop.subject },
+  });
+  const local: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareRelative(entry, {
+    target: { type: "root", entity: prop.subject },
+    in: { type: "root" },
+  })(0);
+  return {
+    body,
+    prop,
+    params: {
+      prop: prop.subject,
+      hand: "right",
+      pose: { ...local, position: { ...local.position, z: local.position.z + 0.02 } },
+      approach: 1,
+      hold: 1,
+      recover: 1,
+    },
+  };
+}
 
 /** Performer `a` before partner `b`, who stands 0.45 m ahead facing it. */
 async function facing<P extends object>(

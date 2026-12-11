@@ -12,6 +12,7 @@ import type {
 import { AutoMovieMotionHumanDominance } from "../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHumanVariation";
 import { HumanStageProp } from "../internal/motion-vocabulary/choreography/HumanStageProp";
+import { stagePropCue } from "../internal/staged-motion/partner-sequences/stagePropCue";
 import { AutoMovieMotionHumanTouch } from "../touch/AutoMovieMotionHumanTouch";
 import { AutoMovieMotionHumanStrike } from "./AutoMovieMotionHumanStrike";
 
@@ -45,6 +46,27 @@ export namespace AutoMovieMotionHumanStageFight {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStageProp>,
   ): IAutoMovieMotionHumanPrepared {
     return HumanStageProp(context);
+  }
+
+  /**
+   * Show a held digital prop at an authored pose on a screen cue.
+   *
+   * The named hand keeps its entry grip, reaches `pose` at `accent`, holds
+   * until `restore`, and returns. The pose is relative to the performer's
+   * root, so the same beat can ride a moving base. The action carries only
+   * the visible prop and its gripping arm. Other performers and prop
+   * articulations are cued independently.
+   *
+   * @param context The occurrence, already holding the prop in the named hand.
+   * @returns The prepared upper-body overlay, with `accent` decisive.
+   * @throws {AutoMovieMotionHumanRefusal} For a nonpositive phase, a missing
+   *   or second grip, or a pose that the holding arm cannot reach.
+   * @mechanics delegated
+   */
+  export function propCue(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStageProp.ICue>,
+  ): IAutoMovieMotionHumanPrepared {
+    return stagePropCue(context);
   }
 
   /**
