@@ -9,6 +9,7 @@ import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
 import type { IAutoMovieInspectionError } from "./IAutoMovieInspectionError";
 import type { IAutoMovieMotionError } from "./IAutoMovieMotionError";
 import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
+import type { IAutoMovieSweptCapsuleCollision } from "./IAutoMovieSweptCapsuleCollision";
 
 /** SDK findings, discriminated by the producer's domain. */
 export type IAutoMovieError =
@@ -19,7 +20,8 @@ export type IAutoMovieError =
   | IAutoMovieGeometryError
   | IAutoMovieInspectionError
   | IAutoMovieMotionError
-  | IAutoMovieRouteError;
+  | IAutoMovieRouteError
+  | IAutoMovieSweptCapsuleCollision.IError;
 
 /** Feasible inputs and the in-film address of a finding. */
 export namespace IAutoMovieError {

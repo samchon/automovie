@@ -1,7 +1,6 @@
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieSweptCapsuleCollisionClear } from "./IAutoMovieSweptCapsuleCollisionClear";
-import type { IAutoMovieSweptCapsuleCollisionDeferred } from "./IAutoMovieSweptCapsuleCollisionDeferred";
-import type { IAutoMovieSweptCapsuleCollisionSampled } from "./IAutoMovieSweptCapsuleCollisionSampled";
+import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** A continuous query over two capsules with explicitly supplied motion. */
 export namespace IAutoMovieSweptCapsuleCollision {
@@ -43,9 +42,50 @@ export namespace IAutoMovieSweptCapsuleCollision {
     maxIntervals: number;
   }
 
+  /** A bound proves that the permitted depth holds over the whole interval. */
+  export interface IClear {
+    /** Discriminant of the proved clearance. */
+    type: "clear";
+    /** Whether both capsules represent the displayed solids. */
+    basis: ISpan["basis"];
+    /** Intervals examined. */
+    compared: number;
+  }
+
+  /** A sampled violation of the permitted depth, with its witness. */
+  export interface ISampled {
+    /** A proxy result means at least one capsule is a proxy solid. */
+    type: "confirmed" | "proxy";
+    /** Seconds of the actual sample on the input clock. */
+    seconds: number;
+    /** Start of the enclosing interval on the input clock. */
+    startSeconds: number;
+    /** End of the enclosing interval on the input clock. */
+    endSeconds: number;
+    /** Distance between the chosen axis points, less both radii, in metres. */
+    separation: number;
+    /** Radius-weighted contact witness between the axis points, in world metres. */
+    point: IAutoMovieVector3;
+    /** Intervals examined before finding the sample. */
+    compared: number;
+  }
+
+  /** The supplied motion or search cannot establish coverage. */
+  export type Deferral = "unsupported-motion" | "budget" | "precision";
+
+  /** Search progress when no clearance proof or violation could be established. */
+  export interface IDeferred {
+    /** Why the remaining coverage could not be established. */
+    reason: Deferral;
+    /** Intervals examined before deferral. */
+    compared: number;
+  }
+
+  /** The condition that prevented the sweep from establishing coverage. */
+  export type IError = IAutoMovieErrorBase<"collision", Deferral>;
+
   /** A deterministic result for the supplied geometry and work budget. */
   export type IResult =
-    | IAutoMovieSweptCapsuleCollisionClear
-    | IAutoMovieSweptCapsuleCollisionSampled
-    | IAutoMovieSweptCapsuleCollisionDeferred;
+    | IAutoMovieResult.ISuccess<IClear | ISampled, IError>
+    | IAutoMovieResult.IFailure<IDeferred, IError>;
 }
