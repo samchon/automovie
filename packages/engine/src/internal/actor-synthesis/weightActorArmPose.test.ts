@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMoviePose } from "@automovie/interface";
 
-import { prepareActorWeightedArmPose } from "./prepareActorWeightedArmPose";
+import { weightActorArmPose } from "./weightActorArmPose";
 
 const pose = {
   skeleton: "ignored",
@@ -13,9 +13,9 @@ const pose = {
   ],
 } as IAutoMoviePose;
 
-describe("prepareActorWeightedArmPose", (): void => {
+describe("weightActorArmPose", (): void => {
   test("scales every axis by the weight under the given skeleton", (): void => {
-    assert.deepEqual(prepareActorWeightedArmPose("rig", pose)(0.5), {
+    assert.deepEqual(weightActorArmPose("rig", pose, 0.5), {
       skeleton: "rig",
       root: null,
       joints: [
@@ -26,10 +26,10 @@ describe("prepareActorWeightedArmPose", (): void => {
   });
 
   test("full weight reproduces the pose's axes", (): void => {
-    assert.deepEqual(prepareActorWeightedArmPose("rig", pose)(1).joints, pose.joints);
+    assert.deepEqual(weightActorArmPose("rig", pose, 1).joints, pose.joints);
   });
 
   test("zero weight articulates nothing", (): void => {
-    assert.deepEqual(prepareActorWeightedArmPose("rig", pose)(0), { skeleton: "rig", root: null, joints: [] });
+    assert.deepEqual(weightActorArmPose("rig", pose, 0), { skeleton: "rig", root: null, joints: [] });
   });
 });

@@ -19,7 +19,7 @@ import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
 import type { HumanPostureAt } from "./HumanPostureAt";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
-import type { IEntityStage } from "./IEntityStage";
+import type { EntityStage } from "./EntityStage";
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";
 import { ORIGIN } from "./ORIGIN";
 import { prepareHumanFrameAboveKnee } from "./prepareHumanFrameAboveKnee";
@@ -52,7 +52,7 @@ export function prepareHumanFramePlace(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTargetPlace,
   solves: IHumanFrameSolves,
-): IEntityStage {
+): EntityStage {
   if (target.name === "lap")
     return (binding: IEntityBinding): IEntityReader =>
       readWorldFrameTarget(prepareHumanLapFrame(context, target.entity, binding));

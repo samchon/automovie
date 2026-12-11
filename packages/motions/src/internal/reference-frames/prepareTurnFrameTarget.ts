@@ -3,15 +3,15 @@ import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 import type { HumanPostureAt } from "./HumanPostureAt";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
-import type { IEntityStage } from "./IEntityStage";
+import type { EntityStage } from "./EntityStage";
 
 /** Turn the base using the two bound direction readers at the same film second. */
 export function prepareTurnFrameTarget(
   target: Extract<IAutoMovieMotionFrameTarget, { type: "turn" }>,
-  of: IEntityStage,
-  from: IEntityStage,
-  to: IEntityStage,
-): IEntityStage {
+  of: EntityStage,
+  from: EntityStage,
+  to: EntityStage,
+): EntityStage {
   return (binding: IEntityBinding): IEntityReader => {
     const base: IEntityReader = of(binding);
     const tail: IEntityReader = from(binding);

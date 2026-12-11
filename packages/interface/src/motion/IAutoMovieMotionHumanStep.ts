@@ -144,6 +144,8 @@ export namespace IAutoMovieMotionHumanStep {
      * 1 when absent. Each repetition spans `from` to the later of `to` and the
      * follow's end. The event `step<k>` names the k-th's end. The phases must
      * last them all.
+     * @minimum 1
+     * @multipleOf 1
      */
     count?: number;
 
@@ -210,7 +212,11 @@ export namespace IAutoMovieMotionHumanStep {
    * the flight's tread count and the stepping pattern.
    */
   export interface IClimbing {
-    /** The flight's treads, a whole number, 1 or more. */
+    /**
+     * The flight's treads, a whole number, 1 or more.
+     * @minimum 1
+     * @multipleOf 1
+     */
     count: number;
 
     /**
@@ -434,7 +440,10 @@ export namespace IAutoMovieMotionHumanStep {
     /** The stepping foot. */
     side: AutoMovieHumanSide;
 
-    /** Metres the foot crosses past the other foot's line, positive. */
+    /**
+     * Metres the foot crosses past the other foot's line, positive.
+     * @exclusiveMinimum 0
+     */
     by: number;
   }
 
@@ -479,7 +488,10 @@ export namespace IAutoMovieMotionHumanStep {
     /** The leading foot. */
     side: AutoMovieHumanSide;
 
-    /** Metres the leading foot lands ahead of where it left, positive. */
+    /**
+     * Metres the leading foot lands ahead of where it left, positive.
+     * @exclusiveMinimum 0
+     */
     travel: number;
 
     /** The leading foot leaves. */
@@ -546,13 +558,23 @@ export namespace IAutoMovieMotionHumanStep {
 
     /**
      * The step's scale at the same speed, in [0.6, 1.3]; 1 when absent.
+     * @minimum 0.6
+     * @maximum 1.3
      */
     stride?: number;
 
-    /** The arms' swing scale, in [0, 2]; 1 when absent. */
+    /**
+     * The arms' swing scale, in [0, 2]; 1 when absent.
+     * @minimum 0
+     * @maximum 2
+     */
     armSwing?: number;
 
-    /** Degrees the elbows are held out from the body, in [0, 30]; 0 when absent. */
+    /**
+     * Degrees the elbows are held out from the body, in [0, 30]; 0 when absent.
+     * @minimum 0
+     * @maximum 30
+     */
     elbows?: number;
 
     /**

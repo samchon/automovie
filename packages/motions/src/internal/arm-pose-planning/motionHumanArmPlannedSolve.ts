@@ -19,7 +19,7 @@ import { solve as humanArmTrajectorySolve } from "../arm-trajectory/human-arm-tr
 import type {
   IAdmittedHumanArmTrajectory,
 } from "../arm-trajectory/solver/IAdmittedHumanArmTrajectory";
-import { prepareCertifyHumanArmTracks } from "../arm-trajectory/timing/prepareCertifyHumanArmTracks";
+import { certifyHumanArmTracks } from "../arm-trajectory/timing/certifyHumanArmTracks";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { mirrorHumanArmRefusal } from "../bone-symmetry/mirrorHumanArmRefusal";
 import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
@@ -253,7 +253,7 @@ export function motionHumanArmPlannedSolve(
         if (!result.success) return undefined;
         tracks.push(result.value[0]!);
       }
-      return prepareCertifyHumanArmTracks(trajectory.read.context)(tracks);
+      return certifyHumanArmTracks(trajectory.read.context, tracks);
     } catch (error: unknown) {
       if (error === outside || (isHumanMotionAbort(error) && !error.structural))
         return undefined;

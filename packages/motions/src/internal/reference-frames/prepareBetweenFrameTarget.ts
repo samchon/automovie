@@ -11,7 +11,7 @@ import type {
 import type { HumanFrameAt } from "./HumanFrameAt";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
-import type { IEntityStage } from "./IEntityStage";
+import type { EntityStage } from "./EntityStage";
 import { humanFrameHeading } from "./humanFrameHeading";
 import { humanFrameTurn } from "./humanFrameTurn";
 import { isHumanWorldFrameTree as isWorldTree } from "./isHumanWorldFrameTree";
@@ -23,9 +23,9 @@ export function prepareBetweenFrameTarget(
   subject: string,
   target: Extract<IAutoMovieMotionFrameTarget, { type: "between" }>,
   share: number,
-  a: IEntityStage,
-  b: IEntityStage,
-): IEntityStage {
+  a: EntityStage,
+  b: EntityStage,
+): EntityStage {
   const axes: NonNullable<typeof target.axes> = target.axes ?? "a";
   const world: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
   const fixed: boolean =

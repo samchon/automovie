@@ -4,9 +4,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
-import type { IEntityStage } from "./IEntityStage";
+import type { EntityStage } from "./EntityStage";
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";
 import { prepareAimedFrameTarget } from "./prepareAimedFrameTarget";
 import { prepareBetweenFrameTarget } from "./prepareBetweenFrameTarget";
@@ -31,7 +30,7 @@ export function prepareHumanFrameEntity(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
   solves: IHumanFrameSolves,
-): IEntityStage {
+): EntityStage {
   switch (target.type) {
     case "world":
     case "root":
@@ -40,7 +39,7 @@ export function prepareHumanFrameEntity(
     case "segment":
       return prepareStillFrameTarget(target);
     case "offset": {
-      const of: IEntityStage = prepareHumanFrameEntity(
+      const of: EntityStage = prepareHumanFrameEntity(
         context,
         target.of,
         solves.of!,
@@ -48,24 +47,24 @@ export function prepareHumanFrameEntity(
       return prepareOffsetFrameTarget(target, of);
     }
     case "surfacePatch": {
-      const of: IEntityStage =
+      const of: EntityStage =
         "kind" in target.of
           ? prepareSurfacePatchAim(context, target.of)
           : prepareHumanFrameEntity(context, target.of, solves.of!);
       const placement = target.placement;
-      const toward: IEntityStage | undefined =
+      const toward: EntityStage | undefined =
         placement.type === "nearest"
           ? prepareHumanFrameEntity(context, placement.toward, solves.toward!)
           : undefined;
       return prepareSurfacePatchFrameTarget(placement, of, toward);
     }
     case "mirror": {
-      const of: IEntityStage = prepareHumanFrameEntity(
+      const of: EntityStage = prepareHumanFrameEntity(
         context,
         target.of,
         solves.of!,
       );
-      const plane: IEntityStage = prepareHumanFrameEntity(
+      const plane: EntityStage = prepareHumanFrameEntity(
         context,
         target.plane,
         solves.plane!,
@@ -73,17 +72,17 @@ export function prepareHumanFrameEntity(
       return prepareMirrorFrameTarget(target, of, plane);
     }
     case "turn": {
-      const of: IEntityStage = prepareHumanFrameEntity(
+      const of: EntityStage = prepareHumanFrameEntity(
         context,
         target.of,
         solves.of!,
       );
-      const from: IEntityStage = prepareHumanFrameEntity(
+      const from: EntityStage = prepareHumanFrameEntity(
         context,
         target.from,
         solves.from!,
       );
-      const to: IEntityStage = prepareHumanFrameEntity(
+      const to: EntityStage = prepareHumanFrameEntity(
         context,
         target.to,
         solves.to!,
@@ -104,12 +103,12 @@ export function prepareHumanFrameEntity(
         0,
         1,
       );
-      const a: IEntityStage = prepareHumanFrameEntity(
+      const a: EntityStage = prepareHumanFrameEntity(
         context,
         target.a,
         solves.a!,
       );
-      const b: IEntityStage = prepareHumanFrameEntity(
+      const b: EntityStage = prepareHumanFrameEntity(
         context,
         target.b,
         solves.b!,
@@ -117,17 +116,17 @@ export function prepareHumanFrameEntity(
       return prepareBetweenFrameTarget(context.subject, target, share, a, b);
     }
     case "aimed": {
-      const at: IEntityStage = prepareHumanFrameEntity(
+      const at: EntityStage = prepareHumanFrameEntity(
         context,
         target.at,
         solves.at!,
       );
-      const toward: IEntityStage = prepareHumanFrameEntity(
+      const toward: EntityStage = prepareHumanFrameEntity(
         context,
         target.toward,
         solves.toward!,
       );
-      const roll: IEntityStage = prepareHumanFrameEntity(
+      const roll: EntityStage = prepareHumanFrameEntity(
         context,
         target.roll,
         solves.roll!,
@@ -146,11 +145,13 @@ export function prepareHumanFrameEntity(
           rotation: AutoMovieEngineQuaternion.identity(),
         },
       });
-    case "held":
-      return (): IEntityReader => prepareStillFrameTarget(readHeldFrameTarget(context, target.prop))();
-    case "worn":
-      return (binding: IEntityBinding): IEntityReader => prepareWornFrameTarget(context, target)(
-        binding,
-      );
+    case "held": {
+      let read: IEntityReader | undefined;
+      return () => read ??= prepareStillFrameTarget(readHeldFrameTarget(context, target.prop))();
+    }
+    case "worn": {
+      let read: IEntityReader | undefined;
+      return (binding) => read ??= prepareWornFrameTarget(context, target)(binding);
+    }
   }
 }

@@ -12,7 +12,7 @@ import { AIM_ROLL_SINE } from "./AIM_ROLL_SINE";
 import type { HumanFrameAt } from "./HumanFrameAt";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
-import type { IEntityStage } from "./IEntityStage";
+import type { EntityStage } from "./EntityStage";
 import { frameHumanSurface } from "./frameHumanSurface";
 import { isHumanWorldFrameTree as isWorldTree } from "./isHumanWorldFrameTree";
 import { prepareFrameTargetTransform } from "./prepareFrameTargetTransform";
@@ -23,10 +23,10 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 /** Orient a frame toward its target with the roll guide projected across the aim. */
 export function prepareAimedFrameTarget(
   target: Extract<IAutoMovieMotionFrameTarget, { type: "aimed" }>,
-  at: IEntityStage,
-  toward: IEntityStage,
-  roll: IEntityStage,
-): IEntityStage {
+  at: EntityStage,
+  toward: EntityStage,
+  roll: EntityStage,
+): EntityStage {
   const fixed: boolean =
     isWorldTree(target.at) && isWorldTree(target.toward) && isWorldTree(target.roll);
   return (binding: IEntityBinding): IEntityReader => {

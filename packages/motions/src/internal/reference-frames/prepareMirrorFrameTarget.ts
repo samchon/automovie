@@ -3,14 +3,14 @@ import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 import type { HumanPostureAt } from "./HumanPostureAt";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
-import type { IEntityStage } from "./IEntityStage";
+import type { EntityStage } from "./EntityStage";
 
 /** Mirror the prepared base and plane without rebinding either reader per sample. */
 export function prepareMirrorFrameTarget(
   target: Extract<IAutoMovieMotionFrameTarget, { type: "mirror" }>,
-  of: IEntityStage,
-  plane: IEntityStage,
-): IEntityStage {
+  of: EntityStage,
+  plane: EntityStage,
+): EntityStage {
   return (binding: IEntityBinding): IEntityReader => {
     const base: IEntityReader = of(binding);
     const glass: IEntityReader = plane(binding);

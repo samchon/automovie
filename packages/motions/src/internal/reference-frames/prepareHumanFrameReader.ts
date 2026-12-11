@@ -10,7 +10,7 @@ import type { HumanFrameBefore } from "./HumanFrameBefore";
 import type { HumanFrameDelay } from "./HumanFrameDelay";
 import type { HumanPostureAt } from "./HumanPostureAt";
 import type { IEntityReader } from "./IEntityReader";
-import type { IEntityStage } from "./IEntityStage";
+import type { EntityStage } from "./EntityStage";
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";
 import type { IPreparedHumanFrameReader } from "./IPreparedHumanFrameReader";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
@@ -30,7 +30,7 @@ export function prepareHumanFrameReader(
   delay?: HumanFrameDelay,
 ): (before?: HumanFrameBefore) => IPreparedHumanFrameReader {
   const solves: IHumanFrameSolves = solveHumanFramePlaces(context, target);
-  const entity: IEntityStage = prepareHumanFrameEntity(context, target, solves);
+  const entity: EntityStage = prepareHumanFrameEntity(context, target, solves);
   const scoped: ReturnType<typeof prepareHumanFrameScope> =
     prepareHumanFrameScope(context, delay);
   const offset: number = context.offset;

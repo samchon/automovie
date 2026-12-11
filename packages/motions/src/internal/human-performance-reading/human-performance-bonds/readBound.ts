@@ -15,28 +15,19 @@ import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
  * site is taken in the site's own frame and the limb does not step when the
  * site is turned.
  */
-export function prepareBound(
+export function readBound(
   self: IHumanPerformanceState,
   wearer: string,
   target: IAutoMovieMotionFrameTarget,
-): (t: number) => IAutoMovieRigidTransform {
-  if (target.type === "world")
-    return (): IAutoMovieRigidTransform => target.transform;
+  t: number,
+): IAutoMovieRigidTransform {
+  if (target.type === "world") return target.transform;
   const segments: readonly IAutoMovieMotionHumanSegment[] =
     readHumanPerformancePerson(self, wearer).segments;
-  return (t: number): IAutoMovieRigidTransform => {
-    const segment: IAutoMovieMotionHumanSegment | undefined =
-      segments.find(
-        (s: IAutoMovieMotionHumanSegment): boolean =>
-          s.entryTime <= t && t < s.end,
-      ) ??
-      [...segments].reverse().find(
-        (s: IAutoMovieMotionHumanSegment): boolean => s.offset <= t,
-      );
-    const context: IAutoMovieMotionHumanSegment["context"] =
-      segment === undefined ? segments[0]!.context : segment.context;
-    return AutoMovieMotionHumanFrame.prepareAt(context, { target })(
-      t - context.offset,
-    );
-  };
+  const segment: IAutoMovieMotionHumanSegment | undefined = segments.find(
+    (s: IAutoMovieMotionHumanSegment): boolean => s.entryTime <= t && t < s.end,
+  ) ?? segments.findLast((s): boolean => s.offset <= t);
+  const context: IAutoMovieMotionHumanSegment["context"] =
+    segment === undefined ? segments[0]!.context : segment.context;
+  return AutoMovieMotionHumanFrame.prepareAt(context, { target })(t - context.offset);
 }

@@ -21,15 +21,13 @@ import { prepareHumanArmTrajectoryPlayback } from "./prepareHumanArmTrajectoryPl
  * grid.
  * Parameter context: The complete coupled context, including its pace and swept
  * pairs.
- * Returns: The reader, from each candidate arm's clinical-angle reader in
- * context order, of the coupled interpolant when it meets the full model, or
- * undefined.
+ * Parameter tracks: Each candidate arm's clinical-angle reader in context order.
+ * Returns: The coupled interpolant when it meets the full model.
  */
-export function prepareCertifyHumanArmTracks(
+export function certifyHumanArmTracks(
   context: IHumanArmTrajectoryModelContext,
-): (
   tracks: readonly IAutoMovieMotionHumanArmTrajectory.Trajectory[],
-) => IAutoMovieMotionHumanArmTrajectory.Trajectory[] | undefined {
+): IAutoMovieMotionHumanArmTrajectory.Trajectory[] | undefined {
   const ranged: readonly ReturnType<
     typeof humanArmTrajectoryModelPrepareRanged
   >[] = context.setups.map(
@@ -48,38 +46,20 @@ export function prepareCertifyHumanArmTracks(
     );
   const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
     prepareHumanArmTrajectoryEvaluate(context);
-  return (
-    tracks: readonly IAutoMovieMotionHumanArmTrajectory.Trajectory[],
-  ): IAutoMovieMotionHumanArmTrajectory.Trajectory[] | undefined => {
-    const coordinates: number[][][] = tracks.map(
-      (
-        track: IAutoMovieMotionHumanArmTrajectory.Trajectory,
-        arm: number,
-      ): number[][] =>
-        context.times.map((t: number, index: number): number[] =>
-          index === 0
-            ? [...context.rest[arm]!]
-            : index === context.n - 1 && !context.open
-              ? [...context.back[arm]!]
-              : ranged[arm]!(encode[arm]!(track(t))),
-        ),
-    );
-    if (evaluate(coordinates).worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE)
-      return undefined;
-    const rates: IHumanArmTrajectoryKnotRates =
-      prepareBoundedHumanArmKnotRates(context)(coordinates);
-    return tracks.map(
-      (
-        _: IAutoMovieMotionHumanArmTrajectory.Trajectory,
-        arm: number,
-      ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
-        prepareHumanArmTrajectoryPlayback(
-          context.setups,
-          context.times,
-          coordinates,
-          arm,
-          rates,
-        ),
-    );
-  };
+  const coordinates: number[][][] = tracks.map(
+    (track, arm): number[][] =>
+      context.times.map((t, index): number[] =>
+        index === 0
+          ? [...context.rest[arm]!]
+          : index === context.n - 1 && !context.open
+            ? [...context.back[arm]!]
+            : ranged[arm]!(encode[arm]!(track(t))),
+      ),
+  );
+  if (evaluate(coordinates).worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE)
+    return undefined;
+  const rates: IHumanArmTrajectoryKnotRates = prepareBoundedHumanArmKnotRates(context)(coordinates);
+  return tracks.map((_, arm) =>
+    prepareHumanArmTrajectoryPlayback(context.setups, context.times, coordinates, arm, rates),
+  );
 }

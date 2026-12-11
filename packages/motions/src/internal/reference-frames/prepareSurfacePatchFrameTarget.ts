@@ -5,14 +5,14 @@ import type {
 
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
-import type { IEntityStage } from "./IEntityStage";
+import type { EntityStage } from "./EntityStage";
 
 /** Project the prepared shape or aim, with a second target only for a nearest point. */
 export function prepareSurfacePatchFrameTarget(
   placement: Extract<IAutoMovieMotionFrameTarget, { type: "surfacePatch" }>["placement"],
-  of: IEntityStage,
-  toward: IEntityStage | undefined,
-): IEntityStage {
+  of: EntityStage,
+  toward: EntityStage | undefined,
+): EntityStage {
   function patch(
     base: IAutoMovieMotionFrameTarget.IEntity,
     point: IAutoMovieMotionFrameTarget.IEntity | undefined,

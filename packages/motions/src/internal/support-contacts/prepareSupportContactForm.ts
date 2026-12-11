@@ -39,22 +39,17 @@ export function prepareSupportContactForm(
   normals: boolean = true,
   heelOutward?: IAutoMovieVector3,
 ): SupportContactForm {
-  // The quiet stance's toe frames, read once here when normals are wanted,
-  // keeping only world down in each toe's local rotation. A canonical rig
-  // may omit a toe bone, which then has no normal.
-  const bones: IAutoMovieResolvedBones = normals
-    ? preparePoseBones(
-        body,
-        HUMAN_BONES_TOES,
-      )(
-        prepareResolveHumanPosture(body)(
-          prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0),
-        ).pose,
-      )
-    : [];
+  let toes: { left: ISide["toe"]; right: ISide["toe"] } | undefined;
+  function quietToes(): NonNullable<typeof toes> {
+    if (toes !== undefined) return toes;
+    const pose = prepareResolveHumanPosture(body)(prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0)).pose;
+    const bones: IAutoMovieResolvedBones = preparePoseBones(body, HUMAN_BONES_TOES)(pose);
+    toes = { left: toeDown(bones[AutoMovieEngineBoneIndex.leftToes]), right: toeDown(bones[AutoMovieEngineBoneIndex.rightToes]) };
+    return toes;
+  }
   const left: ISide = {
     toes: "leftToes",
-    toe: toeDown(bones[AutoMovieEngineBoneIndex.leftToes]),
+    get toe() { return normals ? quietToes().left : undefined; },
     heel: body.surfaces.sockets.heelLeft,
     foot: /^left(Foot|Toes)$/,
     shin: "leftLowerLeg",
@@ -65,7 +60,7 @@ export function prepareSupportContactForm(
   };
   const right: ISide = {
     toes: "rightToes",
-    toe: toeDown(bones[AutoMovieEngineBoneIndex.rightToes]),
+    get toe() { return normals ? quietToes().right : undefined; },
     heel: body.surfaces.sockets.heelRight,
     foot: /^right(Foot|Toes)$/,
     shin: "rightLowerLeg",
@@ -74,6 +69,7 @@ export function prepareSupportContactForm(
     hand: "rightHand",
     handBearing: /^right(Hand|Thumb|Index|Middle|Ring|Little)/,
   };
+  const trunk: Partial<Record<"seat" | "back" | "front", ReturnType<typeof prepareTrunk>>> = {};
   return (c: IAutoMovieMotionHumanSupport.IContact) => {
     const side: ISide = c.part.startsWith("left") ? left : right;
     const form: (aimed: IAimed) => ISupportContactForm = c.part.endsWith("Foot")
@@ -81,19 +77,19 @@ export function prepareSupportContactForm(
         ? prepareHeel(side.heel, normals ? heelOutward : undefined)
         : prepareFoot(side, c, normals)
       : c.part === "seat"
-        ? prepareTrunk(
+        ? trunk.seat ??= prepareTrunk(
             body.surfaces.regions.seat,
             /^(hips|leftUpperLeg|rightUpperLeg)$/,
             normals,
           )
         : c.part === "back"
-          ? prepareTrunk(
+          ? trunk.back ??= prepareTrunk(
               body.surfaces.regions.upperBack,
               /^(chest|upperChest)$/,
               normals,
             )
           : c.part === "front"
-            ? prepareTrunk(
+            ? trunk.front ??= prepareTrunk(
                 body.surfaces.regions.abdomen,
                 /^(hips|spine|chest)$/,
                 normals,

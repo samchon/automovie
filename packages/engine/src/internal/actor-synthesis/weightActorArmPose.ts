@@ -5,15 +5,16 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Prepare reachPose's numeric clinical arm axes for a scalar envelope. Zero weight
+ * Scale a reach pose's numeric clinical arm axes by the current envelope. Zero weight
  * returns an empty articulation; root remains null. This internal helper
  * assumes all supplied reach joints have numeric axes.
  */
-export function prepareActorWeightedArmPose(
+export function weightActorArmPose(
   skeleton: string,
   pose: IAutoMoviePose,
-): (weight: number) => IAutoMoviePose {
-  return (weight: number): IAutoMoviePose => ({
+  weight: number,
+): IAutoMoviePose {
+  return {
     skeleton,
     root: null,
     joints:
@@ -34,5 +35,5 @@ export function prepareActorWeightedArmPose(
               twist: joint.twist! * weight,
             }),
           ),
-  });
+  };
 }

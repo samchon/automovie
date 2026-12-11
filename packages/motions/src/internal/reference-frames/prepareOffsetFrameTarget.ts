@@ -3,13 +3,13 @@ import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 import type { HumanPostureAt } from "./HumanPostureAt";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
-import type { IEntityStage } from "./IEntityStage";
+import type { EntityStage } from "./EntityStage";
 
 /** Apply an authored rigid offset to the fixed, shaped and timed forms of its base. */
 export function prepareOffsetFrameTarget(
   target: Extract<IAutoMovieMotionFrameTarget, { type: "offset" }>,
-  of: IEntityStage,
-): IEntityStage {
+  of: EntityStage,
+): EntityStage {
   return (binding: IEntityBinding): IEntityReader => {
     const base: IEntityReader = of(binding);
     return {

@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IEntityReader } from "./IEntityReader";
-import type { IEntityStage } from "./IEntityStage";
+import type { EntityStage } from "./EntityStage";
 import { ORIGIN } from "./ORIGIN";
 import {
   prepareFirstHumanBinding,
@@ -25,7 +25,7 @@ import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-
 export function prepareWornFrameTarget(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTargetWorn,
-): IEntityStage {
+): EntityStage {
   const reader: IAutoMovieMotionHumanPropReader = context.prop(target.prop);
   const wear: IAutoMovieMotionHumanProp.IWorn | undefined = reader.prop.worn;
   const refuse = (film: number): HumanMotionAbort =>

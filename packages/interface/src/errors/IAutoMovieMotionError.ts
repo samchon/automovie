@@ -2,6 +2,7 @@ import type { IAutoMovieArchetypeError } from "./IAutoMovieArchetypeError";
 import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
 import type { IAutoMovieErrorFeasible } from "./IAutoMovieErrorFeasible";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
+import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
 import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
 import type { IAutoMovieScheduleCallbackError } from "./IAutoMovieScheduleCallbackError";
 import type { IAutoMovieScheduleError } from "./IAutoMovieScheduleError";
@@ -31,6 +32,7 @@ export interface IAutoMovieMotionError
   readonly source?:
     | IAutoMovieArchetypeError
     | IAutoMovieConstraintError
+    | IAutoMovieGeometryError
     | IAutoMovieMotionError
     | IAutoMovieRouteError
     | IAutoMovieScheduleCallbackError
