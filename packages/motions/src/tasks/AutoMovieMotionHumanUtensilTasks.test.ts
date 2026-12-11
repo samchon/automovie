@@ -251,6 +251,8 @@ describe("tasks utensil template plan", () => {
       AutoMovieMotionHumanHandFrame.prepareOfPose(body, "left", "grip")(entry.pose).point;
     const local: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(rightFrame)(left);
     const mount: IAutoMovieAffordance = testAffordance("mount", "socket", ZERO);
+    const handleLength: number = 0.12;
+    const handleRadius: number = 0.0175;
     const wheel: IAutoMovieMotionHumanProp = {
       subject: "wheel",
       frame: rightFrame,
@@ -258,9 +260,20 @@ describe("tasks utensil template plan", () => {
       affordances: [
         mount,
         testAffordance("gripLeft", "handle", local, ORIGIN.rotation, {
-          aperture: 0.035, length: 0.12, grip: "power", symmetry: "round",
+          aperture: 2 * handleRadius, length: handleLength, grip: "power", symmetry: "round",
         }),
       ],
+      shapes: [{
+        id: "gripLeft",
+        kind: "capsule",
+        material: "solid",
+        radius: handleRadius,
+        halfLength: handleLength / 2 - handleRadius,
+        transform: {
+          position: local,
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-90),
+        },
+      }],
     };
     const hub: IAutoMovieMotionHumanProp = {
       subject: "hub",

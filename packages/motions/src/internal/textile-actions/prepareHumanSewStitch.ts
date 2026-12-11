@@ -1,4 +1,3 @@
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
@@ -81,10 +80,10 @@ export function prepareHumanSewStitch(
       ...(!trace.success || digits.length === 0
         ? []
         : [
-            readHumanValidation(context, () => AutoMovieMotionHumanHand.sequence(
+            AutoMovieMotionHumanHand.sequence(
               AutoMovieMotionHumanAuthoring.over(context, [trace.value]),
               { phases, side, prop: needle, keys: digits },
-            )),
+            ),
           ]),
     ],
     decisive: "pierced",

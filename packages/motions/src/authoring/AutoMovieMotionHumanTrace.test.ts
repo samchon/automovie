@@ -65,7 +65,8 @@ import {
 } from "../internal/trace-timing/humanTracePathTime";
 
 
-function traceRefusal(result: IAutoMovieResult<unknown, IAutoMovieMotionError, null>): IAutoMovieMotionError {
+function traceRefusal(result: IAutoMovieResult<unknown, IAutoMovieMotionError, null>): IAutoMovieMotionError | null {
+  if (result.success) return null;
   assert.equal(result.value, null);
   return readMotionFinding(result);
 }
@@ -557,17 +558,17 @@ describe("trace amplitude", () => {
       { x: 0, y: 0, z: 0.15 },
       { x: 0, y: 0, z: 0.15 + (span - 0.15) / 1.2 },
     ];
-    const verdicts = (level: "novice" | "elite"): (string | undefined)[] =>
-      SEEDS.map((seed: string): string | undefined => {
-        const refused: IAutoMovieMotionError | undefined = refusal(() =>
-          along(context(level, seed), border),
-        );
-        return refused === undefined
-          ? undefined
-          : `${refused.kind}:${refused.axis}`;
-      });
-    assert.deepEqual(verdicts("novice"), SEEDS.map((): string => "reach:path.points[1]"), "a borderline path is refused for the novice at every seed");
-    assert.deepEqual(verdicts("elite"), SEEDS.map((): undefined => undefined), "and admitted for the elite at every seed");
+    const findings = (level: "novice" | "elite"): (IAutoMovieMotionError | undefined)[] =>
+      SEEDS.map((seed) => refusal(() => along(context(level, seed), border)));
+    const verdicts = (results: readonly (IAutoMovieMotionError | undefined)[]): (string | undefined)[] =>
+      results.map((finding) => finding === undefined ? undefined : `${finding.kind}:${finding.axis}`);
+    const novice = findings("novice");
+    const elite = findings("elite");
+    assert.deepEqual(verdicts(novice), SEEDS.map((): string => "reach:path.points[1]"), "a borderline path is refused for the novice at every seed");
+    assert.deepEqual(verdicts(elite), SEEDS.map((): undefined => undefined),
+      `and admitted for the elite at every seed${elite.flatMap((finding, i) =>
+        finding === undefined ? [] : [`\n${SEEDS[i]}: ${finding.reason}`],
+      ).join("")}`);
   });
 });
 
@@ -1158,7 +1159,7 @@ describe("trace swipe", () => {
       },
     );
     const missed = AutoMovieMotionHumanTrace.swipe(distant, request);
-    const unreachable: IAutoMovieMotionError = traceRefusal(missed);
+    const unreachable = traceRefusal(missed);
     assert.ok(unreachable?.kind === "reach" && unreachable.axis === "screen", "an unreachable glass refuses to publish contact");
     assert.equal(unreachable.source?.domain, "motion");
     const partial = AutoMovieMotionHumanAuthoring.prepareResult(distant, {

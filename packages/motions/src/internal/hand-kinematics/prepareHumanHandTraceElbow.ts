@@ -154,7 +154,11 @@ export function prepareHumanHandTraceElbow(
           gap = poleGap(shoulder, wrist.position, elbow, hint);
         else {
           const placed = readHumanValidation(context, () => bend(wrist), time);
-          if (!placed.success) return placed;
+          if (!placed.success) {
+            if (placed.errors.some(({ kind }) => kind !== "reach")) return placed;
+            // The caller can refine an intermediate pose before refusing the course.
+            return { success: true, value: placed.errors.map(({ reason }) => reason).join(" ") };
+          }
           gap = AutoMovieEngineVector3.distance(elbow, placed.value);
         }
         if (gap > AutoMovieEngineFilmTolerance.REFINEMENT)

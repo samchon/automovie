@@ -98,10 +98,10 @@ export function prepareHumanKnitStitch(
       ...(!trace.success || digits.length === 0
         ? []
         : [
-            readHumanValidation(context, () => AutoMovieMotionHumanHand.sequence(
+            AutoMovieMotionHumanHand.sequence(
               AutoMovieMotionHumanAuthoring.over(context, [trace.value]),
               { phases, side, prop: needle, keys: digits },
-            )),
+            ),
           ]),
     ],
     decisive: "drawn",
