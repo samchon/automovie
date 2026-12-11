@@ -327,10 +327,12 @@ export namespace AutoMovieArchetypeQuadrupedBody {
 
     /**
      * The centre of the hindquarters' rounded rear end, a half-ellipsoid whose
-     * rearmost point is the point of buttock, the barrel's half-depth behind
-     * it.
+     * rearmost point is the point of buttock on a short croup.
      */
     quarters: IAutoMovieVector3;
+
+    /** The short croup's cap along its axis, when shorter than the barrel section. */
+    quartersCapDepth?: number;
 
     /**
      * The tail's root, just inside the hindquarters' rounded rear end, up and
@@ -378,6 +380,9 @@ export namespace AutoMovieArchetypeQuadrupedBody {
 
     /** The axis between the rounded ends' centres, metres. */
     length: number;
+
+    /** Each cap's axial depth, metres. Defaults to the section's half-depth. */
+    capDepth?: number;
   }
 
   /**
@@ -387,7 +392,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
    * @returns The barrel `lay` generates the trunk and the hindquarters from.
    */
   export function barrel(
-    rig: Pick<IRig, "back" | "trunk" | "barrel" | "quarters">,
+    rig: Pick<IRig, "back" | "trunk" | "barrel" | "quarters" | "quartersCapDepth">,
   ): IBarrel {
     return barrelQuadrupedBodyArchetype(rig);
   }

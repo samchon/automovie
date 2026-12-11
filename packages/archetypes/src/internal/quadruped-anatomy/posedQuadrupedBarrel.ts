@@ -48,6 +48,7 @@ export function posedQuadrupedBarrel(animal: IQuadrupedBarrelAnimal, id: Quadrup
       z: frame.translation.z + offset.z,
     },
     length: 2 * half,
+    ...(barrel.capDepth === undefined ? {} : { capDepth: barrel.capDepth * frame.scale.y }),
     section: {
       halfWidth: barrel.section.halfWidth * frame.scale.x,
       halfDepth: barrel.section.halfDepth * frame.scale.z,

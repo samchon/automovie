@@ -104,11 +104,12 @@ export function quadrupedAttachmentObservation<Id extends string, Dimension exte
   assert.equal(JSON.stringify(prepared(grounded, 0, 0).sample()), snapshot, "an edited sample leaves a repeated read unchanged");
 }
 
-/** A measured barrel cell: lateral and dorsoventral semi-axes and axis length, metres. */
+/** A measured barrel cell: section, straight-axis length and cap depth in metres. */
 export interface IQuadrupedBarrel {
   halfWidth: number;
   halfDepth: number;
   length: number;
+  capDepth: number;
 }
 
 /**
@@ -122,13 +123,15 @@ export function quadrupedBarrel(part: IAutoMovieModelPart): IQuadrupedBarrel | n
   const positions: readonly number[] = part.geometry.mesh.positions;
   let halfWidth: number = 0;
   let halfDepth: number = 0;
+  let pole: number = 0;
   for (let i: number = 0; i < positions.length; i += 3) {
     halfWidth = Math.max(halfWidth, Math.abs(positions[i]!));
     halfDepth = Math.max(halfDepth, Math.abs(positions[i + 2]!));
+    pole = Math.max(pole, Math.abs(positions[i + 1]!));
   }
   let rim: number = 0;
   for (let i: number = 0; i < positions.length; i += 3) if (Math.abs(positions[i]!) === halfWidth) rim = Math.max(rim, Math.abs(positions[i + 1]!));
-  return { halfWidth, halfDepth, length: 2 * rim };
+  return { halfWidth, halfDepth, length: 2 * rim, capDepth: pole - rim };
 }
 
 /** Check one posed model against its source and read each terminal's footprint and lowest world Y. */
@@ -163,7 +166,7 @@ function observeAttachment(
     const barrel: IQuadrupedBarrel | null = quadrupedBarrel(parent);
     if (barrel !== null) {
       const cap: number = Math.max(0, Math.abs(value.y) - barrel.length / 2);
-      assert.ok(Math.hypot(value.x / barrel.halfWidth, value.z / barrel.halfDepth, cap / barrel.halfDepth) <= 1 + ROUNDING, `${label}: ${id} lies in ${parent.id}`);
+      assert.ok(Math.hypot(value.x / barrel.halfWidth, value.z / barrel.halfDepth, cap / barrel.capDepth) <= 1 + ROUNDING, `${label}: ${id} lies in ${parent.id}`);
       return;
     }
     const bar = dimensions(parent);

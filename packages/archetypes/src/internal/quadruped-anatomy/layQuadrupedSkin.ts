@@ -71,7 +71,7 @@ export function layQuadrupedSkin<Affordance extends string, D extends string>(
       ],
     ),
     sides: QUADRUPED_BARREL_SIDES,
-    start: halfDepth,
+    start: parents.hindquarters.capDepth ?? halfDepth,
     end: halfDepth,
   });
   tubeQuadrupedSkin(mesh, {

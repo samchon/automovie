@@ -67,6 +67,7 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
   const quartersVolume: number = volumeQuadrupedBarrel(
     generated.hindquarters.section,
     generated.hindquarters.length,
+    generated.hindquarters.capDepth,
   );
   function cell(
     id: "trunk" | "hindquarters",
@@ -75,7 +76,7 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
     volume: number,
   ): void {
     const solid: AutoMovieArchetypeConvexCell.ICell = AutoMovieArchetypeConvexCell.of(
-      pointsQuadrupedBarrel(generated[id].section, generated[id].length),
+      pointsQuadrupedBarrel(generated[id].section, generated[id].length, generated[id].capDepth),
     );
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.add(from, to), 0.5,
