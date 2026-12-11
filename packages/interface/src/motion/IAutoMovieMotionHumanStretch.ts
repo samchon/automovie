@@ -17,8 +17,8 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * - Neck side bend: the neck and head bend to one side by the share of the
  *   neck's lateral range.
  * - Cross-body: the stretched arm crosses the chest until its wrist is beyond
- *   the other shoulder (provisional place), and the other palm presses the
- *   stretched arm near its elbow.
+ *   the other shoulder by a depth-scaled share of the hand breadth, and the
+ *   other palm presses the stretched arm at its elbow.
  * - Overhead side bend: both arms overhead, palms facing, the spine and the
  *   chest bent to one side by the share of their lateral ranges, the pelvis
  *   level over the planted feet and the arms riding the chest.
@@ -32,8 +32,8 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  *   at least 130 degrees (provisional) and as far as the same-side hand needs
  *   to hold the ankle.
  * - Tree: the hips over the standing foot, the other foot's sole on the inside
- *   of the standing calf, the knee turned out, the palms together before the
- *   chest.
+ *   of the standing calf halfway down its length, the knee turned out, the
+ *   palms together before the chest.
  * - Warrior I, warrior II and triangle: the foot behind the `side` leg steps
  *   back into a split stance and lands turned out, so its ankle carries the
  *   rear leg's lean on both of its axes. Warrior I sinks over the
@@ -51,7 +51,10 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * stretch and the three yoga poses add `lift` as the foot leaves to step
  * back, `landed` as it lands behind, `gathered` as it leaves to step forward,
  * `returned` as it lands beside the other, and `settled` as the act stands on
- * both feet.
+ * both feet. Quadriceps and tree also report `lift`, `returned` and `settled`.
+ * The stretched side is the one that lifts, and transfers its weight to the
+ * opposite side before lifting. The hold's internal contacts bear no external
+ * weight. A zero-second hold reaches the fitted pose and releases at once.
  *
  * Not drafted: seated and floor stretches, PNF, dynamic stretches and the flows
  * (sun salutation); they need floor supports for the hands and seat.

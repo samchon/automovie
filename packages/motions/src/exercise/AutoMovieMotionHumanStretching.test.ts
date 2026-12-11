@@ -115,22 +115,55 @@ describe("AutoMovieMotionHumanStretching.stretch", () => {
     }
   });
 
-  test("refuses the poses that wait on their own-body contact laws", async () => {
-    const performer: IAutoMovieMotionHumanBody = await fixture();
-    for (const kind of ["crossBody", "quadriceps", "tree"] as const)
-      assert.throws(
-        () =>
-          AutoMovieMotionHumanStretching.stretch(
-            motionActionContext<IAutoMovieMotionHumanStretch.IParams>(
-              performer,
-              { kind },
-            ),
-          ),
-        (error: unknown) =>
-          error instanceof AutoMovieMotionHumanRefusal &&
-          error.kind === "parameter" &&
-          error.axis === "kind",
-      );
+  /**
+   * A material touch publishes its relative support with zero external load.
+   * The chosen side controls the held elbow, ankle or sole. Only the two
+   * single-leg kinds unload the named foot, then replant it before settling.
+   *
+   * @evidence contracts/development/testing.md#behavioral-verification Uses the public stretch and reads its cues and prepared contact windows.
+   * @evidence contracts/development/testing.md#independent-expectations The expected body parts and bearing windows follow the documented posing roles.
+   */
+  test("publishes mirrored self contacts with floor support and return cues", async () => {
+    for (const side of ["left", "right"] as const) {
+      const other = side === "left" ? "right" : "left";
+      for (const kind of ["crossBody", "quadriceps", "tree"] as const) {
+        const planned = await plan({ kind, side, hold: 2 });
+        const at = (name: string): number => planned.events.find((event) => event.name === name)!.time;
+        const start = at("reachEnd") / planned.end;
+        const end = at("release") / planned.end;
+        assert.ok(nclose(at("release") - at("reachEnd"), 2, 1e-6), kind);
+        const own = planned.contacts.filter(({ support }) => support.kind === "person" && support.subject === "a");
+        assert.deepEqual(own.map(({ part }) => part).sort(),
+          kind === "crossBody" ? [`${other}Hand`] : kind === "quadriceps" ? [`${side}Hand`] : [`${side}Foot`, `${side}Hand`], kind);
+        for (const contact of own) {
+          assert.equal(contact.load, 0, kind);
+          assert.ok(nclose(contact.start, start) && nclose(contact.end, end), kind);
+        }
+        const ground = planned.contacts.filter(({ support }) => support.kind === "ground");
+        assert.ok(ground.some(({ part, start, end }) => part === `${other}Foot` && start === 0 && end === 1), kind);
+        const moved = ground.filter(({ part }) => part === `${side}Foot`);
+        if (kind === "crossBody") {
+          assert.equal(moved.length, 1);
+          assert.ok(moved[0]!.start === 0 && moved[0]!.end === 1);
+        } else {
+          assert.equal(moved.length, 2, kind);
+          assert.ok(moved.some(({ start, end }) => start === 0 && nclose(end, at("lift") / planned.end)), kind);
+          assert.ok(moved.some(({ start, end }) => nclose(start, at("returned") / planned.end) && end === 1), kind);
+          assert.ok(at("returned") < at("settled"), kind);
+        }
+      }
+    }
+  });
+
+  test("fits a same-instant touch and refuses an unplanted entry", async () => {
+    const moment = await plan({ kind: "crossBody", hold: 0 });
+    assert.equal(moment.events.find(({ name }) => name === "reachEnd")!.time,
+      moment.events.find(({ name }) => name === "release")!.time);
+    const touch = moment.contacts.find(({ support }) => support.kind === "person");
+    assert.ok(touch !== undefined && touch.start === touch.end);
+    const context = motionActionContext<IAutoMovieMotionHumanStretch.IParams>(await fixture(), { kind: "tree" }, { base: { kind: "seated" } });
+    assert.throws(() => AutoMovieMotionHumanStretching.stretch(context),
+      (error: unknown) => error instanceof AutoMovieMotionHumanRefusal && error.kind === "base" && error.axis === "entry");
   });
 });
 

@@ -22,6 +22,8 @@ export namespace AutoMovieMotionHumanStretching {
    *
    * - `neckSide`: the head rolls toward the other shoulder, the neck and the
    *   head each within its own lateral range.
+   * - `crossBody`: the stretched arm crosses in front of the chest until its
+   *   wrist passes the other shoulder, and the opposite palm meets its elbow.
    * - `overheadSide`: both arms rise overhead by their own joint angles
    *   (`stretch.overheadShoulder`, `stretch.overheadElbow`), the palms facing
    *   in, while the spine bends toward the other side over planted feet, the
@@ -37,6 +39,12 @@ export namespace AutoMovieMotionHumanStretching {
    *   forward from `gathered`, lands beside the other at `returned`, the
    *   weight returns to the middle over a third of the entry, and the act
    *   stands on both feet from `settled` for 0.3 s.
+   * - `quadriceps`: the hips shift over the opposite sole before the named
+   *   foot lifts. The raised knee bends at least 130 degrees and its same-side
+   *   hand closes around the ankle.
+   * - `tree`: the hips make the same transfer, and the lifted sole faces into
+   *   the middle of the standing calf. The raised knee opens outward and the
+   *   palms meet in front of the sternum.
    * - `warriorOne`, `warriorTwo`, `triangle` (B. K. S. Iyengar, Light on
    *   Yoga, 1966): the foot behind the `side` leg steps straight back and
    *   lands turned out by `atan(E / D)` of its ankle's frontal and
@@ -55,23 +63,25 @@ export namespace AutoMovieMotionHumanStretching {
    *   one line across the chest. The phrase and its events are the calf
    *   stretch's.
    *
-   * Events: `enter`, `reachEnd` and `release`, and the split stance's `lift`,
-   * `landed`, `gathered`, `returned` and `settled` (calf and the yoga poses).
-   * A cut to any action blends smoothly at any second, from `settled` on a
-   * split stance.
+   * Every pose reports `enter`, `reachEnd` and `release`. The single-leg
+   * poses add `lift`, `returned` and `settled`; the split-stance poses also
+   * add `landed` and `gathered`. Cuts blend smoothly from `settled` for a
+   * single-leg or split stance, and at any second for the other poses.
+   * A same-body contact moves with the bone it touches and bears zero
+   * external weight.
    *
    * @param context The standing entry and the stretch.
    * @returns The prepared stretch.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `kind` for
-   *   `crossBody`, `quadriceps` and `tree`, which wait on their own-body
-   *   contact laws (#4892), for `calf` and the yoga poses on a body whose
-   *   rear ankle measures no dorsiflexion range, and on `hold` when negative;
-   *   `base` on a nonstanding entry.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a negative `hold`,
+   *   or on `kind` when a split stance needs more ankle dorsiflexion. `base`
+   *   on an incompatible entry, `reach` if the same-body targets cannot be
+   *   fitted within the performer's joint ranges.
    * @mechanics local the depth's share of each joint's lateral range
    *   (`stretch`), the calf stretch's split stance in closed form from the
    *   leg's lengths (`stretchCalf`), the yoga poses' stances and keys in
    *   closed form from the leg's lengths and the joints' ranges
-   *   (`stretchYoga`), and the split stance's phrase (`stretchStance`)
+   *   (`stretchYoga`), the split stance's phrase (`stretchStance`), and the
+   *   relative contacts solved with the bearing feet (`stretchSelfContact`)
    */
   export function stretch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStretch.IParams>,

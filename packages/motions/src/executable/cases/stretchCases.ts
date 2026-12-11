@@ -13,6 +13,7 @@ import { AutoMovieMotionHumanStretching } from "../../exercise/AutoMovieMotionHu
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { stretchSelfContactVerdicts } from "./internal/stretchSelfContactVerdicts";
 
 /*
  * Capture cases of the standing stretches, each held 3 s on the right side at
@@ -24,8 +25,9 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * the calf stretch and the yoga poses on a split stance also keep the rear
  * ankle within 5 mm of its standing height through the hold, the heel down,
  * and the calf stretch's rear shank leans within 2 degrees of the depth's
- * share of the ankle's dorsiflexion range at mid-hold. A kind the template
- * refuses shows its refusal.
+ * share of the ankle's dorsiflexion range at mid-hold. The three self-contact
+ * cases also read the touching surfaces and the shape of the displayed limbs
+ * across the hold. A refused action shows its refusal.
  * Parameter bodies: The bodies; `m-average` when absent.
  * Returns: The cases.
  */
@@ -92,7 +94,9 @@ export function stretchCases(
               ]
             : kind === "warriorOne" || kind === "warriorTwo" || kind === "triangle"
               ? [heelDown(performance, "leftFoot", reachEnd, release)]
-              : []),
+              : kind === "crossBody" || kind === "quadriceps" || kind === "tree"
+                ? stretchSelfContactVerdicts(performance, body, kind, reachEnd, release)
+                : []),
         ],
       });
     }

@@ -23,6 +23,7 @@ import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanT
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_HEAD_NECK } from "../partner-contact/HUMAN_HEAD_NECK";
 import { stretchCalf } from "./stretchCalf";
+import { stretchSelfContact } from "./stretchSelfContact";
 import { stretchYoga } from "./stretchYoga";
 
 /** The stretch's instants. */
@@ -63,21 +64,12 @@ const SPINE: readonly AutoMovieHumanoidBone[] = ["spine", "chest"];
  *
  * Parameter context: The standing entry and the stretch.
  * Returns: The prepared stretch, with `enter`, `reachEnd` and `release`.
- * Refuses `parameter` on `kind` for the poses waiting on their laws (#4892),
- * on `hold` when negative, and as the commands refuse.
+ * Refuses `parameter` on a negative `hold`, and as the commands refuse.
  */
 export function stretch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStretch.IParams>,
 ): IAutoMovieMotionHumanPrepared {
   const { kind, manner } = context.params;
-  if (kind === "crossBody" || kind === "quadriceps" || kind === "tree")
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "kind",
-      value: kind,
-      reason: `the ${kind} stretch needs an own-body contact law no command holds yet (#4892)`,
-      fix: "choose neckSide, overheadSide, calf, warriorOne, warriorTwo or triangle",
-    });
   const side: AutoMovieHumanSide = context.params.side ?? "right";
   const toward: AutoMovieHumanSide = side === "right" ? "left" : "right";
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
@@ -97,6 +89,8 @@ export function stretch(
   const share: number = read(
     context.params.depth === "mild" ? "stretch.mild" : "stretch.moderate",
   );
+  if (kind === "crossBody" || kind === "quadriceps" || kind === "tree")
+    return stretchSelfContact(context, { kind, side, enter, hold, share, uses });
   if (kind === "calf") return stretchCalf(context, { enter, hold, share, uses });
   if (kind === "warriorOne" || kind === "warriorTwo" || kind === "triangle")
     return stretchYoga(context, { kind, enter, hold, share, read, uses });
