@@ -185,9 +185,9 @@ describe("prepareCrossing", () => {
     assert.ok(nclose(directions[1]!.short, 1000 * (1 / 32 - 3 / 128), GAP_ROUNDING_MM), "the opposite crossing keeps the whole depth");
     const held = prepareCrossing({
       ...crossing,
-      grasped: (a) => (a === 0 ? Infinity : undefined),
+      grasped: (a) => (a === 0 ? 0 : undefined),
     })(0)(placed, partner);
-    assert.deepStrictEqual([...held.values()].map((pair) => pair.a), [1], "only the unbounded grasp direction is excused");
+    assert.ok(held.some(({ a, short }) => a === 0 && short > 0), "a grasp without a fitted depth still reports penetration");
   });
 });
 

@@ -62,7 +62,7 @@ export function motionHumanArmPlannedSolve(
     planned,
   }: IHumanArmPlannedSolveScope = scope;
   let solved: IAutoMovieMotionHumanArmTrajectory.Trajectory[] | undefined;
-  let admitted: IAdmittedHumanArmTrajectory | undefined =
+  const admitted: IAdmittedHumanArmTrajectory | undefined =
     laid?.admitted === true ? laid : undefined;
   if (admitted === undefined) {
     // An earlier plan's solution of these arms, carried onto this span,
@@ -150,9 +150,11 @@ export function motionHumanArmPlannedSolve(
       const told: IHumanArmTrajectoryMirrorTold = { flip: false };
       let result: IHumanArmTrajectorySolved;
       try {
-        const guesses: readonly IAutoMovieMotionHumanArmAngles.IAngles[] =
-          carries.map((c, a) => span.ready <= span.start ? c.rest : fitted(a)(span.ready));
-        const times: number[] = waypoints();
+        const guesses: readonly IAutoMovieMotionHumanArmAngles.IAngles[] | undefined =
+          laid === undefined
+            ? carries.map((c, a) => span.ready <= span.start ? c.rest : fitted(a)(span.ready))
+            : undefined;
+        const times: readonly number[] = laid?.read.context.times ?? waypoints();
         result = humanArmTrajectorySolve(
           (knots: readonly number[]): IHumanArmTrajectoryProblem =>
             problem(knots, guesses),
@@ -171,52 +173,15 @@ export function motionHumanArmPlannedSolve(
       keep(result.state);
       solved = result.trajectories;
     }
-  } else {
-    // Solve the bounded knot rates during preparation. Playback uses the
-    // same cached rates when it first needs to build the curves.
-    void admitted.read.rates;
   }
-  // Some callers only need the admission. Prepare a reader when the arm
-  // is displayed or when the next transport reads its terminal pose.
-  let fingerFrames: IHumanArmPlannedInstant[] | undefined;
-  let fingerTimes: number[] | undefined;
-  return carries.map(
-    (
-      _c: IAutoMovieMotionHumanArmPlanned.IPlanned,
-      a: number,
-    ): IAutoMovieMotionHumanArmTrajectory.Played => {
-      let prepare: typeof preparePlayback | undefined = preparePlayback;
-      let play: IAutoMovieMotionHumanArmTrajectory.Played | undefined;
-      return (t: number): IAutoMovieMotionHumanArmTrajectory.IPlayed => {
-        if (play === undefined) {
-          play = prepare!(a);
-          prepare = undefined;
-        }
-        return play(t);
-      };
-    },
-  );
-
-  function preparePlayback(
-    a: number,
-  ): IAutoMovieMotionHumanArmTrajectory.Played {
-    const arm: IAutoMovieMotionHumanArmTrajectory.Trajectory =
-      (solved ??= admitted!.trajectories)[a]!;
-    admitted = undefined;
-
-    // Each hand plays the finger state its bases carried, between the
-    // instants the plan read (`prepareHumanArmPlayed`).
-    const frames: IHumanArmPlannedInstant[] = (fingerFrames ??= instants
-      .filter(
-        ({ fingers }: IHumanArmPlannedInstant): boolean => fingers !== undefined,
-      )
-      .sort(
-        (x: IHumanArmPlannedInstant, y: IHumanArmPlannedInstant): number =>
-          x.time - y.time,
-      ));
-    const times: readonly number[] = (fingerTimes ??= frames.map(
-      ({ time }: IHumanArmPlannedInstant): number => time,
-    ));
+  // Freeze the fingers on the stations the completed plan read. Playback
+  // samples the prepared curves in any order.
+  const frames: IHumanArmPlannedInstant[] = instants.filter(
+    ({ fingers }: IHumanArmPlannedInstant): boolean => fingers !== undefined,
+  ).sort((x: IHumanArmPlannedInstant, y: IHumanArmPlannedInstant): number => x.time - y.time);
+  const times: readonly number[] = frames.map(({ time }: IHumanArmPlannedInstant): number => time);
+  const arms: readonly IAutoMovieMotionHumanArmTrajectory.Trajectory[] = solved ?? admitted!.trajectories;
+  return arms.map((arm, a: number): IAutoMovieMotionHumanArmTrajectory.Played => {
     const digits: ReturnType<typeof prepareHumanArmPlayed> =
       prepareHumanArmPlayed(
         times,
@@ -231,7 +196,7 @@ export function motionHumanArmPlannedSolve(
       ...arm(t),
       digits: digits(t),
     });
-  }
+  });
 
   /**
    * Try separate paths while keeping the coupled clock and borrowing

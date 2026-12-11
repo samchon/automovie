@@ -1,5 +1,7 @@
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { prepareSeed } from "../clearance/human-arm-seed/prepareSeed";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import type { ISolved as IHumanArmTrajectorySolved } from "../human-arm-trajectory/ISolved";
 import { windowHumanArmTrajectoryContext } from "../kinematics/windowHumanArmTrajectoryContext";
 import { prepareOptimise } from "../timing/human-arm-optimiser/prepareOptimise";
@@ -23,17 +25,16 @@ export function repairHumanArmTrajectory(
   trajectory: IAdmittedHumanArmTrajectory,
   solvedAt: ReturnType<typeof prepareHumanArmTrajectorySolved>,
 ): IHumanArmTrajectorySolved | undefined {
-  const failed: readonly boolean[] | undefined =
-    trajectory.read.evaluation?.placementFailing;
-  if (failed === undefined || fine.still || failed[0] || failed[fine.n - 1])
-    return undefined;
+  const evaluation: IEvaluation | undefined = trajectory.read.evaluation;
+  if (evaluation === undefined || fine.still || fine.n < 3) return undefined;
+  const failed: readonly boolean[] = evaluation.obstructed;
 
   type IWindow = { from: number; to: number };
   // Leave one movable station beside a defect before the fixed join, then
   // include its neighbouring intervals if a first repair cannot join.
   for (const margin of [2, 4]) {
     const windows: IWindow[] = [];
-    for (let k: number = 1; k + 1 < fine.n; ++k) {
+    for (let k: number = 0; k < fine.n; ++k) {
       if (!failed[k]) continue;
       const from: number = Math.max(0, k - margin);
       const to: number = Math.min(fine.n - 1, k + margin);
@@ -53,11 +54,12 @@ export function repairHumanArmTrajectory(
         { length: to - from + 1 },
         (_, i: number): number => from + i,
       );
+      const open: boolean = to === fine.n - 1 && fine.open;
       const window: IHumanArmTrajectoryModelContext | undefined = windowHumanArmTrajectoryContext(
         fine,
         selected,
         false,
-        true,
+        !open,
       );
       if (window === undefined) {
         complete = false;
@@ -65,7 +67,6 @@ export function repairHumanArmTrajectory(
       }
       const local: IHumanArmTrajectoryModelContext = {
         ...window,
-        open: false,
         rest: x.map((arm: number[][]): number[] => arm[from]!),
         back: x.map((arm: number[][]): number[] => arm[to]!),
         beyond: {
@@ -80,13 +81,26 @@ export function repairHumanArmTrajectory(
         },
       };
       const seed: number[][][] = x.map((arm: number[][]): number[][] => arm.slice(from, to + 1));
-      const answer = prepareOptimise(local)(seed);
+      const optimise: ReturnType<typeof prepareOptimise> = prepareOptimise(local);
+      let answer: ReturnType<typeof optimise> = optimise(seed);
+      // An obstacle can separate the endpoints' clear configurations into
+      // different local basins. Try the existing OMPL seed only in a free
+      // transport. A hold carries task constraints the sampler cannot change.
+      if (
+        answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE &&
+        !open &&
+        local.sites.every((sites) => !sites.slice(1, -1).some((site) => site !== undefined))
+      ) {
+        const pinned: (number[][] | undefined)[] = new Array(local.n);
+        pinned[local.n - 1] = local.back;
+        answer = optimise(prepareSeed(local, local)(pinned));
+      }
       if (answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
         complete = false;
         break;
       }
       for (let a: number = 0; a < x.length; ++a)
-        for (let k: number = from + 1; k < to; ++k)
+        for (let k: number = from + 1; k < (open ? to + 1 : to); ++k)
           x[a]![k] = answer.x[a]![k - from]!;
     }
     if (

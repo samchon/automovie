@@ -58,7 +58,8 @@ export function prepareAdmittedHumanArmTrajectory(
   // Read in the mirror image when the first arm is the left, as `solve`
   // reads it, so a trajectory and its mirror are admitted alike to the bit;
   // clinical triples read the same on either side.
-  const read: IHumanArmTrajectoryProblem = isHumanArmMirrorLeftFirst(problem)
+  const mirrored: boolean = isHumanArmMirrorLeftFirst(problem);
+  const read: IHumanArmTrajectoryProblem = mirrored
     ? mirrorHumanArmTrajectory(problem)
     : problem;
   const of: ReturnType<typeof prepareHumanArmTrajectoryContext> =
@@ -69,7 +70,7 @@ export function prepareAdmittedHumanArmTrajectory(
       ),
     );
   return prepareLaidHumanArmTrajectory(
-    { problem: read, of, context: of(read) },
+    { problem: read, of, context: of(read), ...(mirrored ? { mirrored: true } : {}) },
     held,
     tempo,
     inheritedPace,

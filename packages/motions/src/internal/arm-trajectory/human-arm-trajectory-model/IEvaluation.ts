@@ -68,4 +68,7 @@ export interface IEvaluation {
 
   /** Which stations fail a placement, range or swept clearance check. */
   placementFailing: boolean[];
+
+  /** Which stations touch an interval or placement that fails clearance. */
+  obstructed: boolean[];
 }

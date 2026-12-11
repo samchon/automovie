@@ -57,6 +57,48 @@ describe("solve", async () => {
   const pose: IAutoMoviePose = { skeleton: body.skeleton.id, root: null, joints: [] };
   const base = { pose, others: [] };
 
+  /** A free interval joins two wrist cues whose seconds stay fixed. */
+  test("lays the gap between distinct held sites with and without a prepared route", () => {
+    const arm: ReturnType<typeof armPlannerAuthored> = armPlannerAuthored(body, "right");
+    const place: ReturnType<typeof arm.place> = arm.place(base);
+    const raised: IAutoMovieMotionHumanArmClearance.IArm = { ...REST, lower: [96, 0, -25] };
+    const first: ISite = armPlannerAuthored.wristSite(arm, base, REST);
+    const second: ISite = armPlannerAuthored.wristSite(arm, base, raised);
+    const clock: readonly number[] = [0, 1.25, 2, 3.25, 5];
+    const problem = (times: readonly number[]): IProblem => ({
+      body,
+      times,
+      bases: times.map(() => base),
+      arms: [{
+        side: "right",
+        rest: REST,
+        guess: REST,
+        sites: times.map((t: number): ISite | undefined =>
+          t === clock[1] ? first : t === clock[3] ? second : undefined),
+      }],
+      ratio: (): number => 1,
+    });
+    const laid: IAdmittedHumanArmTrajectory = prepareAdmittedHumanArmTrajectory(
+      problem(clock),
+      [[undefined, REST, undefined, raised, undefined]],
+    );
+    assert.ok(laid.admitted, laid.refused);
+    for (const route of [laid, undefined]) {
+      const play = solve(problem, clock, route).trajectories[0]!;
+      const wrist = (t: number): IAutoMovieVector3 => place(arm.encode(play(t))).wrist;
+      const departure: IAutoMovieVector3 = wrist(clock[1]!);
+      const arrival: IAutoMovieVector3 = wrist(clock[3]!);
+      const between: IAutoMovieVector3 = wrist(clock[2]!);
+      assert.ok(AutoMovieEngineVector3.distance(departure, first.point) <= first.disc);
+      assert.ok(AutoMovieEngineVector3.distance(arrival, second.point) <= second.disc);
+      const chord: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(arrival, departure);
+      const progress: number = AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(between, departure), chord,
+      );
+      assert.ok(progress > 0 && progress < AutoMovieEngineVector3.dot(chord, chord));
+    }
+  });
+
   /**
    * A stationary shoulder whose wrist is held at the resting arm's site at the
    * second key and at a moved arm's site at the third, over a fast clock of two

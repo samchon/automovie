@@ -11,6 +11,7 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieRigidTransform,
   IAutoMovieSeededChainFit,
+  IAutoMovieSwivelNear,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,9 +20,11 @@ import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBo
 import { worldHumanLimbGoal } from "../action-preparation/worldHumanLimbGoal";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
+import { HumanLimbVanishedRefusal } from "../limb-chain-placement/HumanLimbVanishedRefusal";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import type { FittedHumanLimbKey } from "./prepare-fit-human-limb-key/FittedHumanLimbKey";
+import { prepareStraightLimbSwivel } from "./prepare-fit-human-limb-key/prepareStraightLimbSwivel";
 import { prepareFitHumanLimbKeyContact } from "./prepareFitHumanLimbKeyContact";
 
 /**
@@ -37,6 +40,8 @@ import { prepareFitHumanLimbKeyContact } from "./prepareFitHumanLimbKeyContact";
  * Parameter props: The limb, its body and the track's fixed options.
  * Parameter serves: The kinds of the keys the fit is asked, one entry per kind
  * or per key.
+ * Parameter continueStraight: Whether the reader has adjacent fitted keys to
+ *   carry a swivel through full extension.
  */
 export function prepareFitHumanLimbKey(
   props: Pick<
@@ -44,6 +49,7 @@ export function prepareFitHumanLimbKey(
     "input" | "limb" | "body" | "work" | "command" | "wristAngles"
   >,
   serves: readonly Pick<IHumanLimbKey, "fixedWrist" | "retainFittedWrist">[],
+  continueStraight: boolean = false,
 ): (key: IHumanLimbKey, index: number) => FittedHumanLimbKey {
   const { input, limb, body, command }: typeof props = props;
   const side: AutoMovieHumanSide | undefined =
@@ -74,6 +80,8 @@ export function prepareFitHumanLimbKey(
     side !== undefined && retaining
       ? prepareFitHumanLimbKeyContact(body, side)
       : undefined;
+  const straight: ReturnType<typeof prepareStraightLimbSwivel> | undefined =
+    continueStraight ? prepareStraightLimbSwivel(props) : undefined;
   return (key: IHumanLimbKey, index: number): FittedHumanLimbKey => {
     if (input !== undefined && key.frame === undefined)
       throw new AutoMovieMotionHumanRefusal({
@@ -139,10 +147,32 @@ export function prepareFitHumanLimbKey(
       );
       tried = fitted;
       if (fitted.seed !== null) {
-        if (key.retainFittedWrist !== true)
-          return props.wristAngles === true
-            ? { ...fitted.seed, wristAngles: readWristAngles(fitted) }
-            : fitted.seed;
+        if (key.retainFittedWrist !== true) {
+          const seed: FittedHumanLimbKey = readSeed(fitted);
+          const continued: ReturnType<NonNullable<typeof straight>> = straight?.(fitted, goal);
+          if (continued === undefined) return seed;
+          return {
+            ...seed,
+            continueSwivel: (swivel: number): FittedHumanLimbKey => {
+              const near: IAutoMovieSwivelNear | undefined = continued(swivel);
+              if (near === undefined) return seed;
+              props.work?.({ kind: "fit", operation: "fitHumanLimb", command });
+              try {
+                const candidate: IAutoMovieSeededChainFit = fit!(
+                  key.pose,
+                  goal,
+                  key.placed ?? [],
+                  undefined,
+                  near,
+                );
+                if (straight!(candidate, goal) !== undefined) return readSeed(candidate);
+              } catch (error: unknown) {
+                if (!(error instanceof HumanLimbVanishedRefusal)) throw error;
+              }
+              return seed;
+            },
+          };
+        }
         const read: ReturnType<typeof prepareFrameHumanBone> = wrist!;
         let world: IAutoMovieRigidTransform = read(
           body.poseResolution.read(fitted.pose),
@@ -199,6 +229,12 @@ export function prepareFitHumanLimbKey(
     }
     throw refuse(index, key, goal, tried);
   };
+
+  function readSeed(fit: IAutoMovieSeededChainFit): FittedHumanLimbKey {
+    return props.wristAngles === true
+      ? { ...fit.seed!, wristAngles: readWristAngles(fit) }
+      : fit.seed!;
+  }
 
   /*
    * The refusal of a key no hinged candidate lays on its goal, by its cause:

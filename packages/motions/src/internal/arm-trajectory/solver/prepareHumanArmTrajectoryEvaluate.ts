@@ -334,6 +334,7 @@ export function prepareHumanArmTrajectoryEvaluate(
     const failing: boolean[] = new Array<boolean>(n).fill(false);
     const bearing: (IBearing | undefined)[] = [];
     const placementFailing: boolean[] = new Array<boolean>(n).fill(false);
+    const obstructed: boolean[] = new Array<boolean>(n).fill(false);
     function record(
       excess: number,
       term: HumanArmTrajectoryEvaluateNoteTerm,
@@ -356,6 +357,10 @@ export function prepareHumanArmTrajectoryEvaluate(
         if (term !== "speed") {
           placementFailing[at] = true;
           if (other >= 0) placementFailing[other] = true;
+        }
+        if (term === "swept" || term === "probe" || term === "embedded" || term === "crossing") {
+          obstructed[at] = true;
+          if (other >= 0) obstructed[other] = true;
         }
       }
       const over: boolean = value > worst.value;
@@ -723,6 +728,7 @@ export function prepareHumanArmTrajectoryEvaluate(
       placement: heldWorst(placement),
       failing,
       placementFailing,
+      obstructed,
       pairs,
       lifts,
       swept,
