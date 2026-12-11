@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { prepareSlackEquineHarness } from "./prepareSlackEquineHarness";
 
 function arcLength(points: readonly IAutoMovieVector3[]): number {
@@ -41,6 +42,19 @@ describe("prepareSlackEquineHarness", (): void => {
       assert.ok(Math.abs(point.z - 2 * u) < 1e-12, `point ${k} z`);
     }
     assert.ok(Math.abs(arcLength(points) - Math.hypot(2, 0.5)) < 1e-12);
+  });
+
+  /**
+   * @evidence contracts/development/testing.md#independent-expectations The straight chord minimizes path length between two fixed endpoints, so no two-metre trace can reach this 2.01 m span.
+   */
+  test("refuses a trace when even its straight chord exceeds its length", (): void => {
+    const lay = prepareSlackEquineHarness(2, 5);
+    assert.throws(
+      (): IAutoMovieVector3[] => lay({ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 2.01 }),
+      (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal &&
+        error.axis === "length" && error.feasible?.kind === "range" &&
+        error.feasible.minimum === 2.01,
+    );
   });
 
   test("keeps a slack strap's arc length at its declared length", (): void => {

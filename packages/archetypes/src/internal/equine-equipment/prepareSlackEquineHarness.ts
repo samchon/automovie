@@ -8,18 +8,16 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 
 /**
  * A hooked trace or strap hanging between its two world ends at its fixed
- * length: straight once the ends are as far apart as the strap is long, and
- * hanging in the catenary of that length when they are closer. The caller
- * places the attachments within the strap's reach so its sag grows
- * continuously as they close (`AutoMovieEngineMotionCatenary`).
+ * length: straight when the ends reach that length and hanging in its
+ * catenary when they are closer (`AutoMovieEngineMotionCatenary`).
  * @param length The strap's length, metres; its taut chord.
  * @param count The points laid, ends included, at least two.
  * @param maximumArcLoss Optional maximum difference in metres between the
  * declared arc and the displayed polyline. The initial intervals subdivide
  * where their chords exceed their share of that budget.
  * @returns The points in arc order. Without a loss budget, they are equally spaced.
- * @throws {AutoMovieArchetypeRefusal} When the catenary between the ends is
- *   not representable.
+ * @throws {AutoMovieArchetypeRefusal} For ends farther apart than the trace
+ *   can reach or an unrepresentable catenary.
  */
 export function prepareSlackEquineHarness(
   length: number,
@@ -30,6 +28,19 @@ export function prepareSlackEquineHarness(
     throw new RangeError("A displayed trace needs a positive arc-loss budget");
   return (from: IAutoMovieVector3, to: IAutoMovieVector3): IAutoMovieVector3[] => {
     const chord: number = AutoMovieEngineVector3.distance(from, to);
+    // The same rigid placements can differ by a floating-point ulp when
+    // their world-frame endpoints are read through different carriers.
+    const roundoff: number = 8 * Number.EPSILON * Math.max(length, chord);
+    if (chord - length > roundoff)
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype: "horse",
+        axis: "length",
+        value: length,
+        feasible: { kind: "range", minimum: chord, maximum: null, unit: "m" },
+        reason: `the trace's endpoints are ${chord} m apart`,
+        fix: "Bring the hitch attachments within the trace's fixed length.",
+      });
     if (chord >= length) {
       const line: (ratio: number) => IAutoMovieVector3 =
         AutoMovieEngineVector3.prepareLerp(from, to);
