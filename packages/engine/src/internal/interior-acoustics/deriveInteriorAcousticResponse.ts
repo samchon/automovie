@@ -13,6 +13,7 @@ import { length } from "../vectors/vector3/length";
 import { subtract } from "../vectors/vector3/subtract";
 import { metricGap } from "./metricGap";
 import { metricValue } from "./metricValue";
+import { refuseInteriorAcousticResponse } from "./refuseInteriorAcousticResponse";
 
 export function deriveInteriorAcousticResponse(
   props: IAutoMovieDeriveInteriorAcousticResponse.IProps,
@@ -24,41 +25,38 @@ export function deriveInteriorAcousticResponse(
   if (props.sourceSpace === null && props.listenerSpace === null)
     return {
       success: true,
-      path: "outdoor",
-      profile: props.profile.id,
-      inputRevision: props.inputRevision,
-      reverberationTimeSeconds: null,
-      directToDiffuseRatio: null,
-      transmissionGain: null,
+      value: {
+        path: "outdoor",
+        profile: props.profile.id,
+        inputRevision: props.inputRevision,
+        reverberationTimeSeconds: null,
+        directToDiffuseRatio: null,
+        transmissionGain: null,
+      },
     };
   if (props.sourceSpace === null || props.listenerSpace === null)
-    return {
-      success: false,
-      type: "unsupported",
-      path: null,
-      reason:
-        "source and listener room binding is incomplete; one endpoint is indoors and the other is unresolved",
-    };
+    return refuseInteriorAcousticResponse(
+      "unsupported", null, props.sourceSpace === null ? "$input.sourceSpace" : "$input.listenerSpace", null,
+      "source and listener room binding is incomplete; one endpoint is indoors and the other is unresolved",
+      "Bind both endpoints to rooms or declare an outdoor path.",
+    );
   const path: Exclude<
-    IAutoMovieProductionAcousticResponse["path"],
-    "outdoor" | null
+    IAutoMovieProductionAcousticResponse.Path,
+    "outdoor"
   > =
     props.sourceSpace === props.listenerSpace ? "same-room" : "different-room";
   if (props.profile.kind === "adopted-response")
-    return {
-      success: false,
-      type: "not-run",
-      path,
-      reason:
-        "the selected adopted response must be decoded and mapped before the engine can consume it",
-    };
+    return refuseInteriorAcousticResponse(
+      "not-run", path, "$input.profile", props.profile.id,
+      "the selected adopted response must be decoded and mapped before the engine can consume it",
+      "Decode and bind the adopted response before asking the engine to use it.",
+    );
   if (props.request === null)
-    return {
-      success: false,
-      type: "not-run",
-      path,
-      reason: `space "${props.sourceSpace}" has no adopted acoustic analysis input`,
-    };
+    return refuseInteriorAcousticResponse(
+      "not-run", path, "$input.request", null,
+      `space "${props.sourceSpace}" has no adopted acoustic analysis input`,
+      "Supply the acoustic analysis input for the source room.",
+    );
   if (props.request.subject !== props.sourceSpace)
     throw new Error(
       `acoustic request subject "${props.request.subject}" does not match source space "${props.sourceSpace}"`,
@@ -86,25 +84,22 @@ export function deriveInteriorAcousticResponse(
     );
     const roomConstant: number | null = metricValue(metrics, "room.constant");
     if (reverberation === null || roomConstant === null)
-      return {
-        success: false,
-        type: "unsupported",
-        path,
-        // The analyzer derives both diffuse-field metrics from one room
-        // constant, so they gap together and share the reverberation reason.
-        reason: metricGap(metrics, "room.reverberationTime"),
-      };
+      // Both diffuse-field metrics depend on the same room constant.
+      return refuseInteriorAcousticResponse(
+        "unsupported", path, "$input.request", props.request.subject,
+        metricGap(metrics, "room.reverberationTime"),
+        "Provide admitted geometry and materials that determine the room constant.",
+      );
     if (
       props.request.sources.length !== 1 ||
       props.request.receivers.length !== 1
     )
-      return {
-        success: false,
-        type: "unsupported",
-        path,
-        reason:
-          "an audible same-room response requires exactly one event source and one listener receiver",
-      };
+      return refuseInteriorAcousticResponse(
+        "unsupported", path, "$input.request",
+        { sources: props.request.sources.length, receivers: props.request.receivers.length },
+        "an audible same-room response requires exactly one event source and one listener receiver",
+        "Supply one event source and one listener receiver.",
+      );
     const source: IAutoMovieAcousticSource = props.request.sources[0]!;
     const receiver: IAutoMovieAcousticReceiver = props.request.receivers[0]!;
     const distance: number = length(
@@ -115,12 +110,14 @@ export function deriveInteriorAcousticResponse(
     const diffuse: number = 4 / roomConstant;
     return {
       success: true,
-      path,
-      profile: props.profile.id,
-      inputRevision: props.inputRevision,
-      reverberationTimeSeconds: reverberation,
-      directToDiffuseRatio: direct / diffuse,
-      transmissionGain: null,
+      value: {
+        path,
+        profile: props.profile.id,
+        inputRevision: props.inputRevision,
+        reverberationTimeSeconds: reverberation,
+        directToDiffuseRatio: direct / diffuse,
+        transmissionGain: null,
+      },
     };
   }
 
@@ -129,19 +126,20 @@ export function deriveInteriorAcousticResponse(
     "partition.compositeTransmissionLoss",
   );
   if (transmissionLoss === null)
-    return {
-      success: false,
-      type: "unsupported",
-      path,
-      reason: metricGap(metrics, "partition.compositeTransmissionLoss"),
-    };
+    return refuseInteriorAcousticResponse(
+      "unsupported", path, "$input.request", props.request.subject,
+      metricGap(metrics, "partition.compositeTransmissionLoss"),
+      "Supply the shared partition and its transmission properties.",
+    );
   return {
     success: true,
-    path,
-    profile: props.profile.id,
-    inputRevision: props.inputRevision,
-    reverberationTimeSeconds: null,
-    directToDiffuseRatio: null,
-    transmissionGain: Math.pow(10, -transmissionLoss / 20),
+    value: {
+      path,
+      profile: props.profile.id,
+      inputRevision: props.inputRevision,
+      reverberationTimeSeconds: null,
+      directToDiffuseRatio: null,
+      transmissionGain: Math.pow(10, -transmissionLoss / 20),
+    },
   };
 }

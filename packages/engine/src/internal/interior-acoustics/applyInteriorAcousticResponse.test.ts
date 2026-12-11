@@ -67,11 +67,11 @@ describe("applyInteriorAcousticResponse", (): void => {
     }
 
     assert.deepEqual({
-        reflectiveT60: nclose(reflective.reverberationTimeSeconds!, 0.805),
-        absorptiveT60: nclose(absorptive.reverberationTimeSeconds!, 0.20125),
+        reflectiveT60: nclose(reflective.value.reverberationTimeSeconds!, 0.805),
+        absorptiveT60: nclose(absorptive.value.reverberationTimeSeconds!, 0.20125),
         ordered:
-          reflective.reverberationTimeSeconds! >
-          absorptive.reverberationTimeSeconds!,
+          reflective.value.reverberationTimeSeconds! >
+          absorptive.value.reverberationTimeSeconds!,
         longerTail: reflectivePcm.length > absorptivePcm.length,
         greaterTailEnergy: tailEnergy(reflectivePcm) > tailEnergy(absorptivePcm),
       }, {
@@ -114,8 +114,8 @@ describe("applyInteriorAcousticResponse", (): void => {
     const dry: Float32Array = Float32Array.from([1, 0]);
 
     assert.deepEqual([
-        same.success ? "available" : same.type,
-        across.success ? "available" : across.type,
+        same.success ? "available" : same.value.type,
+        across.success ? "available" : across.value.type,
       ], ["available", "available"], "both arranged room-response bases are available before invalidating facts");
 
     const availableSame: Extract<
@@ -178,7 +178,7 @@ describe("applyInteriorAcousticResponse", (): void => {
               samples: dry,
               channels: 1,
               sampleRate: 100,
-              response: { ...availableAcross, transmissionGain: null },
+              response: { ...availableAcross, value: { ...availableAcross.value, transmissionGain: null } },
             }),
           "transmission gain",
         ),
@@ -188,7 +188,7 @@ describe("applyInteriorAcousticResponse", (): void => {
               samples: dry,
               channels: 1,
               sampleRate: 100,
-              response: { ...availableAcross, transmissionGain: -1 },
+              response: { ...availableAcross, value: { ...availableAcross.value, transmissionGain: -1 } },
             }),
           "transmission gain",
         ),
@@ -198,7 +198,7 @@ describe("applyInteriorAcousticResponse", (): void => {
               samples: dry,
               channels: 1,
               sampleRate: 100,
-              response: { ...availableAcross, transmissionGain: 2 },
+              response: { ...availableAcross, value: { ...availableAcross.value, transmissionGain: 2 } },
             }),
           "transmission gain",
         ),
@@ -210,7 +210,7 @@ describe("applyInteriorAcousticResponse", (): void => {
               sampleRate: 100,
               response: {
                 ...availableSame,
-                reverberationTimeSeconds: null,
+                value: { ...availableSame.value, reverberationTimeSeconds: null },
               },
             }),
           "reverberation time",
@@ -221,7 +221,7 @@ describe("applyInteriorAcousticResponse", (): void => {
               samples: dry,
               channels: 1,
               sampleRate: 100,
-              response: { ...availableSame, reverberationTimeSeconds: 0 },
+              response: { ...availableSame, value: { ...availableSame.value, reverberationTimeSeconds: 0 } },
             }),
           "reverberation time",
         ),
@@ -231,7 +231,7 @@ describe("applyInteriorAcousticResponse", (): void => {
               samples: dry,
               channels: 1,
               sampleRate: 100,
-              response: { ...availableSame, directToDiffuseRatio: null },
+              response: { ...availableSame, value: { ...availableSame.value, directToDiffuseRatio: null } },
             }),
           "direct-to-diffuse ratio",
         ),
@@ -241,7 +241,7 @@ describe("applyInteriorAcousticResponse", (): void => {
               samples: dry,
               channels: 1,
               sampleRate: 100,
-              response: { ...availableSame, directToDiffuseRatio: 0 },
+              response: { ...availableSame, value: { ...availableSame.value, directToDiffuseRatio: 0 } },
             }),
           "direct-to-diffuse ratio",
         ),

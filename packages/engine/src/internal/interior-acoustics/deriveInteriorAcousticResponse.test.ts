@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { createInteriorAcousticTestInputs } from "../test/engine/audio/createInteriorAcousticTestInputs";
-import { failureType } from "../test/archetypes/failureType";
 import { applyInteriorAcousticResponse } from "./applyInteriorAcousticResponse";
 import { deriveInteriorAcousticResponse } from "./deriveInteriorAcousticResponse";
 
@@ -78,6 +77,12 @@ describe("deriveInteriorAcousticResponse", (): void => {
         profile,
         ...values,
       });
+    }
+
+    function failureType(response: ReturnType<typeof derive>): "unsupported" | "not-run" | undefined {
+      if (response.success) return undefined;
+      assert.ok(response.errors.length > 0);
+      return response.value.type;
     }
 
     assert.deepEqual({
@@ -162,16 +167,16 @@ describe("deriveInteriorAcousticResponse", (): void => {
     });
 
     assert.deepEqual({
-        sameStatus: same.success ? "available" : same.type,
-        samePath: same.success ? same.path : null,
+        sameStatus: same.success ? "available" : same.value.type,
+        samePath: same.success ? same.value.path : null,
         reverberation: same.success
-          ? nclose(same.reverberationTimeSeconds!, 0.322)
+          ? nclose(same.value.reverberationTimeSeconds!, 0.322)
           : false,
-        ratio: same.success && same.directToDiffuseRatio! > 0,
-        acrossStatus: across.success ? "available" : across.type,
-        acrossPath: across.success ? across.path : null,
+        ratio: same.success && same.value.directToDiffuseRatio! > 0,
+        acrossStatus: across.success ? "available" : across.value.type,
+        acrossPath: across.success ? across.value.path : null,
         transmission: across.success
-          ? nclose(across.transmissionGain!, 0.1)
+          ? nclose(across.value.transmissionGain!, 0.1)
           : false,
       }, {
         sameStatus: "available",
@@ -223,12 +228,12 @@ describe("deriveInteriorAcousticResponse", (): void => {
     });
 
     assert.deepEqual({
-        outdoor: outdoor.success ? outdoor.path : null,
+        outdoor: outdoor.success ? outdoor.value.path : null,
         unresolved:
-          !unresolved.success && unresolved.type === "unsupported"
-            ? unresolved.path
+          !unresolved.success && unresolved.value.type === "unsupported"
+            ? unresolved.value.path
             : "wrong",
-        adopted: adopted.success ? "available" : adopted.type,
+        adopted: adopted.success ? "available" : adopted.value.type,
       }, { outdoor: "outdoor", unresolved: null, adopted: "not-run" }, "outdoor, unresolved, and adopted-byte paths stay distinct");
 
     const gap: ReturnType<
@@ -241,6 +246,6 @@ describe("deriveInteriorAcousticResponse", (): void => {
       profile,
     });
 
-    assert.deepEqual(gap.success ? "available" : gap.type, "unsupported", "a room without a bounded diffuse result remains unsupported");
+    assert.deepEqual(gap.success ? "available" : gap.value.type, "unsupported", "a room without a bounded diffuse result remains unsupported");
   });
 });

@@ -214,8 +214,6 @@ export type * from "./IAutoMoviePracticalLightBinding";
 export type * from "./IAutoMoviePreparePlaybackTimeline";
 export type * from "./IAutoMovieProductionAacDescription";
 export type * from "./IAutoMovieProductionAcousticResponse";
-export type * from "./IAutoMovieProductionAcousticResponseAvailable";
-export type * from "./IAutoMovieProductionAcousticResponseUnavailable";
 export type * from "./IAutoMovieProductionAudioProbe";
 export type * from "./IAutoMovieProductionAudioProcessing";
 export type * from "./IAutoMovieProductionAudioProcessingMono";

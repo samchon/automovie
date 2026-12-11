@@ -18,12 +18,13 @@ export function applyInteriorAcousticResponse(
 
   if (!props.response.success)
     throw new Error(
-      `cannot mix ${props.response.type} room response: ${props.response.reason}`,
+      `cannot mix ${props.response.value.type} room response: ${props.response.errors.map(({ reason }) => reason).join("; ")}`,
     );
-  if (props.response.path === "outdoor")
+  const response = props.response.value;
+  if (response.path === "outdoor")
     return Float32Array.from(props.samples);
-  if (props.response.path === "different-room") {
-    const gain: number | null = props.response.transmissionGain;
+  if (response.path === "different-room") {
+    const gain: number | null = response.transmissionGain;
     if (gain === null || gain < 0 || gain > 1)
       throw new Error(
         "different-room response needs a transmission gain in [0, 1]",
@@ -34,8 +35,8 @@ export function applyInteriorAcousticResponse(
     );
   }
 
-  const reverberation: number | null = props.response.reverberationTimeSeconds;
-  const ratio: number | null = props.response.directToDiffuseRatio;
+  const reverberation: number | null = response.reverberationTimeSeconds;
+  const ratio: number | null = response.directToDiffuseRatio;
   if (reverberation === null || reverberation <= 0)
     throw new Error("same-room response needs a positive reverberation time");
   if (ratio === null || ratio <= 0)
