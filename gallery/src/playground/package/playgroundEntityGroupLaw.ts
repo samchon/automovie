@@ -73,10 +73,12 @@ export function playgroundEntityGroupLaw(
       const { cars, path, run } = law.params;
       if (cars.length !== models.length)
         throw new Error("A train needs one set of dimensions per subject");
-      const track = AutoMovieEngineMotionPath.prepare(path);
-      if (!track.success) throw new Error(`${track.axis}: ${track.fix}`);
+      const track = PlaygroundConstraintRefusal.read(
+        AutoMovieEngineMotionPath.prepare(path),
+        law.subjects[0] ?? "train",
+      );
       const result = AutoMovieMotionRail.train({
-        path: track.value,
+        path: track,
         run,
         cars: models.map((model, index) => {
           const dimensions = cars[index]!;

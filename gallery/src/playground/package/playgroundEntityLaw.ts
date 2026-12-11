@@ -147,10 +147,12 @@ export function playgroundEntityLaw(
       return draw(model, unwrap(AutoMovieMotionMachine.stroke({ ...law.params, entity: shape(), placement: placed() })));
     case "AutoMovieMotionRail.tram": {
       const { path, run, length } = law.params;
-      const prepared = AutoMovieEngineMotionPath.prepare(path);
-      if (!prepared.success) throw refusal(prepared);
+      const prepared = PlaygroundConstraintRefusal.read(
+        AutoMovieEngineMotionPath.prepare(path),
+        object.subject,
+      );
       return draw(model, unwrap(AutoMovieMotionRail.tram({
-        path: prepared.value,
+        path: prepared,
         run,
         car: { entity: shape(), length, mount: { ...ORIGIN, position: { x: 0, y: 0, z: -length / 2 } } },
       })));
