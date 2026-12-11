@@ -437,7 +437,7 @@ export function approximateRecoveryCompactCurve(
           );
         if (
           conic.success &&
-          conic.value.type === "complete" &&
+          conic.value.coverage === "complete" &&
           conic.value.arcs.length === 1
         ) {
           const candidate: IAutoMovieRegisteredPlanarCurvePiece & {

@@ -14,7 +14,22 @@ export function recoveryConicResult(
   queries: number,
   diagnostics: Iterable<string>,
 ): IAutoMovieConicApproximation.IResult {
-  if (status === "refused" || arcs === undefined) {
+  const admitted: typeof arcs = status === "refused" ? undefined : arcs;
+  const value: IAutoMovieConicApproximation.IValue = {
+    method,
+    queries,
+    coverage: status === "refused" || admitted === undefined ? "unavailable" : status,
+    arcs: admitted ?? [],
+    maximumSampleErrorMm: admitted === undefined
+      ? null
+      : admitted.reduce(
+          (maximum: number, arc: IAutoMovieRegisteredConicArc): number =>
+            Math.max(maximum, arc.maximumSampleErrorMm),
+          0,
+        ),
+    certified: false,
+  };
+  if (value.coverage === "unavailable") {
     const errors: IAutoMovieRecoveryError[] = Array.from(
       diagnostics,
       (reason: string): IAutoMovieRecoveryError =>
@@ -22,26 +37,11 @@ export function recoveryConicResult(
     );
     if (errors.length === 0)
       errors.push(recoveryFinding(method, "conic-fit", "No admissible conic arcs were fitted."));
-    return {
-      success: false,
-      value: { method, arcs: [], maximumSampleErrorMm: 0, certified: false, queries },
-      errors,
-    };
+    return { success: false, value, errors };
   }
   return {
     success: true,
-    value: {
-      method,
-      type: status,
-      arcs,
-      maximumSampleErrorMm: arcs.reduce(
-        (maximum: number, arc: IAutoMovieRegisteredConicArc): number =>
-          Math.max(maximum, arc.maximumSampleErrorMm),
-        0,
-      ),
-      certified: false,
-      queries,
-    },
+    value,
     warnings: Array.from(
       diagnostics,
       (reason: string): IAutoMovieRecoveryError =>

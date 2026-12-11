@@ -21,47 +21,29 @@ export namespace IAutoMovieConicApproximation {
   }
 
   /**
-   * Outcome of fitting the supplied source intervals. A partial result carries
-   * only the admitted arcs. A refusal carries diagnostics and an empty arc
-   * list.
+   * Outcome of fitting the supplied source intervals. Read the admitted arcs
+   * and sampled error from the value and any refusal reasons from errors.
    */
-  export type IResult =
-    | IAutoMovieResult.ISuccess<IFitted, IAutoMovieRecoveryError>
-    | IAutoMovieResult.IFailure<IUnfitted, IAutoMovieRecoveryError>;
+  export type IResult = IAutoMovieResult<IValue, IAutoMovieRecoveryError>;
 
-  /** Arcs fitted over all or part of the supplied source domain. */
-  export interface IFitted extends IObservation {
-    /** Whether warnings report any intervals omitted from the fit. */
-    type: "complete" | "partial";
-
-    /** Arc coefficients in source interval order. */
-    arcs: readonly [IAutoMovieRegisteredConicArc, ...IAutoMovieRegisteredConicArc[]];
-
-    /** Maximum sampled error of the admitted arcs in millimetres. */
-    maximumSampleErrorMm: number;
-
-    /** Whether the method proves a continuous error bound. */
-    certified: boolean;
-  }
-
-  /** Attempt metadata when the method admitted no arc coefficients. */
-  export interface IUnfitted extends IObservation {
-    /** No arcs were admitted. */
-    arcs: readonly [];
-
-    /** Sentinel value when no arc error was measured. */
-    maximumSampleErrorMm: 0;
-
-    /** There is no continuous fit certificate. */
-    certified: false;
-  }
-
-  /** Observations retained for every outcome. */
-  export interface IObservation {
-    /** Algorithm or adaptation that performed the fit. */
-    method: string;
+  /** The fit coverage and measurements returned by an attempted fit. */
+  export interface IValue {
+    /** Algorithm or adaptation that attempted the fit. */
+    readonly method: string;
 
     /** Number of source evaluation and derivative calls. */
-    queries: number;
+    readonly queries: number;
+
+    /** Complete, partial, or no available fit coverage of the source intervals. */
+    readonly coverage: "complete" | "partial" | "unavailable";
+
+    /** Admitted arc coefficients in source interval order. */
+    readonly arcs: readonly IAutoMovieRegisteredConicArc[];
+
+    /** Maximum sampled error in millimetres, or null when no arc was admitted. */
+    readonly maximumSampleErrorMm: number | null;
+
+    /** Whether the method proved a continuous error bound. */
+    readonly certified: boolean;
   }
 }
