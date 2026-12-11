@@ -58,8 +58,6 @@ export type * from "./IAutoMoviePlacedContinuityTransformObservationPresent";
 export type * from "./IAutoMoviePlacedContinuityTransformProps";
 export type * from "./IAutoMovieRecoveryError";
 export type * from "./IAutoMovieRouteAttempt";
-export type * from "./IAutoMovieRouteAttemptPartial";
-export type * from "./IAutoMovieRouteAttemptUnavailable";
 export type * from "./IAutoMovieRouteError";
 export type * from "./IAutoMovieSceneCollision";
 export type * from "./IAutoMovieSceneEnvironmentUse";
