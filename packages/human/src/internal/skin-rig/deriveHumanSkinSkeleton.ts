@@ -13,6 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IHumanSkinBoneSegment } from "./IHumanSkinBoneSegment";
@@ -189,10 +190,14 @@ export function deriveHumanSkinSkeleton(
     abduction: { x: 0, y: -1, z: 0 },
     twist: { x: 1, y: 0, z: 0 },
   };
+  // The eye turns down by flexion and toward the model's left by twist, as
+  // the engine's gaze channels turn it; its roll about the line of sight is
+  // closed, as Listing's law holds it (Source: von Helmholtz, Handbuch der
+  // physiologischen Optik, 1867, section 27).
   const eyeAxes: IAutoMovieJointAxes = {
     flexion: { x: 0, y: 0, z: -1 },
-    abduction: { x: 0, y: 1, z: 0 },
-    twist: { x: 1, y: 0, z: 0 },
+    abduction: { x: 1, y: 0, z: 0 },
+    twist: { x: 0, y: 1, z: 0 },
   };
   // latSign: +1 on right (+Z), -1 on left (-Z).
   function clavicleAxes(latSign: 1 | -1): IAutoMovieJointAxes {
@@ -356,10 +361,11 @@ export function deriveHumanSkinSkeleton(
         ],
       }),
       axes: eyeAxes,
+      // Positive twist turns the left eye out.
       constraint: {
-        flexion: range(-35, 35),
-        abduction: range(-45, 45),
-        twist: range(-10, 10),
+        flexion: range(-HUMAN_EYE_TURN.up, HUMAN_EYE_TURN.down),
+        abduction: null,
+        twist: range(-HUMAN_EYE_TURN.inner, HUMAN_EYE_TURN.outer),
       },
     },
     {
@@ -374,10 +380,11 @@ export function deriveHumanSkinSkeleton(
         ],
       },
       axes: eyeAxes,
+      // Positive twist turns the right eye in.
       constraint: {
-        flexion: range(-35, 35),
-        abduction: range(-45, 45),
-        twist: range(-10, 10),
+        flexion: range(-HUMAN_EYE_TURN.up, HUMAN_EYE_TURN.down),
+        abduction: null,
+        twist: range(-HUMAN_EYE_TURN.outer, HUMAN_EYE_TURN.inner),
       },
     },
   ];

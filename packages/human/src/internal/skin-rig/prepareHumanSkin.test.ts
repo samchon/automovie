@@ -503,16 +503,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     for (let i: number = 0; i < restoredA.length; ++i)
       assert.ok(Math.abs(restoredA[i]! - prepared.bodyMesh.positions[i]!) < 1e-12);
 
-    // Material-coordinate skinPoint matches vertex position on B.
-    const skinnedPt = b.skinPoint(prepared.coordinate(24), {
-      x: prepared.bodyMesh.positions[24 * 3]!,
-      y: prepared.bodyMesh.positions[24 * 3 + 1]!,
-      z: prepared.bodyMesh.positions[24 * 3 + 2]!,
-    });
-    assert.ok(
-      Math.hypot(skinnedPt.x - posB[24 * 3]!, skinnedPt.y - posB[24 * 3 + 1]!, skinnedPt.z - posB[24 * 3 + 2]!) < 0.02,
-    );
-
     // Disposal blocks subsequent reads and updates on A without affecting B.
     a.dispose();
     assert.equal(a.disposed, true);
@@ -665,6 +655,46 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       targetDelta(axTarget, axVert)[1] > 0.005,
       `expected superior axilla lift, got ${targetDelta(axTarget, axVert)[1]}`,
     );
+  });
+
+  test("a vertex's located material coordinate skins onto the vertex under pose and expression", (): void => {
+    for (const method of ["linear", "dual-quaternion"] as const) {
+      const prepared = prepareHumanSkin(
+        createHumanSkinTubeMesh(),
+        createHumanSkinTubeFrames(),
+        { ...createHumanSkinTubeFace(), method },
+      );
+      const undriven = (prepared.bodyMesh.targets ?? []).find(
+        (t: IAutoMovieMeshMorphTarget): boolean =>
+          (t.driver ?? null) === null && t.name !== "jawOpen",
+      );
+      assert.ok(undriven !== undefined, "the tube carries an undriven target");
+      const instance = prepared.instantiate();
+      assert.equal(
+        instance.patch({
+          joints: [
+            { bone: "head", flexion: 20, abduction: 10, twist: -15 },
+            { bone: "leftUpperArm", flexion: 70, abduction: 40, twist: 20 },
+          ],
+          expressionWeights: { jawOpen: 0.6, [undriven.name]: 0.8 },
+        }).success,
+        true,
+      );
+      const posed: Float64Array = instance.positions();
+      let worst: number = 0;
+      for (let v: number = 0; v < posed.length / 3; ++v) {
+        const point = instance.skinPoint(prepared.locate(prepared.coordinate(v)));
+        worst = Math.max(
+          worst,
+          Math.hypot(
+            point.x - posed[3 * v]!,
+            point.y - posed[3 * v + 1]!,
+            point.z - posed[3 * v + 2]!,
+          ),
+        );
+      }
+      assert.ok(worst <= 1e-9, `${method}: a vertex skins ${worst} m off its located point`);
+    }
   });
 
   test("dense tube preparation reproduces its pinned outputs", (): void => {

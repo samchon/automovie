@@ -4,8 +4,10 @@ import type {
   AutoMovieQuaternionTuple,
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
+  IAutoMovieBone,
   IAutoMovieConstructionRealization,
   IAutoMovieExpressionJoint,
+  IAutoMovieHelperBone,
   IAutoMovieHumanMaterialCoordinate,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinEye,
@@ -25,9 +27,16 @@ import type {
   IAutoMovieVisemeJoint,
 } from "@automovie/interface";
 
+import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
+import type { IHumanLidRig } from "../eye-rig/IHumanLidRig";
+import { deriveHumanLidRig } from "../eye-rig/deriveHumanLidRig";
+import { paintHumanEyeGlobe } from "../eye-rig/paintHumanEyeGlobe";
+import { prepareHumanLidTargets } from "../eye-rig/prepareHumanLidTargets";
+import { weighHumanLids } from "../eye-rig/weighHumanLids";
 import type { IHumanFaceUnitsFollowers } from "../face-units/IHumanFaceUnitsFollowers";
 import type { IHumanFaceUnitsRegion } from "../face-units/IHumanFaceUnitsRegion";
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
+import { carryHumanFaceUnitLids } from "../face-units/carryHumanFaceUnitLids";
 import { fitHumanFaceUnitJaw } from "../face-units/fitHumanFaceUnitJaw";
 import { followHumanMouthRims } from "../face-units/followHumanMouthRims";
 import { prepareHumanFaceUnitRegion } from "../face-units/prepareHumanFaceUnitRegion";
@@ -52,6 +61,7 @@ import { humanVisemeJoints } from "./humanVisemeJoints";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 import { prepareHumanSkinWeightEvaluator } from "./prepareHumanSkinWeightEvaluator";
+import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
 import { smoothHumanSkinWeights } from "./smoothHumanSkinWeights";
 import { solveHumanVisemeTongues } from "./solveHumanVisemeTongues";
@@ -130,10 +140,11 @@ export function prepareHumanSkin(
     jaw.headTurn,
     jawFrame,
   );
-  const skeleton: IAutoMovieSkeleton = {
-    ...rig.skeleton,
-    helpers: [...(rig.skeleton.helpers ?? []), ...tongue.helpers],
-  };
+  // The lids' helpers join once the skin shows where the lids meet.
+  const helpers: IAutoMovieHelperBone[] = [
+    ...(rig.skeleton.helpers ?? []),
+    ...tongue.helpers,
+  ];
   lap("skeleton");
 
   const vertexCount: number = mesh.positions.length / 3;
@@ -300,6 +311,42 @@ export function prepareHumanSkin(
     landmarks: faceLandmarks,
   });
   splitHumanFaceUnitJaw(region, palette, micro, boneIndices, weights);
+
+  // Each eye's lids turn about its globe, as MetaHuman's eyelid joints do,
+  // and take MPFB2's orbicularis shares of the head weight.
+  const lids: IHumanLidRig | null =
+    (options.eyePieces ?? []).length === 0
+      ? null
+      : deriveHumanLidRig({
+          positions: mesh.positions,
+          ...carryHumanFaceUnitLids(region, vertexCount, micro),
+          eyes: (["leftEye", "rightEye"] as const).map((bone) => {
+            const centre: AutoMovieVector3Tuple = rig.jointPositions.get(bone)!;
+            const piece = options.eyePieces!.find(
+              (p): boolean => p.name.endsWith(".mirror") === (bone === "leftEye"),
+            )!;
+            return {
+              bone,
+              rest: rig.skeleton.bones.find((b: IAutoMovieBone): boolean => b.bone === bone)!
+                .rest,
+              centre,
+              globe: rigidMesh(piece, centre).positions,
+            };
+          }),
+          head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!
+            .worldRotation,
+        });
+  if (lids !== null) {
+    for (const helper of lids.helpers) {
+      paletteIndex.set(helper.bone, palette.length);
+      palette.push(helper.bone);
+    }
+    weighHumanLids(lids, palette, boneIndices, weights);
+  }
+  const skeleton: IAutoMovieSkeleton = {
+    ...rig.skeleton,
+    helpers: [...helpers, ...(lids?.helpers ?? [])],
+  };
   lap("faceBinding");
 
   // The mouth's lining between the fornices: the harmonic field of the lips'
@@ -328,35 +375,6 @@ export function prepareHumanSkin(
     physicalSources[id] = { domain: "human.skin.seam", id };
     for (const vi of group) physicalVertexMap[vi] = id;
   });
-  lap("physical");
-
-  // Per-owner (32 x 16) weight grids, flat by owner number, for evaluateWeight.
-  const cellCount: number = GRID_S * GRID_P;
-  const gridJoints: Int32Array = new Int32Array(ownerCount * cellCount * 4);
-  const gridWeights: Float64Array = new Float64Array(
-    ownerCount * cellCount * 4,
-  );
-  const gridFilled: Uint8Array = new Uint8Array(ownerCount * cellCount);
-  const fallbackVertex: Int32Array = new Int32Array(ownerCount).fill(-1);
-  for (let v: number = 0; v < vertexCount; ++v) {
-    const oi: number = coordinates[3 * v]!;
-    const cell: number =
-      oi * cellCount +
-      stationCell(coordinates[3 * v + 1]!) * GRID_P +
-      phaseCell(coordinates[3 * v + 2]!);
-    if (gridFilled[cell] === 0) {
-      gridFilled[cell] = 1;
-      for (let k: number = 0; k < 4; ++k) {
-        gridJoints[4 * cell + k] = boneIndices[4 * v + k]!;
-        gridWeights[4 * cell + k] = weights[4 * v + k]!;
-      }
-    }
-    if (fallbackVertex[oi] === -1) fallbackVertex[oi] = v;
-  }
-  const ownerIndex: Map<string, number> = new Map(
-    mesh.owners.map((name: string, oi: number): [string, number] => [name, oi]),
-  );
-
   const discardedWeightStats: Record<
     string,
     IAutoMovieHumanSkinDiscardSummary
@@ -370,7 +388,7 @@ export function prepareHumanSkin(
       vertexCount: n,
     };
   }
-  lap("grids");
+  lap("physical");
 
   const positions: number[] = Array.from(mesh.positions);
   const indices: number[] = Array.from(mesh.indices);
@@ -441,10 +459,36 @@ export function prepareHumanSkin(
     }),
     tongue.motions,
   );
+  // The lids' and the gaze's motion is the lid helpers' and their
+  // correctives; the lid channels' targets keep the face beyond the lids.
+  const lidTargets: IAutoMovieMeshMorphTarget[] =
+    lids === null
+      ? []
+      : prepareHumanLidTargets({
+          rig: lids,
+          positions,
+          palette,
+          boneIndices,
+          weights,
+          method,
+          head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!,
+          eyes: restBones,
+          resolve: resolveRest,
+          follow: AutoMovieEngineKinematics.prepareResolveHelperFollow(
+            skeleton,
+            rig.jointAxes,
+            rig.restFrames,
+          ),
+          skeleton: skeletonId,
+          carried,
+          shape,
+        });
   targets.push(
     ...carried.filter(
-      (t: IAutoMovieMeshMorphTarget): boolean => !motions.has(t.name),
+      (t: IAutoMovieMeshMorphTarget): boolean =>
+        !motions.has(t.name) && (lids === null || !LID_TARGETS.test(t.name)),
     ),
+    ...lidTargets,
     ...prepareHumanJawTargets({
       jaw: { ...jaw, channels: [...jaw.channels, ...visemeJaws] },
       method,
@@ -466,7 +510,7 @@ export function prepareHumanSkin(
       twist: channel.twist,
     }),
   );
-  expressionJoints.push(...tongue.expressionJoints);
+  expressionJoints.push(...tongue.expressionJoints, ...(lids?.expressionJoints ?? []));
   lap("faceUnits");
 
   // Independent eye globe meshes attached rigidly to leftEye / rightEye.
@@ -476,10 +520,11 @@ export function prepareHumanSkin(
     const bone: "leftEye" | "rightEye" = piece.name.endsWith(".mirror")
       ? "leftEye"
       : "rightEye";
+    const mesh: IAutoMovieMesh = rigidMesh(piece, rig.jointPositions.get(bone)!);
     return {
       bone,
       name: piece.name,
-      mesh: rigidMesh(piece, rig.jointPositions.get(bone)!),
+      mesh: { ...mesh, colors: paintHumanEyeGlobe(mesh.positions) },
     };
   });
   lap("eyes");
@@ -622,6 +667,14 @@ export function prepareHumanSkin(
     skeleton,
     expressionJoints,
     ...(visemeJoints.length === 0 ? {} : { visemeJoints }),
+    // The gaze turns the eyes over MetaHuman's ranges.
+    lookAt: {
+      type: "bone",
+      horizontalInner: HUMAN_EYE_TURN.inner,
+      horizontalOuter: HUMAN_EYE_TURN.outer,
+      verticalDown: HUMAN_EYE_TURN.down,
+      verticalUp: HUMAN_EYE_TURN.up,
+    },
     body: null,
     materials: [
       {
@@ -649,79 +702,6 @@ export function prepareHumanSkin(
       ...(mouthMeshes.length === 0 ? [] : MOUTH_MATERIALS),
     ],
   };
-
-  function bindingAt(cell: number): IAutoMovieHumanSkinWeightBinding {
-    return {
-      joints: [
-        palette[gridJoints[4 * cell]!]!,
-        palette[gridJoints[4 * cell + 1]!]!,
-        palette[gridJoints[4 * cell + 2]!]!,
-        palette[gridJoints[4 * cell + 3]!]!,
-      ],
-      weights: [
-        gridWeights[4 * cell]!,
-        gridWeights[4 * cell + 1]!,
-        gridWeights[4 * cell + 2]!,
-        gridWeights[4 * cell + 3]!,
-      ],
-      discardedMass: 0,
-    };
-  }
-
-  function evaluateWeight(
-    coord: IAutoMovieHumanMaterialCoordinate,
-  ): IAutoMovieHumanSkinWeightBinding {
-    const oi: number | undefined = ownerIndex.get(coord.owner);
-    if (oi === undefined)
-      throw new Error(
-        `IAutoMovieHumanPreparedSkin.evaluateWeight: unknown surface owner "${coord.owner}"`,
-      );
-    const base: number = oi * cellCount;
-    const sIdx: number = stationCell(coord.station);
-    const pIdx: number = phaseCell(coord.phase);
-    let found: number = base + sIdx * GRID_P + pIdx;
-    if (gridFilled[found] === 0) {
-      // Spiral search to nearest populated cell in the (32 x 16) grid.
-      found = -1;
-      let bestDist: number = Infinity;
-      for (let si: number = 0; si < GRID_S; ++si) {
-        const ds: number = si - sIdx;
-        for (let pi: number = 0; pi < GRID_P; ++pi) {
-          if (gridFilled[base + si * GRID_P + pi] === 0) continue;
-          const rawDp: number = Math.abs(pi - pIdx);
-          const dp: number = Math.min(rawDp, GRID_P - rawDp);
-          const d: number = ds * ds + dp * dp;
-          if (d < bestDist) {
-            bestDist = d;
-            found = base + si * GRID_P + pi;
-          }
-        }
-      }
-    }
-    if (found !== -1) return bindingAt(found);
-    const v: number = fallbackVertex[oi]!;
-    if (v === -1)
-      return {
-        joints: ["hips", "hips", "hips", "hips"],
-        weights: [1, 0, 0, 0],
-        discardedMass: 0,
-      };
-    return {
-      joints: [
-        palette[boneIndices[4 * v]!]!,
-        palette[boneIndices[4 * v + 1]!]!,
-        palette[boneIndices[4 * v + 2]!]!,
-        palette[boneIndices[4 * v + 3]!]!,
-      ],
-      weights: [
-        weights[4 * v]!,
-        weights[4 * v + 1]!,
-        weights[4 * v + 2]!,
-        weights[4 * v + 3]!,
-      ],
-      discardedMass: 0,
-    };
-  }
 
   function incisorShift(
     channel: IHumanJawRig.IChannel["channel"],
@@ -764,16 +744,22 @@ export function prepareHumanSkin(
         phase: coordinates[3 * vertex + 2]!,
       };
     },
-    evaluateWeight,
+    locate: prepareLocateHumanSkinPoint({
+      coordinates,
+      owners: mesh.owners,
+      indices,
+    }),
     instantiate(): IAutoMovieHumanSkinInstance {
       return createHumanSkinInstance(prepared);
     },
   };
   return prepared;
 }
-const GRID_S: number = 32;
-
-const GRID_P: number = 16;
+/**
+ * The carried lid and gaze targets the lid helpers and their correctives
+ * replace.
+ */
+const LID_TARGETS: RegExp = /^eye(Blink|Wide|Squint|Look(Up|Down|In|Out))(Left|Right)$/;
 
 /**
  * Vertex tint that turns the skin material into oral mucosa, linear RGB.
@@ -987,15 +973,4 @@ function computeSmoothNormals(
     }
   }
   return out;
-}
-
-function phaseCell(phase: number): number {
-  const twoPi: number = 2 * Math.PI;
-  const wrapped: number = ((phase % twoPi) + twoPi) % twoPi;
-  return Math.min(GRID_P - 1, Math.floor((wrapped / twoPi) * GRID_P));
-}
-
-function stationCell(s: number): number {
-  const clamped: number = s <= 0 ? 0 : s >= 1 ? 1 : s;
-  return Math.min(GRID_S - 1, Math.floor(clamped * GRID_S));
 }

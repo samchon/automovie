@@ -9,39 +9,29 @@ import type {
   AutoMovieArkitChannel,
   AutoMovieHumanoidBone,
   AutoMovieSkinHelperBone,
-  AutoMovieSkinJoint,
   AutoMovieViseme,
   IAutoMovieBone,
   IAutoMovieExpression,
   IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
-  IAutoMovieHumanMaterialCoordinate,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstancePatch,
   IAutoMovieHumanSkinInstanceSnapshot,
   IAutoMovieHumanSkinInstanceStats,
   IAutoMovieHumanSkinInstanceUpdateResult,
-  IAutoMovieHumanSkinWeightBinding,
+  IAutoMovieHumanSkinPoint,
   IAutoMovieHumanVisemeWeights,
   IAutoMovieJointPose,
   IAutoMovieMeshMorphTarget,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
-  IAutoMovieSkinRollHelper,
-  IAutoMovieTransform,
   IAutoMovieValidation,
   IAutoMovieVector3,
   IAutoMovieVisemeJoint,
 } from "@automovie/interface";
-
-/** A joint's world frame. */
-interface IFrame {
-  rotation: IAutoMovieQuaternion;
-  position: IAutoMovieVector3;
-}
 
 /** An eye or mouth part's posed positions, cached per pose revision. */
 interface IPosedPart {
@@ -92,6 +82,7 @@ export function createHumanSkinInstance(
     prepared.bodyMesh,
     prepared.restBones,
     helpers,
+    prepared.jointAxes,
   );
   const contact =
     prepared.bodyMesh.contact === undefined
@@ -113,10 +104,17 @@ export function createHumanSkinInstance(
   );
   // The weights the visemes set over the expression's, per pose revision.
   let visemeWeights: ReadonlyMap<string, number> = new Map();
+  const lookAt = AutoMovieEngineKinematics.prepareResolveLookAt(
+    prepared.model.lookAt,
+  );
+  // The drivers read their sources' clinical angles through the same axes
+  // and rest frames the pose resolves with, and the twist-swing helpers split
+  // their sources' turns from rest about the same twist axes.
   const follow = AutoMovieEngineKinematics.prepareResolveHelperFollow(
     prepared.skeleton,
+    prepared.jointAxes,
+    prepared.restFrames,
   );
-  const helperLocals = AutoMovieEngineSkinning.prepareHelperLocals(helpers);
   const targets: readonly IAutoMovieMeshMorphTarget[] =
     prepared.bodyMesh.targets ?? [];
   const readDrivenMorphs =
@@ -142,20 +140,6 @@ export function createHumanSkinInstance(
       ] => [b.bone, b],
     ),
   );
-  const restHelperFrames: ReadonlyMap<AutoMovieSkinHelperBone, IFrame> =
-    chainHelperFrames(
-      helpers,
-      helperLocals({}),
-      (bone: AutoMovieHumanoidBone): IFrame => frameOf(restByBone.get(bone)!),
-    );
-  const helpersByName: Map<string, IAutoMovieSkinRollHelper> = new Map(
-    (prepared.bodyMesh.skin?.rollHelpers ?? []).map(
-      (h: IAutoMovieSkinRollHelper): [string, IAutoMovieSkinRollHelper] => [
-        h.name,
-        h,
-      ],
-    ),
-  );
 
   let disposed: boolean = false;
   let poseRevision: number = 0;
@@ -170,8 +154,6 @@ export function createHumanSkinInstance(
   // Cached per poseRevision; allocated once per instance, released on dispose.
   let cachedRevision: number = -1;
   let cachedPlaced: IAutoMoviePose = currentPose;
-  let cachedHelperFrames: ReadonlyMap<AutoMovieSkinHelperBone, IFrame> | null =
-    null;
   let cachedBones: readonly IAutoMovieResolvedBone[] = prepared.restBones;
   let cachedMorphs: (number | undefined)[] = readDrivenMorphs(currentPose);
   let positionBuffer: Float64Array | null = new Float64Array(
@@ -252,6 +234,8 @@ export function createHumanSkinInstance(
   function ensureEvaluated(): void {
     assertAlive();
     if (cachedRevision === poseRevision) return;
+    // The gaze channels turn the eyes by the model's look-at ranges first, as
+    // the player resolves a sample's gaze before its joints.
     const expression: IAutoMovieExpression = {
       preset: "neutral",
       intensity: 0,
@@ -265,10 +249,10 @@ export function createHumanSkinInstance(
     for (const [name, weight] of Object.entries(expressionWeights))
       if (name.startsWith("viseme_"))
         visemes[name.slice("viseme_".length) as AutoMovieViseme] = weight;
+    const gazed: IAutoMoviePose = lookAt({ pose: currentPose, expression }).pose;
     cachedPlaced = follow(
-      resolveJoints({ pose: currentPose, expression }, visemes).pose,
+      resolveJoints({ pose: gazed, expression }, visemes).pose,
     );
-    cachedHelperFrames = null;
     cachedBones = resolvePose(cachedPlaced);
     visemeWeights =
       visemeBindings.length === 0
@@ -301,18 +285,6 @@ export function createHumanSkinInstance(
       });
     }
     cachedRevision = poseRevision;
-  }
-
-  /** The posed helper frames of the evaluated pose, chained once per revision. */
-  function posedHelperFrames(
-    posedByBone: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  ): ReadonlyMap<AutoMovieSkinHelperBone, IFrame> {
-    cachedHelperFrames ??= chainHelperFrames(
-      helpers,
-      helperLocals(cachedPlaced),
-      (bone: AutoMovieHumanoidBone): IFrame => frameOf(posedByBone.get(bone)!),
-    );
-    return cachedHelperFrames;
   }
 
   function validateExpressions(
@@ -378,65 +350,6 @@ export function createHumanSkinInstance(
     if (result.success) return null;
     const first = result.violations[0]!;
     return `${first.path}: expected ${first.expected}`;
-  }
-
-  function resolveJointRigidTransform(
-    joint: AutoMovieSkinJoint,
-    posedByBone: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  ): { rotation: IAutoMovieQuaternion; translation: IAutoMovieVector3 } {
-    const restHelper: IFrame | undefined = restHelperFrames.get(
-      joint as AutoMovieSkinHelperBone,
-    );
-    if (restHelper !== undefined)
-      return rigidMotion(
-        restHelper,
-        posedHelperFrames(posedByBone).get(joint as AutoMovieSkinHelperBone)!,
-      );
-    const helper: IAutoMovieSkinRollHelper | undefined =
-      helpersByName.get(joint);
-    if (helper !== undefined) {
-      const pRest = restByBone.get(helper.parent)!;
-      const sRest = restByBone.get(helper.source)!;
-      const pPosed = posedByBone.get(helper.parent)!;
-      const sPosed = posedByBone.get(helper.source)!;
-      const restOff = rotatePoint(pRest.worldRotation, helper.rest.translation);
-      const restPos: IAutoMovieVector3 = {
-        x: pRest.worldPosition.x + restOff.x,
-        y: pRest.worldPosition.y + restOff.y,
-        z: pRest.worldPosition.z + restOff.z,
-      };
-      const restRot = mulQuat(pRest.worldRotation, helper.rest.rotation);
-      const localRot = AutoMovieEngineSkinning.resolveRollHelperRotation(
-        sRest.localRotation,
-        sPosed.localRotation,
-        helper,
-      );
-      const posedOff = rotatePoint(
-        pPosed.worldRotation,
-        helper.rest.translation,
-      );
-      const posedPos: IAutoMovieVector3 = {
-        x: pPosed.worldPosition.x + posedOff.x,
-        y: pPosed.worldPosition.y + posedOff.y,
-        z: pPosed.worldPosition.z + posedOff.z,
-      };
-      const posedRot = mulQuat(pPosed.worldRotation, localRot);
-      const rotation = mulQuat(posedRot, invQuat(restRot));
-      const turned = rotatePoint(rotation, restPos);
-      return {
-        rotation,
-        translation: {
-          x: posedPos.x - turned.x,
-          y: posedPos.y - turned.y,
-          z: posedPos.z - turned.z,
-        },
-      };
-    }
-    const bone = joint as AutoMovieHumanoidBone;
-    return rigidMotion(
-      frameOf(restByBone.get(bone)!),
-      frameOf(posedByBone.get(bone)!),
-    );
   }
 
   return {
@@ -561,38 +474,19 @@ export function createHumanSkinInstance(
       ensureEvaluated();
       return cachedMorphs;
     },
-    skinPoint(
-      coord: IAutoMovieHumanMaterialCoordinate,
-      restPoint: IAutoMovieVector3,
-    ): IAutoMovieVector3 {
+    skinPoint(point: IAutoMovieHumanSkinPoint): IAutoMovieVector3 {
       ensureEvaluated();
-      const binding: IAutoMovieHumanSkinWeightBinding =
-        prepared.evaluateWeight(coord);
-      const posedByBone: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        new Map(
-          cachedBones.map(
-            (b: IAutoMovieResolvedBone): [
-              AutoMovieHumanoidBone,
-              IAutoMovieResolvedBone,
-            ] => [b.bone, b],
-          ),
-        );
-      let x: number = 0;
-      let y: number = 0;
-      let z: number = 0;
-      let total: number = 0;
-      for (let k: number = 0; k < 4; ++k) {
-        const w: number = binding.weights[k]!;
-        if (w === 0) continue;
-        const t = resolveJointRigidTransform(binding.joints[k]!, posedByBone);
-        const moved = rotatePoint(t.rotation, restPoint);
-        x += w * (moved.x + t.translation.x);
-        y += w * (moved.y + t.translation.y);
-        z += w * (moved.z + t.translation.z);
-        total += w;
+      // The skin draws the triangle flat between its posed corners.
+      const posed: Float64Array = positionBuffer!;
+      const out: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      for (let k: number = 0; k < 3; ++k) {
+        const v: number = point.vertices[k]!;
+        const w: number = point.weights[k]!;
+        out.x += w * posed[3 * v]!;
+        out.y += w * posed[3 * v + 1]!;
+        out.z += w * posed[3 * v + 2]!;
       }
-      const inv: number = total > 0 ? 1 / total : 1;
-      return { x: x * inv, y: y * inv, z: z * inv };
+      return out;
     },
     dispose(): void {
       if (disposed) return;
@@ -642,61 +536,6 @@ function cloneHelperPose(pose: IAutoMovieHelperPose): IAutoMovieHelperPose {
           translation:
             pose.translation === null ? null : { ...pose.translation },
         }),
-  };
-}
-
-function frameOf(bone: IAutoMovieResolvedBone): IFrame {
-  return { rotation: bone.worldRotation, position: bone.worldPosition };
-}
-
-/**
- * Chain the helpers' world frames from their local frames, each under its
- * parent bone's frame or an earlier helper's.
- */
-function chainHelperFrames(
-  helpers: readonly IAutoMovieHelperBone[],
-  locals: readonly Pick<IAutoMovieTransform, "translation" | "rotation">[],
-  boneFrame: (bone: AutoMovieHumanoidBone) => IFrame,
-): Map<AutoMovieSkinHelperBone, IFrame> {
-  const frames: Map<AutoMovieSkinHelperBone, IFrame> = new Map();
-  helpers.forEach((helper: IAutoMovieHelperBone, index: number): void => {
-    const parent: IFrame =
-      frames.get(helper.parent as AutoMovieSkinHelperBone) ??
-      boneFrame(helper.parent as AutoMovieHumanoidBone);
-    const local = locals[index]!;
-    const offset: IAutoMovieVector3 = rotatePoint(
-      parent.rotation,
-      local.translation,
-    );
-    frames.set(helper.bone, {
-      rotation: mulQuat(parent.rotation, local.rotation),
-      position: {
-        x: parent.position.x + offset.x,
-        y: parent.position.y + offset.y,
-        z: parent.position.z + offset.z,
-      },
-    });
-  });
-  return frames;
-}
-
-/** The rigid motion carrying a joint's rest frame onto its posed frame. */
-function rigidMotion(
-  rest: IFrame,
-  posed: IFrame,
-): { rotation: IAutoMovieQuaternion; translation: IAutoMovieVector3 } {
-  const rotation: IAutoMovieQuaternion = mulQuat(
-    posed.rotation,
-    invQuat(rest.rotation),
-  );
-  const turned: IAutoMovieVector3 = rotatePoint(rotation, rest.position);
-  return {
-    rotation,
-    translation: {
-      x: posed.position.x - turned.x,
-      y: posed.position.y - turned.y,
-      z: posed.position.z - turned.z,
-    },
   };
 }
 

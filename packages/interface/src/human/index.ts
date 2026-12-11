@@ -445,6 +445,7 @@ export type * from "./IAutoMovieHumanSkinInstanceStats";
 export type * from "./IAutoMovieHumanSkinInstanceUpdateRefused";
 export type * from "./IAutoMovieHumanSkinInstanceUpdateResult";
 export type * from "./IAutoMovieHumanSkinInstanceUpdateSucceeded";
+export type * from "./IAutoMovieHumanSkinPoint";
 export type * from "./IAutoMovieHumanSkinPreparationStage";
 export type * from "./IAutoMovieHumanSkinWeightBinding";
 export type * from "./IAutoMovieHumanSourceDefinition";

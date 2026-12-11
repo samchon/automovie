@@ -11,8 +11,8 @@ import type { IAutoMovieHumanPreparedSkinJaw } from "./IAutoMovieHumanPreparedSk
 import type { IAutoMovieHumanPreparedSkinMouthPart } from "./IAutoMovieHumanPreparedSkinMouthPart";
 import type { IAutoMovieHumanSkinDiscardSummary } from "./IAutoMovieHumanSkinDiscardSummary";
 import type { IAutoMovieHumanSkinInstance } from "./IAutoMovieHumanSkinInstance";
+import type { IAutoMovieHumanSkinPoint } from "./IAutoMovieHumanSkinPoint";
 import type { IAutoMovieHumanSkinPreparationStage } from "./IAutoMovieHumanSkinPreparationStage";
-import type { IAutoMovieHumanSkinWeightBinding } from "./IAutoMovieHumanSkinWeightBinding";
 import type { IAutoMovieHumanTongueMotion } from "./IAutoMovieHumanTongueMotion";
 
 /**
@@ -95,12 +95,15 @@ export interface IAutoMovieHumanPreparedSkin {
   coordinate(vertex: number): IAutoMovieHumanMaterialCoordinate;
 
   /**
-   * Evaluate the shape-invariant skin weight binding at any normalized
-   * material coordinate (for overlays, attachments or retessellation).
+   * Locate a normalized material coordinate on the skin, for an overlay or an
+   * attachment: the triangle of the coordinate's owner whose chart, the
+   * corners' stations and phases, holds it, and its barycentric weights there,
+   * or the nearest point of the owner's nearest triangle in the chart when
+   * none holds it. A vertex's own coordinate locates that vertex.
+   *
+   * @throws For an owner the skin has no triangle of.
    */
-  evaluateWeight(
-    coord: IAutoMovieHumanMaterialCoordinate,
-  ): IAutoMovieHumanSkinWeightBinding;
+  locate(coord: IAutoMovieHumanMaterialCoordinate): IAutoMovieHumanSkinPoint;
 
   /** Create a new independent mutable pose instance sharing this prepared shape. */
   instantiate(): IAutoMovieHumanSkinInstance;

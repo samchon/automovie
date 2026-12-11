@@ -1,12 +1,12 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
-import type { IAutoMovieHumanMaterialCoordinate } from "./IAutoMovieHumanMaterialCoordinate";
 import type { IAutoMovieHumanPreparedSkin } from "./IAutoMovieHumanPreparedSkin";
 import type { IAutoMovieHumanSkinInstancePatch } from "./IAutoMovieHumanSkinInstancePatch";
 import type { IAutoMovieHumanSkinInstanceSnapshot } from "./IAutoMovieHumanSkinInstanceSnapshot";
 import type { IAutoMovieHumanSkinInstanceStats } from "./IAutoMovieHumanSkinInstanceStats";
 import type { IAutoMovieHumanSkinInstanceUpdateResult } from "./IAutoMovieHumanSkinInstanceUpdateResult";
+import type { IAutoMovieHumanSkinPoint } from "./IAutoMovieHumanSkinPoint";
 
 /**
  * Independent mutable runtime instance backed by one immutable
@@ -79,14 +79,11 @@ export interface IAutoMovieHumanSkinInstance {
   morphWeights(): readonly (number | undefined)[];
 
   /**
-   * Skin an arbitrary rest-space point (such as a construction overlay sample
-   * or attachment point) using the active pose and its material coordinate's
-   * weight binding.
+   * Place a located point of the skin (`IAutoMovieHumanPreparedSkin.locate`)
+   * under the active pose and expressions: its weights of its triangle's
+   * posed corners, on the drawn surface, in the body's frame in metres.
    */
-  skinPoint(
-    coord: IAutoMovieHumanMaterialCoordinate,
-    restPoint: IAutoMovieVector3,
-  ): IAutoMovieVector3;
+  skinPoint(point: IAutoMovieHumanSkinPoint): IAutoMovieVector3;
 
   /** Release mutable instance buffers; idempotent. */
   dispose(): void;

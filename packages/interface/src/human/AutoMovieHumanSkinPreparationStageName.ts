@@ -10,7 +10,6 @@
  *   `head` and `jaw` weights onto the face.
  * - `lining`: fill the mouth's lining between the fornices harmonically.
  * - `physical`: physical vertex sources of the seam groups.
- * - `grids`: per-owner weight grids for material-coordinate lookups.
  * - `normals`: area-weighted vertex normals of the rest skin.
  * - `correctives`: joint-driven corrective targets.
  * - `faceUnits`: MakeHuman's face targets carried from HM08, and the jaw
@@ -30,7 +29,6 @@ export type AutoMovieHumanSkinPreparationStageName =
   | "faceBinding"
   | "lining"
   | "physical"
-  | "grids"
   | "normals"
   | "correctives"
   | "faceUnits"
