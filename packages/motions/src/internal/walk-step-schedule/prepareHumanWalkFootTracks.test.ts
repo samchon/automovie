@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -15,6 +15,44 @@ import { LEAST } from "./prepare-human-walk/LEAST";
 
 describe("prepareHumanWalkFootTracks", async () => {
   const body = await humanFixtureBody("m-average");
+
+  test("carries a moving toe-off into the first swing key for both feet", () => {
+    const context = motionActionContext(body, {});
+    const planned = planHumanWalk(context, {
+      mode: "walk",
+      path: [{ x: 0, y: 0, z: 4 }],
+    });
+    assert.ok("plan" in planned);
+    const { plan } = planned;
+    const part = prepareHumanWalk(context, plan, { armSwing: 1, elbows: 0 }, 0, plan.end);
+    for (const side of ["left", "right"] as const) {
+      const track = part.tracks.find((item) =>
+        item.type === "limb" && item.limb === `${side}Leg`,
+      );
+      assert.ok(track !== undefined && track.type === "limb");
+      const step = plan.steps.filter((item) => item.side === side).at(1);
+      assert.ok(step !== undefined);
+      const { times, coefficients, degree } = track.position;
+      const cut: number = times.indexOf(step.lifts);
+      assert.ok(cut > 0 && cut < times.length - 1);
+      const length: number = times[cut]! - times[cut - 1]!;
+      const entering: number[] = [0, 1, 2].map((axis) => {
+        const offset: number = ((cut - 1) * 3 + axis) * (degree + 1);
+        let rate: number = 0;
+        for (let power: number = degree; power > 0; --power)
+          rate = rate * length + power * coefficients[offset + power]!;
+        return rate;
+      });
+      const leaving: number[] = [0, 1, 2].map((axis) =>
+        coefficients[(cut * 3 + axis) * (degree + 1) + 1]!,
+      );
+      assert.ok(Math.hypot(...entering) > AutoMovieEngineFilmTolerance.RIGID);
+      assert.ok(AutoMovieEngineVector3.distance(
+        { x: entering[0]!, y: entering[1]!, z: entering[2]! },
+        { x: leaving[0]!, y: leaving[1]!, z: leaving[2]! },
+      ) < 1e-8, `${side} toe-off keeps the prepared velocity`);
+    }
+  });
 
   test("keeps every swinging ankle within the leg's reach of the displayed hip", () => {
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});

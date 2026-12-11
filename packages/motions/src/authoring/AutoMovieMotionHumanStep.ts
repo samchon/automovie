@@ -683,7 +683,7 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @evidence contracts/development/common.md#meaningful-documentation Names the supported terrain routes, fixed yaw, entry plants and rocker frame.
    * @evidence contracts/development/implementation.md#principled-implementation Dispatches the supported terrain walks to the native footprint fitter with the chosen heading and preserves their fitted support frames.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Prepares the route and footprint fits once and samples prepared tracks during playback.
+   * @evidence contracts/development/implementation.md#efficient-algorithms Prepares the route and footprint fits once and samples prepared tracks during playback. The stance's exact toe-off position and velocity are carried into the prepared swing curve.
    */
   export function locomote<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
