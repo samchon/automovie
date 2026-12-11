@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,7 +17,7 @@ export function prepareVector(
   keys: readonly AutoMovieEngineMotionKeyCurve.IVectorKey[],
   options?: AutoMovieEngineMotionKeyCurve.IPeakOptions,
 ):
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionKeyCurve.IPreparedVector>
+  | IAutoMovieResult.ISuccess<AutoMovieEngineMotionKeyCurve.IPreparedVector, never>
   | IAutoMovieEngineRefusal<AutoMovieEngineMotionKeyCurve.RefusalKind> {
   const clock = prepareMotionKeyClock(
     keys.map(

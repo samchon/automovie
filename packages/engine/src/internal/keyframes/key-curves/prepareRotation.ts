@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieResult,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
@@ -23,7 +23,7 @@ import { timePath } from "./timePath";
 export function prepareRotation(
   keys: readonly AutoMovieEngineMotionKeyCurve.IRotationKey[],
 ):
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionKeyCurve.IPreparedRotation>
+  | IAutoMovieResult.ISuccess<AutoMovieEngineMotionKeyCurve.IPreparedRotation, never>
   | IAutoMovieEngineRefusal<"times" | "domain"> {
   const clock = prepareMotionKeyClock(
     keys.map(

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieResult,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -127,7 +127,7 @@ describe("prepareRotation", () => {
 });
 
 function accept<T>(
-  result: IAutoMovieMotionPreparationSuccess<T> | IAutoMovieEngineRefusal,
+  result: IAutoMovieResult.ISuccess<T, never> | IAutoMovieEngineRefusal,
 ): T {
   assert.ok(result.success);
   return result.value;

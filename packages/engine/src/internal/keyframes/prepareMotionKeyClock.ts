@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+import type { IAutoMovieResult } from "@automovie/interface";
 
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import {
@@ -19,7 +19,7 @@ export function prepareMotionKeyClock(
   lengthAxis: string,
   used: boolean,
 ):
-  | IAutoMovieMotionPreparationSuccess<IMotionKeyClock>
+  | IAutoMovieResult.ISuccess<IMotionKeyClock, never>
   | IAutoMovieEngineRefusal<"times" | "domain"> {
   if (input.length === 0)
     return {

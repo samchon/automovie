@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -34,7 +34,7 @@ import { prepareRelativeTransform } from "./prepareRelativeTransform";
 export function extractRoot(
   props: AutoMovieEngineMotionClip.IExtractRoot,
 ):
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionClip.IExtractedRoot>
+  | IAutoMovieResult.ISuccess<AutoMovieEngineMotionClip.IExtractedRoot, never>
   | IAutoMovieEngineRefusal<AutoMovieEngineMotionClip.ExtractRootRefusal> {
   const { clip, node } = props;
   const named = clip.tracks.filter(

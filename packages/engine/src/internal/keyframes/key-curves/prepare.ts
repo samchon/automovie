@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+import type { IAutoMovieResult } from "@automovie/interface";
 
 import type {
   AutoMovieEngineMotionKeyCurve,
@@ -14,7 +14,7 @@ export function prepare(
   keys: readonly AutoMovieEngineMotionKeyCurve.IKey[],
   options?: AutoMovieEngineMotionKeyCurve.IOptions,
 ):
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionKeyCurve.IPrepared>
+  | IAutoMovieResult.ISuccess<AutoMovieEngineMotionKeyCurve.IPrepared, never>
   | IAutoMovieEngineRefusal<AutoMovieEngineMotionKeyCurve.RefusalKind> {
   const clock = prepareMotionKeyClock(
     keys.map((key: AutoMovieEngineMotionKeyCurve.IKey): number => key.time),
