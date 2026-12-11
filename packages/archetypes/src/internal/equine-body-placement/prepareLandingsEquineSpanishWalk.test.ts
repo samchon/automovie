@@ -9,7 +9,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 describe("prepareLandingsEquineSpanishWalk", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 53));
-  const ride = rideQuadruped(horse, {
+  const ride = requireArchetypeFixture(rideQuadruped(horse, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
     cruise: 1.5,
@@ -18,7 +18,7 @@ describe("prepareLandingsEquineSpanishWalk", (): void => {
     deceleration: 1,
     startFromStanding: true,
     legs: [{ kind: "straight", length: 6 }],
-  });
+  }));
   const limbs = prepareLandingsEquineSpanishWalk(ride);
 
   test("reads both fores, each with its bones", (): void => {

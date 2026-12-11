@@ -8,7 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquineDraftPlan } from "../../animals/AutoMovieArchetypeEquineDraftPlan";
 import type { AutoMovieArchetypeEquineTeamPlan } from "../../animals/AutoMovieArchetypeEquineTeamPlan";
+import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -20,7 +22,6 @@ import { EquineTeamTrajectory } from "../equine-body-placement/EquineTeamTraject
 import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
 import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
 import { rangeQuadrupedGaitArchetype } from "../quadruped-gait/rangeQuadrupedGaitArchetype";
-import { rideQuadruped } from "../quadruped-placement/rideQuadruped";
 import { EQUINE_HARNESS_ENDS } from "./EQUINE_HARNESS_ENDS";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_TEAM_SAG_POINTS } from "./EQUINE_TEAM_SAG_POINTS";
@@ -29,7 +30,6 @@ import { chestEquineHarness } from "./chestEquineHarness";
 import { partEquineTeamArchetype } from "./partEquineTeamArchetype";
 import { prepareEquineDraftLink } from "./prepareEquineDraftLink";
 import { prepareSlackEquineHarness } from "./prepareSlackEquineHarness";
-import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 type IEquineTeam = AutoMovieArchetypeEquineTeamPlan.ITeam<
@@ -177,25 +177,16 @@ export function createEquineTeamArchetype(
   const rides: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
-  >[] = horses.map(
-    (
-      horse: AutoMovieArchetype<
-        AutoMovieArchetypeEquine.Affordance,
-        AutoMovieArchetypeEquine.Dimension
-      >,
-      k: number,
-    ): AutoMovieArchetypeRide.IRide<
-      AutoMovieArchetypeEquine.Affordance,
-      AutoMovieArchetypeEquine.Dimension
-    > =>
-      rideQuadruped(
-        horse,
-        EquineTeamTrajectory(params, placed[k]!),
-        params.gait,
-      ),
-  );
-  const head: AutoMovieArchetypeRide.IRide<"hitch", never> =
-    readArchetypeOperation(AutoMovieArchetypeRide.along(
+  >[] = [];
+  const warnings: IAutoMovieArchetypeError[] = [];
+  for (const [k, horse] of horses.entries()) {
+    const planned = AutoMovieArchetypeQuadruped.ride(horse, EquineTeamTrajectory(params, placed[k]!), params.gait);
+    warnings.push(...(planned.warnings ?? []));
+    if (planned.success) rides.push(planned.value);
+    else errors.push(...planned.errors);
+  }
+  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+  const plannedHead = AutoMovieArchetypeRide.along(
       new AutoMovieArchetypeBuilder<"hitch", never>({
         material: "steel",
         name: "team pole head",
@@ -226,12 +217,17 @@ export function createEquineTeamArchetype(
         })
         .build(1),
       EquineTeamTrajectory(params, { role: "wheeler", lateral: 0, ahead: 0 }),
-    ));
+    );
   const support = AutoMovieArchetypeCart.towing(vehicle);
-  if (!support.success) return support;
+  warnings.push(...(plannedHead.warnings ?? []), ...(support.warnings ?? []));
+  if (!plannedHead.success) errors.push(...plannedHead.errors);
+  if (!support.success) errors.push(...support.errors);
+  if (!plannedHead.success || !support.success)
+    return { success: false, value: null, errors, warnings };
+  const head: AutoMovieArchetypeRide.IRide<"hitch", never> = plannedHead.value;
   const tow = AutoMovieArchetypeRide.towed(head, "hitch", vehicle, "coupling", { support: support.value });
-  const warnings: readonly IAutoMovieArchetypeError[] = [...(support.warnings ?? []), ...(tow.warnings ?? [])];
-  if (!tow.success && tow.value === null) return { ...tow, value: null, warnings };
+  warnings.push(...(tow.warnings ?? []));
+  if (tow.value === null) return { ...tow, value: null, warnings };
   const towed = tow.value;
   const duration: number = towed.duration;
   const brake: number = params.stop
@@ -245,7 +241,7 @@ export function createEquineTeamArchetype(
   // (US982639A). These guides approximate its linkage with longitudinal
   // travel. Use the smallest actual draft half-width as the common authored
   // travel, keeping the guides on a shared crossmember at each rank.
-  type Lay = (from: IAutoMovieVector3, to: IAutoMovieVector3) => IAutoMovieVector3[];
+  type Lay = ReturnType<typeof prepareSlackEquineHarness>;
   const firstCoupling: IAutoMovieTransform = towed.frame("coupling", 0);
   const guideTravel: number = Math.min(...rigs.map((rig) => rig.draft.x));
   const guides: Map<number, IEquineTraceGuideSpan> = new Map();
@@ -307,10 +303,7 @@ export function createEquineTeamArchetype(
    */
   function at(
     time: number,
-  ): AutoMovieArchetypeEquineTeamPlan.ISample<
-    AutoMovieArchetypeCart.Affordance,
-    AutoMovieArchetypeCart.Dimension
-  > {
+  ): ReturnType<IEquineTeam["at"]> {
     const seconds: number = Math.min(time, duration);
     const stage: AutoMovieArchetypeEquineTeamPlan.Stage =
       params.stop && seconds >= brake ? "brake" : "pull";
@@ -342,6 +335,8 @@ export function createEquineTeamArchetype(
       : Math.min(1, (seconds - brake) / (head.duration - brake));
     const springReturn: number = release * release * (3 - 2 * release);
     const lines: AutoMovieArchetypeRide.ILineState[] = [];
+    const errors: AutoMovieArchetypeEquineDraftPlan.ITraceError[] = [];
+    const warnings: AutoMovieArchetypeEquineDraftPlan.ITraceError[] = [];
     const hands = reined
       ? EQUINE_HARNESS_SIDES.map(([side]) => [
           side,
@@ -363,12 +358,18 @@ export function createEquineTeamArchetype(
             EQUINE_HARNESS_ENDS.draft[side],
           );
           const rest: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(coupling, local);
-          const to: IAutoMovieVector3 = eye(from, rest, forward, springReturn);
-          lines.push({
-            id: `trace-${k}-${side}`,
-            radius: AutoMovieArchetypeCart.TRACE,
-            points: lay(from, to),
-          });
+          const id: string = `trace-${k}-${side}`;
+          const moved = eye(from, rest, forward, springReturn);
+          warnings.push(...(moved.warnings ?? []).map(locate));
+          if (!moved.success) {
+            errors.push(...moved.errors.map(locate));
+            continue;
+          }
+          const to: IAutoMovieVector3 = moved.value;
+          const posed = lay(from, to);
+          warnings.push(...(posed.warnings ?? []).map(locate));
+          if (posed.success) lines.push({ id, radius: AutoMovieArchetypeCart.TRACE, points: posed.value });
+          else errors.push(...posed.errors.map(locate));
           const rear: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(coupling, base);
           if (AutoMovieEngineVector3.distance(rear, to) > 0)
             lines.push({
@@ -376,6 +377,10 @@ export function createEquineTeamArchetype(
               radius: AutoMovieArchetypeCart.TRACE,
               points: [rear, to],
             });
+
+          function locate(finding: AutoMovieArchetypeEquineDraftPlan.ITraceError): AutoMovieArchetypeEquineDraftPlan.ITraceError {
+            return { ...finding, location: { filmTime: seconds, subject: id, ...finding.location } };
+          }
         }
         if (
           place.role === "wheeler" &&
@@ -414,7 +419,7 @@ export function createEquineTeamArchetype(
         radius: 2 * AutoMovieArchetypeCart.TRACE,
         points: ends.map((end) => AutoMovieArchetypeFrame.point(coupling, end)),
       });
-    return {
+    const value: ReturnType<IEquineTeam["at"]>["value"] = {
       stage,
       horses: samples,
       breeching: placed.map(
@@ -425,6 +430,9 @@ export function createEquineTeamArchetype(
       placement: carried.placement,
       lines,
     };
+    return errors.length === 0
+      ? { success: true, value, warnings }
+      : { success: false, value, errors, warnings };
   }
 
   /**

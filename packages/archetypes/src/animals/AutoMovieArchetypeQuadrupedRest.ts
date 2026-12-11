@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { planQuadrupedRestArchetype } from "../internal/quadruped-anatomy/planQuadrupedRestArchetype";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /** Plans an authored standing, sternal-rest and rise cycle for a quadruped. */
 export namespace AutoMovieArchetypeQuadrupedRest {
@@ -24,14 +23,12 @@ export namespace AutoMovieArchetypeQuadrupedRest {
    *   resting pose misses a foot goal or the belly support, turns a joint past
    *   its anatomical range (`AutoMovieArchetypeQuadrupedSkeleton.prepareOf`)
    *   or penetrates the floor.
-   * @throws {RangeError} If clock or geometry admission fails, or if a
-   *   requested sample on the way down or up misses a foot goal, turns a joint
-   *   past its anatomical range or penetrates the floor.
+   * A structurally invalid source rig or an invalid raw sample may throw.
    */
   export function plan<Id extends string, Dimension extends string>(
     animal: AutoMovieArchetype<Id, Dimension>,
     params: AutoMovieArchetypeQuadrupedRestPlan.IParams,
   ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadrupedRestPlan.IClip<Id, Dimension>> {
-    return prepareArchetypeOperation(() => planQuadrupedRestArchetype<Id, Dimension>(animal, params));
+    return planQuadrupedRestArchetype<Id, Dimension>(animal, params);
   }
 }

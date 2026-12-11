@@ -443,7 +443,8 @@ export namespace AutoMovieArchetypeQuadruped {
     Affordance,
     D | AutoMovieArchetypeQuadrupedBody.Dimension
   >> {
-    return prepareArchetypeOperation(() => rideQuadruped(animal, route, gait, table));
+    const prepared = prepareArchetypeOperation(() => rideQuadruped(animal, route, gait, table));
+    return prepared.success ? prepared.value : prepared;
   }
 
   /** A per-sample trunk pitch: degrees, positive nose-down, at a film second. */

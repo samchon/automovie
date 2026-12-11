@@ -1,5 +1,6 @@
-import type { IAutoMovieBodyMeasure } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieBodyMeasure } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_MEASURE_FIELDS } from "./ARMOUR_MEASURE_FIELDS";
@@ -13,28 +14,29 @@ import { refuseCostumeArmour } from "./refuseCostumeArmour";
  * @param kind The piece's kind.
  * @param model The piece.
  * @param measure The wearer's measure.
- * @returns The piece's record.
- * @throws {IAutoMovieArchetypeError} For a piece without an armour record, a
- *   catalogue-sized piece, or one fitted to another body.
+ * @returns The fitted record or the fields that do not match the wearer.
  */
 export function fittedCostumeArmour(
   kind: AutoMovieArchetypeArmour.Kind,
   model: AssembleCostumeArmourModel,
   measure: IAutoMovieBodyMeasure,
-): AutoMovieArchetypeArmour.IRecord {
+): AutoMovieArchetype.IAdmission<AutoMovieArchetypeArmour.IRecord> {
   const record: IAutoMovieArchetypeRecord | undefined = model.record;
   if (record?.kind !== "armour" || record.fitted === null)
-    throw refuseCostumeArmour(
+    return { success: false, value: null, errors: [refuseCostumeArmour(
       "measure",
       model.id,
       "create the piece with the wearer's measure (`measure: body.measure`)",
-    );
+    )] };
+  const errors: IAutoMovieArchetypeError[] = [];
   for (const field of ARMOUR_MEASURE_FIELDS[kind])
     if (record.fitted[field] !== measure[field])
-      throw refuseCostumeArmour(
+      errors.push(refuseCostumeArmour(
         `measure.${field}`,
         record.fitted[field],
         `create the piece with the wearer's ${field} (\`measure: body.measure\`)`,
-      );
-  return record;
+      ));
+  return errors.length === 0
+    ? { success: true, value: record }
+    : { success: false, value: null, errors };
 }

@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { afterEquineRecumbency } from "./afterEquineRecumbency";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -21,7 +20,7 @@ describe("afterEquineRecumbency", (): void => {
     legs: [{ kind: "straight", length: 3 }],
   }));
   const from: number = ride.duration + 1;
-  const lie = afterEquineRecumbency(horse, ride, { from, side: "left", down: 2, hold: 3 });
+  const lie = requireArchetypeFixture(afterEquineRecumbency(horse, ride, { from, side: "left", down: 2, hold: 3 }));
 
   test("lies down, holds and rises over its seconds, marking each", (): void => {
     assert.equal(lie.duration, from + 2 + 3 + 2);
@@ -54,7 +53,7 @@ describe("afterEquineRecumbency", (): void => {
   });
 
   test("lies on the other side for the right", (): void => {
-    const right = afterEquineRecumbency(horse, ride, { from, side: "right", down: 2, hold: 3 });
+    const right = requireArchetypeFixture(afterEquineRecumbency(horse, ride, { from, side: "right", down: 2, hold: 3 }));
     const left = lie.at(from + 3).placement.rotation;
     const other = right.at(from + 3).placement.rotation;
     assert.ok(Math.abs(Math.abs(left.x * other.x + left.y * other.y + left.z * other.z + left.w * other.w) - 1) > 1e-6);
@@ -66,7 +65,12 @@ describe("afterEquineRecumbency", (): void => {
       { from, side: "left", down: 0, hold: 3 },
       { from, side: "left", down: 2, hold: -1 },
     ] satisfies Parameters<typeof afterEquineRecumbency>[2][])
-      assert.throws((): unknown => afterEquineRecumbency(horse, ride, cue), isArchetypeError);
-    assert.equal(afterEquineRecumbency(horse, ride, { from, side: "left", down: 2, hold: 0 }).duration, from + 4);
+    {
+      const refused = afterEquineRecumbency(horse, ride, cue);
+      assert.ok(!refused.success);
+      assert.equal(refused.value, ride);
+      assert.equal(refused.errors[0]?.domain, "archetype");
+    }
+    assert.equal(requireArchetypeFixture(afterEquineRecumbency(horse, ride, { from, side: "left", down: 2, hold: 0 })).duration, from + 4);
   });
 });

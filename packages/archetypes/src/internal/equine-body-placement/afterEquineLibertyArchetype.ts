@@ -1,14 +1,14 @@
-import type { IAutoMovieTransform } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieResult, IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/AutoMovieArchetypeEquineLibertyCue";
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
+import { AutoMovieArchetypeEquineStance } from "../../animals/AutoMovieArchetypeEquineStance";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { planQuadrupedLateralRestArchetype } from "../articulated-placement/planQuadrupedLateralRestArchetype";
-import { afterEquineStanceArchetype } from "../equine-footing/afterEquineStanceArchetype";
 import { planQuadrupedRestArchetype } from "../quadruped-anatomy/planQuadrupedRestArchetype";
 import { restedEquineLibertyArchetype } from "../quadruped-placement/restedEquineLibertyArchetype";
 import type { EquineLibertyRestClip } from "./EquineLibertyRestClip";
@@ -20,10 +20,11 @@ export function afterEquineLibertyArchetype<Id extends string, D extends string>
   ride: AutoMovieArchetypeRide.IRide<Id, D>,
   rows: readonly AutoMovieArchetypeEquineStanceCue.Cue[],
   recline?: AutoMovieArchetypeEquineLibertyCue.IRecline,
-): AutoMovieArchetypeRide.IRide<Id, D> {
-  const stance: AutoMovieArchetypeRide.IRide<Id, D> =
-    afterEquineStanceArchetype(animal, ride, rows);
-  if (recline === undefined) return stance;
+): IAutoMovieResult<AutoMovieArchetypeRide.IRide<Id, D>, IAutoMovieArchetypeError> {
+  const stood = AutoMovieArchetypeEquineStance.after(animal, ride, rows);
+  if (!stood.success) return { ...stood, value: ride };
+  if (recline === undefined) return stood;
+  const stance: AutoMovieArchetypeRide.IRide<Id, D> = stood.value;
   const last: number = Math.max(
     ride.duration,
     ...rows.map(
@@ -32,25 +33,30 @@ export function afterEquineLibertyArchetype<Id extends string, D extends string>
     ),
   );
   if (recline.from < last)
-    throw createArchetypeError({
+    return { ...stood, success: false, errors: [createArchetypeError({
       kind: "parameter",
       archetype: animal.archetype,
       axis: "from",
+      path: "$input.from",
       value: recline.from,
       feasible: null,
       reason: `a recline starts once the horse has halted and its rows have ended, at ${last} s`,
       fix: "Start the recline after the ride's halt and the last row.",
-    });
+    })] };
   const halt: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(ride.duration);
   const params: AutoMovieArchetypeQuadrupedRestPlan.IParams = restedEquineLibertyArchetype(
     animal,
     halt.placement,
     recline.rest,
   );
-  const clip: EquineLibertyRestClip<Id, D> =
+  const prepared =
     recline.lateral === undefined
       ? planQuadrupedRestArchetype(animal, params)
       : planQuadrupedLateralRestArchetype(animal, params, recline.lateral);
+  const warnings: IAutoMovieArchetypeError[] = [...(stood.warnings ?? []), ...(prepared.warnings ?? [])];
+  const advisory = warnings.length === 0 ? {} : { warnings };
+  if (prepared.value === null) return { ...prepared, value: stance, ...advisory };
+  const clip: EquineLibertyRestClip<Id, D> = prepared.value;
   const from: number = recline.from;
   function at(seconds: number): AutoMovieArchetypeRide.ISample<Id, D> {
     if (seconds < from) return stance.at(seconds);
@@ -75,7 +81,7 @@ export function afterEquineLibertyArchetype<Id extends string, D extends string>
       }),
     ),
   ].sort((p: AutoMovieArchetypeRide.IRideInstant, q: AutoMovieArchetypeRide.IRideInstant): number => p.time - q.time);
-  return {
+  const value: AutoMovieArchetypeRide.IRide<Id, D> = {
     plan: ride.plan,
     duration: Math.max(stance.duration, recline.from + clip.duration),
     instants,
@@ -88,4 +94,7 @@ export function afterEquineLibertyArchetype<Id extends string, D extends string>
       );
     },
   };
+  return prepared.success
+    ? { success: true, value, ...advisory }
+    : { success: false, value, errors: prepared.errors, ...advisory };
 }

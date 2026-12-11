@@ -1,9 +1,10 @@
+import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { afterEquineFallArchetype } from "../internal/equine-body-placement/afterEquineFallArchetype";
 import type { AutoMovieArchetypeEquineLibertyCue } from "./AutoMovieArchetypeEquineLibertyCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * A trained fall from a canter or gallop onto prepared ground: the horse goes
@@ -46,10 +47,10 @@ export namespace AutoMovieArchetypeEquineFall {
       D | AutoMovieArchetypeQuadrupedBody.Dimension
     >,
     cue: AutoMovieArchetypeEquineLibertyCue.IFall,
-  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.IRide<
-    Id,
-    D | AutoMovieArchetypeQuadrupedBody.Dimension
-  >> {
-    return prepareArchetypeOperation(() => afterEquineFallArchetype<Id, D>(animal, ride, cue));
+  ): IAutoMovieResult<
+    AutoMovieArchetypeRide.IRide<Id, D | AutoMovieArchetypeQuadrupedBody.Dimension>,
+    IAutoMovieArchetypeError
+  > {
+    return afterEquineFallArchetype<Id, D>(animal, ride, cue);
   }
 }

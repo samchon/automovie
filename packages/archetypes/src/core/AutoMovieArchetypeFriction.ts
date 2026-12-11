@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeFriction {
    * @param owner The archetype's name or id.
    * @param part The part named.
    * @param surfaces The surfaces the producer declared, by part.
-   * @returns The refusal to throw, listing the parts that do declare one.
+   * @returns The original part finding, listing the parts that declare a surface.
    */
   export function undeclared(
     archetype: string,

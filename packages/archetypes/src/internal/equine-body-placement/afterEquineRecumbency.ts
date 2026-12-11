@@ -4,8 +4,10 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieArchetypeError,
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -23,26 +25,27 @@ import { prepareEquineBlend } from "./prepareEquineBlend";
  * @param animal The equid at rest, as its producer built it.
  * @param ride Its ride, halted where it lies.
  * @param cue When and how.
- * @returns The ride with the recumbency over its halt.
- * @throws {IAutoMovieArchetypeError} For a start before the halt or a
- * transition or hold that is not positive (the hold may be
- * zero).
+ * @returns The ride with the recumbency over its halt. If the authored clock
+ *   cannot be admitted, the source ride remains available.
  */
 export function afterEquineRecumbency<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
   ride: AutoMovieArchetypeRide.IRide<Id, D>,
   cue: IEquineRecumbencyCue,
-): AutoMovieArchetypeRide.IRide<Id, D> {
-  if (cue.from < ride.duration || cue.down <= 0 || cue.hold < 0)
-    throw createArchetypeError({
-      kind: "parameter",
-      archetype: animal.archetype,
-      axis: "from",
-      value: cue.from,
-      feasible: null,
-      reason: `a recumbency starts once the horse has halted, at ${ride.duration} s, with a positive transition and a hold of zero or more`,
-      fix: "Start after the halt with positive down seconds.",
-    });
+): IAutoMovieResult<AutoMovieArchetypeRide.IRide<Id, D>, IAutoMovieArchetypeError> {
+  const errors: IAutoMovieArchetypeError[] = [];
+  if (cue.from < ride.duration)
+    refuse("from", cue.from, `Start once the ride has halted at ${ride.duration} s.`);
+  if (cue.down <= 0) refuse("down", cue.down, "Use positive down seconds.");
+  if (cue.hold < 0) refuse("hold", cue.hold, "Use nonnegative hold seconds.");
+  if (errors.length !== 0) return { success: false, value: ride, errors };
+  const down: number = cue.from + cue.down;
+  const rise: number = down + cue.hold;
+  const end: number = rise + cue.down;
+  if (!(cue.from < down && down <= rise && rise < end)) {
+    refuse("down", cue.down, "Use transition times that remain distinct on the recumbency clock.");
+    return { success: false, value: ride, errors };
+  }
   const halt: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(ride.duration);
   const trunk: IAutoMovieModelPart = halt.archetype.parts.find(
     (part: IAutoMovieModelPart): boolean => part.id === "trunk",
@@ -90,8 +93,6 @@ export function afterEquineRecumbency<Id extends string, D extends string>(
       z: 0,
     }),
   };
-  const rise: number = cue.from + cue.down + cue.hold;
-  const end: number = rise + cue.down;
   const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const blend: ReturnType<typeof prepareEquineBlend<Id, D>> =
@@ -99,7 +100,7 @@ export function afterEquineRecumbency<Id extends string, D extends string>(
   function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
     if (t <= cue.from || t >= end) return ride.at(Math.min(t, ride.duration));
     const share: number = eased(
-      t < cue.from + cue.down
+      t < down
         ? (t - cue.from) / cue.down
         : t < rise
           ? 1
@@ -114,12 +115,12 @@ export function afterEquineRecumbency<Id extends string, D extends string>(
       trajectory: halt.trajectory,
     };
   }
-  return {
+  const value: AutoMovieArchetypeRide.IRide<Id, D> = {
     plan: ride.plan,
     duration: end,
     instants: [
       ...ride.instants,
-      { time: cue.from + cue.down, label: "lie:down" },
+      { time: down, label: "lie:down" },
       { time: rise, label: "lie:rise" },
       { time: end, label: "lie:standing" },
     ].sort((p: AutoMovieArchetypeRide.IRideInstant, q: AutoMovieArchetypeRide.IRideInstant): number => p.time - q.time),
@@ -132,4 +133,13 @@ export function afterEquineRecumbency<Id extends string, D extends string>(
       );
     },
   };
+  return { success: true, value };
+
+  function refuse(axis: string, value: number, fix: string): void {
+    errors.push(createArchetypeError({
+      kind: "parameter", archetype: animal.archetype, axis, value,
+      path: `$input.${axis}`,
+      reason: `The recumbency cannot be prepared with this ${axis}.`, fix,
+    }));
+  }
 }

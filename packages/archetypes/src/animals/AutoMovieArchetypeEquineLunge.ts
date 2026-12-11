@@ -1,9 +1,10 @@
+import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { rideEquineLungeArchetype } from "../internal/equine-body-placement/rideEquineLungeArchetype";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * An equid lunged on a circle round its handler: each rein a ride round the
@@ -124,10 +125,8 @@ export namespace AutoMovieArchetypeEquineLunge {
    *
    * @param animal The equid at rest, as its producer built it.
    * @param params The lunge.
-   * @returns The ride on the film clock from 0.
-   * The failure reports these input findings. For malformed parameters, two reins on
-   *   one side in a row, or a circle tighter than a work's gait admits; as the
-   *   ride and the stance refuse.
+   * @returns The ride on the film clock from zero, including a playable
+   *   prefix when later work or a stance is refused.
    */
   export function ride<Id extends string, D extends string>(
     animal: AutoMovieArchetype<
@@ -135,10 +134,11 @@ export namespace AutoMovieArchetypeEquineLunge {
       D | AutoMovieArchetypeQuadrupedBody.Dimension
     >,
     params: IParams,
-  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.IRide<
-    Id,
-    D | AutoMovieArchetypeQuadrupedBody.Dimension
-  >> {
-    return prepareArchetypeOperation(() => rideEquineLungeArchetype<Id, D>(animal, params));
+  ): IAutoMovieResult<
+    AutoMovieArchetypeRide.IRide<Id, D | AutoMovieArchetypeQuadrupedBody.Dimension>,
+    IAutoMovieArchetypeError,
+    AutoMovieArchetypeRide.IRide<Id, D | AutoMovieArchetypeQuadrupedBody.Dimension> | null
+  > {
+    return rideEquineLungeArchetype<Id, D>(animal, params);
   }
 }

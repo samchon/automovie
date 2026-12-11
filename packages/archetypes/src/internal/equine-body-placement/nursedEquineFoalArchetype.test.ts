@@ -47,11 +47,11 @@ describe("nursedEquineFoalArchetype", (): void => {
       },
     },
   };
-  const [lying, born] = foalingEquineFoalArchetype(mare, ride, foal, timing);
+  const { mare: lying, foal: born } = requireArchetypeFixture(foalingEquineFoalArchetype(mare, ride, foal, timing));
   const both: number = Math.max(born.duration, lying.duration);
 
   test("waits for both to stand, then walks the foal round to the flank", (): void => {
-    const nursed = nursedEquineFoalArchetype(foal, born, lying, { side: "left", duration: 4 });
+    const nursed = requireArchetypeFixture(nursedEquineFoalArchetype(foal, born, lying, { side: "left", duration: 4 }));
     assert.ok(nursed.duration > both);
     for (const t of [0, timing.delivery, both - 0.5]) assert.deepEqual(nursed.at(t).placement, born.at(t).placement, `t = ${t}`);
     // Every born instant is kept; the walk's own follow after both stand.
@@ -60,7 +60,10 @@ describe("nursedEquineFoalArchetype", (): void => {
   });
 
   test("refuses a foal standing too near the udder to walk round", (): void => {
-    const near = foalingEquineFoalArchetype(mare, ride, foal, { ...timing, behind: -0.5 })[1];
-    assert.throws((): unknown => nursedEquineFoalArchetype(foal, near, lying, { side: "left", duration: 4 }), RangeError);
+    const near = requireArchetypeFixture(foalingEquineFoalArchetype(mare, ride, foal, { ...timing, behind: -0.5 })).foal;
+    const refused = nursedEquineFoalArchetype(foal, near, lying, { side: "left", duration: 4 });
+    assert.ok(!refused.success);
+    assert.equal(refused.errors[0]?.path, "$input.suckle");
+    assert.equal(refused.value, near);
   });
 });

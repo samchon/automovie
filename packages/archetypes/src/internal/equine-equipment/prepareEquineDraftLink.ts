@@ -1,7 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 
 /**
  * Prepare a sprung trace eye that travels along the vehicle's draw axis.
@@ -19,8 +20,8 @@ export function prepareEquineDraftLink(
   rest: IAutoMovieVector3,
   axis: IAutoMovieVector3,
   returnShare: number,
-) => IAutoMovieVector3 {
-  return (draft, rest, axis, returnShare): IAutoMovieVector3 => {
+) => AutoMovieArchetype.IAdmission<IAutoMovieVector3> {
+  return (draft, rest, axis, returnShare) => {
     const difference: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(draft, rest);
     const forward: number = AutoMovieEngineVector3.dot(difference, axis);
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -28,7 +29,7 @@ export function prepareEquineDraftLink(
       AutoMovieEngineVector3.scale(axis, forward),
     );
     const lateral: number = AutoMovieEngineVector3.length(across);
-    if (lateral > length) refuse(draft, rest, "the trace cannot span across the guide");
+    if (lateral > length) return refuse(draft, rest, "the trace cannot span across the guide");
     const half: number = Math.sqrt((length - lateral) * (length + lateral));
     const near: number = forward - half;
     const far: number = forward + half;
@@ -37,21 +38,22 @@ export function prepareEquineDraftLink(
     // intersection permits the eye to return into the cable's slack range.
     const position: number = Math.max(near, Math.min(far, desired));
     if (Math.abs(position) > travel)
-      refuse(draft, rest, "the sprung eye would run beyond its physical guide");
-    return AutoMovieEngineVector3.add(
+      return refuse(draft, rest, "the sprung eye would run beyond its physical guide");
+    return { success: true, value: AutoMovieEngineVector3.add(
       rest,
       AutoMovieEngineVector3.scale(axis, position),
-    );
+    ) };
   };
 
-  function refuse(draft: IAutoMovieVector3, rest: IAutoMovieVector3, reason: string): never {
-    throw createArchetypeError({
+  function refuse(draft: IAutoMovieVector3, rest: IAutoMovieVector3, reason: string): ReturnType<typeof refuseArchetypeOperation> {
+    return refuseArchetypeOperation({
       kind: "parameter",
       archetype: "horse",
       axis: "trace",
       value: { draft, rest, length, travel },
       feasible: null,
       reason,
+      location: { point: draft },
       fix: "Put the draft point within the fixed trace and the vehicle guide's travel.",
     });
   }

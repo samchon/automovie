@@ -49,7 +49,18 @@ describe("foalingEquineFoalArchetype", (): void => {
       },
     },
   };
-  const [lying, born] = foalingEquineFoalArchetype(mare, ride, foal, timing);
+  const { mare: lying, foal: born } = requireArchetypeFixture(foalingEquineFoalArchetype(mare, ride, foal, timing));
+
+  test("keeps the mare's admitted movement without adding delivery events when the foal's rest is refused", (): void => {
+    const refused = foalingEquineFoalArchetype(mare, ride, foal, {
+      ...timing,
+      foal: { ...timing.foal, loweringSeconds: 0 },
+    });
+    assert.ok(!refused.success);
+    assert.equal(refused.errors[0]?.path, "$input.loweringSeconds");
+    assert.equal(refused.value.foal, null);
+    assert.deepEqual(refused.value.mare.instants, lying.instants);
+  });
 
   test("lies the mare down from the cue's start", (): void => {
     assert.equal(lying.duration, from + 2 + 6 + 2);

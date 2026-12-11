@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/AutoMovieArchetypeEquineLibertyCue";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { posedQuadrupedBarrel } from "../quadruped-anatomy/posedQuadrupedBarrel";
 import { EQUINE_FALL_SPEED } from "./EQUINE_FALL_SPEED";
@@ -65,13 +64,21 @@ describe("afterEquineFallArchetype", (): void => {
       { ...cue, drop: 0 },
       { ...cue, drop: 1.25 },
     ];
-    for (const each of cases) assert.throws((): unknown => afterEquineFallArchetype(horse, ride, each), isArchetypeError);
+    for (const each of cases) {
+      const refused = afterEquineFallArchetype(horse, ride, each);
+      assert.ok(!refused.success);
+      assert.equal(refused.value, ride);
+      assert.equal(refused.errors[0]?.domain, "archetype");
+    }
     const fast = readArchetypeOperation(AutoMovieArchetypeRide.along(horse, { ...trajectory, cruise: EQUINE_FALL_SPEED + 1, acceleration: 4, deceleration: 4, legs: [{ kind: "straight", length: 80 }] }));
-    assert.throws((): unknown => afterEquineFallArchetype(horse, fast, { ...cue, from: fast.duration / 2 }), isArchetypeError);
+    const fastFall = afterEquineFallArchetype(horse, fast, { ...cue, from: fast.duration / 2 });
+    assert.ok(!fastFall.success);
+    assert.equal(fastFall.errors[0]?.path, "$input.speed");
+    assert.equal(fastFall.value, fast);
   });
 
   test("marks the fall's start, its drop and its stop", (): void => {
-    const fall = afterEquineFallArchetype(horse, ride, cue);
+    const fall = requireArchetypeFixture(afterEquineFallArchetype(horse, ride, cue));
     const marks = fall.instants.filter((instant): boolean => instant.label.startsWith("fall:"));
     assert.deepEqual(marks, [
       { time: from, label: "fall:start" },

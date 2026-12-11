@@ -5,48 +5,52 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieArchetypeError,
   IAutoMovieArticulatedRigReader,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedLateralRestPlan";
-import { AutoMovieArchetypeQuadrupedRest } from "../../animals/AutoMovieArchetypeQuadrupedRest";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
 import { prepareQuadrupedRigOrder } from "../quadruped-anatomy/prepareQuadrupedRigOrder";
+import { planQuadrupedRestArchetype } from "../quadruped-anatomy/planQuadrupedRestArchetype";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { preparePoseQuadrupedRestFloor } from "../quadruped-footing/preparePoseQuadrupedRestFloor";
 import { QuadrupedRecord } from "../quadruped-placement/QuadrupedRecord";
 import { copyArchetypePose } from "./copyArchetypePose";
-import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /** Insert a supported lateral hold and authored roll into a sternal rest clip. */
 export function planQuadrupedLateralRestArchetype<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
   restParams: AutoMovieArchetypeQuadrupedRestPlan.IParams,
   params: AutoMovieArchetypeQuadrupedLateralRestPlan.IParams,
-): AutoMovieArchetypeQuadrupedLateralRestPlan.IClip<Id, D> {
+): IAutoMovieResult<
+  AutoMovieArchetypeQuadrupedLateralRestPlan.IClip<Id, D>,
+  IAutoMovieArchetypeError,
+  AutoMovieArchetypeQuadrupedRestPlan.IClip<Id, D> | null
+> {
   const { floorY } = restParams;
   const { turnSeconds, holdSeconds, side, offset, rollDegrees, tuckDegrees } =
     params;
-  if (
-    turnSeconds <= 0 ||
-    holdSeconds < 0 ||
-    offset < 0 ||
-    rollDegrees <= 0 ||
-    rollDegrees > 180 ||
-    tuckDegrees < 0 ||
-    tuckDegrees >= 90
-  )
-    throw new RangeError(
-      "Lateral rest requires an offset, admitted durations and roll and tuck angles",
-    );
-  const rest: AutoMovieArchetypeQuadrupedRestPlan.IClip<Id, D> =
-    readArchetypeOperation(AutoMovieArchetypeQuadrupedRest.plan(animal, restParams));
+  const errors: IAutoMovieArchetypeError[] = [];
+  if (turnSeconds <= 0) refuse("turnSeconds", turnSeconds, "Use a positive duration for each turn.");
+  if (holdSeconds < 0) refuse("holdSeconds", holdSeconds, "Use a nonnegative side hold.");
+  if (offset < 0) refuse("offset", offset, "Use a nonnegative offset toward the selected side.");
+  if (rollDegrees <= 0 || rollDegrees > 180) refuse("rollDegrees", rollDegrees, "Choose a roll in (0, 180] degrees.");
+  if (tuckDegrees < 0 || tuckDegrees >= 90) refuse("tuckDegrees", tuckDegrees, "Choose a tuck in [0, 90) degrees.");
+  const supported = planQuadrupedRestArchetype(animal, restParams);
+  const advisory = supported.warnings === undefined ? {} : { warnings: supported.warnings };
+  if (!supported.success)
+    return { ...supported, errors: [...supported.errors, ...errors] };
+  const rest: AutoMovieArchetypeQuadrupedRestPlan.IClip<Id, D> = supported.value;
+  if (errors.length !== 0) return { success: false, value: rest, errors, ...advisory };
   const support: ReturnType<typeof prepareSupport> = prepareSupport(animal);
   const start: number = rest.events.riseStart;
   const sideOn: number = start + turnSeconds;
@@ -54,8 +58,10 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
   const sternal: number = sideOff + turnSeconds;
   const extended: number = sternal - start;
   const end: number = rest.duration + extended;
-  if (start >= sideOn || sideOn > sideOff || sideOff >= sternal)
-    throw new RangeError("The roll clock is unrepresentable");
+  if (!(start < sideOn && sideOn <= sideOff && sideOff < sternal && sternal <= end)) {
+    refuse("turnSeconds", turnSeconds, "Choose roll times representable on the prepared rest clock.");
+    return { success: false, value: rest, errors, ...advisory };
+  }
   const sign: number = side === "left" ? 1 : -1;
   const roll: (angleDeg: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
@@ -66,10 +72,10 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
   const held: AutoMovieArchetypeQuadrupedRestPlan.ISample<Id, D> =
     rest.sample(start);
   const base: Bound = support(held.animal, rotation(0));
-  if (!held.bellySupported || Math.abs(base.lowest - floorY) > 1e-9)
-    throw new RangeError(
-      "Lateral rest requires an admitted sternal support at entry",
-    );
+  if (!held.bellySupported || Math.abs(base.lowest - floorY) > 1e-9) {
+    refuse("floorY", floorY, "Begin the lateral roll from a sternal pose supported by the floor.");
+    return { success: false, value: rest, errors, ...advisory };
+  }
   const reader: IAutoMovieArticulatedRigReader<AutoMovieArchetypeQuadrupedBody.Bone> =
     AutoMovieEngineKinematics.prepareArticulatedRig(
       AutoMovieArchetypeQuadrupedSkeleton.prepareOf(held.animal)(held.animal),
@@ -119,23 +125,40 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
   const sideAnimal: AutoMovieArchetype<Id, D> = tuck(1);
   const sidePlacement: IAutoMovieTransform = rotation(1);
   const sideSole: Bound = support(sideAnimal, sidePlacement);
-  if (sideSole.body > sideSole.lowest + 1e-9)
-    throw new RangeError(
-      `The ${side} lateral rest at ${rollDegrees} degrees rests on ${sideSole.sites.join(", ")} and leaves the flank ${sideSole.body - sideSole.lowest} m above the floor`,
-    );
+  if (sideSole.body > sideSole.lowest + 1e-9) {
+    errors.push(createArchetypeError({
+      kind: "articulation", archetype: animal.archetype, axis: "rollDegrees", value: rollDegrees,
+      path: "$input.rollDegrees",
+      reason: `The ${side} lateral rest at ${rollDegrees} degrees rests on ${sideSole.sites.join(", ")} and leaves the flank ${sideSole.body - sideSole.lowest} m above the floor.`,
+      fix: "Choose a roll and tuck that support the flank on the authored side.",
+    }));
+    return { success: false, value: rest, errors, ...advisory };
+  }
   sidePlacement.translation.y = floorY - sideSole.lowest;
 
   return {
-    duration: end,
-    events: Object.freeze({
-      rollStart: start,
-      lateralOn: sideOn,
-      lateralOff: sideOff,
-      sternal,
-      standing: rest.events.standing + extended,
-    }),
-    sample,
+    success: true,
+    value: {
+      duration: end,
+      events: Object.freeze({
+        rollStart: start,
+        lateralOn: sideOn,
+        lateralOff: sideOff,
+        sternal,
+        standing: rest.events.standing + extended,
+      }),
+      sample,
+    },
+    ...advisory,
   };
+
+  function refuse(axis: string, value: number, fix: string): void {
+    errors.push(createArchetypeError({
+      kind: "parameter", archetype: animal.archetype, axis, value,
+      path: `$input.${axis}`,
+      reason: `The lateral rest cannot be prepared with this ${axis}.`, fix,
+    }));
+  }
 
   /**
    * Turn each proximal bar inward and keep the attached distal fold carried by

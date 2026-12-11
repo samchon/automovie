@@ -5,6 +5,7 @@ import type { IAutoMovieFootprint, IAutoMovieHeightRule, IAutoMovieVector3 } fro
 
 import { admitTerrainRoute } from "./admitTerrainRoute";
 import { bakeTerrainHeight } from "./bakeTerrainHeight";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const v = (x: number, z: number, y: number = 0): IAutoMovieVector3 => ({ x, y, z });
 // A 20 by 10 m parcel with a 4 by 2 m hole at (8..12, 4..6).
@@ -14,9 +15,9 @@ const LAND: IAutoMovieFootprint = AutoMovieEngineSpace.surfaceFootprint({
   polygon: [v(0, 0), v(20, 0), v(20, 10), v(0, 10)],
   holes: [[v(8, 4), v(12, 4), v(12, 6), v(8, 6)]],
 });
-const FLAT: IAutoMovieHeightRule = bakeTerrainHeight("park", v(0, 0), { width: 20, depth: 10 }, 5, 1e-9, () => 0);
+const FLAT: IAutoMovieHeightRule = requireArchetypeFixture(bakeTerrainHeight("park", v(0, 0), { width: 20, depth: 10 }, 5, 1e-9, () => 0));
 // A ramp rising 1 m in 10 m along x: grade 0.1.
-const RAMP: IAutoMovieHeightRule = bakeTerrainHeight("park", v(0, 0), { width: 20, depth: 10 }, 5, 1e-9, ({ x }) => x / 10);
+const RAMP: IAutoMovieHeightRule = requireArchetypeFixture(bakeTerrainHeight("park", v(0, 0), { width: 20, depth: 10 }, 5, 1e-9, ({ x }) => x / 10));
 
 function path(points: IAutoMovieVector3[], radius: number, maxSlope?: number): Parameters<typeof admitTerrainRoute>[0] {
   return {

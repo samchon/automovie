@@ -6,7 +6,6 @@ import { admitMaterialArchetype } from "../internal/physical-properties/admitMat
 import { frictionMaterialArchetype } from "../internal/physical-properties/frictionMaterialArchetype";
 import { restitutionMaterialArchetype } from "../internal/physical-properties/restitutionMaterialArchetype";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * Resolves physical material names, measured friction and authored restitution.
@@ -283,7 +282,7 @@ export namespace AutoMovieArchetypeMaterial {
     explicit: number | undefined,
     archetype: string,
   ): AutoMovieArchetype.IAdmission<number | null> {
-    return prepareArchetypeOperation(() => restitutionMaterialArchetype(material, explicit, archetype));
+    return restitutionMaterialArchetype(material, explicit, archetype);
   }
 
   /**
@@ -296,7 +295,7 @@ export namespace AutoMovieArchetypeMaterial {
    * The failure reports these input findings. When the catalogue lacks that pair.
    */
   export function friction(a: Kind, b: Kind, archetype: string): AutoMovieArchetype.IAdmission<IFriction> {
-    return prepareArchetypeOperation(() => frictionMaterialArchetype(a, b, archetype));
+    return frictionMaterialArchetype(a, b, archetype);
   }
 
   // Freeze nested ranges and rows as well as the catalogue itself: these

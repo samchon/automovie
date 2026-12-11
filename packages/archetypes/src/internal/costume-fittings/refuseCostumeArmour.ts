@@ -13,6 +13,7 @@ export function refuseCostumeArmour(
     kind: "parameter",
     archetype: "costumeArmour",
     axis,
+    path: `$input.${axis}`,
     value,
     feasible: null,
     reason: "the selected costume pieces cannot be assembled for this wearer",

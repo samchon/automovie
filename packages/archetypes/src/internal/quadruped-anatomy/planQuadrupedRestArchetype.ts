@@ -4,6 +4,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieArchetypeError,
   IAutoMovieModelPart,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -31,14 +32,12 @@ import type { IQuadrupedTailBar } from "./IQuadrupedTailBar";
 import { QUADRUPED_SKELETON_INDEX } from "./QUADRUPED_SKELETON_INDEX";
 import { directionsQuadrupedRest } from "./directionsQuadrupedRest";
 import { drapeQuadrupedTail } from "./drapeQuadrupedTail";
-import { positiveQuadrupedRest } from "./positiveQuadrupedRest";
 import { prepareProjectedQuadrupedRestLimb } from "./prepareProjectedQuadrupedRestLimb";
 import { type IQuadrupedRestPathPlacement, prepareProjectedQuadrupedRestPath } from "./prepareProjectedQuadrupedRestPath";
 import { prepareProgressQuadrupedRest } from "./prepareProgressQuadrupedRest";
 import { readQuadrupedJoints } from "./readQuadrupedJoints";
 import { readQuadrupedTailBars } from "./readQuadrupedTailBars";
 import { solveQuadrupedRestLimb } from "./solveQuadrupedRestLimb";
-import { windowQuadrupedRest } from "./windowQuadrupedRest";
 
 // The body's lateral axis and its rear in the model frame; the rest pitches the body about that axis.
 const LATERAL: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
@@ -53,31 +52,42 @@ const REARWARD: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
 export function planQuadrupedRestArchetype<Id extends string, Dimension extends string>(
   animal: AutoMovieArchetype<Id, Dimension>,
   params: AutoMovieArchetypeQuadrupedRestPlan.IParams,
-): AutoMovieArchetypeQuadrupedRestPlan.IClip<Id, Dimension> {
+): AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadrupedRestPlan.IClip<Id, Dimension>> {
   const floorY: number = params.floorY;
-  const lowering: number = positiveQuadrupedRest(
-    params.loweringSeconds,
-    "loweringSeconds",
-  );
+  const lowering: number = params.loweringSeconds;
   const resting: number = params.restingSeconds;
-  const rising: number = positiveQuadrupedRest(
-    params.risingSeconds,
-    "risingSeconds",
-  );
+  const rising: number = params.risingSeconds;
   const pitch: number = params.restPitch;
-  if (resting < 0 || Math.abs(pitch) >= 90)
-    throw new RangeError(
-      "Rest requires nonnegative hold time and |restPitch| < 90 degrees",
-    );
+  const errors: IAutoMovieArchetypeError[] = [];
+  if (lowering <= 0) refuse("loweringSeconds", lowering, "Use positive lowering seconds.");
+  if (resting < 0) refuse("restingSeconds", resting, "Use nonnegative resting seconds.");
+  if (rising <= 0) refuse("risingSeconds", rising, "Use positive rising seconds.");
+  if (Math.abs(pitch) >= 90) refuse("restPitch", pitch, "Keep the rest pitch strictly between −90 and 90 degrees.");
+  for (const phase of ["body", "fore", "hind"] as const) {
+    const window: AutoMovieArchetypeQuadrupedRestPlan.IWindow = params.windows[phase];
+    if (window.startShare < 0 || window.endShare > 1 || window.startShare >= window.endShare)
+      refuse(`windows.${phase}`, window, "Use a positive movement window wholly within the transition.");
+  }
+  const shifts = { fore: params.folded.fore.reposition, hind: params.folded.hind.reposition };
+  for (const pair of ["fore", "hind"] as const) {
+    const shift = shifts[pair];
+    if (shift !== undefined && shift.lift <= 0)
+      refuse(`folded.${pair}.reposition.lift`, shift.lift, "Use positive clearance for the foot transfer.");
+  }
+  if (errors.length !== 0) return { success: false, value: null, errors };
   const riseStart: number = lowering + resting;
   const duration: number = riseStart + rising;
+  if (!(lowering <= riseStart && riseStart < duration)) {
+    refuse("risingSeconds", rising, "Choose phases whose complete clock can represent the rise interval.");
+    return { success: false, value: null, errors };
+  }
   const windows: Record<
     "body" | "fore" | "hind",
     AutoMovieArchetypeQuadrupedRestPlan.IWindow
   > = {
-    body: windowQuadrupedRest(params.windows.body),
-    fore: windowQuadrupedRest(params.windows.fore),
-    hind: windowQuadrupedRest(params.windows.hind),
+    body: { ...params.windows.body },
+    fore: { ...params.windows.fore },
+    hind: { ...params.windows.hind },
   };
   const bodyProgress: (value: number) => number =
     prepareProgressQuadrupedRest(windows.body);
@@ -89,10 +99,6 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
     fore: directionsQuadrupedRest(params.folded.fore),
     hind: directionsQuadrupedRest(params.folded.hind),
   };
-  const shifts = { fore: params.folded.fore.reposition, hind: params.folded.hind.reposition };
-  for (const shift of [shifts.fore, shifts.hind])
-    if (shift !== undefined && !(Number.isFinite(shift.distance) && Number.isFinite(shift.lift) && shift.lift > 0))
-      throw new RangeError("Rest foot transfer needs a finite offset and a finite positive clearance");
   const partCarriers: readonly (
     | AutoMovieArchetypeQuadrupedBody.Bone
     | undefined
@@ -189,10 +195,10 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
       throw new RangeError(`Rest requires five ${limb} joints`);
     return [limb, AutoMovieEngineVector3.distance(fourth, fifth)] as const;
   }));
-  if (lowRoot >= highRoot)
-    throw new RangeError(
-      "The actual trunk support does not lie below standing support",
-    );
+  if (lowRoot >= highRoot) {
+    refuse("restPitch", pitch, "Use an orientation with the trunk support below standing support.");
+    return { success: false, value: null, errors };
+  }
   const scale: number = Math.max(
     1,
     Math.abs(floorY),
@@ -277,26 +283,38 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
     sample(lowering);
   } catch (error: unknown) {
     if (!(error instanceof RangeError)) throw error;
-    throw createArchetypeError({
+    return { success: false, value: null, errors: [createArchetypeError({
       kind: "parameter",
       archetype: animal.archetype,
       axis: "folded",
+      path: "$input.folded",
       value: params.folded,
       feasible: null,
       reason: `the resting pose of this fold and rest pitch cannot be laid: ${error.message}`,
       fix: "Fold each limb within its joints' anatomical ranges (AutoMovieArchetypeQuadrupedSkeleton.prepareOf), with every bar above the floor and the belly on it.",
-    });
+    })] };
   }
   return {
-    duration,
-    events: Object.freeze({
-      bellyOn: lowering * (1 - windows.body.startShare),
-      riseStart,
-      bellyOff: riseStart + rising * windows.body.startShare,
-      standing,
-    }),
-    sample,
+    success: true,
+    value: {
+      duration,
+      events: Object.freeze({
+        bellyOn: lowering * (1 - windows.body.startShare),
+        riseStart,
+        bellyOff: riseStart + rising * windows.body.startShare,
+        standing,
+      }),
+      sample,
+    },
   };
+
+  function refuse(axis: string, value: IAutoMovieArchetypeError["value"], fix: string): void {
+    errors.push(createArchetypeError({
+      kind: "parameter", archetype: animal.archetype, axis, value,
+      path: `$input.${axis}`,
+      reason: `The sternal rest cannot be prepared with this ${axis}.`, fix,
+    }));
+  }
 
   function bodyFrame(progress: number): IAutoMovieTransform {
     return {

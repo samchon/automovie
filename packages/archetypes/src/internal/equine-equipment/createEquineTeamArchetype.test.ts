@@ -49,11 +49,11 @@ describe("createEquineTeamArchetype", (): void => {
     assert.equal(team.places.length, 2);
     assert.ok(team.places[0]!.lateral > 0 && team.places[1]!.lateral < 0);
     assert.ok(team.brake < team.duration);
-    const pulling = team.at(0.5);
+    const pulling = requireArchetypeFixture(team.at(0.5));
     assert.equal(pulling.stage, "pull");
     assert.equal(pulling.horses.length, 2);
     assert.deepEqual(pulling.breeching, [false, false]);
-    const braking = team.at(team.duration - 0.1);
+    const braking = requireArchetypeFixture(team.at(team.duration - 0.1));
     assert.equal(braking.stage, "brake");
     assert.deepEqual(braking.breeching, [true, true]);
 
@@ -61,7 +61,7 @@ describe("createEquineTeamArchetype", (): void => {
     // hanging on its catenary as the vehicle closes in behind the braking
     // horse — with no jump at the brake instant.
     const traces = (seconds: number): AutoMovieArchetypeRide.ILineState[] =>
-      team.at(seconds).lines.filter((line) => line.id.startsWith("trace-"));
+      requireArchetypeFixture(team.at(seconds)).lines.filter((line) => line.id.startsWith("trace-"));
     const taut: Map<string, number> = new Map(
       traces(0.5).map((line) => {
         const chord: number = AutoMovieEngineVector3.distance(
@@ -101,7 +101,7 @@ describe("createEquineTeamArchetype", (): void => {
       }
     for (let sample: number = 0; sample <= 30; sample++) {
       const seconds: number = team.duration * (sample / 30);
-      const posed = team.at(seconds);
+      const posed = requireArchetypeFixture(team.at(seconds));
       for (const line of posed.lines.filter((member) => member.id.startsWith("trace-"))) {
         const declared: number | undefined = taut.get(line.id);
         assert.ok(declared !== undefined, line.id);

@@ -1,8 +1,10 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieArchetypeError,
   IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanProp,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
@@ -22,7 +24,6 @@ import { AutoMovieArchetypeCostumeGreave } from "./AutoMovieArchetypeCostumeGrea
 import { AutoMovieArchetypeCostumeHelmet } from "./AutoMovieArchetypeCostumeHelmet";
 import { AutoMovieArchetypeCostumeMail } from "./AutoMovieArchetypeCostumeMail";
 import { AutoMovieArchetypeCostumeVambrace } from "./AutoMovieArchetypeCostumeVambrace";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /** Creates catalogue armour pieces and binds separate pieces to a wearer. */
 export namespace AutoMovieArchetypeArmour {
@@ -293,15 +294,17 @@ export namespace AutoMovieArchetypeArmour {
    *
    * @param params The performer id and body, and up to one distinct costume
    *   model per slot.
-   * @returns The models and their initial worn bindings for the scene.
-   * The failure reports these input findings. For an empty subject or selection, an
-   *   incompatible slot, a repeated scene ID, a catalogue-sized piece or one
-   *   fitted to another body, or missing rest data.
+   * @returns The admitted models and their initial worn bindings. A result can
+   *   retain independently fitted pieces when another piece is refused.
    */
   export function assembleCostumeArmour(
     params: AutoMovieArchetypeArmour.IAssemblyParams,
-  ): AutoMovieArchetype.IAdmission<readonly AutoMovieArchetypeArmour.IAssemblyPiece[]> {
-    return prepareArchetypeOperation(() => assembleCostumeArmourImplementation(params));
+  ): IAutoMovieResult<
+    readonly AutoMovieArchetypeArmour.IAssemblyPiece[],
+    IAutoMovieArchetypeError,
+    readonly AutoMovieArchetypeArmour.IAssemblyPiece[] | null
+  > {
+    return assembleCostumeArmourImplementation(params);
   }
 
   /** Resolves the kind-specific public factory when its key is read. */

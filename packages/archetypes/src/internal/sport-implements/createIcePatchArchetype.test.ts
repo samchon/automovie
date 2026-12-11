@@ -22,7 +22,7 @@ test("sets the ice bearing to the upper face of its finite contact slab", () => 
   assert.deepEqual(archetypeExtent(ice, "y", ["ice"]), { low: -0.025, high: 0, size: 0.025 });
   assert.equal(archetypeExtent(ice, "x", ["ice"]).size, 2.4);
   assert.equal(archetypeExtent(ice, "z", ["ice"]).size, 4);
-  assert.equal(ice.friction("ice", "sole").kinetic, 0.05);
+  assert.equal(requireArchetypeFixture(ice.friction("ice", "sole")).kinetic, 0.05);
 });
 
 test("returns all invalid slab dimensions before building geometry", () => {

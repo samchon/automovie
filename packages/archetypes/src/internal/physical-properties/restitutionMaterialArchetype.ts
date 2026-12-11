@@ -1,15 +1,16 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 
 /** Accepts a finite normal restitution ratio or returns null for omission. */
 export function restitutionMaterialArchetype(
   material: AutoMovieArchetypeMaterial.Kind,
   explicit: number | undefined,
   archetype: string,
-): number | null {
-  if (explicit === undefined) return null;
-  if (explicit >= 0 && explicit <= 1) return explicit;
-  throw createArchetypeError({
+): AutoMovieArchetype.IAdmission<number | null> {
+  if (explicit === undefined) return { success: true, value: null };
+  if (explicit >= 0 && explicit <= 1) return { success: true, value: explicit };
+  return refuseArchetypeOperation({
     kind: "parameter",
     archetype,
     axis: "restitution",

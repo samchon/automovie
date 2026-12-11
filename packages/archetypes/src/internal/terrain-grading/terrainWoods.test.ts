@@ -14,7 +14,7 @@ const CONTEXT: IAutoMovieEnvironmentModule.IContext = {
     throw new Error(`no anchor ${id}`);
   },
 };
-const GROUND = bakeTerrainHeight("park", { x: 100, y: 0, z: 200 }, { width: 60, depth: 40 }, 10, 1e-9, () => 0);
+const GROUND = requireArchetypeFixture(bakeTerrainHeight("park", { x: 100, y: 0, z: 200 }, { width: 60, depth: 40 }, 10, 1e-9, () => 0));
 const OUTLINE = [
   { x: 5, z: 5 },
   { x: 40, z: 5 },

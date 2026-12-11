@@ -1,4 +1,5 @@
-import type { IAutoMovieTransform } from "@automovie/interface";
+import type { AutoMovieEngineMotionCatenary, IAutoMovieEngineKernelError } from "@automovie/engine";
+import type { IAutoMovieArchetypeError, IAutoMovieResult, IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
@@ -30,6 +31,11 @@ export namespace AutoMovieArchetypeEquineDraftPlan {
    * straight under draught.
    */
   export type Tension = "detached" | "slack" | "taut";
+
+  /** A trace or guide span that cannot reach or be represented. */
+  export type ITraceError =
+    | IAutoMovieArchetypeError
+    | IAutoMovieEngineKernelError<AutoMovieEngineMotionCatenary.RefusalKind>;
 
   /**
    * The take: where the horse starts, how far it backs, the pull and the walk
@@ -136,8 +142,8 @@ export namespace AutoMovieArchetypeEquineDraftPlan {
     events: IEvents;
     /** The horse's ride, its trajectory and instants. */
     ride: AutoMovieArchetypeRide.IRide<HorseId, HorseD>;
-    /** The take at a film second. */
-    at: (seconds: number) => ISample<HorseId, HorseD, CartId, CartD>;
+    /** The take at a film second, retaining independent bodies and lines if a trace is refused. */
+    at: (seconds: number) => IAutoMovieResult<ISample<HorseId, HorseD, CartId, CartD>, ITraceError>;
   }
 
   /** The completed portion of a draft, with only the stage boundaries it reached. */

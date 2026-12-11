@@ -486,14 +486,13 @@ export class AutoMovieArchetype<
    * @param part The part's id.
    * @param against The other surface's material: a hand's, a floor's, another
    *   part's.
-   * @returns The pair's static and kinetic coefficients and their source.
-   * @throws {IAutoMovieArchetypeError} When the part declares no surface,
-   *   listing the parts that do, or no source measured the pair.
+   * @returns The pair's coefficients and source, or findings when the part
+   *   declares no surface or no source measured the pair.
    */
   public friction(
     part: string,
     against: AutoMovieArchetypeFriction.Material,
-  ): AutoMovieArchetypeFriction.ICoefficients {
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeFriction.ICoefficients> {
     return resolveModelPartFriction(
       this.surface(part),
       this.#rest.archetype,

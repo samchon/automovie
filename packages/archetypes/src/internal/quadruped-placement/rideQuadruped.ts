@@ -56,7 +56,6 @@ import { departureQuadrupedHoofTrack as quadrupedHoofTrackDeparture } from "../q
 import { eventsQuadrupedStridePlan } from "../quadruped-gait/eventsQuadrupedStridePlan";
 import { ofQuadrupedGaitArchetype } from "../quadruped-gait/ofQuadrupedGaitArchetype";
 import { ofQuadrupedTimedRoute as quadrupedTimedRouteOf } from "../quadruped-gait/ofQuadrupedTimedRoute";
-import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { prepareCrossingsQuadrupedPoleSwing } from "../quadruped-gait/prepareCrossingsQuadrupedPoleSwing";
 import { prepareQuadrupedSwingGoal as quadrupedSwingGoalPrepare } from "../quadruped-gait/prepareQuadrupedSwingGoal";
 import { rangeQuadrupedGaitArchetype } from "../quadruped-gait/rangeQuadrupedGaitArchetype";
@@ -167,9 +166,8 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     | IQuadrupedTimedCuesCued,
   gait?: AutoMovieArchetypeQuadrupedGait.Gait,
   table?: AutoMovieArchetypeQuadrupedGait.ITable,
-): AutoMovieArchetypeRide.IRide<
-  Affordance,
-  D | AutoMovieArchetypeQuadrupedBody.Dimension
+): AutoMovieArchetype.IAdmission<
+  AutoMovieArchetypeRide.IRide<Affordance, D | AutoMovieArchetypeQuadrupedBody.Dimension>
 > {
   /**
    * Keep the source dimensions and the solver's quadruped size.
@@ -276,15 +274,15 @@ export function rideQuadruped<Affordance extends string, D extends string>(
   const withers: number = dimensions.withersHeight!;
   const rig: ReturnType<typeof readQuadrupedJoints> =
     readQuadrupedJoints(animal);
-  const { plan, trajectory, holds }: IQuadrupedTimedRouteRoute =
-    readArchetypeOperation(quadrupedTimedRouteOf(species, route, withers, gait));
-  const departure: AutoMovieArchetypeTrajectory.IState | undefined =
-    quadrupedHoofTrackDeparture(
+  const routed = quadrupedTimedRouteOf(species, route, withers, gait);
+  if (!routed.success) return routed;
+  const { plan, trajectory, holds }: IQuadrupedTimedRouteRoute = routed.value;
+  const departed = quadrupedHoofTrackDeparture(
       plan,
       trajectory.startFromStanding,
       species.archetype,
     );
-  admitQuadrupedRideAdmission(
+  const admission = admitQuadrupedRideAdmission(
     species,
     trajectory,
     plan,
@@ -294,8 +292,17 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     rig,
     dimensions,
   );
-  const terrain: IEquineRideTerrainTerrain<Affordance, Dimension> =
-    readArchetypeOperation(prepareEquineRideTerrain(
+  const warnings: IAutoMovieArchetypeError[] = [
+    ...(routed.warnings ?? []), ...(departed.warnings ?? []), ...(admission.warnings ?? []),
+  ];
+  if (!departed.success || !admission.success)
+    return {
+      success: false, value: null,
+      errors: [...(!departed.success ? departed.errors : []), ...(!admission.success ? admission.errors : [])],
+      warnings,
+    };
+  const departure: AutoMovieArchetypeTrajectory.IState | undefined = departed.value;
+  const surface = prepareEquineRideTerrain(
       animal,
       species,
       trajectory,
@@ -303,7 +310,10 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       gait,
       rig,
       route.kind !== "plan" && route.kind !== "cued",
-    ));
+    );
+  warnings.push(...(surface.warnings ?? []));
+  if (!surface.success) return { ...surface, warnings };
+  const terrain: IEquineRideTerrainTerrain<Affordance, Dimension> = surface.value;
   const footwork: IEquineFootworkPlan = terrain.footwork;
   const sit: (t: number) => number = prepareSitEquineFootwork(footwork);
   const tuckWeight: ReturnType<typeof prepareWeightEquineTuck> =
@@ -839,5 +849,9 @@ export function rideQuadruped<Affordance extends string, D extends string>(
   }
   const assembly: IAssembly =
     footwork.jump === undefined ? assemble([]) : prepareJump(footwork.jump);
-  return alongRideArchetype(animal, plan, assembly.posed, assembly.instants);
+  return {
+    success: true,
+    value: alongRideArchetype(animal, plan, assembly.posed, assembly.instants),
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

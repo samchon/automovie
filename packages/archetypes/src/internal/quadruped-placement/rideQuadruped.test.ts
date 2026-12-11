@@ -21,14 +21,14 @@ describe("rideQuadruped", (): void => {
 
   test("reads the same at a second however its seconds are read", (): void => {
     // A 3.6 m/s trot down a 6 s timed trajectory: placement, seat and stirrups, and every posed part.
-    const ride = rideQuadruped(
+    const ride = requireArchetypeFixture(rideQuadruped(
       horse,
       requireArchetypeFixture(planArchetypeTrajectoryTimed("horse", [
         { time: 0, x: 0, z: 0 },
         { time: 6, x: 0, z: 21.6 },
       ])),
       "trot",
-    );
+    ));
     const contacts = ["seat", "leftStirrup", "rightStirrup"] as const;
     const seconds: number[] = Array.from({ length: 19 }, (_: unknown, i: number): number => i / 3);
     function reading(at: number, modelFirst: boolean): IAutoMovieTransform[] {
@@ -68,14 +68,14 @@ describe("rideQuadruped", (): void => {
     const species = speciesQuadrupedArchetype(horse);
     const withers: number = horse.dimensions.withersHeight ?? Number.NaN;
     const lift: number = ofQuadrupedGaitArchetype(species, "canter").lift.hind * withers;
-    const ride = rideQuadruped(
+    const ride = requireArchetypeFixture(rideQuadruped(
       horse,
       requireArchetypeFixture(planArchetypeTrajectoryTimed("horse", [
         { time: 0, x: 0, z: 0 },
         { time: 6, x: 0, z: 36 },
       ])),
       "canter",
-    );
+    ));
     const heights: Record<"leftHindPastern" | "rightHindPastern", { seconds: number; y: number }[]> = {
       leftHindPastern: [],
       rightHindPastern: [],
@@ -129,10 +129,13 @@ describe("rideQuadruped", (): void => {
       startFromStanding: true,
       legs: [{ kind: "straight", length: 4 }],
     } satisfies AutoMovieArchetypeQuadruped.IRideTrajectory;
-    assert.throws((): unknown => rideQuadruped(horse, trajectory, "reinBack"), { domain: "archetype", axis: "gait" });
-    assert.throws(
-      (): unknown => rideQuadruped(horse, { ...trajectory, legs: [{ kind: "straight", length: 4, gait: "reinBack" }] }),
-      { domain: "archetype", axis: "legs[0].gait" },
-    );
+    const full = rideQuadruped(horse, trajectory, "reinBack");
+    assert.ok(!full.success);
+    assert.equal(full.value, null);
+    assert.equal(full.errors[0]?.axis, "gait");
+    const leg = rideQuadruped(horse, { ...trajectory, legs: [{ kind: "straight", length: 4, gait: "reinBack" }] });
+    assert.ok(!leg.success);
+    assert.equal(leg.value, null);
+    assert.equal(leg.errors[0]?.axis, "legs[0].gait");
   });
 });

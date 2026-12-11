@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { prepareSlackEquineHarness } from "./prepareSlackEquineHarness";
 
 function arcLength(points: readonly IAutoMovieVector3[]): number {
@@ -29,10 +29,10 @@ function sag(points: readonly IAutoMovieVector3[]): number {
 describe("prepareSlackEquineHarness", (): void => {
   test("lays a taut strap straight when the chord reaches its length", (): void => {
     const lay = prepareSlackEquineHarness(Math.hypot(2, 0.5), 5);
-    const points: IAutoMovieVector3[] = lay(
+    const points: IAutoMovieVector3[] = requireArchetypeFixture(lay(
       { x: 0, y: 1, z: 0 },
       { x: 0, y: 0.5, z: 2 },
-    );
+    ));
     assert.equal(points.length, 5);
     assert.deepEqual(points[0], { x: 0, y: 1, z: 0 });
     assert.deepEqual(points.at(-1), { x: 0, y: 0.5, z: 2 });
@@ -49,21 +49,22 @@ describe("prepareSlackEquineHarness", (): void => {
    */
   test("refuses a trace when even its straight chord exceeds its length", (): void => {
     const lay = prepareSlackEquineHarness(2, 5);
-    assert.throws(
-      (): IAutoMovieVector3[] => lay({ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 2.01 }),
-      (error: unknown): boolean => isArchetypeError(error) &&
-        error.axis === "length" && error.feasible?.kind === "range" &&
-        error.feasible.minimum === 2.01,
-    );
+    const refused = lay({ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 2.01 });
+    assert.ok(!refused.success);
+    assert.equal(refused.value, null);
+    const [error] = refused.errors;
+    assert.ok(error?.domain === "archetype" && error.feasible?.kind === "range");
+    assert.equal(error.axis, "length");
+    assert.equal(error.feasible.minimum, 2.01);
   });
 
   test("keeps a slack strap's arc length at its declared length", (): void => {
     const length: number = 3;
     // A trace's working slack: the chord a few centimetres short.
-    const slack: IAutoMovieVector3[] = prepareSlackEquineHarness(length, 9)(
+    const slack: IAutoMovieVector3[] = requireArchetypeFixture(prepareSlackEquineHarness(length, 9)(
       { x: 0, y: 1, z: 0 },
       { x: 0, y: 1, z: length - 0.05 },
-    );
+    ));
     assert.deepEqual(slack[0], { x: 0, y: 1, z: 0 });
     assert.deepEqual(slack.at(-1), { x: 0, y: 1, z: length - 0.05 });
     assert.ok(
@@ -76,10 +77,10 @@ describe("prepareSlackEquineHarness", (): void => {
     const deep = (count: number): number =>
       Math.abs(
         arcLength(
-          prepareSlackEquineHarness(length, count)(
+          requireArchetypeFixture(prepareSlackEquineHarness(length, count)(
             { x: 0, y: 1, z: 0 },
             { x: 0, y: 1, z: 2 },
-          ),
+          )),
         ) - length,
       );
     const coarse: number = deep(9);
@@ -97,7 +98,7 @@ describe("prepareSlackEquineHarness", (): void => {
     // A micrometre of slack hangs millimetres deep: the catenary meets the
     // taut line with no finite step.
     const near: number = sag(
-      lay({ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: length - 1e-6 }),
+      requireArchetypeFixture(lay({ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: length - 1e-6 })),
     );
     assert.ok(near > 0 && near < 0.005, `near-taut sag ${near}`);
     let previous: number = near;
@@ -106,10 +107,10 @@ describe("prepareSlackEquineHarness", (): void => {
       chord > length - 0.5;
       chord -= 0.05
     ) {
-      const points: IAutoMovieVector3[] = lay(
+      const points: IAutoMovieVector3[] = requireArchetypeFixture(lay(
         { x: 0, y: 1, z: 0 },
         { x: 0, y: 1, z: chord },
-      );
+      ));
       const drop: number = sag(points);
       assert.ok(drop >= previous - 1e-9, `sag shrinks at chord ${chord}`);
       assert.ok(Math.abs(arcLength(points) - length) < 1e-2);
@@ -132,14 +133,14 @@ describe("prepareSlackEquineHarness", (): void => {
       { ...from, z: 2.8 },
       { ...from, y: 0.4 },
     ];
-    const unsplit: IAutoMovieVector3[] = prepareSlackEquineHarness(length, 9)(
+    const unsplit: IAutoMovieVector3[] = requireArchetypeFixture(prepareSlackEquineHarness(length, 9)(
       from,
       targets[0]!,
-    );
+    ));
     assert.ok(arcLength(unsplit) < length - limit);
     for (const to of targets) {
       const span: number = AutoMovieEngineVector3.distance(from, to);
-      const points: IAutoMovieVector3[] = lay(from, to);
+      const points: IAutoMovieVector3[] = requireArchetypeFixture(lay(from, to));
       assert.deepEqual(points[0], from);
       assert.deepEqual(points.at(-1), to);
       assert.ok(Math.abs(arcLength(points) - length) <= limit, `span ${span}`);

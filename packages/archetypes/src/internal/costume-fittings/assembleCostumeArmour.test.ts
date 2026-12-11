@@ -15,7 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { requireTestArmour } from "../test/archetypes/requireTestArmour";
@@ -140,13 +139,8 @@ function socketOf(
 }
 
 function refusedAxis(params: IAssembleCostumeArmourParams): string | null {
-  try {
-    assembleCostumeArmour(params);
-    return null;
-  } catch (error) {
-    assert.ok(isArchetypeError(error));
-    return error.axis;
-  }
+  const result = assembleCostumeArmour(params);
+  return result.success ? null : result.errors[0]?.axis ?? null;
 }
 
 describe("assembleCostumeArmour", (): void => {
@@ -154,11 +148,11 @@ describe("assembleCostumeArmour", (): void => {
   const cuirass = requireArchetypeFixture(createCostumeCuirassArchetype({ id: "cuirass", measure: MEASURE }));
 
   test("binds each piece so its wear socket rides onto the covered segment's centre", (): void => {
-    const pieces: readonly IAssembleCostumeArmourPiece[] = assembleCostumeArmour({
+    const pieces: readonly IAssembleCostumeArmourPiece[] = requireArchetypeFixture(assembleCostumeArmour({
       subject: "knight",
       body: wearer(),
       pieces: { head: helmet, chest: cuirass },
-    });
+    }));
     // A fitted cuirass's shell spans the wearer's waist to shoulders.
     const centres: Readonly<Record<string, IAutoMovieVector3>> = {
       head: { x: 0, y: (1.55 + 1.75) / 2, z: 0.01 },
@@ -245,11 +239,11 @@ describe("assembleCostumeArmour", (): void => {
     });
     const record: IAutoMovieArchetypeRecord | undefined = gauntlet.record;
     assert.ok(record?.kind === "armour");
-    const pieces: readonly IAssembleCostumeArmourPiece[] = assembleCostumeArmour({
+    const pieces: readonly IAssembleCostumeArmourPiece[] = requireArchetypeFixture(assembleCostumeArmour({
       subject: "knight",
       body: wearer(),
       pieces: { leftHand: gauntlet },
-    });
+    }));
     assert.deepEqual(
       pieces.map((piece: IAssembleCostumeArmourPiece) => [piece.worn.bone, piece.model]),
       [
@@ -305,5 +299,16 @@ describe("assembleCostumeArmour", (): void => {
           );
         }
       }
+  });
+
+  test("returns a fitted helmet while reporting a refusal of an independent chest piece", (): void => {
+    const result = assembleCostumeArmour({
+      subject: "knight",
+      body: wearer(),
+      pieces: { head: helmet, chest: helmet },
+    });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((error) => error.path), ["$input.slot"]);
+    assert.deepEqual(result.value?.map((piece) => piece.model), [helmet]);
   });
 });

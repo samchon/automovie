@@ -17,7 +17,7 @@ import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperat
 
 describe("layerEquineSpanishWalkArchetype", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle" }, 79));
-  const ride = rideQuadruped(horse, {
+  const ride = requireArchetypeFixture(rideQuadruped(horse, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
     cruise: 1.5,
@@ -26,7 +26,7 @@ describe("layerEquineSpanishWalkArchetype", (): void => {
     deceleration: 1,
     startFromStanding: true,
     legs: [{ kind: "straight", length: 8 }],
-  });
+  }));
   const spanish = layerEquineSpanishWalkArchetype(ride);
   const fores: ReadonlySet<string> = new Set<string>([...AutoMovieArchetypeQuadrupedBody.BONES.leftFore, ...AutoMovieArchetypeQuadrupedBody.BONES.rightFore]);
   const times: number[] = Array.from({ length: 41 }, (_, k: number): number => (k * ride.duration) / 40);

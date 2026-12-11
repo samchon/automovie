@@ -84,7 +84,7 @@ describe("segmentCostumeArmour", (): void => {
   const cuirass: AutoMovieArchetypeArmour.IRecord = recordOf(requireArchetypeFixture(built));
 
   test("centres a helmet midway from the head joint to the vertex", (): void => {
-    const frame: IAutoMovieTransform = segmentCostumeArmour("head", wearer(), cuirass);
+    const frame: IAutoMovieTransform = requireArchetypeFixture(segmentCostumeArmour("head", wearer(), cuirass));
     assert.ok(vclose(frame.translation, { x: 0, y: (1.55 + 1.75) / 2, z: 0.01 }));
     assert.ok(vclose(axis(frame, UP), UP));
     assert.ok(vclose(axis(frame, FRONT), FRONT));
@@ -92,7 +92,7 @@ describe("segmentCostumeArmour", (): void => {
 
   test("hangs a trunk piece's shell from the shoulders over the chest joint: a fitted cuirass's down to the waist, a mail shirt's its length", (): void => {
     assert.equal(cuirass.height, MEASURE.shoulderHeight - MEASURE.waistHeight);
-    const plate: IAutoMovieTransform = segmentCostumeArmour("chest", wearer(), cuirass);
+    const plate: IAutoMovieTransform = requireArchetypeFixture(segmentCostumeArmour("chest", wearer(), cuirass));
     assert.ok(vclose(plate.translation, { x: 0.01, y: (1.45 + 1.05) / 2, z: 0.02 }));
     assert.ok(vclose(axis(plate, UP), UP));
 
@@ -101,34 +101,34 @@ describe("segmentCostumeArmour", (): void => {
     assert.ok(length !== undefined);
     const mail: AutoMovieArchetypeArmour.IRecord = recordOf(shirt);
     assert.equal(mail.height, length);
-    const hung: IAutoMovieTransform = segmentCostumeArmour("chest", wearer(), mail);
+    const hung: IAutoMovieTransform = requireArchetypeFixture(segmentCostumeArmour("chest", wearer(), mail));
     assert.ok(vclose(hung.translation, { x: 0.01, y: 1.45 - length / 2, z: 0.02 }));
     assert.ok(vclose(axis(hung, UP), UP));
   });
 
   test("centres a forearm piece between elbow and wrist, +Y toward the elbow", (): void => {
-    const frame: IAutoMovieTransform = segmentCostumeArmour(
+    const frame: IAutoMovieTransform = requireArchetypeFixture(segmentCostumeArmour(
       "leftLowerArm",
       wearer(),
       cuirass,
-    );
+    ));
     assert.ok(vclose(frame.translation, { x: 0.585, y: 1.45, z: 0 }));
     assert.ok(vclose(axis(frame, UP), { x: -1, y: 0, z: 0 }));
     assert.ok(vclose(axis(frame, FRONT), FRONT));
   });
 
   test("centres a gauntlet half the hand from the wrist toward the middle finger", (): void => {
-    const frame: IAutoMovieTransform = segmentCostumeArmour("leftHand", wearer(), cuirass);
+    const frame: IAutoMovieTransform = requireArchetypeFixture(segmentCostumeArmour("leftHand", wearer(), cuirass));
     assert.ok(vclose(frame.translation, { x: 0.72 + 0.19 / 2, y: 1.45, z: 0 }));
     assert.ok(vclose(axis(frame, UP), { x: -1, y: 0, z: 0 }));
   });
 
   test("centres a greave between knee and ankle, +Y up the shank", (): void => {
-    const frame: IAutoMovieTransform = segmentCostumeArmour(
+    const frame: IAutoMovieTransform = requireArchetypeFixture(segmentCostumeArmour(
       "leftLowerLeg",
       wearer(),
       cuirass,
-    );
+    ));
     assert.ok(vclose(frame.translation, { x: 0.1, y: 0.29, z: 0 }));
     assert.ok(vclose(axis(frame, UP), UP));
     assert.ok(vclose(axis(frame, FRONT), FRONT));

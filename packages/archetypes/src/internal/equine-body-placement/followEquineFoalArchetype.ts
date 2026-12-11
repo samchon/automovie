@@ -1,17 +1,17 @@
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
+  IAutoMovieArchetypeError,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineFoal } from "../../animals/AutoMovieArchetypeEquineFoal";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import { rideQuadruped } from "../quadruped-placement/rideQuadruped";
 import { EQUINE_FOAL_FOLLOW_STEP } from "./EQUINE_FOAL_FOLLOW_STEP";
-import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 /** A foal's ride following a mare. */
 export function followEquineFoalArchetype<Id extends string, D extends string>(
@@ -21,9 +21,8 @@ export function followEquineFoalArchetype<Id extends string, D extends string>(
     D | AutoMovieArchetypeQuadrupedBody.Dimension
   >,
   keep: AutoMovieArchetypeEquineFoal.IFollow,
-): AutoMovieArchetypeRide.IRide<
-  Id,
-  D | AutoMovieArchetypeQuadrupedBody.Dimension
+): AutoMovieArchetype.IAdmission<
+  AutoMovieArchetypeRide.IRide<Id, D | AutoMovieArchetypeQuadrupedBody.Dimension>
 > {
   const sign: number = keep.side === "left" ? 1 : -1;
   const samples: AutoMovieArchetypeTrajectory.ISample[] = [];
@@ -41,8 +40,9 @@ export function followEquineFoalArchetype<Id extends string, D extends string>(
     });
     samples.push({ time, x: point.x, z: point.z });
   }
-  return rideQuadruped(
-    foal,
-    readArchetypeOperation(AutoMovieArchetypeTrajectory.timed(foal.archetype, samples)),
-  );
+  const timed = AutoMovieArchetypeTrajectory.timed(foal.archetype, samples);
+  if (!timed.success) return timed;
+  const followed = AutoMovieArchetypeQuadruped.ride(foal, timed.value);
+  const warnings: IAutoMovieArchetypeError[] = [...(timed.warnings ?? []), ...(followed.warnings ?? [])];
+  return warnings.length === 0 ? followed : { ...followed, warnings };
 }

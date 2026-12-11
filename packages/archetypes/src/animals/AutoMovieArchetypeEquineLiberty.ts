@@ -1,4 +1,4 @@
-import type { IAutoMovieTransform } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieResult, IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
@@ -7,7 +7,6 @@ import { restedEquineLibertyArchetype } from "../internal/quadruped-placement/re
 import type { AutoMovieArchetypeEquineLibertyCue } from "./AutoMovieArchetypeEquineLibertyCue";
 import type { AutoMovieArchetypeEquineStanceCue } from "./AutoMovieArchetypeEquineStanceCue";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * A trained horse's liberty work after it halts: the bow, kneel and sit as
@@ -31,17 +30,16 @@ export namespace AutoMovieArchetypeEquineLiberty {
    * @param ride Its ride, halted where the work starts.
    * @param rows The bow, kneel and sit rows, or any other stance rows.
    * @param recline The lie-down or dead hold after the rows, if any.
-   * @returns The ride with the work over its halt.
-   * The failure reports these input findings. For a recline asked for before the halt
-   *   or before the last row ends, or anything the stance or the rests refuse.
+   * @returns The ride with the work over its halt. A refusal retains the
+   *   admitted ride, stance and any sternal rest that could be prepared.
    */
   export function after<Id extends string, D extends string>(
     animal: AutoMovieArchetype<Id, D>,
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
     rows: readonly AutoMovieArchetypeEquineStanceCue.Cue[],
     recline?: AutoMovieArchetypeEquineLibertyCue.IRecline,
-  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.IRide<Id, D>> {
-    return prepareArchetypeOperation(() => afterEquineLibertyArchetype<Id, D>(animal, ride, rows, recline));
+  ): IAutoMovieResult<AutoMovieArchetypeRide.IRide<Id, D>, IAutoMovieArchetypeError> {
+    return afterEquineLibertyArchetype<Id, D>(animal, ride, rows, recline);
   }
 
   /**

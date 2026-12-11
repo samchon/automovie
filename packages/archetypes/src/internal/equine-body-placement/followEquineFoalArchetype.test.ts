@@ -25,7 +25,7 @@ describe("followEquineFoalArchetype", (): void => {
   test("keeps the foal at its offset beside and behind the mare at every sampled step", (): void => {
     for (const side of ["left", "right"] satisfies ("left" | "right")[]) {
       const sign: number = side === "left" ? 1 : -1;
-      const follow = followEquineFoalArchetype(foal, ride, { side, out: 1, back: 2 });
+      const follow = requireArchetypeFixture(followEquineFoalArchetype(foal, ride, { side, out: 1, back: 2 }));
       for (let k: number = 0; k * EQUINE_FOAL_FOLLOW_STEP <= ride.duration; k++) {
         const time: number = k * EQUINE_FOAL_FOLLOW_STEP;
         const wanted = AutoMovieArchetypeFrame.point(ride.at(time).placement, { x: sign, y: 0, z: -2 });
@@ -36,7 +36,7 @@ describe("followEquineFoalArchetype", (): void => {
   });
 
   test("lasts as long as the mare's ride", (): void => {
-    const follow = followEquineFoalArchetype(foal, ride, { side: "left", out: 1, back: 2 });
+    const follow = requireArchetypeFixture(followEquineFoalArchetype(foal, ride, { side: "left", out: 1, back: 2 }));
     assert.ok(Math.abs(follow.duration - ride.duration) <= 1e-9);
   });
 });

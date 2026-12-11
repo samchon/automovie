@@ -24,7 +24,7 @@ describe("layerEquineLungeLine", (): void => {
     turn: 2,
     face: 1,
   };
-  const lunge = rideEquineLungeArchetype(horse, params);
+  const lunge = requireArchetypeFixture(rideEquineLungeArchetype(horse, params));
   const hand: IEquineLungeLineHand = { height: 1.1, reach: 0.5, spread: 0.2 };
   /** The hand's point for a root and a share of the spread to the starting side. */
   function held(root: IAutoMovieVector3, aside: number): IAutoMovieVector3 {

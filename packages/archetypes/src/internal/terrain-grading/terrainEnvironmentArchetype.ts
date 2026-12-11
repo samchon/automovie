@@ -73,13 +73,19 @@ export function terrainEnvironmentArchetype(
     );
     if (!prepared.success) return prepared;
     const grades: ITerrainGrades = prepared.value;
-    const rule: IAutoMovieHeightRule = selectTerrainHeight(
+    const selected: ReturnType<typeof selectTerrainHeight> = selectTerrainHeight(
       context,
       recipe,
       tolerance,
       base,
       grades,
     );
+    const warnings: IAutoMovieError[] = [
+      ...(prepared.warnings ?? []),
+      ...(selected.warnings ?? []),
+    ];
+    if (!selected.success) return { ...selected, warnings };
+    const rule: IAutoMovieHeightRule = selected.value;
     function ring(
       points: readonly IAutoMovieTerrainRecipe.IXzPoint[],
     ): IAutoMovieVector3[] {
@@ -160,7 +166,7 @@ export function terrainEnvironmentArchetype(
     };
     const validation: IAutoMovieConstraintValidation =
       AutoMovieEngineProductionValidation.validateSpace({ space });
-    const warnings: IAutoMovieError[] = [...(prepared.warnings ?? []), ...(validation.warnings ?? [])];
+    warnings.push(...(validation.warnings ?? []));
     if (!validation.success) return { ...validation, value: null, warnings };
     const land: IAutoMovieFootprint = AutoMovieEngineSpace.surfaceFootprint({
       ...ground,

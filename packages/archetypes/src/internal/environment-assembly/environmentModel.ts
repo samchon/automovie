@@ -62,7 +62,7 @@ export function environmentModel(
         },
       ],
       ...(anchors.length !== 0 ? { anchors: Object.fromEntries(anchors) } : {}),
-      ...(space == null ? {} : { spaces: [space] }),
+      ...(space === null || space === undefined ? {} : { spaces: [space] }),
       ...(input.prop !== undefined
         ? { props: [{ ...input.prop, node: id, model }] }
         : {}),
