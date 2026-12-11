@@ -3,11 +3,13 @@ import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanEffectorGoal } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
 import { local } from "./local";
+import type { IHumanStrokeArm } from "./IHumanStrokeArm";
 import type { IStrokeRead } from "./IStrokeRead";
 import { prepareCarried } from "./prepareCarried";
 import { prepareStrokeRead } from "./prepareStrokeRead";
@@ -47,10 +49,13 @@ describe("prepareStrokeRead", () => {
         start: 0,
         end: 1.0,
         base: () => baseGoal,
-        reader: (goal) => () => ({
-          point: goal.target.type === "world" ? goal.target.transform.position : { x: 0, y: 0, z: 0 },
-          rotation: identity,
-          bend,
+        reader: (goal: IAutoMovieMotionHumanEffectorGoal): ReturnType<IHumanStrokeArm["reader"]> => ({
+          success: true,
+          value: (): IAutoMovieHumanLimbGoal => ({
+            point: goal.target.type === "world" ? goal.target.transform.position : { x: 0, y: 0, z: 0 },
+            rotation: identity,
+            bend,
+          }),
         }),
       },
       clock,
@@ -87,7 +92,7 @@ describe("prepareStrokeRead", () => {
         start: 0,
         end: 1.0,
         base: () => baseGoal,
-        reader: () => () => baseGoal,
+        reader: (): ReturnType<IHumanStrokeArm["reader"]> => ({ success: true, value: (): IAutoMovieHumanLimbGoal => baseGoal }),
       },
       clock,
     ));

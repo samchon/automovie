@@ -7,6 +7,7 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanRepeat,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -58,15 +59,23 @@ export function prepareStrokeRead(
   const cycle: (t: number) => IHumanStrokeAt = prepareHumanStrokeAt(clock);
   const blend: ReturnType<typeof prepareHumanReachTrajectoryBlend> =
     prepareHumanReachTrajectoryBlend();
+  const warnings: IAutoMovieMotionError[] = [];
+  function goal(spec: IAutoMovieMotionHumanEffectorGoal): ReturnType<IHumanStrokeArm["reader"]> {
+    const prepared: ReturnType<IHumanStrokeArm["reader"]> = props.reader(spec);
+    warnings.push(...(prepared.warnings ?? []));
+    return prepared.success || warnings.length === 0 ? prepared : { ...prepared, warnings };
+  }
   function still(read: HumanReachTrajectoryRead): IAutoMovieResult.ISuccess<IStrokeRead, IAutoMovieMotionError> {
-    return { success: true, value: { read, uses: [] } };
+    return { success: true, value: { read, uses: [] }, ...(warnings.length === 0 ? {} : { warnings }) };
   }
   switch (stroke.type) {
     case "between": {
-      const from: HumanReachTrajectoryRead = props.reader(stroke.from);
-      const to: HumanReachTrajectoryRead = props.reader(stroke.to);
+      const from: ReturnType<typeof goal> = goal(stroke.from);
+      if (!from.success) return from;
+      const to: ReturnType<typeof goal> = goal(stroke.to);
+      if (!to.success) return to;
       return still((posture, t) =>
-        blend(from(posture, t), to(posture, t), cycle(t).swing),
+        blend(from.value(posture, t), to.value(posture, t), cycle(t).swing),
       );
     }
     case "slide": {
@@ -78,11 +87,12 @@ export function prepareStrokeRead(
         stroke.along === "line"
           ? line(context, effector, stroke.goal, props.start)
           : AutoMovieEngineVector3.normalize(stroke.along);
-      const from: HumanReachTrajectoryRead = props.reader({
+      const from: ReturnType<typeof goal> = goal({
         effector,
         target: stroke.goal,
       });
-      const to: HumanReachTrajectoryRead = props.reader({
+      if (!from.success) return from;
+      const to: ReturnType<typeof goal> = goal({
         effector,
         target: {
           type: "offset",
@@ -93,8 +103,9 @@ export function prepareStrokeRead(
           },
         },
       });
+      if (!to.success) return to;
       return still((posture, t) =>
-        blend(from(posture, t), to(posture, t), cycle(t).swing),
+        blend(from.value(posture, t), to.value(posture, t), cycle(t).swing),
       );
     }
     case "pivot": {
@@ -103,16 +114,17 @@ export function prepareStrokeRead(
         stroke,
       );
       const side: AutoMovieHumanSide = humanStrokeSideOf(context, effector);
-      const landing: HumanReachTrajectoryRead = props.reader({
+      const landing: ReturnType<typeof goal> = goal({
         effector,
         target: stroke.goal,
       });
+      if (!landing.success) return landing;
       const elbow: ReturnType<typeof prepareElbow> | undefined =
         stroke.about === "wrist" ? undefined : prepareElbow(context, side);
       const faceAt: (t: number) => IAutoMovieRigidTransform =
         AutoMovieMotionHumanFrame.prepareAt(context, { target: stroke.goal });
       return still((posture, t) => {
-        const goal: IAutoMovieHumanLimbGoal = landing(posture, t);
+        const goal: IAutoMovieHumanLimbGoal = landing.value(posture, t);
         const angle: number = stroke.angle * cycle(t).swing;
         if (angle === 0) return goal;
         const pivot: IAutoMovieVector3 =
@@ -256,7 +268,7 @@ export function prepareStrokeRead(
           reason: `each cycle traces the path in ${nominal.toFixed(3)} s, and the hand's rate limits need ${timed.end.toFixed(3)} s`,
           fix: "lengthen the window, make fewer cycles, or shorten the path",
         }, context.offset + props.start);
-      const start: HumanReachTrajectoryRead = props.reader({
+      const start: ReturnType<typeof goal> = goal({
         effector: handed(stroke.effector, stroke),
         target: {
           type: "offset",
@@ -267,9 +279,10 @@ export function prepareStrokeRead(
           },
         },
       });
+      if (!start.success) return start;
       const frame: BeneathFrame = prepareBeneathFrame(context, stroke.frame);
       const read: HumanReachTrajectoryRead = (posture, t) => {
-        const goal: IAutoMovieHumanLimbGoal = start(posture, t);
+        const goal: IAutoMovieHumanLimbGoal = start.value(posture, t);
         const at: IHumanStrokeAt = cycle(t);
         if (at.ratio <= 0 || at.ratio >= 1) return goal;
         const local: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -288,7 +301,7 @@ export function prepareStrokeRead(
       const rests: number[] = readHumanTraceSurfaceStops(timed.surfaces, 0, timed.end)
         .slice(1, -1)
         .map((time: number): number => time / timed.end);
-      return { success: true, value: { read, uses, rests } };
+      return { success: true, value: { read, uses, rests }, ...(warnings.length === 0 ? {} : { warnings }) };
     }
     case "meeting": {
       // The joined contact pumps along world up on the clock every role
@@ -297,15 +310,16 @@ export function prepareStrokeRead(
         humanStrokeNeeded(props, stroke),
         stroke,
       );
-      const contact: HumanReachTrajectoryRead = props.reader({
+      const contact: ReturnType<typeof goal> = goal({
         effector,
         target: {
           type: "world",
           transform: humanStrokeMeetingFrame(context, stroke),
         },
       });
+      if (!contact.success) return contact;
       return still((posture, t) => {
-        const goal: IAutoMovieHumanLimbGoal = contact(posture, t);
+        const goal: IAutoMovieHumanLimbGoal = contact.value(posture, t);
         // Centred on the joined contact: the amplitude is the peak rise and
         // fall about it (`IOpenPalmPump`), and the shared clock's equal
         // periods join a sine's velocities at every turn.

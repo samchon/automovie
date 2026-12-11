@@ -54,6 +54,8 @@ import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { radiansHumanCurve } from "./radiansHumanCurve";
 import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
+import type { FittedHumanLimbKey } from "./prepare-fit-human-limb-key/FittedHumanLimbKey";
 
 /**
  * Place the contact surfaces on one frame and prepare two keyed reaches.
@@ -243,7 +245,7 @@ export function prepareHumanReachMeet<Instant extends string>(
       },
       [{}],
     );
-    type FittedKey = ReturnType<typeof fit>;
+    type FittedKey = FittedHumanLimbKey;
     const settled: Map<IAutoMoviePose, FittedKey> = new Map();
     let refusal: HumanMotionAbort | undefined;
     for (const turn of CONTACT_TURNS) {
@@ -264,7 +266,7 @@ export function prepareHumanReachMeet<Instant extends string>(
               keys[index]!.resting ? settled : meeting;
             let seed: FittedKey | undefined = cache.get(key.pose);
             if (seed === undefined) {
-              seed = fit(key, index);
+              seed = requireHumanValidation(fit(key, index));
               cache.set(key.pose, seed);
             }
             return seed;

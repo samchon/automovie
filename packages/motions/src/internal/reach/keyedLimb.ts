@@ -25,7 +25,7 @@ import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoi
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "../prepared-tracks/IHumanLimbTrackKeys";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
+import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import { prepareHumanPathKeys } from "../prepared-tracks/prepareHumanPathKeys";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import { prepareHumanReachTrajectoryBlend } from "../reach-placement/prepareHumanReachTrajectoryBlend";
@@ -187,23 +187,30 @@ export function keyedLimb(
         );
   if (!timed.success) return { ...timed, value: null };
   const times: readonly ITrajectoryKey[] = timed.value;
-  const fitted: IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> = readHumanValidation(
-    context,
-    (): IAutoMovieMotionHumanPreparedLimb => prepareHumanLimbTrack({
-      start: trajectory.start,
-      end: trajectory.end ?? props.end,
-      body: context.body,
-      limb: props.limb,
-      ...(input === undefined ? {} : { input: input.name }),
-      keys: times.map(keyAt),
-      ...(props.position === undefined ? {} : { position: props.position }),
-      ...(props.wristAngles === undefined ? {} : { wristAngles: props.wristAngles }),
-      command: props.command,
-      ...(context.work === undefined ? {} : { work: context.work }),
-    }),
-    trajectory.start,
-  );
-  const warnings: readonly IAutoMovieMotionError[] = [...(timed.warnings ?? []), ...(fitted.warnings ?? [])];
+  const preparedKeys: IHumanLimbKey[] = [];
+  const warnings: IAutoMovieMotionError[] = [...(timed.warnings ?? [])];
+  for (const time of times) {
+    const prepared: IAutoMovieResult<IHumanLimbKey, IAutoMovieMotionError, null> = readHumanValidation(
+      context, (): IHumanLimbKey => keyAt(time), time.time,
+    );
+    warnings.push(...(prepared.warnings ?? []));
+    if (!prepared.success)
+      return { ...prepared, ...(warnings.length === 0 ? {} : { warnings }) };
+    preparedKeys.push(prepared.value);
+  }
+  const fitted: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
+    start: trajectory.start,
+    end: trajectory.end ?? props.end,
+    body: context.body,
+    limb: props.limb,
+    ...(input === undefined ? {} : { input: input.name }),
+    keys: preparedKeys,
+    ...(props.position === undefined ? {} : { position: props.position }),
+    ...(props.wristAngles === undefined ? {} : { wristAngles: props.wristAngles }),
+    command: props.command,
+    ...(context.work === undefined ? {} : { work: context.work }),
+  });
+  warnings.push(...(fitted.warnings ?? []));
   const metadata: Pick<IAutoMovieResult<IKeyedLimb, IAutoMovieMotionError, null>, "warnings"> = warnings.length === 0 ? {} : { warnings };
   if (!fitted.success) return { ...fitted, ...metadata };
   const track: IAutoMovieMotionHumanPreparedLimb = fitted.value;

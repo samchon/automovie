@@ -46,6 +46,7 @@ import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { radiansHumanCurve } from "./radiansHumanCurve";
 import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * Prepare a rear embrace on a fixed partner's displayed chest. Use the neutral
@@ -240,7 +241,7 @@ export function prepareHumanReachWrap<Instant extends string>(
   // Fit each distinct stationary pose once. The hold and withdrawal reuse
   // those exact wrist positions and swivel branches in reverse clock order.
   function stop(time: number, goal: IHumanLimbKey["goal"], index: number) {
-    const seed = fit(
+    const fitted: ReturnType<typeof fit> = fit(
       {
         type: "stop",
         time,
@@ -250,6 +251,7 @@ export function prepareHumanReachWrap<Instant extends string>(
       },
       index,
     );
+    const seed: Extract<ReturnType<typeof fit>, { success: true }>["value"] = requireHumanValidation(fitted);
     return {
       point: seed.wrist?.position ?? goal.point,
       rotation: seed.wrist?.rotation ?? goal.rotation,

@@ -44,8 +44,9 @@ import {
   prepareMotionMeeting,
 } from "../internal/meeting-timing/prepareMotionMeeting";
 import {
-  prepareHumanReachTrajectoryArm,
-} from "../internal/reach-placement/prepareHumanReachTrajectoryArm";
+  prepareHumanReachTrajectoryArmResult,
+} from "../internal/reach-placement/prepareHumanReachTrajectoryArmResult";
+import type { IHumanStrokeArm } from "../internal/repeat-placement/IHumanStrokeArm";
 import type {
   IHumanStrokeClock,
 } from "../internal/repeat-placement/IHumanStrokeClock";
@@ -738,8 +739,8 @@ describe("repeat meeting", () => {
         count: 1,
         start,
         end,
-        reader: (goal: IAutoMovieMotionHumanEffectorGoal) =>
-          prepareHumanReachTrajectoryArm(own.context, {
+        reader: (goal: IAutoMovieMotionHumanEffectorGoal): ReturnType<typeof prepareHumanReachTrajectoryArmResult> =>
+          prepareHumanReachTrajectoryArmResult(own.context, {
             side: "right",
             goal,
             shape: "relaxed",
@@ -814,15 +815,14 @@ describe("repeat meeting", () => {
       meeting: shared,
       amplitude: AMPLITUDE,
     };
-    const reader =
-      (context: IAutoMovieMotionHumanActionContext<object>) =>
-      (goal: IAutoMovieMotionHumanEffectorGoal) =>
-      (_posture: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieHumanLimbGoal => {
-        const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, { target: goal.target })(
-          seconds,
-        ).position;
-        return { point, bend: { x: point.x, y: point.y - 0.3, z: point.z } };
-      };
+    const reader = (context: IAutoMovieMotionHumanActionContext<object>): IHumanStrokeArm["reader"] =>
+      (goal: IAutoMovieMotionHumanEffectorGoal): ReturnType<IHumanStrokeArm["reader"]> => ({
+        success: true,
+        value: (_posture: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieHumanLimbGoal => {
+          const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, { target: goal.target })(seconds).position;
+          return { point, bend: { x: point.x, y: point.y - 0.3, z: point.z } };
+        },
+      });
     const prepare = (context: IAutoMovieMotionHumanActionContext<object>) =>
       humanStrokeArm(context, {
         stroke,

@@ -16,6 +16,7 @@ import {
 } from "@automovie/engine";
 import { AutoMovieMotionHumanFrame } from "../../index";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
+import type { IHumanStrokeArm } from "./IHumanStrokeArm";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 import type { IHumanStrokeStroked } from "./IHumanStrokeStroked";
 import { humanStrokeClock } from "./humanStrokeClock";
@@ -59,7 +60,7 @@ describe("humanStrokeArm", () => {
       end: 1.6,
       events: "pump",
       base: () => baseGoal,
-      reader: () => () => baseGoal,
+      reader: (): ReturnType<IHumanStrokeArm["reader"]> => ({ success: true, value: (): IAutoMovieHumanLimbGoal => baseGoal }),
     }));
 
     // Shared meeting strokes divide [0.4, 1.6] into exact equal halves [0.4, 1.0, 1.6] with zero variations.
@@ -204,18 +205,18 @@ describe("repeated between stroke", () => {
     // 4. The between and slide paths over a reader that puts the wrist on the
     // target's origin.
     const reader =
-      (context: IAutoMovieMotionHumanActionContext<object>) =>
-      (goal: IAutoMovieMotionHumanEffectorGoal) => {
+      (context: IAutoMovieMotionHumanActionContext<object>): IHumanStrokeArm["reader"] =>
+      (goal: IAutoMovieMotionHumanEffectorGoal): ReturnType<IHumanStrokeArm["reader"]> => {
         const frame = AutoMovieMotionHumanFrame.prepareAt(context, {
           target: goal.target,
         });
-        return (
+        return { success: true, value: (
           _posture: IAutoMovieMotionHumanPosture,
           time: number,
         ): IAutoMovieHumanLimbGoal => {
           const point: IAutoMovieVector3 = frame(time).position;
           return { point, bend: { x: point.x, y: point.y - 0.3, z: point.z } };
-        };
+        } };
       };
     const world = (p: IAutoMovieVector3) =>
       ({
@@ -411,14 +412,13 @@ describe("repeated trace stroke", () => {
       skill: humanSkillResolve({ type: "level", level: "novice" }, "unit"),
     };
     const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const reader =
-      (goal: IAutoMovieMotionHumanEffectorGoal) =>
-      (_posture: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieHumanLimbGoal => {
-        const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, { target: goal.target })(
-          seconds,
-        ).position;
+    const reader: IHumanStrokeArm["reader"] = (goal: IAutoMovieMotionHumanEffectorGoal): ReturnType<IHumanStrokeArm["reader"]> => ({
+      success: true,
+      value: (_posture: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieHumanLimbGoal => {
+        const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, { target: goal.target })(seconds).position;
         return { point, bend: { x: point.x, y: point.y - 0.3, z: point.z } };
-      };
+      },
+    });
     const frameAt = (rotation: IAutoMovieQuaternion): IAutoMovieMotionFrameTarget => ({
       type: "world",
       transform: { position: ORIGIN, rotation },

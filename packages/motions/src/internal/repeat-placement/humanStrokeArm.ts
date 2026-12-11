@@ -45,7 +45,7 @@ export function humanStrokeArm(
             time,
           }),
         );
-  return { success: true, value: {
+  return { ...stroke, value: {
     hold: { start: props.start, end: props.end, read },
     clock: timing,
     stops: humanStrokeStops(timing, rests),
