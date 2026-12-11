@@ -31,10 +31,11 @@ export namespace IAutoMovieEnvironmentModule {
      * construction.
      *
      * @param id Environment-relative item key or `item/anchor` path.
-     * @returns The named rigid frame in world metres, or the findings from a
-     *   dependency that could not be constructed.
-     * @throws If the referenced name is absent or the requested dependency
-     *   creates a cycle.
+     * @returns The named rigid frame in world metres, including an available
+     *   anchor on a partially constructed dependency. A missing name,
+     *   malformed reference or dependency cycle produces a located finding
+     *   and a null value. If the dependency failed to construct the anchor,
+     *   the result carries the dependency's findings.
      */
     anchor(id: string): IAutoMovieResult<IAutoMovieTransform, IAutoMovieError, null>;
   }
