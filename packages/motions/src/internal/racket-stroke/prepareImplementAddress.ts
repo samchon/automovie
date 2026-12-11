@@ -101,10 +101,9 @@ export function prepareImplementAddress(
       ],
     });
   const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(context, phases, support, (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
-    const trunk: IAutoMovieMotionHumanPreparedPart[] = [];
-    if (address.lean !== undefined)
-      trunk.push(
-        AutoMovieMotionHumanTrunk.lean(
+    const trunk: ReturnType<typeof AutoMovieMotionHumanTrunk.lean> | undefined = address.lean === undefined
+      ? undefined
+      : AutoMovieMotionHumanTrunk.lean(
           AutoMovieMotionHumanAuthoring.over(context, [base]),
           {
             phases,
@@ -116,11 +115,13 @@ export function prepareImplementAddress(
             angle: address.lean,
             share: "hips",
           },
-        ),
-      );
+        );
+    if (trunk?.success === false) return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases, base, parts: [trunk], family,
+    });
     const under: IAutoMovieMotionHumanActionContext =
-      AutoMovieMotionHumanAuthoring.over(context, [base, ...trunk]);
-    const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [...trunk];
+      AutoMovieMotionHumanAuthoring.over(context, trunk === undefined ? [base] : [base, trunk.value]);
+    const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = trunk === undefined ? [] : [trunk];
     if (prop === undefined && hands !== undefined) {
       for (const side of ["left", "right"] as const) {
         const arm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(under, {

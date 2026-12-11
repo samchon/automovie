@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanAuthoring, IAutoMovieMotionHumanPreparedPart, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
@@ -28,10 +28,13 @@ export function prepareImplementHit(
 
   function fit(): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
     const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
-    const parts: IAutoMovieMotionHumanPreparedPart[] = [];
+    const parts: IAutoMovieResult.ISuccess<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError>[] = [];
     const footing: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base]);
-    if (p.lean !== undefined)
-      parts.push(AutoMovieMotionHumanTrunk.lean(footing, {
+    function decline(part: IAutoMovieMotionHumanAuthoring.IPartOutcome): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+      return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [...parts, part], family: p.kind });
+    }
+    if (p.lean !== undefined) {
+      const lean: ReturnType<typeof AutoMovieMotionHumanTrunk.lean> = AutoMovieMotionHumanTrunk.lean(footing, {
         phases,
         start: "start",
         end: "end",
@@ -40,27 +43,30 @@ export function prepareImplementHit(
         toward: { type: "heading", azimuth: 0 },
         angle: p.lean,
         share: "hips",
-      }));
-    if (!turns.success) return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases, base, parts: [...parts, turns], family: p.kind,
-    });
-    if (turns.value.length > 0) {
-      const turned: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(footing, parts);
-      parts.push(...turns.value.map(
-        (turn: (typeof turns.value)[number]): IAutoMovieMotionHumanPreparedPart => AutoMovieMotionHumanTrunk.turn(turned, turn),
-      ));
+      });
+      if (!lean.success) return decline(lean);
+      parts.push(lean);
     }
-    const poised: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(footing, parts);
+    if (!turns.success) return decline(turns);
+    if (turns.value.length > 0) {
+      const turned: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(footing, parts.map(
+        (part: (typeof parts)[number]): IAutoMovieMotionHumanPreparedPart => part.value,
+      ));
+      for (const turn of turns.value) {
+        const fittedTurn: ReturnType<typeof AutoMovieMotionHumanTrunk.turn> = AutoMovieMotionHumanTrunk.turn(turned, turn);
+        if (!fittedTurn.success) return decline(fittedTurn);
+        parts.push(fittedTurn);
+      }
+    }
+    const poised: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(footing, parts.map(
+      (part: (typeof parts)[number]): IAutoMovieMotionHumanPreparedPart => part.value,
+    ));
     const strike: ReturnType<typeof AutoMovieMotionHumanReach.strike> =
       AutoMovieMotionHumanReach.strike(poised, plan.reach);
-    if (!strike.success) return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases, base, parts: [...parts, strike], family: p.kind,
-    });
+    if (!strike.success) return decline(strike);
     const carrying: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(poised, [strike.value]);
     const second: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(carrying, plan.grip);
-    if (!second.success) return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases, base, parts: [...parts, second], family: p.kind,
-    });
+    if (!second.success) return decline(second);
     const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
       phases,
       prop: p.tool,

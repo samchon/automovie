@@ -13,7 +13,6 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /** Prepare the planted trunk contact and the ball's deflection together. */
 export function prepareChestTrap(
@@ -39,7 +38,7 @@ export function prepareChestTrap(
   const phases: typeof clock.value = clock.value;
   const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
   const effector: { readonly type: "chest" } = { type: "chest" };
-  const trunk: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPreparedPart>> = readHumanValidation(context, () =>
+  const trunk: ReturnType<typeof AutoMovieMotionHumanTrunk.lean> =
     AutoMovieMotionHumanTrunk.lean(AutoMovieMotionHumanAuthoring.over(context, [base]), {
       phases, start: "start", end: "end", rise: p.impact, fall: p.recovery,
       within: [{
@@ -49,7 +48,7 @@ export function prepareChestTrap(
           transform: { position: p.point, rotation: AutoMovieEngineQuaternion.identity() },
         },
       }],
-    }), phases.time("trap"));
+    });
   const ball: ReturnType<typeof AutoMovieMotionHumanCustody.strike> | undefined = trunk.success
     ? AutoMovieMotionHumanCustody.strike(AutoMovieMotionHumanAuthoring.over(context, [base, trunk.value]), {
         phases, prop: p.ball, effector, time: "trap", aim: { type: "deflect", restitution: 0 }, contact: "sphere",
