@@ -9,6 +9,7 @@ import type { IAutoMovieInspectionError } from "./IAutoMovieInspectionError";
 import type { IAutoMovieMotionError } from "./IAutoMovieMotionError";
 import type { IAutoMovieRecoveryError } from "./IAutoMovieRecoveryError";
 import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
+import type { IAutoMovieSemanticMaskError } from "./IAutoMovieSemanticMaskError";
 
 /** SDK findings, discriminated by the producer's domain. */
 export type IAutoMovieError =
@@ -22,7 +23,8 @@ export type IAutoMovieError =
   | IAutoMovieInspectionError
   | IAutoMovieMotionError
   | IAutoMovieRecoveryError
-  | IAutoMovieRouteError;
+  | IAutoMovieRouteError
+  | IAutoMovieSemanticMaskError;
 
 export namespace IAutoMovieError {
   /** SDK findings keyed by their domain. */

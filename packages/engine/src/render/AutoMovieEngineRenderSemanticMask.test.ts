@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { throwsError } from "@automovie/config";
-import type { IAutoMovieRenderSubject, IAutoMovieSemanticMask, IAutoMovieSemanticMaskEntry } from "@automovie/interface";
+import type {
+  IAutoMovieRenderSubject,
+  IAutoMovieSemanticMask,
+  IAutoMovieSemanticMaskEntry,
+  IAutoMovieSemanticMaskError,
+} from "@automovie/interface";
 import { describe, test } from "vitest";
 import { modelsFixture } from "../internal/test/engine/modelsFixture";
 import { sceneFixture } from "../internal/test/engine/sceneFixture";
@@ -68,5 +73,83 @@ describe("AutoMovieEngineRenderSemanticMask", (): void => {
           }),
         "two claimants",
       ), "two claimants of one id");
+  });
+
+  test("serializes the same verified palette after its entries are reordered", (): void => {
+    const mask: IAutoMovieSemanticMask =
+      AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask(subject());
+    const sidecar =
+      AutoMovieEngineRenderSemanticMask.renderAutoMovieSemanticMaskSidecar({
+        ...mask,
+        entries: [...mask.entries].reverse(),
+      });
+    assert.ok(sidecar.success);
+    assert.equal(sidecar.value, `${JSON.stringify(mask, null, 2)}\n`);
+    const decoded: unknown = JSON.parse(sidecar.value);
+    assert.deepEqual(
+      AutoMovieEngineRenderSemanticMask.verifyAutoMovieSemanticMask(decoded),
+      { success: true, value: mask },
+    );
+  });
+
+  test("reports unsupported, malformed and tampered masks without emitting a sidecar", (): void => {
+    const mask: IAutoMovieSemanticMask =
+      AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask(subject());
+    const [entry, ...remaining] = mask.entries;
+    assert.ok(entry);
+    const cases: readonly [
+      input: unknown,
+      kind: IAutoMovieSemanticMaskError["kind"],
+      path: string,
+    ][] = [
+      [null, "invalid", "$input"],
+      [
+        { ...mask, version: 1, protocol: "automovie.semantic-mask.v1" },
+        "unsupported",
+        "$input.version",
+      ],
+      [
+        { ...mask, protocol: "foreign.semantic-mask.v2" },
+        "unsupported",
+        "$input.protocol",
+      ],
+      [{ ...mask, entries: {} }, "invalid", "$input.entries"],
+      [
+        { ...mask, entries: [{ ...entry, extra: true }, ...remaining] },
+        "invalid",
+        "$input.entries[0]",
+      ],
+      [
+        { ...mask, entries: [{ ...entry, nodes: [false] }, ...remaining] },
+        "invalid",
+        "$input.entries[0].nodes[0]",
+      ],
+      [
+        { ...mask, entries: [{ ...entry, label: "altered label" }, ...remaining] },
+        "digest-mismatch",
+        "$input.digest",
+      ],
+    ];
+    for (const [input, kind, path] of cases) {
+      const result =
+        AutoMovieEngineRenderSemanticMask.verifyAutoMovieSemanticMask(input);
+      assert.ok(!result.success);
+      assert.equal(result.value, null);
+      assert.deepEqual(
+        result.errors.map(
+          (error: IAutoMovieSemanticMaskError): [string, string] => [
+            error.kind,
+            error.path,
+          ],
+        ),
+        [[kind, path]],
+      );
+      assert.deepEqual(
+        AutoMovieEngineRenderSemanticMask.renderAutoMovieSemanticMaskSidecar(
+          input,
+        ),
+        result,
+      );
+    }
   });
 });
