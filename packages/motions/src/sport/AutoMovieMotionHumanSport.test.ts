@@ -808,17 +808,17 @@ describe("relay pass", async () => {
   });
 
   test("refuses a worn baton, a missing palm and a pass the arm cannot reach in time", () => {
-    const refused = (
+    function refused(
       params: Partial<IAutoMovieMotionHumanRelayPass.IParams>,
       axis: string,
       palm: IAutoMovieVector3 | null = PALM,
-    ): ReturnType<typeof readMotionFinding> => {
+    ): ReturnType<typeof readMotionFinding> {
       const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(
         AutoMovieMotionHumanSport.relayPass(context(params, palm)),
       );
       assert.deepEqual([finding.kind, finding.axis], ["parameter", axis], finding.reason);
       return finding;
-    };
+    }
     refused({ baton: "baton", end: "front" }, "baton");
     refused({}, "palm", null);
     const early: ReturnType<typeof readMotionFinding> = refused({ time: OFFSET + 0.01 }, "time");
