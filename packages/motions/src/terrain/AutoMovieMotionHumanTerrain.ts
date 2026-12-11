@@ -1,10 +1,12 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanClimbStairs,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanSupport,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -58,7 +60,7 @@ export namespace AutoMovieMotionHumanTerrain {
    */
   export function mediumWalk(
     context: IAutoMovieMotionHumanActionContext<IMediumWalk>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
     return terrainMediumWalk(context);
   }
 

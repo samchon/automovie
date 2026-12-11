@@ -1,9 +1,11 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanHoldHandles,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSupportTransfer,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -39,7 +41,7 @@ export namespace AutoMovieMotionHumanCarrier {
    */
   export function approachCart(
     context: IAutoMovieMotionHumanActionContext<IApproachCart>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
     return carrierApproachCart(context);
   }
 
@@ -107,7 +109,7 @@ export namespace AutoMovieMotionHumanCarrier {
    */
   export function pushCart(
     context: IAutoMovieMotionHumanActionContext<IPushCart>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
     return carrierPushCart(context);
   }
 
@@ -147,7 +149,7 @@ export namespace AutoMovieMotionHumanCarrier {
    */
   export function push(
     context: IAutoMovieMotionHumanActionContext<IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
     return carrierPush(context);
   }
 

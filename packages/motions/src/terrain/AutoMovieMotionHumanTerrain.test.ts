@@ -46,6 +46,7 @@ import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { terrainTraverseFixture } from "../internal/test/motions/authoring/terrainTraverseFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
@@ -117,7 +118,7 @@ describe("terrain medium walk plan", () => {
       { name: "mud", clock: "longer", medium: { type: "mud", depth: 0.08 } },
       { name: "ice", clock: "same", medium: { type: "ice", depth: 0 } },
     ];
-    const calm: IAutoMovieMotionHumanPrepared = plan({ to: destination });
+    const calm: IAutoMovieMotionHumanPrepared = requireMotionValue(plan({ to: destination }));
     const calmRead: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
       AutoMovieMotionHumanEvaluator.prepareRead(body, calm);
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
@@ -132,11 +133,11 @@ describe("terrain medium walk plan", () => {
         : [medium];
       const motion: IAutoMovieMotionHumanPrepared = name === "calm"
         ? calm
-        : plan({
+        : requireMotionValue(plan({
             to: destination,
             medium: media,
             ...(via === undefined ? {} : { via }),
-          });
+          }));
       const measured: ReturnType<typeof AutoMovieMotionHumanStep.measureLocomote> =
         AutoMovieMotionHumanStep.measureLocomote(context, {
           mode: "walk",
@@ -208,10 +209,9 @@ describe("terrain medium walk plan", () => {
       { type: "mud", depth: body.measure.shank + 0.001 },
       { type: "ice", depth: 0.001 },
     ] as const) {
-      const refusal: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () => plan({ to: destination, medium: [medium] }),
-      );
+      const failure = plan({ to: destination, medium: [medium] });
+      assert.ok(!failure.success);
+      const refusal = failure.errors[0];
       const maximum: number = medium.type === "water"
         ? body.measure.shoulderHeight
         : medium.type === "ice"
@@ -221,17 +221,12 @@ describe("terrain medium walk plan", () => {
           refusal.feasible?.kind === "range" && refusal.feasible.minimum === 0 &&
           nclose(refusal.feasible.maximum ?? -1, maximum), `${medium.type} refuses depth ${medium.depth} m and reports its range`);
     }
-    const friction: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        plan({
-          to: destination,
-          medium: [{ type: "ice", depth: 0, friction: 0.05 }],
-        }),
-    );
+    const icy = plan({ to: destination, medium: [{ type: "ice", depth: 0, friction: 0.05 }] });
+    assert.ok(!icy.success);
+    const friction = icy.errors[0];
     assert.deepEqual([friction?.kind, friction?.axis], ["parameter", "medium.friction"], "ice friction refusal");
 
-    function plan(params: AutoMovieMotionHumanTerrain.IMediumWalk): IAutoMovieMotionHumanPrepared {
+    function plan(params: AutoMovieMotionHumanTerrain.IMediumWalk): ReturnType<typeof AutoMovieMotionHumanTerrain.mediumWalk> {
       return AutoMovieMotionHumanTerrain.mediumWalk({ ...context, params });
     }
   });

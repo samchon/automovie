@@ -31,12 +31,11 @@ import {
 import {
   motionCoveringArray,
 } from "../internal/test/motions/authoring/motionCoveringArray";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 /**
  * Pin the footsteps, carrier course, handle windows and exit of one loaded leg.
@@ -130,7 +129,7 @@ describe("carrier loaded push plan", () => {
     const context = motionActionContext<AutoMovieMotionHumanCarrier.IApproachCart>(
       body, { cart: prop.subject }, { props: [prop] },
     );
-    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanCarrier.approachCart(context);
+    const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanCarrier.approachCart(context));
     const lastFootfall: number = time(motion, "lastFootfall");
     const closed: number = time(motion, "handlesOn");
     assert.ok(lastFootfall > 0 && closed > lastFootfall && closed < motion.end);
@@ -140,9 +139,12 @@ describe("carrier loaded push plan", () => {
       nclose(start * motion.end, closed, 1e-9) && end === 1 &&
       support.kind === "prop" && support.subject === prop.subject && support.carries === false,
     ));
-    assert.throws(() => AutoMovieMotionHumanCarrier.approachCart({
+    const refused = AutoMovieMotionHumanCarrier.approachCart({
       ...context, params: { ...context.params, right: "leftHandle" },
-    }), (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "handles");
+    });
+    assert.ok(!refused.success);
+    assert.equal(refused.value, null);
+    assert.equal(refused.errors[0]!.axis, "handles");
   });
 
   test("Pin the footsteps, carrier course, handle windows and exit of one loaded leg", async () => {
@@ -183,7 +185,7 @@ describe("carrier loaded push plan", () => {
         settle,
         retain,
       };
-      const motion: IAutoMovieMotionHumanPrepared = plan(params);
+      const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(plan(params));
       const roll: number = time(motion, "roll");
       const stop: number = time(motion, "stop");
       const footfall: number = Math.max(
@@ -249,18 +251,18 @@ describe("carrier loaded push plan", () => {
         rotation: prop.frame.rotation,
       },
     };
-    const first: IAutoMovieMotionHumanPrepared = plan(boundary);
-    const second: IAutoMovieMotionHumanPrepared = plan(boundary);
+    const first: IAutoMovieMotionHumanPrepared = requireMotionValue(plan(boundary));
+    const second: IAutoMovieMotionHumanPrepared = requireMotionValue(plan(boundary));
     const stop: number = time(first, "stop");
     assert.ok(stop > 0 &&
         nclose(stop, first.end, tolerance) &&
         nclose(time(first, "release"), stop, tolerance), "with no settle, the advancing carrier stops and releases at the action end");
     for (const event of ["release", "stop", "roll"])
       assert.ok(nclose(time(first, event), time(second, event), tolerance), `${event} replays with the same seed`);
-    const invalid: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => plan({ ...boundary, resistance: { type: "force", newtons: -0.01 } }),
-    );
+    const failure = plan({ ...boundary, resistance: { type: "force", newtons: -0.01 } });
+    assert.ok(!failure.success);
+    assert.equal(failure.value, null);
+    const invalid = failure.errors[0];
     assert.ok(invalid?.kind === "parameter" &&
         invalid.axis === "resistance" &&
         invalid.feasible?.kind === "range" &&
@@ -270,7 +272,7 @@ describe("carrier loaded push plan", () => {
     /** Prepare the public template against one fixed carrier and seed. */
     function plan(
       params: AutoMovieMotionHumanCarrier.IParams,
-    ): IAutoMovieMotionHumanPrepared {
+    ): ReturnType<typeof AutoMovieMotionHumanCarrier.push> {
       const standing = motionActionContext(body, params, {
         props: [prop],
         seed: "carrier-plan",

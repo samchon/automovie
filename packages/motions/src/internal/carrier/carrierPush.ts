@@ -1,10 +1,11 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanCustodyPushed,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -15,7 +16,6 @@ import {
   AutoMovieMotionHumanStep,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanCarrier } from "../../carrier/AutoMovieMotionHumanCarrier";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { releasedCuts } from "./releasedCuts";
 import { retentiveCuts } from "./retentiveCuts";
 
@@ -24,16 +24,14 @@ import { retentiveCuts } from "./retentiveCuts";
  */
 export function carrierPush(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanCarrier.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const params: AutoMovieMotionHumanCarrier.IParams = context.params;
   AutoMovieMotionHumanEntry.base(context, ["standing"]);
   AutoMovieMotionHumanEntry.planted(context);
-  const effort: IAutoMovieMotionHumanCustodyPushed =
-    requireHumanValidation(
-      AutoMovieMotionHumanCustody.measurePush(context, params),
-    );
-  const walk: IAutoMovieMotionHumanStep.IPreparedLocomotion =
-    AutoMovieMotionHumanStep.prepareLocomote(context, {
+  const measured = AutoMovieMotionHumanCustody.measurePush(context, params);
+  if (!measured.success) return { ...measured, value: null };
+  const effort: IAutoMovieMotionHumanCustodyPushed = measured.value;
+  const walk = AutoMovieMotionHumanStep.prepareLocomote(context, {
       mode: "walk",
       path: [params.to],
       speed: effort.speed,
@@ -42,20 +40,25 @@ export function carrierPush(
         ? { facing: { type: "yaw", yaw: context.entry.posture.yaw } }
         : {}),
     });
+  const warnings: IAutoMovieMotionError[] = [...(measured.warnings ?? []), ...(walk.warnings ?? [])];
+  if (!walk.success) return { ...walk, value: null, warnings };
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "roll" | "stop" | "release" | "end"
   > = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
-      { name: "roll", length: walk.end, fixed: true },
+      { name: "roll", length: walk.value.end, fixed: true },
       { name: "stop", length: params.settle ?? 0, fixed: true },
     ],
     names: params.retain ? {} : { end: "release" },
   });
-  const base: IAutoMovieMotionHumanPreparedPart = walk.place({
+  const placed = walk.value.place({
     phases,
     start: "roll",
     end: "stop",
   });
+  warnings.push(...(placed.warnings ?? []));
+  if (!placed.success) return { ...placed, value: null, warnings };
+  const base: IAutoMovieMotionHumanPreparedPart = placed.value;
   const carrier: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanCustody.push(
       AutoMovieMotionHumanAuthoring.over(context, [base]),
@@ -77,7 +80,7 @@ export function carrierPush(
         ...(params.retain ? {} : { release: "release" }),
       },
     );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const value: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base,
     parts: [carrier],
@@ -85,4 +88,5 @@ export function carrierPush(
     family: "pushCarrier",
     interrupts: params.retain ? retentiveCuts : releasedCuts,
   });
+  return { success: true, value, warnings };
 }

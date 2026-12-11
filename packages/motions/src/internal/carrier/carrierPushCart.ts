@@ -1,7 +1,9 @@
 import { AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,7 +15,7 @@ import { AutoMovieMotionHumanCarrier } from "../../carrier/AutoMovieMotionHumanC
  */
 export function carrierPushCart(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanCarrier.IPushCart>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { carrier, arrival, to }: AutoMovieMotionHumanCarrier.IPushCart = context.params;
   function destination(): IAutoMovieVector3 {
     const feet: IAutoMovieVector3 = AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(
