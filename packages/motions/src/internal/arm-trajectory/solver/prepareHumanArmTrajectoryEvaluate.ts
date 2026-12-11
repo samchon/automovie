@@ -139,14 +139,15 @@ export function prepareHumanArmTrajectoryEvaluate(
     const after: string = time.toFixed(3);
     if (Number.isFinite(short))
       return `${name} swept ${short.toFixed(1)} mm deep after ${after} s`;
-    const shape: string = c.frames[arm]![frame]!.shapes[witness.shape]?.shape.kind ?? "unknown";
+    const shape: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
+      c.frames[arm]![frame]!.shapes[witness.shape];
     const { lower, clear, start, to, near }: IHumanArmTrajectorySweepSwept = witness;
-    const witnessKind: string = material ? "material" : shape;
+    const witnessKind: string = material ? "material" : shape?.shape.kind ?? "unknown";
     const raw: IAutoMovieVector3 | undefined = endpoint?.probes[witness.probe]?.[0];
     const pose: IAutoMovieMotionHumanArmGeometry.IShape["pose"] | undefined =
       material ? undefined : c.frames[arm]![witness.other]?.shapes[witness.shape]?.pose;
     const input: string = material ? "" :
-      `, terminal second ${times[witness.other]!.toFixed(6)}, coordinates [${coordinates?.join(", ") ?? ""}], probe ${point(raw)}, obstacle origin ${point(pose?.position)}, obstacle rotation ${pose === undefined ? "unavailable" : Object.values(pose.rotation).join(", ")}`;
+      `, terminal second ${times[witness.other]!.toFixed(6)}, coordinates [${coordinates?.join(", ") ?? ""}], probe ${point(raw)}, obstacle poses ${point(shape?.pose.position)} to ${point(pose?.position)}, relative rotation [${Object.values(witness.turn).join(", ")}]`;
     return `${name} has a nonfinite ${witnessKind} sweep after ${after} s (limit ${lower} m, clearance ${clear} m, shape distance ${near.distance} m, chord ${point(start)} to ${point(to)}${input})`;
     function point(value: IAutoMovieVector3 | undefined): string {
       return value === undefined ? "unavailable" : `[${value.x}, ${value.y}, ${value.z}]`;
