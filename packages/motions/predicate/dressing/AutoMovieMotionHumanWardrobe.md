@@ -12,6 +12,34 @@ The wearing and connection begin on the placed prop cues and the hand returns af
 
 The existing dressing planner computes a held reach and one custody transfer. Playback reads the resulting track and connection.
 
+# src/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.prepareJacketSeat
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The entered carrying hand and the garment's wear socket define the held goal. The garment also declares both sleeve openings.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The sleeve commands and seating command use the same collar frame. The standard custody placement ends the hand contact when the chest wearing starts.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+Preparation reads the collar and its chest-relative transform once. The seat uses the caller's shared clock and the existing reach and custody planners.
+
+# src/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.jacketOn
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+At `jacketWorn` the performer releases the seated jacket. `relax` leaves each hand available for its own sleeve thread.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The template composes the public jacket seating command with the entered body support and phases. The held socket is the transport effector on the shared clock.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The measured travel supplies both moving phases. Playback reads the prepared custody parts and timed tracks.
+
 # src/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.coatPartner
 
 ## @evidence contracts/development/common.md#meaningful-documentation

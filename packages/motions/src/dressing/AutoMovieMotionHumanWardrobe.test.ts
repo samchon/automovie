@@ -4,6 +4,7 @@ import { AutoMovieArchetypeStageJacket } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -46,6 +47,8 @@ import {
 } from "../index";
 import { ORIGIN } from "../internal/reference-frames/ORIGIN";
 import { prepareReadPreparedScalar } from "../internal/prepared-track-sampling/prepareReadPreparedScalar";
+import { wardrobeAffordanceFrame } from "../internal/apparel/hands/wardrobeAffordanceFrame";
+import { wardrobeCollar } from "../internal/wardrobe/wardrobeCollar";
 import {
   footwearEntryFixture,
 } from "../internal/test/motions/authoring/footwearEntryFixture";
@@ -533,12 +536,13 @@ describe("dressing wardrobe template plan neck loop", () => {
 });
 
 /**
- * Pin staged sleeve and seated footwear rows to their authored phase cues.
+ * Pin jacket seating, sleeve and seated footwear rows to their phase cues.
  *
  * Scenarios:
- * 1. Sleeve insertion and withdrawal share the aperture, with the same
+ * 1. A held jacket transfers to the chest before the holding hand recovers.
+ * 2. Sleeve insertion and withdrawal share the aperture, with the same
  *    crossing and clearance times and no change of dress custody.
- * 2. Seated donning transfers custody at the clearance cue. The seat and
+ * 3. Seated donning transfers custody at the clearance cue. The seat and
  *    opposite foot remain supported. Standing refuses both footwear rows.
  *
  * The footwear cases share the seated entry of `footwearEntryFixture`, which
@@ -563,6 +567,60 @@ describe("dressing wardrobe template plan thread", () => {
       ...footwearEntryFixture(body),
     })));
   }
+
+  test("Jacket seating transfers custody at the collar before the holding hand recovers", async () => {
+    const body = await humanFixtureBody("m-average");
+    const params: AutoMovieMotionHumanWardrobe.IJacketOn = { prop: "jacket", hand: "left" };
+    const entered = motionActionContext(body, params);
+    const collar = wardrobeCollar(entered);
+    const stock = AutoMovieMotionHumanObject.prop(
+      params.prop,
+      AutoMovieArchetypeStageJacket.create({
+        id: params.prop, width: 0.39, depth: 0.3, length: 0.48,
+        sleeveWidth: 0.19, sleeveLength: 0.04, zipTravel: 0.15,
+      }),
+      { at: ORIGIN.position, yaw: 0 },
+    );
+    const socket = stock.affordances!.find(({ id }) => id === "wear")!;
+    const jacket: IAutoMovieMotionHumanProp = {
+      ...stock,
+      frame: AutoMovieEngineRigidTransform.prepareParent(wardrobeAffordanceFrame(socket))({
+        ...collar,
+        position: { ...collar.position, z: collar.position.z + 0.04 },
+      }),
+    };
+    const seated = motionActionContext(body, params, {
+      props: [jacket], holds: { left: jacket.subject },
+    });
+    const seat = AutoMovieMotionHumanWardrobe.prepareJacketSeat(seated, params);
+    const plan = AutoMovieMotionHumanWardrobe.jacketOn(seated);
+    const worn = eventTime(plan, "jacketWorn");
+    const relax = eventTime(plan, "relax");
+    assert.ok(nclose(seat.reach, 0.04, CLOCK_ERROR));
+    assert.ok(0 < worn && worn < relax);
+    assert.ok(nclose(worn, relax - worn, CLOCK_ERROR));
+    assert.equal(plan.decisive, "jacketWorn");
+    assert.ok(nclose(relax, plan.end, CLOCK_ERROR));
+    assert.deepEqual(plan.wears, [{ prop: jacket.subject, bone: "chest", start: worn / plan.end }]);
+    const grip = plan.contacts.find(({ part, kind }) => part === "leftHand" && kind === "grip");
+    assert.ok(grip);
+    assert.ok(nclose(grip.end, worn / plan.end, CLOCK_ERROR));
+
+    const unheld = motionActionContext(body, params, { props: [jacket] });
+    const incomplete = motionActionContext(body, params, {
+      holds: { left: jacket.subject },
+      props: [{
+        ...jacket,
+        affordances: jacket.affordances!.filter(({ id }) => id !== "rightSleeveOpening"),
+      }],
+    });
+    assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      AutoMovieMotionHumanWardrobe.jacketOn(unheld),
+    )?.axis, "prop");
+    assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      AutoMovieMotionHumanWardrobe.jacketOn(incomplete),
+    )?.axis, "opening");
+  });
 
   test("Sleeve insertion and withdrawal share the aperture's cues and keep dress custody", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

@@ -5,11 +5,14 @@ import type {
   IAutoMovieMotionHumanCoatPartner,
   IAutoMovieMotionHumanDress,
   IAutoMovieMotionHumanDressPartner,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPresentHand,
   IAutoMovieMotionHumanSlipRing,
   IAutoMovieMotionHumanTipHat,
+  IAutoMovieMotionHumanWardrobeJacket,
   IAutoMovieMotionHumanWardrobeSide,
 } from "@automovie/interface";
 
@@ -21,6 +24,8 @@ import { slipRing as prepareSlipRing } from "../internal/apparel/slipRing";
 import { tipHat as prepareTipHat } from "../internal/apparel/tipHat";
 import { prepareWardrobeDressHelmet } from "../internal/wardrobe/prepareWardrobeDressHelmet";
 import { prepareWardrobeHeadwear } from "../internal/wardrobe/prepareWardrobeHeadwear";
+import { prepareWardrobeJacketOn } from "../internal/wardrobe/prepareWardrobeJacketOn";
+import { prepareWardrobeJacketSeat } from "../internal/wardrobe/prepareWardrobeJacketSeat";
 import { prepareWardrobePlaceOverHead } from "../internal/wardrobe/prepareWardrobePlaceOverHead";
 import { prepareWardrobeThread } from "../internal/wardrobe/prepareWardrobeThread";
 import { prepareWardrobeZip } from "../internal/wardrobe/prepareWardrobeZip";
@@ -29,6 +34,61 @@ import { wardrobeDressHat } from "../internal/wardrobe/wardrobeDressHat";
 
 /** Put on headwear, pass a sleeve or shoe, and work a staged zip. */
 export namespace AutoMovieMotionHumanWardrobe {
+  /** An open-front jacket already held by the performer. */
+  export type IJacketOn = Omit<IAutoMovieMotionHumanWardrobeJacket, "kind">;
+
+  /** A held jacket's collar target prepared from the current seated or standing body. */
+  export interface IPreparedJacketSeat {
+    /** The held socket's transport distance to the collar in metres. */
+    readonly reach: number;
+
+    /** Carry the jacket to the collar, transfer it on `worn`, then withdraw. */
+    place<Instant extends string>(
+      phases: IAutoMovieMotionHumanPhases<Instant>,
+      start: Instant,
+      worn: Instant,
+      end: Instant,
+    ): IAutoMovieMotionHumanPreparedPart;
+  }
+
+  /**
+   * Bind the actual held jacket's wear socket to the performer's collar.
+   *
+   * Supply the carrying hand or use the right hand. The prepared command
+   * returns the reach in metres and accepts the author's action clock when
+   * placing the part. The chest takes custody when the carrying grip ends.
+   *
+   * @param context The performer's entry state and the staged prop reader.
+   * @param props The held jacket and its carrying hand.
+   * @returns The measured approach and the command for placing its custody cues.
+   * @throws {AutoMovieMotionHumanRefusal} If the named hand does not hold a rigid jacket with a wear socket and both sleeve openings.
+   */
+  export function prepareJacketSeat(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IJacketOn,
+  ): IPreparedJacketSeat {
+    return prepareWardrobeJacketSeat(context, props);
+  }
+
+  /**
+   * Seat a held open-front jacket on the wearer's shoulders.
+   *
+   * The jacket becomes worn and the carrying hand releases at `jacketWorn`.
+   * At `relax`, either free hand may begin its own {@link thread} passage.
+   * Approach and return use the shared transport timing for the measured
+   * socket travel. The base retains its entry supports.
+   *
+   * @param context The staged jacket, entered grip and wearer.
+   * @returns The prepared collar placement and hand recovery.
+   * @throws {AutoMovieMotionHumanRefusal} For missing custody or garment sites, a soft jacket, or an unreachable placement.
+   * @mechanics delegated
+   */
+  export function jacketOn(
+    context: IAutoMovieMotionHumanActionContext<IJacketOn>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareWardrobeJacketOn(context);
+  }
+
   /**
    * Transfer a held wardrobe prop to the other performer's wearing frame.
    *

@@ -1,0 +1,36 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanWardrobe } from "../../dressing/AutoMovieMotionHumanWardrobe";
+import { WARDROBE_RECOVERY_CUTS } from "./WARDROBE_RECOVERY_CUTS";
+import { METADATA } from "./wardrobe/METADATA";
+
+/** Place the held socket on the wearer's collar and return the free hand. */
+export function prepareWardrobeJacketOn(
+  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IJacketOn>,
+): IAutoMovieMotionHumanPrepared {
+  const seat: AutoMovieMotionHumanWardrobe.IPreparedJacketSeat =
+    AutoMovieMotionHumanWardrobe.prepareJacketSeat(context, context.params);
+  const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "jacketWorn" | "end" | "relax"> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "approach", length: { type: "transport", reach: seat.reach }, event: false },
+        { name: "jacketWorn", length: { type: "transport", reach: seat.reach } },
+      ],
+      names: { end: "relax" },
+    });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    ...METADATA,
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [seat.place(phases, "start", "jacketWorn", "end")],
+    decisive: "jacketWorn",
+    interrupts: WARDROBE_RECOVERY_CUTS,
+  });
+}
