@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
@@ -869,7 +871,7 @@ export namespace IAutoMovieMotionHumanCustody {
     /** Place the lean and bearings on a planted base. */
     place<Instant extends string>(
       props: IPressPlacement<Instant>,
-    ): IAutoMovieMotionHumanPreparedPart;
+    ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
   }
 
   /** The planted support and the instants that bound the press. */

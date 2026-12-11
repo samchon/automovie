@@ -1,11 +1,13 @@
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTouchEffector,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,7 +19,7 @@ import { prepareHumanTouchUprightTilt } from "../touch-placement/prepareHumanTou
 import { HUMAN_HELD_PROP_LEVEL } from "./HUMAN_HELD_PROP_LEVEL";
 import { prepareHeldPropEffector } from "./prepareHeldPropEffector";
 import { readHeldPropRimTurns } from "./readHeldPropRimTurns";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * The effector of a held prop on the side its arm holds best: for an upright
@@ -51,16 +53,18 @@ export function selectSteadiestHeldEffector(
   posture: IAutoMovieMotionHumanPosture,
   place: Pick<IAutoMovieMotionHumanTarget.IPlace, SteadiestPlace>,
   leans: boolean = false,
-): IAutoMovieMotionHumanTouchEffector.IEffector {
-  const effect: ReturnType<typeof prepareHeldPropEffector> = prepareHeldPropEffector(
+): IAutoMovieResult<IAutoMovieMotionHumanTouchEffector.IEffector, IAutoMovieMotionError, null> {
+  const prepared = prepareHeldPropEffector(
     context,
     row,
     side,
     subject,
     point,
   );
+  if (!prepared.success) return prepared;
+  const effect = prepared.value;
   let best: IAutoMovieMotionHumanTouchEffector.IEffector = effect();
-  if (row.upright !== true) return best;
+  if (row.upright !== true) return { ...prepared, value: best };
   const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
     context.body,
     side,
@@ -116,20 +120,23 @@ export function selectSteadiestHeldEffector(
   // elbow low (Murphy, Willen and Sunnerhagen 2011), and a drink over a
   // walk was refused at 13.5 degrees by the level a toast keeps.
   if (!leans && least > HUMAN_HELD_PROP_LEVEL)
-    throw createHumanMotionAbort({
-      kind: "reach",
-      axis: "prop",
-      value: least,
-      feasible: {
-        kind: "range",
-        minimum: 0,
-        maximum: HUMAN_HELD_PROP_LEVEL,
-        unit: "degrees",
-      },
-      reason: `the ${side} hand cannot hold ${subject} upright there with the grip it took: at its best side the arm leaves it tilted ${least.toFixed(1)} degrees`,
-      fix: `take ${subject} by a grip the arm can hold upright there (another handle, or from another side), or use the other hand`,
-    });
-  return best;
+    return {
+      ...humanValidationFailure(context, [{
+        kind: "reach",
+        axis: "prop",
+        value: least,
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: HUMAN_HELD_PROP_LEVEL,
+          unit: "degrees",
+        },
+        reason: `the ${side} hand cannot hold ${subject} upright there with the grip it took: at its best side the arm leaves it tilted ${least.toFixed(1)} degrees`,
+        fix: `take ${subject} by a grip the arm can hold upright there (another handle, or from another side), or use the other hand`,
+      }], 0, place.point),
+      ...(prepared.warnings === undefined ? {} : { warnings: prepared.warnings }),
+    };
+  return { ...prepared, value: best };
 }
 
 /**
@@ -140,4 +147,4 @@ type SteadiestPlace = "point" | "normal";
 /**
  * The alternatives of `SteadiestContext`'s site.
  */
-type SteadiestContext = "body" | "entry" | "prop";
+type SteadiestContext = "body" | "entry" | "offset" | "prop" | "subject";

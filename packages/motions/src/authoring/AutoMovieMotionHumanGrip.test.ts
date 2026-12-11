@@ -380,13 +380,20 @@ describe("grip drive", () => {
 
     // 5. Widths.
     const handle = { type: "site", entity: "carton", site: "right" } as const;
+    const width = AutoMovieMotionHumanGrip.width(context, { target: handle, side: "right" });
+    assert.equal(width.success, true);
     assert.ok(nclose(
-        AutoMovieMotionHumanGrip.width(context, { target: handle, side: "right" }),
+        width.value,
         AutoMovieMotionHumanGrip.prepareAt(context, { target: handle, side: "right" })(0).aperture,
       ), "a handle's width is the grasp's aperture");
-    assert.deepEqual(refusal(() =>
-        AutoMovieMotionHumanGrip.width(context, { target: knob, side: "right" }),
-      ), ["parameter", "target"], "a world frame has no width");
+    const refusedWidth = AutoMovieMotionHumanGrip.width(context, { target: knob, side: "right" });
+    assert.equal(refusedWidth.success, false);
+    assert.equal(refusedWidth.value, null);
+    assert.deepEqual(
+      refusedWidth.errors.map(({ kind, axis }) => [kind, axis]),
+      [["parameter", "target"]],
+      "a world frame has no width",
+    );
   });
 });
 

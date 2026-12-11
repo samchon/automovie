@@ -458,17 +458,13 @@ export namespace AutoMovieMotionHumanGrip {
    *
    * @param context The occurrence's context.
    * @param props The target, the hand and the grip kind.
-   * @returns The width, metres.
-   * @throws {Error} `parameter` on `target` for a target
-   *   that is not a site of a prop: name the prop's affordance as a site;
-   *   `reach` on `affordance` for an affordance the prop does not declare: name
-   *   one it declares; `affordance` on `target` for a prop with no solids whose
-   *   affordance names no mechanism: give the prop its shapes.
+   * @returns The width in metres or the finding for the prop's missing site,
+   * material geometry or mechanism.
    */
   export function width(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IWidth,
-  ): number {
+  ): ReturnType<typeof gripWidth> {
     return gripWidth(context, props);
   }
 
@@ -482,15 +478,15 @@ export namespace AutoMovieMotionHumanGrip {
    * @param context The staged prop reader and the action's first film second.
    * @param props The prop, slider, endpoint and input to name in a refusal.
    * @returns Signed drive travel and unsigned timing distance, in metres.
-   * @throws {Error} `affordance` on `axis` when the
-   *   slider is incompatible, or `parameter` on `kind` for invalid joint state.
+   * The result reports `affordance` on `axis` for an incompatible slider or
+   * `parameter` on `kind` for invalid joint state.
    * @throws {Error} When the occurrence cannot read the prop.
    * @see https://box2d.org/doc_version_2_4/classb2_prismatic_joint.html
    */
   export function measureSlide(
-    context: Pick<IAutoMovieMotionHumanActionContext, "prop" | "offset">,
+    context: Parameters<typeof gripMeasureSlide>[0],
     props: IAutoMovieMotionHumanGrip.IMeasureSlide,
-  ): IAutoMovieMotionHumanGrip.ISlideMeasurement {
+  ): ReturnType<typeof gripMeasureSlide> {
     return gripMeasureSlide(context, props);
   }
 

@@ -142,7 +142,7 @@ describe("prepareWardrobeFootSupport", () => {
       pull,
       fingerHeight: (shoe, wrist) =>
         envelope.height(shoe, { position: wrist.point, rotation: wrist.rotation }),
-      wrist: wristOf,
+      wrist: (shoe) => ({ success: true, value: { wrist: wristOf(shoe) } }),
       clearWrist: prepareWardrobeFootPullRoll(body, "right", pull),
     });
     const at: number = 0.898;

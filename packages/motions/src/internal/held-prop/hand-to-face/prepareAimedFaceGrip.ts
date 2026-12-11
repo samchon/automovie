@@ -5,12 +5,14 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHandToFace,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanTarget,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -18,7 +20,7 @@ import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHum
 import { motionHumanHeld } from "../../compose/motionHumanHeld";
 import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { prepareHumanHeldPoint } from "../prepareHumanHeldPoint";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 
 /** Pivot a kept grasp at the face while pointing a separate prop site outward. */
 export function prepareAimedFaceGrip(
@@ -28,7 +30,7 @@ export function prepareAimedFaceGrip(
   pivot: IFaceGripPivot,
   aim: IAutoMovieMotionHumanHandToFace.IAim,
   grip: IAutoMovieMotionHumanGrasp.IKey,
-): IAutoMovieMotionHumanGrasp.IKey {
+): IAutoMovieResult<IAutoMovieMotionHumanGrasp.IKey, IAutoMovieMotionError, null> {
   const site: ReturnType<typeof prepareHumanHeldPoint> = prepareHumanHeldPoint(
     motionHumanHeld(context, side, prop),
   );
@@ -57,13 +59,13 @@ export function prepareAimedFaceGrip(
     !(forward > 0) ||
     AutoMovieEngineVector3.dot(toward, pivot.place.normal) <= 0
   )
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "reach",
       axis: "target",
       value: target,
       reason: `the ray from ${prop}.${aim.site} cannot reach that target while ${prop}.${pivot.site} stays at the face`,
       fix: "aim farther in front of the face",
-    });
+    }], 0, pivot.place.point);
   const hit: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     offset,
     AutoMovieEngineVector3.scale(ray.direction, forward),
@@ -83,14 +85,17 @@ export function prepareAimedFaceGrip(
     anchor.point,
   );
   return {
-    posture: grip.posture,
-    bend: grip.bend,
-    wrist: {
-      point: AutoMovieEngineVector3.subtract(
-        pivot.place.point,
-        AutoMovieEngineQuaternion.rotateVector(rotation, local),
-      ),
-      rotation,
+    success: true,
+    value: {
+      posture: grip.posture,
+      bend: grip.bend,
+      wrist: {
+        point: AutoMovieEngineVector3.subtract(
+          pivot.place.point,
+          AutoMovieEngineQuaternion.rotateVector(rotation, local),
+        ),
+        rotation,
+      },
     },
   };
 }

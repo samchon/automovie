@@ -1,12 +1,14 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHeldUse,
 } from "@automovie/interface";
 
 import { prepareHeldUseGrip } from "./prepareHeldUseGrip";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The key of an act that keeps the grasp a held tool was taken up by, or null
@@ -26,10 +28,10 @@ export function prepareKeptHeldUse(
   side: AutoMovieHumanSide,
   kept: IAutoMovieMotionHumanHeldUse.IKept,
   region: AutoMovieHumanoidRegion | null,
-): IAutoMovieMotionHumanGrasp.IKey | null {
+): IAutoMovieResult<IAutoMovieMotionHumanGrasp.IKey | null, IAutoMovieMotionError, null> {
   if (kept.grasp === undefined) {
     if (kept.other !== undefined)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "other",
         value: kept.other,
@@ -38,10 +40,10 @@ export function prepareKeptHeldUse(
           "a second hand is laid on a held prop where the kept grasp presents it, and this act keeps no grasp",
         fix: "name the grasp the prop was taken up by, or leave out the other handle",
       });
-    return null;
+    return { success: true, value: null };
   }
   if (kept.prop === undefined || kept.point === undefined || region === null)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "grasp",
       value: kept.grasp,
@@ -50,12 +52,12 @@ export function prepareKeptHeldUse(
         "a grasp kept through an act brings a held prop's point to a region of the performer's own body, and this act names no held prop, no point or no such region",
       fix: `pick up a prop by a ${kept.grasp.handle} handle for this use${kept.point === undefined ? "" : ` with its ${kept.point}`} and name it as the prop, at a region of the performer's own body, or leave out the grasp`,
     });
-  return prepareHeldUseGrip(
+  return { success: true, value: prepareHeldUseGrip(
     context,
     side,
     kept.prop,
     kept.point,
     kept.grasp,
     region,
-  );
+  ) };
 }

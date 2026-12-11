@@ -143,6 +143,7 @@ export function prepareHumanMaterialGlove<Instant extends string>(
     })),
   };
   const measured = openingRead.value;
+  const warnings: IAutoMovieMotionError[] = [...(openingRead.warnings ?? [])];
   const axis: IAutoMovieVector3 = vector.dot(
     vector.subtract(vector.mean(cue.points), measured.centre), measured.normal,
   ) < 0 ? vector.scale(measured.normal, -1) : measured.normal;
@@ -213,7 +214,7 @@ export function prepareHumanMaterialGlove<Instant extends string>(
   );
   if (!admitted.has(ownBone("palm")) || !admitted.has(`${side}LowerArm`) ||
       HUMAN_HAND_DIGIT_SURFACES.some((surface): boolean => !admitted.has(ownBone(surface))))
-    return refuse("limb", limb, "supply collision geometry for the palm, every digit and the forearm");
+    return finish(refuse("limb", limb, "supply collision geometry for the palm, every digit and the forearm"));
   const flatFrames: IAutoMovieRigidTransform[] = placeBones(flat);
   const facePoints: IAutoMovieVector3[] = probes
     .filter(({ digit }): boolean => digit)
@@ -244,9 +245,9 @@ export function prepareHumanMaterialGlove<Instant extends string>(
     }
   }
   if (firstCuff < -AutoMovieEngineFilmTolerance.SITE || lastCuff > AutoMovieEngineFilmTolerance.SITE)
-    return refuse("opening", lastCuff - firstCuff, "keep the flexing cuff within one passage plane", offset + opening, measured.centre);
+    return finish(refuse("opening", lastCuff - firstCuff, "keep the flexing cuff within one passage plane", offset + opening, measured.centre));
   if (stalls !== undefined && (context.beneath?.some((part): boolean => part.tracks.length !== 0) ?? false))
-    return refuse("opening", props.opening, "keep the body under a named-stall passage stationary");
+    return finish(refuse("opening", props.opening, "keep the body under a named-stall passage stationary"));
   const assignedRead = stalls === undefined
     ? undefined
     : prepareHumanGloveStalls({
@@ -258,16 +259,19 @@ export function prepareHumanMaterialGlove<Instant extends string>(
         probes,
         place: placeBones,
         clearance: samples.find(({ time }): boolean => time === clear)!.points,
+        clear,
         palm: measured.centre,
         axis,
         offset,
       });
-  if (assignedRead?.success === false) return assignedRead;
+  if (assignedRead?.success === false) return finish(assignedRead);
+  warnings.push(...(assignedRead?.warnings ?? []));
   const assigned = assignedRead?.value;
   const clothRead = assigned === undefined
     ? prepareGloveFaces(domain.indices, projected, firstCuff, offset)
     : undefined;
-  if (clothRead?.success === false) return clothRead;
+  if (clothRead?.success === false) return finish(clothRead);
+  warnings.push(...(clothRead?.warnings ?? []));
   const rear: number = firstCuff - Math.max(...lengths) - 2 * AutoMovieEngineFilmTolerance.SITE;
   const inside: number = lastCuff - Math.min(...lengths) + 2 * AutoMovieEngineFilmTolerance.SITE;
   const outline: IAutoMovieVector3[] = rim.map(project);
@@ -279,7 +283,7 @@ export function prepareHumanMaterialGlove<Instant extends string>(
   if (halfBreadth !== undefined) {
     const gap: number = Math.hypot(...widths) - 2 * halfBreadth;
     if (gap < 2 * AutoMovieEngineFilmTolerance.SITE)
-      return refuse("opening", gap, "the cuff diagonal leaves insufficient clearance for the palm", offset + opening, measured.centre);
+      return finish(refuse("opening", gap, "the cuff diagonal leaves insufficient clearance for the palm", offset + opening, measured.centre));
   }
   const acrossPalm: IAutoMovieVector3 = widths[0]! <= widths[1]! ? x : y;
   const rotate = prepareRotation(side);
@@ -388,21 +392,21 @@ export function prepareHumanMaterialGlove<Instant extends string>(
         }
         const fit = assigned.admitClear(inside, clear);
         if (fit !== undefined) {
-          blockedStall ??= [fit];
+          blockedStall ??= fit;
           continue;
         }
         const passage = assigned.certifyPassage(tracks, read, clear);
         if (passage !== undefined) {
-          blockedPassage ??= [passage];
+          blockedPassage ??= passage;
           continue;
         }
-        return { success: true, value: prepareHumanPart({
+        return finish({ success: true, value: prepareHumanPart({
           tracks,
           events: [
             { name: "opening", time: opening },
             { name: "clear", time: clear },
           ],
-        }) };
+        }) });
       }
       const limbBounds = measureHandEnvelope(
         probes,
@@ -429,10 +433,10 @@ export function prepareHumanMaterialGlove<Instant extends string>(
         offset,
       );
       if (blocked === undefined)
-        return { success: true, value: prepareHumanPart({
+        return finish({ success: true, value: prepareHumanPart({
           tracks: [track, ...digitTracks],
           events: [{ name: "opening", time: opening }, { name: "clear", time: clear }],
-        }) };
+        }), ...(limbBounds.warnings === undefined ? {} : { warnings: limbBounds.warnings }) });
       if (nearest === undefined || blocked.gap > nearest.gap) nearest = blocked;
     } catch (error) {
       if (!isHumanMotionAbort(error) || error.structural ||
@@ -447,18 +451,26 @@ export function prepareHumanMaterialGlove<Instant extends string>(
   }
   if (nearest !== undefined) {
     const { bone, shape }: IHumanGloveProbe = probes[nearest.shape]!;
-    return refuse(
+    return finish(refuse(
       "opening",
       nearest.gap,
       `glove face ${nearest.face} leaves insufficient clearance for ${bone}/${shape} at film second ${nearest.time}`,
       nearest.time,
-    );
+    ));
   }
   const errors = blockedPassage ?? blockedStall ?? unreachable;
-  if (errors !== undefined) return { success: false, value: null, errors };
-  return refuse(
+  if (errors !== undefined) return finish({ success: false, value: null, errors });
+  return finish(refuse(
     "opening",
     clear,
     "five named stalls have no common displayed insertion depth",
-  );
+  ));
+
+  function finish(
+    result: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+    return warnings.length === 0
+      ? result
+      : { ...result, warnings: [...warnings, ...(result.warnings ?? [])] };
+  }
 }

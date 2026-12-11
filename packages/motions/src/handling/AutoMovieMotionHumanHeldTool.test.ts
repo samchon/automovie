@@ -20,6 +20,8 @@ import {
   AutoMovieMotionHumanHeldTool,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { HeldToolPlan } from "../internal/test/motions/handling/HeldToolPlan";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
@@ -249,7 +251,7 @@ describe("handling held tool write plan", () => {
         holds: { right: pen.subject },
       });
     const motion: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanHeldTool.write(context);
+      requireMotionValue(AutoMovieMotionHumanHeldTool.write(context));
     expectEvents(motion, [
       ["strokeStart", 0.125],
       ["strokeEnd", 0.75],
@@ -282,13 +284,13 @@ describe("handling held tool write plan", () => {
     }
     assert.ok(vclose(toolAt(0.375), interior), "the interior vertex replays");
 
-    assert.deepStrictEqual(captureRefusal(isHumanMotionAbort, () =>
+    assert.deepStrictEqual(readMotionFinding(
         AutoMovieMotionHumanHeldTool.write({
           ...context,
           params: { ...params, tip: "absent" },
         }),
-      )?.axis, "effector.site", "a tip the pen does not declare refuses");
-    assert.deepStrictEqual(captureRefusal(isHumanMotionAbort, () =>
+      ).axis, "effector.site", "a tip the pen does not declare refuses");
+    assert.deepStrictEqual(readMotionFinding(
         AutoMovieMotionHumanHeldTool.write({
           ...context,
           params: {
@@ -299,12 +301,12 @@ describe("handling held tool write plan", () => {
             ],
           },
         }),
-      )?.axis, "ratios", "a zero-length time for a distinct pen segment refuses");
-    assert.deepStrictEqual(captureRefusal(isHumanMotionAbort, () =>
+      ).axis, "ratios", "a zero-length time for a distinct pen segment refuses");
+    assert.deepStrictEqual(readMotionFinding(
         AutoMovieMotionHumanHeldTool.write({
           ...context,
           params: { ...params, lifted: { ...params.lifted, y: 0 } },
         }),
-      )?.axis, "lifted.y", "a lift ending on the page refuses");
+      ).axis, "lifted.y", "a lift ending on the page refuses");
   });
 });

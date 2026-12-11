@@ -1,13 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
-  IAutoMovieMotionHumanCustodyPushed,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPhasesAimed,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,29 +19,34 @@ import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanE
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { custodyMeasurePush } from "./custodyMeasurePush";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind the material and effort before placing a stationary palm bearing. */
 export function custodyPress(
   context: IAutoMovieMotionHumanActionContext,
   load: IAutoMovieMotionHumanCustody.IPress,
-): IAutoMovieMotionHumanCustody.IPreparedPress {
-  AutoMovieMotionHumanEntry.base(context, ["standing"]);
-  AutoMovieMotionHumanEntry.planted(context);
-  const effort: IAutoMovieMotionHumanCustodyPushed = requireHumanValidation(
-    custodyMeasurePush(context, load),
-  );
+): IAutoMovieResult<IAutoMovieMotionHumanCustody.IPreparedPress, IAutoMovieMotionError, null> {
+  const entered = admitHumanEntryBase(context, ["standing"]);
+  if (!entered.success) return entered;
+  const planted = admitHumanEntryPlanted(context);
+  if (!planted.success) return planted;
+  const measured = custodyMeasurePush(context, load);
+  if (!measured.success) return { ...measured, value: null };
+  const effort = measured.value;
   if (load.handles.length === 2 && load.handles[0]!.site === load.handles[1]!.site)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "handles",
       value: load.handles,
       reason: "both open palms would bear at the same material point",
       fix: "give a separate material site for each palm",
-    });
+    }]);
   const forward: IAutoMovieVector3 = AutoMovieMotionHumanFrame.floor(
     context.entry.posture.root,
     context.entry.posture.yaw,
@@ -48,39 +55,58 @@ export function custodyPress(
     load.direction === "pull"
       ? forward
       : AutoMovieEngineVector3.scale(forward, -1);
-  const palms = load.handles.map(({ side, site }) => {
-    AutoMovieMotionHumanEntry.free(context, { side, axis: `handles.${side}` });
-    const face: IAutoMovieMotionHumanHand.IPalmSupportFace =
-      AutoMovieMotionHumanHand.palmSupport(context, {
-        target: { type: "site", entity: load.carrier, site },
-        normal,
-      });
-    return {
+  const errors: IAutoMovieMotionError[] = [];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(entered.warnings ?? []),
+    ...(planted.warnings ?? []),
+    ...(measured.warnings ?? []),
+  ];
+  const palms: IPreparedPalm[] = [];
+  for (const { side, site } of load.handles) {
+    const free = admitHumanEntryFreeHand(context, { side, axis: `handles.${side}` });
+    warnings.push(...(free.warnings ?? []));
+    if (!free.success) {
+      errors.push(...free.errors);
+      continue;
+    }
+    const support = AutoMovieMotionHumanHand.palmSupport(context, {
+      target: { type: "site", entity: load.carrier, site },
+      normal,
+    });
+    warnings.push(...(support.warnings ?? []));
+    if (!support.success) {
+      errors.push(...support.errors);
+      continue;
+    }
+    const face = support.value;
+    palms.push({
       side,
       face,
       travel: AutoMovieMotionHumanFrame.prepareDistance(context, {
         from: { type: "link", link: `${side}Hand` },
         to: face.target,
       })(0),
-    };
-  });
+    });
+  }
+  const findings = warnings.length === 0 ? {} : { warnings };
+  if (errors.length !== 0) return { success: false, value: null, errors, ...findings };
   const aim: IAutoMovieMotionHumanPhasesAimed = {
     type: "aimed",
     reach: Math.max(...palms.map(({ travel }) => travel)),
     target: Math.min(...palms.map(({ face }) => face.width)),
   };
-  return { aim, place };
+  return { success: true, value: { aim, place }, ...findings };
 
   function place<Instant extends string>({
     phases,
     base,
     start,
     end,
-  }: IAutoMovieMotionHumanCustody.IPressPlacement<Instant>): IAutoMovieMotionHumanPreparedPart {
+  }: IAutoMovieMotionHumanCustody.IPressPlacement<Instant>): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     const contact: number = phases.time(start);
     const release: number = phases.time(end);
     if (!(0 < contact && contact < release && release < phases.end))
-      throw createHumanMotionAbort({
+      return humanValidationFailure(context, [{
         kind: "parameter",
         axis: "end",
         value: release,
@@ -93,8 +119,9 @@ export function custodyPress(
         },
         reason: "the press needs time to approach, bear and return",
         fix: "name the contact and release strictly inside the action",
-      });
-    requireRestingSupports(context, load.carrier, phases.end);
+      }], release);
+    const rested = admitRestingSupports(context, load.carrier, phases.end);
+    if (!rested.success) return rested;
     const entered: IAutoMovieMotionHumanActionContext =
       AutoMovieMotionHumanAuthoring.over(context, [base]);
     const trunk: IAutoMovieMotionHumanPreparedPart[] =
@@ -113,29 +140,42 @@ export function custodyPress(
           ];
     const leaning: IAutoMovieMotionHumanActionContext =
       AutoMovieMotionHumanAuthoring.over(entered, trunk);
-    return joinHumanParts([
-      ...trunk,
-      ...palms.map(({ side, face }) =>
-        requireHumanValidation(AutoMovieMotionHumanBearing.bear(leaning, {
-          phases,
-          effector: { type: "hand", side, surface: "palm" },
-          target: face.target,
-          start,
-          end,
-          shape: "flat",
-          exact: true,
-          recourse: [],
-        })),
-      ),
-    ]);
+    const parts: IAutoMovieMotionHumanPreparedPart[] = [...trunk];
+    const errors: IAutoMovieMotionError[] = [];
+    const warnings: IAutoMovieMotionError[] = [...(rested.warnings ?? [])];
+    for (const { side, face } of palms) {
+      const bearing = AutoMovieMotionHumanBearing.bear(leaning, {
+        phases,
+        effector: { type: "hand", side, surface: "palm" },
+        target: face.target,
+        start,
+        end,
+        shape: "flat",
+        exact: true,
+        recourse: [],
+      });
+      warnings.push(...(bearing.warnings ?? []));
+      if (bearing.success) parts.push(bearing.value);
+      else errors.push(...bearing.errors);
+    }
+    const findings = warnings.length === 0 ? {} : { warnings };
+    return errors.length === 0
+      ? { success: true, value: joinHumanParts(parts), ...findings }
+      : { success: false, value: null, errors, ...findings };
   }
 }
 
-function requireRestingSupports(
+interface IPreparedPalm {
+  side: AutoMovieHumanSide;
+  face: IAutoMovieMotionHumanHand.IPalmSupportFace;
+  travel: number;
+}
+
+function admitRestingSupports(
   context: IAutoMovieMotionHumanActionContext,
   prop: string,
   duration: number,
-): void {
+): IAutoMovieResult<null, IAutoMovieMotionError> {
   const filmEnd: number = context.offset + duration;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(prop);
   const declared = reader.prop;
@@ -146,8 +186,9 @@ function requireRestingSupports(
       declared.point === undefined &&
       declared.worn === undefined &&
       declared.mounted === undefined);
+  const errors: IHumanMotionAbortProps[] = [];
   if (!still)
-    throw createHumanMotionAbort({
+    errors.push({
       kind: "base",
       axis: "prop",
       value: prop,
@@ -168,7 +209,7 @@ function requireRestingSupports(
       supports.set(subject, fixed);
       if (fixed) continue;
     }
-    throw createHumanMotionAbort({
+    errors.push({
       kind: "base",
       axis: "base",
       value: foot,
@@ -176,4 +217,7 @@ function requireRestingSupports(
       fix: "plant both feet on a fixed surface before pressing",
     });
   }
+  return errors.length === 0
+    ? { success: true, value: null }
+    : humanValidationFailure(context, errors, duration);
 }

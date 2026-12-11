@@ -3,10 +3,12 @@ import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanTouchEffectorAxis,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanTouchEffector,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -15,7 +17,7 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
 import { prepareHumanTouchEffectorAxis } from "../touch-placement/prepareHumanTouchEffectorAxis";
 import { prepareHumanTouchEffectorDirection } from "../touch-placement/prepareHumanTouchEffectorDirection";
 import { prepareHumanHeldPoint } from "./prepareHumanHeldPoint";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Prepare the effector of a held prop's point: the point
@@ -43,7 +45,7 @@ export function prepareHeldPropEffector(
   subject: string,
   point?: string,
   namedRim: boolean = false,
-): (turn?: number) => IAutoMovieMotionHumanTouchEffector.IEffector {
+): IAutoMovieResult<ReturnType<typeof turning>, IAutoMovieMotionError, null> {
   const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
     context,
     side,
@@ -51,7 +53,7 @@ export function prepareHeldPropEffector(
   );
   const name: string | undefined = point ?? row.point;
   if (name === undefined)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "affordance",
       axis: "point",
       value: name,
@@ -63,7 +65,7 @@ export function prepareHeldPropEffector(
       },
       reason: "the act names no point of a held prop to bring to its region",
       fix: "name one of the prop's contacts as `point`, or perform the act without a prop",
-    });
+    }]);
 
   const named: IAutoMovieMotionHumanHeld.IPointResult =
     prepareHumanHeldPoint(held)(name);
@@ -127,7 +129,7 @@ export function prepareHeldPropEffector(
     row.effector.surface,
     row.effector.shape,
   )().point;
-  return turning({
+  const value = turning({
     surface: row.effector.surface,
     shape: row.effector.shape,
     at,
@@ -142,12 +144,13 @@ export function prepareHeldPropEffector(
       thumb: axisOf("thumb"),
     },
   });
+  return { success: true, value };
 }
 
 /**
  * The alternatives of `HumanHeldEffectorContext`'s site.
  */
-type HumanHeldEffectorContext = "body" | "entry" | "prop";
+type HumanHeldEffectorContext = "body" | "entry" | "offset" | "prop" | "subject";
 
 /**
  * The record of `IGeometryRing`'s site.

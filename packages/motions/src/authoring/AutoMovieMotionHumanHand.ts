@@ -56,14 +56,13 @@ export namespace AutoMovieMotionHumanHand {
    *
    * @param context The occurrence at its entry.
    * @param props The material affordance and requested world normal.
-   * @returns The target's material frame and aiming width, in metres.
-   * @throws {Error} `affordance` on `target` for a
-   *   missing or unsized face or one that cannot oppose the load.
+   * @returns The material frame and aiming width in metres, or an
+   * `affordance` finding for a face that cannot receive the load.
    */
   export function palmSupport(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IPalmSupport,
-  ): IAutoMovieMotionHumanHand.IPalmSupportFace {
+  ): ReturnType<typeof handPalmSupport> {
     return handPalmSupport(context, props);
   }
 

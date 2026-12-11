@@ -82,6 +82,8 @@ import {
   wardrobeTemplatePlanFixtures,
 } from "../internal/test/motions/authoring/wardrobeTemplatePlanFixtures";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import {
@@ -485,24 +487,24 @@ describe("custody depth", () => {
       { props: [prop, { ...prop, subject: "empty", shapes: [] }] },
     );
     assert.ok(nclose(
-        AutoMovieMotionHumanCustody.depth(context, { prop: "box", site: "wear" }),
+        requireMotionValue(AutoMovieMotionHumanCustody.depth(context, { prop: "box", site: "wear" })),
         0.18,
       ), "the centred site's depth is the box's half-height");
     assert.ok(nclose(
-        AutoMovieMotionHumanCustody.depth(context, { prop: "box", site: "side" }),
+        requireMotionValue(AutoMovieMotionHumanCustody.depth(context, { prop: "box", site: "side" })),
         0.38,
       ), "the turned site's depth includes the offset and the farther solid");
     assert.deepEqual([
-        AutoMovieMotionHumanCustody.depth(context, { prop: "box", site: "clear" }),
-        AutoMovieMotionHumanCustody.depth(context, {
+        requireMotionValue(AutoMovieMotionHumanCustody.depth(context, { prop: "box", site: "clear" })),
+        requireMotionValue(AutoMovieMotionHumanCustody.depth(context, {
           prop: "empty",
           site: "wear",
-        }),
+        })),
       ], [0, 0], "no solids along -Y gives zero");
-    const refusal = captureRefusal(isHumanMotionAbort, () =>
+    const refusal = readMotionFinding(
       AutoMovieMotionHumanCustody.depth(context, { prop: "box", site: "missing" }),
     );
-    assert.ok(refusal?.kind === "affordance" &&
+    assert.ok(refusal.kind === "affordance" &&
         refusal.axis === "site" &&
         refusal.feasible?.kind === "alternatives" &&
         refusal.feasible.values.join(",") === "wear,side,clear", "an unknown site identifies the failed axis and available sites");

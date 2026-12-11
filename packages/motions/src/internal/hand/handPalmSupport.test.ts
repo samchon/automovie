@@ -9,7 +9,8 @@ import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHa
 import { drivenCarrierFixture } from "../test/motions/authoring/drivenCarrierFixture";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 test("places open-palm support on either material wall of a round bar", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -20,10 +21,10 @@ test("places open-palm support on either material wall of a round bar", async ()
 
   for (const sign of [-1, 1]) {
     const normal = { x: 0, y: 0, z: sign };
-    const face = AutoMovieMotionHumanHand.palmSupport(context, {
+    const face = requireMotionValue(AutoMovieMotionHumanHand.palmSupport(context, {
       target: site,
       normal,
-    });
+    }));
     const placed = AutoMovieMotionHumanFrame.prepareAt(context, { target: face.target })(0);
     assert.ok(vclose(placed.position, { ...centre, z: centre.z + sign * 0.018 }, 1e-9));
     assert.ok(vclose(
@@ -32,12 +33,13 @@ test("places open-palm support on either material wall of a round bar", async ()
       1e-9,
     ));
   }
-  assert.throws(
-    () => AutoMovieMotionHumanHand.palmSupport(context, {
-      target: site,
-      normal: { x: 1, y: 0, z: 0 },
-    }),
-    (error: unknown) => isHumanMotionAbort(error) &&
-      error.kind === "affordance" && error.axis === "target",
-  );
+  const result = AutoMovieMotionHumanHand.palmSupport(context, {
+    target: site,
+    normal: { x: 1, y: 0, z: 0 },
+  });
+  const error = readMotionFinding(result);
+  assert.equal(result.value, null);
+  assert.equal(error.kind, "affordance");
+  assert.equal(error.axis, "target");
+  assert.deepEqual(error.location?.point, centre);
 });

@@ -89,16 +89,22 @@ export function tipHat(
     side,
     target: brim,
   })(0).travel;
-  const width: number = AutoMovieMotionHumanGrip.width(context, {
+  const width = AutoMovieMotionHumanGrip.width(context, {
     target: brim,
     side,
   });
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(admitted.warnings ?? []),
+    ...(width.warnings ?? []),
+  ];
+  const findings = warnings.length === 0 ? {} : { warnings };
+  if (!width.success) return { ...width, ...findings };
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         {
           name: "approach",
-          length: { type: "aimed", reach, target: width },
+          length: { type: "aimed", reach, target: width.value },
           event: false,
         },
         // The lift and the reseat each take the free-space movement time of
@@ -109,7 +115,7 @@ export function tipHat(
       ],
       names: { relax: "strokeEnd" },
     });
-  return { ...admitted, value: AutoMovieMotionHumanAuthoring.prepare(context, {
+  return { ...admitted, ...findings, value: AutoMovieMotionHumanAuthoring.prepare(context, {
     family: "tipHat",
     interrupts: {
       stand: [

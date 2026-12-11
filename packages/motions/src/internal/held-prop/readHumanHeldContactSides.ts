@@ -1,8 +1,9 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanTouchEffector,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHeldPropEffector } from "./prepareHeldPropEffector";
@@ -23,21 +24,20 @@ import { readHeldPropRimTurns } from "./readHeldPropRimTurns";
  * As `effector`.
  */
 export function readHumanHeldContactSides(
-  context: Pick<IAutoMovieMotionHumanActionContext, "body" | "entry" | "prop">,
+  context: Parameters<typeof prepareHeldPropEffector>[0],
   row: IAutoMovieMotionHumanHeld.IUse,
   side: AutoMovieHumanSide,
   subject: string,
   point: string | undefined,
-): IAutoMovieMotionHumanTouchEffector.IEffector[] {
-  const effect: ReturnType<typeof prepareHeldPropEffector> = prepareHeldPropEffector(
+): IAutoMovieResult<IAutoMovieMotionHumanTouchEffector.IEffector[], IAutoMovieMotionError, null> {
+  const effect = prepareHeldPropEffector(
     context,
     row,
     side,
     subject,
     point,
   );
-  return readHeldPropRimTurns(side).map(
-    (turn: number): IAutoMovieMotionHumanTouchEffector.IEffector =>
-      effect(turn),
-  );
+  return effect.success
+    ? { ...effect, value: readHeldPropRimTurns(side).map((turn) => effect.value(turn)) }
+    : effect;
 }

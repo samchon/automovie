@@ -86,24 +86,34 @@ export function carrierApproachCart(
     mode: "walk", path: [point(gap)], speed: "normal", facing: { type: "yaw", yaw },
   });
   if (walk.value === null) return { ...walk, value: null };
-  if (!walk.success) {
-    if (walk.value.end <= 0) return { ...walk, value: null };
+  const widths = walk.success
+    ? handles.map(({ side, target }) => AutoMovieMotionHumanGrip.width(context, { side, target }))
+    : [];
+  const widthErrors = widths.flatMap((width) => width.success ? [] : width.errors);
+  const earlierWarnings: readonly IAutoMovieMotionError[] = [
+    ...(walk.warnings ?? []),
+    ...widths.flatMap((width) => width.warnings ?? []),
+  ];
+  if (!walk.success || widthErrors.length !== 0) {
+    const errors = walk.success ? widthErrors : walk.errors;
+    if (walk.value.end <= 0)
+      return { success: false, value: null, errors, warnings: earlierWarnings };
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "walk", length: walk.value.end, fixed: true, event: false }],
     });
     const placed = walk.value.place({ phases, start: "walk", end: "end" });
-    const warnings: IAutoMovieMotionError[] = [...new Set([...(walk.warnings ?? []), ...(placed.warnings ?? [])])];
+    const warnings: IAutoMovieMotionError[] = [...new Set([...earlierWarnings, ...(placed.warnings ?? [])])];
     if (!placed.success)
       return {
         success: false,
         value: null,
-        errors: [...new Set([...walk.errors, ...placed.errors])],
+        errors: [...new Set([...errors, ...placed.errors])],
         warnings,
       };
     const value: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases, base: placed.value, parts: [],
     });
-    return { ...walk, value, warnings };
+    return { success: false, value, errors, warnings };
   }
   const reached = measureFrom(gap);
   const load = AutoMovieMotionHumanDefaults.number(context, { key: "grip.load" });
@@ -112,13 +122,13 @@ export function carrierApproachCart(
       { name: "walk", length: walk.value.end, fixed: true, event: false },
       { name: "reachHandles", length: {
         type: "aimed", reach: Math.max(...reached.map(({ travel }) => travel)),
-        target: Math.min(...handles.map(({ side, target }) => AutoMovieMotionHumanGrip.width(context, { side, target }))),
+        target: Math.min(...widths.flatMap((width) => width.success ? [width.value] : [])),
       } },
       { name: "handlesOn", length: load.value, still: true },
     ],
   });
   const placed = walk.value.place({ phases, start: "start", end: "reachHandles" });
-  const warnings: IAutoMovieMotionError[] = [...(walk.warnings ?? []), ...(placed.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [...earlierWarnings, ...(placed.warnings ?? [])];
   if (!placed.success) return { ...placed, value: null, warnings };
   const base: IAutoMovieMotionHumanPreparedPart = placed.value;
   const arrived = AutoMovieMotionHumanAuthoring.over(context, [base]);

@@ -380,14 +380,13 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * @param context The occurrence's context.
    * @param props The prop and its site.
-   * @returns The nonnegative depth in metres.
-   * @throws {Error} `affordance` on `site` when the prop
-   *   lacks the named site.
+   * @returns The nonnegative depth in metres, or an `affordance` finding on
+   * the missing site.
    */
   export function depth(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IDepth,
-  ): number {
+  ): ReturnType<typeof custodyDepth> {
     return custodyDepth(context, props);
   }
 
@@ -507,15 +506,14 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * @param context A standing entry with both feet planted.
    * @param props The fixed prop, palm sites, force and its direction.
-   * @returns The aimed travel and the prepared placement command.
-   * @throws {Error} For a moving support, an unavailable
-   *   hand or material site, an infeasible force, a press with unordered
-   *   instants, or an unreachable palm contact.
+   * @returns The aimed travel and placement command when the entry and
+   * material admit the load. The placement result reports moving supports,
+   * unordered instants and unreachable contacts.
    */
   export function press(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IPress,
-  ): IAutoMovieMotionHumanCustody.IPreparedPress {
+  ): ReturnType<typeof custodyPress> {
     return custodyPress(context, props);
   }
 
@@ -939,14 +937,13 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * @param context The occurrence providing both props.
    * @param props The two props, receiving contact and custody cue.
-   * @returns The part that publishes the mount.
-   * @throws {Error} For a self mount, an independently
-   *   driven or held source, or an absent receiving contact.
+   * @returns The part that publishes the mount, or a finding for a self mount,
+   * independently driven or held source, or absent receiving contact.
    */
   export function mount<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IMount<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof custodyMount<Instant>> {
     return custodyMount(context, props);
   }
 

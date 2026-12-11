@@ -12,10 +12,10 @@ export interface IStallPassage {
     place: (probe: IHumanGloveProbe) => IAutoMovieRigidTransform,
     minimum: number,
   ): number | undefined;
-  admitClear(final: IAutoMovieMotionHumanPosture, time: number): IAutoMovieMotionError | undefined;
+  admitClear(final: IAutoMovieMotionHumanPosture, time: number): readonly IAutoMovieMotionError[] | undefined;
   certifyPassage(
     tracks: readonly IAutoMovieMotionHumanPreparedJoint[],
     read: (t: number) => IAutoMovieMotionHumanPosture,
     clear: number,
-  ): IAutoMovieMotionError | undefined;
+  ): readonly IAutoMovieMotionError[] | undefined;
 }

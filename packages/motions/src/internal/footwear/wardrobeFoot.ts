@@ -42,5 +42,12 @@ export function wardrobeFoot(
   const prepared = prepareWardrobeFoot(context, side, hand, remove, clock);
   if (!prepared.success) return prepared;
   const shown = prepared.value.certify();
-  return shown.success ? { ...shown, value: shown.value() } : shown;
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(prepared.warnings ?? []),
+    ...(shown.warnings ?? []),
+  ];
+  const findings = warnings.length === 0 ? {} : { warnings };
+  return shown.success
+    ? { ...shown, ...findings, value: shown.value() }
+    : { ...shown, ...findings };
 }

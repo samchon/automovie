@@ -12,6 +12,8 @@ import type { IHumanGloveProbe } from "../IHumanGloveProbe";
 
 export interface IProps {
   readonly offset: number;
+  /** The clear second whose cloth vertices define the cavities. */
+  readonly clear: number;
   stalls: IAutoMovieMotionHumanReach.IThreadGloveStalls;
   side: AutoMovieHumanSide;
   body: IAutoMovieMotionHumanBody;

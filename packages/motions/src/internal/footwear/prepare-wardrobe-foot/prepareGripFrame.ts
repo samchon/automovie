@@ -21,6 +21,7 @@ import { HumanGraspTarget } from "../../grasp-target/HumanGraspTarget";
 import { prepareHumanGraspHand } from "../../grasp-target/prepareHumanGraspHand";
 import { prepareHumanGripPalmClear } from "../../grasp/prepareHumanGripPalmClear";
 import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { preparePickUpPostureShoulder } from "../../prop-handling/preparePickUpPostureShoulder";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import type { IPreparedHeelGrip } from "./IPreparedHeelGrip";
@@ -83,11 +84,9 @@ export function prepareGripFrame(
       return () => ({ success: true, value });
     } catch (error: unknown) {
       if (!isHumanMotionAbort(error) || error.structural) return () => { throw error; };
-      const errors = error.findings?.map(({ refusal, time, point }) => ({
-        ...refusal,
-        ...(time === undefined ? {} : { time }),
-        ...(point === undefined ? {} : { point }),
-      })) ?? [error];
+      const errors = error.findings?.map(({ refusal, time, point }) =>
+        toHumanMotionError(refusal, time, point),
+      ) ?? [toHumanMotionError(error)];
       return () => ({ success: false, value: null, errors });
     }
   }

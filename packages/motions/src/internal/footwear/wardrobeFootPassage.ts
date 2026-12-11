@@ -373,7 +373,7 @@ export function wardrobeFootPassage(
     abduction: number,
     yaw: number,
     exchangeHeight: number,
-  ): IFooting | undefined {
+  ): IAutoMovieResult<IFooting, IAutoMovieMotionError, null> {
     // The knee at its flexion and the hip at its side angle set the ankle
     // forward. A bare foot rises by the heel seat onto the footwear's sole.
     const flexed: IAutoMovieMotionHumanPosture = {
@@ -422,9 +422,11 @@ export function wardrobeFootPassage(
     );
     const wearing: IAutoMovieMotionHumanPosture = withFoot(upright, worn, bend);
     const placed: IAutoMovieRigidTransform = underWear(fitted(wearing));
-    const originalHand: IAutoMovieMotionHumanHand.IWrist = wrist(placed);
+    const placedGrip = wrist(placed);
+    if (!placedGrip.success) return placedGrip;
+    const { wrist: originalHand, heel: heelHandle } = placedGrip.value;
     const seatedHand: IAutoMovieMotionHumanHand.IWrist =
-      clearWrist?.(placed, wearing, originalHand, placed.position.y - exchangeHeight) ??
+      clearWrist?.(placed, wearing, originalHand, placed.position.y - exchangeHeight, heelHandle) ??
       originalHand;
     const rolled: boolean = seatedHand !== originalHand;
     const pulled: number =
@@ -493,12 +495,19 @@ export function wardrobeFootPassage(
       rotation: placed.rotation,
     };
     const seatedWrist: IAutoMovieVector3 = seatedHand.point;
-    const besideWrist: IAutoMovieVector3 = rolled
+    const besideGrip = rolled ? undefined : wrist(beside);
+    const warnings: readonly IAutoMovieMotionError[] = [
+      ...(placedGrip.warnings ?? []),
+      ...(besideGrip?.warnings ?? []),
+    ];
+    const findings = warnings.length === 0 ? {} : { warnings };
+    if (besideGrip?.success === false) return { ...besideGrip, ...findings };
+    const besideWrist: IAutoMovieVector3 = besideGrip === undefined
       ? AutoMovieEngineVector3.add(
           seatedWrist,
           AutoMovieEngineVector3.subtract(beside.position, placed.position),
         )
-      : wrist(beside).point;
+      : besideGrip.value.wrist.point;
     const hovered: IFootPose = hover(1, 1);
     const hovering: IAutoMovieMotionHumanPosture = withFoot(
       upright,
@@ -507,7 +516,7 @@ export function wardrobeFootPassage(
     );
     const toesPlanted = withFoot(upright, hover(0, 1), bend);
     if (legFeasible !== undefined && ![wearing, toesPlanted, hovering].every(legFeasible))
-      return undefined;
+      return { ...legRefusal(), ...findings };
     const pelvisRoom: number = Math.min(
       hingeRoom(withFoot(upright, plantFoot, bend)),
       hingeRoom(wearing),
@@ -573,7 +582,7 @@ export function wardrobeFootPassage(
               preferred,
             ),
           };
-    return {
+    const value: IFooting = {
       worn,
       hover,
       hovered,
@@ -586,48 +595,53 @@ export function wardrobeFootPassage(
       common,
       separate,
     };
+    return { success: true, value, ...findings };
   }
 
   // The preferred and range leans use the same six footings. Prepare each
   // on first use so a later presentation does no work before it is tried.
-  const footings: Map<number, Map<number, IFooting>> = new Map();
-  const heightsByFooting = new WeakMap<IFooting, Map<number, IFooting | undefined>>();
+  const footings: Map<number, Map<number, ReturnType<typeof footing>>> = new Map();
+  const heightsByFooting = new WeakMap<IFooting, Map<number, ReturnType<typeof footing>>>();
   return { entryFoot, at: passageAt };
 
   function passageAt(
     presentation: IWardrobeFootPresentation,
     yaw: number = 0,
   ): IAutoMovieResult<IWardrobeFootPassage, IAutoMovieMotionError, null> {
-    let hips: Map<number, IFooting> | undefined = footings.get(
+    let hips = footings.get(
       presentation.knee,
     );
     if (hips === undefined) {
       hips = new Map();
       footings.set(presentation.knee, hips);
     }
-    let at: IFooting | undefined =
+    let prepared =
       yaw === 0 ? hips.get(presentation.abduction) : undefined;
-    if (at === undefined) {
-      at = footing(presentation.knee, presentation.abduction, yaw, 0);
-      if (at === undefined) return legRefusal();
-      if (yaw === 0) hips.set(presentation.abduction, at);
+    if (prepared === undefined) {
+      prepared = footing(presentation.knee, presentation.abduction, yaw, 0);
+      if (yaw === 0) hips.set(presentation.abduction, prepared);
     }
+    if (!prepared.success) return prepared;
+    let at = prepared.value;
+    let warnings = prepared.warnings;
     let exchangeHeight: number = 0;
     if (presentation.raised === true) {
-      const heights = heightsByFooting.get(at) ?? new Map<number, IFooting | undefined>([[0, at]]);
+      const heights = heightsByFooting.get(at) ?? new Map<number, ReturnType<typeof footing>>([[0, prepared]]);
       heightsByFooting.set(at, heights);
-      function readHeight(height: number): IFooting | undefined {
-        if (!heights.has(height))
-          heights.set(height, footing(presentation.knee, presentation.abduction, yaw, height));
-        return heights.get(height);
+      function readHeight(height: number): ReturnType<typeof footing> {
+        const known = heights.get(height);
+        if (known !== undefined) return known;
+        const measured = footing(presentation.knee, presentation.abduction, yaw, height);
+        heights.set(height, measured);
+        return measured;
       }
       const high = body.measure.shank;
-      const legalHeight = readHeight(high) !== undefined ? high :
-        AutoMovieEngineMath.bracketedBisection((height) => readHeight(height) !== undefined,
+      const legalHeight = readHeight(high).success ? high :
+        AutoMovieEngineMath.bracketedBisection((height) => readHeight(height).success,
           0, high, AutoMovieEngineFilmTolerance.REFINEMENT, "lower");
       const distance = (height: number): number => {
         const candidate = readHeight(height);
-        return candidate === undefined ? Infinity : nearestWrist(candidate);
+        return candidate.success ? nearestWrist(candidate.value) : Infinity;
       };
       // Leave room for the elbow to turn after the wrist enters reach.
       const reserved = preferred - body.measure.forearmRadius;
@@ -654,8 +668,9 @@ export function wardrobeFootPassage(
               }).high
             : nearest.at;
         const raised = readHeight(exchangeHeight);
-        if (raised === undefined) return legRefusal();
-        at = raised;
+        if (!raised.success) return raised;
+        at = raised.value;
+        warnings = raised.warnings;
       }
     }
     const {
@@ -835,7 +850,7 @@ export function wardrobeFootPassage(
           w: 1,
         }),
     };
-    return { success: true, value };
+    return { success: true, value, ...(warnings === undefined ? {} : { warnings }) };
   }
 
   function legRefusal(time?: number): ReturnType<typeof refuseHumanMotion> {

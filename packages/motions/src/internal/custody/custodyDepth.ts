@@ -1,13 +1,15 @@
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanProp,
+  IAutoMovieResult,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { custodySiteExtent } from "../prop-custody/custodySiteExtent";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Measure a prop's solid extent below a site's local XZ plane, in metres.
@@ -15,7 +17,7 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function custodyDepth(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IDepth,
-): number {
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const model: IAutoMovieMotionHumanProp = context.prop(props.prop).prop;
   const affordances: readonly IAutoMovieAffordance[] =
     model.affordances ?? [];
@@ -24,7 +26,7 @@ export function custodyDepth(
       affordance.id === props.site,
   )?.frame;
   if (site === undefined)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "affordance",
       axis: "site",
       value: props.site,
@@ -36,6 +38,6 @@ export function custodyDepth(
       },
       reason: `prop "${props.prop}" declares no site "${props.site}"`,
       fix: "name a site the prop declares",
-    });
-  return custodySiteExtent(model, site, "below");
+    }]);
+  return { success: true, value: custodySiteExtent(model, site, "below") };
 }

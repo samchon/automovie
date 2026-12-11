@@ -18,7 +18,8 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanArmPlanned,
-  IAutoMovieMotionHumanArmTrajectory,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
@@ -60,7 +61,7 @@ import type { IHeldSupportMaterial } from "./IHeldSupportMaterial";
 import { iterateHeldSupportStations } from "./iterateHeldSupportStations";
 import { readHeldSupportHandMaterial } from "./readHeldSupportHandMaterial";
 import { readHeldSupportMaterial } from "./readHeldSupportMaterial";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Plan the support grip while the primary arm holds a tool at its use.
@@ -83,7 +84,7 @@ export function planHumanHeldSupport(
     PlanHumanHeldSupportProps
   > &
     IPlanHumanHeldSupportProps,
-): IAutoMovieMotionHumanPrimitive[] {
+): IAutoMovieResult<IAutoMovieMotionHumanPrimitive[], IAutoMovieMotionError, null> {
   const { context, clock, lead, span } = props;
   const body: IAutoMovieMotionHumanBody = context.body;
   const other: AutoMovieHumanSide = props.side === "right" ? "left" : "right";
@@ -372,14 +373,14 @@ export function planHumanHeldSupport(
     }
   }
   if (selected === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "handle",
       value: props.handle,
       reason:
         "the supporting hand cannot grip this handle with the holding hand clear",
       fix: "choose a support handle that leaves room for both hands",
-    });
+    }, context.offset + span.ready);
 
   // The admitted grip rides the camera from the actual wrist where its
   // fingers closed. No other wrist attitude is solved during the hold.
@@ -471,21 +472,17 @@ export function planHumanHeldSupport(
       };
     },
   };
-  const arm: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried(
-    carry,
-    undefined,
-    undefined,
-    (member: IAutoMovieMotionHumanArmCarry.ICarry): IAutoMovieMotionHumanArmTrajectory.Played =>
-      humanArmPlannedPlanned(
-        body,
-        span,
-        [member],
-        (t, projection, evaluation): IAutoMovieMotionHumanPosture =>
-          digits.write(lead.posture(t, projection, evaluation), t),
-        group,
-      )[0]!,
+  const prepared = humanArmPlannedPlanned(
+    body,
+    span,
+    [carry],
+    (t, projection, evaluation): IAutoMovieMotionHumanPosture =>
+      digits.write(lead.posture(t, projection, evaluation), t),
+    group,
   );
-  return [
+  if (!prepared.success) return prepared;
+  const arm = humanArmCarryCarried(carry, undefined, undefined, () => prepared.value[0]!);
+  const value: IAutoMovieMotionHumanPrimitive[] = [
     digits,
     {
       ...arm,
@@ -500,6 +497,7 @@ export function planHumanHeldSupport(
       ],
     },
   ];
+  return { ...prepared, value };
 }
 
 /**

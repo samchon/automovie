@@ -1,8 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -13,12 +14,12 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
 import type { AutoMovieMotionHumanUtensilTasks } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Fit the spoon's course in the authored frame while holding the entry base. */
 export function prepareHumanScoop(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.IScoop>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const {
     spoon,
     side,
@@ -30,6 +31,22 @@ export function prepareHumanScoop(
     scoopSeconds,
     liftSeconds,
   }: AutoMovieMotionHumanUtensilTasks.IScoop = context.params;
+  const range = { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s" } as const;
+  const scoop = admitHumanNumericRange("scoopSeconds", scoopSeconds, range);
+  const lift = admitHumanNumericRange("liftSeconds", liftSeconds, range);
+  if (!scoop.success || !lift.success)
+    return {
+      success: false,
+      value: null,
+      errors: [
+        ...(scoop.success ? [] : scoop.errors),
+        ...(lift.success ? [] : lift.errors),
+      ].map((error) => ({
+        ...error,
+        performer: context.subject,
+        location: { ...error.location, subject: context.subject, filmTime: context.offset },
+      })),
+    };
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "loading" | "scooped" | "lifted" | "end"
   > =
@@ -37,43 +54,45 @@ export function prepareHumanScoop(
       phases: [
         {
           name: "loading",
-          length: HumanMotionBound.above("scoopSeconds", scoopSeconds, 0, "s"),
+          length: scoop.value,
           fixed: true,
         },
         {
           name: "scooped",
-          length: HumanMotionBound.above("liftSeconds", liftSeconds, 0, "s"),
+          length: lift.value,
           fixed: true,
         },
         { name: "lifted", length: 0, fixed: true },
       ],
     });
-  const parts: IAutoMovieMotionHumanPreparedPart[] = [
-    AutoMovieMotionHumanCustody.move(context, {
-      phases,
-      prop: spoon,
-      lead: side,
-      frame,
-      path: [
-        { time: "start", pose: ready },
-        { time: "scooped", pose: loaded },
-        { time: "lifted", pose: lifted },
-      ],
-    }),
-  ];
-  if (food !== undefined)
-    parts.push(AutoMovieMotionHumanCustody.mount(context, {
+  const move = AutoMovieMotionHumanCustody.move(context, {
+    phases,
+    prop: spoon,
+    lead: side,
+    frame,
+    path: [
+      { time: "start", pose: ready },
+      { time: "scooped", pose: loaded },
+      { time: "lifted", pose: lifted },
+    ],
+  });
+  const mount = food === undefined ? undefined
+    : AutoMovieMotionHumanCustody.mount(context, {
       phases,
       time: "scooped",
       prop: food.prop,
       onto: spoon,
       point: food.point,
-    }));
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
+    });
+  const loadedFood: boolean = mount?.success !== false;
+  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    phases: loadedFood ? phases : {
+      ...phases,
+      events: () => phases.events().filter(({ name }) => name !== "scooped"),
+    },
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts,
-    decisive: "scooped",
+    parts: mount?.success === true ? [move, mount.value] : [move],
+    ...(loadedFood ? { decisive: "scooped" } : {}),
     family: "scoop",
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [
@@ -83,4 +102,17 @@ export function prepareHumanScoop(
       ],
     }),
   });
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(mount?.warnings ?? []),
+    ...(prepared.warnings ?? []),
+  ];
+  const findings = warnings.length === 0 ? {} : { warnings };
+  return mount?.success === false
+    ? {
+        success: false,
+        value: prepared.value,
+        errors: [...mount.errors, ...(prepared.success ? [] : prepared.errors)],
+        ...findings,
+      }
+    : { ...prepared, ...findings };
 }

@@ -30,8 +30,8 @@ export namespace AutoMovieMotionHumanHeldTool {
    * Skill and seed preserve the authored points and times.
    *
    * @param context The entered grip, writing surface and timed stroke.
-   * @returns The prepared stroke, decisive at `strokeStart`.
-   * @throws {Error} For an unheld pen, missing tip,
+   * @returns The prepared stroke, decisive at `strokeStart`, or the original
+   * findings for an unheld pen, missing tip,
    *   nonpositive `ready.y`, `lifted.y`, `approach` or `lift`, nonadvancing
    *   segment times, coincident waypoints, a course on the pen itself, or a
    *   point beyond the holding arm's fit.
@@ -41,7 +41,7 @@ export namespace AutoMovieMotionHumanHeldTool {
    */
   export function write(
     context: IAutoMovieMotionHumanActionContext<IWrite>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHeldToolWritingAction> {
     return prepareHeldToolWritingAction(context);
   }
 
