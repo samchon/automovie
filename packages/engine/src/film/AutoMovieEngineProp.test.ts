@@ -469,6 +469,51 @@ describe("AutoMovieEngineProp.forgeProp", (): void => {
     assert.equal(AutoMovieEngineProp.forgeProp(createDoorPropSpec()).success, true, "a prop whose joints drive nothing still forges");
   });
 
+  test("reports independent authored driver defects before resolving the staged graph", (): void => {
+    const spec: IAutoMoviePropSpec = createDoorPropSpec();
+    const articulation = spec.articulation!;
+    assert.ok(AutoMovieEngineProp.forgeProp(spec).success);
+    const result = AutoMovieEngineProp.forgeProp({
+      ...spec,
+      articulation: {
+        ...articulation,
+        profile: {
+          ...articulation.profile,
+          drivers: [
+            ...articulation.profile.drivers,
+            {
+              type: "copy",
+              owner: "pivot",
+              source: "mirror",
+              rotation: true,
+              translation: false,
+              scale: false,
+              influence: 1,
+            },
+            {
+              type: "aim",
+              owner: "mirror",
+              target: "pivot",
+              aimAxis: { x: 0, y: 0, z: -1 },
+              upAxis: { x: 0, y: 1, z: 0 },
+              worldUp: { x: 0, y: 1, z: 0 },
+              influence: 2,
+            },
+          ],
+        },
+      },
+    });
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.deepEqual(
+      result.errors.map(({ kind, path, value }) => [kind, path, value]),
+      [
+        ["range", "$input.articulation.profile.drivers[2].influence", 2],
+        ["type", "$input.articulation.profile.drivers[0]", [0, 1, 0]],
+      ],
+    );
+  });
+
   /**
    * The authored-data-to-executable-constraint round trip: a door forged by
    * forgeProp, not hand-assembled, drives resolveFrame, and the constraint the
