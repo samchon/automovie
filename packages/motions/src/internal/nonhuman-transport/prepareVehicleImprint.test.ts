@@ -39,7 +39,7 @@ const DRIVEN = (() => {
     }),
   });
   assert.ok(result.success);
-  return result.data;
+  return result.value;
 })();
 
 /** A soft road that yields 1 mm per 100 N up to 2 cm. */
@@ -101,7 +101,7 @@ describe("prepareVehicleImprint", () => {
   test("presses each pair at its start and keeps each load's depth after release", () => {
     const result = prepareVehicleImprint(PROPS);
     assert.ok(result.success);
-    const { at, prints, sunk } = result.data;
+    const { at, prints, sunk } = result.value;
     assert.deepEqual(
       prints.map(({ time }) => time),
       [2, 2, 3, 3],
@@ -126,8 +126,8 @@ describe("prepareVehicleImprint", () => {
   test("keeps a rigid road as it is and records no press", () => {
     const rigid = prepareVehicleImprint({ ...PROPS, material: { ...MATERIAL, compliance: 0 } });
     assert.ok(rigid.success);
-    assert.equal(rigid.data.at(5), ROAD);
-    assert.equal(rigid.data.prints.length, 0);
+    assert.equal(rigid.value.at(5), ROAD);
+    assert.equal(rigid.value.prints.length, 0);
   });
 
   describe("a later car on a released rut", () => {
@@ -153,10 +153,10 @@ describe("prepareVehicleImprint", () => {
       const props: AutoMovieMotionVehicle.IImprint<Link> = {
         ...PROPS,
         plan: {
-          ...earlier.data,
+          ...earlier.value,
           pose: (t: number) => {
             ++reads.pose;
-            return earlier.data.pose(t);
+            return earlier.value.pose(t);
           },
         },
         contacts: [
@@ -178,7 +178,7 @@ describe("prepareVehicleImprint", () => {
       assert.ok(rut.success);
       const rigid = prepareVehicleImprint({ ...props, material: { ...MATERIAL, compliance: 0 } });
       assert.ok(rigid.success);
-      return { reads, rut: rut.data, rigid: rigid.data };
+      return { reads, rut: rut.value, rigid: rigid.value };
     }
 
     /** A sprung car following at 2 m/s from 10 s on a surface. */
@@ -234,11 +234,11 @@ describe("prepareVehicleImprint", () => {
       const level = drive(following(rigid.at));
       assert.ok(bearing.success && level.success);
       // Out of order, with a replay.
-      bears(bearing.data, 10.25, 3.5, DEPTH);
-      bears(bearing.data, 12, 7, 0);
-      bears(bearing.data, 10, 3, DEPTH);
-      bears(bearing.data, 10.25, 3.5, DEPTH);
-      bears(level.data, 10.25, 3.5, 0);
+      bears(bearing.value, 10.25, 3.5, DEPTH);
+      bears(bearing.value, 12, 7, 0);
+      bears(bearing.value, 10, 3, DEPTH);
+      bears(bearing.value, 10.25, 3.5, DEPTH);
+      bears(level.value, 10.25, 3.5, 0);
       assert.equal(reads.pose, 1);
     });
 

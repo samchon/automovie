@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionError, IAutoMovieValidation } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
@@ -10,8 +10,8 @@ export function validateLeggedPreparation<Prepared extends { success: true }, Da
   data: (prepared: Prepared) => Data,
   act: "plan" | "move" | "pose",
   entity?: string,
-): IAutoMovieValidation<Data, IAutoMovieMotionError> {
-  if (result.success) return { success: true, data: data(result) };
+): IAutoMovieResult<Data, IAutoMovieMotionError> {
+  if (result.success) return { success: true, value: data(result) };
   const { axis, value, reason, fix, feasible }: ILeggedRefusal = result;
   return {
     success: false,

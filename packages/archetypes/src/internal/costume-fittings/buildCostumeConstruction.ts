@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieBodyMeasure,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -42,7 +42,7 @@ export function buildCostumeConstruction(
   params: Omit<AutoMovieArchetypeArmour.IParams, "kind">,
   seed: number | undefined,
   cellsOf: (profile: IArmourProfileProfile) => readonly IArmourProfileCell[],
-): IAutoMovieValidation<
+): IAutoMovieResult<
   AutoMovieArchetypeArmour.IAssemblyModel,
   IAutoMovieArchetypeError
 > {
@@ -132,7 +132,7 @@ export function buildCostumeConstruction(
         );
   return {
     success: true,
-    data: construct(id, admitted, d.mass!, {
+    value: construct(id, admitted, d.mass!, {
       kind: "armour",
       fitted: m ?? null,
       height: profile.outer.y,

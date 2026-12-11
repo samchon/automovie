@@ -159,7 +159,7 @@ export namespace AutoMovieMotionLegged {
    *   const construction = AutoMovieArchetypeHorse.create({}, 1);
    *   if (!construction.success)
    *     throw new Error(construction.errors.map((error) => error.reason).join("\n"));
-   *   const horse = construction.data;
+   *   const horse = construction.value;
    *   const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
    *     start: { x: 0, z: 0, heading: 0 },
    *     legs: [{ kind: "straight", length: 30 }],
@@ -176,12 +176,12 @@ export namespace AutoMovieMotionLegged {
    *       mass: 500,
    *     },
    *     seed: "rowan",
-   *     trajectory: trajectory.data,
+   *     trajectory: trajectory.value,
    *     entity: AutoMovieArchetypeQuadrupedEntity.of(horse),
    *     neck: "neck",
    *     tail: "tail",
    *   });
-   *   if (moved.success) moved.data.plan.pose(4); // the horse 4 s into the trajectory
+   *   if (moved.success) moved.value.plan.pose(4); // the horse 4 s into the trajectory
    *
    * @param props The footfall plan's props, the entity, its neck and tail
    *   links, the ground and any turn lean.

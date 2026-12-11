@@ -57,5 +57,5 @@ function plan(transition?: number): IAutoMovieMotionTrajectory.IPlan {
       transition === undefined ? TRAJECTORY : { ...TRAJECTORY, transition },
     );
   if (!result.success) throw new Error(result.errors[0]!.reason);
-  return result.data;
+  return result.value;
 }

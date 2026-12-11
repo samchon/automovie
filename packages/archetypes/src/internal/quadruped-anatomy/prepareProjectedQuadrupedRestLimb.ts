@@ -110,10 +110,10 @@ export function prepareProjectedQuadrupedRestLimb(
         `${limb} support. ${result.errors.map((error) => error.reason).join(" ")}`,
       );
     return {
-      foot: result.data.points[4],
-      chain: [...result.data.points],
+      foot: result.value.points[4],
+      chain: [...result.value.points],
       terminal: fourth.link.length,
-      directions: [result.data.directions[2], result.data.directions[3]],
+      directions: [result.value.directions[2], result.value.directions[3]],
     };
   }
 }

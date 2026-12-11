@@ -87,5 +87,5 @@ export function createKayakPaddleArchetype(
     );
     tipPaddleBlade(builder, `${side}Tip`, sign * half, sign, d.bladeWidth);
   }
-  return { success: true, data: builder.build(d.mass) };
+  return { success: true, value: builder.build(d.mass) };
 }

@@ -1,7 +1,7 @@
-import type { IAutoMovieErrorRange, IAutoMovieMotionVehicleDrive, IAutoMovieValidation } from "@automovie/interface";
+import type { IAutoMovieErrorRange, IAutoMovieMotionVehicleDrive, IAutoMovieResult } from "@automovie/interface";
 
 /** Validation failure of vehicle authoring, shared by its preparation stages. */
-export type VehicleDriveRefusal = IAutoMovieValidation.IFailure<IAutoMovieMotionVehicleDrive.IError>;
+export type VehicleDriveRefusal = IAutoMovieResult.IFailure<IAutoMovieMotionVehicleDrive.IError>;
 
 /**
  * A drive refusal at an authored field, with no feasible range.

@@ -78,7 +78,7 @@ export function createSnake(
     });
   }
   addChainHinges(builder, chain, BEND);
-  return { success: true, data: builder.build(draw.derive("mass", volume * TISSUE_DENSITY)) };
+  return { success: true, value: builder.build(draw.derive("mass", volume * TISSUE_DENSITY)) };
 }
 
 /**

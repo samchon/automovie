@@ -81,11 +81,11 @@ export function moveLoad<Machine extends string, Load extends string>(
       ],
     });
   if (!mounted.success) return mounted;
-  const attached = mounted.data;
+  const attached = mounted.value;
   const placed: IAutoMovieRigidTransform = attached.transform(release);
   return {
     success: true,
-    data: {
+    value: {
       machine: { ...result.plan, instants },
       load: {
         entity: props.load,

@@ -8,7 +8,7 @@ import type { IArchetypeTowingPrepared } from "./IArchetypeTowingPrepared";
 import { prepareArchetypeTowing } from "./prepareArchetypeTowing";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-type Cart = Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["data"];
+type Cart = Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["value"];
 type Id = AutoMovieArchetypeCart.Affordance;
 
 /** Level ground at height zero, read wherever the axle stands. */

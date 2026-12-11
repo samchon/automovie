@@ -115,7 +115,7 @@ export function driveTracked<Link extends string>(
       prepareTrackedBelt({
         belt,
         field,
-        conveyor: conveyor.data,
+        conveyor: conveyor.value,
         links,
         driven,
       });

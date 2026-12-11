@@ -105,7 +105,7 @@ export function createGrass(
     addStemHinge(builder, `culm${k}`, base, tip, [`culm-${k}`, `raceme-${k}`]);
   }
 
-  return { success: true, data: builder.build(d.mass) };
+  return { success: true, value: builder.build(d.mass) };
 }
 
 /** The clump's leaf blades and flowering culms. */

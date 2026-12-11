@@ -46,7 +46,7 @@ function prepared(
   result: IAutoMovieMotionTrajectory.IResult,
 ): IAutoMovieMotionTrajectory.IPlan {
   assert.ok(result.success, !result.success ? result.errors[0]!.reason : undefined);
-  return result.data;
+  return result.value;
 }
 
 const TRAJECTORY: IAutoMovieMotionTrajectory.IPlan = prepared(

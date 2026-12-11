@@ -56,7 +56,7 @@ import { roles } from "./tow-operations/roles";
  *     from: 0,
  *     to: 12,
  *   });
- *   if (result.success) result.data.pose(6);
+ *   if (result.success) result.value.pose(6);
  *
  * @param props The towed entity, its sheet, the leader, its site and the
  *   window.
@@ -337,5 +337,5 @@ export function tow<Link extends string>(
     cycles: [],
     instants: [],
   };
-  return { success: true, data: plan };
+  return { success: true, value: plan };
 }

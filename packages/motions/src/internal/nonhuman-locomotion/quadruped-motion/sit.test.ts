@@ -41,7 +41,7 @@ function equals<T>(title: string, actual: T, expected: T): void {
  */
 describe("legged quadruped actions", () => {
   test("a stock dog's sit, rise and standing shake through their public plans", () => {
-    const dog: Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, { success: true }>["data"] =
+    const dog: Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, { success: true }>["value"] =
       requireArchetypeFixture(AutoMovieArchetypeDog.create({ cohort: "pet", mass: 22 }, 43));
     const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> =
       AutoMovieArchetypeQuadrupedEntity.of(dog, { pelvis: true });
@@ -252,7 +252,7 @@ describe("legged quadruped actions", () => {
       const result: IAutoMovieMotionLegged.IPoseResult<AutoMovieQuadrupedLink> =
         quadrupedAttend({ ...attention, seated });
       if (!result.success) throw new Error(`${result.errors[0]!.axis} ${result.errors[0]!.reason}`);
-      const plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> = result.data;
+      const plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> = result.value;
       equals<readonly string[]>(
         "the authored response selects the posture cues",
         plan.instants.map(({ name }): string => name),
@@ -304,7 +304,7 @@ describe("legged quadruped actions", () => {
     last: IAutoMovieMotionEntityPlan.IInstant,
   ): IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> {
     if (!result.success) throw new Error(`${result.errors[0]!.axis} ${result.errors[0]!.reason}`);
-    const plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> = result.data;
+    const plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> = result.value;
     equals(
       `${first.name} to ${last.name} instants`,
       plan.instants,

@@ -318,7 +318,7 @@ describe("entity vehicle ackermann", () => {
       vehicleDrive(props);
     if (!result.success)
       throw new Error(`the ride is refused: ${result.errors[0]!.path}: ${result.errors[0]!.reason}`);
-    return result.data;
+    return result.value;
   }
 
   /* Twenty seconds spread over a trajectory's window, its ends included. */
@@ -469,7 +469,7 @@ describe("entity vehicle hull", () => {
       vehicleDrive(props);
     if (!result.success)
       throw new Error(`the ride is refused: ${result.errors[0]!.path}: ${result.errors[0]!.reason}`);
-    return result.data;
+    return result.value;
   }
 });
 
@@ -541,7 +541,7 @@ describe("entity vehicle hull wave longitudinal", () => {
       const rise: number = bow - stern;
       const span: number = 2 * halfHull;
       const pitchedSpan: number = Math.hypot(rise, span);
-      const root: IAutoMovieRigidTransform = ride.data.pose(second).root;
+      const root: IAutoMovieRigidTransform = ride.value.pose(second).root;
       const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         root.rotation,
         { x: 0, y: 0, z: 1 },
@@ -563,15 +563,15 @@ describe("entity vehicle hull wave longitudinal", () => {
       "a hull without support points refuses the fit",
       !unsupported.success && unsupported.errors[0]!.path === "$input.vehicle.samples",
     );
-    assert.throws(() => ride.data.pose(Infinity), RangeError);
+    assert.throws(() => ride.value.pose(Infinity), RangeError);
 
     const endpointReads = [
-      [ride.data.start, ride.data.start / 2],
-      [ride.data.end, ride.data.end + start / 2],
+      [ride.value.start, ride.value.start / 2],
+      [ride.value.end, ride.value.end + start / 2],
     ] as const;
     const misses = endpointReads.flatMap(([boundary, outside]) => {
-      const held: IAutoMovieRigidTransform = ride.data.pose(boundary).root;
-      const sampled: IAutoMovieRigidTransform = ride.data.pose(outside).root;
+      const held: IAutoMovieRigidTransform = ride.value.pose(boundary).root;
+      const sampled: IAutoMovieRigidTransform = ride.value.pose(outside).root;
       return vclose(sampled.position, held.position, 1e-9) &&
         qclose(sampled.rotation, held.rotation, 1e-9)
         ? []
@@ -707,7 +707,7 @@ describe("entity vehicle metamorphic", () => {
       vehicleDrive({ entity, vehicle, trajectory });
     if (!result.success)
       throw new Error(`the ride is refused: ${result.errors[0]!.path}: ${result.errors[0]!.reason}`);
-    return result.data;
+    return result.value;
   }
 
   /* Whether two poses agree within a tolerance. */
@@ -825,10 +825,10 @@ describe("entity vehicle settled rut", () => {
     let earlierPoseReads: number = 0;
     const imprint: AutoMovieMotionVehicle.IImprint<Link> = {
       plan: {
-        ...earlier.data,
+        ...earlier.value,
         pose(t: number): IAutoMovieMotionPose<Link> {
           ++earlierPoseReads;
-          return earlier.data.pose(t);
+          return earlier.value.pose(t);
         },
       },
       vehicle,
@@ -867,8 +867,8 @@ describe("entity vehicle settled rut", () => {
     const depth: number = 0.012;
     predicate(
       "the prior track retains its depth after release",
-      rut.data.sunk(0)(4.25) === 0 &&
-        nclose(rut.data.at(10).height(halfTrack, 3), -depth, 1e-12),
+      rut.value.sunk(0)(4.25) === 0 &&
+        nclose(rut.value.at(10).height(halfTrack, 3), -depth, 1e-12),
     );
 
     const sprung = vehicleEntities.car({
@@ -887,13 +887,13 @@ describe("entity vehicle settled rut", () => {
         endSpeed: 2,
         time: 10,
       }),
-      surface: rut.data.at,
+      surface: rut.value.at,
     };
     const bearing = vehicleDrive(following);
     if (!bearing.success) throw new Error(bearing.errors[0]!.reason);
     const level = vehicleDrive({
       ...following,
-      surface: rigid.data.at,
+      surface: rigid.value.at,
     });
     if (!level.success) throw new Error(level.errors[0]!.reason);
 
@@ -904,11 +904,11 @@ describe("entity vehicle settled rut", () => {
       "rearRightSpin",
     ] as const;
     const place = AutoMovieEngineEntity.prepare(following.entity).links!(wheels);
-    check("first rut read", bearing.data, 10.25, 3.5, depth);
-    check("after the exit", bearing.data, 12, 7, 0);
-    check("earlier rut read", bearing.data, 10, 3, depth);
-    check("replayed rut read", bearing.data, 10.25, 3.5, depth);
-    check("rigid road", level.data, 10.25, 3.5, 0);
+    check("first rut read", bearing.value, 10.25, 3.5, depth);
+    check("after the exit", bearing.value, 12, 7, 0);
+    check("earlier rut read", bearing.value, 10, 3, depth);
+    check("replayed rut read", bearing.value, 10.25, 3.5, depth);
+    check("rigid road", level.value, 10.25, 3.5, 0);
 
     const unsupported = vehicleDrive({
       ...following,
@@ -1060,7 +1060,7 @@ describe("entity vehicle suspension", () => {
       vehicleDrive(props);
     if (!result.success)
       throw new Error(`the ride is refused: ${result.errors[0]!.path}: ${result.errors[0]!.reason}`);
-    return result.data;
+    return result.value;
   }
 
   /* The body's turn from its trajectory placement at a second. */
@@ -1326,7 +1326,7 @@ describe("entity vehicle tracked", () => {
         vehicle,
       });
       if (!result.success) throw new Error(result.errors[0]!.path + ": " + result.errors[0]!.reason);
-      return result.data;
+      return result.value;
     }
     function local(
       plan: IAutoMovieMotionEntityPlan,
@@ -2001,7 +2001,7 @@ describe("entity vehicle two wheel", () => {
       vehicleDrive(props);
     if (!result.success)
       throw new Error(`the ride is refused: ${result.errors[0]!.path}: ${result.errors[0]!.reason}`);
-    return result.data;
+    return result.value;
   }
 
   /* The dot product. */
@@ -2076,7 +2076,7 @@ describe("entity vehicle wheel sampling", () => {
         ["rearRightSpin", -side, 0],
       ] as const).map(([link, x, ahead]) => ({
         link,
-        cycle: drive.data.cycles.find(
+        cycle: drive.value.cycles.find(
           (cycle: IAutoMovieMotionCycle): boolean =>
             cycle.name === "spin:" + link,
         )!,
@@ -2102,7 +2102,7 @@ describe("entity vehicle wheel sampling", () => {
         const state: IAutoMovieMotionTrajectory.IState = trajectory.at(t);
         reads = 0;
         const pose: IAutoMovieMotionPose<vehicleEntities.CarLink> =
-          drive.data.pose(t);
+          drive.value.pose(t);
         equals(label + " trajectory reads", reads, expectedReads);
         for (const { link, cycle, ratio } of wheels) {
           const turns: number = (state.distance * ratio) / circumference;

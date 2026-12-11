@@ -14,7 +14,7 @@ function plan(legs: IAutoMovieMotionTrajectory.ILeg[]): IAutoMovieMotionTrajecto
     endSpeed: 1,
   });
   assert.ok(planned.success, !planned.success ? planned.errors[0]!.reason : undefined);
-  return planned.data;
+  return planned.value;
 }
 
 describe("readLeggedLeadRegions", () => {

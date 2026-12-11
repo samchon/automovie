@@ -20,7 +20,7 @@ import {
 import { layerCanineAttentionArchetype } from "./layerCanineAttentionArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-type Dog = Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, { success: true }>["data"];
+type Dog = Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, { success: true }>["value"];
 type DogRide = AutoMovieArchetypeRide.IRide<
   AutoMovieArchetypeDog.Affordance,
   AutoMovieArchetypeQuadrupedBody.Dimension
@@ -122,7 +122,7 @@ describe("layerCanineAttentionArchetype", (): void => {
   });
 
   test("refuses a different species, overlapping cues and an ease beyond half a cue", (): void => {
-    const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["data"] =
+    const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["value"] =
       requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }));
     const approach = AutoMovieArchetypeRide.along(horse, {
       start: { x: 0, z: 0, heading: 0 },

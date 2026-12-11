@@ -1,6 +1,6 @@
 import type {
   IAutoMovieArchetypeError,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
@@ -15,7 +15,7 @@ import { torsoArmourCells } from "../costume-fittings/torsoArmourCells";
 export function createArmourArchetype(
   params: AutoMovieArchetypeArmour.IParams,
   seed?: number,
-): IAutoMovieValidation<
+): IAutoMovieResult<
   AutoMovieArchetypeArmour.IAssemblyModel,
   IAutoMovieArchetypeError
 > {

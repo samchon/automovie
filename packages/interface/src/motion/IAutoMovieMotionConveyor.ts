@@ -1,7 +1,7 @@
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
-import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieMotionConveyorLevel } from "./IAutoMovieMotionConveyorLevel";
 import type { IAutoMovieMotionConveyorTangent } from "./IAutoMovieMotionConveyorTangent";
 
@@ -78,5 +78,5 @@ export namespace IAutoMovieMotionConveyor {
   }
 
   /** The prepared conveyor or a finding about its authored loop. */
-  export type IResult = IAutoMovieValidation<IPrepared, IAutoMovieConstraintError>;
+  export type IResult = IAutoMovieResult<IPrepared, IAutoMovieConstraintError>;
 }

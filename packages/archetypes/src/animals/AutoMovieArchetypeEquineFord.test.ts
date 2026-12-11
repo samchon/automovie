@@ -17,7 +17,7 @@ const HANDOFF: number = 0.6;
 const HEADING: number = 37;
 const BEFORE: number = 1e-4;
 
-const HORSE: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["data"] = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 1));
+const HORSE: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["value"] = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 1));
 
 const PARAMS: AutoMovieArchetypeEquineFordPlan.IParams = {
   water: 1.85,

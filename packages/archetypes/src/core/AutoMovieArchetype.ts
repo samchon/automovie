@@ -8,7 +8,7 @@ import type {
   IAutoMovieModelPart,
   IAutoMoviePhysicalShape,
   IAutoMovieTransform,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -535,7 +535,7 @@ export class AutoMovieArchetype<
 export namespace AutoMovieArchetype {
   /** A generated model or recoverable findings on its authored inputs. */
   export type IConstruction<Id extends string, Dimension extends string> =
-    IAutoMovieValidation<AutoMovieArchetype<Id, Dimension>, IAutoMovieArchetypeError>;
+    IAutoMovieResult<AutoMovieArchetype<Id, Dimension>, IAutoMovieArchetypeError>;
 
   /**
    * What a producer built: the archetype at rest, as

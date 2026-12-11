@@ -242,7 +242,7 @@ export namespace AutoMovieMotionVehicle {
    *     from: 0,
    *     to: 12,
    *   });
-   *   if (result.success) result.data.pose(6);
+   *   if (result.success) result.value.pose(6);
    *
    * @param props The towed entity, its sheet, the leader, its site and the
    *   window.

@@ -1,7 +1,7 @@
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
-import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 
 /**
  * Data and callback contracts of a sprung body's response to its chassis's
@@ -119,5 +119,5 @@ export namespace IAutoMovieMotionSuspension {
   }
 
   /** The prepared body or the authored conditions outside its oscillator's domain. */
-  export type IResult = IAutoMovieValidation<IPrepared, IAutoMovieConstraintError>;
+  export type IResult = IAutoMovieResult<IPrepared, IAutoMovieConstraintError>;
 }

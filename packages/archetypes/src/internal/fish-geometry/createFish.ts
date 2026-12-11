@@ -149,7 +149,7 @@ export function createFish(
 
   // FishBase's length-weight relation: grams from total length in cm.
   const grams: number = WEIGHT_A * (length * 100) ** WEIGHT_B;
-  return { success: true, data: builder.build(draw.derive("mass", grams / 1000)) };
+  return { success: true, value: builder.build(draw.derive("mass", grams / 1000)) };
 }
 
 /**

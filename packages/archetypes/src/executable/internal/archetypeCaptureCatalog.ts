@@ -113,7 +113,7 @@ export function archetypeCaptureCatalog(): Readonly<
   const gaits: Record<string, ArchetypeCaptureSubjectFactory> = {};
   for (const gait of AutoMovieArchetypeEquineGait.GAITS)
     gaits[`ride-horse-${gait}`] = (): IArchetypeCaptureSubject => {
-      const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["data"] =
+      const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["value"] =
         requireArchetypeFixture(AutoMovieArchetypeHorse.create());
       return createMovingArchetypeCaptureSubject(
         "horse",

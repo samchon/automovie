@@ -83,5 +83,5 @@ export function buildCartConstruction(
     draw,
   });
   build(builder, d);
-  return { success: true, data: builder.build(d.mass!, AutoMovieArchetypeCart.RESTS[kind]) };
+  return { success: true, value: builder.build(d.mass!, AutoMovieArchetypeCart.RESTS[kind]) };
 }

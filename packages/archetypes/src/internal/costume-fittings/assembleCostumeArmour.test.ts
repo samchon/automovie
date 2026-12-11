@@ -154,8 +154,8 @@ describe("assembleCostumeArmour", (): void => {
   const cuirassResult: ReturnType<typeof createCostumeCuirassArchetype> =
     createCostumeCuirassArchetype({ id: "cuirass", measure: MEASURE });
   assert.ok(helmetResult.success && cuirassResult.success);
-  const helmet = helmetResult.data;
-  const cuirass = cuirassResult.data;
+  const helmet = helmetResult.value;
+  const cuirass = cuirassResult.value;
 
   test("binds each piece so its wear socket rides onto the covered segment's centre", (): void => {
     const pieces: readonly IAssembleCostumeArmourPiece[] = assembleCostumeArmour({
@@ -235,7 +235,7 @@ describe("assembleCostumeArmour", (): void => {
         body,
         pieces: {
           head: helmet,
-          chest: duplicate.data,
+          chest: duplicate.value,
         },
       }),
       "id",

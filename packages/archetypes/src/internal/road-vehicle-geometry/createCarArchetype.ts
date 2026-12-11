@@ -85,5 +85,5 @@ export function createCarArchetype(
   doorsCarCabin(builder, layout);
   seatsCarCabin(builder, layout);
   controlsCarCabin(builder, layout);
-  return { success: true, data: builder.build(d.mass!, { rests: "rubber", ground: "asphalt" }) };
+  return { success: true, value: builder.build(d.mass!, { rests: "rubber", ground: "asphalt" }) };
 }

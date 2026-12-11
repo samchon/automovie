@@ -1,4 +1,4 @@
-import type { IAutoMovieArchetypeError, IAutoMovieValidation } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCostumeMail } from "../../weapons/AutoMovieArchetypeCostumeMail";
@@ -9,7 +9,7 @@ import { torsoArmourCells } from "./torsoArmourCells";
 export function createCostumeMailArchetype(
   params: AutoMovieArchetypeCostumeMail.IParams = {},
   seed?: number,
-): IAutoMovieValidation<
+): IAutoMovieResult<
   AutoMovieArchetype<
     AutoMovieArchetypeCostumeMail.Affordance,
     AutoMovieArchetypeCostumeMail.Dimension

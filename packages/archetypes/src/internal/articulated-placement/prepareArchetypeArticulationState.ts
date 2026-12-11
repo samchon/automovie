@@ -83,7 +83,7 @@ export function prepareArchetypeArticulationState(
               : "set its leader or use a travel in the reversible coupling's image",
         });
       }
-      const { id: leader, travel } = resolved.data;
+      const { id: leader, travel } = resolved.value;
       if (inputs.has(leader))
         throw new AutoMovieArchetypeRefusal({
           kind: "articulation",

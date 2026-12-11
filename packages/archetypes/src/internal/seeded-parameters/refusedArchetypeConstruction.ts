@@ -1,10 +1,10 @@
-import type { IAutoMovieArchetypeError, IAutoMovieValidation } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
 
 /** Publish actionable construction findings without carrying exception state. */
 export function refusedArchetypeConstruction(
   errors: readonly IAutoMovieArchetypeError[],
   pathOf: (axis: string) => string = (axis) => axis,
-): IAutoMovieValidation.IFailure<IAutoMovieArchetypeError> {
+): IAutoMovieResult.IFailure<IAutoMovieArchetypeError> {
   return {
     success: false,
     errors: errors.map(({

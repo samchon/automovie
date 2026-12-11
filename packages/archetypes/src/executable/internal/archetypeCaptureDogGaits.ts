@@ -19,7 +19,7 @@ export function archetypeCaptureDogGaits(): Readonly<
     ["gallop", 4.34],
   ] as const)
     subjects[`ride-dog-${gait}`] = (): IArchetypeCaptureSubject => {
-      const dog: Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, { success: true }>["data"] =
+      const dog: Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, { success: true }>["value"] =
         requireArchetypeFixture(AutoMovieArchetypeDog.create(
           {
             ...AutoMovieArchetypeDog.REFERENCE,

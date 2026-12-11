@@ -56,9 +56,9 @@ test("the double scull moves both seats on its stroke while the footplates remai
     endSpeed: 1,
   });
   if (!course.success) assert.fail(course.errors[0]!.reason);
-  const result = AutoMovieMotionVehicle.drive({ entity, vehicle, trajectory: course.data });
+  const result = AutoMovieMotionVehicle.drive({ entity, vehicle, trajectory: course.value });
   if (!result.success) assert.fail(result.errors[0]!.reason);
-  const plan = result.data;
+  const plan = result.value;
   // At 30 strokes per minute Kleshnev's 0.84 r + 25.1 percent is 50.3% of 2 s.
   const extraction: number = 1.006;
   const recovery: number = 2 - extraction;
@@ -186,7 +186,7 @@ test.each([0, -0.12])("the stock pigeon plants each foot with course origin z=%s
   if (!course.success) assert.fail(course.errors[0]!.reason);
   const walk = AutoMovieMotionBird.walk({
     entity,
-    trajectory: course.data,
+    trajectory: course.value,
     body: { withers: knee, hip: knee },
     reference: knee,
     gait: {
@@ -201,7 +201,7 @@ test.each([0, -0.12])("the stock pigeon plants each foot with course origin z=%s
     assert.fail(
       walk.errors.map(({ axis, reason }) => `${axis}: ${reason}`).join("\n"),
     );
-  const { plan, footfalls } = walk.data;
+  const { plan, footfalls } = walk.value;
   for (const side of ["left", "right"] as const) {
     const foot = `${side}Foot` as const;
     const link = entity.effectors.find(({ id }) => id === foot);

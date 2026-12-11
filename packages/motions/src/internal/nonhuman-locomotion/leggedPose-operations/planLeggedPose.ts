@@ -231,7 +231,7 @@ export function planLeggedPose<
     try {
       orientation = prepareLeggedGround(
         ground,
-        placed.data.stances,
+        placed.value.stances,
         rest.links[effector.link].rotation,
         effector.contact.rotation,
       );
@@ -292,7 +292,7 @@ export function planLeggedPose<
       orientation,
       fold,
       sole: { x: sole.x, y: sole.y, z: sole.z },
-      stride: placed.data,
+      stride: placed.value,
       strides: own.map(
         (stance: IAutoMovieMotionLegged.IStance<Effector>): number =>
           Math.max(0, stance.stride),
@@ -654,7 +654,7 @@ export function planLeggedPose<
     let placement: IAutoMovieTransform = state.placement;
     if (fitted !== null) {
       const fit: ReturnType<typeof fitted> = fitted(placement);
-      if (fit.success) placement = fit.data.placement;
+      if (fit.success) placement = fit.value.placement;
     }
     if (leaned !== null)
       placement = {
@@ -1144,7 +1144,7 @@ export function planLeggedPose<
         start: from,
         end: last,
       });
-    return chained.success ? chained.data : null;
+    return chained.success ? chained.value : null;
   }
   const secondary: IAutoMovieSecondaryChain.IPrepared | null = prepareTail();
 

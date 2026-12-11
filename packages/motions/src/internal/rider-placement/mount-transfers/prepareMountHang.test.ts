@@ -72,7 +72,7 @@ function hangOnStockHorse(
   body: IAutoMovieMotionHumanBody,
   withoutTreads: boolean = false,
 ): IPrepareMountHangResult {
-  const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["data"] =
+  const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["value"] =
     requireArchetypeFixture(AutoMovieArchetypeHorse.create({}));
   const placement: IAutoMovieMotionHumanObject.IPlacement = {
     at: { x: 0, y: 0, z: 0 },
@@ -174,12 +174,12 @@ describe("prepareMountHang", (): void => {
     );
     const result: IPrepareMountHangResult = hangOnStockHorse(body);
     assert.ok(result.success, result.success ? "admitted" : result.errors.map(({ reason }) => reason).join(", "));
-    assert.equal(result.data.leathers.left.length, 1);
-    assert.equal(result.data.leathers.right.length, 1);
+    assert.equal(result.value.leathers.left.length, 1);
+    assert.equal(result.value.leathers.right.length, 1);
     const leftLeather: number =
-      result.data.state[result.data.leathers.left[0]!]!;
+      result.value.state[result.value.leathers.left[0]!]!;
     const rightLeather: number =
-      result.data.state[result.data.leathers.right[0]!]!;
+      result.value.state[result.value.leathers.right[0]!]!;
     assert.ok(
       Math.abs(leftLeather - rightLeather) <= 1e-6,
       `symmetric leathers: ${leftLeather} vs ${rightLeather}`,
@@ -188,8 +188,8 @@ describe("prepareMountHang", (): void => {
       leftLeather <= 0.01,
       `straddled synthetic rider leather does not over-lengthen below default drop: ${leftLeather}`,
     );
-    assert.equal(result.data.key.feet.left.planted, true);
-    assert.equal(result.data.key.feet.right.planted, true);
+    assert.equal(result.value.key.feet.left.planted, true);
+    assert.equal(result.value.key.feet.right.planted, true);
   });
 
   test("admits the stock standing horse mount for canonical m-average and f-small riders", async (): Promise<void> => {
@@ -200,8 +200,8 @@ describe("prepareMountHang", (): void => {
         result.success,
         `${name}: ${result.success ? "admitted" : result.errors.map(({ reason }) => reason).join(", ")}`,
       );
-      assert.equal(result.data.key.feet.left.planted, true, `${name} left`);
-      assert.equal(result.data.key.feet.right.planted, true, `${name} right`);
+      assert.equal(result.value.key.feet.left.planted, true, `${name} left`);
+      assert.equal(result.value.key.feet.right.planted, true, `${name} right`);
     }
   });
 });

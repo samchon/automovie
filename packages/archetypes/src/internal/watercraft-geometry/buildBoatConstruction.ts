@@ -250,5 +250,5 @@ export function buildBoatConstruction(
   });
 
   outfit(builder, { d, length, beam, bottom, gunwale, stern });
-  return { success: true, data: builder.build(d.mass!) };
+  return { success: true, value: builder.build(d.mass!) };
 }

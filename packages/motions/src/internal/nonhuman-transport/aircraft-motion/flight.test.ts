@@ -363,7 +363,7 @@ describe("entity aircraft flight", () => {
       legs: [{ kind: "turn", radius: 10, angle: 90 }],
     });
     if (!route.success) throw new Error(route.errors[0]!.reason);
-    return route.data;
+    return route.value;
   }
 
 
@@ -379,20 +379,20 @@ describe("entity aircraft flight", () => {
     if (!route.success) throw new Error(route.errors[0]!.reason);
     const flight = aircraftAlong({
       entity: AIRCRAFT,
-      plan: route.data,
+      plan: route.value,
     });
     if (!flight.success) throw new Error(flight.fix);
     const plan = flight.value;
-    const instants = route.data.instants;
+    const instants = route.value.instants;
     const tight = aircraftAlong({
       entity: AIRCRAFT,
-      plan: route.data,
+      plan: route.value,
       bank: 1,
     });
     predicate(
       "the pass keeps the trajectory's film clock and cues",
-      nclose(plan.start, route.data.knots[0]!) &&
-        nclose(plan.end, route.data.end) &&
+      nclose(plan.start, route.value.knots[0]!) &&
+        nclose(plan.end, route.value.end) &&
         plan.instants.length === instants.length &&
         plan.instants.every(
           ({ name, time }, index): boolean =>

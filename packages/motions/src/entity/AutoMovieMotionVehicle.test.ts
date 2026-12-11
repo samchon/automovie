@@ -31,7 +31,7 @@ test("reports each unavailable driving link on the public vehicle result", () =>
   if (!trajectory.success) assert.fail(trajectory.errors[0]!.reason);
   const result = AutoMovieMotionVehicle.drive({
     entity,
-    trajectory: trajectory.data,
+    trajectory: trajectory.value,
     vehicle: {
       ...vehicle,
       wheels: vehicle.wheels.map((wheel, index) => ({ ...wheel, spin: `absent-${index}` })),
@@ -66,7 +66,7 @@ test("rolls a wheelchair's rear wheels apart by its track times the swept headin
     AutoMovieMotionVehicle.drive({
       entity: AutoMovieEngineEntity.fromModel(chair),
       vehicle: AutoMovieArchetypeWheelchair.vehicle(chair),
-      trajectory: planned.data,
+      trajectory: planned.value,
     });
   if (!driven.success) throw new Error(driven.errors[0]!.reason);
   const heading = (pose: IAutoMovieMotionPose<string>): number => {
@@ -81,9 +81,9 @@ test("rolls a wheelchair's rear wheels apart by its track times the swept headin
     chair.affordance("leftSpin").frame.translation.x -
     chair.affordance("rightSpin").frame.translation.x;
   const diameter: number = chair.dimensions.wheelDiameter!;
-  const before: number = heading(driven.data.pose(0));
+  const before: number = heading(driven.value.pose(0));
   for (const seconds of [2.7, 0.17, 1.5, 0.17]) {
-    const pose: IAutoMovieMotionPose<string> = driven.data.pose(seconds);
+    const pose: IAutoMovieMotionPose<string> = driven.value.pose(seconds);
     const expected: number =
       (track * (heading(pose) - before) * 360) / (Math.PI * diameter);
     const actual: number = pose.travels.rightSpin! - pose.travels.leftSpin!;

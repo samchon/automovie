@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovi
 import { planQuadrupedLateralRestArchetype } from "./planQuadrupedLateralRestArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-const DOG: Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, { success: true }>["data"] = requireArchetypeFixture(AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE, tempo: 0 }));
+const DOG: Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, { success: true }>["value"] = requireArchetypeFixture(AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE, tempo: 0 }));
 const REST: AutoMovieArchetypeQuadrupedRestPlan.IParams = {
   floorY: 0,
   loweringSeconds: 2,

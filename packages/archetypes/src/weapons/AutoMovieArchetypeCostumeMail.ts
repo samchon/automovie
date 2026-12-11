@@ -1,4 +1,4 @@
-import type { IAutoMovieArchetypeError, IAutoMovieValidation } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createCostumeMailArchetype } from "../internal/costume-fittings/createCostumeMailArchetype";
@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeCostumeMail {
   export function create(
     params: AutoMovieArchetypeCostumeMail.IParams | undefined = undefined,
     seed?: number,
-  ): IAutoMovieValidation<
+  ): IAutoMovieResult<
     AutoMovieArchetype<
       AutoMovieArchetypeCostumeMail.Affordance,
       AutoMovieArchetypeCostumeMail.Dimension

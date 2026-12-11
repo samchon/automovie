@@ -2,7 +2,7 @@ import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieVehicle } from "../entity/IAutoMovieVehicle";
 import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
 import type { IAutoMovieErrorRange } from "../validation/IAutoMovieErrorRange";
-import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";
@@ -152,7 +152,7 @@ export namespace IAutoMovieMotionVehicleDrive {
   }
 
   /** A planned ride or why it cannot be made. */
-  export type IResult<Link extends string = string> = IAutoMovieValidation<IAutoMovieMotionEntityPlan<Link>, IError>;
+  export type IResult<Link extends string = string> = IAutoMovieResult<IAutoMovieMotionEntityPlan<Link>, IError>;
 
   /** A named vehicle constraint with an admissible repair range when available. */
   export interface IError extends IAutoMovieConstraintError {

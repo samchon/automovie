@@ -39,7 +39,7 @@ export function prepareVehicleRideSpring(
       end: trajectory.knots.at(-1)!,
       breaks: trajectory.knots,
     });
-  if (prepared.success) return prepared.data;
+  if (prepared.success) return prepared.value;
   return {
     success: false,
     errors: prepared.errors.map((error) => ({

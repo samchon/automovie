@@ -16,7 +16,7 @@ import type {
   IAutoMovieSoftBodyBoundarySample,
   IAutoMovieSoftBodyObserver,
   IAutoMovieSoftBodyState,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -36,14 +36,14 @@ import { validateClothExchangePins } from "./validateClothExchangePins";
 /** Integrate the admitted exchange once, retaining only its film-readable states. */
 export function prepareClothCapsuleExchange<Link extends string>(
   props: AutoMovieMotionCloth.ICapsuleExchange<Link>,
-): IAutoMovieValidation<IExchange, IAutoMovieConstraintError> {
+): IAutoMovieResult<IExchange, IAutoMovieConstraintError> {
   const { domain, from, pins, prop, start }: typeof props = props;
   const validation = AutoMovieEngineSoftBody.prepareIndexedSoftClothDomain(
     domain,
   );
   const warnings: readonly IAutoMovieConstraintError[] =
     validation.warnings?.map(prefixPreparedDomainFinding) ?? [];
-  const advice: Pick<IAutoMovieValidation.ISuccess<IExchange, IAutoMovieConstraintError>, "warnings"> =
+  const advice: Pick<IAutoMovieResult.ISuccess<IExchange, IAutoMovieConstraintError>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
   if (!validation.success)
     return {
@@ -55,7 +55,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
   const findings: AutoMovieEngineViolationCollector =
     new AutoMovieEngineViolationCollector();
 
-  function refused(): IAutoMovieValidation.IFailure<IAutoMovieConstraintError> {
+  function refused(): IAutoMovieResult.IFailure<IAutoMovieConstraintError> {
     const result: ReturnType<typeof findings.toValidation> = findings.toValidation();
     if (result.success) throw new Error("A refused cloth exchange needs a constraint error");
     const combined: readonly IAutoMovieConstraintError[] = [...warnings, ...(result.warnings ?? [])];
@@ -401,5 +401,5 @@ export function prepareClothCapsuleExchange<Link extends string>(
       ? { position: origin, rotation: { ...root.rotation } }
       : readAxis!(origin, axis.phase, fraction);
   };
-  return { success: true, data: { times, frames, rootAt }, ...advice };
+  return { success: true, value: { times, frames, rootAt }, ...advice };
 }

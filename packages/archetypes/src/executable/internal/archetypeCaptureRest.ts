@@ -52,7 +52,7 @@ export function archetypeCaptureRest(): Readonly<
   };
   return {
     "rest-dog": (): IArchetypeCaptureSubject => {
-      const dog: Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, { success: true }>["data"] =
+      const dog: Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, { success: true }>["value"] =
         requireArchetypeFixture(AutoMovieArchetypeDog.create({
           ...AutoMovieArchetypeDog.REFERENCE,
           cohort: "pet",
@@ -84,7 +84,7 @@ export function archetypeCaptureRest(): Readonly<
       );
     },
     "rest-horse": (): IArchetypeCaptureSubject => {
-      const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["data"] =
+      const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["value"] =
         requireArchetypeFixture(AutoMovieArchetypeHorse.create({
           tack: "saddle",
           withersHeight: AutoMovieArchetypeEquine.JENSEN.withers,

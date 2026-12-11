@@ -256,7 +256,7 @@ export function createBird(
       parts: [`${side}-hand-wing`],
     });
   }
-  return { success: true, data: builder.build(d.mass) };
+  return { success: true, value: builder.build(d.mass) };
 }
 
 /** The wings, each mirrored across the body's midline. */

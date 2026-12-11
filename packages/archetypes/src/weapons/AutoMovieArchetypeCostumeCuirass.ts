@@ -1,4 +1,4 @@
-import type { IAutoMovieArchetypeError, IAutoMovieValidation } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createCostumeCuirassArchetype } from "../internal/costume-fittings/createCostumeCuirassArchetype";
@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeCostumeCuirass {
   export function create(
     params: AutoMovieArchetypeCostumeCuirass.IParams | undefined = undefined,
     seed?: number,
-  ): IAutoMovieValidation<
+  ): IAutoMovieResult<
     AutoMovieArchetype<
       AutoMovieArchetypeCostumeCuirass.Affordance,
       AutoMovieArchetypeCostumeCuirass.Dimension

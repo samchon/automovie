@@ -401,5 +401,5 @@ export function createScenicShipArchetype(
     AutoMovieEngineVector3.create(0, deckY + 0.45, helmZ + 0.6),
     { color: "#695442" },
   );
-  return { success: true, data: builder.build(d.mass) };
+  return { success: true, value: builder.build(d.mass) };
 }

@@ -78,7 +78,7 @@ import { planFootfalls } from "./planFootfalls";
  *   const construction = AutoMovieArchetypeHorse.create({}, 1);
  *   if (!construction.success)
  *     throw new Error(construction.errors.map((error) => error.reason).join("\n"));
- *   const horse = construction.data;
+ *   const horse = construction.value;
  *   const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
  *     start: { x: 0, z: 0, heading: 0 },
  *     legs: [{ kind: "straight", length: 30 }],
@@ -95,7 +95,7 @@ import { planFootfalls } from "./planFootfalls";
  *       mass: 500,
  *     },
  *     seed: "rowan",
- *     trajectory: trajectory.data,
+ *     trajectory: trajectory.value,
  *     entity: AutoMovieArchetypeQuadrupedEntity.of(horse),
  *     neck: "neck",
  *     tail: "tail",

@@ -184,7 +184,7 @@ export function createCohortQuadruped<Cohort extends string>(
         emitQuadrupedLeadPlan(actual.lead, builder, "lead");
     },
   });
-  return { success: true, data };
+  return { success: true, value: data };
 
   /**
    * Keep both source figures and complete authored mass inside their physical

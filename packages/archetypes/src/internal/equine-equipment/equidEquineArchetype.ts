@@ -124,7 +124,7 @@ export function equidEquineArchetype(
   try {
     return {
       success: true,
-      data: builder.build(d.mass + layEquineTack(selected, builder, d, at), {
+      value: builder.build(d.mass + layEquineTack(selected, builder, d, at), {
         rests: profile.body.foot,
       }),
     };

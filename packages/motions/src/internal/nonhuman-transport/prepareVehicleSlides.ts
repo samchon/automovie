@@ -88,7 +88,7 @@ export function prepareVehicleSlides<Link extends string>(
         }
         continue;
       }
-      const steer = result.data.steer;
+      const steer = result.value.steer;
       if (Math.abs(steer.mean * vehicle.ratio) > vehicle.lock) {
         if (!exceeded.has("lock")) {
           exceeded.add("lock");
@@ -111,7 +111,7 @@ export function prepareVehicleSlides<Link extends string>(
         rolling:
           state.speed === 0
             ? Math.cos((angle * Math.PI) / 180)
-            : Math.abs(result.data.wheel) / state.speed,
+            : Math.abs(result.value.wheel) / state.speed,
       });
     }
     if (exceeded.size > 0) continue;
@@ -155,7 +155,7 @@ export function prepareVehicleSlides<Link extends string>(
   function steering(state: Parameters<typeof ideal>[0]): IAutoMovieMotionVehicle.ISteer {
     const baseline = ideal(state);
     if (!baseline.success) throw new RangeError(baseline.errors[0]!.reason);
-    return baseline.data;
+    return baseline.value;
   }
   return {
     knots: knots

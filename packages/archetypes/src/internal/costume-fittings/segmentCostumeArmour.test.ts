@@ -81,7 +81,7 @@ function recordOf(model: {
 describe("segmentCostumeArmour", (): void => {
   const built = createCostumeCuirassArchetype({ id: "cuirass", measure: MEASURE });
   assert.ok(built.success);
-  const cuirass: AutoMovieArchetypeArmour.IRecord = recordOf(built.data);
+  const cuirass: AutoMovieArchetypeArmour.IRecord = recordOf(built.value);
 
   test("centres a helmet midway from the head joint to the vertex", (): void => {
     const frame: IAutoMovieTransform = segmentCostumeArmour("head", wearer(), cuirass);
@@ -99,7 +99,7 @@ describe("segmentCostumeArmour", (): void => {
     const result: ReturnType<typeof createCostumeMailArchetype> =
       createCostumeMailArchetype({ id: "mail", measure: MEASURE });
     assert.ok(result.success);
-    const shirt = result.data;
+    const shirt = result.value;
     const length: number | undefined = shirt.dimensions.height;
     assert.ok(length !== undefined);
     const mail: AutoMovieArchetypeArmour.IRecord = recordOf(shirt);

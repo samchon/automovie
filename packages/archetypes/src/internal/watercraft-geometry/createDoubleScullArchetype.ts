@@ -47,5 +47,5 @@ export function createDoubleScullArchetype(
   shellDoubleScull(builder, dimensions.length, dimensions.beam);
   stationDoubleScull(builder, "bow", 0.83, dimensions.oarLength);
   stationDoubleScull(builder, "stroke", -0.96, dimensions.oarLength);
-  return { success: true, data: builder.build(dimensions.mass) };
+  return { success: true, value: builder.build(dimensions.mass) };
 }

@@ -40,7 +40,7 @@ function car(id: string): IAutoMovieEntity<"body"> {
 function track(points: IAutoMovieVector3[], closed?: boolean): AutoMovieEngineMotionPath.IPrepared {
   const path = AutoMovieEngineMotionPath.prepare({ points, join: "straight", ...(closed ? { closed } : {}) });
   assert.ok(path.success);
-  return path.data;
+  return path.value;
 }
 
 /** A model origin 1 m behind its track frame. */

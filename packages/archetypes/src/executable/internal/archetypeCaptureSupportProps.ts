@@ -30,7 +30,7 @@ export function archetypeCaptureSupportProps(): Readonly<
     "towing-limbered-wagon": (): IArchetypeCaptureSubject => limberedWagon(limberLeader()),
     "towing-limbers": (): IArchetypeCaptureSubject => {
       const leader: ReturnType<typeof limberLeader> = limberLeader();
-      const trailing: Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["data"] =
+      const trailing: Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["value"] =
         requireArchetypeFixture(AutoMovieArchetypeCart.create({
           kind: "limber",
           id: "trailing-limber",
@@ -42,7 +42,7 @@ export function archetypeCaptureSupportProps(): Readonly<
         support: AutoMovieArchetypeCart.towing(trailing),
         pose: (
           state: AutoMovieArchetypeTrajectory.IState,
-        ): Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["data"] =>
+        ): Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["value"] =>
           rolling(trailing, state.progress),
       });
       return {
@@ -89,7 +89,7 @@ function limberLeader(): AutoMovieArchetypeRide.IRide<
   AutoMovieArchetypeCart.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
-  const leading: Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["data"] =
+  const leading: Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["value"] =
     requireArchetypeFixture(AutoMovieArchetypeCart.create({
       kind: "limber",
       id: "leading-limber",
@@ -109,9 +109,9 @@ function limberLeader(): AutoMovieArchetypeRide.IRide<
  * preserving signed rolling without changing geometry.
  */
 function rolling(
-  cart: Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["data"],
+  cart: Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["value"],
   distance: number,
-): Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["data"] {
+): Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["value"] {
   const angle: number = AutoMovieEngineMath.positiveModulo(
     (360 * distance) / (Math.PI * cart.dimensions.wheelDiameter!),
     360,
@@ -195,7 +195,7 @@ function limberedWagon(
     AutoMovieArchetypeCart.Dimension
   >,
 ): IArchetypeCaptureSubject {
-  const wagon: Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["data"] =
+  const wagon: Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["value"] =
     requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "wagon" }));
   const follower: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeCart.Affordance,
@@ -204,7 +204,7 @@ function limberedWagon(
     support: AutoMovieArchetypeCart.towing(wagon),
     pose: (
       state: AutoMovieArchetypeTrajectory.IState,
-    ): Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["data"] => {
+    ): Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["value"] => {
       const front: number = AutoMovieEngineMath.positiveModulo(
         (360 * state.progress) /
           (Math.PI * wagon.dimensions.frontWheelDiameter!),

@@ -134,7 +134,7 @@ export function createShrub(
     { joints, boneIndices: indices, weights },
     { color: FOLIAGE },
   );
-  return { success: true, data: builder.build(d.mass) };
+  return { success: true, value: builder.build(d.mass) };
 }
 
 /** The main stems, each carrying one sector of the crown. */

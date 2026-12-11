@@ -96,5 +96,5 @@ export function createKayakArchetype(
     ["rightFoot", -1],
   ] as const)
     braceKayak(builder, name, sign);
-  return { success: true, data: builder.build(dimensions.mass) };
+  return { success: true, value: builder.build(dimensions.mass) };
 }

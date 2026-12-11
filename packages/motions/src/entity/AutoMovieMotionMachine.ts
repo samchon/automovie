@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionProfileMinimumJerk,
   IAutoMovieMotionProp,
   IAutoMovieRigidTransform,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { clock as clockImplementation } from "../internal/entity-interaction/machine-motion/clock";
@@ -221,5 +221,5 @@ export namespace AutoMovieMotionMachine {
 
   /** The handling plans or the articulation and attachment constraints. */
   export type IHandlingResult<Machine extends string, Load extends string> =
-    IAutoMovieValidation<IHandled<Machine, Load>, IAutoMovieConstraintError>;
+    IAutoMovieResult<IHandled<Machine, Load>, IAutoMovieConstraintError>;
 }

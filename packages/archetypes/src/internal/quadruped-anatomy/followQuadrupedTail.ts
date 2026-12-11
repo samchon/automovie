@@ -104,7 +104,7 @@ export function followQuadrupedTail<Id extends string, D extends string>(
     });
   // A ride without duration has no motion for its tail to follow.
   if (!prepared.success) return undefined;
-  const chain: IAutoMovieSecondaryChain.IPrepared = prepared.data;
+  const chain: IAutoMovieSecondaryChain.IPrepared = prepared.value;
   const pose: IQuadrupedWorldPosePrepared<Id, D> = QuadrupedWorldPose(
     animal,
     ofQuadrupedCarriage(animal, species),

@@ -17,7 +17,7 @@ const PLAN = (() => {
     endSpeed: 1,
   });
   assert.ok(planned.success);
-  return planned.data;
+  return planned.value;
 })();
 
 /** A gait's clock of strides `length` metres long. */

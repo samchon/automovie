@@ -45,7 +45,7 @@ function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: str
 
 describe("prepareQuadrupedFootingArchetype", (): void => {
   test("verifies the same equid solids when the coat has a display joint and the nostrils flare", (): void => {
-    const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["data"] =
+    const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["value"] =
       requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 }));
     const parts: IAutoMovieModelPart[] = horse.parts.map(
       (part: IAutoMovieModelPart): IAutoMovieModelPart =>

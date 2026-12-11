@@ -114,7 +114,7 @@ export function createFlower(
     "rays",
     "disc",
   ]);
-  return { success: true, data: builder.build(d.mass) };
+  return { success: true, value: builder.build(d.mass) };
 }
 
 /** The basal leaves round the stem. */

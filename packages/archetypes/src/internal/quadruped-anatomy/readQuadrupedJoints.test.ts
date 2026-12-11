@@ -15,7 +15,7 @@ import { readQuadrupedJoints } from "./readQuadrupedJoints";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 /** A collared pet dog: barrel cells plus collar cells beside its rigid bars. */
-function dog(): Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, { success: true }>["data"] {
+function dog(): Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, { success: true }>["value"] {
   return requireArchetypeFixture(AutoMovieArchetypeDog.create(
     {
       mass: 22,

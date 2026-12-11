@@ -149,7 +149,7 @@ describe("legged footfalls", () => {
       | ILeggedRefusal = leggedPlan({
         table: AutoMovieArchetypeEquineGait.TABLE,
         body: BODY,
-        trajectory: result.data,
+        trajectory: result.value,
         cues: [{ start: -1, end: 1_000, gait }],
       });
     if (!planned.success) throw new Error(`${planned.axis}: ${planned.reason}`);
@@ -401,7 +401,7 @@ describe("legged metamorphic", () => {
         ...(props.time === undefined ? {} : { time: props.time }),
       });
     if (!result.success) throw new Error(result.errors[0]!.reason);
-    return result.data;
+    return result.value;
   }
 
   /* A constant 5 m/s run: a straight, a half circle of 15 m and a straight. */
@@ -419,7 +419,7 @@ describe("legged metamorphic", () => {
         endSpeed: 5,
       });
     if (!result.success) throw new Error(result.errors[0]!.reason);
-    return result.data;
+    return result.value;
   }
 
   /* The horse at a multiple of its table's reference height. */
@@ -531,7 +531,7 @@ describe("legged named pairs", () => {
     const props: IAutoMovieMotionLegged.IMove<"tripod", Foot, Link, Pair> = {
       table,
       body: { withers: 0.46, hip: 0.46 },
-      trajectory: path.data,
+      trajectory: path.value,
       entity: fixture(),
     };
     const moved = leggedMove(props);
@@ -740,13 +740,13 @@ describe("legged rein back", () => {
           hip: 0.85,
           mass: 400,
         },
-        trajectory: trajectory.data,
+        trajectory: trajectory.value,
       });
     if (!planned.success) throw new Error(`${planned.axis}: ${planned.reason}`);
     const plan: IAutoMovieMotionLegged.IPlan = planned.value;
     const backing: IAutoMovieMotionLegged.IStride[] = plan.strides.filter(
       (s: IAutoMovieMotionLegged.IStride): boolean =>
-        trajectory.data.at(s.start).reverse,
+        trajectory.value.at(s.start).reverse,
     );
     predicate(
       "the backed leg takes the rein-back",
@@ -788,7 +788,7 @@ describe("legged rein back", () => {
     const from: number = backing[0]!.start;
     const to: number = Math.min(
       backing[backing.length - 1]!.end,
-      trajectory.data.end,
+      trajectory.value.end,
     );
     let grounded: boolean = true;
     for (let t: number = from; t < to; t += 0.002) {
@@ -992,7 +992,7 @@ describe("legged rider cues", () => {
     const result: IAutoMovieMotionTrajectory.IResult =
       AutoMovieEngineMotionTrajectoryPlanner.plan(props);
     if (!result.success) throw new Error(result.errors[0]!.reason);
-    return result.data;
+    return result.value;
   }
 
   /* A long straight at a constant speed. */
@@ -1175,7 +1175,7 @@ describe("legged transitions", () => {
         deceleration: props.rate,
       });
     if (!result.success) throw new Error(result.errors[0]!.reason);
-    return result.data;
+    return result.value;
   }
 
   /* A left circle of 8 m, a 12 m straight and a right circle, at 5 m/s. */
@@ -1193,7 +1193,7 @@ describe("legged transitions", () => {
         endSpeed: 5,
       });
     if (!result.success) throw new Error(result.errors[0]!.reason);
-    return result.data;
+    return result.value;
   }
 
   function plan(

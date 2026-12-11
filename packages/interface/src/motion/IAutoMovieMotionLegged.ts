@@ -1,6 +1,6 @@
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieMotionError } from "../validation/IAutoMovieMotionError";
-import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieGaitTable } from "./IAutoMovieGaitTable";
 import type { IAutoMovieMotionCycle } from "./IAutoMovieMotionCycle";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
@@ -344,13 +344,13 @@ export namespace IAutoMovieMotionLegged {
     Gait extends string = string,
     Effector extends string = string,
     Link extends string = string,
-  > = IAutoMovieValidation<IAutoMovieMotionLeggedMoved<Gait, Effector, Link>, IAutoMovieMotionError>;
+  > = IAutoMovieResult<IAutoMovieMotionLeggedMoved<Gait, Effector, Link>, IAutoMovieMotionError>;
 
   /** The footfall sequence or its motion preparation errors. */
   export type IPlanResult<
     Gait extends string = string,
     Effector extends string = string,
-  > = IAutoMovieValidation<IPlan<Gait, Effector>, IAutoMovieMotionError>;
+  > = IAutoMovieResult<IPlan<Gait, Effector>, IAutoMovieMotionError>;
 
   /**
    * A four-legged posture an act passes through: standing square, head to the
@@ -437,5 +437,5 @@ export namespace IAutoMovieMotionLegged {
 
   /** `pose`'s result. */
   export type IPoseResult<Link extends string = string> =
-    IAutoMovieValidation<IAutoMovieMotionEntityPlan<Link>, IAutoMovieMotionError>;
+    IAutoMovieResult<IAutoMovieMotionEntityPlan<Link>, IAutoMovieMotionError>;
 }

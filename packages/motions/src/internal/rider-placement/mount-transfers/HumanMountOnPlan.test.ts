@@ -18,7 +18,7 @@ import { requireArchetypeFixture } from "../../test/requireArchetypeFixture";
 describe("HumanMountOnPlan", () => {
   it("prepares horse mount leather and iron drives with strictly increasing key times", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("f-small");
-    const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["data"] =
+    const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["value"] =
       requireArchetypeFixture(AutoMovieArchetypeHorse.create({}));
     const placement: IAutoMovieMotionHumanObject.IPlacement = {
       at: { x: 0, y: 0, z: 0 },

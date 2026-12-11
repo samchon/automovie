@@ -5,7 +5,7 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieRigidTransform,
   IAutoMovieSoftBodyResolvedAnchor,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -103,7 +103,7 @@ export namespace AutoMovieMotionCloth {
    */
   export function capsuleExchange<Link extends string>(
     props: ICapsuleExchange<Link>,
-  ): IAutoMovieValidation<ICapsuleExchangePlan<Link>, IAutoMovieConstraintError> {
+  ): IAutoMovieResult<ICapsuleExchangePlan<Link>, IAutoMovieConstraintError> {
     return capsuleExchangeImplementation<Link>(props);
   }
 }

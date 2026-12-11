@@ -1,4 +1,4 @@
-import type { IAutoMovieArchetypeError, IAutoMovieValidation } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createCostumeGauntletArchetype } from "../internal/costume-fittings/createCostumeGauntletArchetype";
@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeCostumeGauntlet {
   export function create(
     params: AutoMovieArchetypeCostumeGauntlet.IParams | undefined = undefined,
     seed?: number,
-  ): IAutoMovieValidation<
+  ): IAutoMovieResult<
     AutoMovieArchetype<
       AutoMovieArchetypeCostumeGauntlet.Affordance,
       AutoMovieArchetypeCostumeGauntlet.Dimension

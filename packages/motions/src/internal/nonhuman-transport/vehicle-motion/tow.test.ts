@@ -112,7 +112,7 @@ function planned(radius: number, angle: number = 40): IAutoMovieMotionTrajectory
     endSpeed: 2,
   });
   assert.ok(result.success);
-  return result.data;
+  return result.value;
 }
 
 /** A trajectory state's placement as a rigid frame. */
@@ -160,7 +160,7 @@ function towed<Link extends string>(
 ): IAutoMovieMotionEntityPlan<Link> {
   const result = tow({ ...model, leader, site: "", start: 0, end });
   assert.ok(result.success, result.success ? "" : result.errors[0]!.reason);
-  return result.data;
+  return result.value;
 }
 
 /** A frame's heading about +Y, radians from +Z. */

@@ -118,5 +118,5 @@ export function createDogArchetype(
         collarDogRecipe(builder, rig, params.collar);
     },
   });
-  return { success: true, data };
+  return { success: true, value: data };
 }

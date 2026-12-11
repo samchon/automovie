@@ -1,4 +1,4 @@
-import type { IAutoMovieArchetypeError, IAutoMovieValidation } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { COSTUME_HELMET_KINDS } from "../internal/costume-fittings/COSTUME_HELMET_KINDS";
@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeCostumeHelmet {
   export function create(
     params: AutoMovieArchetypeCostumeHelmet.IParams,
     seed?: number,
-  ): IAutoMovieValidation<
+  ): IAutoMovieResult<
     AutoMovieArchetype<
       AutoMovieArchetypeCostumeHelmet.Affordance,
       AutoMovieArchetypeCostumeHelmet.Dimension

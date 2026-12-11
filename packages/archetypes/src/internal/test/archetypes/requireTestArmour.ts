@@ -9,5 +9,5 @@ export function requireTestArmour(
   const result: ReturnType<typeof AutoMovieArchetypeArmour.create> =
     AutoMovieArchetypeArmour.create(params);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
-  return result.data;
+  return result.value;
 }

@@ -2,7 +2,7 @@ import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieMotionPose,
   IAutoMovieConstraintError,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionCloth } from "../../../entity/AutoMovieMotionCloth";
@@ -11,11 +11,11 @@ import { prepareClothCapsuleExchange } from "../prepareClothCapsuleExchange";
 /** Prepare a frictionless exchange between one pinned patch and one capsule. */
 export function capsuleExchange<Link extends string>(
   props: AutoMovieMotionCloth.ICapsuleExchange<Link>,
-): IAutoMovieValidation<AutoMovieMotionCloth.ICapsuleExchangePlan<Link>, IAutoMovieConstraintError> {
+): IAutoMovieResult<AutoMovieMotionCloth.ICapsuleExchangePlan<Link>, IAutoMovieConstraintError> {
   const prepared: ReturnType<typeof prepareClothCapsuleExchange<Link>> =
     prepareClothCapsuleExchange(props);
   if (!prepared.success) return prepared;
-  const { times, frames, rootAt }: typeof prepared.data = prepared.data;
+  const { times, frames, rootAt }: typeof prepared.value = prepared.value;
   const after: (t: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAfter(
       times.length,
@@ -25,7 +25,7 @@ export function capsuleExchange<Link extends string>(
   return {
     success: true,
     ...(prepared.warnings === undefined ? {} : { warnings: prepared.warnings }),
-    data: {
+    value: {
       prop: {
         entity: props.prop,
         start: times[0]!,

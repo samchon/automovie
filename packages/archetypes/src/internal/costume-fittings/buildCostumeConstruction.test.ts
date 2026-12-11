@@ -43,7 +43,7 @@ describe("buildCostumeConstruction", (): void => {
       front,
     );
     assert.ok(result.success);
-    const model = result.data;
+    const model = result.value;
     assert.equal(model.id, "plate");
     assert.deepEqual(
       model.parts.map((part: IAutoMovieModelPart): string => part.id),
@@ -80,7 +80,7 @@ describe("buildCostumeConstruction", (): void => {
       thirds,
     );
     assert.ok(result.success);
-    const model = result.data;
+    const model = result.value;
     const record = model.record;
     assert.ok(record?.kind === "armour");
     assert.equal(record.fitted, measure);
@@ -100,7 +100,7 @@ describe("buildCostumeConstruction", (): void => {
     // A catalogue-sized piece on one bone is worn whole.
     const plain = buildCostumeConstruction("cuirass", { id: "plate" }, undefined, front);
     assert.ok(plain.success);
-    const plate = plain.data.record;
+    const plate = plain.value.record;
     assert.ok(plate?.kind === "armour" && plate.fitted === null && plate.segments.length === 0);
   });
 

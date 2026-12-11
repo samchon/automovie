@@ -42,5 +42,5 @@ export function createDinghyArchetype(
   hullDinghy(builder, dimensions.length, dimensions.beam);
   rigDinghy(builder, dimensions.length);
   helmDinghy(builder, dimensions.length);
-  return { success: true, data: builder.build(dimensions.mass) };
+  return { success: true, value: builder.build(dimensions.mass) };
 }

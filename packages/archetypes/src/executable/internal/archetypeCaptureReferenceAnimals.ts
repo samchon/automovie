@@ -117,28 +117,28 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
     );
   }
 
-  function ox(): Extract<ReturnType<typeof AutoMovieArchetypeOx.create>, { success: true }>["data"] {
+  function ox(): Extract<ReturnType<typeof AutoMovieArchetypeOx.create>, { success: true }>["value"] {
     return requireArchetypeFixture(AutoMovieArchetypeOx.create(
       AutoMovieArchetypeOx.REFERENCE,
       73,
     ));
   }
 
-  function camel(): Extract<ReturnType<typeof AutoMovieArchetypeCamel.create>, { success: true }>["data"] {
+  function camel(): Extract<ReturnType<typeof AutoMovieArchetypeCamel.create>, { success: true }>["value"] {
     return requireArchetypeFixture(AutoMovieArchetypeCamel.create(
       AutoMovieArchetypeCamel.REFERENCE,
       73,
     ));
   }
 
-  function deer(): Extract<ReturnType<typeof AutoMovieArchetypeDeer.create>, { success: true }>["data"] {
+  function deer(): Extract<ReturnType<typeof AutoMovieArchetypeDeer.create>, { success: true }>["value"] {
     return requireArchetypeFixture(AutoMovieArchetypeDeer.create(
       AutoMovieArchetypeDeer.REFERENCE,
       73,
     ));
   }
 
-  function equippedOx(): Extract<ReturnType<typeof AutoMovieArchetypeOx.create>, { success: true }>["data"] {
+  function equippedOx(): Extract<ReturnType<typeof AutoMovieArchetypeOx.create>, { success: true }>["value"] {
     const oxRig: AutoMovieArchetypeQuadrupedBody.IRig =
       AutoMovieArchetypeQuadrupedBody.rig(buildOxBody(), ox().dimensions);
     const neckLength: number = AutoMovieEngineVector3.length(
@@ -170,7 +170,7 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
     ));
   }
 
-  function equippedCamel(): Extract<ReturnType<typeof AutoMovieArchetypeCamel.create>, { success: true }>["data"] {
+  function equippedCamel(): Extract<ReturnType<typeof AutoMovieArchetypeCamel.create>, { success: true }>["value"] {
     const camelRig: AutoMovieArchetypeQuadrupedBody.IRig =
       AutoMovieArchetypeQuadrupedBody.rig(buildCamelBody(), camel().dimensions);
     return requireArchetypeFixture(AutoMovieArchetypeCamel.create(
@@ -183,7 +183,7 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
     ));
   }
 
-  function equippedDeer(): Extract<ReturnType<typeof AutoMovieArchetypeDeer.create>, { success: true }>["data"] {
+  function equippedDeer(): Extract<ReturnType<typeof AutoMovieArchetypeDeer.create>, { success: true }>["value"] {
     const bare: ReturnType<typeof deer> = deer();
     return requireArchetypeFixture(AutoMovieArchetypeDeer.create(
       {

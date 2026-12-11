@@ -100,5 +100,5 @@ export function createCanoePaddleArchetype(
     AutoMovieEngineVector3.create(1, 0, 0),
   );
   tipPaddleBlade(builder, "bladeTip", -half, -1, d.bladeWidth);
-  return { success: true, data: builder.build(d.mass) };
+  return { success: true, value: builder.build(d.mass) };
 }

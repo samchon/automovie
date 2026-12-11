@@ -27,7 +27,7 @@ export function archetypeCaptureCarOpenings(): IArchetypeCaptureSubject {
   ]);
   const members: Record<string, AutoMovieArchetype> = {};
   for (const kind of AutoMovieArchetypeCar.KINDS) {
-    const car: Extract<ReturnType<typeof AutoMovieArchetypeCar.create>, { success: true }>["data"] =
+    const car: Extract<ReturnType<typeof AutoMovieArchetypeCar.create>, { success: true }>["value"] =
       requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind }, 17));
     const movements: Partial<Record<AutoMovieArchetypeCar.Affordance, number>> =
       {};

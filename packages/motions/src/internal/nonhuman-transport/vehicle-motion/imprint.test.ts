@@ -55,7 +55,7 @@ describe("entity vehicle wheel tracks", () => {
     const wheels: readonly [Link, Link] = ["rearLeftSpin", "rearRightSpin"];
     const placed = AutoMovieEngineEntity.prepare(entity).links!(wheels);
     for (const t of [2, 3]) {
-      const frames = placed(drive.data.pose(t));
+      const frames = placed(drive.value.pose(t));
       predicate(`both displayed rear centres at ${t} s`,
         vclose(frames[wheels[0]]!.position, { x: 0.75, y: 0.3, z: t }, 1e-10) &&
         vclose(frames[wheels[1]]!.position, { x: -0.75, y: 0.3, z: t }, 1e-10),
@@ -76,7 +76,7 @@ describe("entity vehicle wheel tracks", () => {
       section(3, wheels[1], -0.75, 600),
     ];
     const props: AutoMovieMotionVehicle.IImprint<Link> = {
-      plan: drive.data,
+      plan: drive.value,
       vehicle,
       ground,
       material,
@@ -84,7 +84,7 @@ describe("entity vehicle wheel tracks", () => {
     };
     const result = vehicleImprint(props);
     if (!result.success) throw new Error(`${result.errors[0]!.path}: ${result.errors[0]!.fix}`);
-    const { at, prints, sunk } = result.data;
+    const { at, prints, sunk } = result.value;
     equals(
       "pair presses follow the drive's clock",
       prints.map(({ time }) => time),
@@ -113,7 +113,7 @@ describe("entity vehicle wheel tracks", () => {
     });
     predicate(
       "rigid road remains unchanged",
-      rigid.success && rigid.data.at(5) === ground && rigid.data.prints.length === 0,
+      rigid.success && rigid.value.at(5) === ground && rigid.value.prints.length === 0,
     );
 
     const refused: readonly [string, AutoMovieMotionVehicle.IImprint<Link>][] = [

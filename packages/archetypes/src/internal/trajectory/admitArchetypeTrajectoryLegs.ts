@@ -14,7 +14,7 @@ export function admitArchetypeTrajectoryLegs(
   archetype: string,
   result: IAutoMovieMotionTrajectory.IResult,
 ): IAutoMovieMotionTrajectory.IPlan {
-  if (result.success) return result.data;
+  if (result.success) return result.value;
   const error: IAutoMovieMotionTrajectory.IError = result.errors[0]!;
   throw new AutoMovieArchetypeRefusal({
     kind: "parameter",

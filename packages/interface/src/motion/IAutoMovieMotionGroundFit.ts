@@ -1,7 +1,7 @@
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
-import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";
 
 /**
@@ -77,5 +77,5 @@ export namespace IAutoMovieMotionGroundFit {
   }
 
   /** A fitted plane or placed body, with findings on the support inputs. */
-  export type IResult<Value> = IAutoMovieValidation<Value, IAutoMovieConstraintError>;
+  export type IResult<Value> = IAutoMovieResult<Value, IAutoMovieConstraintError>;
 }
