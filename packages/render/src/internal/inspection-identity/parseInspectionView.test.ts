@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { IAutoMovieInspectionError } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { parseInspectionView } from "./parseInspectionView";
 import { readInspectionView } from "./readInspectionView";
@@ -39,9 +40,10 @@ describe("parseInspectionView", (): void => {
     const text: string = "film@ortho";
     const result: ReturnType<typeof readInspectionView> = readInspectionView(text);
     if (result.success) assert.fail("A switch on the film camera was accepted");
-    assert.deepEqual(result.errors.map(({ domain, kind, path, value }) => [domain, kind, path, value]), [
+    const errors: readonly IAutoMovieInspectionError<"view-request">[] = result.errors;
+    assert.deepEqual(errors.map(({ domain, kind, path, value }) => [domain, kind, path, value]), [
       ["inspection", "view-request", "$input", text],
     ]);
-    assert.throws(() => parseInspectionView(text), { message: result.errors[0]!.reason });
+    assert.throws(() => parseInspectionView(text), { message: errors[0]!.reason });
   });
 });

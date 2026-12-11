@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieError,
+  IAutoMovieInspectionError,
   IAutoMovieInspectionFocus,
   IAutoMovieInspectionView,
   IAutoMovieValidation,
@@ -43,8 +43,13 @@ import { switchKey } from "./switchKey";
  */
 export function readInspectionView(
   text: string,
-): IAutoMovieValidation<IAutoMovieInspectionView, IAutoMovieError<"inspection", "view-request">> {
-  function refuse(problem: string): IAutoMovieValidation.IFailure<IAutoMovieError<"inspection", "view-request">> {
+): IAutoMovieValidation<
+  IAutoMovieInspectionView,
+  IAutoMovieInspectionError<"view-request">
+> {
+  function refuse(
+    problem: string,
+  ): IAutoMovieValidation.IFailure<IAutoMovieInspectionError<"view-request">> {
     return {
       success: false,
       errors: [{
@@ -61,7 +66,10 @@ export function readInspectionView(
   }
   function accept(
     data: IAutoMovieInspectionView,
-  ): IAutoMovieValidation.ISuccess<IAutoMovieInspectionView, IAutoMovieError<"inspection", "view-request">> {
+  ): IAutoMovieValidation.ISuccess<
+    IAutoMovieInspectionView,
+    IAutoMovieInspectionError<"view-request">
+  > {
     return { success: true, data };
   }
   if (text.trim() === "") return refuse("is empty");

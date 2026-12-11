@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieError, IAutoMovieInspectionCamera } from "@automovie/interface";
+import type { IAutoMovieInspectionCamera, IAutoMovieInspectionError } from "@automovie/interface";
 
 import { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 
@@ -45,7 +45,7 @@ describe("decodeRecordedInspectionCamera", (): void => {
   test("refuses text that is not JSON or not an object", (): void => {
     const notJson: ReturnType<typeof decode> = AutoMovieRenderInspectionCamera.decodeRecorded("{");
     if (notJson.success) assert.fail("Incomplete JSON decoded successfully");
-    const error: IAutoMovieError | undefined = notJson.errors[0];
+    const error: IAutoMovieInspectionError<"camera-record"> | undefined = notJson.errors[0];
     assert.equal(notJson.errors.length, 1);
     assert.equal(error?.path, "$input");
     assert.equal(error?.value, "{");

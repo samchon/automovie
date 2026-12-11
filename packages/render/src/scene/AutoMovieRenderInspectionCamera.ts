@@ -2,9 +2,9 @@ import type {
   IAutoMovieCameraInspection,
   IAutoMovieCameraError,
   IAutoMovieEnvironment,
-  IAutoMovieError,
   IAutoMovieInspectionCamera,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionError,
   IAutoMovieInspectionView,
   IAutoMovieSubjectBox,
   IAutoMovieValidation,
@@ -646,7 +646,10 @@ export namespace AutoMovieRenderInspectionCamera {
    */
   export function decodeRecorded(
     text: string,
-  ): IAutoMovieValidation<IAutoMovieInspectionCamera, IAutoMovieError<"inspection", "camera-record">> {
+  ): IAutoMovieValidation<
+    IAutoMovieInspectionCamera,
+    IAutoMovieInspectionError<"camera-record">
+  > {
     return decodeRecordedInspectionCamera(text);
   }
 
