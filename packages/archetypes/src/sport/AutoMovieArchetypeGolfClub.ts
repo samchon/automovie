@@ -24,10 +24,12 @@ export namespace AutoMovieArchetypeGolfClub {
    * The affordance ids:
    *
    * - `grip`: the grip, taken from `-Z`, its length along the shaft.
+   * - `primaryGrip`, `supportGrip`: the adjacent single-hand halves, nearest
+   *   the clubhead and butt respectively.
    * - `face`: the striking face toward `+Z`, its `+X` toward the toe.
    * - `head`: the head's centre, its `+Y` down the shaft's line out of the club.
    */
-  export type Affordance = "grip" | "face" | "head";
+  export type Affordance = "grip" | "primaryGrip" | "supportGrip" | "face" | "head";
 
   /**
    * The free dimensions, metres unless stated:

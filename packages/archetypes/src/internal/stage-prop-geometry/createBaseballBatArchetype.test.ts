@@ -43,4 +43,12 @@ test("grips both hands from the knob's top over at most a quarter metre of handl
   assert.ok(Math.abs(grip.frame.translation.y - (0.02 + span / 2)) <= 1e-15);
   assert.equal(grip.aperture, 2 * handle.radius);
   assert.equal(grip.grip, "two-hand");
+  const primary = bat.affordance("primaryGrip");
+  const support = bat.affordance("supportGrip");
+  assert.equal(primary.length, span / 2);
+  assert.equal(support.length, span / 2);
+  assert.equal(primary.aperture, grip.aperture);
+  assert.equal(support.aperture, grip.aperture);
+  assert.ok(Math.abs(support.frame.translation.y - span / 4 - 0.02) <= 1e-15);
+  assert.ok(Math.abs(primary.frame.translation.y + span / 4 - (0.02 + span)) <= 1e-15);
 });

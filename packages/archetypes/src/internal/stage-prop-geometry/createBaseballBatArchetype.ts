@@ -2,6 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBaseballBat } from "../../sport/AutoMovieArchetypeBaseballBat";
+import { splitTwoHandGrip } from "../sport-implements/splitTwoHandGrip";
 import { CLUB_BUILD_BARREL } from "./CLUB_BUILD_BARREL";
 import { CLUB_BUILD_HANDS } from "./CLUB_BUILD_HANDS";
 import { CLUB_BUILD_KNOB } from "./CLUB_BUILD_KNOB";
@@ -62,5 +63,7 @@ export function createBaseballBatArchetype(
   );
   const middle: number = CLUB_BUILD_KNOB_LENGTH + span / 2;
   contactsClubBuild(builder, length, thick, slim, middle, span, "two-hand");
+  for (const grip of splitTwoHandGrip(middle, span, 2 * slim, true))
+    builder.affordance(grip);
   return builder.build(d.mass!);
 }

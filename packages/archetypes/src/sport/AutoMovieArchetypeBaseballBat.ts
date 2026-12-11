@@ -44,11 +44,13 @@ export namespace AutoMovieArchetypeBaseballBat {
    *   with `+X` along the bat toward the barrel and `+Y` toward `-Z`, the side
    *   the hands close from. The handle is round, so any turn about it is the
    *   same grasp.
+   * - `primaryGrip`, `supportGrip`: separate single-hand halves of that run,
+   *   nearest the barrel and knob respectively.
    * - `strike`: the barrel's sweet spot, 5.5 in (0.14 m) below the bat's tip on
    *   the barrel's `+Z` surface, where a swing meets the ball. Its `+Y` points
    *   out of the barrel along `+Z` and its `+X` along the model's `+X`.
    */
-  export type Affordance = "grip" | "strike";
+  export type Affordance = "grip" | "primaryGrip" | "supportGrip" | "strike";
 
   /**
    * The four measured maple bats, each fixing its length and mass:

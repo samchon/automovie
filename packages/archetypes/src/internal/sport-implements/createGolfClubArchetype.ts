@@ -10,6 +10,7 @@ import { GOLF_CLUB_GRIP_LENGTH } from "./GOLF_CLUB_GRIP_LENGTH";
 import { GOLF_CLUB_HEAD_HEIGHT } from "./GOLF_CLUB_HEAD_HEIGHT";
 import { GOLF_CLUB_SHAFT } from "./GOLF_CLUB_SHAFT";
 import { GOLF_CLUB_UNITS } from "./GOLF_CLUB_UNITS";
+import { splitTwoHandGrip } from "./splitTwoHandGrip";
 
 /** A golf club: a driver, an iron or a putter. */
 export function createGolfClubArchetype(
@@ -60,12 +61,13 @@ export function createGolfClubArchetype(
     AutoMovieEngineVector3.create(0, d.length, 0),
     { color: "#1d1f22" },
   );
+  const gripMiddle: number = d.length - GOLF_CLUB_GRIP_LENGTH / 2;
   builder.affordance({
     id: "grip",
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, d.length - GOLF_CLUB_GRIP_LENGTH / 2, 0),
+      AutoMovieEngineVector3.create(0, gripMiddle, 0),
       AutoMovieEngineVector3.create(0, 0, -1),
       AutoMovieEngineVector3.create(0, 1, 0),
     ),
@@ -74,6 +76,8 @@ export function createGolfClubArchetype(
     aperture: d.gripDiameter,
     length: GOLF_CLUB_GRIP_LENGTH,
   });
+  for (const grip of splitTwoHandGrip(gripMiddle, GOLF_CLUB_GRIP_LENGTH, d.gripDiameter, false))
+    builder.affordance(grip);
   builder.affordance({
     id: "face",
     kind: "surface",
