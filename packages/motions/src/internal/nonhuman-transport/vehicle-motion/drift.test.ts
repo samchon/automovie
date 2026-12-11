@@ -52,15 +52,15 @@ describe("entity vehicle slides", () => {
       throw new Error("aligned drive refused");
     equals(
       "zero slip pose",
-      aligned.plan.pose(at),
-      ordinary.plan.pose(at),
+      aligned.data.pose(at),
+      ordinary.data.pose(at),
     );
     equals(
       "zero slip rate",
-      aligned.plan.rate(at),
-      ordinary.plan.rate(at),
+      aligned.data.rate(at),
+      ordinary.data.rate(at),
     );
-    const frame = turn.plan.pose(at);
+    const frame = turn.data.pose(at);
     equals(
       "chassis yaw",
       nclose(frame.root.rotation.y, Math.sin(Math.PI / 36), 1e-10),
@@ -72,8 +72,8 @@ describe("entity vehicle slides", () => {
       true,
     );
     for (const result of [skid, turn]) {
-      const entry = result.plan.pose(trajectory.when(4)).travels.rearRightSpin!;
-      const exit = result.plan.pose(trajectory.when(12)).travels.rearRightSpin!;
+      const entry = result.data.pose(trajectory.when(4)).travels.rearRightSpin!;
+      const exit = result.data.pose(trajectory.when(12)).travels.rearRightSpin!;
       equals(
         "locked over interval",
         nclose(entry, exit, 1e-8),
@@ -81,16 +81,16 @@ describe("entity vehicle slides", () => {
       );
       equals(
         "rolling again",
-        result.plan.pose(trajectory.when(14)).travels.rearRightSpin! > exit,
+        result.data.pose(trajectory.when(14)).travels.rearRightSpin! > exit,
         true,
       );
     }
     equals(
       "drift rolls",
-      drift.plan.pose(at).travels.rearRightSpin! > frame.travels.rearRightSpin!,
+      drift.data.pose(at).travels.rearRightSpin! > frame.travels.rearRightSpin!,
       true,
     );
-    equals("straight skid", skid.plan.pose(at).travels.column, 0);
-    equals("replay", turn.plan.pose(at), frame);
+    equals("straight skid", skid.data.pose(at).travels.column, 0);
+    equals("replay", turn.data.pose(at), frame);
   });
 });

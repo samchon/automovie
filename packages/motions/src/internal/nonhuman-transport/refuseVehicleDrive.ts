@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionVehicleDriveFailure } from "@automovie/interface";
+import type { IAutoMovieErrorRange, IAutoMovieMotionVehicleDrive, IAutoMovieValidation } from "@automovie/interface";
+
+/** Validation failure of vehicle authoring, shared by its preparation stages. */
+export type VehicleDriveRefusal = IAutoMovieValidation.IFailure<IAutoMovieMotionVehicleDrive.IError>;
 
 /**
  * A drive refusal at an authored field, with no feasible range.
@@ -13,6 +16,31 @@ export function refuseVehicleDrive(
   value: unknown,
   reason: string,
   fix: string = reason,
-): IAutoMovieMotionVehicleDriveFailure {
-  return { success: false, axis, value, feasible: null, reason, fix };
+): VehicleDriveRefusal {
+  return refuseVehicleDriveError({ axis, value, feasible: null, reason, fix });
+}
+
+/** Return the located vehicle constraint and its repair range. */
+export function refuseVehicleDriveError(props: {
+  axis: string;
+  value: unknown;
+  feasible: IAutoMovieErrorRange | null;
+  reason: string;
+  fix: string;
+}): VehicleDriveRefusal {
+  const { axis, value, feasible, reason, fix } = props;
+  return {
+    success: false,
+    errors: [{
+      domain: "constraint",
+      kind: feasible === null ? "physics" : "range",
+      severity: "error",
+      path: `$input.${axis}`,
+      value,
+      reason,
+      expected: fix,
+      fix,
+      feasible,
+    }],
+  };
 }

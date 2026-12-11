@@ -76,7 +76,7 @@ describe("entity vehicle hull wave", () => {
         };
       },
     });
-    if (!ride.success) throw new Error(ride.reason);
+    if (!ride.success) throw new Error(ride.errors[0]!.reason);
     equals(
       "one height read per hull support at admission",
       heightReads,
@@ -91,7 +91,7 @@ describe("entity vehicle hull wave", () => {
       const before: number = heightReads;
       predicate(
         "hull follows both rails",
-        nclose(ride.plan.pose(second).root.position.y, height, 1e-9),
+        nclose(ride.data.pose(second).root.position.y, height, 1e-9),
       );
       equals(
         "one height read per hull support at a pose",

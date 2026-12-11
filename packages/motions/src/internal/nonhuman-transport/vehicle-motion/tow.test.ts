@@ -159,8 +159,8 @@ function towed<Link extends string>(
   end: number,
 ): IAutoMovieMotionEntityPlan<Link> {
   const result = tow({ ...model, leader, site: "", start: 0, end });
-  assert.ok(result.success, result.success ? "" : result.reason);
-  return result.plan;
+  assert.ok(result.success, result.success ? "" : result.errors[0]!.reason);
+  return result.data;
 }
 
 /** A frame's heading about +Y, radians from +Z. */
@@ -257,14 +257,14 @@ describe("tow", () => {
       };
       const refused = tow({ ...CART, leader: rising, site: "", start: 0, end: END });
       assert.ok(!refused.success);
-      assert.equal(refused.axis, "site");
+      assert.equal(refused.errors[0]!.path, "$input.site");
       assert.ok(typeof refused.value === "number" && refused.value >= crossing && refused.value <= END, `${refused.value}`);
     });
 
     test("refuses a window that ends before it begins", () => {
       const backward = tow({ ...CART, leader: LEADER, site: "", start: 2, end: 1 });
       assert.ok(!backward.success);
-      assert.equal(backward.axis, "end");
+      assert.equal(backward.errors[0]!.path, "$input.end");
     });
   });
 
@@ -298,7 +298,7 @@ describe("tow", () => {
       const tight = planned(1.2, 180);
       const refused = tow({ ...CARRIAGE, leader: point(tight), site: "", start: 0, end: tight.end });
       assert.ok(!refused.success);
-      assert.equal(refused.axis, "vehicle.front.lock");
+      assert.equal(refused.errors[0]!.path, "$input.vehicle.front.lock");
     });
   });
 });

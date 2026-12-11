@@ -1,10 +1,12 @@
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieVehicle } from "../entity/IAutoMovieVehicle";
+import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
+import type { IAutoMovieErrorRange } from "../validation/IAutoMovieErrorRange";
+import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
+import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";
 import type { IAutoMovieMotionTrajectory } from "./IAutoMovieMotionTrajectory";
-import type { IAutoMovieMotionVehicleDriveFailure } from "./IAutoMovieMotionVehicleDriveFailure";
-import type { IAutoMovieMotionVehicleDriveSuccess } from "./IAutoMovieMotionVehicleDriveSuccess";
 
 /**
  * Data and callback contracts of a vehicle's planned ride: what
@@ -150,7 +152,11 @@ export namespace IAutoMovieMotionVehicleDrive {
   }
 
   /** A planned ride or why it cannot be made. */
-  export type IResult<Link extends string = string> =
-    | IAutoMovieMotionVehicleDriveSuccess<Link>
-    | IAutoMovieMotionVehicleDriveFailure;
+  export type IResult<Link extends string = string> = IAutoMovieValidation<IAutoMovieMotionEntityPlan<Link>, IError>;
+
+  /** A named vehicle constraint with an admissible repair range when available. */
+  export interface IError extends IAutoMovieConstraintError {
+    /** The values that satisfy the constraint, if a numeric range is known. */
+    readonly feasible: IAutoMovieErrorRange | null;
+  }
 }

@@ -39,7 +39,7 @@ const DRIVEN = (() => {
     }),
   });
   assert.ok(result.success);
-  return result.plan;
+  return result.data;
 })();
 
 /** A soft road that yields 1 mm per 100 N up to 2 cm. */
@@ -153,10 +153,10 @@ describe("prepareVehicleImprint", () => {
       const props: AutoMovieMotionVehicle.IImprint<Link> = {
         ...PROPS,
         plan: {
-          ...earlier.plan,
+          ...earlier.data,
           pose: (t: number) => {
             ++reads.pose;
-            return earlier.plan.pose(t);
+            return earlier.data.pose(t);
           },
         },
         contacts: [
@@ -234,11 +234,11 @@ describe("prepareVehicleImprint", () => {
       const level = drive(following(rigid.at));
       assert.ok(bearing.success && level.success);
       // Out of order, with a replay.
-      bears(bearing.plan, 10.25, 3.5, DEPTH);
-      bears(bearing.plan, 12, 7, 0);
-      bears(bearing.plan, 10, 3, DEPTH);
-      bears(bearing.plan, 10.25, 3.5, DEPTH);
-      bears(level.plan, 10.25, 3.5, 0);
+      bears(bearing.data, 10.25, 3.5, DEPTH);
+      bears(bearing.data, 12, 7, 0);
+      bears(bearing.data, 10, 3, DEPTH);
+      bears(bearing.data, 10.25, 3.5, DEPTH);
+      bears(level.data, 10.25, 3.5, 0);
       assert.equal(reads.pose, 1);
     });
 
@@ -246,7 +246,7 @@ describe("prepareVehicleImprint", () => {
       const props = following(pressed().rut.at);
       const refused = drive({ ...props, vehicle: { ...props.vehicle, wheels: [] } });
       assert.ok(!refused.success);
-      assert.equal(refused.axis, "vehicle.samples");
+      assert.equal(refused.errors[0]!.path, "$input.vehicle.samples");
     });
   });
 

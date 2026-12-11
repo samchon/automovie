@@ -6,10 +6,11 @@ import type {
   IAutoMovieArticulatedRig,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionTrajectory,
-  IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieSpeedProfile,
   IAutoMovieVehicle,
 } from "@automovie/interface";
+
+import { refuseVehicleDriveError, type VehicleDriveRefusal } from "../refuseVehicleDrive";
 
 import type { IPreparedVehicleOars } from "./IPreparedVehicleOars";
 import { prepareRhythm } from "./prepareVehicleOars-operations/prepareRhythm";
@@ -22,7 +23,7 @@ export function prepareVehicleOars<Link extends string>(
   oars: IAutoMovieVehicle.IOars<Link>,
   trajectory: IAutoMovieMotionTrajectory.IPlan,
   rig: IAutoMovieArticulatedRig<Link>,
-): IPreparedVehicleOars<Link> | IAutoMovieMotionVehicleDriveFailure {
+): IPreparedVehicleOars<Link> | VehicleDriveRefusal {
   const arc: number = oars.catch + oars.finish;
   const drivePart: (rate: number) => number = prepareRhythm(oars.rhythm);
   const catchRatio: (angle: number) => number = prepareSlip(oars.slip.catch);
@@ -136,7 +137,7 @@ export function prepareVehicleOars<Link extends string>(
     value: unknown,
     reason: string,
     fix: string,
-  ): IAutoMovieMotionVehicleDriveFailure {
-    return { success: false, axis: `vehicle.oars.slide.${field}`, value, feasible: null, reason, fix };
+  ): VehicleDriveRefusal {
+    return refuseVehicleDriveError({ axis: `vehicle.oars.slide.${field}`, value, feasible: null, reason, fix });
   }
 }

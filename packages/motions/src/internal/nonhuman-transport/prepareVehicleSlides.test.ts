@@ -107,7 +107,7 @@ describe("prepareVehicleSlides", () => {
     ] as const) {
       const refused = prepareVehicleSlides(CAR, STRAIGHT, [...slips]);
       assert.ok(refused !== undefined && "success" in refused && !refused.success);
-      assert.equal(refused.axis, axis);
+      assert.equal(refused.errors[0]!.path, `$input.${axis}`);
     }
   });
 
@@ -115,7 +115,7 @@ describe("prepareVehicleSlides", () => {
     // A 90-degree lock at ratio 15 leaves 6 degrees of road wheel.
     const refused = prepareVehicleSlides({ ...CAR, lock: 90 }, STRAIGHT, [SLIDE]);
     assert.ok(refused !== undefined && "success" in refused && !refused.success);
-    assert.equal(refused.axis, "slips[0].angle");
+    assert.equal(refused.errors[0]!.path, "$input.slips[0].angle");
   });
 
   test("reads the trajectory only while preparing", () => {

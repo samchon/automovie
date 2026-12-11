@@ -733,8 +733,8 @@ describe("sport aquatic crew closeout", () => {
   ): IAutoMovieMotionEntityPlan<Link> {
     const result: IAutoMovieMotionVehicleDrive.IResult<Link> =
       vehicleDrive({ entity, trajectory, vehicle });
-    if (!result.success) throw new Error(result.reason);
-    return result.plan;
+    if (!result.success) throw new Error(result.errors[0]!.reason);
+    return result.data;
   }
 
   /** A level rigid frame before hull placement. */

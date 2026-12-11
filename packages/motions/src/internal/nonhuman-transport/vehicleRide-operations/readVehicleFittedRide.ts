@@ -3,9 +3,10 @@ import type {
   IAutoMovieMotionGround,
   IAutoMovieMotionGroundFit,
   IAutoMovieMotionTrajectory,
-  IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { refuseVehicleDriveError, type VehicleDriveRefusal } from "../refuseVehicleDrive";
 
 import type { ISupport } from "./ISupport";
 import type { VehicleFittedRide } from "./VehicleFittedRide";
@@ -19,7 +20,7 @@ export function readVehicleFittedRide(
   trajectory: IAutoMovieMotionTrajectory.IPlan,
   contacts: readonly IAutoMovieVector3[],
   result: "placement" | "residuals",
-): VehicleFittedRide | IAutoMovieMotionVehicleDriveFailure {
+): VehicleFittedRide | VehicleDriveRefusal {
   const fit:
     | ReturnType<typeof AutoMovieEngineMotionGroundFit.prepareFit>
     | ReturnType<typeof AutoMovieEngineMotionGroundFit.preparePlacement> =
@@ -35,14 +36,13 @@ export function readVehicleFittedRide(
   const start: number = trajectory.knots[0]!;
   const probe: ReturnType<typeof at> = at(trajectory.at(start), start);
   if (!probe.success)
-    return {
-      success: false,
+    return refuseVehicleDriveError({
       axis: "vehicle.samples",
       value: contacts.length,
       feasible: null,
       reason: probe.errors[0]!.reason,
       fix: "give at least three support points not on one line",
-    };
+    });
   // The probe admitted the points, and a fit depends on nothing else that
   // can fail, so every later read succeeds.
   return (

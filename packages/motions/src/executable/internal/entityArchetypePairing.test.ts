@@ -69,8 +69,8 @@ test("the double scull moves both seats on its stroke while the footplates remai
   });
   if (!course.success) assert.fail(course.errors[0]!.reason);
   const result = AutoMovieMotionVehicle.drive({ entity, vehicle, trajectory: course.data });
-  if (!result.success) assert.fail(result.reason);
-  const plan = result.plan;
+  if (!result.success) assert.fail(result.errors[0]!.reason);
+  const plan = result.data;
   assert.ok(plan.instants.some(({ name, time }) => name === "extract0" && time === 1));
   assert.ok(plan.instants.some(({ name, time }) => name === "catch1" && time === 2));
   const prepared = AutoMovieEngineEntity.prepare(entity);

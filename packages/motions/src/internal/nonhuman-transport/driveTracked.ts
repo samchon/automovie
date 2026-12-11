@@ -12,11 +12,12 @@ import type {
   IAutoMovieMotionPose,
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
-  IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieTransform,
   IAutoMovieVehicle,
   IAutoMovieVehicleTracked,
 } from "@automovie/interface";
+
+import type { VehicleDriveRefusal } from "./refuseVehicleDrive";
 
 import { refuseVehicleDrive } from "./refuseVehicleDrive";
 import type { ITrackedBelt } from "./tracked-drive/ITrackedBelt";
@@ -48,14 +49,14 @@ import {
 export function driveTracked<Link extends string>(
   props: IAutoMovieMotionVehicleDrive.IProps<Link>,
   vehicle: IAutoMovieVehicleTracked<Link>,
-): IVehicleRide<Link> | IAutoMovieMotionVehicleDriveFailure {
+): IVehicleRide<Link> | VehicleDriveRefusal {
   const { entity, trajectory }: IAutoMovieMotionVehicleDrive.IProps<Link> = props;
   const { belts, rear, track, wheels }: IAutoMovieVehicleTracked<Link> = vehicle;
   if (rear < 0)
     return refuseVehicleDrive("vehicle.rear", rear, "give a nonnegative rear offset");
   if (track <= 0)
     return refuseVehicleDrive("vehicle.track", track, "give positive belt spacing");
-  const radius: IAutoMovieMotionVehicleDriveFailure | null =
+  const radius: VehicleDriveRefusal | null =
     admitVehicleRadius(rear, trajectory);
   if (radius !== null) return radius;
 
@@ -103,7 +104,7 @@ export function driveTracked<Link extends string>(
       });
     if (!conveyor.success)
       return refuseVehicleDrive(field + ".path", belt.path.length, conveyor.errors[0]!.reason);
-    const band: ITrackedBelt<Link> | IAutoMovieMotionVehicleDriveFailure =
+    const band: ITrackedBelt<Link> | VehicleDriveRefusal =
       prepareTrackedBelt({
         belt,
         field,

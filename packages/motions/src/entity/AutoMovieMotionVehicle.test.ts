@@ -17,6 +17,34 @@ import type {
 import { AutoMovieMotionVehicle } from "./AutoMovieMotionVehicle";
 
 /**
+ * @evidence contracts/development/testing.md#behavioral-verification Supplies two incompatible links to the normal vehicle drive entry point.
+ * @evidence contracts/development/testing.md#independent-expectations The two wheel roles are separate authored input paths and there is no usable motion plan without them.
+ */
+test("reports each unavailable driving link on the public vehicle result", () => {
+  const chair = AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled" });
+  const vehicle = AutoMovieArchetypeWheelchair.vehicle(chair);
+  const entity = AutoMovieEngineEntity.fromModel(chair);
+  const trajectory = AutoMovieEngineMotionTrajectoryPlanner.timed([
+    { time: 0, x: 0, z: 0 },
+    { time: 1, x: 0, z: 1 },
+  ]);
+  if (!trajectory.success) assert.fail(trajectory.errors[0]!.reason);
+  const result = AutoMovieMotionVehicle.drive({
+    entity,
+    trajectory: trajectory.data,
+    vehicle: {
+      ...vehicle,
+      wheels: vehicle.wheels.map((wheel, index) => ({ ...wheel, spin: `absent-${index}` })),
+    },
+  });
+  assert.ok(!result.success && !("data" in result));
+  assert.deepEqual(result.errors.map(({ path }) => path), [
+    "$input.vehicle.wheels[0].spin",
+    "$input.vehicle.wheels[1].spin",
+  ]);
+});
+
+/**
  * Drive a stock wheelchair's differential sheet along a bend: the difference of
  * its rear wheels' rolls is the track times the swept heading.
  *
@@ -40,7 +68,7 @@ test("rolls a wheelchair's rear wheels apart by its track times the swept headin
       vehicle: AutoMovieArchetypeWheelchair.vehicle(chair),
       trajectory: planned.data,
     });
-  if (!driven.success) throw new Error(driven.reason);
+  if (!driven.success) throw new Error(driven.errors[0]!.reason);
   const heading = (pose: IAutoMovieMotionPose<string>): number => {
     const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       pose.root.rotation,
@@ -53,9 +81,9 @@ test("rolls a wheelchair's rear wheels apart by its track times the swept headin
     chair.affordance("leftSpin").frame.translation.x -
     chair.affordance("rightSpin").frame.translation.x;
   const diameter: number = chair.dimensions.wheelDiameter!;
-  const before: number = heading(driven.plan.pose(0));
+  const before: number = heading(driven.data.pose(0));
   for (const seconds of [2.7, 0.17, 1.5, 0.17]) {
-    const pose: IAutoMovieMotionPose<string> = driven.plan.pose(seconds);
+    const pose: IAutoMovieMotionPose<string> = driven.data.pose(seconds);
     const expected: number =
       (track * (heading(pose) - before) * 360) / (Math.PI * diameter);
     const actual: number = pose.travels.rightSpin! - pose.travels.leftSpin!;

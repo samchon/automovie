@@ -1199,8 +1199,6 @@ export type * from "./IAutoMovieMotionTrajectoryStraight";
 export type * from "./IAutoMovieMotionTrajectoryTurn";
 export type * from "./IAutoMovieMotionVehicle";
 export type * from "./IAutoMovieMotionVehicleDrive";
-export type * from "./IAutoMovieMotionVehicleDriveFailure";
-export type * from "./IAutoMovieMotionVehicleDriveSuccess";
 export type * from "./IAutoMovieMotionWarp";
 export type * from "./IAutoMovieMotionWeaponContact";
 export type * from "./IAutoMovieMotionWeaponPath";

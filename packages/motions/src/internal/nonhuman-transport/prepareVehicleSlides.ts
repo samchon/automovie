@@ -6,11 +6,11 @@ import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicle,
   IAutoMovieMotionVehicleDrive,
-  IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieVector3,
   IAutoMovieVehicleAckermann,
 } from "@automovie/interface";
 
+import { refuseVehicleDrive, type VehicleDriveRefusal } from "./refuseVehicleDrive";
 import type { IFrame } from "./prepareVehicleSlides-operations/IFrame";
 import type { ISlides } from "./prepareVehicleSlides-operations/ISlides";
 import type { IWindow } from "./prepareVehicleSlides-operations/IWindow";
@@ -24,7 +24,7 @@ export function prepareVehicleSlides<Link extends string>(
   vehicle: IAutoMovieVehicleAckermann<Link>,
   trajectory: IAutoMovieMotionTrajectory.IPlan,
   slips: readonly IAutoMovieMotionVehicleDrive.ISlip[],
-): ISlides | IAutoMovieMotionVehicleDriveFailure | undefined {
+): ISlides | VehicleDriveRefusal | undefined {
   const windows: IWindow[] = [];
   const knots: number[] = [...trajectory.knots];
   const ideal = AutoMovieEngineMotionVehicle.prepareAckermann(vehicle);
@@ -37,15 +37,12 @@ export function prepareVehicleSlides<Link extends string>(
       slip.to > trajectory.length ||
       slip.ramp < 0
     )
-      return {
-        success: false,
-        axis: `slips[${index}]`,
-        value: slip.from,
-        feasible: null,
-        reason:
-          "the slide needs an ordered interval on the path and nonnegative ramps",
-        fix: "place the slide within the path after the preceding slide",
-      } satisfies IAutoMovieMotionVehicleDriveFailure;
+      return refuseVehicleDrive(
+        `slips[${index}]`,
+        slip.from,
+        "the slide needs an ordered interval on the path and nonnegative ramps",
+        "place the slide within the path after the preceding slide",
+      );
     if (slip.angle === 0 && !slip.handbrake) continue;
     const read = AutoMovieEngineMotionVehicle.prepareSlip({
       ...vehicle,
@@ -62,7 +59,8 @@ export function prepareVehicleSlides<Link extends string>(
       .filter((s, i, all) => i === 0 || s !== all[i - 1]);
     const samples: IFrame[] = [];
     for (const station of stations) {
-      const state = trajectory.at(trajectory.when(station));
+      const time: number = trajectory.when(station);
+      const state = trajectory.at(time);
       const angle =
         ramp === 0
           ? slip.angle
@@ -74,31 +72,24 @@ export function prepareVehicleSlides<Link extends string>(
             );
       const result = read({ ...state, angle, handbrake: false });
       if (!result.success) {
-        const error: AutoMovieEngineMotionVehicle.ISlipError = result.errors[0]!;
         return {
           success: false,
-          axis: error.path.slice("$input.".length),
-          value: error.value,
-          feasible: error.feasible === null ? null : {
-            type: "range",
-            minimum: error.feasible.minimum,
-            maximum: error.feasible.maximum,
-            unit: error.feasible.unit,
-          },
-          reason: `slide ${index} at ${station} m exceeds its ${error.cause} limit`,
-          fix: error.fix,
+          errors: result.errors.map((error) => ({
+            ...error,
+            path: error.cause === "angle" ? `$input.slips[${index}].angle` : error.path,
+            location: { filmTime: time },
+            reason: `slide ${index} at ${station} m exceeds its ${error.cause} limit. ${error.reason}`,
+          })),
         };
       }
       const steer = result.data.steer;
       if (Math.abs(steer.mean * vehicle.ratio) > vehicle.lock)
-        return {
-          success: false,
-          axis: `slips[${index}].angle`,
-          value: angle,
-          feasible: null,
-          reason: "the countersteer exceeds the steering column lock",
-          fix: "reduce the angle or widen the bend",
-        } satisfies IAutoMovieMotionVehicleDriveFailure;
+        return refuseVehicleDrive(
+          `slips[${index}].angle`,
+          angle,
+          "the countersteer exceeds the steering column lock",
+          "reduce the angle or widen the bend",
+        );
       const baseline = steering(state);
       samples.push({
         angle,

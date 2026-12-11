@@ -4,10 +4,11 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieJoint,
-  IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { VehicleDriveRefusal } from "../refuseVehicleDrive";
 
 import { refuseVehicleDrive } from "../refuseVehicleDrive";
 import { VEHICLE_FORWARD } from "../vehicleRide";
@@ -37,7 +38,7 @@ export function prepareTrackedShoe<Link extends string>({
   origin,
   links,
   driven,
-}: ITrackedShoeInput<Link>): ITrackedShoe<Link> | IAutoMovieMotionVehicleDriveFailure {
+}: ITrackedShoeInput<Link>): ITrackedShoe<Link> | VehicleDriveRefusal {
   const shoeLink: ITrackedLink<Link> | undefined = links.get(shoe);
   const first: ITrackedLink<Link> | undefined = readTrackedParent(
     shoeLink,
