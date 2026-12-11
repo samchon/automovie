@@ -5,11 +5,11 @@
 //
 // The parent reuses verified results and assigns one take at a time to each
 // resident process. It retains completed results if a take fails and updates the
-// gallery only after every selected scene succeeds. Standalone motion refusals
-// are reported and omitted, except a copied trial's `base` refusal: its act
-// needs another entry base and plays in its scene. A full bake replaces the
-// gallery; --only updates matches and retains current entries outside the
-// selection.
+// gallery only after every selected scene plays and passes its checks. The
+// report omits a copied trial's `base` refusal when the act starts in its scene
+// from the required base. Other standalone refusals are reported. A full bake
+// replaces the gallery; --only updates matches and retains current entries
+// outside the selection.
 //
 // The first take of a scene `pnpm run scenes` plays is also judged by the
 // named scene checks while its worker still holds the performance. The verdict
@@ -64,8 +64,8 @@ interface IChildJob extends IBakeWorkerJob {
   /** What is performed. */
   composition: IBakeJob["composition"];
 
-  /** The scene checks' judgement of this take, if `scenes` plays it. */
-  check: IChildJob.ICheck | null;
+  /** The published scene takes sharing this composition. */
+  checks: IChildJob.ICheck[];
 }
 namespace IChildJob {
   /** Which played take the scene checks judge, and the key of the verdict. */
@@ -125,7 +125,7 @@ function child(staged: string, takeTimeout: number): void {
       const made: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
         job.composition,
         SCENE_FPS,
-        job.check === null
+        job.checks.length === 0
           ? undefined
           : (built: AutoMovieMotionHumanPerformance | undefined): void => {
               performance = built;
@@ -140,26 +140,22 @@ function child(staged: string, takeTimeout: number): void {
       operation = "encoding the gallery take";
       const encoded: Uint8Array | undefined =
         "track" in made ? BakedTake.encode(made) : undefined;
-      // An internal error has no verdict: `scenes` plays that take itself and
-      // reports the error as its own play would.
       operation = "judging the gallery take";
-      if (job.check !== null)
-        writeBakeCheck(
-          bakeCache.checkPath(staged, job.check.key),
-          job.check.key,
-          {
-            failure: sceneChecks.judge(
-              job.check.take,
-              checkSceneTakes.admit(
-                job.check.take,
-                job.composition,
-                made,
-                performance,
-                encoded,
-              ),
-            ),
-          },
-        );
+      if (job.checks.length !== 0) {
+        const admit: ReturnType<typeof checkSceneTakes.prepareAdmission> =
+          checkSceneTakes.prepareAdmission(
+            job.composition,
+            made,
+            performance,
+            encoded,
+          );
+        for (const check of job.checks)
+          writeBakeCheck(
+            bakeCache.checkPath(staged, check.key),
+            check.key,
+            { failure: sceneChecks.judge(check.take, admit(check.take)) },
+          );
+      }
       operation = "storing the gallery take";
       await send({ type: "stage", key: job.key, stage: "encoding" });
       if (encoded !== undefined)
@@ -279,27 +275,35 @@ async function main(): Promise<void> {
         fs.unlinkSync(path.join(RESULTS, file));
   }
 
-  // A cached take is not computed again for a missing verdict; `scenes` plays
-  // such a take itself.
-  const verified: Set<string> = new Set();
-  const missing: Map<string, IChildJob> = new Map();
+  // A composition plays once even when several published jobs need it. Each
+  // scene take has its own verdict, since its readings are scene-specific.
+  const grouped: Map<string, IChildJob> = new Map();
   for (const { job, key, check } of keyed) {
-    if (verified.has(key) || missing.has(key)) continue;
-    if (readBakeResult(bakeCache.resultPath(RESULTS, key), key) !== null)
-      verified.add(key);
-    else
-      missing.set(key, {
+    let childJob: IChildJob | undefined = grouped.get(key);
+    if (childJob === undefined) {
+      childJob = {
         key,
         id: `${job.kind} ${job.id}`,
         composition: job.composition,
-        check,
-      });
+        checks: [],
+      };
+      grouped.set(key, childJob);
+    }
+    if (check !== null) childJob.checks.push(check);
   }
+  const missing: IChildJob[] = [...grouped.values()].filter(
+    ({ key, checks }: IChildJob): boolean =>
+      readBakeResult(bakeCache.resultPath(RESULTS, key), key) === null ||
+      checks.some((check): boolean =>
+        readBakeCheck(bakeCache.checkPath(RESULTS, check.key), check.key) === null,
+      ),
+  );
+  const reused: number = grouped.size - missing.length;
   console.log(
-    `${jobs.length} takes, ${verified.size} cached results, ${missing.size} to compute on ${Math.min(parallel, missing.size)} workers`,
+    `${jobs.length} takes from ${grouped.size} compositions: ${reused} cached results, ${missing.length} to compute on ${Math.min(parallel, missing.length)} workers`,
   );
 
-  const staged: string | null = missing.size === 0
+  const staged: string | null = missing.length === 0
     ? null
     : fs.mkdtempSync(path.join(CACHE, "working-"));
   const accepted: IChildJob[] = [];
@@ -309,22 +313,25 @@ async function main(): Promise<void> {
       ? []
       : await runBakeWorkers({
           args: [__filename, "--child", staged, String(takeTimeout)],
-          jobs: [...missing.values()],
+          jobs: missing,
           parallel,
           startupTimeout: 5 * 60_000,
           takeTimeout,
           totalTimeout,
           report: (line: string): void => console.log(line),
           accept: (job: IChildJob): "baked" | "refused" => {
-            const { key, check } = job;
+            const { key, checks } = job;
             const result = readBakeResult(bakeCache.resultPath(staged, key), key);
             if (result === null)
               throw new Error("missing or corrupt worker result");
-            if (
-              check !== null &&
-              readBakeCheck(bakeCache.checkPath(staged, check.key), check.key) === null
-            )
-              throw new Error("missing or corrupt worker verdict");
+            for (const check of checks)
+              if (
+                readBakeCheck(
+                  bakeCache.checkPath(staged, check.key),
+                  check.key,
+                ) === null
+              )
+                throw new Error(`missing or corrupt worker verdict for ${check.take.id}`);
             accepted.push(job);
             if (result.type === "take") ++baked;
             return result.type === "take" ? "baked" : "refused";
@@ -336,26 +343,28 @@ async function main(): Promise<void> {
     bakeCache.assertCurrent(sources, checks);
     checkLoadedBakeInputs!();
     if (staged !== null)
-      for (const { key, check } of accepted) {
-        if (check !== null)
-          fs.renameSync(
-            bakeCache.checkPath(staged, check.key),
-            bakeCache.checkPath(RESULTS, check.key),
-          );
+      for (const { key, checks } of accepted) {
         fs.renameSync(
           bakeCache.resultPath(staged, key),
           bakeCache.resultPath(RESULTS, key),
         );
+        for (const check of checks)
+          fs.renameSync(
+            bakeCache.checkPath(staged, check.key),
+            bakeCache.checkPath(RESULTS, check.key),
+          );
       }
     if (failures.length !== 0) {
       // The refusals the finished takes gave still print, so one run names
       // every take the gallery cannot publish.
-      const refusals: IRefusals = reportRefusals(keyed, false);
+      const report: IReport = reportResults(keyed, false);
+      for (const failure of report.failures)
+        console.error(`  scene check failed: ${failure}`);
       const timedOut: number = failures.filter(
         (failure) => failure.type === "timeout",
       ).length;
       throw new Error(
-        `Gallery unchanged: ${baked} new takes, ${describeRefusals(refusals)}, ${failures.length - timedOut} worker failures, ${timedOut} timeouts, ${verified.size} reused results.`,
+        `Gallery unchanged: ${baked} new takes, ${describeRefusals(report)}, ${failures.length - timedOut} worker failures, ${timedOut} timeouts, ${reused} reused results.`,
       );
     }
     publish(keyed, catalog, only !== null);
@@ -368,36 +377,49 @@ async function main(): Promise<void> {
 }
 
 /**
- * Print each verified refusal but a copied trial's `base` refusal, which plays
- * in its scene, with its reason.
+ * Read the verdicts and report each verified refusal. A copied trial's
+ * `base` refusal is omitted when the trial plays in its scene.
  *
  * @param keyed The jobs.
  * @param complete Whether every job has a verified result, as a bake that
  *   publishes needs; otherwise a job without one, such as a failed take,
  *   prints nothing here.
- * @returns How many scenes and motion trials refused.
+ * @returns The refused takes and failed scene checks.
  * @throws Error When `complete` and a job has no verified result.
  */
-function reportRefusals(
+function reportResults(
   keyed: readonly IKeyed[],
   complete: boolean,
-): IRefusals {
-  const refusals: IRefusals = { scenes: 0, trials: 0 };
-  for (const { job, key } of keyed) {
+): IReport {
+  const report: IReport = { scenes: 0, trials: 0, failures: [] };
+  for (const { job, key, check } of keyed) {
     const result = readBakeResult(bakeCache.resultPath(RESULTS, key), key);
-    if (result === null && complete)
-      throw new Error(`Missing verified result: ${job.id}`);
-    if (result === null || result.type !== "refusal") continue;
-    if (BakeJobs.needsScene(job, result.kind)) continue;
-    console.log(`  refused ${job.kind} ${job.id}: ${result.message}`);
-    if (job.kind === "scene") ++refusals.scenes;
-    else ++refusals.trials;
+    if (result === null) {
+      if (complete) throw new Error(`Missing verified result: ${job.id}`);
+      continue;
+    }
+    if (result.type === "refusal") {
+      if (BakeJobs.needsScene(job, result.kind)) continue;
+      console.log(`  refused ${job.kind} ${job.id}: ${result.message}`);
+      if (job.kind === "scene") ++report.scenes;
+      else ++report.trials;
+      continue;
+    }
+    if (check === null) continue;
+    const verdict = readBakeCheck(
+      bakeCache.checkPath(RESULTS, check.key),
+      check.key,
+    );
+    if (verdict === null) {
+      if (complete) report.failures.push(`Missing verified verdict: ${job.id}`);
+    } else if (verdict.failure !== null)
+      report.failures.push(`${job.id}: ${verdict.failure}`);
   }
-  return refusals;
+  return report;
 }
 
-/** The refusals among a bake's verified results. */
-interface IRefusals {
+/** The refusals and named check failures among a bake's verified results. */
+interface IReport {
   /**
    * Refused scene takes. Only a scene that plays is baked, so each is
    * unexpected.
@@ -406,33 +428,39 @@ interface IRefusals {
 
   /** Refused standalone motion trials, which publish as refusals. */
   trials: number;
+
+  /** Failed or missing verdicts for scenes that returned playable takes. */
+  failures: string[];
 }
 
 /**
  * Describe the refusals beside the scenes set aside on purpose. A scene with
  * `refusedUntil` is never baked, so it is the only authored refusal.
  *
- * @param refusals The refusals among the baked jobs.
+ * @param report The result of reading the baked jobs.
  * @returns The report's refusal clause.
  */
-function describeRefusals(refusals: IRefusals): string {
+function describeRefusals(report: IReport): string {
   const authored: number = SCENES.filter(
     (scene: IScene): boolean => scene.refusedUntil !== undefined,
   ).length;
-  return `${authored} scenes set aside with refusedUntil, ${refusals.scenes} unexpected scene refusals, ${refusals.trials} motion trial refusals`;
+  return `${authored} scenes set aside with refusedUntil, ${report.scenes} unexpected scene refusals, ${report.trials} motion trial refusals`;
 }
 
-/* Resolve refusals before replacing output. The manifest is written last. */
+/* Resolve refusals and check failures before replacing output. The manifest is written last. */
 function publish(
   keyed: readonly IKeyed[],
   catalog: readonly IBakeJob[],
   partial: boolean,
 ): void {
-  const refusals: IRefusals = reportRefusals(keyed, true);
-  console.log(describeRefusals(refusals));
-  if (refusals.scenes !== 0)
+  const report: IReport = reportResults(keyed, true);
+  console.log(describeRefusals(report));
+  if (report.scenes !== 0 || report.failures.length !== 0)
     throw new Error(
-      `${refusals.scenes} scenes refused unexpectedly. Verified results retained; gallery unchanged.`,
+      [
+        `Verified results retained. Gallery unchanged. ${report.scenes} scenes refused unexpectedly and ${report.failures.length} failed their scene checks.`,
+        ...report.failures,
+      ].join("\n"),
     );
 
   const manifestPath: string = path.join(OUT, "manifest.json");
@@ -493,6 +521,7 @@ function publish(
       path.join(next, "manifest.json"),
       JSON.stringify(manifest),
     );
+    checkLoadedBakeInputs!();
     if (partial) {
       for (const kind of ["scenes", "motions"]) {
         const destination: string = path.join(OUT, kind);

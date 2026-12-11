@@ -3,12 +3,10 @@ import { test } from "vitest";
 import * as motions from "@automovie/motions";
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { BakedTake } from "../../baked/BakedTake";
-import { checkEntityTakeSurfaces } from "../../checks/checkEntityTakeSurfaces";
+import { checkEntityTake } from "../../checks/checkEntityTake";
 import { PlaygroundAddress } from "../../playground/PlaygroundAddress";
 import { TakeCompute } from "../../takes/package/TakeCompute";
-import type { ITake } from "../../takes/structures/ITake";
 import { SCENES } from "../SCENES";
-import { SceneTrack } from "../SceneTrack";
 import { SCENES_ENTITY } from "./SCENES_ENTITY";
 import { UNSTAGED_ENTITY_LAWS } from "./UNSTAGED_ENTITY_LAWS";
 
@@ -112,38 +110,11 @@ test("the stock entity studies produce moving prop tracks", (): void => {
       }
       assert.equal(take.track.fps, 12);
       const baked = BakedTake.decode(BakedTake.encode(take));
-      assert.deepEqual(baked.track.values, take.track.values);
       assert.deepEqual(baked.figures, [], "an entity take has no human figure group");
-      assert.ok(baked.track.frames > 1, "the take consists of multiple frames");
-      checkEntityTakeSurfaces(motion, take, baked);
-      const rigidSubjects: string[] = [
-        ...motion.laws.map(({ subject }) => subject),
-        ...(motion.groups ?? []).flatMap(({ subjects }) => subjects),
-      ];
-      if (motion.cloth !== undefined) rigidSubjects.push(motion.cloth.capsule);
-      assertRigidMotion(baked, rigidSubjects);
+      checkEntityTake(motion, take, baked);
     } catch (error: unknown) {
       failures.push(`${scene.id}: ${String(error)}`);
     }
   }
   assert.deepEqual(failures, []);
 }, 60_000);
-
-/** Each named rigid subject changes its own packed pose. */
-function assertRigidMotion(baked: ITake, subjects: readonly string[]): void {
-  const { offsets, width } = SceneTrack.prepare(baked.track);
-  const { values, frames } = baked.track;
-  for (const subject of subjects) {
-    const group: number = baked.props.indexOf(subject);
-    assert.ok(group >= 0, `${subject} has no baked prop`);
-    const from: number = offsets[group]!;
-    const to: number = offsets[group + 1] ?? width;
-    const initial: SceneTrack.Values = values.subarray(from, to);
-    assert.ok(initial.length > 0, `${subject} has no baked pose values`);
-    const moves: boolean = Array.from({ length: frames - 1 }, (_, index) => index + 1)
-      .some((frame): boolean => initial.some((value, column): boolean =>
-        values[frame * width + from + column] !== value,
-      ));
-    assert.ok(moves, `${subject} holds its initial pose throughout the take`);
-  }
-}

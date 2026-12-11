@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
 
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import type { IPlaygroundWaterLaw } from "../playground/structures/IPlaygroundWaterLaw";
@@ -10,8 +11,15 @@ export function checkEntityTakeSurfaces(
   take: ITake,
   baked: ITake,
 ): void {
-  assert.deepEqual(baked.water, take.water);
-  assert.deepEqual(baked.cloth, take.cloth);
+  // Keep failure messages independent of the size of the sampled meshes.
+  assert.ok(
+    isDeepStrictEqual(baked.water, take.water),
+    "the baked water differs from the sampled water",
+  );
+  assert.ok(
+    isDeepStrictEqual(baked.cloth, take.cloth),
+    "the baked cloth differs from the sampled cloth",
+  );
   assert.deepEqual(
     baked.water?.map(({ subject }) => subject) ?? [],
     motion.water?.map(({ subject }) => subject) ?? [],
@@ -26,14 +34,16 @@ export function checkEntityTakeSurfaces(
     assertWaterMotion(law, baked.water![index]!, baked.track.frames);
   if (motion.cloth === undefined) return;
   assert.ok(baked.cloth, "the cloth surface survives the baked take");
+  const frames: ITake.ICloth["frames"] = baked.cloth.frames;
   assert.equal(
-    baked.cloth.frames.length,
+    frames.length,
     baked.track.frames,
     "every frame samples the cloth panel",
   );
-  assert.notDeepEqual(
-    baked.cloth.frames[0]!.mesh.positions,
-    baked.cloth.frames.at(-1)!.mesh.positions,
+  const initial: readonly number[] = frames[0]!.mesh.positions;
+  assert.ok(initial.length > 0, "the first cloth frame has a mesh");
+  assert.ok(
+    !isDeepStrictEqual(initial, frames.at(-1)!.mesh.positions),
     "the cloth holds its rest mesh throughout the exchange",
   );
 }

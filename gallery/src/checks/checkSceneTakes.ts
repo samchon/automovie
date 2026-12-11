@@ -9,6 +9,7 @@ import { SceneTake } from "../scenes/SceneTake";
 import type { IScene } from "../scenes/structures/IScene";
 import { TakeCompute } from "../takes/package/TakeCompute";
 import type { ITake } from "../takes/structures/ITake";
+import { checkEntityTake } from "./checkEntityTake";
 
 /**
  * Play every published take of the named scenes the way the take worker does,
@@ -16,7 +17,7 @@ import type { ITake } from "../takes/structures/ITake";
  *
  * The bake computes only a scene's first take, so a seed, body or skill take a
  * page computes on demand is otherwise first played by a visitor. Each take
- * must yield a track the baked format round-trips with its duration intact.
+ * must preserve its duration and authored entity motion in the baked form.
  * Each take is its own job, so takes can play in separate processes and one
  * refusal does not hide the state of the others. A named check reads the
  * performance its take's job just played, and the bake admits and judges the
@@ -145,52 +146,59 @@ export namespace checkSceneTakes {
         performance = built;
       },
     );
-    return admit(job, composition, result, performance);
+    return prepareAdmission(composition, result, performance)(job);
   }
 
   /**
-   * Admit what `TakeCompute.take` gave for one take at the scene rate: the take
-   * must yield a track the baked format round-trips with its duration intact.
-   * The bake admits the takes it computes through here too, so a take it
-   * already played needs no second play.
+   * Admit a computed take for every scene that uses its composition. Decode
+   * and check the baked motion once, then attach the scene and take to each
+   * verdict.
    *
-   * @param job The take.
    * @param composition The composition it performed, as `compose` gives it.
    * @param result What `TakeCompute.take` returned for it at `SCENE_FPS`.
    * @param performance The human performance, absent for an entity study.
    * @param encoded The take's baked bytes when the caller already encoded them,
    *   as the bake does to store the take; encoded here when absent.
-   * @returns The played take, or why it did not play.
+   * @returns The result for each scene's take.
    */
-  export function admit(
-    job: ITakeJob,
+  export function prepareAdmission(
     composition: IPlaygroundComposition,
     result: ReturnType<typeof TakeCompute.take>,
     performance: AutoMovieMotionHumanPerformance | undefined,
     encoded?: Uint8Array,
-  ): IResult {
+  ): (job: ITakeJob) => IResult {
     if (!("track" in result))
-      return {
-        success: false,
-        reason: `${job.id} "${job.label}": ${result.stack ?? result.message}`,
-      };
+      return refuse(result.stack ?? result.message);
     const baked: ITake = BakedTake.decode(encoded ?? BakedTake.encode(result));
     if (baked.duration !== result.duration)
+      return refuse("the baked duration changed");
+    if (composition.entityMotion !== undefined)
+      try {
+        checkEntityTake(composition.entityMotion, result, baked);
+      } catch (error: unknown) {
+        return refuse(error instanceof Error ? error.message : String(error));
+      }
+    return (job: ITakeJob): IResult.ISuccess => {
+      const found: IScene = scene(job.id);
       return {
-        success: false,
-        reason: `${job.id} "${job.label}": the baked duration changed`,
+        success: true,
+        played: {
+          scene: found,
+          take: found.takes[job.index]!,
+          composition,
+          performance,
+          baked,
+        },
       };
-    const found: IScene = scene(job.id);
-    return {
-      success: true,
-      played: {
-        scene: found,
-        take: found.takes[job.index]!,
-        composition,
-        performance,
-        baked,
-      },
     };
+  }
+
+  /** Name each scene and take that shares the failed composition. */
+  function refuse(reason: string): (job: ITakeJob) => IResult.IFailure {
+    return ({ id, label }: ITakeJob): IResult.IFailure => ({
+      success: false,
+      reason: `${id} "${label}": ${reason}`,
+    });
   }
 }
 
