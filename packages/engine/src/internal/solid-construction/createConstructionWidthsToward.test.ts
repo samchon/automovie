@@ -18,7 +18,7 @@ describe("createConstructionWidthsToward", () => {
     orientation,
   });
   const traced = (part: IAutoMovieSolidSurface, host: IAutoMovieSolidSurface, diff: boolean, point: IAutoMovieSolidIntersection.IPoint): IAutoMovieConstructionWidths.ITraced => ({
-    curve: { part: "p", host: "h", parameter: { kind: "phase" }, points: [point], winding: 1, partWinding: 1, at: () => ({ success: true, value: point }) },
+    curve: { part: "p", host: "h", parameter: { kind: "phase" }, points: [point], winding: 1, partWinding: 1, at: () => point },
     part,
     host: { name: "h", faces: [host], kept: () => ({ success: true, value: true }), across: () => ({ success: true, value: null }) },
     diff,

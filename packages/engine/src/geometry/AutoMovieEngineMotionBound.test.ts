@@ -232,7 +232,7 @@ describe("Hermite sphere contact", () => {
     const holds = bind(
       hermite(cell(0, 1, 2, 1, -1, -1), cell(1, 2, 1, 1, 0, 0)),
       { ...affine(0), interval: range },
-    ).first(range);
+    ).first(range).value;
     assert.ok(holds.type === "hits");
     assert.equal(holds.time, 1);
     assert.equal(holds.hits[0]!.contact, "touch");
@@ -370,7 +370,7 @@ describe("AutoMovieEngineMotionBound.timeOfImpact", (): void => {
     const grazing = bind(affine(-1, 100, 1), affine(0)).first({
       start: 0,
       end: 0.01,
-    });
+    }).value;
     const tangent = grazing.type === "hits" ? grazing.hits[0] : undefined;
     assert.ok(tangent?.contact === "tangent" &&
         tangent.bracket.start < 0.01 &&

@@ -55,7 +55,7 @@ function cylinderTrace(radius: number): IAutoMovieConstructionWidths.ITraced {
       points,
       winding: 0,
       partWinding: 0,
-      at: () => ({ success: true, value: null }),
+      at: () => null,
     },
   };
 }

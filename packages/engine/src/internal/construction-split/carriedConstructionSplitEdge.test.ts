@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { carriedConstructionSplitEdge } from "./carriedConstructionSplitEdge";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieConstructionSkinCut, IAutoMovieSolidSurface } from "@automovie/interface";
 
 
 const plane: IAutoMovieSolidSurface = {
@@ -22,11 +22,16 @@ const plane: IAutoMovieSolidSurface = {
   }),
 };
 
+const rail: IAutoMovieConstructionSkinCut.ICut["at"] = () => ({
+  success: true,
+  value: { station: 0, first: 0, second: 0 },
+});
+
 describe("carriedConstructionSplitEdge", () => {
   test("inverts forward and reversed rail phases at and between columns", () => {
     const turn: number = 2 * Math.PI;
     for (const phases of [[0, 1.2, 3, 4.4], [0, -1.5, -3.1, -4.6]]) {
-      const result = carriedConstructionSplitEdge(plane, 10, plane, () => [0, 0, 0], phases);
+      const result = carriedConstructionSplitEdge(plane, 10, plane, rail, phases);
       if (!result.success) assert.fail(readGeometryFailureReason(result));
       const edge = result.value;
       phases.forEach((phase: number, index: number): void => {
@@ -43,7 +48,7 @@ describe("carriedConstructionSplitEdge", () => {
   });
 
   test("refuses a rail that does not advance with the clock", () => {
-    const result = carriedConstructionSplitEdge(plane, 10, plane, () => [0, 0, 0], [0, 0, 0, 0]);
+    const result = carriedConstructionSplitEdge(plane, 10, plane, rail, [0, 0, 0, 0]);
     if (result.success) assert.fail("collapsed phase accepted");
     assert.match(readGeometryFailureReason(result), /does not advance with its clock/);
   });

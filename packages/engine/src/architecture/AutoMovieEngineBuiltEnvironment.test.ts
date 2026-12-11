@@ -51,6 +51,7 @@ import { ENVELOPE_FIXTURE_FACE_ROTATION } from "../internal/test/engine/ENVELOPE
 import { makeProp } from "../internal/test/engine/makeProp";
 import { primitivePart } from "../internal/test/engine/primitivePart";
 import { sameProductData } from "../internal/test/engine/sameProductData";
+import { requireGeometryValue } from "../internal/test/engine/geometry/requireGeometryValue";
 import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";
 import { AutoMovieEngineBuiltEnvironment } from "./AutoMovieEngineBuiltEnvironment";
 import { AutoMovieEngineBuiltEnvironmentWorkflow } from "./AutoMovieEngineBuiltEnvironmentWorkflow";
@@ -4805,18 +4806,18 @@ describe("AutoMovieEngineBuiltEnvironment openings", (): void => {
         ["origin", (): boolean => vclose(cut.origin, { x: 4.5, y: 1.5, z: 0 })],
         ["rotation", (): boolean => qclose(cut.rotation, BUILT_OPENING_TEST_NO_ROTATION)],
       ]), { origin: true, rotation: true }, "the wall cut is placed by the boundary's own frame");
-    const cutWall: IAutoMovieMesh = AutoMovieEngineGeometry.buildWall({
+    const cutWall: IAutoMovieMesh = requireGeometryValue(AutoMovieEngineGeometry.buildWall({
       width: cut.width,
       height: cut.height,
       depth: cut.depth,
       openings: cut.openings,
-    });
-    const solidWall: IAutoMovieMesh = AutoMovieEngineGeometry.buildWall({
+    }));
+    const solidWall: IAutoMovieMesh = requireGeometryValue(AutoMovieEngineGeometry.buildWall({
       width: cut.width,
       height: cut.height,
       depth: cut.depth,
       openings: [],
-    });
+    }));
     assert.ok(((): boolean => {
         const cutTopology: IAutoMovieMeshTopology =
           AutoMovieEngineGeometry.inspectMeshTopology(cutWall);
@@ -4827,17 +4828,14 @@ describe("AutoMovieEngineBuiltEnvironment openings", (): void => {
           cutTopology.volume < solidTopology.volume
         );
       })(), "the declared voids become real holes in a closed wall");
-    for (const width of [-1, 0])
-      assert.ok(throwsError(
-          (): unknown =>
-            AutoMovieEngineGeometry.buildWall({
-              width,
-              height: 2,
-              depth: 0.2,
-              openings: [],
-            }),
-          "wall width must be > 0",
-        ), `wall width ${width} is refused`);
+    for (const width of [-1, 0]) {
+      const refused = AutoMovieEngineGeometry.buildWall({ width, height: 2, depth: 0.2, openings: [] });
+      assert.ok(!refused.success, `wall width ${width} is refused`);
+      assert.equal(refused.value, null);
+      assert.deepEqual(refused.errors.map(({ path, value, reason }) => [path, value, reason]), [
+        ["wall.width", width, "wall width must be > 0"],
+      ]);
+    }
     for (const [axis, x, y] of [
       ["x", 3, 0],
       ["y", 0, -1],
@@ -4849,23 +4847,19 @@ describe("AutoMovieEngineBuiltEnvironment openings", (): void => {
         width: 1,
         height: 1,
       };
-      assert.ok(throwsError(
-          (): unknown =>
-            AutoMovieEngineGeometry.buildWall({
-              width: 2,
-              height: 2,
-              depth: 0.2,
-              openings: [opening],
-            }),
-          `wall opening "${opening.id}" must stay inside the wall`,
-        ), `an opening origin outside the wall on ${axis} is refused`);
+      const refused = AutoMovieEngineGeometry.buildWall({ width: 2, height: 2, depth: 0.2, openings: [opening] });
+      assert.ok(!refused.success, `an opening origin outside the wall on ${axis} is refused`);
+      assert.equal(refused.value, null);
+      assert.deepEqual(refused.errors.map(({ path, value, reason }) => [path, value, reason]), [
+        ["wall.openings[0]", opening, `wall opening "${opening.id}" must stay inside the wall`],
+      ]);
     }
-    const zeroOriginWall: IAutoMovieMesh = AutoMovieEngineGeometry.buildWall({
+    const zeroOriginWall: IAutoMovieMesh = requireGeometryValue(AutoMovieEngineGeometry.buildWall({
       width: 2,
       height: 2,
       depth: 0.2,
       openings: [{ id: "zero-origin", x: 0, y: 0, width: 1, height: 1 }],
-    });
+    }));
     assert.ok(Math.abs(
         AutoMovieEngineGeometry.inspectMeshTopology(zeroOriginWall).volume - 0.6,
       ) <= 1e-9, "a zero opening origin cuts the exact 1x1x0.2 volume from a 2x2x0.2 wall");

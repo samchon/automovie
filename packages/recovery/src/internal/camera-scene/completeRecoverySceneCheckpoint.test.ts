@@ -35,7 +35,7 @@ describe("completeRecoverySceneCheckpoint", (): void => {
       fixture.input.budget,
       work,
       (): undefined => undefined,
-      (points: number, observations: number): void => {
+      (points: number, observations: number): undefined => {
         proposals.push([points, observations]);
       },
     );

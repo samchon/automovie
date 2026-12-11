@@ -417,7 +417,7 @@ describe("AutoMovieEngineConstructionSplitBand.strip", (): void => {
         ...far(antipode),
         ...zero,
         0,
-        certificate.field[antipode]!,
+        certificate.value.field[antipode]!,
         0,
       ],
     );

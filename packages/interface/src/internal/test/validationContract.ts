@@ -181,6 +181,7 @@ export interface IValidationContract {
     | "near-surface"
     | "frame-edge"
     | "placed-pixels"
+    | "capture-admission"
     | "capture-record"
     | "retained-root"
     | "retained-frame"

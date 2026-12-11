@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstructionComposedEnd } from "../index";
+import { requireGeometryValue } from "../internal/test/engine/geometry/requireGeometryValue";
 
 type V3 = [number, number, number];
 
@@ -71,9 +72,12 @@ describe("AutoMovieEngineConstructionComposedEnd.create", (): void => {
       return {
         name,
         axis,
-        at: (psi: number): { point: V3; first: V3 } => ({
-          point: [x + a * Math.cos(psi), b * Math.sin(psi), 0],
-          first: [-a * Math.sin(psi), b * Math.cos(psi), 0],
+        at: (psi: number): ReturnType<IAutoMovieConstructionComposedEnd.ISection["at"]> => ({
+          success: true,
+          value: {
+            point: [x + a * Math.cos(psi), b * Math.sin(psi), 0],
+            first: [-a * Math.sin(psi), b * Math.cos(psi), 0],
+          },
         }),
       };
     }
@@ -270,8 +274,8 @@ describe("AutoMovieEngineConstructionComposedEnd.create", (): void => {
     let gap: number = 0;
     let corner: number = Infinity;
     for (let i: number = 0; i < pieces.length; ++i) {
-      const here = at(i + 1 - 1e-13);
-      const next = at((i + 1) % pieces.length);
+      const here = requireGeometryValue(at(i + 1 - 1e-13));
+      const next = requireGeometryValue(at((i + 1) % pieces.length));
       gap = Math.max(gap, off(here.point, next.point));
       const cross: number =
         here.first[0] * next.first[1] - here.first[1] * next.first[0];
@@ -289,14 +293,16 @@ describe("AutoMovieEngineConstructionComposedEnd.create", (): void => {
     }
     assert.ok(gap <= 1e-9, "pieces meet");
     assert.ok(corner > 0.5, "tangent turns");
-    const middle = at(0.5);
+    const middle = requireGeometryValue(at(0.5));
     assert.ok(off(middle.point, [-23, 0, 0]) <= 1e-9, "middle point");
     assert.ok(off(middle.first, [0, -9 * (turn - 2 * Math.atan2(y, 7)), 0]) <= 1e-9, "middle derivative");
 
     // 7.
     let worst: number = 0;
-    for (let k: number = 0; k < 97; ++k)
-      worst = Math.max(worst, distance(at((4 * (k + 0.37)) / 97).point));
+    for (let k: number = 0; k < 97; ++k) {
+      const observed = requireGeometryValue(at((4 * (k + 0.37)) / 97));
+      worst = Math.max(worst, requireGeometryValue(distance(observed.point)));
+    }
     assert.ok(worst <= 1e-9, "own points");
     const cases: [V3, number][] = [
       [[0, 23, 0], 14],
@@ -306,6 +312,6 @@ describe("AutoMovieEngineConstructionComposedEnd.create", (): void => {
       [[0, 0, 0], 9],
     ];
     for (const [point, distanceExpected] of cases)
-      assert.ok(Math.abs(distance(point) - distanceExpected) <= 1e-9, `distance (${point.join(", ")})`);
+      assert.ok(Math.abs(requireGeometryValue(distance(point)) - distanceExpected) <= 1e-9, `distance (${point.join(", ")})`);
   });
 });

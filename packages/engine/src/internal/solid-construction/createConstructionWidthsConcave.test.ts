@@ -43,7 +43,7 @@ describe("createConstructionWidthsConcave", () => {
     rate: [0, 0, 0, 0], rate2: [0, 0, 0, 0], angle: 0,
   };
   const traced = (part: IAutoMovieSolidSurface, host: IAutoMovieSolidSurface, diff: boolean): IAutoMovieConstructionWidths.ITraced => ({
-    curve: { part: "p", host: "h", parameter: { kind: "phase" }, points: [point], winding: 1, partWinding: 1, at: () => ({ success: true, value: point }) },
+    curve: { part: "p", host: "h", parameter: { kind: "phase" }, points: [point], winding: 1, partWinding: 1, at: () => point },
     part,
     host: { name: "h", faces: [host], kept: () => ({ success: true, value: true }), across: () => ({ success: true, value: null }) },
     diff,

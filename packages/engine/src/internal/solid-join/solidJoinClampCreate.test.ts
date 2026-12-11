@@ -32,10 +32,10 @@ const join: IAutoMovieSolidJoin.IJoin = {
   curve,
   keep: "outside",
   continuity: "G2",
-  rail: (): null => null,
+  rail: () => ({ success: true, value: null }),
   explain: (): null => null,
-  column: (): null => null,
-  loop: (): null => null,
+  column: () => ({ success: true, value: null }),
+  loop: () => ({ success: true, value: null }),
   widths: (): IAutoMovieSolidJoin.IJoinWidthsResult => ({ host: 0, part: null }),
 };
 const input = (part: IAutoMovieSolidJoin.IPartWidth): IAutoMovieSolidJoin.IInput => ({

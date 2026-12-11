@@ -25,7 +25,6 @@ test("reads the same primal point as the numeric projective reading", (): void =
   const numeric = prepare(NUMBER, 2, 3, 0.5, 0.05);
   if (!made.success || made.value === null || !numeric.success || numeric.value === null) return assert.fail("no end");
   const reading = requireGeometryValue(read(made.value, ray("interior", 0.7)));
-  if (!reading.success) return assert.fail(reading.detail);
   const expected = projective(NUMBER, numeric.value, numeric.value.weights.map(Math.log), 0.7);
   assert.ok(Math.abs(reading.point[0][0] - expected.point[0]) < 1e-15);
   assert.ok(Math.abs(reading.point[1][0] - expected.point[1]) < 1e-15);

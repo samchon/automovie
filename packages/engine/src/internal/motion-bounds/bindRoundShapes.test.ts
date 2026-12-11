@@ -65,6 +65,10 @@ describe("bindRoundShapes", () => {
 
   test("refuses a Hermite path with a gap between its cells", () => {
     const result = bindRoundShapes(shape(0.5), shape(0.5)).preparePaths(hermite(cell(0, 1, 2, 2, 0, 0), cell(2, 3, 2, 2, 0, 0)), affine(0));
-    assert.ok(!result.success && result.type === "path");
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.deepEqual(result.errors.map(({ cause, path, value }) => [cause, path, value]), [
+      ["path", "$input.a.intervals[1]", 2],
+    ]);
   });
 });
