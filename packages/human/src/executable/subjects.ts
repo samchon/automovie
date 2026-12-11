@@ -24,8 +24,10 @@ import { AutoMovieHumanCaptureSubject } from "../capture/AutoMovieHumanCaptureSu
 import { AutoMovieHumanCaptureSubjects } from "../capture/AutoMovieHumanCaptureSubjects";
 import { HUMAN_CAPTURE_CLOSEUPS } from "../capture/HUMAN_CAPTURE_CLOSEUPS";
 import { HUMAN_CAPTURE_POSE_MATRIX } from "../capture/HUMAN_CAPTURE_POSE_MATRIX";
+import type { IHumanCaptureBodyFrame } from "../capture/IHumanCaptureBodyFrame";
 import type { IHumanCaptureCloseupEntry } from "../capture/IHumanCaptureCloseupEntry";
 import type { IHumanCaptureExpressionFrame } from "../capture/IHumanCaptureExpressionFrame";
+import { listHumanCaptureBodyFrames } from "../capture/listHumanCaptureBodyFrames";
 import { listHumanCaptureExpressionFrames } from "../capture/listHumanCaptureExpressionFrames";
 import { poseFromCaptureMatrix } from "../capture/poseFromCaptureMatrix";
 import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
@@ -40,7 +42,10 @@ import { AutoMovieHumanPreparedSkin } from "../skeleton/AutoMovieHumanPreparedSk
  * `f1@pose-matrix-lbs`, `f1@pose-matrix-nocorrective` and `f1@pose-closeups`
  * prepare one immutable skinned Human once and seek across the 16-pose ROM
  * matrix or 12 tight joint close-up cameras in milliseconds with zero geometry
- * regeneration or rebind. `f1@expression-matrix` seeks across the face's expression matrix (#5089)
+ * regeneration or rebind. `f1@body-matrix` and `f1@body-closeups` seek the
+ * same way across the frames of the whole-body comparison with MetaHuman
+ * (#5118) that `listHumanCaptureBodyFrames` lists, one frame per second.
+ * `f1@expression-matrix` seeks across the face's expression matrix (#5089)
  * that `listHumanCaptureExpressionFrames` lists: the neutral pose, each
  * undriven morph target alone and each expression preset, one frame per
  * second.
@@ -132,6 +137,56 @@ function buildPoseMatrix(
     .add(new THREE.Vector3(0.6, 0.1, 1).normalize().multiplyScalar(size * 1.8));
   camera.lookAt(centre);
   camera.updateMatrixWorld(true);
+
+  if (pose === "body-matrix" || pose === "body-closeups") {
+    const frames: IHumanCaptureBodyFrame[] = listHumanCaptureBodyFrames(
+      prepared.skeleton,
+      pose === "body-matrix" ? "matrix" : "closeups",
+    );
+    const framed: THREE.Vector3 = new THREE.Vector3();
+    return {
+      scene,
+      camera,
+      durationSeconds: frames.length,
+      fps: 1,
+      width: RASTER,
+      height: RASTER,
+      marks: (): readonly IAutoMovieMark[] => [],
+      seek: async (seconds: number): Promise<void> => {
+        const frame: IHumanCaptureBodyFrame =
+          frames[
+            Math.max(0, Math.min(frames.length - 1, Math.floor(seconds)))
+          ]!;
+        instance.applyPose({
+          skeleton: prepared.skeleton.id,
+          root: null,
+          joints: frame.entry.joints.map((joint) => ({ ...joint })),
+        });
+        rootGroup.updateMatrixWorld(true);
+        let distance: number = size * 1.8;
+        framed.copy(centre);
+        if (frame.region !== null) {
+          instance.model.bones
+            .get(frame.region.centre)
+            ?.getWorldPosition(framed);
+          distance = frame.region.distance;
+        }
+        const [dx, dy, dz] = frame.view.direction;
+        camera.up.set(...frame.view.up);
+        camera.position.set(
+          framed.x + dx * distance,
+          framed.y + dy * distance,
+          framed.z + dz * distance,
+        );
+        camera.lookAt(framed);
+        camera.updateMatrixWorld(true);
+      },
+      dispose: (): void => {
+        instance.dispose();
+        template.dispose();
+      },
+    };
+  }
 
   if (pose === "expression-matrix") {
     const targets: string[] = [

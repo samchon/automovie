@@ -29,6 +29,8 @@ export const HUMAN_CAPTURE_PEOPLE: Readonly<
       "pose-matrix-lbs",
       "pose-matrix-nocorrective",
       "pose-closeups",
+      "body-matrix",
+      "body-closeups",
       "expression-matrix",
     ],
     probes: (): AutoMovieHumanEmptyProbes.IProbe[] =>
