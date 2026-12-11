@@ -107,8 +107,8 @@ export function playgroundEntityGroupLaw(
           };
         }),
       });
-      if (!result.success) throw new Error(`${result.axis}: ${result.fix}`);
-      const { start, end, instants, at } = result.value;
+      const { start, end, instants, at } =
+        PlaygroundConstraintRefusal.read(result, law.subjects[0] ?? "train");
       let previous: number | undefined;
       let poses: IAutoMovieMotionPose[] = [];
       return models.map((_model, index): playgroundEntityLaw.IPlan => ({

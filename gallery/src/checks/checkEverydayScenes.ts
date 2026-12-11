@@ -74,6 +74,7 @@ export namespace checkEverydayScenes {
     { scene: "sneaking-in", takes: BODIES, read: checkTiptoe },
     { scene: "arm-wrestle", takes: BODIES, read: checkArmWrestle },
     { scene: "fingers", takes: BODIES, read: checkFingers },
+    { scene: "grappling", takes: BODIES, read: checkGrappling },
   ];
 
   /** The balance refusal on both body combinations. */
@@ -111,6 +112,29 @@ export namespace checkEverydayScenes {
         choice.label + " refuses the push beyond capture",
       );
     }
+  }
+}
+
+/** The rehearsed reactions share a clock and keep the actors on separate marks. */
+function checkGrappling({ performance }: checkSceneTakes.IPlayed): void {
+  const first = performance.segments("ari").filter(({ name }) => name === "grapple");
+  const second = performance.segments("bez").filter(({ name }) => name === "grapple");
+  assert.equal(first.length, 2);
+  assert.equal(second.length, first.length);
+  const actors = ["ari", "bez"].map((subject) => performance.bones(subject));
+  const hips = AutoMovieEngineBoneIndex.hips;
+  for (const [index, action] of first.entries()) {
+    const other = second[index]!;
+    for (const event of ["accent", "settled"]) {
+      const time = cue(action, event);
+      assert(Math.abs(time - cue(other, event)) <= 1e-9);
+      const [a, b] = actors.map((read) => read(time)[hips]!.worldPosition);
+      assert(AutoMovieEngineVector3.distance(a!, b!) > 1, "the reactions stay on each actor's own mark");
+    }
+    assert(
+      [...action.motion.contacts, ...other.motion.contacts].every(({ support }) => support.kind !== "person"),
+      "both actors perform the scripted response independently",
+    );
   }
 }
 

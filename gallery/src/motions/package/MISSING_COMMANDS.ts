@@ -8,9 +8,4 @@
  * and `MotionInventory` binds the name, which the gallery's unit suite
  * requires. Campaign #4948 bundles the issues.
  */
-export const MISSING_COMMANDS = {
-  // Exercise and stretch.
-  jumpRope: 4924,
-  burpee: 4924,
-  benchPress: 4926,
-} as const satisfies Readonly<Record<string, number>>;
+export const MISSING_COMMANDS = {} as const satisfies Readonly<Record<string, number>>;

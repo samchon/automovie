@@ -1,3 +1,4 @@
+import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
@@ -60,30 +61,17 @@ export namespace checkSceneTakes {
   export type IResult = IResult.ISuccess | IResult.IFailure;
   export namespace IResult {
     /** The take played and round-tripped. */
-    export interface ISuccess {
-      success: true;
-
-      /** The played take. */
-      value: Omit<IPlayed, "performance"> & {
-        performance: AutoMovieMotionHumanPerformance | undefined;
-      };
-    }
+    export type ISuccess = IAutoMovieResult.ISuccess<Omit<IPlayed, "performance"> & {
+      performance: AutoMovieMotionHumanPerformance | undefined;
+    }, IFinding>;
 
     /** The take did not play. */
-    export interface IFailure {
-      success: false;
-
-      /** The failing admission check and any underlying SDK findings. */
-      errors: readonly [IFinding];
-    }
+    export type IFailure = IAutoMovieResult.IFailure<null, IFinding>;
 
     /** A failed gallery admission named in the verification report. */
-    export interface IFinding {
+    export interface IFinding extends IAutoMovieConstraintError {
       /** The take's public scene id, index and label. */
       job: ITakeJob;
-
-      /** The refusal or failed invariant, as reported by its owner. */
-      message: string;
 
       /** The original refusal when take preparation failed. */
       refusal?: IPlaygroundRefusal;
@@ -216,7 +204,19 @@ export namespace checkSceneTakes {
   ): (job: ITakeJob) => IResult.IFailure {
     return (job: ITakeJob): IResult.IFailure => ({
       success: false,
-      errors: [{ job, message, ...(refusal === undefined ? {} : { refusal }) }],
+      value: null,
+      errors: [{
+        job,
+        domain: "constraint",
+        kind: "coverage",
+        severity: "error",
+        path: `$input.takes[${job.index}]`,
+        value: job.id,
+        expected: "a playable take whose baked track preserves the defined scene checks",
+        reason: message,
+        fix: "Correct the reported scene or playback invariant and recompute the take.",
+        ...(refusal === undefined ? {} : { refusal }),
+      }],
     });
   }
 }

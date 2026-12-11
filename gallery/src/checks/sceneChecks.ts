@@ -12,6 +12,7 @@ import { checkPlaygroundScheduleCuts } from "./checkPlaygroundScheduleCuts";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { checkSledEffort } from "./checkSledEffort";
 import { checkSportImpacts } from "./checkSportImpacts";
+import { checkTextileScenes } from "./checkTextileScenes";
 import { checkTourists } from "./checkTourists";
 import { checkVehicleScenes } from "./checkVehicleScenes";
 import { checkVictoryLap } from "./checkVictoryLap";
@@ -57,7 +58,7 @@ export namespace sceneChecks {
   /** Each named check; all run, so one failure does not hide another. */
   export const CHECKS: readonly ICheck[] = [
     {
-      name: "Office, Fall and Rise, Dinner, Sneaking In, Arm Wrestle, and Fingers at Work",
+      name: "Office, Fall and Rise, Dinner, Sneaking In, Arm Wrestle, Fingers at Work, and Grappling Rehearsal",
       readers: checkEverydayScenes.READERS,
       probe: checkEverydayScenes.probe,
     },
@@ -88,6 +89,7 @@ export namespace sceneChecks {
     { name: "Planted sled pressure and trailing sled custody", readers: checkSledEffort, probe: null },
     { name: "Braced floor aids", readers: checkBracedAidWalk, probe: null },
     { name: "Animal lead and draft", readers: [checkAnimalDraft], probe: null },
+    { name: "Cloth and rope material tracks", readers: [checkTextileScenes], probe: null },
     {
       name: "vehicles",
       readers: checkVehicleScenes.READERS,
@@ -126,7 +128,7 @@ export namespace sceneChecks {
     result: checkSceneTakes.IResult,
   ): string | null {
     if (result.success === false)
-      return result.errors.map(({ job, message }) => `${job.id} "${job.label}": ${message}`).join("\n");
+      return result.errors.map(({ job, reason }) => `${job.id} "${job.label}": ${reason}`).join("\n");
     const failures: string[] = [];
     for (const { name, readers } of CHECKS)
       for (const reader of readers)

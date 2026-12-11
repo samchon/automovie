@@ -14,6 +14,7 @@ import { AutoMovieMotionSail } from "@automovie/motions";
 
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundEntityLaw } from "../structures/IPlaygroundEntityLaw";
+import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 
 type Sailing = Extract<IPlaygroundEntityLaw, {
   name: "AutoMovieMotionSail.steady" | "AutoMovieMotionSail.turn" | "AutoMovieMotionSail.plane";
@@ -78,28 +79,33 @@ export function playgroundSail(
   switch (law.name) {
     case "AutoMovieMotionSail.steady": {
       const { end, ...input } = law.params;
-      const result = AutoMovieMotionSail.steady(sailing(input));
-      if (!result.success) throw new Error(`${result.axis}: ${result.fix}`);
-      const { heel, boom } = result.value;
-      const { x, z } = velocity(result.value, input.heading);
+      const steady = PlaygroundConstraintRefusal.read(
+        AutoMovieMotionSail.steady(sailing(input)),
+        law.subject,
+      );
+      const { heel, boom } = steady;
+      const { x, z } = velocity(steady, input.heading);
       return plan(end, (seconds) =>
         pose({ x: x * seconds, y: 0, z: z * seconds }, input.heading, heel, 0, { boom: -boom }),
       );
     }
     case "AutoMovieMotionSail.plane": {
       const { end, payload, ...input } = law.params;
-      const result = AutoMovieMotionSail.plane({ ...input, beam, mass: mass + payload });
-      if (!result.success) throw new Error(`${result.axis}: ${result.fix}`);
-      const { rise, trim } = result.value;
+      const { rise, trim } = PlaygroundConstraintRefusal.read(
+        AutoMovieMotionSail.plane({ ...input, beam, mass: mass + payload }),
+        law.subject,
+      );
       return plan(end, (seconds) =>
         pose({ x: 0, y: rise, z: seconds * input.speed }, 0, 0, trim, {}),
       );
     }
     case "AutoMovieMotionSail.turn": {
-      const result = AutoMovieMotionSail.turn({ ...law.params, before: sailing(law.params.before) });
-      if (!result.success) throw new Error(`${result.axis}: ${result.fix}`);
-      const { crossing, at } = result.value;
-      const end: number = Math.min(displayEnd, result.value.end);
+      const turn = PlaygroundConstraintRefusal.read(
+        AutoMovieMotionSail.turn({ ...law.params, before: sailing(law.params.before) }),
+        law.subject,
+      );
+      const { crossing, at } = turn;
+      const end: number = Math.min(displayEnd, turn.end);
       // Integrate the turning velocity once. Seeking reads the prefix and at
       // most one final step; the SDK still supplies the attitude at the exact second.
       const steps: number = Math.max(1, Math.ceil(end * 48));

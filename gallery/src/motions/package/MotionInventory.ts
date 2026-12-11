@@ -560,6 +560,8 @@ export namespace MotionInventory {
       martialArt: "martialArt",
     },
     AutoMovieMotionHumanMat: {
+      burpee: "burpee",
+      benchPress: "benchPress",
       pushUp: "pushUp",
       sidePlank: "sidePlank",
       plank: "plank",
@@ -854,6 +856,7 @@ export namespace MotionInventory {
     AutoMovieMotionHumanWorkout: {
       dance: "dance",
       aSkip: "aSkip",
+      jumpRope: "jumpRope",
       cycling: "cycling",
       rowing: "rowing",
       mountainPose: "mountainPose",
