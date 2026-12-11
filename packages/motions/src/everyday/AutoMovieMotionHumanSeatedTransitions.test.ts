@@ -141,7 +141,7 @@ describe("everyday seated transitions plan", () => {
       assert.ok(result.success, JSON.stringify(result.value.errors));
       assert.deepEqual(result.value.overlays(performer.subject).map(({ name }) => name), ["look", "headTilt"]);
       const display = result.value.frame({ people: [{ subject: performer.subject, contacts: true }] });
-      assert.ok(display.success);
+      assert.ok(display.success && display.value !== null);
       const time: number = result.value.time({ of: "base", event: settled });
       for (const offset of [0.4, 1.2, 1.95]) {
         const active = display.value(time + offset).people[0]!.contacts!.active;

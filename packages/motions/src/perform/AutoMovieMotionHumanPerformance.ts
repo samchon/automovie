@@ -214,7 +214,8 @@ export class AutoMovieMotionHumanPerformance
    * Bind a caller's display projections to this placed performance.
    *
    * @param demand The people and props to read together at each instant.
-   * @returns The reader or a failure identifying the unbound demand.
+   * @returns The reader and any unbound demands. Independent bound demands
+   *   remain readable when another row fails.
    */
   public frame(
     demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,

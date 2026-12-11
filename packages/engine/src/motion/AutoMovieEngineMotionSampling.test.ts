@@ -279,7 +279,7 @@ type Side = AutoMovieMotionSampleSide;
 
 function playback(input: Sampling.IPlaybackTime): Sampling.IBindPlaybackSide {
   const result = Sampling.preparePlaybackTime(input);
-  assert.ok(result.success);
+  assert.ok(result.success && result.value !== null);
   return result.value;
 }
 

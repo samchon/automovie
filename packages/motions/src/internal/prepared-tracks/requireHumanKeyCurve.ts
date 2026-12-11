@@ -11,8 +11,12 @@ import {
 /** Carry an engine admission refusal through the human command's diagnostic boundary. */
 export function requireHumanKeyCurve<T>(
   result: IAutoMovieEngineKernelError.IResult<T, Channels.RefusalKind | "channel">,
-): T {
-  if (result.success) return result.value;
+): NonNullable<T> {
+  if (result.success) {
+    if (result.value === null || result.value === undefined)
+      throw new Error("An admitted key curve must provide its reader.");
+    return result.value;
+  }
   throw new HumanMotionRefusals(result.errors.map((error) => ({
     refusal: new AutoMovieMotionHumanRefusal({
       kind: "parameter",

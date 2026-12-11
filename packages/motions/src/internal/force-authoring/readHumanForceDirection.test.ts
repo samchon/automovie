@@ -20,7 +20,7 @@ describe("readHumanForceDirection", () => {
       [{ x: 4, y: 0, z: 4 }, "front", 45],
     ] as const) {
       const read = readHumanForceDirection(context, { impulse });
-      assert.ok(read.success, toward);
+      assert.ok(read.success && read.value !== null, toward);
       assert.equal(read.value.toward, toward);
       assert.ok(nclose(read.value.angle, angle), `${read.value.angle}`);
       assert.ok(nclose(read.value.size, Math.hypot(impulse.x, impulse.z)));
@@ -30,7 +30,7 @@ describe("readHumanForceDirection", () => {
   test("measures against the body's heading: a push along +X is frontal to a body facing +X", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const read = readHumanForceDirection(motionActionContext(body, {}, { yaw: 90 }), { impulse: { x: 3, y: 1, z: 0 } });
-    assert.ok(read.success);
+    assert.ok(read.success && read.value !== null);
     assert.equal(read.value.toward, "front");
     assert.ok(nclose(read.value.angle, 0));
   });

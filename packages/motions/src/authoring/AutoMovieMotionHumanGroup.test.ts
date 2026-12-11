@@ -87,6 +87,7 @@ test("a moving focus carries four distinct reactions and returns their arms to r
     subject, bones: ["head", "chest", "leftHand", "rightHand"] as const, contacts: true,
   })) });
   if (!display.success) assert.fail(JSON.stringify(display.errors));
+  assert.ok(display.value !== null);
   const onsets: number[] = [];
   const spans = performers.map(({ subject }, index) => {
     const start: number = take.time({ of: subject, event: "reaction" });
@@ -252,6 +253,7 @@ describe("group crowd contact", () => {
       request,
     );
     if (!result.success) throw new Error(result.errors[0]!.reason);
+    assert.ok(result.value !== null);
     const [first, second] = result.value.trajectories;
     assert.ok(first!.frame.samples.length === second!.frame.samples.length &&
       first!.arrival !== null && second!.arrival === first!.arrival &&
@@ -372,7 +374,9 @@ describe("group crowd pressure", () => {
         panic: { ...panic, body: 0 },
       });
     if (!pressed.success) throw new Error(pressed.errors[0]!.reason);
+    assert.ok(pressed.value !== null);
     if (!unforced.success) throw new Error(unforced.errors[0]!.reason);
+    assert.ok(unforced.value !== null);
     const samples = pressed.value.trajectories[0]!.frame.samples;
     const reference = unforced.value.trajectories[0]!.frame.samples;
     assert.ok(samples[0]?.x === origin.x &&
@@ -550,6 +554,7 @@ describe("group crowd station", () => {
     const crowd: IAutoMovieMotionHumanGroup.ICrowdResult =
       AutoMovieMotionHumanGroup.crowd(request);
     if (!crowd.success) throw new Error(crowd.errors[0]!.reason);
+    assert.ok(crowd.value !== null);
     assert.ok(crowd.value.trajectories.length === marks.length &&
         crowd.value.trajectories.every(
           ({ frame, arrival }, i): boolean =>
@@ -755,7 +760,7 @@ describe("group travel", () => {
       end: 4,
       goals: [[exit]],
     });
-    assert.ok(steered.success && steered.value.trajectories[0]!.arrival !== null, "one unobstructed member arrives");
+    assert.ok(steered.success && steered.value !== null && steered.value.trajectories[0]!.arrival !== null, "one unobstructed member arrives");
     const omitted = AutoMovieMotionHumanGroup.crowd({
       ensemble: solo,
       gait: "walk",

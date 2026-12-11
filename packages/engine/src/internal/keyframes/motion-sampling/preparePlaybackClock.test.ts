@@ -21,7 +21,7 @@ function clock(
 describe("preparePlaybackClock", () => {
   test("binds an unlooped clip placed by offset and scale", () => {
     const result = clock({ start: 0, end: 4 }, 10, 2, "none");
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     assert.equal(result.value.pointSource, false);
     assert.equal(result.value.pointSide, "after");
     assert.deepEqual([result.value.open, result.value.close], [-Infinity, Infinity]);
@@ -30,14 +30,14 @@ describe("preparePlaybackClock", () => {
 
   test("binds a periodic clip on its legs", () => {
     const result = clock({ start: 0, end: 2 }, 0, 1, "repeat");
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     assert.equal(result.value.bind("after")(3), "1 after 1");
     assert.equal(result.value.bind("after")(2), "0 after 1");
   });
 
   test("marks a source of one instant as a point", () => {
     const result = clock({ start: 1, end: 1 }, 0, 1, "none");
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     assert.equal(result.value.pointSource, true);
     assert.equal(result.value.bind("after")(7), "1 both 0");
   });

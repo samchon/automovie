@@ -42,7 +42,7 @@ export function prepareHumanDisplayBatch(
   demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
   show: (subject: string) => Show | undefined,
   refusal?: (error: AutoMovieMotionHumanRefusal) => void,
-): IAutoMovieMotionHumanPerformance.IDisplayReader {
+): IAutoMovieMotionHumanPerformance.IDisplayReader & { readonly hasDisplay: boolean } {
   const people: (IPersonDemand | undefined)[] = Array.from(
     self.people,
     (): undefined => undefined,
@@ -51,8 +51,8 @@ export function prepareHumanDisplayBatch(
     self.props,
     (): undefined => undefined,
   );
-  const personSlots: number[] = [];
-  const propSlots: number[] = [];
+  const personSlots: (number | undefined)[] = [];
+  const propSlots: (number | undefined)[] = [];
   const carriers: Map<string, number> = new Map();
   function refuse(error: AutoMovieMotionHumanRefusal): void {
     if (refusal === undefined) throw error;
@@ -177,6 +177,8 @@ export function prepareHumanDisplayBatch(
       } catch (error) {
         if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
         refuse(error);
+        prop.frame = false;
+        if (prop.requestedSites !== undefined) prop.requestedSites = [];
       }
     if (
       (prop.frame || (prop.requestedSites?.length ?? 0) > 0) &&
@@ -307,6 +309,8 @@ export function prepareHumanDisplayBatch(
   const readProps = props.map((prop) =>
     prop === undefined ? undefined : prepareDisplayProp(prop),
   );
+  const shownPersonSlots: number[] = personSlots.filter((index) => index !== undefined);
+  const shownPropSlots: number[] = propSlots.filter((index) => index !== undefined);
   const events = prepareDisplayEvents(contactIds);
   const contactSlots: number[] = [];
   contacts.forEach(({ window }, index) => {
@@ -429,11 +433,12 @@ export function prepareHumanDisplayBatch(
     return {
       requestedTime,
       time,
-      people: personSlots.map((index) => displayedPeople[index]!),
-      props: propSlots.map((index) => displayedProps[index]!),
+      people: shownPersonSlots.map((index) => displayedPeople[index]!),
+      props: shownPropSlots.map((index) => displayedProps[index]!),
     };
   }
   return Object.assign(read, {
     contacts: contacts.map(({ window }) => window),
+    hasDisplay: shownPersonSlots.length + shownPropSlots.length !== 0,
   });
 }

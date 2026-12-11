@@ -67,8 +67,8 @@ test("binds moving ancestors and support frames without reading unused fingers",
   const complete = performance.frame({
     people: [{ subject: "walker", pose: true, bones: SIX, contacts: true }],
   });
-  assert.ok(display.success);
-  assert.ok(complete.success);
+  assert.ok(display.success && display.value !== null);
+  assert.ok(complete.success && complete.value !== null);
   const times = [
     performance.end / 2,
     0,

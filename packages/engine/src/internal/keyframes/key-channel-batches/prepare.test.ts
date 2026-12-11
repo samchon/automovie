@@ -323,7 +323,7 @@ describe("prepare", () => {
 });
 
 function accept<T>(result: IAutoMovieEngineKernelError.IResult<T, string>): T {
-  assert.ok(result.success);
+  assert.ok(result.success && result.value !== null);
   return result.value;
 }
 

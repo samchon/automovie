@@ -848,7 +848,7 @@ describe("throwing release drop", () => {
     assert.deepStrictEqual(drop.motion.events.map((event) => event.name), ["dropped"], "the drop publishes only its release cue");
 
     const display = take.frame({ people: [{ subject: "a", contacts: true }] });
-    assert.ok(display.success);
+    assert.ok(display.success && display.value !== null);
     const grips: readonly IAutoMovieMotionHumanPerformance.IPlacedContact[] =
       display.value.contacts.filter(
         ({ contact }): boolean =>

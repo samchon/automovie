@@ -1352,7 +1352,7 @@ describe("custody juggle", () => {
     const context = motionActionContext(await humanFixtureBody("m-average"), {});
     const props = { pattern: "3", height: 0.9, throws: 6 };
     const measured = AutoMovieMotionHumanCustody.measureJuggle(context, props);
-    assert.ok(measured.success);
+    assert.ok(measured.success && measured.value !== null);
     const plan = measured.value;
     assert.equal(plan.props, 3);
     assert.deepEqual(
@@ -1385,7 +1385,7 @@ describe("custody juggle", () => {
       ...props,
       drops: [1],
     });
-    assert.ok(dropped.success);
+    assert.ok(dropped.success && dropped.value !== null);
     assert.equal(dropped.value.beats[0]?.catch, undefined);
     assert.ok(dropped.value.beats.slice(1).every(({ prop }) => prop !== 0));
     const invalid = AutoMovieMotionHumanCustody.measureJuggle(context, {
@@ -2292,6 +2292,7 @@ describe("custody push", () => {
     const lighter = lowerForce.value;
     const pulled = pull.value;
     const unloaded = noLoad.value;
+    assert.ok(stated && weighted && lighter && pulled && unloaded);
     const floor: number =
       Math.min(context.entry.feet.left.ankle.y, context.entry.feet.right.ankle.y) -
       body.measure.ankleHeight;
@@ -2321,7 +2322,7 @@ describe("custody push", () => {
       }],
     });
     const dragged = AutoMovieMotionHumanCustody.measurePush(rear, drag);
-    assert.ok(dragged.success && nclose(dragged.value.lean, stated.lean));
+    assert.ok(dragged.success && dragged.value !== null && nclose(dragged.value.lean, stated.lean));
 
     const maximum: number = 0.6 * body.massModel.mass * gravity;
     const limit = AutoMovieMotionHumanCustody.measurePush(context, {

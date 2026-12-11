@@ -14,7 +14,7 @@ describe("measureCustodyPace", () => {
   test("slows a loaded walk to the speed whose loaded rate equals the unloaded rate", () => {
     for (const [mass, load, speed, grade] of [[70, 10, 1.4, 0], [80, 25, 1.2, 5], [60, 5, 1.6, 12]] as const) {
       const measured = measureCustodyPace(mass, { load, speed, grade }, WHERE);
-      assert.ok(measured.success);
+      assert.ok(measured.success && measured.value !== null);
       const paced = measured.value;
       assert.ok(Math.abs(rate(load / mass, paced.speed, grade) - rate(0, speed, grade)) < 1e-12, `load ${load}`);
       assert.ok(paced.speed < speed);

@@ -100,6 +100,7 @@ test("the guard follows a driving opponent along the defended line", async () =>
   assert.ok(footfalls.length >= 2, "the guard changes stance with real stepping");
   const frame = take.frame({ people: [{ subject: "guard", bones: ["head"], contacts: true }] });
   if (!frame.success) assert.fail(JSON.stringify(frame.errors));
+  assert.ok(frame.value !== null);
   const attacker = take.pose("drive");
   const defender = take.pose("guard");
   const stop = take.segments("guard")[0]!.end;
@@ -178,6 +179,7 @@ test("a guard already on the line keeps both plants for the authored seconds", a
   assert.ok(segment.motion.events.every(({ name }): boolean => !/HeelStrike|ToeOff/.test(name)));
   const frame = prepared.value.frame({ people: [{ subject: "defender", contacts: true }] });
   if (!frame.success) assert.fail(JSON.stringify(frame.errors));
+  assert.ok(frame.value !== null);
   const late = frame.value(segment.offset + 3.4).people[0]!;
   const bearing = late.contacts!.active.filter(({ window }) => window.contact.kind === "plant");
   assert.deepEqual(bearing.map(({ window }) => window.contact.part).sort(), ["leftFoot", "rightFoot"]);

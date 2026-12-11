@@ -24,18 +24,15 @@ export function prepareHumanPerformanceDisplay(
 ): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanPerformance.IDisplayReader> {
   try {
     const errors: IAutoMovieMotionError[] = [];
-    const read: IAutoMovieMotionHumanPerformance.IDisplayReader =
+    const read: ReturnType<typeof prepareHumanDisplayBatch> =
       prepareHumanDisplayBatch(self, end, demand, show, (refusal): void => {
         errors.push(toHumanMotionError(refusal));
       });
-    if (errors.length !== 0) return { success: false, value: null, errors };
-    return {
-      success: true,
-      value:
-        demand.instants === undefined
-          ? read
-          : prepareHumanDisplayInstants(read, demand.instants),
-    };
+    if (errors.length !== 0 && !read.hasDisplay)
+      return { success: false, value: null, errors };
+    const value: IAutoMovieMotionHumanPerformance.IDisplayReader =
+      demand.instants === undefined ? read : prepareHumanDisplayInstants(read, demand.instants);
+    return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
   } catch (error) {
     if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
     return { success: false, value: null, errors: [toHumanMotionError(error)] };

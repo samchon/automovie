@@ -42,6 +42,7 @@ describe("readHumanObjectOverSurface", async () => {
     });
     assert.equal(over.success, true);
     if (over.success) {
+      assert.ok(over.value);
       assert.ok(nclose(over.value.height, 0.2, 1e-12));
       assert.ok(nclose(over.value.inside, 0.15, 1e-12));
     }

@@ -179,7 +179,7 @@ export function* stairsCases(
                       (seconds: number): number => read(seconds).z - line,
                       before, t, 1e-6,
                     );
-                    if (!root.success) continue;
+                    if (!root.success || typeof root.value !== "number") continue;
                     if (line === edge) crossed.add(edge);
                     // Check the crossing and its adjacent displayed poses on
                     // both sides of the root bracket's time resolution.

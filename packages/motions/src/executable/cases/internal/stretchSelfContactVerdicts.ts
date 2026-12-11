@@ -38,6 +38,7 @@ export function stretchSelfContactVerdicts(
     instants: times,
   });
   if (!displayed.success) throw new Error(JSON.stringify(displayed.errors));
+  if (displayed.value === null) throw new Error("Expected the displayed stretch.");
   const { regions, sockets } = body.surfaces;
   const elbow = place(regions.elbowRight);
   const sole = place(sockets.soleRight);

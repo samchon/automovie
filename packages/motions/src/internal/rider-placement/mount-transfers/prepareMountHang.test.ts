@@ -173,7 +173,7 @@ describe("prepareMountHang", (): void => {
       canonical.profile,
     );
     const result: IPrepareMountHangResult = hangOnStockHorse(body);
-    assert.ok(result.success, result.success ? "admitted" : result.errors.map(({ reason }) => reason).join(", "));
+    assert.ok(result.success && result.value !== null, result.success ? "admitted" : result.errors.map(({ reason }) => reason).join(", "));
     assert.equal(result.value.leathers.left.length, 1);
     assert.equal(result.value.leathers.right.length, 1);
     const leftLeather: number =
@@ -197,7 +197,7 @@ describe("prepareMountHang", (): void => {
       const body: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
       const result: IPrepareMountHangResult = hangOnStockHorse(body);
       assert.ok(
-        result.success,
+        result.success && result.value !== null,
         `${name}: ${result.success ? "admitted" : result.errors.map(({ reason }) => reason).join(", ")}`,
       );
       assert.equal(result.value.key.feet.left.planted, true, `${name} left`);

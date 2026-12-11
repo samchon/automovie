@@ -122,7 +122,7 @@ export function prepareHumanScheduleAlignment(
         );
         // A narrow sign bracket can enclose a discontinuity. Keep only the
         // exact trial whose measured event reaches the named instant.
-        if (candidate.success &&
+        if (candidate.success && typeof candidate.value === "number" &&
             Math.abs(errorAt(candidate.value)) <= HUMAN_SCHEDULE_CUT_TOLERANCE)
           return candidate.value;
       }

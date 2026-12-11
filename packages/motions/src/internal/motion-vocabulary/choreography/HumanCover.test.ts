@@ -120,7 +120,7 @@ describe("cover travel", () => {
     const windowFrame = window.frame({
       people: [{ subject: "a", posture: true, bones: feet, contacts: true }],
     });
-    assert.ok(sideFrame.success && windowFrame.success);
+    assert.ok(sideFrame.success && sideFrame.value !== null && windowFrame.success && windowFrame.value !== null);
     const sideEnd = sideFrame.value(sideways.end).people[0]!;
     const windowEnd = windowFrame.value(window.end).people[0]!;
     function ankleCentre(bones: IAutoMovieResolvedBones, axis: "x" | "z"): number {

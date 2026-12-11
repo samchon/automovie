@@ -144,7 +144,7 @@ describe("terrain medium walk plan", () => {
           turn: "step",
           medium: media,
         });
-      assert.ok(measured.success, name);
+      assert.ok(measured.success && measured.value !== null, name);
       assert.ok(nclose(motion.end, measured.value.duration) &&
           (clock === "same" ? nclose(motion.end, calm.end) : motion.end > calm.end), `${name} keeps the unscaled gait seconds`);
       const arrive: IAutoMovieMotionEvent | undefined = motion.events.find(

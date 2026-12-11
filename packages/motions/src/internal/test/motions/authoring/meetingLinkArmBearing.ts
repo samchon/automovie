@@ -503,6 +503,7 @@ export namespace meetingLinkArmBearing {
       people: [{ subject: "actor", contacts: true }],
     });
     if (!display.success) throw new Error(`Could not bind the displayed ${effector} contact`);
+    assert.ok(display.value);
     assert.deepEqual(display.value.contacts.map(({ start, end, contact }) => ({
         start,
         end,

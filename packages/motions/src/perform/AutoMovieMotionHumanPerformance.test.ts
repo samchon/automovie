@@ -339,6 +339,7 @@ test("collects refusals without publishing an unrealized action or its event", a
   });
   assert.equal(display.success, true);
   if (!display.success) return;
+  assert.ok(display.value !== null);
   const contacts: Map<string, IAutoMovieVector3> = new Map();
   for (const time of instants) {
     const shown: IAutoMovieMotionHumanPerformance.IDisplayedFrame = display.value(time).people[0]!;
@@ -660,6 +661,7 @@ test("a refused hand takeover preserves the preceding motion and its events", as
   });
   assert.equal(display.success, true);
   if (!display.success) return;
+  assert.ok(display.value !== null);
   const relative = (time: number): IAutoMovieRigidTransform => {
     const { people, props } = display.value(time);
     const hand = people[0]!.bones![AutoMovieEngineBoneIndex.rightHand]!;
@@ -1269,7 +1271,7 @@ describe("perform display carrier reads", () => {
     });
     const alone = authored.frame({ props: [...props].reverse() });
     const layered = baked.frame({ people, props });
-    assert.ok(joint.success && held.success && alone.success && layered.success);
+    assert.ok(joint.success && joint.value !== null && held.success && held.value !== null && alone.success && alone.value !== null && layered.success && layered.value !== null);
     const authoredBones = authored
       .preparePerformer(subject)
       .prepareBones(["head", "chest"]);
@@ -1551,7 +1553,7 @@ describe("perform displayed performer", () => {
         { subject: "prop", state: true, sites: ["slide"] },
       ],
     });
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     const read: IAutoMovieMotionHumanPerformance.IDisplayReader = result.value;
     batchBones[0] = "leftHand";
     batchSites[0] = "changed";
@@ -1654,7 +1656,7 @@ describe("perform displayed performer", () => {
     const empty = performance.frame({
       people: [{ subject, bones: [], handSurfaces: [] }],
     });
-    assert.ok(empty.success);
+    assert.ok(empty.success && empty.value !== null);
     assert.deepEqual(empty.value(0.75).people[0], {
       subject,
       time: 0.75,
@@ -1672,8 +1674,8 @@ describe("perform displayed performer", () => {
         assert.deepEqual([refusal.errors[0]?.kind, refusal.errors[0]?.value], [kind, value]);
     }
     const unbound = performance.frame({
-      people: [{ subject: "ghost" }],
-      props: [{ subject: "missing" }, { subject: "prop", sites: ["unknown"] }],
+      people: [{ subject: "ghost" }, { subject, pose: true }],
+      props: [{ subject: "missing" }, { subject: "prop", frame: true, sites: ["unknown"] }],
     });
     assert.equal(unbound.success, false);
     if (!unbound.success)
@@ -1685,6 +1687,12 @@ describe("perform displayed performer", () => {
           ["affordance", "point", "unknown"],
         ],
       );
+    assert.ok(unbound.value);
+    const partial = unbound.value(0.75);
+    assert.deepEqual(partial.people.map(({ subject }) => subject), [subject]);
+    assert.deepEqual(partial.props.map(({ subject }) => subject), ["prop"]);
+    assert.deepEqual(partial.props[0]!.frame, prop.frame);
+    assert.deepEqual(partial.props[0]!.sites, []);
 
     const ghostPose: ReturnType<typeof performance.pose> =
       performance.pose("ghost");
@@ -2236,7 +2244,7 @@ describe("perform group contacts", () => {
     const reader = film.frame({
       people: members.map((subject) => ({ subject, contacts: true })),
     });
-    assert.ok(reader.success);
+    assert.ok(reader.success && reader.value !== null);
     const show = (time: number) => reader.value(time).people.map(({ contacts }) =>
       contacts!.active.filter(
         ({ window }) => window.contact.support.kind === "person",
@@ -2277,7 +2285,7 @@ describe("perform group contacts", () => {
     const movingReader = moving.frame({
       people: members.map((subject) => ({ subject, contacts: true })),
     });
-    assert.ok(movingReader.success);
+    assert.ok(movingReader.success && movingReader.value !== null);
     const readMoving: IAutoMovieMotionHumanPerformance.IDisplayReader =
       movingReader.value;
     const startZ = moving.pose("a")(0).root!.translation.z;
@@ -2330,7 +2338,7 @@ describe("perform group contacts", () => {
     const independentReader = independent.frame({
       people: members.map((subject) => ({ subject, contacts: true })),
     });
-    assert.ok(independentReader.success);
+    assert.ok(independentReader.success && independentReader.value !== null);
     for (const time of [0.75, 0.25, 0.625, 0.5, 1, 0.125, 1.125]) {
       const roots = members.map(
         (subject) => independent.pose(subject)(time).root!.translation,
@@ -2434,7 +2442,7 @@ describe("perform group contacts", () => {
     const showArticulated = articulated.frame({
       people: members.map((subject) => ({ subject, contacts: true })),
     });
-    assert.ok(showArticulated.success);
+    assert.ok(showArticulated.success && showArticulated.value !== null);
     for (const time of [0.5, 0.125, 0.625, 0.875]) {
       const active: IAutoMovieMotionHumanPerformance.IDisplayedContact[] =
         showArticulated.value(time).people.flatMap(({ contacts }) =>
@@ -2554,7 +2562,7 @@ describe("perform group contacts", () => {
     const showTilted = tilted.frame({
       people: members.map((subject) => ({ subject, contacts: true })),
     });
-    assert.ok(showTilted.success);
+    assert.ok(showTilted.success && showTilted.value !== null);
     const tiltedBones = members.map((subject) => tilted.bones(subject));
     const tiltedRoot = tilted.pose("b");
     const turnSamples = Array.from(
@@ -2751,7 +2759,7 @@ describe("perform group contacts", () => {
           contacts: true,
         })),
       });
-      assert.ok(readPitch.success);
+      assert.ok(readPitch.success && readPitch.value !== null);
       for (const time of [
         1.125,
         turnMiddle,
@@ -2960,7 +2968,7 @@ describe("perform group contacts", () => {
         contacts: true,
       })),
     });
-    assert.ok(showMixed.success);
+    assert.ok(showMixed.success && showMixed.value !== null);
     const sideAxis: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
     const rollVector = ({ x, y, z }: IAutoMovieVector3, angle: number): IAutoMovieVector3 => ({
       x: x * Math.cos(angle) - y * Math.sin(angle),
@@ -3211,7 +3219,7 @@ describe("perform group contacts", () => {
     const chainFilm = make(roster, roster.map((_, index) => index * 3), chain, 2, body,
       roster.map(() => ({ ...still, head: nod(0.1) })));
     const playedChain = chainFilm.frame({ people: roster.map((subject) => ({ subject, contacts: true })) });
-    assert.ok(playedChain.success);
+    assert.ok(playedChain.success && playedChain.value !== null);
     for (const time of [0.125001, 0.125, 0.124999, 1.125, 1.124999])
       assert.deepEqual(
         playedChain.value(time).people.map(({ contacts }) => contacts!.active.filter(
@@ -3255,7 +3263,7 @@ describe("perform group contacts", () => {
     const denseFilm = make(members, undefined, overlapping, 2, dense,
       [still, { ...still, head: nod(0.1) }, still]);
     const playedDense = denseFilm.frame({ people: [{ subject: "b", contacts: true }] });
-    assert.ok(playedDense.success);
+    assert.ok(playedDense.success && playedDense.value !== null);
     const handoffTimes = [0.624999, 0.625, 0.625001];
     const frames = handoffTimes.map((time) => playedDense.value(time));
     assert.deepEqual(frames.map(({ people }) => people[0]!.contacts!.active.filter(
@@ -5245,7 +5253,7 @@ describe("perform prepared carrier retained", () => {
       people: [{ subject: "actor", contacts: true }],
       props: [{ subject: prop.subject, sites: ["right"] }],
     });
-    assert.ok(displayed.success);
+    assert.ok(displayed.success && displayed.value !== null);
     const shared = displayed.value(1);
     const grip = shared.people[0]?.contacts?.active.find(
       ({ window }: IAutoMovieMotionHumanPerformance.IDisplayedContact): boolean =>
@@ -5377,7 +5385,7 @@ describe("perform prepared carrier retained", () => {
     const contacts = counted.frame({
       people: [{ subject: "actor", contacts: true }],
     });
-    assert.ok(contacts.success);
+    assert.ok(contacts.success && contacts.value !== null);
     const rightHandle: IAutoMovieRigidTransform = {
       position: {
         ...driveTarget.position,
@@ -5723,7 +5731,7 @@ describe("perform rotating display speed", () => {
       sphere("seat"),
       sphere("gate"),
     );
-    if (!geometry.success) throw new Error("Expected round proximity geometry.");
+    if (!geometry.success || geometry.value === null) throw new Error("Expected round proximity geometry.");
     let samples: number = 0;
     const impact = geometry.value.preparePaths(
       {
@@ -5741,10 +5749,10 @@ describe("perform rotating display speed", () => {
         velocity: still,
       },
     );
-    if (!impact.success) throw new Error("Expected covered proximity paths.");
+    if (!impact.success || impact.value === null) throw new Error("Expected covered proximity paths.");
     assert.deepEqual(impact.value.first(window, 1 / 24 / 2 ** 20), {
         success: true,
-        type: "clear",
+        value: { type: "clear" },
       }, "the distant gate stays clear");
     assert.deepEqual(samples, 1, "one continuous sample replaces the thirteen grid positions");
   });
@@ -6620,7 +6628,7 @@ describe("perform display availability", () => {
     const demand = performance.frame({
       props: [{ subject: "box", sites: ["marker"] }],
     });
-    assert.ok(demand.success);
+    assert.ok(demand.success && demand.value !== null);
     const readSingle = performance.site("box", "marker");
     const prior = materialReads.length;
     const early = demand.value(0.25).props[0]!.sites![0]!;
@@ -6678,7 +6686,7 @@ describe("perform display missing support", () => {
     const result = performance.frame({
       people: [{ subject: "actor", contacts: true }],
     });
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     const pairs = result.value(0.5).people[0]?.contacts?.active;
     assert.ok(pairs);
     assert.deepEqual(

@@ -43,7 +43,8 @@ export function prepareHumanBalancePoise(
     HUMAN_BALANCE_POISE_TOLERANCE,
     HUMAN_BALANCE_POISE_BUDGET,
   );
-  if (found.success === false && found.value.type === "bracket")
+  const argument = found.value;
+  if (!found.success && typeof argument !== "number" && argument.type === "bracket")
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
       axis: "posture",
@@ -52,8 +53,8 @@ export function prepareHumanBalancePoise(
       fix: "widen the family or move the point between its ends",
     });
   const trial: IHumanBalancePoiseSample =
-    !found.success || Object.is(found.value, latest.share) ? latest : first;
-  if (!found.success || Math.abs(trial.distance) > HUMAN_BALANCE_POISE_TOLERANCE)
+    !found.success || Object.is(argument, latest.share) ? latest : first;
+  if (!found.success || typeof argument !== "number" || Math.abs(trial.distance) > HUMAN_BALANCE_POISE_TOLERANCE)
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
       axis: "posture",

@@ -84,13 +84,18 @@ export function readHumanScheduleProximity(
     );
   const impact = precise?.(effector, target);
   if (impact?.success === true) {
+    const crossing = impact.value;
     // The engine searches [start, end). At the closing time an authored
     // track can leave the display, so measure that endpoint independently.
-    if (impact.type === "clear" && !(gap(end) <= 0)) return undefined;
-    certifiedStops.set(intent, segment);
-    return impact.type === "clear"
-      ? 1
-      : (impact.time - placed.start) / placed.duration;
+    if (crossing.type === "clear") {
+      if (!(gap(end) <= 0)) return undefined;
+      certifiedStops.set(intent, segment);
+      return 1;
+    }
+    if (crossing.type === "hits") {
+      certifiedStops.set(intent, segment);
+      return (crossing.time - placed.start) / placed.duration;
+    }
   }
 
   const step: number = 1 / 24;
