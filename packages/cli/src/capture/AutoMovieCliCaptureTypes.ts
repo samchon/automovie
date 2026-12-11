@@ -2,7 +2,7 @@ import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureRequestSource,
   IAutoMovieDeliveryContentAudit,
-  IAutoMovieInspectionError,
+  IAutoMovieRetainedFrameError,
   IAutoMovieInspectionRequest,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -255,10 +255,7 @@ export namespace AutoMovieCliCaptureTypes {
   }
 
   /** Verified evidence or the reason a requested frame could not be opened. */
-  export type RetainedFrame = IAutoMovieResult<IRetainedFrameValue, RetainedFrameError>;
-
-  /** Finding for a frame whose PNG or recorded identity could not be verified. */
-  export type RetainedFrameError = IAutoMovieInspectionError<"retained-frame">;
+  export type RetainedFrame = IAutoMovieResult<IRetainedFrameValue, IAutoMovieRetainedFrameError>;
 
   /** The requested address and its verified picture, when available. */
   export interface IRetainedFrameValue {
@@ -288,7 +285,7 @@ export namespace AutoMovieCliCaptureTypes {
   /** Missing, ambiguous, or unverifiable picture at a requested address. */
   export type IUnavailableFrame = IAutoMovieResult.IFailure<
     IRetainedFrameValue,
-    RetainedFrameError
+    IAutoMovieRetainedFrameError
   >;
 
   /** The admitted record and bounded native frame lookup results. */

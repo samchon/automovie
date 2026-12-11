@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieRetainedRootError } from "@automovie/interface";
 import type {
   IAutoMovieAssertCaptureClockExpected,
   IAutoMovieAssertCaptureClockHost,
@@ -54,7 +56,7 @@ export namespace AutoMovieRenderCapture {
    */
   export function compareWorldRoots(
     props: IAutoMovieRetainedWorldRootComparison.IProps,
-  ): Promise<IAutoMovieRetainedWorldRootComparison.IResult> {
+  ): Promise<IAutoMovieResult<IAutoMovieRetainedWorldRootComparison.ICompared, IAutoMovieRetainedRootError, null>> {
     return compareWorldRootsInternal(props);
   }
 

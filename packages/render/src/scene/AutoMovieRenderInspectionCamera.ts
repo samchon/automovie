@@ -4,7 +4,11 @@ import type {
   IAutoMovieEnvironment,
   IAutoMovieInspectionCamera,
   IAutoMovieInspectionDiagnostics,
-  IAutoMovieInspectionError,
+  IAutoMovieInspectionCameraRecordError,
+  IAutoMovieNearClipError,
+  IAutoMovieNearSurfaceError,
+  IAutoMovieFrameEdgeError,
+  IAutoMoviePlacedPixelsError,
   IAutoMovieInspectionView,
   IAutoMovieSubjectBox,
   IAutoMovieResult,
@@ -96,20 +100,6 @@ export namespace AutoMovieRenderInspectionCamera {
     /** Largest number of drawn triangles this call may examine. */
     triangleBudget: number;
   }
-
-  /** Clear, clipped with its deepest witness, or unmeasured with a reason. */
-  export type INearClipResult = IAutoMovieResult<
-    INearClipClear | INearClipClipped | null,
-    IMeasurementError<"near-clip">
-  >;
-
-  /** Why the requested camera measurement could not be completed. */
-  export type IMeasurementError<
-    Kind extends "near-clip" | "near-surface" | "frame-edge" | "placed-pixels",
-  > = IAutoMovieInspectionError<Kind> & {
-    /** A budget stop can be retried with a larger allowance. */
-    readonly cause: "over-budget" | "unmeasured";
-  };
 
   /** A near-clip check that found no surface in front of the near plane. */
   export interface INearClipClear {
@@ -227,9 +217,6 @@ export namespace AutoMovieRenderInspectionCamera {
     triangleBudget: number;
   }
 
-  /** The near-surface measure, or why it stopped. */
-  export type INearSurfaceResult = IAutoMovieResult<INearSurface | null, IMeasurementError<"near-surface">>;
-
   /** How much of a frame near non-subject surfaces cover, and which. */
   export interface INearSurface {
     /** Rays cast, each standing for an equal share of the frame. */
@@ -272,7 +259,7 @@ export namespace AutoMovieRenderInspectionCamera {
    */
   export function measureNearSurface(
     props: AutoMovieRenderInspectionCamera.INearSurfaceProps,
-  ): AutoMovieRenderInspectionCamera.INearSurfaceResult {
+  ): IAutoMovieResult<INearSurface, IAutoMovieNearSurfaceError, null> {
     return measureInspectionNearSurface(props);
   }
 
@@ -280,15 +267,6 @@ export namespace AutoMovieRenderInspectionCamera {
   export type IObservePlacedResult = Pick<
     IAutoMovieInspectionDiagnostics,
     "findings" | "coverage"
-  >;
-
-  /**
-   * Exact pixel counts from a settled placement, or a specific admission
-   * refusal.
-   */
-  export type PlacedPixelMeasurement = IAutoMovieResult<
-    IMeasuredPlacedPixels | null,
-    IMeasurementError<"placed-pixels">
   >;
 
   /** Isolated and visible pixel counts in one native sharp observation. */
@@ -351,13 +329,10 @@ export namespace AutoMovieRenderInspectionCamera {
     observations: IPrecheckObservation[];
   }
 
-  /** A pre-check keeps the observations even when it finds an occlusion. */
-  export type IPrecheckResult = IAutoMovieResult<IPrecheckReport, IAutoMovieCameraError>;
-
   /** Sample authored shots for sparse visibility and framing, without WebGL. */
   export function precheck(
     props: IPrecheckOptions & { shots: readonly IPrecheckShot[] },
-  ): Promise<IPrecheckResult> {
+  ): Promise<IAutoMovieResult<IPrecheckReport, IAutoMovieCameraError>> {
     return precheckCamera(props);
   }
 
@@ -371,7 +346,7 @@ export namespace AutoMovieRenderInspectionCamera {
     name: string,
     film: IAutoMovieRenderFilm<Source>,
     options?: IPrecheckOptions,
-  ): Promise<IPrecheckResult> {
+  ): Promise<IAutoMovieResult<IPrecheckReport, IAutoMovieCameraError>> {
     return precheckFilmCamera(name, film, options);
   }
 
@@ -406,7 +381,7 @@ export namespace AutoMovieRenderInspectionCamera {
   export function measurePlacedPixels(
     sample: IAutoMovieRenderDrawScene.IPlacedSample,
     target: Object3D | undefined,
-  ): PlacedPixelMeasurement {
+  ): IAutoMovieResult<IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> {
     return measurePlacedInspectionPixels(sample, target);
   }
 
@@ -451,12 +426,6 @@ export namespace AutoMovieRenderInspectionCamera {
     extent?: number;
   }
 
-  /** Inside every side, crossing some side, or unmeasured. */
-  export type IFrameEdgeResult = IAutoMovieResult<
-    IFrameEdgeInside | IFrameEdgeCrossed | null,
-    IMeasurementError<"frame-edge">
-  >;
-
   /** A frame-edge check whose bounds lie inside every side. */
   export interface IFrameEdgeInside {
     /** Discriminator of bounds inside the frame. */
@@ -470,7 +439,7 @@ export namespace AutoMovieRenderInspectionCamera {
     /** Crossed sides in right, left, bottom, top order. */
     crossings: IFrameEdgeCrossing[];
     /** The surface check of the cut, or clear when no crossing has extent. */
-    surface: IFrameEdgeSurfaceResult;
+    surface: IAutoMovieResult<IFrameEdgeSurfaceClear | IFrameEdgeSurfaceCut, IAutoMovieFrameEdgeError, null>;
   }
 
   /** Inputs for one required subject's camera frame-edge surface check. */
@@ -486,12 +455,6 @@ export namespace AutoMovieRenderInspectionCamera {
     /** Largest number of drawn triangles this call may examine. */
     triangleBudget: number;
   }
-  /** The measured surface or the finding that prevented its measurement. */
-  export type IFrameEdgeSurfaceResult = IAutoMovieResult<
-    IFrameEdgeSurfaceClear | IFrameEdgeSurfaceCut | null,
-    IMeasurementError<"frame-edge">
-  >;
-
   /** The drawn surface beyond the near plane stays within the frame. */
   export interface IFrameEdgeSurfaceClear {
     /** Every examined triangle stays inside all four side planes. */
@@ -529,7 +492,7 @@ export namespace AutoMovieRenderInspectionCamera {
    */
   export function measureFrameEdgeSurface(
     props: IFrameEdgeSurfaceProps,
-  ): IFrameEdgeSurfaceResult {
+  ): IAutoMovieResult<IFrameEdgeSurfaceClear | IFrameEdgeSurfaceCut, IAutoMovieFrameEdgeError, null> {
     return measureInspectionFrameEdgeSurface(props);
   }
 
@@ -606,7 +569,7 @@ export namespace AutoMovieRenderInspectionCamera {
    */
   export function decodeRecorded(
     text: string,
-  ): IAutoMovieResult<IAutoMovieInspectionCamera | null, IAutoMovieInspectionError<"camera-record">> {
+  ): IAutoMovieResult<IAutoMovieInspectionCamera, IAutoMovieInspectionCameraRecordError, null> {
     return decodeRecordedInspectionCamera(text);
   }
 

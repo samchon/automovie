@@ -1,3 +1,5 @@
+import type { IAutoMoviePlacedPixelsError, IAutoMovieResult } from "@automovie/interface";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import type {
   IAutoMovieSemanticMaskBinding,
   IAutoMovieSemanticMaskEntry,
@@ -16,7 +18,6 @@ import { isSprite } from "../three-kinds/isSprite";
 import type { ICameraOcclusionDrawRange } from "./ICameraOcclusionDrawRange";
 import type { ICameraOcclusionDrawable } from "./ICameraOcclusionDrawable";
 import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
-import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMeasurement";
 import { refuseCameraMeasurement } from "./refuseCameraMeasurement";
 import type { ICameraOcclusionRegion } from "./ICameraOcclusionRegion";
 import type { IMeasureCameraOcclusionPixelsProps } from "./IMeasureCameraOcclusionPixelsProps";
@@ -46,11 +47,11 @@ import { subjectRegion } from "./subjectRegion";
 export function measureCameraOcclusionPixels(
   props: IMeasureCameraOcclusionPixelsProps,
   lease?: ICameraOcclusionLease,
-): ICameraOcclusionPixelMeasurement {
+): IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> {
   const { renderer, scene, camera, target, width, height, factor } = props;
   const sampleWidth: number = width * factor;
   const sampleHeight: number = height * factor;
-  function unsupported(reason: string): ICameraOcclusionPixelMeasurement {
+  function unsupported(reason: string): IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> {
     return refuseCameraMeasurement(
       "placed-pixels", "unmeasured", "$input", { width, height, target: target.name },
       reason, "Use a supported delivery renderer and an unambiguous placed target.",

@@ -1,3 +1,4 @@
+import type { IAutoMovieNearSurfaceError, IAutoMovieResult } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
@@ -64,7 +65,7 @@ test("measures near surfaces apart from subjects and refuses a frame a near wall
     subjects: readonly THREE.Object3D[],
   ): AutoMovieRenderInspectionCamera.INearSurface {
     stage.updateMatrixWorld(true);
-    const result: AutoMovieRenderInspectionCamera.INearSurfaceResult =
+    const result: IAutoMovieResult<AutoMovieRenderInspectionCamera.INearSurface, IAutoMovieNearSurfaceError, null> =
       AutoMovieRenderInspectionCamera.measureNearSurface({
         scene: stage,
         camera,

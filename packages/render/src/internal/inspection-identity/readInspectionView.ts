@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieInspectionError,
+  IAutoMovieInspectionViewError,
   IAutoMovieInspectionFocus,
   IAutoMovieInspectionView,
   IAutoMovieResult,
@@ -43,10 +43,10 @@ import { switchKey } from "./switchKey";
  */
 export function readInspectionView(
   text: string,
-): IAutoMovieResult<IAutoMovieInspectionView | null, IAutoMovieInspectionError<"view-request">> {
+): IAutoMovieResult<IAutoMovieInspectionView, IAutoMovieInspectionViewError, null> {
   function refuse(
     problem: string,
-  ): IAutoMovieResult.IFailure<null, IAutoMovieInspectionError<"view-request">> {
+  ): IAutoMovieResult.IFailure<null, IAutoMovieInspectionViewError> {
     return {
       success: false,
       value: null,
@@ -66,7 +66,7 @@ export function readInspectionView(
     value: IAutoMovieInspectionView,
   ): IAutoMovieResult.ISuccess<
     IAutoMovieInspectionView,
-    IAutoMovieInspectionError<"view-request">
+    IAutoMovieInspectionViewError
   > {
     return { success: true, value };
   }

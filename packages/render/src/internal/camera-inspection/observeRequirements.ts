@@ -1,3 +1,4 @@
+import type { IAutoMovieNearClipError, IAutoMoviePlacedPixelsError, IAutoMovieResult } from "@automovie/interface";
 import type {
   IAutoMovieCameraInspection,
   IAutoMovieInspectionDiagnostics,
@@ -9,7 +10,6 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import { FRAMING_FAILURES } from "./FRAMING_FAILURES";
 import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
-import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMeasurement";
 import type { IObservePlacedCameraFailure } from "./IObservePlacedCameraFailure";
 import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
 import type { IRow } from "./IRow";
@@ -181,7 +181,7 @@ export function observeRequirements(
       grade === "crosses-side" && meshes?.length === 1
         ? (): Map<number, Vector3> => (placedVertices ??= new Map())
         : undefined;
-    const clip: AutoMovieRenderInspectionCamera.INearClipResult =
+    const clip: IAutoMovieResult<AutoMovieRenderInspectionCamera.INearClipClear | AutoMovieRenderInspectionCamera.INearClipClipped, IAutoMovieNearClipError, null> =
       measureCameraNearClip(
         {
           camera: sample.camera,
@@ -280,7 +280,7 @@ export function observeRequirements(
       target !== undefined &&
       maxOcclusionRatio !== undefined
     ) {
-      const attempt: ICameraOcclusionPixelMeasurement =
+      const attempt: IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> =
         measureCameraOcclusionPixels(
           {
             ...raster,

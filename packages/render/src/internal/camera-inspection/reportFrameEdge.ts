@@ -1,3 +1,4 @@
+import type { IAutoMovieFrameEdgeError, IAutoMovieResult } from "@automovie/interface";
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
@@ -14,7 +15,7 @@ import type { IRow } from "./IRow";
 export function reportFrameEdge(
   findings: IAutoMovieInspectionDiagnostics.IFinding[],
   row: IRow,
-  result: AutoMovieRenderInspectionCamera.IFrameEdgeResult,
+  result: IAutoMovieResult<AutoMovieRenderInspectionCamera.IFrameEdgeInside | AutoMovieRenderInspectionCamera.IFrameEdgeCrossed, IAutoMovieFrameEdgeError, null>,
 ): IAutoMovieInspectionDiagnostics.ICoverage {
   if (!result.success)
     return {

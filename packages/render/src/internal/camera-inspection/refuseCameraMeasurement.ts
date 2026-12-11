@@ -1,18 +1,30 @@
-import type { IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieFrameEdgeError,
+  IAutoMovieNearClipError,
+  IAutoMovieNearSurfaceError,
+  IAutoMoviePlacedPixelsError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+/** The concrete error of each camera measurement. */
+interface IMeasurementErrorByKind {
+  "near-clip": IAutoMovieNearClipError;
+  "near-surface": IAutoMovieNearSurfaceError;
+  "frame-edge": IAutoMovieFrameEdgeError;
+  "placed-pixels": IAutoMoviePlacedPixelsError;
+}
 
 /** Describe a camera measurement the current frame could not supply. */
 export function refuseCameraMeasurement<
-  Kind extends "near-clip" | "near-surface" | "frame-edge" | "placed-pixels",
+  Kind extends keyof IMeasurementErrorByKind,
 >(
   kind: Kind,
-  cause: AutoMovieRenderInspectionCamera.IMeasurementError<Kind>["cause"],
+  cause: IMeasurementErrorByKind[Kind]["cause"],
   path: string,
   value: unknown,
   reason: string,
   fix: string,
-): IAutoMovieResult.IFailure<null, AutoMovieRenderInspectionCamera.IMeasurementError<Kind>> {
+): IAutoMovieResult.IFailure<null, IMeasurementErrorByKind[Kind]> {
   return {
     success: false,
     value: null,
@@ -26,6 +38,6 @@ export function refuseCameraMeasurement<
       expected: "A complete measurement of the delivered frame",
       reason,
       fix,
-    }],
+    } as IMeasurementErrorByKind[Kind]],
   };
 }

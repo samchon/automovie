@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "@automovie/interface";
 import type {
   IAutoMovieCameraError,
   IAutoMovieCameraInspection,
@@ -17,7 +18,7 @@ export async function precheckCamera(
   props: AutoMovieRenderInspectionCamera.IPrecheckOptions & {
     shots: readonly AutoMovieRenderInspectionCamera.IPrecheckShot[];
   },
-): Promise<AutoMovieRenderInspectionCamera.IPrecheckResult> {
+): Promise<IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError>> {
   const rate: number = props.rate ?? 2;
   const triangleBudget: number = props.triangleBudget ?? Number.MAX_SAFE_INTEGER;
   if (rate <= 0 || triangleBudget <= 0)

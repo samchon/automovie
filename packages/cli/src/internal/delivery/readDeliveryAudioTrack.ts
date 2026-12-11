@@ -1,4 +1,5 @@
-import type { IDeliveryAudioTrack } from "./IDeliveryAudioTrack";
+import type { IAutoMovieResult, IAutoMovieDeliveryDecodeError } from "@automovie/interface";
+import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
 import type { IMp4Box } from "./mp4/IMp4Box";
 import type { IMp4Edit } from "./mp4/IMp4Edit";
 import type { IMp4File } from "./mp4/IMp4File";
@@ -32,7 +33,7 @@ import { readMp4TrackHandler } from "./mp4/readMp4TrackHandler";
 export async function readDeliveryAudioTrack(
   path: string,
   streamIndex: number,
-): Promise<IDeliveryAudioTrack> {
+): Promise<IAutoMovieResult<IDeliveryAudioTiming, IAutoMovieDeliveryDecodeError, null>> {
   try {
     const { movie }: IMp4File = await readMp4File(path);
     return movie === undefined
@@ -50,7 +51,7 @@ export async function readDeliveryAudioTrack(
 function presentation(
   movie: Buffer,
   streamIndex: number,
-): IDeliveryAudioTrack {
+): IAutoMovieResult<IDeliveryAudioTiming, IAutoMovieDeliveryDecodeError, null> {
   const root: IMp4Box = {
     type: "moov",
     start: 0,
@@ -122,7 +123,7 @@ function presentation(
 }
 
 /** Report container timing that cannot be attributed to the selected track. */
-function unreadable(streamIndex: number, reason: string): IDeliveryAudioTrack {
+function unreadable(streamIndex: number, reason: string): IAutoMovieResult<IDeliveryAudioTiming, IAutoMovieDeliveryDecodeError, null> {
   return {
     success: false,
     value: null,

@@ -1,3 +1,4 @@
+import type { IAutoMovieNearSurfaceError, IAutoMovieResult } from "@automovie/interface";
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
@@ -49,7 +50,7 @@ export function reportNearSurface(
       type: "unsupported",
       reason: "An override material hides which surfaces draw opaque.",
     };
-  const measured: AutoMovieRenderInspectionCamera.INearSurfaceResult =
+  const measured: IAutoMovieResult<AutoMovieRenderInspectionCamera.INearSurface, IAutoMovieNearSurfaceError, null> =
     measureInspectionNearSurface({
       scene: sample.scene,
       camera: sample.camera,

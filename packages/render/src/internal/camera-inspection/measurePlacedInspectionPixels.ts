@@ -1,3 +1,4 @@
+import type { IAutoMoviePlacedPixelsError, IAutoMovieResult } from "@automovie/interface";
 import { Object3D } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
@@ -13,7 +14,7 @@ import { refuseCameraMeasurement } from "./refuseCameraMeasurement";
 export function measurePlacedInspectionPixels(
   sample: IAutoMovieRenderDrawScene.IPlacedSample,
   target: Object3D | undefined,
-): AutoMovieRenderInspectionCamera.PlacedPixelMeasurement {
+): IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> {
   if (sample.mode === "viewer" || sample.auditRaster === undefined)
     return refuseCameraMeasurement(
       "placed-pixels", "unmeasured", "$input.sample.auditRaster", sample.mode,

@@ -1,22 +1,25 @@
-import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
+import type { IAutoMovieCaptureClockError } from "./IAutoMovieCaptureClockError";
+import type { IAutoMovieCaptureObservationError } from "./IAutoMovieCaptureObservationError";
+import type { IAutoMovieDeliveryDecodeError } from "./IAutoMovieDeliveryDecodeError";
+import type { IAutoMovieFrameEdgeError } from "./IAutoMovieFrameEdgeError";
+import type { IAutoMovieInspectionCameraRecordError } from "./IAutoMovieInspectionCameraRecordError";
+import type { IAutoMovieInspectionViewError } from "./IAutoMovieInspectionViewError";
+import type { IAutoMovieNearClipError } from "./IAutoMovieNearClipError";
+import type { IAutoMovieNearSurfaceError } from "./IAutoMovieNearSurfaceError";
+import type { IAutoMoviePlacedPixelsError } from "./IAutoMoviePlacedPixelsError";
+import type { IAutoMovieRetainedFrameError } from "./IAutoMovieRetainedFrameError";
+import type { IAutoMovieRetainedRootError } from "./IAutoMovieRetainedRootError";
 
-/** An inspection request, measurement or recorded result that could not be read. */
-export type IAutoMovieInspectionError<
-  Kind extends IAutoMovieInspectionError.Kind = IAutoMovieInspectionError.Kind,
-> = IAutoMovieErrorBase<"inspection", Kind>;
-
-/** The authored inspection surface that produced the finding. */
-export namespace IAutoMovieInspectionError {
-  /** The inspection operation that produced a finding. */
-  export type Kind =
-    | "camera-record"
-    | "view-request"
-    | "near-clip"
-    | "near-surface"
-    | "frame-edge"
-    | "placed-pixels"
-    | "capture-record"
-    | "retained-root"
-    | "retained-frame"
-    | "delivery-decode";
-}
+/** Inspection failures, narrowed by kind and capture-record operation. */
+export type IAutoMovieInspectionError =
+  | IAutoMovieCaptureClockError
+  | IAutoMovieCaptureObservationError
+  | IAutoMovieDeliveryDecodeError
+  | IAutoMovieFrameEdgeError
+  | IAutoMovieInspectionCameraRecordError
+  | IAutoMovieInspectionViewError
+  | IAutoMovieNearClipError
+  | IAutoMovieNearSurfaceError
+  | IAutoMoviePlacedPixelsError
+  | IAutoMovieRetainedFrameError
+  | IAutoMovieRetainedRootError;

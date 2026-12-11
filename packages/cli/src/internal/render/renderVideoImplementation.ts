@@ -6,7 +6,7 @@ import type {
   IAutoMovieDialogueLipSync,
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionDiagnostics,
-  IAutoMovieInspectionError,
+  IAutoMovieDeliveryDecodeError,
   IAutoMovieLoudnessMeter,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -725,7 +725,7 @@ export async function renderVideoImplementation(
 /** Result of the parallel streaming reference video decode pass. */
 type IStreamedReferenceVideo = IAutoMovieResult<
   string | null,
-  IAutoMovieInspectionError<"delivery-decode">
+  IAutoMovieDeliveryDecodeError
 >;
 
 /** Report the reference stream that could not be decoded during encoding. */

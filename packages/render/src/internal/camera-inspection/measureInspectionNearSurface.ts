@@ -1,3 +1,4 @@
+import type { IAutoMovieNearSurfaceError, IAutoMovieResult } from "@automovie/interface";
 import { AutoMovieEngineText } from "@automovie/engine";
 import type { IAutoMovieMeshRayHit } from "@automovie/interface";
 import * as THREE from "three";
@@ -21,7 +22,7 @@ import { refuseCameraMeasurement } from "./refuseCameraMeasurement";
  */
 export function measureInspectionNearSurface(
   props: AutoMovieRenderInspectionCamera.INearSurfaceProps,
-): AutoMovieRenderInspectionCamera.INearSurfaceResult {
+): IAutoMovieResult<AutoMovieRenderInspectionCamera.INearSurface, IAutoMovieNearSurfaceError, null> {
   const {
     scene,
     camera,

@@ -1,6 +1,6 @@
 import type {
   IAutoMovieDeliveryContentAudit,
-  IAutoMovieInspectionError,
+  IAutoMovieCaptureClockError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -49,13 +49,14 @@ export function readRetainedVideoClock(
     reason: AutoMovieEngineCaptureRecord.IUnusableClock["reason"],
     path: string,
     value: unknown,
-  ): IAutoMovieResult.IFailure<AutoMovieEngineCaptureRecord.IUnusableClock, IAutoMovieInspectionError<"capture-record">> {
+  ): IAutoMovieResult.IFailure<AutoMovieEngineCaptureRecord.IUnusableClock, IAutoMovieCaptureClockError> {
     return {
       success: false,
       value: { type: "unusable", reason },
       errors: [{
         domain: "inspection",
         kind: "capture-record",
+        type: "clock",
         severity: "error",
         path,
         value,

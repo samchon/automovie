@@ -1,3 +1,4 @@
+import type { IAutoMovieCameraError, IAutoMovieResult } from "@automovie/interface";
 import { AutoMovieEnginePlayback } from "@automovie/engine";
 import type { IAutoMoviePlaybackEntry } from "@automovie/interface";
 
@@ -14,7 +15,7 @@ export async function precheckFilmCamera<Source>(
   name: string,
   film: IAutoMovieRenderFilm<Source>,
   options?: AutoMovieRenderInspectionCamera.IPrecheckOptions,
-): Promise<AutoMovieRenderInspectionCamera.IPrecheckResult> {
+): Promise<IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError>> {
   const production: IAutoMovieRenderFilmProduction<Source> = await film.create();
   try {
     const width: number = film.width ?? 1280;

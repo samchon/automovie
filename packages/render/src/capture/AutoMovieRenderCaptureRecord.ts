@@ -1,3 +1,5 @@
+import type { IAutoMovieCaptureObservationError } from "@automovie/interface";
+import type { IAutoMovieResult } from "@automovie/interface";
 import { AutoMovieEngineCaptureRecord } from "@automovie/engine";
 import type { IAutoMovieCaptureRecord } from "@automovie/interface";
 
@@ -23,7 +25,7 @@ export namespace AutoMovieRenderCaptureRecord {
    */
   export function observe(
     value: unknown,
-  ): IAutoMovieCaptureRecord.IObservation {
+  ): IAutoMovieResult<IAutoMovieCaptureRecord.IObserved, IAutoMovieCaptureObservationError, null> {
     return AutoMovieEngineCaptureRecord.observe(value);
   }
 }

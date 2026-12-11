@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCaptureObservationError,
   IAutoMovieCaptureRecord,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieResult,
@@ -24,7 +25,7 @@ import { readUnmatchedErrors } from "./readUnmatchedErrors";
  */
 export function readCaptureObservation(
   value: unknown,
-): IAutoMovieCaptureRecord.IObservation {
+): IAutoMovieResult<IAutoMovieCaptureRecord.IObserved, IAutoMovieCaptureObservationError, null> {
   const raw: IFields | null = fieldsOf(value);
   if (raw === null || (raw.type === undefined && raw.state === undefined))
     return refuse("missing", "$input", null, "No capture record was supplied.",
@@ -67,21 +68,21 @@ export function readCaptureObservation(
 
   function malformed(
     path: string, observed: unknown, reason: string,
-  ): IAutoMovieResult.IFailure<null, IAutoMovieCaptureRecord.IObservationError> {
+  ): IAutoMovieResult.IFailure<null, IAutoMovieCaptureObservationError> {
     return refuse("malformed", path, observed, reason, "Regenerate the capture record with readable observations.");
   }
 
   function refuse(
-    cause: IAutoMovieCaptureRecord.IObservationError["cause"],
+    cause: IAutoMovieCaptureObservationError["cause"],
     path: string,
     observed: unknown,
     reason: string,
     fix: string,
-  ): IAutoMovieResult.IFailure<null, IAutoMovieCaptureRecord.IObservationError> {
+  ): IAutoMovieResult.IFailure<null, IAutoMovieCaptureObservationError> {
     return {
       success: false,
       value: null,
-      errors: [{ domain: "inspection", kind: "capture-record", severity: "error", cause,
+      errors: [{ domain: "inspection", kind: "capture-record", type: "observation", severity: "error", cause,
         path, value: observed, expected: "A complete capture record with readable observations", reason, fix }],
     };
   }

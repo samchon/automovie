@@ -1,5 +1,6 @@
 import type {
   IAutoMovieResult,
+  IAutoMovieRetainedRootError,
   IAutoMovieRetainedWorldRootComparison,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -17,7 +18,7 @@ import { worldRootPhaseOf } from "./worldRootPhaseOf";
  */
 export async function compareWorldRoots(
   props: IAutoMovieRetainedWorldRootComparison.IProps,
-): Promise<IAutoMovieRetainedWorldRootComparison.IResult> {
+): Promise<IAutoMovieResult<IAutoMovieRetainedWorldRootComparison.ICompared, IAutoMovieRetainedRootError, null>> {
   const matched: IAutoMovieRetainedWorldRootComparison.IMatch = props.match;
   const earlier: WorldRootAdmission = await admitWorldRootSide(
     props.earlier,
@@ -102,7 +103,7 @@ export async function compareWorldRoots(
 
   function refuse(
     detail: IAutoMovieRetainedWorldRootComparison.IRefusal,
-  ): IAutoMovieResult.IFailure<null, IAutoMovieRetainedWorldRootComparison.IError> {
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRetainedRootError> {
     const { side, reason, type } = detail;
     return {
       success: false,

@@ -1,3 +1,4 @@
+import type { IAutoMovieCameraError, IAutoMovieResult } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -34,7 +35,7 @@ test("measures stock actors and blockers across independently loaded copies of T
   actor.add(head);
   scene.add(actor, post);
   try {
-    function check(): Promise<AutoMovieRenderInspectionCamera.IPrecheckResult> {
+    function check(): Promise<IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError>> {
       return AutoMovieRenderInspectionCamera.precheck({
         three: peer,
         shots: [{ id: "wide", from: 0, to: 0.5,
@@ -42,11 +43,11 @@ test("measures stock actors and blockers across independently loaded copies of T
         }],
       });
     }
-    const blocked: AutoMovieRenderInspectionCamera.IPrecheckResult = await check();
+    const blocked: IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError> = await check();
     assert.equal(blocked.success, false);
     assert.deepEqual(blocked.errors.map(({ blocker, occludedShare }) => [blocker, occludedShare]), [["post", 1]]);
     peerMaterial.onBeforeCompile = (): void => {};
-    const unsupported: AutoMovieRenderInspectionCamera.IPrecheckResult = await check();
+    const unsupported: IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError> = await check();
     assert.equal(unsupported.success, false);
     assert.equal(unsupported.value.observations[0]?.result.framing, "unavailable");
     assert.ok(unsupported.errors[0]?.reason.includes("No camera sample"));
@@ -127,7 +128,7 @@ test("preserves certain rays beside unseen, dense or transparent geometry", asyn
   sprite.position.set(100, 0, -5);
   scene.add(offCamera, sprite, blocker, actor);
   try {
-    function check(): Promise<AutoMovieRenderInspectionCamera.IPrecheckResult> {
+    function check(): Promise<IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError>> {
       return AutoMovieRenderInspectionCamera.precheck({
         triangleBudget: 12,
         shots: [{ id: "wide", from: 0, to: 0.5,
@@ -135,7 +136,7 @@ test("preserves certain rays beside unseen, dense or transparent geometry", asyn
         }],
       });
     }
-    const clear: AutoMovieRenderInspectionCamera.IPrecheckResult = await check();
+    const clear: IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError> = await check();
     assert.equal(clear.success, true);
     assert.deepEqual(clear.warnings, []);
     const visible: (typeof clear.value.observations)[number]["result"]["occlusion"] | undefined =
@@ -143,7 +144,7 @@ test("preserves certain rays beside unseen, dense or transparent geometry", asyn
     assert.ok(visible?.status === "witnesses");
     assert.deepEqual(visible.samples, { blocked: 0, clear: 9 });
     blocker.position.z = -3;
-    const uncertain: AutoMovieRenderInspectionCamera.IPrecheckResult = await check();
+    const uncertain: IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError> = await check();
     assert.equal(uncertain.success, false);
     assert.equal(uncertain.value.observations[0]?.result.occlusion.status, "unmeasured");
     assert.equal(uncertain.errors[0]?.location?.subject, "actor");
@@ -170,7 +171,7 @@ test("reads opaque blockers and side clipping through the mounted film without a
   const camera: PerspectiveCamera = new PerspectiveCamera(90, 1, 0.1, 100);
   let disposed: boolean = false;
   try {
-    const result: AutoMovieRenderInspectionCamera.IPrecheckResult =
+    const result: IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError> =
       await AutoMovieRenderInspectionCamera.precheckFilm("wide", {
         fps: 24, durationSeconds: 2.5, width: 400, height: 400,
         create: async () => ({
@@ -226,7 +227,7 @@ test("reports tangent and authored in-frame edge margins as warnings", async ():
   actor.position.z = -5;
   scene.add(actor);
   try {
-    const result: AutoMovieRenderInspectionCamera.IPrecheckResult = await AutoMovieRenderInspectionCamera.precheck({
+    const result: IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError> = await AutoMovieRenderInspectionCamera.precheck({
       shots: [{ id: "close", from: 0, to: 1.5, sample: (filmTime: number) => {
         actor.position.y = filmTime === 0 ? 0.5 : filmTime === 0.5 ? 0.4 : 0;
         return { scene, camera, targets: [{ path: "actor", target: actor, minScreenMargin: filmTime === 0 ? 0 : 0.1 }] };
@@ -273,13 +274,13 @@ test("resolves authored performer paths and falls back to the mounted polygon ca
       fps: 24, durationSeconds: 1, width: 400, height: 400,
       create: async () => ({ scene, camera, seek: (): void => {}, dispose: (): void => {} }),
     };
-    const cast: AutoMovieRenderInspectionCamera.IPrecheckResult =
+    const cast: IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError> =
       await AutoMovieRenderInspectionCamera.precheckFilm("court", film);
     assert.equal(cast.success, false);
     assert.deepEqual(cast.errors.map((error) => [error.path, error.blocker, error.span]), [
       ["court/actor.player#0", "court/hoop.post", { start: 0, end: 0.5 }],
     ]);
-    const declared: AutoMovieRenderInspectionCamera.IPrecheckResult =
+    const declared: IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError> =
       await AutoMovieRenderInspectionCamera.precheckFilm("court", {
         ...film,
         create: async () => ({
@@ -310,7 +311,7 @@ test("places the active film camera on the output clock and transition handles o
   const live: number[] = [];
   const handles: [string, number, number][] = [];
   const coverage: [number, string, number][] = [];
-  const result: AutoMovieRenderInspectionCamera.IPrecheckResult = await AutoMovieRenderInspectionCamera.precheckFilm("cut", {
+  const result: IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError> = await AutoMovieRenderInspectionCamera.precheckFilm("cut", {
     fps: 24, durationSeconds: 2, width: 400, height: 400,
     create: async () => ({
       scene, camera,

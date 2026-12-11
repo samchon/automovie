@@ -1,5 +1,3 @@
-import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
-import type { IAutoMovieInspectionError } from "../errors/IAutoMovieInspectionError";
 import type { IAutoMovieCaptureCellRecord } from "./IAutoMovieCaptureCellRecord";
 import type { IAutoMovieCaptureCompleteRecord } from "./IAutoMovieCaptureCompleteRecord";
 import type { IAutoMovieCaptureRecordDrawnCell } from "./IAutoMovieCaptureRecordDrawnCell";
@@ -38,9 +36,6 @@ export namespace IAutoMovieCaptureRecord {
     readonly diagnostics?: IAutoMovieInspectionDiagnostics.IAudit;
   }
 
-  /** A usable diagnostic record, or why the stored value supplies none. */
-  export type IObservation = IAutoMovieResult<IObserved | null, IObservationError>;
-
   /** The already recorded facts for one diagnostic selection. */
   export interface IObserved extends IAutoMovieInspectionDiagnostics.IObservations {
     /** Name of the captured subject. */
@@ -51,12 +46,6 @@ export namespace IAutoMovieCaptureRecord {
 
     /** Compared errors with incomplete coverage, in record order. */
     readonly unmatched: readonly IUnmatchedError[];
-  }
-
-  /** A capture record that cannot supply diagnostic observations. */
-  export interface IObservationError extends IAutoMovieInspectionError<"capture-record"> {
-    /** Distinguishes missing, incomplete and unreadable observation data. */
-    readonly cause: "missing" | "unfinished" | "malformed";
   }
 
   /** One recorded cell and its draw outcome. */

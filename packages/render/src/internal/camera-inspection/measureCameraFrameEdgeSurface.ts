@@ -1,3 +1,4 @@
+import type { IAutoMovieFrameEdgeError, IAutoMovieResult } from "@automovie/interface";
 import { Box3, BufferAttribute, Vector3 } from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
@@ -38,7 +39,7 @@ import { refuseCameraMeasurement } from "./refuseCameraMeasurement";
 export function measureCameraFrameEdgeSurface(
   props: IMeasureCameraFrameEdgeSurfaceProps,
   shareVertices?: Parameters<typeof prepareCameraWorldVertices>[2],
-): AutoMovieRenderInspectionCamera.IFrameEdgeSurfaceResult {
+): IAutoMovieResult<AutoMovieRenderInspectionCamera.IFrameEdgeSurfaceClear | AutoMovieRenderInspectionCamera.IFrameEdgeSurfaceCut, IAutoMovieFrameEdgeError, null> {
   const { meshes, sides, near, projection, triangleBudget }: IMeasureCameraFrameEdgeSurfaceProps = props;
   if (triangleBudget < 0)
     return refuseCameraMeasurement(

@@ -1,6 +1,4 @@
 import type { IAutoMovieInteractionEvent } from "../cinematics/IAutoMovieInteractionEvent";
-import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
-import type { IAutoMovieInspectionError } from "../errors/IAutoMovieInspectionError";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieCaptureCellRecord } from "./IAutoMovieCaptureCellRecord";
 import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
@@ -188,9 +186,6 @@ export namespace IAutoMovieRetainedWorldRootComparison {
     readonly globalTime: number;
   }
 
-  /** A comparison, or the first reason it could not be made. */
-  export type IResult = IAutoMovieResult<ICompared | null, IError>;
-
   /** The world-metre displacement between two admitted root samples. */
   export interface ICompared {
     /** The correspondence that paired the cells. */
@@ -219,12 +214,6 @@ export namespace IAutoMovieRetainedWorldRootComparison {
 
     /** The later admitted witness. */
     readonly current: IWitness;
-  }
-
-  /** The object or correspondence that prevented comparison. */
-  export interface IError extends IAutoMovieInspectionError<"retained-root"> {
-    /** The exact side and cause when the comparison could identify them. */
-    readonly detail: IRefusal;
   }
 
   /** Specific reason the recorded witnesses could not be compared. */

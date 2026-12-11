@@ -1,6 +1,6 @@
 import type {
   IAutoMovieInspectionCamera,
-  IAutoMovieInspectionError,
+  IAutoMovieInspectionCameraRecordError,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -16,8 +16,8 @@ import { isVector } from "./isVector";
  */
 export function decodeRecordedInspectionCamera(
   text: string,
-): IAutoMovieResult<IAutoMovieInspectionCamera | null, IAutoMovieInspectionError<"camera-record">> {
-  const errors: IAutoMovieInspectionError<"camera-record">[] = [];
+): IAutoMovieResult<IAutoMovieInspectionCamera, IAutoMovieInspectionCameraRecordError, null> {
+  const errors: IAutoMovieInspectionCameraRecordError[] = [];
   function report(path: string, value: unknown, expected: string, reason?: string): null {
     errors.push({
       domain: "inspection",

@@ -1,9 +1,10 @@
+import type { IAutoMoviePlacedPixelsError, IAutoMovieResult } from "@automovie/interface";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import * as THREE from "three";
 
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { ICameraOcclusionMasks } from "./ICameraOcclusionMasks";
-import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMeasurement";
 import { refuseCameraMeasurement } from "./refuseCameraMeasurement";
 import type { ICameraOcclusionScratch } from "./ICameraOcclusionScratch";
 import type { IRenderCameraOcclusionMasksProps } from "./IRenderCameraOcclusionMasksProps";
@@ -12,7 +13,7 @@ import { countCameraOcclusionPixels } from "./countCameraOcclusionPixels";
 export function renderMasks(
   props: IRenderCameraOcclusionMasksProps,
   scratch: ICameraOcclusionScratch,
-): ICameraOcclusionPixelMeasurement {
+): IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> {
   const {
     renderer,
     scene,
@@ -49,7 +50,7 @@ export function renderMasks(
     },
     restoreFramebuffer,
   ];
-  let result: ICameraOcclusionPixelMeasurement;
+  let result: IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null>;
   try {
     result = draw();
   } catch (error: unknown) {
@@ -63,7 +64,7 @@ export function renderMasks(
    * Reads one indistinguishable-depth output raster without changing the
    * camera.
    */
-  function draw(): ICameraOcclusionPixelMeasurement {
+  function draw(): IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> {
     renderer.setRenderTarget(renderTarget);
     if (
       context.checkFramebufferStatus(context.FRAMEBUFFER) !==
@@ -124,7 +125,7 @@ export function renderMasks(
     };
   }
 
-  function unavailable(reason: string): ICameraOcclusionPixelMeasurement {
+  function unavailable(reason: string): IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> {
     return refuseCameraMeasurement(
       "placed-pixels", "unmeasured", "$input.auditRaster", { width: region.width, height: region.height },
       reason, "Use a delivery raster whose isolated and composite masks share the same depth and coverage.",

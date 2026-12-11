@@ -1,3 +1,4 @@
+import type { IAutoMovieResult, IAutoMovieDeliveryDecodeError } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
@@ -5,7 +6,7 @@ import * as path from "node:path";
 import { describe, test } from "vitest";
 
 import { writeDeliveryMp4Header } from "../test/cli/writeDeliveryMp4Header";
-import type { IDeliveryAudioTrack } from "./IDeliveryAudioTrack";
+import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
 import { readDeliveryAudioTrack } from "./readDeliveryAudioTrack";
 
 /** 472 AAC frames of 1024 samples on a 48 kHz media clock: 483,328 samples. */
@@ -69,7 +70,7 @@ describe("readDeliveryAudioTrack", () => {
       assert.deepEqual(await readDeliveryAudioTrack(file, 1), unavailable(1, "The delivery has no MP4 movie box"));
     });
     await withFile(Buffer.from("not an mp4 file"), async (file: string): Promise<void> => {
-      const result: IDeliveryAudioTrack = await readDeliveryAudioTrack(file, 1);
+      const result: IAutoMovieResult<IDeliveryAudioTiming, IAutoMovieDeliveryDecodeError, null> = await readDeliveryAudioTrack(file, 1);
       assert.ok(!result.success);
       assert.equal(result.value, null);
       assert.match(
@@ -80,7 +81,7 @@ describe("readDeliveryAudioTrack", () => {
   });
 });
 
-function unavailable(streamIndex: number, reason: string): IDeliveryAudioTrack {
+function unavailable(streamIndex: number, reason: string): IAutoMovieResult<IDeliveryAudioTiming, IAutoMovieDeliveryDecodeError, null> {
   return {
     success: false,
     value: null,
@@ -99,14 +100,14 @@ async function read(props: {
   samples?: readonly (readonly [number, number])[];
   edit?: { segment: number; mediaTime: number };
   streamIndex?: number;
-}): Promise<IDeliveryAudioTrack> {
+}): Promise<IAutoMovieResult<IDeliveryAudioTiming, IAutoMovieDeliveryDecodeError, null>> {
   const bytes: Buffer = writeDeliveryMp4Header({
     movieTimescale: props.movieTimescale ?? 24,
     timescale: 48_000,
     samples: props.samples ?? SAMPLES,
     ...(props.edit === undefined ? {} : { edit: props.edit }),
   });
-  let result: IDeliveryAudioTrack | undefined;
+  let result: IAutoMovieResult<IDeliveryAudioTiming, IAutoMovieDeliveryDecodeError, null> | undefined;
   await withFile(bytes, async (file: string): Promise<void> => {
     result = await readDeliveryAudioTrack(file, props.streamIndex ?? 1);
   });

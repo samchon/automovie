@@ -7,6 +7,7 @@ test("checks capture time against its cell address and retained clock", (): void
     assert.equal(AutoMovieEngineCaptureRecord.comparison(value), null);
     const result = AutoMovieEngineCaptureRecord.observe(value);
     assert.ok(!result.success && result.value === null);
+    assert.equal(result.errors[0]?.type, "observation");
     assert.equal(result.errors[0]?.cause, "malformed");
   }
 

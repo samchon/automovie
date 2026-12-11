@@ -1,7 +1,8 @@
+import type { IAutoMovieCaptureObservationError } from "@automovie/interface";
 import type {
   IAutoMovieCaptureRecord,
   IAutoMovieDeliveryContentAudit,
-  IAutoMovieInspectionError,
+  IAutoMovieCaptureClockError,
   IAutoMovieInspectionPick,
   IAutoMovieResult,
   IAutoMovieRetainedWorldRootComparison,
@@ -107,7 +108,7 @@ export namespace AutoMovieEngineCaptureRecord {
   }
 
   /** An exact decoder clock or the reason none is available. */
-  export type IRetainedVideoClock = IAutoMovieResult<IExactClock, IAutoMovieInspectionError<"capture-record">, IUnusableClock>;
+  export type IRetainedVideoClock = IAutoMovieResult<IExactClock, IAutoMovieCaptureClockError, IUnusableClock>;
 
   /** Presentation timestamps bound to one file and stream. */
   export interface IExactClock {
@@ -160,7 +161,7 @@ export namespace AutoMovieEngineCaptureRecord {
    */
   export function observe(
     value: unknown,
-  ): IAutoMovieCaptureRecord.IObservation {
+  ): IAutoMovieResult<IAutoMovieCaptureRecord.IObserved, IAutoMovieCaptureObservationError, null> {
     return readCaptureObservation(value);
   }
 }

@@ -1,3 +1,4 @@
+import type { IAutoMovieNearClipError, IAutoMovieResult } from "@automovie/interface";
 import {
   Box3,
   BufferAttribute,
@@ -44,7 +45,7 @@ import { refuseCameraMeasurement } from "./refuseCameraMeasurement";
 export function measureCameraNearClip(
   props: AutoMovieRenderInspectionCamera.INearClipProps,
   shareVertices?: Parameters<typeof prepareCameraWorldVertices>[2],
-): AutoMovieRenderInspectionCamera.INearClipResult {
+): IAutoMovieResult<AutoMovieRenderInspectionCamera.INearClipClear | AutoMovieRenderInspectionCamera.INearClipClipped, IAutoMovieNearClipError, null> {
   const { camera, meshes, triangleBudget } = props;
   if (triangleBudget < 0)
     return refuseCameraMeasurement(
