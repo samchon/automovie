@@ -830,7 +830,13 @@ function measureComposition(composition: IPlaygroundComposition, workload: strin
     workload,
     seed,
     source,
-    () => source.PlaygroundPerformance.build(composition).performance,
+    (): Motions.AutoMovieMotionHumanPerformance => {
+      const result: ReturnType<typeof PlaygroundPerformance.prepare> =
+        source.PlaygroundPerformance.prepare(composition);
+      assert.ok(result.success, result.success ? undefined :
+        result.errors.map((error): string => error.reason).join("\n"));
+      return result.value.performance;
+    },
     inputHash,
   );
 }
