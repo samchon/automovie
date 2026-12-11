@@ -35,4 +35,7 @@ export type IAutoMovieError =
 export namespace IAutoMovieError {
   /** SDK findings keyed by their domain. */
   export type Mapper = { [ErrorT in IAutoMovieError as ErrorT["domain"]]: ErrorT };
+
+  /** Domains of SDK findings. */
+  export type Domain = keyof Mapper;
 }
