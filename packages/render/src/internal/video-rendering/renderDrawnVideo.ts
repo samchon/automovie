@@ -127,8 +127,9 @@ export async function renderDrawnVideo(
   if (filmSound !== undefined) {
     let soundPath: string = "$input.session.subject.sound";
     try {
+      let lines: IAutoMovieMixFilmSound.ILine[];
       if (soundtrack !== null) {
-        mixed = await mixFilmSound({
+        const mixing: Awaited<ReturnType<typeof mixFilmSound>> = await mixFilmSound({
           sound: filmSound,
           frameRate,
           totalFrames: plan.frameCount,
@@ -140,18 +141,22 @@ export async function renderDrawnVideo(
             ? {}
             : { events: subject.soundEvents }),
         });
+        if (!mixing.success) return { ...mixing, value: null };
+        mixed = mixing.value;
+        lines = mixed.lines;
         soundPath = "$input.write";
         await props.write(soundtrack, mixed.wav);
         soundPath = "$input.session.subject.sound";
-      }
-      const lines: IAutoMovieMixFilmSound.ILine[] =
-        mixed?.lines ??
-        (await admitFilmDialogue({
+      } else {
+        const dialogue: Awaited<ReturnType<typeof admitFilmDialogue>> = await admitFilmDialogue({
           sound: filmSound,
           frameRate,
           totalFrames: plan.frameCount,
           read: props.read,
-        }));
+        });
+        if (!dialogue.success) return { ...dialogue, value: null };
+        lines = dialogue.value;
+      }
       const track: IAutoMovieDialogueMouthTrack = planDialogueMouths({
         lines,
         speakers: filmSound.speakers,

@@ -11,12 +11,16 @@ import type {
   IAutoMovieMixFilmSound,
   IAutoMovieProductionSoundPlan,
   IAutoMovieRenderedProductionSound,
+  IAutoMovieResult,
+  IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
 import { SAMPLE_RATE } from "./SAMPLE_RATE";
 import { admitFilmDialogue } from "./admitFilmDialogue";
-import { assertUnique } from "./assertUnique";
 import { encodeWavPcm16 } from "./encodeWavPcm16";
+import { filmSoundFinding } from "./filmSoundFinding";
+import { findRepeatedFilmSoundId } from "./findRepeatedFilmSoundId";
+import { readFilmSoundAsset } from "./readFilmSoundAsset";
 
 /**
  * Mix and master dialogue, cues, room tone and the given sound events as
@@ -30,41 +34,45 @@ import { encodeWavPcm16 } from "./encodeWavPcm16";
  */
 export async function mixFilmSound(
   props: IAutoMovieMixFilmSound.IProps,
-): Promise<IAutoMovieMixFilmSound.IResult> {
+): Promise<IAutoMovieResult<IAutoMovieMixFilmSound.IResult, IAutoMovieVideoEncodingError, Pick<IAutoMovieMixFilmSound.IResult, "lines"> | null>> {
   const { sound }: IAutoMovieMixFilmSound.IProps = props;
-  assertUnique(
-    "cue",
-    sound.cues.map((cue: IAutoMovieFilmSound.ICue): string => cue.id),
-  );
-  async function read(path: string): Promise<Uint8Array> {
-    try {
-      return await props.read(path);
-    } catch (cause) {
-      throw new Error(`Film sound cannot read "${path}".`, { cause });
-    }
+  const repeated: number | null = findRepeatedFilmSoundId(sound.cues);
+  if (repeated !== null) {
+    const id: string = sound.cues[repeated]!.id;
+    return { success: false, value: null, errors: [filmSoundFinding(`$input.sound.cues[${repeated}].id`, id,
+      "A unique film sound cue ID.", `Film sound declares cue id "${id}" more than once.`,
+      "Assign a distinct cue ID before rendering.")] };
   }
 
   // Lines: admitted against their receipts, decoded at the mix rate and
   // placed over their speech spans.
-  const lines: IAutoMovieMixFilmSound.ILine[] = await admitFilmDialogue(props);
+  const admitted: Awaited<ReturnType<typeof admitFilmDialogue>> = await admitFilmDialogue(props);
+  if (!admitted.success)
+    return { ...admitted, value: admitted.value === null ? null : { lines: admitted.value } };
+  const lines: IAutoMovieMixFilmSound.ILine[] = admitted.value;
 
   // Cues: each distinct asset read and decoded once, and digested for the
   // plan's identity.
   const assets: Map<string, Float32Array> = new Map();
   const assetDigests: Record<string, string> = {};
-  for (const cue of sound.cues) {
+  for (const [index, cue] of sound.cues.entries()) {
     if (assets.has(cue.asset)) continue;
-    const bytes: Uint8Array = await read(cue.asset);
+    const path: string = `$input.sound.cues[${index}].asset`;
+    const supplied: Awaited<ReturnType<typeof readFilmSoundAsset>> = await readFilmSoundAsset(props.read, cue.asset, path);
+    if (!supplied.success) return { ...supplied, value: lines.length === 0 ? null : { lines } };
+    const bytes: Uint8Array = supplied.value;
     assetDigests[cue.asset] =
       AutoMovieEnginePicture.digestAutoMovieBytes(bytes);
-    assets.set(
-      cue.asset,
-      AutoMovieIngestAudio.decodeAsset({
-        path: cue.asset,
-        bytes,
-        sampleRate: SAMPLE_RATE,
-      }).samples,
-    );
+    try {
+      assets.set(cue.asset, AutoMovieIngestAudio.decodeAsset({ path: cue.asset, bytes, sampleRate: SAMPLE_RATE }).samples);
+    } catch (cause: unknown) {
+      return {
+        success: false,
+        value: lines.length === 0 ? null : { lines },
+        errors: [filmSoundFinding(path, cause, "A supported PCM or WAVE cue asset.",
+          cause instanceof Error ? cause.message : String(cause), "Replace the cue asset with a supported decoded recording.")],
+      };
+    }
   }
 
   const fingerprint: string = AutoMovieEngineRenderTarget.autoMovieRenderDigest(
@@ -160,11 +168,14 @@ export async function mixFilmSound(
   }
   const wav: Uint8Array = encodeWavPcm16(left, right, SAMPLE_RATE);
   return {
-    wav,
-    sha256: AutoMovieEnginePicture.digestAutoMovieBytes(wav),
-    plan,
-    analysis: rendered.analysis,
-    loudness: rendered.loudness,
-    lines,
+    success: true,
+    value: {
+      wav,
+      sha256: AutoMovieEnginePicture.digestAutoMovieBytes(wav),
+      plan,
+      analysis: rendered.analysis,
+      loudness: rendered.loudness,
+      lines,
+    },
   };
 }

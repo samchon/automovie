@@ -22,6 +22,7 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
+import { requireVideoValue } from "../test/requireVideoValue";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { createCompiledShotSourceFixture } from "../test/render/createCompiledShotSourceFixture";
 import { filmEffectWorld } from "../test/engine/filmEffectWorld";
@@ -508,7 +509,7 @@ describe("selectFilmSubject", (): void => {
       whole.dispose();
     }
 
-    const mixed: IAutoMovieMixFilmSound.IResult = await mixFilmSound({
+    const mixed: IAutoMovieMixFilmSound.IResult = requireVideoValue(await mixFilmSound({
       sound: { lines: [], cues: [], speakers: [] },
       frameRate: { numerator: 24, denominator: 1 },
       totalFrames: 96,
@@ -516,7 +517,7 @@ describe("selectFilmSubject", (): void => {
         throw new Error(`unexpected read of ${path}`);
       },
       events: lowered,
-    });
+    }));
     assert.deepEqual(mixed.plan.events, lowered.events);
     assert.ok(mixed.analysis.samplePeak > 0, "the knock is audible in the mix");
   });

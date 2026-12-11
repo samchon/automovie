@@ -32,7 +32,7 @@ export class AutoMovieRenderAudio {
       IAutoMovieMixFilmSound.IProps,
       "sound" | "frameRate" | "totalFrames" | "read"
     >,
-  ): Promise<IAutoMovieMixFilmSound.ILine[]> {
+  ): ReturnType<typeof admitFilmDialogue> {
     return admitFilmDialogue(props);
   }
 
@@ -70,7 +70,7 @@ export class AutoMovieRenderAudio {
    */
   public static mixFilmSound(
     props: IAutoMovieMixFilmSound.IProps,
-  ): Promise<IAutoMovieMixFilmSound.IResult> {
+  ): ReturnType<typeof mixFilmSound> {
     return mixFilmSound(props);
   }
 

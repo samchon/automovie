@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieFilmSound, IAutoMovieMixFilmSound, IAutoMovieProductionSoundEvent } from "@automovie/interface";
 
 import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
+import { requireVideoValue } from "../test/requireVideoValue";
 import { mixFilmSound } from "./mixFilmSound";
 
 describe("mixFilmSound", (): void => {
@@ -61,11 +62,18 @@ describe("mixFilmSound", (): void => {
   };
 
   /** Mix a 48-frame 24 fps film, recording every host read. */
-  function mix(
+  async function mix(
     patch: Partial<IAutoMovieFilmSound> = {},
     reads: string[] = [],
     events?: IAutoMovieMixFilmSound.IEvents,
   ): Promise<IAutoMovieMixFilmSound.IResult> {
+    return requireVideoValue(await attempt(patch, reads, events));
+  }
+  function attempt(
+    patch: Partial<IAutoMovieFilmSound> = {},
+    reads: string[] = [],
+    events?: IAutoMovieMixFilmSound.IEvents,
+  ): ReturnType<typeof mixFilmSound> {
     return mixFilmSound({
       sound: { lines: [dialogue], cues: [effect], speakers: [], ...patch },
       frameRate: { numerator: 24, denominator: 1 },
@@ -130,7 +138,10 @@ describe("mixFilmSound", (): void => {
 
   test("refuses a repeated cue id before reading any file", async (): Promise<void> => {
     const reads: string[] = [];
-    await assert.rejects(mix({ cues: [effect, effect] }, reads), { message: 'Film sound declares cue id "door" more than once.' });
+    const refused = await attempt({ cues: [effect, effect] }, reads);
+    assert.equal(refused.success, false);
+    assert.equal(refused.errors[0]?.reason, 'Film sound declares cue id "door" more than once.');
+    assert.equal(refused.value, null);
     assert.deepEqual(reads, []);
   });
 });

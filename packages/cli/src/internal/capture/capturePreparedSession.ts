@@ -47,15 +47,17 @@ export async function capturePreparedSession(
         render.AutoMovieRenderVideo.frameRate(fps);
       if (!rate.success) return rate;
       const frameRate: IAutoMovieProductionFrameRate = rate.value;
+      const dialogue: Awaited<ReturnType<typeof render.AutoMovieRenderAudio.admitDialogue>> =
+        await render.AutoMovieRenderAudio.admitDialogue({
+          sound,
+          frameRate,
+          totalFrames: Math.round(durationSeconds * fps),
+          read: (file: string): Promise<Uint8Array> => fs.readFile(path.resolve(host.root, file)),
+        });
+      if (!dialogue.success) return { ...dialogue, value: null };
       await session.speak(
         render.AutoMovieRenderAudio.planDialogueMouths({
-          lines: await render.AutoMovieRenderAudio.admitDialogue({
-            sound,
-            frameRate,
-            totalFrames: Math.round(durationSeconds * fps),
-            read: (file: string): Promise<Uint8Array> =>
-              fs.readFile(path.resolve(host.root, file)),
-          }),
+          lines: dialogue.value,
           speakers: sound.speakers,
           frameRate,
         }),
