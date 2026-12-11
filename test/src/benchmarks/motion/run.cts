@@ -996,7 +996,11 @@ function measureFormation(count: number, seed: number, { engine, render, archety
   const fixture = measure(() =>
     archetypes.AutoMovieArchetypeBox.create({ id: "crowd-proxy" }, seed),
   );
-  const model = fixture.value;
+  const construction = fixture.value;
+  if (!construction.success)
+    throw new Error(`Crowd proxy construction failed: ${JSON.stringify(construction.errors)}`);
+  const model = construction.value;
+  assert(model !== null, "The admitted crowd proxy has no model");
   const files = Math.min(20, count);
   const design: IAutoMovieFormationDesign = {
     id: "crowd",
@@ -2047,13 +2051,12 @@ function measureGallery(
     const verdict = measure(() =>
       sceneChecks.judge(
         job,
-        sceneTakeChecks.admit(
-          job,
+        sceneTakeChecks.prepareAdmission(
           composition.value,
           result,
           built,
           encoded.value,
-        ),
+        )(job),
       ),
     );
     if (verdict.value !== null) accepted = false;

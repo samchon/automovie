@@ -305,7 +305,7 @@ export namespace PlaygroundAddress {
    * Whether a subject or anatomical token names something rather than empty
    * text.
    */
-  function token(value: unknown): boolean {
+  function token(value: unknown): value is string {
     return typeof value === "string" && value.trim().length !== 0;
   }
 

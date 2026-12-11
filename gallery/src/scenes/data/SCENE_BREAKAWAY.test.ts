@@ -46,7 +46,10 @@ test("the intact carton lands, separates and rests on the padded surface", (): v
   assert(start[0]!.position[1] - stop[0]!.position[1] > 0.45);
   assert(Math.abs(stop[0]!.position[1] - surface) <= AutoMovieEngineFilmTolerance.SITE);
   for (const [index, { id, geometry }] of fracture.parts.entries()) {
-    assert(geometry.type === "mesh" && geometry.mesh.indices.length > 0);
+    assert(
+      geometry?.type === "mesh" && geometry.mesh.indices !== null && geometry.mesh.indices.length > 0,
+      `${id} has a nonempty indexed fracture mesh`,
+    );
     const posed = stop.find(({ bone }) => bone === SceneTrack.PROP_PART + id);
     assert(posed);
     const position = { x: posed.position[0], y: posed.position[1], z: posed.position[2] };
