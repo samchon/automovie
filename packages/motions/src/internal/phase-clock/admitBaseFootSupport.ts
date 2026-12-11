@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
 } from "@automovie/interface";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Admit a foot's support only when it keeps a world-space plant while the
@@ -17,14 +19,14 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
  * @param context The action's context.
  * @param end The transition's end, action seconds.
  * @param support The foot's support.
- * @throws {Error} `affordance` on a support that moves.
+ * @returns An admission or the `affordance` finding on a support that moves.
  */
 export function admitBaseFootSupport(
   context: IAutoMovieMotionHumanActionContext,
   end: number,
   support: IAutoMovieMotionHumanContactWindow.ISupport,
-): void {
-  if (support.kind === "ground") return;
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+  if (support.kind === "ground") return { success: true, value: undefined };
   if (support.kind === "prop") {
     const reader: IAutoMovieMotionHumanPropReader = context.prop(
       support.subject,
@@ -38,13 +40,13 @@ export function admitBaseFootSupport(
         mounted === undefined &&
         worn === undefined &&
         held === undefined);
-    if (fixed) return;
+    if (fixed) return { success: true, value: undefined };
   }
-  throw createHumanMotionAbort({
+  return humanValidationFailure(context, [{
     kind: "affordance",
     axis: "support",
     value: support.subject,
     reason: "the transition maps a prepared stance onto the authored clock",
     fix: "use a stationary support for both feet",
-  });
+  }]);
 }

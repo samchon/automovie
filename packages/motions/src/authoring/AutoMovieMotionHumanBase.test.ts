@@ -421,10 +421,10 @@ describe("base brace", () => {
         { name: "hold", length: 0.7, fixed: true, event: false },
       ],
     });
-    const base = AutoMovieMotionHumanBase.brace(context, {
+    const base: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanBase.brace(context, {
       phases,
       time: "hold",
-    });
+    }));
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base,
@@ -469,7 +469,7 @@ describe("base brace", () => {
         assert.ok(nclose(palm(pose).point.z - chest.z, advance, AutoMovieEngineFilmTolerance.SITE));
     }
 
-    const refusal = captureRefusal(isHumanMotionAbort, () =>
+    const refusal = readMotionFinding(
       AutoMovieMotionHumanBase.brace(context, {
         phases,
         time: "hold",
@@ -479,8 +479,8 @@ describe("base brace", () => {
         },
       }),
     );
-    assert.equal(refusal?.kind, "parameter");
-    assert.equal(refusal?.axis, "palms");
+    assert.equal(refusal.kind, "parameter");
+    assert.equal(refusal.axis, "palms");
 
     function width(points: readonly IAutoMovieVector3[]): number {
       const across: number[] = points.map(({ x }) => x);
@@ -508,7 +508,9 @@ describe("base brace bearing", () => {
         { name: "hold", length: 0.7, fixed: true, event: false },
       ],
     });
-    const base = AutoMovieMotionHumanBase.brace(entry, { phases, time: "hold" });
+    const base: IAutoMovieMotionHumanPreparedPart = requireMotionValue(
+      AutoMovieMotionHumanBase.brace(entry, { phases, time: "hold" }),
+    );
     const bare = AutoMovieMotionHumanAuthoring.prepare(entry, {
       phases,
       base,
@@ -569,11 +571,11 @@ describe("base brace bearing", () => {
       right: { prop: wall.subject, site: "rightPad" },
     };
     const context: IAutoMovieMotionHumanActionContext = onStage(wall, true);
-    const supported = AutoMovieMotionHumanBase.brace(context, {
+    const supported: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanBase.brace(context, {
       phases,
       time: "hold",
       palms: targets,
-    });
+    }));
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: supported,
@@ -692,15 +694,15 @@ describe("base brace bearing", () => {
       ),
     };
     for (const refused of [onStage(pointOnly, true), onStage(wall, false)]) {
-      const refusal = captureRefusal(isHumanMotionAbort, () =>
+      const refusal = readMotionFinding(
         AutoMovieMotionHumanBase.brace(refused, {
           phases,
           time: "hold",
           palms: targets,
         }),
       );
-      assert.equal(refusal?.kind, "affordance");
-      assert.equal(refusal?.axis, "palms.left");
+      assert.equal(refusal.kind, "affordance");
+      assert.equal(refusal.axis, "palms.left");
     }
 
     function onStage(

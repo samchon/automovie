@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
@@ -15,6 +16,7 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanSit,
   IAutoMovieMotionHumanTravelCar,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -533,11 +535,9 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, set instant, kind of brace and optional pads.
    * @param anticipation The force source and optional balance correction.
-   * @returns The stance with foot plants, any palm bearings and the `set` event.
-   * @throws {Error} `base` on an entry other than standing
-   *   or an unsupported stance, `parameter` for an invalid set instant or
-   *   a shared pad, `affordance` for an unavailable hand or pad, and `reach`
-   *   when a displayed palm cannot bear within its pad.
+   * @returns The stance with foot plants, any palm bearings and the `set` event,
+   *   or the finding for the entry, set instant, pad or displayed palm. If the
+   *   bearing fails during fitting, the result carries the lowered stance.
    */
   export function brace<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -546,7 +546,11 @@ export namespace AutoMovieMotionHumanBase {
       IAutoMovieMotionHumanBrace.IParams,
       "target" | "balance"
     > = {},
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return baseBrace<Instant>(context, props, anticipation);
   }
 

@@ -14,9 +14,7 @@ import { prepareBasePhasePlan } from "../../action-preparation/prepareBasePhaseP
 import { admitExpectedHumanBase } from "../../entry-support/expectHumanBase";
 import { prepareBaseKneelPalm } from "../../material-contact/geometry/prepareBaseKneelPalm";
 import type { IBasePhaseKey } from "../../phase-clock/IBasePhaseKey";
-import {
-  admitBasePhaseSupport,
-} from "../../phase-clock/admitBasePhaseSupport";
+import { prepareBasePhaseSupport } from "../../phase-clock/prepareBasePhaseSupport";
 import { HALF_KNEEL_DESCENT_TRACK } from "./HALF_KNEEL_DESCENT_TRACK";
 import { kneelThighHands } from "./kneelThighHands";
 import { planKneel } from "./planKneel";
@@ -78,13 +76,14 @@ export function prepareBaseKneelDown<Instant extends string>(
       fix: "set hands to floor or omit palm",
     }, context.offset + contact, context.entry.posture.root);
 
-  const supports: ReturnType<typeof admitBasePhaseSupport> =
-    admitBasePhaseSupport(context, phases.end);
+  const supports: ReturnType<typeof prepareBasePhaseSupport> =
+    prepareBasePhaseSupport(context, phases.end);
+  if (!supports.success) return supports;
   const preparePalm: ((
     descent: IAutoMovieMotionHumanPreparedPart,
   ) => IAutoMovieMotionHumanPreparedPart) | undefined =
     hands === "floor" && props.palm !== undefined
-      ? prepareBaseKneelPalm(context, props, props.palm, settled, supports)
+      ? prepareBaseKneelPalm(context, props, props.palm, settled, supports.value)
       : undefined;
   // The single-knee pose settles on contact. A later authored settled mark
   // lies on its hold, while the two-knee settled mark lands the second knee.

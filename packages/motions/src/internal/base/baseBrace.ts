@@ -1,18 +1,21 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
-import { expectHumanBase } from "../entry-support/expectHumanBase";
+import { admitExpectedHumanBase } from "../entry-support/expectHumanBase";
 import { prepareBrace } from "../floor-support/bracing/prepareBrace";
+import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { fromClock as humanPhysicsFromClock } from "../law/human-physics/fromClock";
 import { prepareBaseBracePalms } from "../material-contact/geometry/prepareBaseBracePalms";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Step into a wide, lowered stance with the palms raised toward the force.
@@ -24,14 +27,22 @@ export function baseBrace<Instant extends string>(
     IAutoMovieMotionHumanBrace.IParams,
     "target" | "balance"
   >,
-): IAutoMovieMotionHumanPreparedPart {
-  expectHumanBase(context, "standing");
-  const set: number = HumanMotionBound.above(
-    "time",
-    props.phases.time(props.time),
-    0,
-    "s",
-  );
+): IAutoMovieResult<
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPreparedPart | null
+> {
+  const entry: ReturnType<typeof admitExpectedHumanBase> =
+    admitExpectedHumanBase(context, "standing");
+  if (!entry.success) return entry;
+  const set: number = props.phases.time(props.time);
+  if (!(set > 0))
+    return createHumanRangeRefusal(
+      "time",
+      set,
+      { kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum" },
+      (finding) => humanValidationFailure(context, [finding]),
+    );
   const window: IAutoMovieMotionHumanBalance.Window = humanPhysicsFromClock(
     anticipation,
     {},
@@ -51,6 +62,7 @@ export function baseBrace<Instant extends string>(
           set,
           window,
         );
+  if (palms?.success === false) return palms;
   const stance: IHumanPlan = prepareBrace(context, {
     end: props.phases.end,
     set,
@@ -62,5 +74,5 @@ export function baseBrace<Instant extends string>(
     ...stance,
     events: [{ name: "set", time: set }],
   });
-  return palms === undefined ? base : palms(base);
+  return palms === undefined ? { success: true, value: base } : palms.value(base);
 }

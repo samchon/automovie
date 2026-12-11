@@ -4,10 +4,10 @@ import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
+import { readMotionFinding } from "../../test/motions/readMotionFinding";
 
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { prepareBaseBracePalms } from "./prepareBaseBracePalms";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareBaseBracePalms", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -54,15 +54,13 @@ describe("prepareBaseBracePalms", () => {
       right: { prop: "rail", site: "padRight" },
     };
 
-    assert.throws(
-      () => prepareBaseBracePalms(ctx, phases, "end", distinctPads, 2.0, null),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.axis === "time",
+    assert.equal(
+      readMotionFinding(prepareBaseBracePalms(ctx, phases, "end", distinctPads, 2.0, null)).axis,
+      "time",
     );
 
-    assert.throws(
-      () =>
-        prepareBaseBracePalms(
+    assert.equal(
+      readMotionFinding(prepareBaseBracePalms(
           ctx,
           phases,
           "set",
@@ -72,22 +70,19 @@ describe("prepareBaseBracePalms", () => {
           },
           1.0,
           null,
-        ),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.axis === "palms",
+      )).axis,
+      "palms",
     );
 
-    assert.throws(
-      () =>
-        prepareBaseBracePalms(ctx, phases, "set", distinctPads, 1.0, {
-          by: "hips",
-          start: 0,
-          end: 2,
-          weight: 1,
-          ramp: { in: 0.2, out: 0.2 },
-        }),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.axis === "palms",
+    assert.equal(
+      readMotionFinding(prepareBaseBracePalms(ctx, phases, "set", distinctPads, 1.0, {
+        by: "hips",
+        start: 0,
+        end: 2,
+        weight: 1,
+        ramp: { in: 0.2, out: 0.2 },
+      })).axis,
+      "palms",
     );
   });
 });
