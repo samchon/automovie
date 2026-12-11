@@ -6,6 +6,8 @@ import {
   type IAutoMovieSimplexMinimum,
 } from "@automovie/interface";
 
+import type { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+
 /**
  * Minimize `½‖Σ λᵢaᵢ‖² + Σ λᵢbᵢ` over the simplex of atom weights.
  *
@@ -23,7 +25,7 @@ export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoM
   atoms: readonly IAutoMovieSimplexAtom[],
   tolerance: number,
   budget: IAutoMovieSimplexBudget,
-  charge?: (work: number) => IAutoMovieResult<null, ErrorT> | undefined,
+  charge?: ((work: number) => void) | AutoMovieEngineMath.ISimplexCharge<ErrorT>,
 ): IAutoMovieResult<IAutoMovieSimplexMinimum, ErrorT, null> {
   if (
     width < 1 ||
@@ -37,10 +39,17 @@ export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoM
     throw new Error(
       "simplex-quadratic: bounded dimensions and tolerance required",
     );
+  const chargeWork: AutoMovieEngineMath.ISimplexCharge<ErrorT>["charge"] | undefined =
+    typeof charge === "function"
+      ? (amount: number): undefined => {
+        charge(amount);
+        return undefined;
+      }
+      : charge?.charge.bind(charge);
   let work: number = 0;
   function spend(amount: number): IAutoMovieResult.IFailure<null, ErrorT> | null {
-    const charged = charge?.(amount);
-    if (charged && !charged.success) return charged;
+    const charged: ReturnType<NonNullable<typeof chargeWork>> = chargeWork?.(amount);
+    if (charged?.success === false) return charged;
     work += amount;
     return null;
   }

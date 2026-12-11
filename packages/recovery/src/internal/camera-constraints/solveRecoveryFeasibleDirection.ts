@@ -57,7 +57,7 @@ export function solveRecoveryFeasibleDirection(
         maxWork: budget.maxWork - metadataWork - certificateWork,
         maxEntries: budget.maxEntries - width - 128,
       },
-      charge,
+      { charge },
     );
   if (!solved.success) return solved;
   const solution: IAutoMovieSimplexMinimum = solved.value;

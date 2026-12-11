@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieConstraintError, IAutoMovieSimplexAtom } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+  IAutoMovieSimplexAtom,
+} from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { minimizeSimplexQuadratic } from "./minimizeSimplexQuadratic";
 
 describe("minimizeSimplexQuadratic", () => {
@@ -46,23 +51,26 @@ describe("minimizeSimplexQuadratic", () => {
     assert.equal(found.objective, 1.5);
   });
 
-  test("charges every unit of work it reports", () => {
+  test("charges every reported unit of work to a void observer", (): void => {
     let charged: number = 0;
-    const result = minimizeSimplexQuadratic(
-      1,
-      [{ indices: [0], values: [1], offset: 0 }, { indices: [0], values: [-1], offset: 0 }],
-      1e-12,
-      budget,
-      (work: number): undefined => {
-        charged += work;
-        return undefined;
-      },
-    );
+    const incidental: Pick<IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>, "success"> = { success: false };
+    const observe: (work: number) => void = (work: number): typeof incidental => {
+      charged += work;
+      return incidental;
+    };
+    const result: ReturnType<typeof AutoMovieEngineMath.minimizeSimplexQuadratic> =
+      AutoMovieEngineMath.minimizeSimplexQuadratic(
+        1,
+        [{ indices: [0], values: [1], offset: 0 }, { indices: [0], values: [-1], offset: 0 }],
+        1e-12,
+        budget,
+        observe,
+      );
     assert.ok(result.success);
     assert.equal(charged, result.value.work);
   });
 
-  test("stops at each declined charge and retains the caller's finding", () => {
+  test("stops at each declined charge and retains the caller's finding", (): void => {
     const atoms: IAutoMovieSimplexAtom[] = [
       { indices: [0], values: [1], offset: 0 },
       { indices: [0], values: [-1], offset: 0 },
@@ -78,13 +86,15 @@ describe("minimizeSimplexQuadratic", () => {
       fix: "Allocate more work",
     };
     for (const limit of [1, 2, 3, 4, 5]) {
-      let pulses = 0;
-      const result = minimizeSimplexQuadratic(1, atoms, 1e-12, budget, () => {
-        const admitted = ++pulses < limit;
-        return admitted
-          ? { success: true, value: null }
-          : { success: false, value: null, errors: [error] };
-      });
+      let pulses: number = 0;
+      const result: ReturnType<typeof AutoMovieEngineMath.minimizeSimplexQuadratic<IAutoMovieConstraintError>> =
+        AutoMovieEngineMath.minimizeSimplexQuadratic(1, atoms, 1e-12, budget, {
+          charge(): IAutoMovieResult<null, IAutoMovieConstraintError> {
+            return ++pulses < limit
+              ? { success: true, value: null }
+              : { success: false, value: null, errors: [error] };
+          },
+        });
       assert.ok(!result.success);
       assert.equal(result.value, null);
       assert.equal(result.errors[0], error);

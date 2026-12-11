@@ -939,23 +939,29 @@ export namespace AutoMovieEngineMath {
    * not parameter error. Computed gaps include measured simplex-mass
    * correction, but are not interval certificates of all dot-product rounding
    * at a requested sub-ulp target.
-   * A work observer may return undefined. A refused charge stops the solver
-   * before the corresponding work and returns its findings.
+   * A work observer receives each charge and its return value is ignored. A
+   * checked charge can stop the solver before that work and return its findings.
    */
   export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoMovieError>(
     width: number,
     atoms: readonly IAutoMovieSimplexAtom[],
     tolerance: number,
     budget: IAutoMovieSimplexBudget,
-    charge?: (work: number) => IAutoMovieResult<null, ErrorT> | undefined,
+    work?: ((work: number) => void) | ISimplexCharge<ErrorT>,
   ): IAutoMovieResult<IAutoMovieSimplexMinimum, ErrorT, null> {
     return minimizeSimplexQuadraticImplementation(
       width,
       atoms,
       tolerance,
       budget,
-      charge,
+      work,
     );
+  }
+
+  /** A caller's budget check before the solver performs a block of work. */
+  export interface ISimplexCharge<ErrorT extends IAutoMovieError> {
+    /** Admit or refuse the upcoming work, with earlier charges still spent. */
+    charge(work: number): IAutoMovieResult<null, ErrorT> | undefined;
   }
 
   /**
