@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArc
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { HORSE_STANCE } from "../quadruped-anatomy/HORSE_STANCE";
 import type { IQuadrupedRideClockClock } from "../quadruped-placement/IQuadrupedRideClockClock";
-import type { IQuadrupedRideClockTimingReader } from "../quadruped-placement/IQuadrupedRideClockTimingReader";
+import type { QuadrupedRideClockTimingReader } from "../quadruped-placement/QuadrupedRideClockTimingReader";
 import { planArchetypeTrajectoryLegs } from "../trajectory/planArchetypeTrajectoryLegs";
 import { buildQuadrupedStridePlan } from "./buildQuadrupedStridePlan";
 import type { IQuadrupedStridePlanPlan } from "./IQuadrupedStridePlanPlan";
@@ -53,7 +53,7 @@ const PLAN: AutoMovieArchetypeTrajectory.IPlan = requireArchetypeFixture(planArc
 
 /** A clock with no holds whose every gait strides each `period` seconds at duty one half. */
 function clock(period: number): IQuadrupedRideClockClock {
-  const timing: IQuadrupedRideClockTimingReader = (): AutoMovieArchetypeQuadrupedGait.ITiming => ({ stride: period, deviation: 0, duty: 0.5 });
+  const timing: QuadrupedRideClockTimingReader = (): AutoMovieArchetypeQuadrupedGait.ITiming => ({ stride: period, deviation: 0, duty: 0.5 });
   return {
     start: 0,
     end: 4,

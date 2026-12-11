@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieArchetypeError, IAutoMovieModelPart, IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieModelPart, IAutoMovieQuaternion, IAutoMovieResult, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";

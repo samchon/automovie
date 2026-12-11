@@ -17,7 +17,6 @@ import { prepareQuadrupedFootingArchetype } from "../quadruped-footing/prepareQu
 import type { QuadrupedCornerClear } from "../quadruped-placement/QuadrupedCornerClear";
 import type { IQuadrupedCarriageOfResult } from "../quadruped-placement/IQuadrupedCarriageOfResult";
 import { ofQuadrupedCorner } from "../quadruped-placement/ofQuadrupedCorner";
-import { prepareArchetypeOperation } from "../seeded-parameters/prepareArchetypeOperation";
 import type { EquineFootworkLimbGoal } from "./EquineFootworkLimbGoal";
 import type { IEquineFootworkPlan } from "./IEquineFootworkPlan";
 import type { IEquineRideTerrainTerrain } from "./IEquineRideTerrainTerrain";
@@ -32,9 +31,7 @@ import { prepareLimbGoalEquineFootwork } from "./prepareLimbGoalEquineFootwork";
  * @param plan The trajectory plan.
  * @param gait The ride's fixed gait, if any.
  * @param rig The animal's admitted joints.
- * @returns The terrain.
- * @throws {IAutoMovieArchetypeError} As `prepareEquineFootwork` and
- * `AutoMovieArchetypeQuadrupedFooting.prepare` refuse.
+ * @returns The terrain or the original footwork or footing finding.
  */
 export function prepareEquineRideTerrain<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
@@ -46,7 +43,7 @@ export function prepareEquineRideTerrain<Id extends string, D extends string>(
   fixedFooting: boolean,
   carriers: IQuadrupedCarriageOfResult,
 ): AutoMovieArchetype.IAdmission<IEquineRideTerrainTerrain<Id, D>> {
-  const techniques = prepareArchetypeOperation(() => prepareEquineFootwork(
+  const techniques: AutoMovieArchetype.IAdmission<IEquineFootworkPlan> = prepareEquineFootwork(
     species.archetype,
     trajectory,
     plan,
@@ -65,7 +62,7 @@ export function prepareEquineRideTerrain<Id extends string, D extends string>(
     },
     rig.limbs.leftFore[0]!.y - rig.limbs.leftFore[4]!.y,
     tailEquineBankArchetype(animal.parts),
-  ));
+  );
   if (!techniques.success) return techniques;
   const footwork: IEquineFootworkPlan = techniques.value;
   const terrain = prepareQuadrupedFootingArchetype(

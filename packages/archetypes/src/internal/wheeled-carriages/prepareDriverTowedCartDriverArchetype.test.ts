@@ -38,7 +38,10 @@ const LINES: AutoMovieArchetypeRide.ILine[] = ["left", "right"].map(
     ],
   }),
 );
-const RIDE = towedRideArchetype(LEADER, "coupling", CART, "coupling", { lines: LINES });
+type CartRide = AutoMovieArchetypeRide.ITowedRide<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension>;
+const RIDE: CartRide = requireArchetypeFixture(
+  towedRideArchetype(LEADER, "coupling", CART, "coupling", { lines: LINES }),
+);
 
 test("moves the driver's carrier with the towed cart's placement", (): void => {
   const binding = prepareDriverTowedCartDriverArchetype(CART, RIDE);
@@ -49,7 +52,9 @@ test("moves the driver's carrier with the towed cart's placement", (): void => {
 });
 
 test("reads the seat and footboard at the towed cart's frames", (): void => {
-  const withoutLines = towedRideArchetype(LEADER, "coupling", CART, "coupling");
+  const withoutLines: CartRide = requireArchetypeFixture(
+    towedRideArchetype(LEADER, "coupling", CART, "coupling"),
+  );
   const binding = prepareDriverTowedCartDriverArchetype(CART, withoutLines);
   const t: number = withoutLines.duration / 2;
   for (const id of ["seat", "footboard"] satisfies AutoMovieArchetypeCart.Affordance[])
@@ -59,7 +64,9 @@ test("reads the seat and footboard at the towed cart's frames", (): void => {
 test("refuses a contact the cart cannot have and a line grip on a tow without lines", (): void => {
   const binding = prepareDriverTowedCartDriverArchetype(CART, RIDE);
   assertArchetypeRefused(binding.point("mast"), { axis: "affordance", value: "mast" });
-  const withoutLines = towedRideArchetype(LEADER, "coupling", CART, "coupling");
+  const withoutLines: CartRide = requireArchetypeFixture(
+    towedRideArchetype(LEADER, "coupling", CART, "coupling"),
+  );
   const seated = prepareDriverTowedCartDriverArchetype(CART, withoutLines);
   assertArchetypeRefused(seated.point("leftLineGrip"), { axis: "lines", value: "line-left" });
   assertArchetypeRefused(seated.point("rightLineGrip"), { axis: "lines", value: "line-right" });

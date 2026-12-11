@@ -1,5 +1,7 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IQuadrupedStridePlanMoved } from "../quadruped-gait/IQuadrupedStridePlanMoved";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { EQUINE_JUMP_ROUNDS } from "./EQUINE_JUMP_ROUNDS";
 import { EQUINE_JUMP_SETTLE } from "./EQUINE_JUMP_SETTLE";
 import type { IEquineJumpFlight } from "./IEquineJumpFlight";
@@ -19,9 +21,7 @@ import { shortfallEquineObstacle } from "./shortfallEquineObstacle";
  * @param plan The trajectory plan.
  * @param trial Assemble the ride with moved landings and, once known, the
  * flight, skipping the footing check.
- * @returns The flight that clears every obstacle by the clearance.
- * @throws {IAutoMovieArchetypeError} As `EquineJump.plan` refuses an approach.
- * @throws {RangeError} When the flight still falls short after the last round.
+ * @returns A clearing flight or the authored approach or clearance finding.
  */
 export function planEquineFlight(
   archetype: string,
@@ -31,13 +31,15 @@ export function planEquineFlight(
     moved: readonly IQuadrupedStridePlanMoved[],
     flight: IEquineJumpFlight | undefined,
   ) => IEquineJumpTrial,
-): IEquineJumpFlight {
-  let flight: IEquineJumpFlight = planEquineJump(
+): AutoMovieArchetype.IAdmission<IEquineJumpFlight> {
+  const proposed: AutoMovieArchetype.IAdmission<IEquineJumpFlight> = planEquineJump(
     archetype,
     request,
     plan,
     trial,
   );
+  if (!proposed.success) return proposed;
+  let flight: IEquineJumpFlight = proposed.value;
   for (let round: number = 0; ; round++) {
     const flown: IEquineJumpTrial = trial(flight.moved, flight);
     const extra: number = shortfallEquineObstacle(
@@ -49,18 +51,23 @@ export function planEquineFlight(
       flown.strides.secondsAt(flight.landing),
       flown.sample,
     );
-    if (extra <= 0 && extra > -EQUINE_JUMP_SETTLE) return flight;
+    if (extra <= 0 && extra > -EQUINE_JUMP_SETTLE) return { success: true, value: flight };
     if (round === EQUINE_JUMP_ROUNDS) {
-      if (extra <= 0) return flight;
-      throw new RangeError(
-        `The jump's flight still misses its clearance by ${extra} s after ${round} rounds`,
-      );
+      if (extra <= 0) return { success: true, value: flight };
+      return refuseArchetypeOperation({
+        kind: "parameter",
+        archetype,
+        axis: `legs[${request.index}].equineFootwork`,
+        value: extra,
+        reason: `The jump's flight still misses its clearance by ${extra} s after ${round} rounds`,
+        fix: "Lower the obstacle or leave more room for the takeoff and landing.",
+      });
     }
 
     // A shortfall extends the hold by its whole request; a surplus shortens it by half, so the flight approaches the least clearing one from the clear side.
     const duration: number =
       flight.hold.duration + (extra > 0 ? extra : extra / 2);
-    if (duration <= 0) return flight;
+    if (duration <= 0) return { success: true, value: flight };
     flight = { ...flight, hold: { ...flight.hold, duration } };
   }
 }

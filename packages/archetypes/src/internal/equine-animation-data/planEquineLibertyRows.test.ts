@@ -49,7 +49,7 @@ describe("planEquineLibertyRows", (): void => {
     assert.ok(left.kind === "placed" && right.kind === "placed");
     assert.equal(left.fold, EQUINE_LIBERTY_CONSTANTS_KNEEL_FOLD);
     assert.equal(right.fold, EQUINE_LIBERTY_CONSTANTS_KNEEL_FOLD);
-    // Both cannons lie on the floor at one height.
+    // The matching forelegs share a support height at the carpus.
     assert.ok(Math.abs(left.anchor.y - right.anchor.y) <= 1e-12);
     for (const limb of ["leftHind", "rightHind"] satisfies ("leftHind" | "rightHind")[]) {
       const planted = pose.limbs[limb];

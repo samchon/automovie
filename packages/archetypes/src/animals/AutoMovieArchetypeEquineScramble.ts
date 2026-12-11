@@ -9,7 +9,6 @@ import { prepareGoalEquineScrambleArchetype } from "../internal/quadruped-placem
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * A horse's scramble up a steep bank on a supported route: on a face too steep
@@ -130,7 +129,7 @@ export namespace AutoMovieArchetypeEquineScramble {
     footing: AutoMovieArchetypeQuadrupedFooting.IScene | undefined,
     reach: number,
   ): AutoMovieArchetype.IAdmission<IWindow> {
-    return prepareArchetypeOperation(() => admitEquineScrambleArchetype(
+    return admitEquineScrambleArchetype(
       archetype,
       index,
       leg,
@@ -139,7 +138,7 @@ export namespace AutoMovieArchetypeEquineScramble {
       plan,
       footing,
       reach,
-    ));
+    );
   }
 
   /**

@@ -128,9 +128,14 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       pose.rig.bones.find(
         (each: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number]): boolean => each.bone === bone,
       )?.joint;
-    return joint?.type === "spherical" && joint.limit.type === "clinical"
+    const range: IAutoMovieAngleRange | undefined = joint?.type === "spherical" && joint.limit.type === "clinical"
       ? joint.limit.constraint.flexion ?? undefined
       : undefined;
+    if (range === undefined) return undefined;
+    // The fitted angles are decomposed again when the pose is emitted.
+    // Keep representable room inside the measured limits for that round trip.
+    const inset: number = Math.min((range.max - range.min) / 4, 64 * Number.EPSILON * 180);
+    return { min: range.min + inset, max: range.max - inset };
   }
   const leftFore = end("leftFore");
   const rightFore = end("rightFore");
@@ -504,43 +509,59 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         }];
       },
     );
-    const nominal: Map<QuadrupedRidePoseTypesTarget, IQuadrupedForeSolution> = at(height);
+    type Fits = ReadonlyMap<QuadrupedRidePoseTypesTarget, IQuadrupedForeSolution>;
+    const nominal: Fits = at(height, false);
     if (nominal.size === fore.length || fore.some(({ input }): boolean =>
       Math.abs(input.target.x - input.joint.glenoid.x) > input.margin / 4,
     )) return { height, fit: nominal };
-    const exact = nearestQuadrupedForeRoot(
+    const roundoff: number = 256 * Number.EPSILON * coordinateScale;
+    const exact: IQuadrupedForeRootFit<Fits> | undefined = nearestQuadrupedForeRoot(
       height,
       range,
       fore.flatMap(({ input }): number[] => cutsQuadrupedForeRoot(input)),
-      256 * Number.EPSILON * coordinateScale,
-      (y: number): ReadonlyMap<QuadrupedRidePoseTypesTarget, IQuadrupedForeSolution> | undefined => {
-        const fitted: ReadonlyMap<QuadrupedRidePoseTypesTarget, IQuadrupedForeSolution> = at(y);
-        return fitted.size === fore.length ? fitted : undefined;
-      },
+      roundoff,
+      (y: number): Fits | undefined => complete(y, false),
     );
     if (exact !== undefined) return exact;
-    // The exact body-height search has priority. When only a free swing
-    // refuses, clip its fore-aft reach without disturbing its lift or any
-    // planted foot. Its allowed interval comes from the same joint circles.
-    for (const { target, input, fit } of fore) {
-      if (nominal.has(target) || !target.adjustSwing) continue;
-      const z: number = input.target.z;
-      const span: number = AutoMovieEngineVector3.distance(input.joint.glenoid, input.joint.pivot) + input.reach.maximum;
-      const middle: number = input.joint.pivot.z;
-      const adjusted = nearestQuadrupedForeRoot(
-        z, { minimum: middle - span, maximum: middle + span }, cutsQuadrupedForeRoot(input, height),
-        input.margin, (position: number): IQuadrupedForeSolution | undefined => fit(height, position),
-      );
-      if (adjusted !== undefined) nominal.set(target, adjusted.fit);
+    if (!fore.some(({ target }): boolean => target.adjustSwing))
+      return { height, fit: nominal };
+    // Keep the placed supports exact. An unloaded swing may travel less
+    // longitudinally to share their feasible root without losing its lift.
+    const adjusted: Fits = at(height, true);
+    if (adjusted.size === fore.length) return { height, fit: adjusted };
+    return nearestQuadrupedForeRoot(
+      height,
+      range,
+      fore.flatMap(({ target, input }): number[] => cutsQuadrupedForeRoot(
+        input, target.adjustSwing ? "free-swing" : undefined,
+      )),
+      roundoff,
+      (y: number): Fits | undefined => complete(y, true),
+    ) ?? { height, fit: adjusted };
+
+    function complete(y: number, adjust: boolean): Fits | undefined {
+      const fitted: Fits = at(y, adjust);
+      return fitted.size === fore.length ? fitted : undefined;
     }
-    return { height, fit: nominal };
 
     /** Solve both forelimbs against one actual shared root. */
-    function at(y: number): Map<QuadrupedRidePoseTypesTarget, IQuadrupedForeSolution> {
+    function at(y: number, adjust: boolean): Fits {
       const fitted: Map<QuadrupedRidePoseTypesTarget, IQuadrupedForeSolution> = new Map();
-      for (const candidate of fore) {
-        const solution: IQuadrupedForeSolution | undefined = candidate.fit(y);
-        if (solution !== undefined) fitted.set(candidate.target, solution);
+      for (const { target, input, fit } of fore) {
+        const solution: IQuadrupedForeSolution | undefined = fit(y);
+        if (solution !== undefined) fitted.set(target, solution);
+        else if (adjust && target.adjustSwing) {
+          const span: number = AutoMovieEngineVector3.distance(input.joint.glenoid, input.joint.pivot) + input.reach.maximum;
+          const middle: number = input.joint.pivot.z;
+          const swung: IQuadrupedForeRootFit<IQuadrupedForeSolution> | undefined = nearestQuadrupedForeRoot(
+            input.target.z,
+            { minimum: middle - span, maximum: middle + span },
+            cutsQuadrupedForeRoot(input, y),
+            input.margin,
+            (position: number): IQuadrupedForeSolution | undefined => fit(y, position),
+          );
+          if (swung !== undefined) fitted.set(target, swung.fit);
+        }
       }
       return fitted;
     }

@@ -45,7 +45,9 @@ describe("planEquineFlight", (): void => {
     assert.ok(approach < takeoff && takeoff < landing && landing < recovery);
     const leg = trajectory.legs[0];
     assert.ok(leg !== undefined && leg.equineFootwork?.kind === "jump");
-    const request: IEquineJumpRequest | undefined = admitEquineJump("Horse", 0, leg, leg.equineFootwork, ride.plan, trajectory.footing);
+    const request: IEquineJumpRequest | undefined = requireArchetypeFixture(
+      admitEquineJump("Horse", 0, leg, leg.equineFootwork, ride.plan, trajectory.footing),
+    );
     assert.ok(request !== undefined);
     const extra: number = shortfallEquineObstacle(ride.plan, request.start, request.obstacles, request.clearance, takeoff, landing, (t: number) => {
       const sample = ride.at(t);

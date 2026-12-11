@@ -1,9 +1,10 @@
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IQuadrupedStridePlanMoved } from "../quadruped-gait/IQuadrupedStridePlanMoved";
 import type { IQuadrupedStridePlanPreparedStride } from "../quadruped-gait/IQuadrupedStridePlanPreparedStride";
 import type { IQuadrupedStridePlanStride } from "../quadruped-gait/IQuadrupedStridePlanStride";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { IEquineJumpCandidate } from "./IEquineJumpCandidate";
 import type { IEquineJumpFlight } from "./IEquineJumpFlight";
 import type { IEquineJumpRequest } from "./IEquineJumpRequest";
@@ -21,9 +22,7 @@ import { takeoffEquineJump } from "./takeoffEquineJump";
  * @param species The ride's species.
  * @param trial Assemble the ride with moved landings, without a hold or with
  * a flight's.
- * @returns The flight.
- * @throws {IAutoMovieArchetypeError} When no canter stride on the leg can
- * take off before the obstacle and land within the leg at constant speed.
+ * @returns The flight or a finding when the approach has no admissible stride.
  */
 export function planEquineJump(
   archetype: string,
@@ -33,7 +32,7 @@ export function planEquineJump(
     moved: readonly IQuadrupedStridePlanMoved[],
     flight: IEquineJumpFlight | undefined,
   ) => IEquineJumpTrial,
-): IEquineJumpFlight {
+): AutoMovieArchetype.IAdmission<IEquineJumpFlight> {
   const first: IEquineJumpTrial = trial([], undefined);
   let best: IEquineJumpSpot | undefined;
   for (
@@ -78,7 +77,7 @@ export function planEquineJump(
       best = spot;
   }
   if (best === undefined || best.flight.hold.duration <= 0)
-    throw createArchetypeError({
+    return refuseArchetypeOperation({
       kind: "parameter",
       archetype,
       axis: `legs[${request.index}].equineFootwork`,
@@ -88,5 +87,5 @@ export function planEquineJump(
         "no canter stride on the leg takes off clear of the obstacle and lands within the leg at constant speed",
       fix: "Lengthen the approach at a constant canter and leave room to land.",
     });
-  return best.flight;
+  return { success: true, value: best.flight };
 }

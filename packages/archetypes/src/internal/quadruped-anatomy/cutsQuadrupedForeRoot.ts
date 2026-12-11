@@ -11,12 +11,13 @@ import { QUADRUPED_SCAPULA_RANGE } from "./QUADRUPED_SCAPULA_RANGE";
  * endpoint Jacobian can lose rank only when the bars are collinear. Their
  * collinear cases are included in the two-link reach bounds. Return the
  * vertical line's intersections with these circles, or a horizontal line's
- * intersections when the root height is fixed for an unloaded swing. Some
+ * intersections when the root height is fixed. For an unloaded swing whose
+ * fore-aft aim can move, project the circles onto the root-height axis. Some
  * cuts are on the opposite bend branch, so the caller tests each interval.
  */
 export function cutsQuadrupedForeRoot(
   input: Omit<IQuadrupedForeAttachment, "height">,
-  fixedHeight?: number,
+  fixedHeight?: number | "free-swing",
 ): number[] {
   const { joint, target, reach, upper, flexion, lowerLength } = input;
   const degree: number = AutoMovieArchetypeUnits.DEGREE;
@@ -64,12 +65,20 @@ export function cutsQuadrupedForeRoot(
     }
   }
 
-  /** Intersect the fixed fore-aft goal line with a boundary circle. */
+  /** Cut the goal course at the circle or its vertical extent. */
   function cut(y: number, z: number, radius: number): void {
-    const across: number = Math.abs(fixedHeight === undefined ? goalZ - z : goalY - fixedHeight - y);
+    if (fixedHeight === "free-swing") {
+      const centre: number = goalY - y;
+      cuts.push(centre - radius, centre + radius);
+      return;
+    }
+    const across: number = Math.abs(
+      fixedHeight === undefined ? goalZ - z : goalY - fixedHeight - y,
+    );
     if (across > radius) return;
     const rise: number = Math.sqrt((radius - across) * (radius + across));
-    const centre: number = fixedHeight === undefined ? goalY - y : joint.pivot.z + z;
+    const centre: number =
+      fixedHeight === undefined ? goalY - y : joint.pivot.z + z;
     cuts.push(centre - rise, centre + rise);
   }
 }

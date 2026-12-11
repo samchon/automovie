@@ -14,7 +14,6 @@ import { prepareStepEquineBankArchetype } from "../internal/quadruped-placement/
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * A horse's slide down a steep bank on a supported route: on a face too steep
@@ -154,7 +153,7 @@ export namespace AutoMovieArchetypeEquineBank {
     behind: number,
     tail: ITail,
   ): AutoMovieArchetype.IAdmission<IWindow> {
-    return prepareArchetypeOperation(() => admitEquineBankArchetype(
+    return admitEquineBankArchetype(
       archetype,
       index,
       leg,
@@ -164,7 +163,7 @@ export namespace AutoMovieArchetypeEquineBank {
       footing,
       behind,
       tail,
-    ));
+    );
   }
 
   /**

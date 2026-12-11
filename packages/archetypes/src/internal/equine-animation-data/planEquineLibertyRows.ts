@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -138,20 +139,30 @@ export function planEquineLibertyRows<Id extends string, D extends string>(
     const lengths: readonly number[] = segmentsEquineLibertyRows(
       body.chains.leftFore,
     );
-    const lying: number = Math.max(
-      radiusEquineBar(
-        partEquineModel(
-          standing,
-          AutoMovieArchetypeQuadrupedBody.BONES.leftFore[2],
-        ),
-      ),
-      radiusEquineBar(
-        partEquineModel(
-          standing,
-          AutoMovieArchetypeQuadrupedBody.BONES.leftFore[3],
-        ),
-      ),
+    const kneeling: readonly EquineLibertyConstantsFore[] =
+      cue.kind === "kneel"
+        ? ["leftFore", "rightFore"]
+        : [cue.side === "left" ? "rightFore" : "leftFore"];
+    const supports: readonly number[] = kneeling.map(
+      (limb: EquineLibertyConstantsFore): number => {
+        const bones: (typeof AutoMovieArchetypeQuadrupedBody.BONES)[EquineLibertyConstantsFore] =
+          AutoMovieArchetypeQuadrupedBody.BONES[limb];
+        const radius: IAutoMovieModelPart = partEquineModel(standing, bones[1]);
+        // The radius is upright so only a capsule cap extends below its end.
+        // Both distal bars lie flat and need their full radial clearance.
+        const cap: number =
+          radius.geometry.type === "primitive" &&
+          radius.geometry.shape.type === "capsule"
+            ? radius.geometry.shape.radius
+            : 0;
+        return Math.max(
+          cap,
+          radiusEquineBar(partEquineModel(standing, bones[2])),
+          radiusEquineBar(partEquineModel(standing, bones[3])),
+        );
+      },
     );
+    const lying: number = Math.max(...supports);
     const pitch: number = solvePitchEquineLibertyRows(
       AutoMovieEngineVector3.subtract(shoulders, hips),
       forward,
@@ -164,17 +175,13 @@ export function planEquineLibertyRows<Id extends string, D extends string>(
     );
     trunk = (share: number): AutoMovieArchetypeFrame.IMotion =>
       pitched(pitch * share, hips);
-    const kneeling: readonly EquineLibertyConstantsFore[] =
-      cue.kind === "kneel"
-        ? ["leftFore", "rightFore"]
-        : [cue.side === "left" ? "rightFore" : "leftFore"];
-    for (const limb of kneeling)
+    for (const [index, limb] of kneeling.entries())
       target[limb] = kneelEquineLibertyRows(
         body,
         trunk(1),
         limb,
         forward,
-        floor + lying,
+        floor + supports[index]!,
         -1,
       );
     if (cue.kind === "bow") {

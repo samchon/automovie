@@ -4,7 +4,6 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { prepareEquinePackLoadArchetype } from "../internal/equine-body-placement/prepareEquinePackLoadArchetype";
 import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /** Operations and parameter types for loads on a pack saddle. */
 export namespace AutoMovieArchetypeEquinePackLoad {
@@ -36,7 +35,7 @@ export namespace AutoMovieArchetypeEquinePackLoad {
     >,
     load: AutoMovieArchetypeEquinePackLoad.ILoad,
   ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeEquinePackLoad.IPrepared> {
-    return prepareArchetypeOperation(() => prepareEquinePackLoadArchetype(horse, load));
+    return prepareEquinePackLoadArchetype(horse, load);
   }
 
   /** The two load contacts of a pack saddle. */

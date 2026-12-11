@@ -49,13 +49,14 @@ export namespace AutoMovieArchetypeEquineLiberty {
    * @param animal The equid at rest.
    * @param placement Where it lies down.
    * @param rest The authored rest.
-   * @returns The rest plan's parameters in the placement's model space.
+   * @returns The rest parameters in model space or the original animal and
+   *   carriage findings.
    */
   export function rested<Id extends string, D extends string>(
     animal: AutoMovieArchetype<Id, D>,
     placement: IAutoMovieTransform,
     rest: AutoMovieArchetypeEquineLibertyCue.Rest,
-  ): AutoMovieArchetypeQuadrupedRestPlan.IParams {
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadrupedRestPlan.IParams> {
     return restedEquineLibertyArchetype<Id, D>(animal, placement, rest);
   }
 }

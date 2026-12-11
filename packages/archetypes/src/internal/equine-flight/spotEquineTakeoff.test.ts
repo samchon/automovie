@@ -4,7 +4,7 @@ import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IQuadrupedRideClockClock } from "../quadruped-placement/IQuadrupedRideClockClock";
-import type { IQuadrupedRideClockTimingReader } from "../quadruped-placement/IQuadrupedRideClockTimingReader";
+import type { QuadrupedRideClockTimingReader } from "../quadruped-placement/QuadrupedRideClockTimingReader";
 import type { IQuadrupedStridePlanMoved } from "../quadruped-gait/IQuadrupedStridePlanMoved";
 import type { IQuadrupedStridePlanPlan } from "../quadruped-gait/IQuadrupedStridePlanPlan";
 import { archetypeTrajectoryPlan } from "../test/archetypes/archetypeTrajectoryPlan";
@@ -38,7 +38,7 @@ const STRIDES: IQuadrupedStridePlanPlan = {
   latest: () => 0,
 };
 
-const TIMING: IQuadrupedRideClockTimingReader = () => ({ stride: 0.6, deviation: 0.05, duty: 0.4 });
+const TIMING: QuadrupedRideClockTimingReader = () => ({ stride: 0.6, deviation: 0.05, duty: 0.4 });
 const CLOCK: IQuadrupedRideClockClock = {
   start: 0,
   end: 10,

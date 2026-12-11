@@ -832,8 +832,8 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     return { clock, strides, posed, instants };
   }
 
-  function prepareJump(jump: IEquineJumpRequest): IAssembly {
-    const flight: IEquineJumpFlight = planEquineFlight(
+  function prepareJump(jump: IEquineJumpRequest): AutoMovieArchetype.IAdmission<IEquineJumpFlight> {
+    return planEquineFlight(
       species.archetype,
       jump,
       plan,
@@ -851,10 +851,13 @@ export function rideQuadruped<Affordance extends string, D extends string>(
         );
       },
     );
-    return assemble(flight.moved, flight);
   }
+  const flight: AutoMovieArchetype.IAdmission<IEquineJumpFlight> | undefined =
+    footwork.jump === undefined ? undefined : prepareJump(footwork.jump);
+  warnings.push(...(flight?.warnings ?? []));
+  if (flight?.success === false) return { ...flight, warnings };
   const assembly: IAssembly =
-    footwork.jump === undefined ? assemble([]) : prepareJump(footwork.jump);
+    flight === undefined ? assemble([]) : assemble(flight.value.moved, flight.value);
   return {
     success: true,
     value: alongRideArchetype(animal, plan, assembly.posed, assembly.instants),
