@@ -42,12 +42,15 @@ export function createConstructionSeedsAlong(
 
   let guess: [number, number] | null = null;
   let failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | null = null;
+  const warnings: IAutoMovieGeometryError[] = [];
+  function observe(result: IAutoMovieResult<unknown, IAutoMovieGeometryError, null>): void {
+    if (result.warnings !== undefined) warnings.push(...result.warnings);
+    if (!result.success) failure ??= result;
+  }
   for (const s of steps) {
     const sampled: ReturnType<typeof solidDomainJet> = solidDomainJet(part, s, phase);
-    if (!sampled.success) {
-      failure ??= sampled;
-      continue;
-    }
+    observe(sampled);
+    if (!sampled.success) continue;
     const at: IAutoMovieSolidSurface.IJet | null = sampled.value;
     if (at === null) continue;
     const p: AutoMovieVector3Tuple = at.p;
@@ -55,30 +58,32 @@ export function createConstructionSeedsAlong(
       guess === null
         ? createConstructionSeedsNearest(host, p)
         : { success: true, value: guess };
-    if (!closest.success) {
-      failure ??= closest;
-      continue;
-    }
+    observe(closest);
+    if (!closest.success) continue;
     const start: [number, number] = closest.value;
     let initialMode: "warm-foot" | "cold-foot" | "coarse" =
       guess === null ? "cold-foot" : "warm-foot";
     let initial: [number, number] = start;
-    let foot: IAutoMovieSolidFoot.IFoot | null = AutoMovieEngineSolidFoot.of(
+    let sampledFoot = AutoMovieEngineSolidFoot.ofResult(
       host,
       p,
       start,
       tolerance,
     );
-    if (foot === null && guess !== null) {
+    observe(sampledFoot);
+    if (sampledFoot.value === null && guess !== null) {
       const cold: ReturnType<typeof createConstructionSeedsNearest> = createConstructionSeedsNearest(host, p);
-      if (!cold.success) failure ??= cold;
-      else {
+      observe(cold);
+      if (cold.success) {
         initial = cold.value;
         initialMode = "cold-foot";
-        if (initial[0] !== start[0] || initial[1] !== start[1])
-          foot = AutoMovieEngineSolidFoot.of(host, p, initial, tolerance);
+        if (initial[0] !== start[0] || initial[1] !== start[1]) {
+          sampledFoot = AutoMovieEngineSolidFoot.ofResult(host, p, initial, tolerance);
+          observe(sampledFoot);
+        }
       }
     }
+    const foot: IAutoMovieSolidFoot.IFoot | null = sampledFoot.value;
     if (foot !== null) guess = [foot.u, foot.v];
     const chart: [number, number] =
       foot === null ? initial : [foot.u, foot.v];
@@ -101,7 +106,7 @@ export function createConstructionSeedsAlong(
       tolerance,
       trace,
     );
-    if (!solved.success) failure ??= solved;
+    observe(solved);
     const met: AutoMovieVector3Tuple | null = solved.value;
     const domain: [number, number] | undefined = host.domain;
     if (
@@ -123,6 +128,7 @@ export function createConstructionSeedsAlong(
       return {
         success: true,
         value: { phi: phase, s: met[0], y: met[1], theta: met[2], face },
+        ...(warnings.length === 0 ? {} : { warnings }),
       };
     }
     if (trace !== undefined)
@@ -136,5 +142,7 @@ export function createConstructionSeedsAlong(
         reason: met === null ? "candidate-failed" : "outside-admission",
       });
   }
-  return failure ?? { success: true, value: steps.length };
+  const outcome: IAutoMovieResult<IAutoMovieSolidIntersection.IInput["seed"] | number, IAutoMovieGeometryError, null> =
+    failure ?? { success: true, value: steps.length };
+  return warnings.length === 0 ? outcome : { ...outcome, warnings };
 }

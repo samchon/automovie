@@ -58,5 +58,11 @@ export namespace IAutoMovieSolidTrim {
 
     /** Every broken premise. */
     diagnostics: IAutoMovieLoftContract.IDiagnostic[];
+
+    /** Original source findings when a chart or landmark could not be read. */
+    errors?: readonly IAutoMovieGeometryError[];
+
+    /** Non-blocking findings in sampling order. */
+    warnings?: readonly IAutoMovieGeometryError[];
   }
 }

@@ -57,6 +57,7 @@ export function createConstructionSeeds(
   const b: number = first + seed.to * (last - first);
   let starts: number = 0;
   let failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | null = null;
+  const warnings: IAutoMovieGeometryError[] = [];
   for (const phase of phases) {
     const found: ReturnType<typeof createConstructionSeedsAlong> = createConstructionSeedsAlong(
       a,
@@ -69,15 +70,17 @@ export function createConstructionSeeds(
       tolerance,
       trace,
     );
+    if (found.warnings !== undefined) warnings.push(...found.warnings);
     if (!found.success) {
       failure ??= found;
       continue;
     }
-    if (typeof found.value !== "number") return { ...found, value: found.value };
+    if (typeof found.value !== "number")
+      return { success: true, value: found.value, ...(warnings.length === 0 ? {} : { warnings }) };
     starts = found.value;
   }
-  if (failure !== null) return failure;
-  return refuseGeometry("construction", lines === 1
+  const refusal = failure ?? refuseGeometry("construction", lines === 1
         ? `no admissible meeting converged from ${starts} local starts on the part's station line at phase ${seed.phase} between stations ${a} and ${b} mm; this bounded search does not prove no crossing`
         : `no admissible meeting converged from ${starts} local starts on each of the part's ${lines} station lines at phases ${phases.map((p: number): string => p.toFixed(4)).join(", ")} between stations ${a} and ${b} mm; this bounded search does not prove no crossing`);
+  return warnings.length === 0 ? refusal : { ...refusal, warnings };
 }

@@ -324,6 +324,9 @@ export function realizeConstruction(
         face,
         tolerance,
       );
+      if (seedResult.warnings !== undefined)
+        for (const warning of seedResult.warnings)
+          report(node.name, "seed", warning.reason, [warning]);
       if (!seedResult.success)
         return fail("seed", readGeometryFailureReason(seedResult), seedResult.errors);
       const seed: IAutoMovieSolidIntersection.IInput["seed"] = seedResult.value;
@@ -478,7 +481,10 @@ export function realizeConstruction(
       ),
       chord / 1000,
     );
-    absorb(node.name, result.diagnostics);
+    absorb(node.name, result.diagnostics, result.errors);
+    if (result.warnings !== undefined)
+      for (const warning of result.warnings)
+        report(node.name, "trim", warning.reason, [warning]);
     if (result.trim === null) return;
     const t: IAutoMovieSolidTrim.ITrim = result.trim;
     const count: number =
