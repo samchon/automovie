@@ -117,9 +117,8 @@ export function prepareDeepest(
       k,
     );
     const exact: (index: number) => boolean = exactAt(k);
-    // A segment no human body carries is read exactly as a solid
-    // (`HumanArmTrajectoryOverlap.prepareEmbedded`), unless the hand rests on
-    // it, whose contact its probes read.
+    // External segments are read as solids by prepareEmbedded, including a
+    // target the arm holds.
     const near: readonly INear[] = c.reachable[a]![k]!.flatMap(
       (shape: number): INear[] => {
         if (exact(shape)) return [];

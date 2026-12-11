@@ -359,8 +359,9 @@ export function prepareEmbedded(
             return;
           }
           const rested: boolean = c.lying(a, k, own[j]!, s.bone);
+          const onTarget: boolean = own[j] === "lowerArm" && frame.resting.includes(s.part);
           const allowance: number = Math.min(
-            s.rigid === true || rested ? 0 : -HUMAN_ARM_TRAJECTORY_DEPTH,
+            s.rigid === true || rested || onTarget ? 0 : -HUMAN_ARM_TRAJECTORY_DEPTH,
             pressed[index]![j]!,
           );
           const known: IHumanArmTrajectoryOverlapEmbedded | undefined = out[places[row + j]!];
