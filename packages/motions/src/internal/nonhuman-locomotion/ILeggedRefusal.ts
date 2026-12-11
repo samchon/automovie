@@ -1,8 +1,8 @@
+import type { IAutoMovieEngineKernelError } from "@automovie/engine";
 import type { IAutoMovieErrorRange } from "@automovie/interface";
 
 /**
- * A plan refused, naming the field to change: the first defect found in the
- * trajectory, the cues or the body.
+ * A plan refused, naming the field to change in the trajectory, cues or body.
  */
 export interface ILeggedRefusal {
   /** The discriminator. */
@@ -33,4 +33,7 @@ export interface ILeggedRefusal {
 
   /** What to change. */
   fix: string;
+
+  /** Independent kernel findings found while admitting this authored field. */
+  findings?: readonly IAutoMovieEngineKernelError[];
 }

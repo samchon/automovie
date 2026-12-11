@@ -30,7 +30,7 @@ A successful payload contains one copy of the movement and its footfalls.
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-A declared entity with reachable supports returns a keyed entity plan. A blocked plant, missing contact or unsupported shape gives a null value and the typed motion findings.
+A declared entity with reachable supports returns a keyed entity plan. A blocked plant, missing contact or unsupported shape gives a null value and the typed motion findings. Independent failures in the key curves retain their observed values and repair bounds.
 
 ## @evidence contracts/development/design.md#principled-representation
 

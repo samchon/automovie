@@ -282,8 +282,13 @@ export function prepareLeggedPosture<
   }
   const rotationCurve = AutoMovieEngineMotionKeyCurve.prepareRotation(rootKeys);
   const levelCurve = AutoMovieEngineMotionKeyCurve.prepare(levelKeys);
-  if (!rotationCurve.success || !levelCurve.success)
-    return refuseLeggedPosture("keys", keys, "Give posture keys on a valid film clock.");
+  if (!rotationCurve.success || !levelCurve.success) {
+    const fix = "Give posture keys on a valid film clock.";
+    return refuseLeggedPosture("keys", keys, fix, fix, null, [
+      ...(rotationCurve.success ? [] : rotationCurve.errors),
+      ...(levelCurve.success ? [] : levelCurve.errors),
+    ]);
+  }
   const rotationAt: (t: number) => IAutoMovieQuaternion = rotationCurve.value.at;
   const levelAt: (t: number) => number = levelCurve.value.at;
 
@@ -321,8 +326,10 @@ export function prepareLeggedPosture<
         value: key.pose.links[link] ?? ORIGIN.rotation,
       }),
     ));
-    if (!curve.success)
-      return refuseLeggedPosture("keys.turns", link, "Give turns that a rotation curve can read.");
+    if (!curve.success) {
+      const fix = "Give turns that a rotation curve can read.";
+      return refuseLeggedPosture("keys.turns", link, fix, fix, null, curve.errors);
+    }
     linkReaders.push({ link, rotation: curve.value.at });
   }
   const start: number = keys[0]!.time;

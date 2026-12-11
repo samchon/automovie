@@ -79,7 +79,7 @@ export function prepareLeggedPostureLimbCurves<Link extends string>(
   const goalFix: string = "Give finite leg goals over strictly increasing seconds.";
   if (!prepared.success) {
     const match: RegExpExecArray | null = /^channels\[(\d+)\]\./.exec(
-      prepared.axis,
+      prepared.errors[0]?.axis ?? "",
     );
     const channel: number = match === null ? -1 : Number(match[1]);
     const fix: string =
@@ -90,7 +90,7 @@ export function prepareLeggedPostureLimbCurves<Link extends string>(
           : channel >= guideStart
             ? "Give the limb compatible quaternion keys."
             : goalFix;
-    return refuseLeggedPosture("keys", limb.id, fix);
+    return refuseLeggedPosture("keys", limb.id, fix, fix, null, prepared.errors);
   }
   const at = prepared.value.prepareRead([
     { channel: 0, demand: "value" },
@@ -105,7 +105,8 @@ export function prepareLeggedPostureLimbCurves<Link extends string>(
       ? []
       : [{ channel: distal, demand: "value" } as const]),
   ]);
-  if (!at.success) return refuseLeggedPosture("keys", limb.id, goalFix);
+  if (!at.success)
+    return refuseLeggedPosture("keys", limb.id, goalFix, goalFix, null, at.errors);
   const guideEnd: number = 2 + links.length;
   return {
     parent,
