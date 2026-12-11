@@ -160,6 +160,9 @@ export async function runProductionCheck(
 
 const DAMAGED_JSON: unique symbol = Symbol("damaged verification JSON");
 
+/** Receipt payloads that serialize the canonical SDK result. */
+const VALIDATION_RECEIPT_FORMAT: "result-value" = "result-value";
+
 /**
  * Failed criterion admission: a blank unit, no bound or reversed bounds.
  */
@@ -183,6 +186,7 @@ type IOutcome = Pick<
 interface IReceipt {
   readonly signature: string;
   readonly outcome: IOutcome;
+  readonly validationFormat?: typeof VALIDATION_RECEIPT_FORMAT;
   readonly measurement?: number;
   readonly recordSha256?: string;
 }
@@ -236,6 +240,14 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
           state: "not-run",
           message: `Run this ${operation} with check --run.`,
         };
+      if (
+        check.kind === "validate" &&
+        retained.validationFormat !== VALIDATION_RECEIPT_FORMAT
+      )
+        return {
+          state: "stale",
+          message: "The validation receipt format changed. Run the validation again.",
+        };
       if (retained.signature !== signature)
         return {
           state: "stale",
@@ -285,6 +297,9 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
     await writeReceipt(file, {
       signature,
       outcome,
+      ...(check.kind === "validate"
+        ? { validationFormat: VALIDATION_RECEIPT_FORMAT }
+        : {}),
       ...(measurement === undefined ? {} : { measurement }),
     });
     return { ...outcome, evidence: path.relative(root, file) };

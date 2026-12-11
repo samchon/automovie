@@ -88,7 +88,13 @@ describe("runProductionCheck", () => {
     return report.items.map((item) => [item.target, item.id, item.state]);
   }
 
-  test("retains the headless validation report and invalidates it when the declared input changes", async (): Promise<void> => {
+  /**
+   * Preserve a refusal's findings and fallback in the check report.
+   *
+   * @evidence contracts/development/testing.md#behavioral-verification Executes a headless check, reloads its receipt and exercises both receipt and source invalidation through the same entry.
+   * @evidence contracts/development/testing.md#independent-expectations Two errors, one warning and a declared fallback retain their authored order and payload. Older receipts and changed input bytes are stale.
+   */
+  test("retains the headless validation report and invalidates earlier receipts and changed inputs", async (): Promise<void> => {
     await withRoot(async (root: string, measured: string[]): Promise<void> => {
       const shot: string = "wide";
       const error: IAutoMovieCameraError = {
@@ -105,6 +111,19 @@ describe("runProductionCheck", () => {
         fix: "Move the camera to the open side",
         location: { subject: "chair", filmTime: 2 },
       };
+      const clipped: IAutoMovieCameraError = {
+        ...error,
+        kind: "clipped",
+        reason: "The right chair leg leaves the frame",
+        fix: "Include the whole chair",
+      };
+      const warning: IAutoMovieCameraError = {
+        ...error,
+        kind: "scale",
+        severity: "warning",
+        reason: "The chair looks small in wide",
+        fix: "Compare a closer lens",
+      };
       let calls: number = 0;
       const camera: IAutoMovieProductionCheckValidation = {
         kind: "validate",
@@ -114,7 +133,12 @@ describe("runProductionCheck", () => {
         inputs: ["chair.json"],
         validate: (): IAutoMovieProductionCheckValidation.IResult => {
           ++calls;
-          return { success: false, data: { shot }, errors: [error] };
+          return {
+            success: false,
+            value: { shot },
+            errors: [error, clipped],
+            warnings: [warning],
+          };
         },
       };
       const executed: IAutoMovieProductionCheck.IReport = await check(root, measured, {
@@ -122,14 +146,37 @@ describe("runProductionCheck", () => {
       });
       assert.equal(executed.blocked, false);
       assert.equal(executed.items[0]?.state, "failed");
-      assert.match(executed.items[0]?.message ?? "", /chair at 2 s.*set\/pillar blocks the chair in wide/u);
+      assert.deepEqual(executed.items[0]?.message.split("\n").map((line) => line.trim()), [
+        "error chair at 2 s. set/pillar blocks the chair in wide. Move the camera to the open side.",
+        "error chair at 2 s. The right chair leg leaves the frame. Include the whole chair.",
+        "warning chair at 2 s. The chair looks small in wide. Compare a closer lens.",
+      ]);
       assert.deepEqual(executed.items[0]?.validation, {
-        success: false, data: { shot }, errors: [error],
+        success: false, value: { shot }, errors: [error, clipped], warnings: [warning],
       });
       const retained: IAutoMovieProductionCheck.IReport = await check(root, measured, {
         checks: [camera], run: false,
       });
       assert.deepEqual(retained.items[0]?.validation, executed.items[0]?.validation);
+      const reportPath: string | undefined = retained.items[0]?.evidence;
+      assert.ok(reportPath);
+      const file: string = path.join(root, reportPath);
+      const bytes: string = await fs.readFile(file, "utf8");
+      const saved: { signature: string; outcome: object } = JSON.parse(bytes);
+      await fs.writeFile(file, JSON.stringify({
+        signature: saved.signature,
+        outcome: {
+          ...saved.outcome,
+          validation: { success: false, data: { shot }, errors: [error] },
+        },
+      }));
+      const earlier: IAutoMovieProductionCheck.IReport = await check(root, measured, {
+        checks: [camera], run: false,
+      });
+      assert.equal(earlier.items[0]?.state, "stale");
+      assert.match(earlier.items[0]?.message ?? "", /receipt format changed/u);
+      assert.equal(earlier.items[0]?.validation, undefined);
+      await fs.writeFile(file, bytes);
       await fs.writeFile(path.join(root, "chair.json"), "2");
       const stale: IAutoMovieProductionCheck.IReport = await check(root, measured, {
         checks: [camera], run: false,
@@ -213,7 +260,7 @@ describe("runProductionCheck", () => {
         inputs: ["chair.json"],
         validate: (): IAutoMovieProductionCheckValidation.IResult => {
           const { clearance }: { clearance: number } = load("@automovie/camera-fixture");
-          return { success: true, data: { clearance } };
+          return { success: true, value: { clearance } };
         },
       };
       const checks: readonly IAutoMovieProductionCheck.ICheck[] = [
@@ -225,7 +272,7 @@ describe("runProductionCheck", () => {
       assert.deepEqual(states(first), [
         ["chair", "gap", "passed"], ["chair", "camera", "passed"],
       ]);
-      assert.deepEqual(first.items[1]?.validation, { success: true, data: { clearance: 1 } });
+      assert.deepEqual(first.items[1]?.validation, { success: true, value: { clearance: 1 } });
 
       if (versioning === "Git-managed") {
         await fs.writeFile(path.join(root, "outside.txt"), "Unrelated source\n");

@@ -35,15 +35,16 @@ export function resolveMotionTakeCut(
     throw new Error(
       `take-anchor: edit was refused ${JSON.stringify(cut.errors)}`,
     );
+  const { sequence } = cut.value;
   const prepared: ReturnType<
     typeof AutoMovieEnginePlayback.preparePlaybackTimeline
-  > = AutoMovieEnginePlayback.preparePlaybackTimeline(cut.data.sequence, shots);
+  > = AutoMovieEnginePlayback.preparePlaybackTimeline(sequence, shots);
   return {
-    sequence: cut.data.sequence,
+    sequence,
     shots,
     prepared,
     anchor: AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
-      cut.data.sequence,
+      sequence,
       prepared,
       selection,
     ),
