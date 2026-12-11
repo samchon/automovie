@@ -125,7 +125,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     [
       person("hap", "m1", -2.4, 0, 0, [
         act("exercise", { kind: "splitSquat", count: 2 }),
-        act("wallSit", {
+        act("workout", {
+          kind: "wallSit",
           hold: 1.5,
           on: { kind: "prop", subject: "wall", point: "face" },
         }),

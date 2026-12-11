@@ -28,7 +28,6 @@ export const MISSING_COMMANDS = {
   aSkip: 4924,
   jumpRope: 4924,
   burpee: 4924,
-  wallSit: 4925,
   hipThrust: 4925,
   benchPress: 4926,
   rowing: 4926,
