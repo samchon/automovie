@@ -638,14 +638,11 @@ export function checkArchetypeAliases(): void {
     assert.equal(GalleryCatalogue.producer(subject)?.validates, true, subject);
   for (const subject of ["createBird", "createFish", "createSnake", "createInsect", "createFlower", "createGrass", "createShrub"])
     assert.equal(GalleryCatalogue.producer(subject)?.validates, true, subject);
-  assert.throws(
-    () => ArchetypeRegistry.build("createQuadruped", { kind: "bird" }),
-    (error: unknown): boolean =>
-      error instanceof ArchetypeRegistry.ConstructionRefusal &&
-      error.errors.some(
-        (finding) => finding.path === "kind" && finding.value === "bird",
-      ),
-  );
+  const quadruped = ArchetypeRegistry.get("createQuadruped");
+  assert(quadruped);
+  const invalid = ArchetypeRegistry.construct(quadruped, { kind: "bird" });
+  assert(!invalid.success && invalid.value === null);
+  assert(invalid.errors.some((finding) => finding.path === "kind" && finding.value === "bird"));
 
   const ballAlias = aliases.find((alias) => alias.id === "createBall");
   assert(ballAlias, "createBall preserves its saved dispatcher route");

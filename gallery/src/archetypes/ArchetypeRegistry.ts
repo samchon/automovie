@@ -608,18 +608,31 @@ export namespace ArchetypeRegistry {
       throw new Error(
         `The installed @automovie/archetypes has no producer named ${id}`,
       );
-    return construct(found, params, seed);
+    return requireValue(construct(found, params, seed));
   }
 
-  /** The SDK findings when a placed object's construction was refused. */
-  export class ConstructionRefusal extends Error {
-    public readonly errors: readonly IAutoMovieArchetypeError[];
+  /** Findings when a caller requires a model that could not be built. */
+  export interface IConstructionFailure {
+    readonly type: "gallery-archetype";
+    readonly errors: readonly IAutoMovieArchetypeError[];
+    readonly warnings?: readonly IAutoMovieArchetypeError[];
+  }
 
-    public constructor(errors: readonly IAutoMovieArchetypeError[]) {
-      super(errors.map((error) => new archetypes.AutoMovieArchetypeRefusal(error).message).join("\n"));
-      this.name = "ArchetypeConstructionRefusal";
-      this.errors = errors;
-    }
+  /** Identify a refusal passed through a model-only caller. */
+  export function isConstructionFailure(error: unknown): error is IConstructionFailure {
+    return typeof error === "object" && error !== null &&
+      "type" in error && error.type === "gallery-archetype";
+  }
+
+  /** Identify an archetype finding from a producer. */
+  export function isArchetypeError(error: unknown): error is IAutoMovieArchetypeError {
+    return typeof error === "object" && error !== null &&
+      "domain" in error && error.domain === "archetype";
+  }
+
+  /** Name the producer, failed axis, and authored correction. */
+  export function describeError(error: IAutoMovieArchetypeError): string {
+    return `${error.archetype} ${error.axis}: ${error.reason}. ${error.fix}`;
   }
 
   /** Read the model from its installed producer, retaining any refusal details. */
@@ -627,12 +640,12 @@ export namespace ArchetypeRegistry {
     producer: IFactory,
     params: Record<string, unknown>,
     seed?: number,
-  ): Model {
+  ): IAutoMovieResult<Model, IAutoMovieArchetypeError, null> {
     const { key, values } = producer.variant;
     const variant: unknown = params[key];
     if (producer.validates && key !== "" && variant !== undefined) {
       if (typeof variant !== "string" || !values.includes(variant))
-        throw new ConstructionRefusal([{
+        return { success: false, value: null, errors: [{
           domain: "archetype",
           kind: "parameter",
           severity: "error",
@@ -644,18 +657,27 @@ export namespace ArchetypeRegistry {
           expected: `a published ${key}`,
           reason: `the ${key} does not name one of this producer's forms`,
           fix: `choose a published ${key}`,
-        }]);
+        }] };
     }
-    const result = producer.call(params, seed);
-    if (!("success" in result)) return result;
-    return requireValue(result);
+    try {
+      const result = producer.call(params, seed);
+      return "success" in result ? result : { success: true, value: result };
+    } catch (error) {
+      if (!isArchetypeError(error)) throw error;
+      return { success: false, value: null, errors: [error] };
+    }
   }
 
   /** Read a successful authored archetype result, keeping its full findings on failure. */
   export function requireValue<Value>(
     result: IAutoMovieResult<Value, IAutoMovieArchetypeError, null>,
   ): Value {
-    if (!result.success) throw new ConstructionRefusal(result.errors);
+    if (!result.success)
+      throw {
+        type: "gallery-archetype",
+        errors: result.errors,
+        ...(result.warnings === undefined ? {} : { warnings: result.warnings }),
+      } satisfies IConstructionFailure;
     return result.value;
   }
 

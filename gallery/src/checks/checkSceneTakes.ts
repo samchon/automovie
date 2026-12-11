@@ -180,7 +180,7 @@ export namespace checkSceneTakes {
       else if (composition.water !== undefined)
         checkEntityTakeSurfaces(composition, result, baked);
     } catch (error: unknown) {
-      return refuse(error instanceof Error ? error.message : String(error));
+      return refuse(TakeCompute.describeThrown(error, "checking the baked take"));
     }
     return (job: ITakeJob): IResult.ISuccess => {
       const found: IScene = scene(job.id);

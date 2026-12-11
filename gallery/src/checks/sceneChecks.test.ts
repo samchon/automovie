@@ -46,6 +46,13 @@ test("a saved route previews a moving prefix with its blocking witness", (): voi
   const { response } = preview;
   assert(response.kind === "refusal" && response.value !== null);
   assert.deepEqual(response.refusal.errors, strict.response.refusal.errors);
+  const [finding] = response.refusal.errors ?? [];
+  assert(finding?.domain === "motion");
+  assert.equal(response.refusal.performer, finding.performer);
+  assert.equal(response.refusal.axis, finding.axis);
+  assert.equal(response.refusal.feasible, finding.feasible === null ? null : finding.expected);
+  assert(response.refusal.message.includes(finding.reason));
+  assert(response.refusal.message.includes(finding.fix));
   assert(response.refusal.errors?.some(({ location }) => location?.subject === "walker" && location.point !== undefined));
   assert.equal(preview.transfer[0], response.value.track.values.buffer);
   const { track, duration } = response.value;

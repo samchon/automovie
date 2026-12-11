@@ -2,6 +2,7 @@ import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngine
 import type { IAutoMovieMotionHumanSegment, IAutoMovieVector3 } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
+import { PlaygroundMotionRefusal } from "../playground/package/PlaygroundMotionRefusal";
 import { SceneArchetype } from "../scenes/package/SceneArchetype";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { sceneAffordanceFrame } from "./sceneAffordanceFrame";
@@ -11,7 +12,7 @@ export const checkWheelService: checkSceneTakes.IReader = {
   scene: "wheel-service",
   takes: [0, 2],
   read: ({ performance, composition }): void => {
-    const time = (of: string, event: string): number => performance.time({ of, event });
+    const time = (of: string, event: string): number => PlaygroundMotionRefusal.read(performance.time({ of, event }));
     const loosened: number = time("loosen", "turned");
     const raised: number = time("raise", "turned");
     const removed: number = time("wheel", "removed");

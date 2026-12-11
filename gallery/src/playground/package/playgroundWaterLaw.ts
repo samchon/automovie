@@ -66,7 +66,7 @@ export function playgroundWaterLaw(
   };
   const validation = AutoMovieEngineFluid.validateFluidDomain({ domain });
   if (!validation.success)
-    throw new PlaygroundConstraintRefusal(object.subject, validation.errors);
+    throw PlaygroundConstraintRefusal.failure(object.subject, validation.errors);
   const initial: IAutoMovieFluidState = AutoMovieEngineFluid.simulateFluidDomain(domain, 0);
 
   if (law.name === "AutoMovieMotionWave.spray") {

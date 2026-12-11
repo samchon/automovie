@@ -1,5 +1,5 @@
 import { AutoMovieEngineScheduleCut } from "@automovie/engine";
-import type { IAutoMovieIntent } from "@automovie/interface";
+import type { IAutoMovieIntent, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
@@ -157,28 +157,31 @@ export namespace playgroundObjectInstants {
   }
 
   /**
-   * The composition with every waiting object's instants placed: each the
-   * latest of its action instants as the held composition's performance places
-   * them.
+   * Place each waiting object's instants on the held performance clock.
    *
-   * @param composition The composition.
-   * @param performance The performance built from `held`.
-   * @returns The composition with film seconds for every instant.
-   * @throws {Error} When an action has no such event, listing its events.
+   * Each key waits for the latest of its authored instants.
    */
   export function placed(
     composition: IPlaygroundComposition,
     performance: AutoMovieMotionHumanPerformance,
-  ): IPlaygroundComposition {
+  ): IAutoMovieResult<IPlaygroundComposition, IAutoMovieMotionError, null> {
+    const times = new Map<IPlaygroundComposition.IInstant, number>();
+    const errors: IAutoMovieMotionError[] = [];
+    const warnings: IAutoMovieMotionError[] = [];
+    for (const instant of new Set((composition.objects ?? []).flatMap(instants))) {
+      const found = performance.time(instant);
+      if (found.success) times.set(instant, found.value);
+      else errors.push(...found.errors);
+      warnings.push(...(found.warnings ?? []));
+    }
+    const findings = warnings.length === 0 ? {} : { warnings };
+    if (errors.length > 0)
+      return { success: false, value: null, errors, ...findings };
     function second(at: IPlaygroundComposition.Seconds): number {
       if (typeof at === "number") return at;
-      return Math.max(
-        ...at.map((instant: IPlaygroundComposition.IInstant): number => {
-          return performance.time(instant);
-        }),
-      );
+      return Math.max(...at.map((instant) => times.get(instant)!));
     }
-    return {
+    const value: IPlaygroundComposition = {
       ...composition,
       objects: (composition.objects ?? []).map(
         (
@@ -223,6 +226,7 @@ export namespace playgroundObjectInstants {
               },
       ),
     };
+    return { success: true, value, ...findings };
   }
 
   /*

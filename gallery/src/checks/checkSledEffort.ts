@@ -2,6 +2,7 @@ import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngine
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
+import { PlaygroundMotionRefusal } from "../playground/package/PlaygroundMotionRefusal";
 import type { checkSceneTakes } from "./checkSceneTakes";
 
 /** Read the distinct planted press and moving drag in the published takes. */
@@ -19,8 +20,8 @@ function press({ performance }: checkSceneTakes.IPlayed): void {
   const standing = performance.bones("ath");
   const start = sled(0);
   for (const [index, id] of ["push-light", "push-firm", "pull-light"].entries()) {
-    const contact = performance.time({ of: id, event: "press" });
-    const release = performance.time({ of: id, event: "release" });
+    const contact = PlaygroundMotionRefusal.read(performance.time({ of: id, event: "press" }));
+    const release = PlaygroundMotionRefusal.read(performance.time({ of: id, event: "release" }));
     assert(release > contact, `${id} bears before releasing`);
     const middle = (contact + release) / 2;
     const action = acts[index]!;
@@ -40,8 +41,8 @@ function press({ performance }: checkSceneTakes.IPlayed): void {
 }
 
 function drag({ performance }: checkSceneTakes.IPlayed): void {
-  const roll = performance.time({ of: "drag", event: "roll" });
-  const release = performance.time({ of: "drag", event: "release" });
+  const roll = PlaygroundMotionRefusal.read(performance.time({ of: "drag", event: "roll" }));
+  const release = PlaygroundMotionRefusal.read(performance.time({ of: "drag", event: "release" }));
   assert(release > roll, "the loaded sled travels before release");
   const sled = performance.prop("sled");
   const left = performance.site("sled", "right");
@@ -74,7 +75,7 @@ function handPair(
 
 /** The cargo stays mounted and the worker grips the resistant door throughout the swing. */
 function heavyHaul({ performance }: checkSceneTakes.IPlayed): void {
-  const time = (of: string, event: string): number => performance.time({ of, event });
+  const time = (of: string, event: string): number => PlaygroundMotionRefusal.read(performance.time({ of, event }));
   const cart = performance.prop("cart");
   const cargo = performance.prop("cart-crate");
   const basket = performance.site("cart", "load");
@@ -121,8 +122,8 @@ function heavyHaul({ performance }: checkSceneTakes.IPlayed): void {
 }
 
 function workout({ performance }: checkSceneTakes.IPlayed): void {
-  const roll = performance.time({ of: "heavy-sled", event: "roll" });
-  const release = performance.time({ of: "heavy-sled", event: "release" });
+  const roll = PlaygroundMotionRefusal.read(performance.time({ of: "heavy-sled", event: "roll" }));
+  const release = PlaygroundMotionRefusal.read(performance.time({ of: "heavy-sled", event: "release" }));
   assert(release > roll, "both hands keep hold during the push");
   const action = performance.segments("yul").find(({ name }) => name === "pushPull");
   assert(action);

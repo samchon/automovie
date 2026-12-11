@@ -2,6 +2,7 @@ import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngine
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
+import { PlaygroundMotionRefusal } from "../playground/package/PlaygroundMotionRefusal";
 import type { checkSceneTakes } from "./checkSceneTakes";
 
 /** Read distinct response plans, planted slip support and the bus's real cue. */
@@ -27,7 +28,7 @@ export const checkBalanceScene: checkSceneTakes.IReader = {
     for (const [index, event] of ["peak", "caught", "down"].entries())
       assert(cue(responses[index]!, event) >= responses[index]!.offset);
 
-    const brake = performance.time({ of: "bus:trajectory", event: "brake" });
+    const brake = PlaygroundMotionRefusal.read(performance.time({ of: "bus:trajectory", event: "brake" }));
     const aisle = performance.site("bus", "aisle");
     for (const subject of ["near", "far"]) {
       const segments = performance.segments(subject);

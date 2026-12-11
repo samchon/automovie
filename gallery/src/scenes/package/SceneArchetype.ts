@@ -1,5 +1,9 @@
 import type { AutoMovieArchetype } from "@automovie/archetypes";
-import type { IAutoMovieBodyMeasure } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieBodyMeasure,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 
@@ -24,20 +28,29 @@ export namespace SceneArchetype {
   }
 
   /**
-   * The archetype of a placed object.
+   * Require the model of a placed object.
+   *
    *
    * @param object The placed object.
    * @param measure The wearer's body measure, which a costume piece fitted to
    *   its wearer (`IPlaygroundComposition.IWornFitted`) is built to, its
    *   subject its model id; read only for such a piece.
    * @returns The model its producer builds.
-   * @throws {Error} When `@automovie/archetypes` exports no such producer, or a
-   *   fitted piece is given no measure.
+   * @throws The construction findings when the producer cannot build the model.
+   * @throws {Error} When the producer or a required body measure is missing.
    */
   export function model(
     object: IPlaygroundComposition.IObject,
     measure?: Readonly<IAutoMovieBodyMeasure>,
   ): Model {
+    return ArchetypeRegistry.requireValue(prepare(object, measure));
+  }
+
+  /** Prepare the placed model or return its construction findings. */
+  export function prepare(
+    object: IPlaygroundComposition.IObject,
+    measure?: Readonly<IAutoMovieBodyMeasure>,
+  ): IAutoMovieResult<Model, IAutoMovieArchetypeError, null> {
     const producer: ArchetypeRegistry.IFactory | undefined =
       ArchetypeRegistry.get(object.producer);
     if (producer === undefined)

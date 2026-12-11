@@ -1,5 +1,6 @@
 import { SCENES } from "../scenes/SCENES";
 import type { IScene } from "../scenes/structures/IScene";
+import { TakeCompute } from "../takes/package/TakeCompute";
 import { checkAnimalDraft } from "./checkAnimalDraft";
 import { checkBalanceScene } from "./checkBalanceScene";
 import { checkBracedAidWalk } from "./checkBracedAidWalk";
@@ -155,6 +156,6 @@ export namespace sceneChecks {
    * @returns Its message, or the value as text.
    */
   export function reason(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
+    return TakeCompute.describeThrown(error, "checking the scene");
   }
 }

@@ -1,4 +1,3 @@
-import { AutoMovieArchetypeRefusal } from "@automovie/archetypes";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieAffordance,
@@ -12,7 +11,6 @@ import type {
 } from "@automovie/interface";
 import {
   type AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanVerdicts,
 } from "@automovie/motions";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
@@ -134,6 +132,16 @@ export namespace TakeCompute {
 
   /** Describe a thrown value with the operation that received it. */
   export function describeThrown(error: unknown, operation: string): string {
+    if (PlaygroundMotionRefusal.is(error))
+      return error.errors.map(PlaygroundMotionRefusal.describe).join("\n");
+    if (PlaygroundConstraintRefusal.is(error))
+      return error.errors.map(({ path, reason, fix }) =>
+        `${error.subject} ${path}: ${reason}. ${fix}`,
+      ).join("\n");
+    if (ArchetypeRegistry.isConstructionFailure(error))
+      return error.errors.map(ArchetypeRegistry.describeError).join("\n");
+    if (ArchetypeRegistry.isArchetypeError(error))
+      return ArchetypeRegistry.describeError(error);
     if (error instanceof Error) return error.message;
     let detail: string;
     try {
@@ -194,10 +202,7 @@ export namespace TakeCompute {
         );
         if (!entity.success)
           return {
-            refusal: {
-              ...motionRefusals(entity.errors),
-              ...(entity.warnings === undefined ? {} : { warnings: entity.warnings }),
-            },
+            refusal: motionRefusals(entity.errors, entity.warnings),
             value: entity.value,
           };
         return entity.value;
@@ -225,9 +230,7 @@ export namespace TakeCompute {
         oceans,
       );
       if (!result.success) {
-        refused = motionRefusals(result.errors);
-        if (result.warnings !== undefined)
-          refused = { ...refused, warnings: result.warnings };
+        refused = motionRefusals(result.errors, result.warnings);
         if (!preview) return { refusal: refused, value: null };
       }
       const built = result.value;
@@ -325,11 +328,13 @@ export namespace TakeCompute {
       return take;
     } catch (error) {
       const failure = refusal(error, sampling ? "sampling the human take" : "preparing the human take");
+      const warnings = [...(refused?.warnings ?? []), ...(failure.warnings ?? [])];
       return {
         refusal: refused === undefined ? failure : {
           ...refused,
           message: `${refused.message}\n${failure.message}`,
           errors: [...(refused.errors ?? []), ...(failure.errors ?? [])],
+          ...(warnings.length === 0 ? {} : { warnings }),
         },
         value: null,
       };
@@ -426,14 +431,14 @@ export namespace TakeCompute {
   }
 
   /**
-   * Read every physical bound on a composition's performance. This samples the
-   * whole film and can take from seconds to minutes.
+   * Read the physical verdicts for a composition.
+   *
+   * The inspection samples the whole film.
    *
    * @param composition The composition, built again unless the browser worker
    *   already holds it for this request.
    * @returns The report.
-   * @throws {AutoMovieMotionHumanRefusal} When the packages refuse the
-   *   composition.
+   * @throws The preparation findings when a strict report cannot be built.
    */
   export function verdicts(
     composition: IPlaygroundComposition,
@@ -479,45 +484,47 @@ export namespace TakeCompute {
     return made;
   }
 
-  /**
-   * A thrown value as the playground's refusal: a `AutoMovieMotionHumanRefusal`
-   * field for field, anything else as an error with its message.
-   */
+  /** Convert a failed preparation or structural exception to an editor refusal. */
   function refusal(error: unknown, operation: string): IPlaygroundRefusal {
-    if (error instanceof AutoMovieMotionHumanRefusal)
-      return motionRefusal(error);
-    if (error instanceof PlaygroundMotionRefusal)
-      return motionRefusals(error.errors, error.message);
-    if (error instanceof PlaygroundConstraintRefusal) {
+    if (PlaygroundMotionRefusal.is(error))
+      return motionRefusals(error.errors, error.warnings);
+    if (PlaygroundConstraintRefusal.is(error)) {
       const first = error.errors[0]!;
       return {
         kind: first.kind,
-        message: error.message,
+        message: describeThrown(error, operation),
         performer: first.location?.subject ?? error.subject,
         act: first.location?.act ?? "",
         instance: first.location?.instance ?? 0,
         axis: first.path,
         value: first.value,
-        feasible: first.feasible ? AutoMovieMotionHumanRefusal.describe(first.feasible) : null,
+        feasible: first.feasible ? first.expected : null,
         alternatives: [],
         fix: first.fix,
         errors: error.errors,
       };
     }
-    if (error instanceof ArchetypeRegistry.ConstructionRefusal) {
-      const first = error.errors[0]!;
+    const archetype = ArchetypeRegistry.isConstructionFailure(error)
+      ? error
+      : ArchetypeRegistry.isArchetypeError(error) ? { errors: [error] } : undefined;
+    if (archetype !== undefined) {
+      const first = archetype.errors[0]!;
+      const warnings = "warnings" in archetype ? archetype.warnings : undefined;
       return {
         kind: first.kind,
-        message: error.message,
+        message: describeThrown(error, operation),
         performer: "",
         act: "",
         instance: 0,
         axis: first.axis,
         value: first.value,
-        feasible: first.feasible === null ? null : AutoMovieArchetypeRefusal.describe(first.feasible),
+        feasible: first.feasible?.kind === "alternatives"
+          ? first.feasible.values.join(", ") || "none"
+          : first.feasible === null ? null : first.expected,
         alternatives: first.feasible?.kind === "alternatives" ? [...first.feasible.values] : [],
         fix: first.fix,
-        errors: error.errors,
+        errors: archetype.errors,
+        ...(warnings === undefined ? {} : { warnings }),
       };
     }
     const missing = error instanceof PlaygroundChain.MissingAction;
@@ -541,27 +548,22 @@ export namespace TakeCompute {
   /** Preserve every emitted SDK finding and the first finding's editor fields. */
   function motionRefusals(
     errors: readonly IAutoMovieMotionError[],
-    message: string = errors.map(AutoMovieMotionHumanRefusal.message).join("\n"),
+    warnings?: readonly IAutoMovieMotionError[],
   ): IPlaygroundRefusal {
-    return { ...motionRefusal(errors[0]!, message), errors };
-  }
-
-  /** Offer the same located correction for an SDK result and a thrown law refusal. */
-  function motionRefusal(
-    error: IAutoMovieMotionError | AutoMovieMotionHumanRefusal,
-    message: string = "message" in error ? error.message : AutoMovieMotionHumanRefusal.message(error),
-  ): IPlaygroundRefusal {
+    const error: IAutoMovieMotionError = errors[0]!;
     return {
       kind: error.kind,
-      message,
+      message: errors.map(PlaygroundMotionRefusal.describe).join("\n"),
       performer: error.performer,
       act: error.act,
       instance: error.instance,
       axis: error.axis,
       value: error.value,
-      feasible: error.feasible === null ? null : AutoMovieMotionHumanRefusal.describe(error.feasible),
+      feasible: error.feasible === null ? null : error.expected,
       alternatives: error.feasible?.kind === "alternatives" ? [...error.feasible.values] : [],
       fix: error.fix,
+      errors,
+      ...(warnings === undefined ? {} : { warnings }),
     };
   }
 

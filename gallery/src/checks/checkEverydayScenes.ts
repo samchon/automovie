@@ -22,6 +22,7 @@ import {
 import { strict as assert } from "node:assert";
 import { Group, type Object3D, PointLight } from "three";
 
+import { PlaygroundMotionRefusal } from "../playground/package/PlaygroundMotionRefusal";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import type { IPlaygroundTimeline } from "../playground/structures/IPlaygroundTimeline";
 import { SCENES } from "../scenes/SCENES";
@@ -184,7 +185,7 @@ function checkArmWrestle({ performance }: checkSceneTakes.IPlayed): void {
 
 /** Read the displayed paper, pen, piano key and held screen at contact. */
 function checkFingers({ performance }: checkSceneTakes.IPlayed): void {
-  const write = performance.time({ of: "written-mark", event: "strokeStart" });
+  const write = PlaygroundMotionRefusal.read(performance.time({ of: "written-mark", event: "strokeStart" }));
   const paper = performance.site("paper", "face")(write);
   const nib = performance.site("pen", "face")(write);
   const normal = (rotation: typeof paper.rotation) =>
@@ -195,8 +196,8 @@ function checkFingers({ performance }: checkSceneTakes.IPlayed): void {
       normal(site.rotation),
     )) <= AutoMovieEngineFilmTolerance.SITE;
   assert(onPlane(nib.position, paper), "the pen nib lands on the writing surface");
-  const start = performance.time({ of: "pen-turn", event: "start" });
-  const turned = performance.time({ of: "pen-turn", event: "regrasped" });
+  const start = PlaygroundMotionRefusal.read(performance.time({ of: "pen-turn", event: "start" }));
+  const turned = PlaygroundMotionRefusal.read(performance.time({ of: "pen-turn", event: "regrasped" }));
   const prop = performance.site("pen", "face");
   const before = prop(start).rotation;
   const after = prop(turned).rotation;
@@ -205,7 +206,7 @@ function checkFingers({ performance }: checkSceneTakes.IPlayed): void {
     "the held pen changes its displayed orientation during the regrasp",
   );
 
-  const note = performance.time({ of: "piano-phrase", event: "note1" });
+  const note = PlaygroundMotionRefusal.read(performance.time({ of: "piano-phrase", event: "note1" }));
   assert(performance.state("piano")(note + 0.125).key40! > 0, "the stock middle C key moves");
   const guitar = named(performance.segments("gui"), "play");
   const phrase = cue(guitar, "note1");
@@ -221,7 +222,7 @@ function checkFingers({ performance }: checkSceneTakes.IPlayed): void {
   const thumb = AutoMovieMotionHumanHandFrame.prepareAt(performance, "wri", "right", "thumbPad");
   const screen = performance.site("phone", "screen");
   for (const event of ["tap1", "tap2", "tap3"]) {
-    const time = performance.time({ of: "text-reply", event });
+    const time = PlaygroundMotionRefusal.read(performance.time({ of: "text-reply", event }));
     assert(onPlane(thumb(time).point, screen(time)), "the displayed thumb reaches the held phone");
   }
 }

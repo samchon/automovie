@@ -50,7 +50,9 @@ export namespace PlaygroundPerformance {
   export type IResult = IAutoMovieResult<IBuilt, IAutoMovieMotionError>;
 
   /**
-   * Build a composition. An object that waits on an action's instant
+   * Build an admitted gallery performance.
+   *
+   * An object that waits on an action's instant
    * (`IPlaygroundComposition.Seconds`) is placed after that action: the
    * composition is first built with it holding at its start, the timing that
    * waits on its own cue tracks left out and each chain ending with the last
@@ -61,8 +63,7 @@ export namespace PlaygroundPerformance {
    *
    * @param composition The composition.
    * @returns The performance and its figures.
-   * @throws {PlaygroundMotionRefusal} When the package refuses the
-   *   composition.
+   * @throws The motion findings when the package refuses the composition.
    * @throws {Error} When the composition needs an operator, a row or a prop the
    *   installed packages lack, or an object waits on an action instant the
    *   composition does not place or on an action that waits on it.
@@ -85,10 +86,9 @@ export namespace PlaygroundPerformance {
       oceans,
     );
     if (!held.success) return held;
-    return once(
-      playgroundObjectInstants.placed(composition, held.value.performance),
-      oceans,
-    );
+    const placed = playgroundObjectInstants.placed(composition, held.value.performance);
+    if (!placed.success) return { ...placed, value: held.value };
+    return once(placed.value, oceans);
   }
 
   /*

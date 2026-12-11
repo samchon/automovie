@@ -1,5 +1,6 @@
 "use client";
 
+import { ArchetypeRegistry } from "@automovie/gallery";
 import {
   type Dispatch,
   type KeyboardEvent,
@@ -107,7 +108,9 @@ export function GalleryViewport(props: {
       })
       .catch((thrown: unknown): void => {
         if (!alive) return;
-        setError(thrown instanceof Error ? thrown.message : String(thrown));
+        setError(ArchetypeRegistry.isConstructionFailure(thrown)
+          ? thrown.errors.map(ArchetypeRegistry.describeError).join("\n")
+          : thrown instanceof Error ? thrown.message : String(thrown));
         setBusy(false);
         onView(null);
       });

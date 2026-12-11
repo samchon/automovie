@@ -57,7 +57,7 @@ export function playgroundEntityGroupLaw(
       const result = AutoMovieMotionFlock.birds({ ...params, guide: course.value });
       const subject = law.subjects[0] ?? "flock";
       if (!result.success)
-        throw new PlaygroundConstraintRefusal(subject,
+        throw PlaygroundConstraintRefusal.failure(subject,
           course.success ? result.errors : [...course.errors, ...result.errors]);
       const admitted = PlaygroundConstraintRefusal.read(result, subject);
       const prepared = admitted.agents.map((plan) => fromFrame(plan));

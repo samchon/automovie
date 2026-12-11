@@ -43,8 +43,8 @@ export namespace GalleryArchetype {
    * @param request The subject, its variant, the seed and the articulations'
    *   state.
    * @returns The archetype and its listing.
-   * @throws {Error} When no producer has the subject's id or the package
-   *   refuses construction or an articulation travel.
+   * @throws The construction findings when the producer cannot build the model.
+   * @throws {Error} When the producer is missing or an articulation travel is invalid.
    */
   export function build(request: IGalleryRequest): IBuilt {
     const producer: GalleryCatalogue.IProducer | undefined =
@@ -60,10 +60,8 @@ export namespace GalleryArchetype {
       ...referenceOf(producer.producers[request.variant]),
       ...(key === "" ? {} : { [key]: request.variant }),
     };
-    const rest: GalleryCatalogue.Model = ArchetypeRegistry.construct(
-      producer,
-      params,
-      request.seed ?? undefined,
+    const rest: GalleryCatalogue.Model = ArchetypeRegistry.requireValue(
+      ArchetypeRegistry.construct(producer, params, request.seed ?? undefined),
     );
 
     // Only the articulations the archetype has are moved, so a state kept
