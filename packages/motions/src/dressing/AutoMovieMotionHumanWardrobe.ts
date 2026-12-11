@@ -145,7 +145,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function slipRing(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSlipRing>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareSlipRing> {
     return prepareSlipRing(context);
   }
 
@@ -157,7 +157,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function tipHat(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTipHat>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareTipHat> {
     return prepareTipHat(context);
   }
 

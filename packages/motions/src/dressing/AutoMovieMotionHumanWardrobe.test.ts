@@ -322,6 +322,26 @@ describe("dressing wardrobe template plan dress", () => {
   });
 });
 
+describe("wardrobe gesture admission", () => {
+  test("reports occupied brim hands and a ring cast onto its own dresser", async () => {
+    const body = await humanFixtureBody("m-average");
+    const hat = AutoMovieMotionHumanWardrobe.tipHat(motionActionContext(
+      body,
+      { prop: "hat", hand: "right" },
+      { subject: "dresser", holds: { right: "bag" } },
+    ));
+    assert.equal(hat.value, null);
+    assert.equal(readMotionFinding(hat).axis, "hand");
+    const ring = AutoMovieMotionHumanWardrobe.slipRing(motionActionContext(
+      body,
+      { prop: "ring", partner: "dresser" },
+      { subject: "dresser" },
+    ));
+    assert.equal(ring.value, null);
+    assert.equal(readMotionFinding(ring).axis, "partner");
+  });
+});
+
 /**
  * Transfer a rigid helmet from its two side grips at the authored release.
  *

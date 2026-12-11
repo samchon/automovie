@@ -3,6 +3,8 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
@@ -16,8 +18,8 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { requireHatHand } from "./requireHatHand";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Lift a stiff hat briefly by its brim and set it back on the head (Emily
@@ -41,23 +43,24 @@ import { requireHatHand } from "./requireHatHand";
  */
 export function tipHat(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTipHat>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const params: IAutoMovieMotionHumanTipHat = context.params;
   const side: AutoMovieHumanSide = params.hand ?? "right";
-  requireHatHand(
+  const admitted = requireHatHand(
     side,
     side === "left" ? context.entry.holds.left : context.entry.holds.right,
   );
+  if (!admitted.success) return admitted;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(params.prop);
   const worn: IAutoMovieMotionHumanProp["worn"] = reader.prop.worn;
   if (worn?.subject !== context.subject || worn.bone !== "head")
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "prop",
       value: params.prop,
       reason: `${params.prop} is not worn on this performer's head`,
       fix: "stage the hat worn on the performer's head",
-    });
+    }, context.offset);
   const brim: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: params.prop,
@@ -106,7 +109,7 @@ export function tipHat(
       ],
       names: { relax: "strokeEnd" },
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return { ...admitted, value: AutoMovieMotionHumanAuthoring.prepare(context, {
     family: "tipHat",
     interrupts: {
       stand: [
@@ -157,5 +160,5 @@ export function tipHat(
       }),
     ],
     decisive: "stroke",
-  });
+  }) };
 }
