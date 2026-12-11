@@ -108,8 +108,8 @@ export function template(
       parts: [
         prepareHumanPart({ defaults }),
         // Each hand closes on its hold as it grasps and opens as it lets go.
-        ...closes.map((close) =>
-          readHumanValidation(context, () => AutoMovieMotionHumanHand.close(context, {
+        ...closes.map((close: (typeof closes)[number]): ReturnType<typeof AutoMovieMotionHumanHand.close> =>
+          AutoMovieMotionHumanHand.close(context, {
             phases,
             side: close.side,
             target: {
@@ -119,7 +119,7 @@ export function template(
             },
             start: close.start,
             ...(close.end === undefined ? {} : { end: close.end }),
-          })),
+          }),
         ),
       ],
     }),

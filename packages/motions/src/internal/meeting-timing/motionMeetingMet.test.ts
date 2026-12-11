@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionMeetingKind, IAutoMovieMotionMeetingRole } from "@automovie/interface";
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionMeetingKind, IAutoMovieMotionMeetingRole, IAutoMovieMotionMeetingTiming } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
@@ -73,5 +73,31 @@ describe("motionMeetingMet", () => {
     assert.equal(outcome.value.tabletop, undefined);
     assert.equal(outcome.value.solid, false);
     assert.equal(outcome.errors[0]?.axis, "tabletop");
+  });
+
+  test("keeps agreed timing and separates the roles when coupling declines", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const timing: IAutoMovieMotionMeetingTiming = { ready: 0.2, stroke: 0.6, relax: 1.2 };
+    const kind: IAutoMovieMotionMeetingKind = {
+      ...KIND,
+      timing: (): ReturnType<IAutoMovieMotionMeetingKind["timing"]> => ({ success: true, value: timing }),
+      couple: (): ReturnType<NonNullable<IAutoMovieMotionMeetingKind["couple"]>> => refuseHumanMotion({
+        kind: "participant",
+        axis: "couple",
+        value: "guest",
+        reason: "The guest does not bear the required contact.",
+        fix: "Choose a contact the guest can bear.",
+      }, 2.6),
+    };
+    const result: ReturnType<typeof motionMeetingMet> = motionMeetingMet(
+      kind,
+      [role(body, "host", "a"), role(body, "guest", "b")],
+      { start: 2 },
+    );
+    assert.ok(!result.success && result.value !== null);
+    assert.equal(result.value.instants.stroke, 2.6);
+    assert.equal(result.value.coupling, undefined);
+    assert.equal(result.value.solid, false);
+    assert.deepEqual(result.errors.map(({ path, location }) => [path, location?.filmTime]), [["couple", 2.6]]);
   });
 });

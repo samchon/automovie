@@ -10,6 +10,7 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { HUMAN_MEETING_KINDS } from "./HUMAN_MEETING_KINDS";
 import { motionHumanMeetingKind } from "./motionHumanMeetingKind";
@@ -62,14 +63,14 @@ describe("motionHumanMeetingKind", async () => {
   }
 
   test("places symmetric hand meetings midway between equal bodies, enforces same-side handshakes, and refuses out-of-reach gaps", () => {
-    const kind = motionHumanMeetingKind(context, HUMAN_MEETING_KINDS.lowFive, {
+    const kind = requireMotionValue(motionHumanMeetingKind(context, HUMAN_MEETING_KINDS.lowFive, {
       kind: "lowFive",
       hold: 0.4,
       roles: [
         { name: "initiator", subject: "alice", side: "right" },
         { name: "responder", subject: "bob", side: "left" },
       ],
-    });
+    }));
     assert.equal(kind.name, "lowFive:initiator=right,responder=left:0.4");
 
     const alice = roleAt("initiator", "alice", 0, 0);
@@ -81,13 +82,15 @@ describe("motionHumanMeetingKind", async () => {
     assert.deepEqual(surfaces.initiator!.normal, { x: 0, y: 1, z: 0 });
     assert.deepEqual(surfaces.responder!.normal, { x: 0, y: -1, z: 0 });
 
-    const timing = kind.timing(alice, { initiator: surfaces.initiator!.point });
+    const timed = kind.timing(alice, { initiator: surfaces.initiator!.point });
+    assert.ok("success" in timed);
+    const timing = requireMotionValue(timed);
     assert.ok(timing.ready > 0);
     assert.equal(timing.stroke, timing.ready);
     assert.ok(nclose(timing.relax - timing.stroke, 0.4, 1e-12));
 
     // Handshake refuses mismatched left/right hand sides.
-    const mismatchedShake = motionHumanMeetingKind(
+    const mismatchedShake = requireMotionValue(motionHumanMeetingKind(
       context,
       HUMAN_MEETING_KINDS.handshake,
       {
@@ -97,7 +100,7 @@ describe("motionHumanMeetingKind", async () => {
           { name: "responder", subject: "bob", side: "left" },
         ],
       },
-    );
+    ));
     assert.ok(mismatchedShake.surfaces !== undefined);
     assert.throws(
       () => mismatchedShake.surfaces!([alice, bob]),
@@ -116,13 +119,13 @@ describe("motionHumanMeetingKind", async () => {
   test("keeps both upper arms of a tall and a small partner's handshake within RULA's 45 degree band, whichever role is first (#4904)", async () => {
     const tall = await humanFixtureBody("m-tall");
     const small = await humanFixtureBody("f-small");
-    const shake = motionHumanMeetingKind(context, HUMAN_MEETING_KINDS.handshake, {
+    const shake = requireMotionValue(motionHumanMeetingKind(context, HUMAN_MEETING_KINDS.handshake, {
       kind: "handshake",
       roles: [
         { name: "initiator", subject: "tom", side: "right" },
         { name: "responder", subject: "sue", side: "right" },
       ],
-    });
+    }));
     const tom = roleAt("initiator", "tom", 0, 0, tall);
     const sue = roleAt("responder", "sue", 0.8, 180, small);
     const met = shake.surfaces!([tom, sue]);

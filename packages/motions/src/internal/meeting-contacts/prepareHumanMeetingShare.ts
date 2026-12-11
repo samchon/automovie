@@ -82,15 +82,16 @@ export function prepareHumanMeetingShare(
     window?.start !== undefined && window.end !== undefined
       ? window.end - window.start
       : props.hold;
-  const declared: IAutoMovieMotionMeetingKind = motionHumanMeetingKind(
+  const declared: ReturnType<typeof motionHumanMeetingKind> = motionHumanMeetingKind(
     context,
     entry,
     hold === undefined ? props : { ...props, hold },
   );
+  if (!declared.success) return declared;
   const kind: IAutoMovieResult<IAutoMovieMotionMeetingKind, IAutoMovieMotionError, null> =
     props.kind === "armWrestle"
-      ? prepareHumanMeetingTabletop(context, props, declared)
-      : { success: true, value: declared };
+      ? prepareHumanMeetingTabletop(context, props, declared.value)
+      : declared;
   if (!kind.success) return kind;
   // A given second only starts the meeting. Its kind still chooses the dwell.
   const met: IAutoMovieMotionMeeting.IResult = context.meeting(

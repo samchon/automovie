@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanManoeuvre,
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanPerformer,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -58,7 +57,7 @@ export namespace AutoMovieMotionHumanGroup {
    */
   export function borne(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBorne>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof humanCarriedBorne> {
     return humanCarriedBorne(context);
   }
 
@@ -70,7 +69,7 @@ export namespace AutoMovieMotionHumanGroup {
    */
   export function bearing(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBearing>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof humanCarriedBearing> {
     return humanCarriedBearing(context);
   }
 

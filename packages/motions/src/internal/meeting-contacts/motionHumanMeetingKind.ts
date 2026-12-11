@@ -5,6 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanMeeting,
@@ -12,11 +13,13 @@ import type {
   IAutoMovieMotionMeetingKind,
   IAutoMovieMotionMeetingRole,
   IAutoMovieMotionMeetingTiming,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { fitHumanMeetingClasp } from "../collider-placement/fitHumanMeetingClasp";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { readHandshakeForearm } from "../partner-exchange/readHandshakeForearm";
 import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
 import { prepareHumanTargetGridHeight } from "../target-grid/prepareHumanTargetGridHeight";
@@ -70,17 +73,17 @@ export function motionHumanMeetingKind(
   context: IAutoMovieMotionHumanActionContext,
   entry: IAutoMovieMotionHumanMeeting.IKind,
   props: IAutoMovieMotionHumanMeeting.IShare,
-): IAutoMovieMotionMeetingKind {
-  props.roles.forEach(
-    (role: IAutoMovieMotionHumanMeeting.IShareRole, i: number): void => {
+): IAutoMovieResult<IAutoMovieMotionMeetingKind, IAutoMovieMotionError, null> {
+  for (const [i, role] of props.roles.entries()) {
       if (
         !entry.roles.some(
           (declared: IAutoMovieMotionHumanMeeting.IKindRole): boolean =>
             declared.name === role.name,
         )
       )
-        throw createHumanMotionAbort({
+        return refuseHumanMotion({
           kind: "parameter",
+          performer: context.subject,
           axis: `roles[${i}].name`,
           value: role.name,
           feasible: {
@@ -92,9 +95,8 @@ export function motionHumanMeetingKind(
           },
           reason: `a ${props.kind} has no role "${role.name}"`,
           fix: "name one of the kind's roles",
-        });
-    },
-  );
+        }, context.offset);
+  }
   const declared: readonly IHumanMeetingKindDeclared[] = entry.roles.map(
     (role: IAutoMovieMotionHumanMeeting.IKindRole): IHumanMeetingKindDeclared =>
       prepareHumanMeetingKindDeclared(role, sideOf(role.name)),
@@ -273,7 +275,7 @@ export function motionHumanMeetingKind(
         ],
       ),
     );
-  return {
+  const value: IAutoMovieMotionMeetingKind = {
     name: `${props.kind}:${props.roles
       .map(
         (role: IAutoMovieMotionHumanMeeting.IShareRole): string =>
@@ -342,9 +344,9 @@ export function motionHumanMeetingKind(
     timing: (
       role: IAutoMovieMotionMeetingRole,
       world: Readonly<Record<string, IAutoMovieVector3>>,
-    ): IAutoMovieMotionMeetingTiming => {
+    ): IAutoMovieResult<IAutoMovieMotionMeetingTiming, IAutoMovieMotionError, null> => {
       const point: IAutoMovieVector3 | undefined = world[role.name];
-      const approach: number = AutoMovieMotionHumanVariation.accuracy(context, {
+      const timed: ReturnType<typeof AutoMovieMotionHumanVariation.accuracy> = AutoMovieMotionHumanVariation.accuracy(context, {
         distance:
           point === undefined
             ? 0
@@ -354,14 +356,17 @@ export function motionHumanMeetingKind(
               ),
         target: entry.timing.width,
         ...(role.skill === undefined ? {} : { skill: role.skill }),
-      }).duration;
+      });
+      if (!timed.success) return timed;
+      const approach: number = timed.value.duration;
       const dwell: number =
         props.hold ??
         AutoMovieMotionHumanVariation.quantity(context, {
           range: entry.timing.dwell.seconds,
           ...(role.skill === undefined ? {} : { skill: role.skill }),
         }).value;
-      return { ready: approach, stroke: approach, relax: approach + dwell };
+      return { ...timed, value: { ready: approach, stroke: approach, relax: approach + dwell } };
     },
   };
+  return { success: true, value };
 }
