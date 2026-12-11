@@ -19,7 +19,6 @@ import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
 import type { IHumanGripOnGrip } from "./IHumanGripOnGrip";
 import type { IHumanGripOnHeld } from "./IHumanGripOnHeld";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /*
  * A hand holding a prop's affordance, read at a film second from the prop's
@@ -47,15 +46,6 @@ import { requireHumanValidation } from "../human-refusal-diagnostics/requireHuma
  * affordance.
  */
 export function prepareHumanGripOnAt(
-  context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
-  body: IAutoMovieMotionHumanBody,
-  grip: IHumanGripOnGrip,
-): (t: number) => IHumanGripOnHeld {
-  return requireHumanValidation(readHumanGripOnAt(context, body, grip));
-}
-
-/** Bind a displayed grip target once and retain its missing affordance or solid. */
-export function readHumanGripOnAt(
   context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
   body: IAutoMovieMotionHumanBody,
   grip: IHumanGripOnGrip,

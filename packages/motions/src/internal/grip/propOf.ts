@@ -1,15 +1,8 @@
 import type { IAutoMovieMotionError, IAutoMovieMotionFrameTargetSite, IAutoMovieResult } from "@automovie/interface";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
-
-
-/** The prop a gripped site lies on, refused for a site that names none. */
-export function propOf(target: IAutoMovieMotionFrameTargetSite): string {
-  return requireHumanValidation(readGripProp(target));
-}
 
 /** Read the subject named by a gripped site. */
-export function readGripProp(target: IAutoMovieMotionFrameTargetSite, filmTime?: number): IAutoMovieResult<string, IAutoMovieMotionError, null> {
+export function propOf(target: IAutoMovieMotionFrameTargetSite, filmTime?: number): IAutoMovieResult<string, IAutoMovieMotionError, null> {
   if (target.entity !== undefined) return { success: true, value: target.entity };
   return refuseHumanMotion({
     kind: "reach",

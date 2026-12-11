@@ -225,9 +225,12 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
     prop: (name: string): IAutoMovieMotionHumanPropReader =>
       name === subject ? posed : context.prop(name),
   };
-  const grasp: ReturnType<ReturnType<typeof prepareHumanGripOnAt>> = prepareHumanGripOnAt(
-    gripContext, context.body, { subject, affordance: target.site, side, bend: first.position },
-  )(context.offset + held);
+  const grip: ReturnType<typeof prepareHumanGripOnAt> = prepareHumanGripOnAt(
+    gripContext, context.body, { subject, affordance: target.site, side, bend: first.position }, film,
+  );
+  warnings.push(...(grip.warnings ?? []));
+  if (!grip.success) return { ...grip, warnings };
+  const grasp: ReturnType<typeof grip.value> = grip.value(film);
   const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(first)(
     {
       position: grasp.goal.point,

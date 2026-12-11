@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
-  IAutoMovieMotionContactFreedom,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrip,
@@ -423,16 +422,13 @@ export namespace AutoMovieMotionHumanGrip {
    *
    * @param context The occurrence's context.
    * @param props The site, the hand and the grip kind.
-   * @returns The freedom, in the hand's rest frame.
-   * @throws {Error} With kind `reach`, axis `affordance`,
-   *   for a site that names no prop: give the prop's subject as
-   *   `target.entity`. Also for a prop that declares no such affordance: name
-   *   an affordance the prop declares.
+   * @returns The freedom in the hand's rest frame, or the finding when the
+   * site names no prop or the prop declares no such affordance.
    */
   export function freedom(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IFreedom,
-  ): IAutoMovieMotionContactFreedom {
+  ): ReturnType<typeof gripFreedom> {
     return gripFreedom(context, props);
   }
 

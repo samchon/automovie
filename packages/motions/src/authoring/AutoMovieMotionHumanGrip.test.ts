@@ -59,7 +59,6 @@ import {
 } from "@automovie/archetypes";
 import {
   nclose,
-  throwsError,
   vclose,
 } from "@automovie/config";
 import {
@@ -887,11 +886,11 @@ describe("grip freedom", () => {
       site: string,
       grip?: "hook" | "precision",
     ): IAutoMovieMotionContactFreedom =>
-      AutoMovieMotionHumanGrip.freedom(context(frame), {
+      requireMotionValue(AutoMovieMotionHumanGrip.freedom(context(frame), {
         target: { type: "site", entity: "crate", site },
         side,
         ...(grip === undefined ? {} : { grip }),
-      });
+      }));
 
     // 1. and 2. A power grip on the round handle, at two prop poses.
     let cylinder: boolean = true;
@@ -957,15 +956,20 @@ describe("grip freedom", () => {
         slab.turn === undefined, "a table top gives a slab free the whole way round about a unit normal");
 
     // 5. Refusals.
-    assert.ok(throwsError(
-        () =>
-          AutoMovieMotionHumanGrip.freedom(context(still), {
-            target: { type: "site", site: "handle" },
-            side: "left",
-          }),
-        "names no prop",
-      ), "a site that names no prop is refused");
-    assert.ok(throwsError(() => freedom(still, "left", "lid"), "lid"), "an affordance the prop does not declare is refused, naming it");
+    const unnamed: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      AutoMovieMotionHumanGrip.freedom(context(still), {
+        target: { type: "site", site: "handle" },
+        side: "left",
+      }),
+    );
+    assert.match(unnamed.reason, /names no prop/);
+    const unknown: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      AutoMovieMotionHumanGrip.freedom(context(still), {
+        target: { type: "site", entity: "crate", site: "lid" },
+        side: "left",
+      }),
+    );
+    assert.match(unknown.reason, /lid/);
   });
 });
 
@@ -2174,11 +2178,11 @@ describe("compose contact freedom derived", () => {
       site: string,
       grip: AutoMovieGripKind,
     ): IAutoMovieMotionContactFreedom {
-      return AutoMovieMotionHumanGrip.freedom(context, {
+      return requireMotionValue(AutoMovieMotionHumanGrip.freedom(context, {
         side,
         target: { type: "site", entity: "fixture", site },
         grip,
-      });
+      }));
     }
 
     for (const side of ["left", "right"] as const) {

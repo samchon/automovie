@@ -9,8 +9,8 @@ import type {
 
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import type { IHumanGripOnHeld } from "../grasp/IHumanGripOnHeld";
-import { readHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
-import { readGripProp } from "./propOf";
+import { prepareHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
+import { propOf } from "./propOf";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
@@ -32,10 +32,10 @@ export function prepareGripAt(
   context: IAutoMovieMotionHumanActionContext,
   props: Pick<IAutoMovieMotionHumanGrip.IAt, "target" | "side" | "grip">,
 ): IAutoMovieResult<(t: number) => IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null>, IAutoMovieMotionError, null> {
-  const subject: ReturnType<typeof readGripProp> = readGripProp(props.target, context.offset);
+  const subject: ReturnType<typeof propOf> = propOf(props.target, context.offset);
   if (!subject.success) return subject;
   const wrist: number = context.body.measure.forearm;
-  const held: ReturnType<typeof readHumanGripOnAt> = readHumanGripOnAt(
+  const held: ReturnType<typeof prepareHumanGripOnAt> = prepareHumanGripOnAt(
     context,
     context.body,
     {

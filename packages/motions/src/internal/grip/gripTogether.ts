@@ -24,7 +24,9 @@ export function gripTogether<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanGrip.ITogether<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const entity: string = propOf(props.target);
+  const subject: ReturnType<typeof propOf> = propOf(props.target, context.offset);
+  if (!subject.success) return subject;
+  const entity: string = subject.value;
   const site: string = props.target.site;
   const length: number | undefined = context
     .prop(entity)

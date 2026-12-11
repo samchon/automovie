@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { readHumanGripOnAt } from "../../grasp/prepareHumanGripOnAt";
+import { prepareHumanGripOnAt } from "../../grasp/prepareHumanGripOnAt";
 import { prepareGripAt } from "../../grip/gripPrepareAt";
 import { prepareHumanGripFingers } from "../../partner-exchange/prepareHumanGripFingers";
 import { ORIGIN as IDENTITY } from "../../reference-frames/ORIGIN";
@@ -91,7 +91,7 @@ export function bindHand(
     position: displayed.worldPosition,
     rotation: displayed.worldRotation,
   };
-  const grip: ReturnType<typeof readHumanGripOnAt> = readHumanGripOnAt(
+  const grip: ReturnType<typeof prepareHumanGripOnAt> = prepareHumanGripOnAt(
     { prop: (): IAutoMovieMotionHumanPropReader => local },
     context.body,
     { subject: prop, affordance: site.id, side, bend: ZERO },
