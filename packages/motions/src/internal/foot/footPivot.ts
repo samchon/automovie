@@ -10,6 +10,7 @@ import { forward } from "./forward";
 import { prepareRocked } from "./prepareRocked";
 import { turned } from "./turned";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * Turns a planted foot about its ball or heel and holds the turn to the
@@ -89,11 +90,11 @@ export function footPivot<Instant extends string>(
     fall: end,
     end: back ?? end,
   };
-  return turned(context, props, {
+  return requireHumanValidation(turned(context, props, {
     command: "AutoMovieMotionHumanFoot.pivot",
     axis: "heading",
     stops: [start, end, ...(back === undefined ? [] : [back]), props.phases.end],
     turn: prepareRocked(outward, props.yaw, stops),
     ...(heel === 0 ? {} : { pitch: prepareRocked(-1, heel, stops) }),
-  });
+  }));
 }

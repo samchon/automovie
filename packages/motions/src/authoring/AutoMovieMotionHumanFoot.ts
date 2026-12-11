@@ -324,8 +324,7 @@ export namespace AutoMovieMotionHumanFoot {
    *
    * @param context The occurrence's context.
    * @param props The phases, the foot, the fixed point, the angle and the window.
-   * @returns The part.
-   * @throws {Error} `parameter` on `angle` beyond the
+   * @returns The part or a `parameter` finding on `angle` beyond the
    *   ankle's plantar flexion (`ball`) or dorsiflexion (`heel`) range, with
    *   that range feasible (fix: ask for a smaller angle); `parameter` on
    *   `peak` or `until` when the four instants are out of order or the window
@@ -335,7 +334,7 @@ export namespace AutoMovieMotionHumanFoot {
   export function rock<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFoot.IRock<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof footRock<Instant>> {
     return footRock<Instant>(context, props);
   }
 

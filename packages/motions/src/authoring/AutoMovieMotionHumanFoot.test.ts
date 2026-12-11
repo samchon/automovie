@@ -12,6 +12,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
@@ -47,6 +48,7 @@ import {
   prepareHumanFootOffset,
 } from "../internal/jump/prepareHumanFootOffset";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
@@ -287,14 +289,14 @@ describe("foot", () => {
       ["heel", 10, 1],
     ] as const) {
       const rocked: ReadPosture = act(context, phases, [
-        AutoMovieMotionHumanFoot.rock(context, {
+        requireMotionValue(AutoMovieMotionHumanFoot.rock(context, {
           phases,
           side: "left",
           point,
           angle,
           start: "on",
           end: "off",
-        }),
+        })),
       ]);
       const start: FootFrame = leg(base, "left", on);
       const before = humanFootHeadingPitch(start.rotation!);
@@ -313,8 +315,8 @@ describe("foot", () => {
 
     // 5: rock refusals and the boundary.
     const ankle = AutoMovieMotionHumanLimits.of(context).joints.leftFoot!.flexion;
-    const rockBy = (point: "ball" | "heel", angle: number) => () =>
-      AutoMovieMotionHumanFoot.rock(context, {
+    function rockBy(point: "ball" | "heel", angle: number): ReturnType<typeof AutoMovieMotionHumanFoot.rock> {
+      return AutoMovieMotionHumanFoot.rock(context, {
         phases,
         side: "left",
         point,
@@ -322,24 +324,19 @@ describe("foot", () => {
         start: "on",
         end: "off",
       });
+    }
     for (const [point, room] of [
       ["ball", -ankle.minimum],
       ["heel", ankle.maximum],
     ] as const) {
-      const beyond: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        rockBy(point, room + 1e-6),
-      );
-      assert.ok(beyond?.kind === "parameter" &&
+      const beyond: IAutoMovieMotionError = readMotionFinding(rockBy(point, room + 1e-6));
+      assert.ok(beyond.kind === "parameter" &&
           beyond.axis === "angle" &&
           beyond.feasible?.kind === "range" &&
           beyond.feasible.maximum === room, `a ${point} rock beyond the ankle's range is refused on angle`);
-      assert.ok(captureRefusal(isHumanMotionAbort, rockBy(point, room)) === null, `a ${point} rock exactly at the ankle's range is accepted`);
+      assert.ok(rockBy(point, room).success, `a ${point} rock exactly at the ankle's range is accepted`);
     }
-    const disordered: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanFoot.rock(context, {
+    const disordered: IAutoMovieMotionError = readMotionFinding(AutoMovieMotionHumanFoot.rock(context, {
           phases,
           side: "left",
           point: "ball",
@@ -348,9 +345,8 @@ describe("foot", () => {
           peak: "off",
           holdEnd: "on",
           end: "end",
-        }),
-    );
-    assert.ok(disordered?.kind === "parameter" && disordered.axis === "until", "an until before the peak is refused on until");
+        }));
+    assert.ok(disordered.kind === "parameter" && disordered.axis === "until", "an until before the peak is refused on until");
 
     // 6: pivot on the ball, mirrored by side.
     for (const [side, outward] of [
@@ -422,12 +418,12 @@ describe("foot", () => {
     };
     const swing: ReadPosture = act(context, phases, [
       AutoMovieMotionHumanFoot.pivot(context, { ...gait, yaw: 30 }),
-      AutoMovieMotionHumanFoot.rock(context, {
+      requireMotionValue(AutoMovieMotionHumanFoot.rock(context, {
         ...gait,
         angle: 20,
         peak: "on",
         end: "off",
-      }),
+      })),
     ]);
     const start: FootFrame = leg(base, "left", 0);
     const angles: ReturnType<typeof humanFootHeadingPitch> =

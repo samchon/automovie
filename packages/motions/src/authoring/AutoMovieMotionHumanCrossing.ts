@@ -55,12 +55,13 @@ export namespace AutoMovieMotionHumanCrossing {
   ): void {
     const check: NonNullable<ReturnType<typeof prepareCrossingClearance>["value"]> =
       requireHumanValidation(prepareCrossingClearance(context, props.obstacles));
-    requireHumanValidation(check({
+    const checked: ReturnType<typeof check> = check({
       end: props.end,
       contacts: [],
       events: [],
       posture: prepareHumanBeneath(context, props.end),
-    }));
+    });
+    if (!checked.success) requireHumanValidation(checked);
   }
 
 

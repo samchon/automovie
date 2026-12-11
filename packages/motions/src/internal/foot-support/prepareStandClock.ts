@@ -18,7 +18,8 @@ export function prepareStandClock(
   return (duration: number): number => {
     HumanMotionBound.above("hold", duration, 0, "s");
     const settle: number = Math.min(STAND_SETTLE, duration);
-    requireHumanValidation(admit(settle));
+    const floor: ReturnType<typeof admit> = admit(settle);
+    if (!floor.success) requireHumanValidation(floor);
     return settle;
   };
 }
