@@ -276,27 +276,21 @@ export namespace AutoMovieMotionHumanStep {
    * those of Perry and Burnfield's _Gait Analysis_, 2nd ed.
    *
    * @example
-   *   const part = AutoMovieMotionHumanStep.gait(context, {
+   *   const result = AutoMovieMotionHumanStep.gait(context, {
    *     gait: { ...gait, swing: 0.7 },
    *   });
    *
    * @param context The occurrence, its entry and the route parameters.
    * @param props The custom gait or named running pace and optional support.
-   * @returns The part with its end, foot events and contact windows. Use the
-   *   end to lay out phases without planning the gait again.
-   * @throws {Error} `parameter` on a scale outside its
-   *   stated range or on an infeasible cadence. Use valid scales or a beat
-   *   track the gait can follow. `reach` on `path` when a route is blocked.
-   *   Pass through a larger opening or go around the obstacle. `base` on `on`
-   *   when a support moves faster than the approach. Slow the support or use a
-   *   faster gait.
+   * @returns The admitted gait or its playable fallback and findings. Its end
+   *   can lay out phases from the same foot events and contact windows.
    */
   export function gait(
     context: IAutoMovieMotionHumanActionContext<
       Omit<IAutoMovieMotionHumanWalkParams, "pace">
     >,
     props: IAutoMovieMotionHumanStep.IGait,
-  ): IAutoMovieMotionHumanStep.IGaitPart {
+  ): IAutoMovieResult<IAutoMovieMotionHumanStep.IGaitPart, IAutoMovieMotionError, IAutoMovieMotionHumanStep.IGaitPart | null> {
     return stepGait(context, props);
   }
 

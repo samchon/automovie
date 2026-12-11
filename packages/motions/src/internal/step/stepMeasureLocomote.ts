@@ -6,7 +6,6 @@ import type {
 
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareStepShuffleLocomotion } from "../locomotion-shuffle/prepareStepShuffleLocomotion";
-import type { IStepLocomotion as IPrepareStepLocomotionStepLocomotion } from "../step-authoring/prepare-step-locomotion/IStepLocomotion";
 import { prepare as prepareStepLocomotionPrepare } from "../step-authoring/prepare-step-locomotion/prepare";
 import type { IHumanWalkStep } from "../walk-footprints/IHumanWalkStep";
 import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
@@ -20,23 +19,31 @@ export function stepMeasureLocomote(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IMeasureLocomote,
 ): IAutoMovieMotionHumanStep.ILocomoteMeasure {
-  return readHumanValidation(context, () => {
-    if (props.mode === "shuffle") return prepareStepShuffleLocomotion(context, props).measure();
-    const stepped: IPrepareStepLocomotionStepLocomotion | undefined = prepareStepLocomotionPrepare(
+  const read = readHumanValidation(context, (): IAutoMovieMotionHumanStep.ILocomoteMeasure => {
+    if (props.mode === "shuffle")
+      return { success: true, value: prepareStepShuffleLocomotion(context, props).measure() };
+    const stepped = prepareStepLocomotionPrepare(
       context,
       props,
     );
-    if (stepped !== undefined) return measureStepped(context, stepped);
+    if (!stepped.success)
+      return { ...stepped, value: stepped.value === null ? null : measureStepped(context, stepped.value) };
+    if (stepped.value !== undefined)
+      return { ...stepped, value: measureStepped(context, stepped.value) };
     const plan: IHumanWalkPlan = planHumanWalk(context, props);
     return {
-      duration: plan.end,
-      footfalls: plan.steps.map(
-        (step: IHumanWalkStep): IAutoMovieMotionHumanStep.ILocomoteFootfall => ({
-          side: step.side,
-          time: step.lands,
-          point: step.contact ?? AutoMovieEngineVector3.horizontal(step.ankle),
-        }),
-      ),
+      success: true,
+      value: {
+        duration: plan.end,
+        footfalls: plan.steps.map(
+          (step: IHumanWalkStep): IAutoMovieMotionHumanStep.ILocomoteFootfall => ({
+            side: step.side,
+            time: step.lands,
+            point: step.contact ?? AutoMovieEngineVector3.horizontal(step.ankle),
+          }),
+        ),
+      },
     };
   });
+  return read.success ? read.value : read;
 }

@@ -20,11 +20,16 @@ export function prepareLocomotion(
 ): IAutoMovieMotionHumanStep.IPreparedLocomotion {
   if (props.mode === "shuffle")
     return prepareStepShuffleLocomotion(context, props);
-  const stepped: IPrepareStepLocomotionStepLocomotion | undefined = prepareStepLocomotionPrepare(
+  const prepared = prepareStepLocomotionPrepare(
     context,
     props,
     opening,
   );
+  for (const warning of prepared.warnings ?? []) context.notice?.(warning);
+  if (!prepared.success) for (const finding of prepared.errors) context.notice?.(finding);
+  const stepped: IPrepareStepLocomotionStepLocomotion | undefined = prepared.success
+    ? prepared.value
+    : prepared.value ?? { end: 0, stages: [] };
   if (stepped !== undefined)
     return {
       end: stepped.end,

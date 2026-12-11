@@ -150,9 +150,9 @@ describe("actions walk called station end", () => {
           },
         },
       });
-      const walk: IAutoMovieMotionHumanStep.IGaitPart =
-        AutoMovieMotionHumanStep.gait(context, { gait });
-      return walk.events.find((event) => event.name === "lastFootfall")?.time;
+      const walk = AutoMovieMotionHumanStep.gait(context, { gait });
+      assert.ok(walk.success);
+      return walk.value.events.find((event) => event.name === "lastFootfall")?.time;
     }
 
     const third: number = 0.25 + swing * period + 3 * period;
@@ -263,10 +263,12 @@ describe("actions walk opening turn", () => {
         ],
       };
     }
-    const part = AutoMovieMotionHumanStep.gait(
+    const prepared = AutoMovieMotionHumanStep.gait(
       { ...context, obstacles: () => [obstacle(breadth + 0.001)] },
       { gait },
     );
+    assert.ok(prepared.success);
+    const part = prepared.value;
     const track = part.tracks.find((track) => track.type === "posture")!;
     const readRoot = track.prepareRead!(["root"]);
     const strikes: number[] = part.events
@@ -331,20 +333,16 @@ describe("actions walk opening turn", () => {
         vclose(track.read(later).root, b, 1e-12) &&
         vclose(track.read(-1).root, track.read(0).root, 1e-12) &&
         vclose(track.read(part.end + 1).root, track.read(part.end).root, 1e-12), "steady travel follows film time and survives shuffled reads");
-    let refusal: unknown;
-    try {
-      AutoMovieMotionHumanStep.gait(
-        { ...context, obstacles: () => [obstacle(breadth - 0.001)] },
-        { gait },
-      );
-    } catch (error) {
-      refusal = error;
-    }
-    assert.ok(isHumanMotionAbort(refusal) &&
-        refusal.kind === "reach" &&
-        refusal.axis === "path" &&
-        refusal.feasible?.kind === "range" &&
-        refusal.feasible.minimum === breadth, "the nearest narrower opening reports a reach refusal");
+    const blocked = AutoMovieMotionHumanStep.gait(
+      { ...context, obstacles: () => [obstacle(breadth - 0.001)] },
+      { gait },
+    );
+    assert.equal(blocked.success, false);
+    assert.equal(blocked.value, null);
+    const refusal = blocked.errors[0];
+    assert.ok(refusal?.kind === "reach" && refusal.axis === "path" &&
+      refusal.feasible?.kind === "range" && refusal.feasible.minimum === breadth,
+      "the nearest narrower opening reports a reach refusal");
   });
 });
 

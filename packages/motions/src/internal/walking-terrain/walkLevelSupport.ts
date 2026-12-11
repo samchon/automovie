@@ -1,5 +1,6 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSupportCarry,
   IAutoMovieMotionHumanWalkParams,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,6 +21,12 @@ import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoi
 import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { IDENTITY } from "../reference-frames/IDENTITY";
+
+type GaitResult = IAutoMovieResult<
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionPlan | null
+>;
 
 /**
  * Plan a walk at the level its entry stands on, as the floor gait at that
@@ -50,8 +58,8 @@ export function walkLevelSupport(
   subject: string | undefined,
   plan: (
     given: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,
-  ) => IAutoMovieMotionHumanActionPlan,
-): IAutoMovieMotionHumanActionPlan {
+  ) => GaitResult,
+): GaitResult {
   const support: ReturnType<typeof humanSupportFrameEntered> =
     humanSupportFrameEntered(context);
   if (subject === undefined) {
@@ -112,7 +120,7 @@ export function walkLevelSupport(
     prepareTranslate(height);
   const ground: boolean = subject === undefined;
   const params: IAutoMovieMotionHumanWalkParams = context.params;
-  const local: IAutoMovieMotionHumanActionPlan = plan({
+  const local: GaitResult = plan({
     ...context,
     ...(ground
       ? {
@@ -166,28 +174,47 @@ export function walkLevelSupport(
         : {}),
     },
   });
-  return {
-    ...local,
-    ...(ground
-      ? {
-          contacts: local.contacts.map(
-            (
-              window: IAutoMovieMotionHumanContactWindow,
-            ): IAutoMovieMotionHumanContactWindow =>
-              window.support.kind === "ground"
-                ? {
-                    ...window,
-                    support: {
-                      kind: "ground",
-                      height: height + (window.support.height ?? 0),
-                    },
-                  }
-                : window,
-          ),
-        }
-      : {}),
-    ...transformPosture(local, (posture) =>
-      humanSupportCarryPosture(raise, posture),
-    ),
-  };
+  const liftedWarnings: readonly IAutoMovieMotionError[] | undefined = local.warnings?.map(liftFinding);
+  const notes = liftedWarnings === undefined ? {} : { warnings: liftedWarnings };
+  return local.success
+    ? { success: true, value: liftPlan(local.value), ...notes }
+    : {
+        success: false,
+        value: local.value === null ? null : liftPlan(local.value),
+        errors: local.errors.map(liftFinding),
+        ...notes,
+      };
+
+  function liftFinding(finding: IAutoMovieMotionError): IAutoMovieMotionError {
+    const point: IAutoMovieVector3 | undefined = finding.location?.point;
+    return point === undefined ? finding : {
+      ...finding,
+      location: { ...finding.location, point: raise.point(point) },
+    };
+  }
+
+  function liftPlan(localPlan: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
+    return {
+      ...localPlan,
+      ...(ground
+        ? {
+            contacts: localPlan.contacts.map(
+              (window): IAutoMovieMotionHumanContactWindow =>
+                window.support.kind === "ground"
+                  ? {
+                      ...window,
+                      support: {
+                        kind: "ground",
+                        height: height + (window.support.height ?? 0),
+                      },
+                    }
+                  : window,
+            ),
+          }
+        : {}),
+      ...transformPosture(localPlan, (posture) =>
+        humanSupportCarryPosture(raise, posture),
+      ),
+    };
+  }
 }

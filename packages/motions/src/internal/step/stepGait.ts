@@ -1,7 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanWalkParams,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
@@ -18,13 +21,17 @@ export function stepGait(
     Omit<IAutoMovieMotionHumanWalkParams, "pace">
   >,
   props: IAutoMovieMotionHumanStep.IGait,
-): IAutoMovieMotionHumanStep.IGaitPart {
-  const plan: IHumanPlan = planHumanAction(
-    planHumanGait(context, {
-      ...props,
-      gait: typeof props.gait === "string" ? runGait(props.gait) : props.gait,
-    }),
-    context,
-  );
-  return { ...prepareHumanPlan(plan), end: plan.end };
+): IAutoMovieResult<IAutoMovieMotionHumanStep.IGaitPart, IAutoMovieMotionError, IAutoMovieMotionHumanStep.IGaitPart | null> {
+  const gait = planHumanGait(context, {
+    ...props,
+    gait: typeof props.gait === "string" ? runGait(props.gait) : props.gait,
+  });
+  return gait.success
+    ? { ...gait, value: part(gait.value) }
+    : { ...gait, value: gait.value === null ? null : part(gait.value) };
+
+  function part(value: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanStep.IGaitPart {
+    const plan: IHumanPlan = planHumanAction(value, context);
+    return { ...prepareHumanPlan(plan), end: plan.end };
+  }
 }

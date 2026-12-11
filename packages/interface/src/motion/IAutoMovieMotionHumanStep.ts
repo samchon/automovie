@@ -621,7 +621,11 @@ export namespace IAutoMovieMotionHumanStep {
   }
 
   /** `measureLocomote`'s result. */
-  export type ILocomoteMeasure = IAutoMovieResult<IAutoMovieMotionHumanStepLocomoted, IAutoMovieMotionError, null>;
+  export type ILocomoteMeasure = IAutoMovieResult<
+    IAutoMovieMotionHumanStepLocomoted,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanStepLocomoted | null
+  >;
 
   /** A foot schedule prepared before the surrounding clock is placed. */
   export interface IPreparedLocomotion {

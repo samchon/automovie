@@ -1,16 +1,19 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { entry as humanSupportCarryEntry } from "../carrier-support/human-support-carry/entry";
 import { on as humanSupportCarryOn } from "../carrier-support/human-support-carry/on";
 import { board as humanSupportFrameBoard } from "../carrier-support/human-support-frame/board";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { walkLevelSupport } from "../walking-terrain/walkLevelSupport";
 import { walkLocomote } from "../walking-terrain/walkLocomote";
 
@@ -28,18 +31,24 @@ export function planHumanGait(
   >,
   props: IAutoMovieMotionHumanStep.IGait<IAutoMovieMotionHumanWalkGait>,
   lead?: AutoMovieHumanSide,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   const support: string | undefined = props.on?.prop;
-  if (support === undefined)
-    return walkLevelSupport(context, undefined, (given) =>
-      walkLocomote(given, props.gait, lead),
-    );
-  const planned: IAutoMovieMotionHumanActionPlan = walkLevelSupport(
-    { ...context, entry: humanSupportCarryEntry(context, support) },
+  const read = readHumanValidation(context, () => walkLevelSupport(
+    support === undefined ? context : { ...context, entry: humanSupportCarryEntry(context, support) },
     support,
     (given) => walkLocomote(given, props.gait, lead),
-  );
-  humanSupportFrameBoard(
+  ));
+  if (!read.success) return read;
+  const planned = read.value;
+  if (support === undefined) return planned;
+  if (!planned.success) {
+    const entered = context.entry.supports.some(({ support: contact }) =>
+      contact.kind === "prop" && contact.subject === support);
+    return !entered || planned.value === null
+      ? planned
+      : { ...planned, value: humanSupportCarryOn(context, planned.value, support) };
+  }
+  const board = readHumanValidation(context, () => humanSupportFrameBoard(
     context,
     support,
     Math.sqrt(
@@ -47,6 +56,7 @@ export function planHumanGait(
         AutoMovieEngineGravity.STANDARD *
         context.body.measure.hipHeight,
     ),
-  );
-  return humanSupportCarryOn(context, planned, support);
+  ));
+  if (!board.success) return { ...board, ...(planned.warnings === undefined ? {} : { warnings: planned.warnings }) };
+  return { ...planned, value: humanSupportCarryOn(context, planned.value, support) };
 }

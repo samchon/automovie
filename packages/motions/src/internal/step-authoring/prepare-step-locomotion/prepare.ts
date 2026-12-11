@@ -1,6 +1,7 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanEntryState,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieMotionHumanVariationProfiled,
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -47,7 +49,11 @@ export function prepare(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IMeasureLocomote,
   opening?: number,
-): IPrepareStepLocomotionStepLocomotion | undefined {
+): IAutoMovieResult<
+  IPrepareStepLocomotionStepLocomotion | undefined,
+  IAutoMovieMotionError,
+  IPrepareStepLocomotionStepLocomotion | null
+> {
   const { root, yaw }: typeof context.entry.posture = context.entry.posture;
   const origin: IAutoMovieVector3 = prepareStepLocomotionWalkOrigin(
     context.entry,
@@ -89,7 +95,7 @@ export function prepare(
     route.length <= 1 &&
     (ordinary || fixedWalk || fixedGroundWalk)
   )
-    return undefined;
+    return { success: true, value: undefined };
   // Only the rest-to-rest walk planner keeps a partner's step times.
   if (props.entrain !== undefined)
     throw prepareStepLocomotionUnsupported("entrain", null, "entrain a walk from rest to rest along one leg");
@@ -129,7 +135,7 @@ export function prepare(
     first === undefined &&
     AutoMovieEngineMath.wrapDegrees(face! - yaw) === 0
   )
-    return { end: 0, stages: [] };
+    return { success: true, value: { end: 0, stages: [] } };
 
   const profile: IAutoMovieMotionHumanVariationProfiled | undefined =
     props.profile === undefined
@@ -145,6 +151,8 @@ export function prepare(
   const through: ReturnType<typeof prepareStepMedium> =
     prepareStepMedium(context, props.medium ?? []);
   const stages: IPlaceStepLocomotionStepLocomotionStage[] = [];
+  const warnings: IAutoMovieMotionError[] = [];
+  const errors: IAutoMovieMotionError[] = [];
   const offset: number = context.offset + (opening ?? 0);
   const successor: ReturnType<typeof prepareStepLocomotionEntry> | undefined =
     route.length > 1 ? prepareStepLocomotionEntry(context.body) : undefined;
@@ -154,14 +162,14 @@ export function prepare(
     params: IAutoMovieMotionHumanWalkParams,
     pattern: IAutoMovieMotionHumanWalkGait,
     lead?: AutoMovieHumanSide,
-  ): IPlaceStepLocomotionStepLocomotionStage {
+  ): IPlaceStepLocomotionStepLocomotionStage | undefined {
     const from: IAutoMovieVector3 = prepareStepLocomotionWalkOrigin(entry);
     const medium: ReturnType<typeof through> = through(
       pattern,
       from,
       params.to === entry.posture.root ? from : (params.via?.[0] ?? params.to),
     );
-    const gaitPlan: IAutoMovieMotionHumanActionPlan = medium.apply(planHumanGait(
+    const gaitResult = planHumanGait(
       {
         ...context,
         entry,
@@ -175,13 +183,17 @@ export function prepare(
       },
       { gait: medium.gait },
       lead,
-    ));
+    );
+    warnings.push(...(gaitResult.warnings ?? []));
+    if (!gaitResult.success) errors.push(...gaitResult.errors);
+    if (gaitResult.value === null) return undefined;
+    const gaitPlan: IAutoMovieMotionHumanActionPlan = medium.apply(gaitResult.value);
     const plan: IAutoMovieMotionHumanActionPlan = prepareStepLocomotionEnterGait(
       gaitPlan,
       entry,
     );
     const firstStage: boolean = stages.length === 0;
-    if (firstStage) certify?.(plan);
+    if (firstStage && gaitResult.success) certify?.(plan);
     const result: IPlaceStepLocomotionStepLocomotionStage = {
       start: at,
       plan,
@@ -194,7 +206,7 @@ export function prepare(
   if (first === undefined) stage({ to: root, face: face! }, turning, props.lead);
   for (const [index, leg] of route.entries()) {
     const next: IPrepareStepLocomotionRouteLeg | undefined = route[index + 1];
-    const travelled: IPlaceStepLocomotionStepLocomotionStage = stage(
+    const travelled: IPlaceStepLocomotionStepLocomotionStage | undefined = stage(
       {
         to: leg.to,
         via: leg.via,
@@ -204,22 +216,28 @@ export function prepare(
       gait,
       index === 0 ? props.lead : undefined,
     );
+    if (travelled === undefined || errors.length !== 0) break;
     if (next === undefined) continue;
     entry = successor!(entry, travelled.plan, offset + at);
     if (facing === undefined) {
       const from: IAutoMovieVector3 = prepareStepLocomotionWalkOrigin(entry);
       const toward: IAutoMovieVector3 = next.via[0] ?? next.to;
       if (from.x !== toward.x || from.z !== toward.z) {
-        const turned: IPlaceStepLocomotionStepLocomotionStage = stage(
+        const turned: IPlaceStepLocomotionStepLocomotionStage | undefined = stage(
           {
             to: entry.posture.root,
             face: prepareStepLocomotionHeading(from, toward),
           },
           turning,
         );
+        if (turned === undefined || errors.length !== 0) break;
         entry = successor!(entry, turned.plan, offset + at);
       }
     }
   }
-  return { end: at, stages, ...(profile === undefined ? {} : { profile }) };
+  const value: IPrepareStepLocomotionStepLocomotion = { end: at, stages, ...(profile === undefined ? {} : { profile }) };
+  const notes = warnings.length === 0 ? {} : { warnings };
+  return errors.length === 0
+    ? { success: true, value, ...notes }
+    : { success: false, value: stages.length === 0 ? null : value, errors, ...notes };
 }
