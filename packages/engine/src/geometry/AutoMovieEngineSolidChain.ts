@@ -51,7 +51,9 @@ export namespace AutoMovieEngineSolidChain {
    * @returns The twin; an unavailable actual-source boundary jet still prevents
    *   regular surface admission.
    */
-  export function framed(chain: IAutoMovieLoftChain): IAutoMovieLoftChain {
+  export function framed(
+    chain: IAutoMovieLoftChain,
+  ): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> {
     return solidChainFramed(chain);
   }
 
