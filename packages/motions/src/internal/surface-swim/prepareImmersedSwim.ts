@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSwimImmersed,
@@ -28,33 +29,33 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { plan as swimStrokePlan } from "./swim-stroke/plan";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Prepare an immersed swim from prescribed shapes and still-water loads. */
 export function prepareImmersedSwim(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwimImmersed>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const admitted = admitHumanEntryBase(context, ["immersed"]);
+  const admitted: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["immersed"]);
   if (!admitted.success) return admitted;
   for (const side of ["left", "right"] as const) {
-    const hand = admitHumanEntryFreeHand(context, { side, axis: `${side}Hand` });
+    const hand: ReturnType<typeof admitHumanEntryFreeHand> =
+      admitHumanEntryFreeHand(context, { side, axis: `${side}Hand` });
     if (!hand.success) return hand;
   }
   const { body, entry, params } = context;
   const { stroke, water } = params;
-  const duration = params.duration;
-  const speed = params.speed ?? 0;
-  const density = water.density ?? AutoMovieEngineMotionHydrodynamics.WATER;
-  const durationRange = admitHumanNumericRange("duration", duration, {
+  const duration: number = params.duration;
+  const speed: number = params.speed ?? 0;
+  const density: number = water.density ?? AutoMovieEngineMotionHydrodynamics.WATER;
+  const durationRange: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("duration", duration, {
     kind: "range", minimum: 0, maximum: Number.MAX_VALUE, open: "minimum", unit: "s",
   });
   if (!durationRange.success) return durationRange;
-  const speedRange = admitHumanNumericRange("speed", speed, {
+  const speedRange: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("speed", speed, {
     kind: "range", minimum: 0, maximum: stroke === undefined ? Number.MAX_VALUE : 0, unit: "m/s",
   });
   if (!speedRange.success) return speedRange;
-  const densityRange = admitHumanNumericRange("water.density", density, {
+  const densityRange: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("water.density", density, {
     kind: "range", minimum: 0, maximum: Number.MAX_VALUE, open: "minimum", unit: "kg/m³",
   });
   if (!densityRange.success) return densityRange;
@@ -73,17 +74,18 @@ export function prepareImmersedSwim(
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const bones: IAutoMovieResolvedBones = bonesOf(resolve(shape).pose);
-  const lift: number | null = humanWaterPrepareFloat(body, { ...water, density })(
+  const float: ReturnType<ReturnType<typeof humanWaterPrepareFloat>> = humanWaterPrepareFloat(body, { ...water, density })(
     bones,
   );
-  if (lift === null)
-    return refuseHumanMotion({
-      kind: "base",
-      axis: "water.density",
-      value: density,
-      reason: `the fully submerged profile cannot displace its ${body.profile.mass} kg at this density`,
-      fix: "use a buoyant profile or a medium that can support it",
-    }, entry.time, shape.root);
+  if (!float.success) return {
+    ...float,
+    errors: float.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+      ...error,
+      performer: context.subject,
+      location: { ...error.location, subject: context.subject, filmTime: entry.time, point: shape.root },
+    })),
+  };
+  const lift: number = float.value;
 
   if (stroke === undefined) {
     const afloat: IAutoMovieMotionHumanPosture = {
@@ -114,14 +116,15 @@ export function prepareImmersedSwim(
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture =>
     keys.posture(progress(t) * keyEnd, projection);
-  const integrated = humanWaterPrepareStroke(body, waterAt(lift))({
+  const integrated: ReturnType<ReturnType<typeof humanWaterPrepareStroke>> =
+    humanWaterPrepareStroke(body, waterAt(lift))({
       duration,
       direction,
       bonesAt: (t: number): IAutoMovieResolvedBones =>
         t === 0 ? bones : bonesOf(resolve(keyAt(t)).pose),
     });
   if (!integrated.success) return integrated;
-  const trajectory = integrated.value;
+  const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory = integrated.value;
   return { ...integrated, value: prepareHumanPlan({
     end: duration,
     events: keys.events.map(

@@ -1,3 +1,6 @@
+import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import type { ISurfaceGlideClock } from "./ISurfaceGlideClock";
 import type { ISurfaceGlideClockInput } from "./ISurfaceGlideClockInput";
 import type { ISurfaceGlideSample } from "./ISurfaceGlideSample";
@@ -5,29 +8,28 @@ import type { ISurfaceGlideTrajectory } from "./ISurfaceGlideTrajectory";
 import { SURFACE_GLIDE_ACQUIRE } from "./SURFACE_GLIDE_ACQUIRE";
 import { SURFACE_GLIDE_BRAKE } from "./SURFACE_GLIDE_BRAKE";
 import { rampIntegral } from "./prepareSurfaceGlideClock-operations/rampIntegral";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Admit and prepare the analytic clock before placing either foot.
  */
-export function prepareSurfaceGlideClock(params: ISurfaceGlideClockInput): ISurfaceGlideClock {
-  const end: number = HumanMotionBound.above(
-    "duration",
-    params.duration,
-    0,
-    "s",
-  );
-  const speed: number = HumanMotionBound.above(
-    "speed",
-    params.speed,
-    0,
-    "m/s",
-  );
+export function prepareSurfaceGlideClock(
+  params: ISurfaceGlideClockInput,
+): IAutoMovieResult<ISurfaceGlideClock, IAutoMovieMotionError, null> {
+  const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("duration", params.duration, {
+    kind: "range", minimum: 0, maximum: Number.MAX_VALUE, open: "minimum", unit: "s",
+  });
+  if (!duration.success) return duration;
+  const rate: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("speed", params.speed, {
+    kind: "range", minimum: 0, maximum: Number.MAX_VALUE, open: "minimum", unit: "m/s",
+  });
+  if (!rate.success) return rate;
+  const end: number = duration.value;
+  const speed: number = rate.value;
   const acquire: number = end * SURFACE_GLIDE_ACQUIRE;
   const braking: number = params.stop === true ? end * SURFACE_GLIDE_BRAKE : 0;
   const brakeStart: number = end - braking;
   const brakeSpeed: number = speed * braking;
-  return {
+  const value: ISurfaceGlideClock = {
     end,
     speed,
     acquire,
@@ -53,4 +55,5 @@ export function prepareSurfaceGlideClock(params: ISurfaceGlideClockInput): ISurf
       };
     },
   };
+  return { success: true, value };
 }

@@ -6,6 +6,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
@@ -15,6 +16,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSurface,
   IAutoMovieMotionHumanSurfaceSnowGlide,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -23,14 +25,18 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { prepareSwungArms } from "../carrier-support/prepareSwungArms";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { FORWARD } from "../reference-frames/FORWARD";
+import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import { admitSnowGlide } from "../snow/admitSnowGlide";
 import type { IPivots } from "./planSnowGlide-operations/IPivots";
 import { byShare } from "./planSnowGlide-operations/byShare";
 import { prepareHumanSurfaceGlide } from "./prepareHumanSurfaceGlide";
 import { preparePivotSurfaceFoot } from "./preparePivotSurfaceFoot";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+
+type ISnowPlan = IAutoMovieMotionHumanAuthoring.IPrepareResult;
+type ISnowResult = IAutoMovieResult<ISnowPlan, IAutoMovieMotionError, ISnowPlan | null>;
 
 /**
  * Turn on the selected ski edges or use a Nordic pole and opposite ski on the
@@ -47,14 +53,16 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
  */
 export function planSnowGlide(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurfaceSnowGlide>,
-): IAutoMovieMotionHumanAuthoring.IPrepareResult {
+): ISnowResult {
   const params: IAutoMovieMotionHumanSurfaceSnowGlide = context.params;
-  if (params.type === "alpine")
-    admitSnowGlide(params.duration, params.edgeTransfer);
+  if (params.type === "alpine") {
+    const transfer: ReturnType<typeof admitSnowGlide> = admitSnowGlide(params.duration, params.edgeTransfer);
+    if (!transfer.success) return transfer;
+  }
 
-  const base: IAutoMovieMotionHumanActionPlan = prepareHumanSurfaceGlide(
-    context,
-  );
+  const glide: ReturnType<typeof prepareHumanSurfaceGlide> = prepareHumanSurfaceGlide(context);
+  if (!glide.success) return glide;
+  const base: IAutoMovieMotionHumanActionPlan = glide.value;
   if (params.type === "plain") return unaccompanied(base);
   const { share }: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
@@ -113,34 +121,32 @@ export function planSnowGlide(
   }
   const stroke: IAutoMovieMotionHumanSurface.INordicStroke = params.nordic;
   const { start, end }: typeof stroke.window = stroke.window;
-  HumanMotionBound.within(
-    "nordic.window.start",
-    start,
-    0,
-    base.end,
-    "s",
-    "both",
-  );
-  HumanMotionBound.within(
-    "nordic.window.end",
-    end,
-    start,
-    base.end,
-    "s",
-    "both",
-  );
-  HumanMotionBound.within(
-    "nordic.kick",
-    stroke.kick,
-    0,
-    context.body.measure.shank,
-    "m",
-    "minimum",
-  );
-  const pole: IAutoMovieMotionHumanPropReader = context.prop(stroke.on);
-  if (!Object.hasOwn(pole.prop.points, stroke.grip) && pole.prop.point === undefined)
-    throw createHumanMotionAbort({
+  const catches: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("nordic.window.start", start, {
+    kind: "range", minimum: 0, maximum: base.end, unit: "s", open: "both",
+  });
+  if (!catches.success) return withoutPole(catches);
+  const releases: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("nordic.window.end", end, {
+    kind: "range", minimum: start, maximum: base.end, unit: "s", open: "both",
+  });
+  if (!releases.success) return withoutPole(releases);
+  const kickedDistance: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("nordic.kick", stroke.kick, {
+    kind: "range", minimum: 0, maximum: context.body.measure.shank, unit: "m", open: "minimum",
+  });
+  if (!kickedDistance.success) return withoutPole(kickedDistance);
+  const pole: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(context, stroke.on);
+  if (pole === undefined)
+    return withoutPole(refuseHumanMotion({
       kind: "affordance",
+      performer: context.subject,
+      axis: "nordic.on",
+      value: stroke.on,
+      reason: "the scene has no prop for the pole stroke",
+      fix: "name the pole in the scene",
+    }, context.offset, context.entry.posture.root));
+  if (!Object.hasOwn(pole.prop.points, stroke.grip) && pole.prop.point === undefined)
+    return withoutPole(refuseHumanMotion({
+      kind: "affordance",
+      performer: context.subject,
       axis: "nordic.grip",
       value: stroke.grip,
       feasible: {
@@ -149,7 +155,7 @@ export function planSnowGlide(
       },
       reason: `${stroke.on} has no point named ${stroke.grip}`,
       fix: "name one of the pole's grip points",
-    });
+    }, context.offset + start, context.entry.posture.root));
   // The opposite ski kicks.
   const kicksRight: boolean = stroke.hand === "left";
   const duration: number = base.end;
@@ -159,8 +165,8 @@ export function planSnowGlide(
   // The glide's clock with the pole's catch and release as instants: the
   // glide to the catch, the pole phase to the release, the recovery to the
   // end. A catch at the start or a release at the end names that end.
-  const phases: IAutoMovieMotionHumanPhases<string> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<string>, IAutoMovieMotionError, null> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         ...(start > 0
           ? [{ name: "glide", length: start, fixed: true, event: false }]
@@ -172,6 +178,8 @@ export function planSnowGlide(
       ],
       ...(end < duration ? {} : { names: { end: "poleRelease" } }),
     });
+  if (!clock.success) return withoutPole(clock);
+  const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
 
   // The glide with the opposite ski's kick through the pole phase.
   const kicked: IAutoMovieMotionHumanActionPlan = {
@@ -195,7 +203,7 @@ export function planSnowGlide(
         {
           x: 0,
           y: 0,
-          z: -stroke.kick * amount,
+          z: -kickedDistance.value * amount,
         },
       );
       const moved: IAutoMovieHumanLimbGoal = {
@@ -220,7 +228,7 @@ export function planSnowGlide(
   const riding: IAutoMovieMotionHumanPreparedPart = prepareBase(kicked, [
     kicksRight ? "right" : "left",
   ]);
-  return {
+  const value: ISnowPlan = {
     phases,
     base: riding,
     parts: [
@@ -238,18 +246,35 @@ export function planSnowGlide(
       }),
     ],
   };
+  const warnings: IAutoMovieMotionError[] = [...(glide.warnings ?? []), ...(clock.warnings ?? [])];
+  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
 
   function unaccompanied(
     plan: IAutoMovieMotionHumanActionPlan,
-  ): IAutoMovieMotionHumanAuthoring.IPrepare {
-    return {
-      phases: AutoMovieMotionHumanPhases.sequence(context, {
+  ): ISnowResult {
+    const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<string>, IAutoMovieMotionError, null> =
+      AutoMovieMotionHumanPhases.sequenceResult(context, {
         phases: [
           { name: "traverse", length: plan.end, fixed: true, event: false },
         ],
       }),
-      base: prepareBase(plan),
-      parts: [],
+    const warnings: IAutoMovieMotionError[] = [...(glide.warnings ?? []), ...(clock.warnings ?? [])];
+    const notices: Pick<ISnowResult, "warnings"> = warnings.length === 0 ? {} : { warnings };
+    return clock.success
+      ? { success: true, value: { phases: clock.value, base: prepareBase(plan), parts: [] }, ...notices }
+      : { ...clock, ...notices };
+  }
+
+  function withoutPole(
+    failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
+  ): ISnowResult {
+    const retained: ISnowResult = unaccompanied(base);
+    const warnings: IAutoMovieMotionError[] = [...(failure.warnings ?? []), ...(retained.warnings ?? [])];
+    return {
+      ...failure,
+      value: retained.value,
+      errors: retained.success ? failure.errors : [...failure.errors, ...retained.errors],
+      ...(warnings.length === 0 ? {} : { warnings }),
     };
   }
 
