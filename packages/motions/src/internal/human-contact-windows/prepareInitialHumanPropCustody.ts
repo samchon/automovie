@@ -5,21 +5,17 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
-import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { validateInitialPropMounts } from "../rider-placement/validateInitialPropMounts";
 import type { IInitialHumanPropCustody } from "./IInitialHumanPropCustody";
 import type { IHeld } from "./prepare-initial-prop-holds/IHeld";
 import { prepareInitialPropHolds } from "./prepareInitialPropHolds";
-import type { HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Admit initial hand authority before any prop reader binds its declaration. */
 export function prepareInitialHumanPropCustody(
   input: Pick<IAutoMovieMotionHumanPerformance.IInput, "props" | "performers">,
 ): IInitialHumanPropCustody {
   const diagnostics: IAutoMovieMotionError[] = [];
-  const sink: Pick<IHumanPerformanceState, "diagnostics"> = { diagnostics };
   const declared: Map<string, IAutoMovieMotionHumanProp> = new Map();
   // The last declaration of a prop owns its first declaration's position.
   for (const prop of input.props ?? []) declared.set(prop.subject, prop);
@@ -57,19 +53,29 @@ export function prepareInitialHumanPropCustody(
   const admitted: Set<string> = new Set();
   for (const [subject, own] of byHolder) {
     const performer: IAutoMovieMotionHumanPerformer = people.get(subject)!;
-    const fitted: readonly IHeld[] = prepareInitialPropHolds(
+    const fitted: ReturnType<typeof prepareInitialPropHolds> = prepareInitialPropHolds(
       performer.body,
       subject,
       own,
-      (error: HumanMotionAbort): void => recordHumanRefusal(
-        sink,
-        error.locate({ performer: subject, act: "initial", instance: 0 }),
-        0,
-        performer.at,
-      ),
     );
-    holds.set(subject, fitted);
-    for (const { prop } of fitted) admitted.add(prop);
+    for (const warning of fitted.warnings ?? []) record(warning);
+    if (!fitted.success) for (const error of fitted.errors) record(error);
+    holds.set(subject, fitted.value);
+    for (const { prop } of fitted.value) admitted.add(prop);
+
+    function record(finding: IAutoMovieMotionError): void {
+      diagnostics.push({
+        ...finding,
+        performer: subject,
+        act: "initial",
+        location: {
+          subject,
+          act: "initial",
+          filmTime: finding.location?.filmTime ?? 0,
+          point: finding.location?.point ?? performer.at,
+        },
+      });
+    }
   }
   return {
     props: props.map((prop: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanProp => {

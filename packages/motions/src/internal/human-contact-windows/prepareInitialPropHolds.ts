@@ -5,22 +5,24 @@ import {
 import type {
   AutoMovieGripKind,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanProp,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
+import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import type { IHeld as IPrepareInitialPropHoldsHeld } from "./prepare-initial-prop-holds/IHeld";
-import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The props a performer holds from the film's start
@@ -43,36 +45,40 @@ export function prepareInitialPropHolds(
   body: IAutoMovieMotionHumanBody,
   performer: string,
   props: Iterable<IAutoMovieMotionHumanProp>,
-  record?: (error: HumanMotionAbort) => void,
-): IPrepareInitialPropHoldsHeld[] {
+): IAutoMovieResult<IPrepareInitialPropHoldsHeld[], IAutoMovieMotionError> {
   const out: IPrepareInitialPropHoldsHeld[] = [];
+  const errors: IAutoMovieMotionError[] = [];
+  const warnings: IAutoMovieMotionError[] = [];
   let left: IPrepareInitialPropHoldsHeld | undefined;
   let right: IPrepareInitialPropHoldsHeld | undefined;
   for (const prop of props) {
     const held: IAutoMovieMotionHumanProp.IHeld | undefined = prop.held;
     if (held === undefined || held.subject !== performer) continue;
-    try {
-      const own: IPrepareInitialPropHoldsHeld = fit(
-        prop,
-        held,
-        held.side === "left" ? left : right,
-      );
-      if (held.side === "left") left = own;
-      else right = own;
-      out.push(own);
-    } catch (error) {
-      if (!(isHumanMotionAbort(error)) || record === undefined)
-        throw error;
-      record(error);
+    const fitted: ReturnType<typeof fit> = fit(
+      prop,
+      held,
+      held.side === "left" ? left : right,
+    );
+    warnings.push(...(fitted.warnings ?? []));
+    if (!fitted.success) {
+      errors.push(...fitted.errors);
+      continue;
     }
+    if (held.side === "left") left = fitted.value;
+    else right = fitted.value;
+    out.push(fitted.value);
   }
-  return out;
+  const notices: Pick<IAutoMovieResult<IPrepareInitialPropHoldsHeld[], IAutoMovieMotionError>, "warnings"> =
+    warnings.length === 0 ? {} : { warnings };
+  return errors.length === 0
+    ? { success: true, value: out, ...notices }
+    : { success: false, value: out, errors, ...notices };
 
   function fit(
     prop: IAutoMovieMotionHumanProp,
     held: IAutoMovieMotionHumanProp.IHeld,
     taken: IPrepareInitialPropHoldsHeld | undefined,
-  ): IPrepareInitialPropHoldsHeld {
+  ): IAutoMovieResult<IPrepareInitialPropHoldsHeld, IAutoMovieMotionError, null> {
     const axis: string = `props.${prop.subject}.held`;
     if (
       prop.worn !== undefined ||
@@ -81,7 +87,7 @@ export function prepareInitialPropHolds(
       prop.fixed === true ||
       prop.soft !== undefined
     )
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis,
         value: held,
@@ -89,7 +95,7 @@ export function prepareInitialPropHolds(
         fix: "use either the held hand or the conflicting prop declaration",
       });
     if (taken !== undefined)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis,
         value: held.side,
@@ -100,7 +106,7 @@ export function prepareInitialPropHolds(
       (a: IAutoMovieAffordance): boolean => a.id === held.site,
     );
     if (affordance === undefined)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "affordance",
         axis: `${axis}.site`,
         value: held.site,
@@ -114,7 +120,7 @@ export function prepareInitialPropHolds(
         fix: "name an affordance the prop declares",
       });
     if ((prop.shapes ?? []).length === 0)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "affordance",
         axis: `props.${prop.subject}.shapes`,
         value: prop.subject,
@@ -123,10 +129,13 @@ export function prepareInitialPropHolds(
       });
     // The grasp with the prop at its own frame's origin: the wrist is then
     // the hand in the prop's frame.
-    const target: IAutoMovieMotionHumanGrasp.ITarget = HumanGraspTarget(
+    const model: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(
       prop,
-      held.site,
-    ).at(ORIGIN);
+      affordance,
+      0,
+    );
+    if (!model.success) return model;
+    const target: IAutoMovieMotionHumanGrasp.ITarget = model.value.at(ORIGIN);
     const wrist: IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspHand(
       body,
       held.side,
@@ -147,7 +156,7 @@ export function prepareInitialPropHolds(
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       wrist.rotation,
     );
-    return {
+    const value: IPrepareInitialPropHoldsHeld = {
       prop: prop.subject,
       side: held.side,
       site: held.site,
@@ -162,5 +171,6 @@ export function prepareInitialPropHolds(
         rotation: AutoMovieEngineQuaternion.normalize(inverse),
       },
     };
+    return { ...model, value };
   }
 }

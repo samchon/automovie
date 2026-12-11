@@ -7,6 +7,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
@@ -15,26 +16,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
-import {
-  AutoMovieMotionHumanObject,
-  HumanMotionAbort,
-} from "../../index";
-import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
+import { AutoMovieMotionHumanObject } from "../../index";
+import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { prepareInitialPropHolds } from "./prepareInitialPropHolds";
-import { captureRefusal } from "../test/motions/captureRefusal";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { IHeld } from "./prepare-initial-prop-holds/IHeld";
 
-/* The kind and axis of the refusal a call throws; null when it returns. */
-function refusal(run: () => unknown): readonly [string, string] | null {
-  const refused: HumanMotionAbort | null = captureRefusal(
-    isHumanMotionAbort,
-    run,
-  );
-  return refused === null ? null : [refused.kind, refused.axis];
+function refusal(result: ReturnType<typeof prepareInitialPropHolds>): readonly [string, string] {
+  assert.ok(!result.success);
+  const finding: IAutoMovieMotionError | undefined = result.errors[0];
+  assert.ok(finding !== undefined);
+  return [finding.kind, finding.axis];
 }
 
 /**
@@ -79,7 +75,7 @@ describe("prepareInitialPropHolds", () => {
     };
 
     // 1. The offset is the carton in the hand.
-    const [held] = prepareInitialPropHolds(body, "ann", [carton]);
+    const [held]: IHeld[] = requireMotionValue(prepareInitialPropHolds(body, "ann", [carton]));
     assert.ok(held !== undefined && held.prop === "carton" && held.side === "right", "one hold of the carton in the right hand");
     const placement: IAutoMovieRigidTransform = {
       position: { x: 0.7, y: 1.1, z: -0.3 },
@@ -89,9 +85,8 @@ describe("prepareInitialPropHolds", () => {
         z: -0.2,
       })(65),
     };
-    const grasp: ReturnType<typeof HumanGraspTarget> = HumanGraspTarget(
-      carton,
-      "right",
+    const grasp: ReturnType<typeof prepareHumanGraspTargetModel>["value"] = requireMotionValue(
+      prepareHumanGraspTargetModel(carton, "right"),
     );
     const hand: ReturnType<typeof prepareHumanGraspHand> = prepareHumanGraspHand(
       body,
@@ -130,10 +125,10 @@ describe("prepareInitialPropHolds", () => {
         .joints, "the digits are the grasp's closure");
 
     // 3. Another performer's prop.
-    assert.deepStrictEqual(prepareInitialPropHolds(body, "bob", [carton]), [], "another performer holds nothing of it");
+    assert.deepStrictEqual(requireMotionValue(prepareInitialPropHolds(body, "bob", [carton])), [], "another performer holds nothing of it");
 
     // 4. Refusals.
-    assert.deepStrictEqual(refusal(() =>
+    assert.deepStrictEqual(refusal(
         prepareInitialPropHolds(body, "ann", [
           {
             ...carton,
@@ -148,19 +143,19 @@ describe("prepareInitialPropHolds", () => {
           },
         ]),
       ), ["parameter", "props.carton.held"], "a held prop also worn refuses");
-    assert.deepStrictEqual(refusal(() =>
+    assert.deepStrictEqual(refusal(
         prepareInitialPropHolds(body, "ann", [
           { ...carton, held: { subject: "ann", side: "right", site: "spout" } },
         ]),
       ), ["affordance", "props.carton.held.site"], "an undeclared affordance refuses");
-    assert.deepStrictEqual(refusal(() =>
-        prepareInitialPropHolds(body, "ann", [
-          carton,
-          { ...carton, subject: "crate" },
-        ]),
-      ), ["parameter", "props.crate.held"], "two props in one hand refuse");
+    const overlap: ReturnType<typeof prepareInitialPropHolds> = prepareInitialPropHolds(body, "ann", [
+      carton,
+      { ...carton, subject: "crate" },
+    ]);
+    assert.deepStrictEqual(refusal(overlap), ["parameter", "props.crate.held"], "two props in one hand refuse");
+    assert.deepStrictEqual(overlap.value, [held], "the first prop stays held");
 
     // 5. Determinism.
-    assert.deepStrictEqual(JSON.stringify(prepareInitialPropHolds(body, "ann", [carton])), JSON.stringify([held]), "resolving twice gives the same records");
+    assert.deepStrictEqual(JSON.stringify(requireMotionValue(prepareInitialPropHolds(body, "ann", [carton]))), JSON.stringify([held]), "resolving twice gives the same records");
   });
 });
