@@ -227,8 +227,12 @@ export function createEquineTeamArchetype(
   const head: AutoMovieArchetypeRide.IRide<"hitch", never> = plannedHead.value;
   const tow = AutoMovieArchetypeRide.towed(head, "hitch", vehicle, "coupling", { support: support.value });
   warnings.push(...(tow.warnings ?? []));
-  if (tow.value === null) return { ...tow, value: null, warnings };
-  const towed = tow.value;
+  let towed: NonNullable<typeof tow.value>;
+  if (tow.success) towed = tow.value;
+  else {
+    if (tow.value === null) return { ...tow, value: null, warnings };
+    towed = tow.value;
+  }
   const duration: number = towed.duration;
   const brake: number = params.stop
     ? head.duration - params.cruise / params.rate

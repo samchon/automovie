@@ -1,3 +1,4 @@
+import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
 import type { IAutoMovieErrorFeasible } from "./IAutoMovieErrorFeasible";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
@@ -14,8 +15,8 @@ export interface IAutoMovieArchetypeError
   /** Feasible input, or null when no range or list applies. */
   readonly feasible: IAutoMovieErrorFeasible | null;
 
-  /** Original geometry finding when it prevents the archetype from being realized. */
-  readonly source?: IAutoMovieGeometryError;
+  /** Original geometry or physical constraint finding that prevents realization. */
+  readonly source?: IAutoMovieGeometryError | IAutoMovieConstraintError;
 }
 
 /** Archetype finding categories. */

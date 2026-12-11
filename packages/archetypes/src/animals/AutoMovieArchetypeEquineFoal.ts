@@ -1,6 +1,4 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";

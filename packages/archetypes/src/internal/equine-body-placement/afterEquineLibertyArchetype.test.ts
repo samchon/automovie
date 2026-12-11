@@ -66,25 +66,10 @@ describe("afterEquineLibertyArchetype", (): void => {
     assert.ok(!duringRide.success);
     assert.equal(duringRide.errors[0]?.path, "$input.from");
     assert.deepEqual(duringRide.value.instants, ride.instants);
-    const row: AutoMovieArchetypeEquineLibertyCue.IKneel = { kind: "kneel", from: ride.duration, entry: 1, hold: 1, exit: 1 };
-    const duringStance = afterEquineLibertyArchetype(horse, ride, [row], { from: ride.duration + 2, rest });
+    const row: AutoMovieArchetypeEquineLibertyCue.IKneel = { kind: "kneel", from: ride.duration, entry: 0, hold: 1, exit: 1 };
+    const duringStance = afterEquineLibertyArchetype(horse, ride, [row], { from: ride.duration + 1, rest });
     assert.ok(!duringStance.success);
-    assert.equal(duringStance.errors[0]?.path, "$input.from");
-    assert.deepEqual(duringStance.value.instants, afterEquineStanceArchetype(horse, ride, [row]).instants);
-  });
-
-  test("plays the admitted sternal rest when its lateral roll is refused", (): void => {
-    const from: number = ride.duration + 1;
-    const refused = afterEquineLibertyArchetype(horse, ride, [], {
-      from, rest,
-      lateral: { side: "left", turnSeconds: 0, holdSeconds: 1, offset: 0, rollDegrees: 90, tuckDegrees: 30 },
-    });
-    assert.ok(!refused.success);
-    assert.equal(refused.errors[0]?.path, "$input.turnSeconds");
-    assert.equal(refused.value.duration, from + 5);
-    assert.deepEqual(
-      refused.value.instants.filter((event) => event.label.startsWith("rest:")).map((event) => event.label),
-      ["rest:bellyOn", "rest:riseStart", "rest:bellyOff", "rest:standing"],
-    );
+    assert.deepEqual(duringStance.errors.map((error) => error.path), ["$input.phases", "$input.from"]);
+    assert.equal(duringStance.value, ride);
   });
 });

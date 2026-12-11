@@ -78,12 +78,16 @@ export function towedRideArchetype<
       start: 0,
       end,
     });
-  if (integrated.value === null)
-    return {
-      ...integrated, value: null,
-      warnings: [...(prepared.warnings ?? []), ...(integrated.warnings ?? [])],
-    };
-  const heading: IAutoMovieIntegrateMotionTrajectory.ITrajectory = integrated.value;
+  let heading: IAutoMovieIntegrateMotionTrajectory.ITrajectory;
+  if (integrated.success) heading = integrated.value;
+  else {
+    if (integrated.value === null)
+      return {
+        ...integrated, value: null,
+        warnings: [...(prepared.warnings ?? []), ...(integrated.warnings ?? [])],
+      };
+    heading = integrated.value;
+  }
   const steering = checkSteeringArchetypeTowing(trailer, front, heading);
   const warnings: IAutoMovieArchetypeError[] = [
     ...(prepared.warnings ?? []), ...(integrated.warnings ?? []), ...(steering.warnings ?? []),

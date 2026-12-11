@@ -1,12 +1,14 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieVector3 } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { IQuadrupedRestGoal } from "./IQuadrupedRestGoal";
 import type { IQuadrupedRestSupportPreference } from "./IQuadrupedRestSupportPreference";
 import type { prepareProjectedQuadrupedRestLimb } from "./prepareProjectedQuadrupedRestLimb";
 
 type Support = ReturnType<typeof prepareProjectedQuadrupedRestLimb>;
-type SupportKey = ReturnType<Support["project"]>;
+type SupportKey = NonNullable<ReturnType<Support["project"]>["value"]>;
 
 /** Root placement and local lift progress at a normalized rise sample. */
 export interface IQuadrupedRestPathPlacement {
@@ -32,21 +34,27 @@ export function prepareProjectedQuadrupedRestPath(
   high: SupportKey,
   events: readonly number[],
   lift: number,
-): (ratio: number, where: IQuadrupedRestPathPlacement) => IQuadrupedRestGoal {
+): AutoMovieArchetype.IAdmission<(ratio: number, where: IQuadrupedRestPathPlacement) => IQuadrupedRestGoal> {
   const begin: ISupportKnot = { ratio: 0, goal: low };
   const end: ISupportKnot = { ratio: 1, goal: high };
   const keys: ISupportKnot[] = [begin];
+  const warnings: IAutoMovieArchetypeError[] = [];
   let previous: ISupportKnot = begin;
   // This floor only limits further subdivision. It never admits a refused
   // pose. A transfer unresolved at this spatial resolution is refused.
   const smallest: number = AutoMovieEngineFilmTolerance.REFINEMENT / model.reach;
   for (const ratio of events) {
-    const next: ISupportKnot = project(begin, end, ratio);
-    refine(previous, next);
-    previous = next;
+    const next = project(begin, end, ratio);
+    if (!next.success) return { ...next, warnings };
+    const refined = refine(previous, next.value);
+    if (!refined.success) return { ...refined, warnings };
+    previous = next.value;
   }
-  refine(previous, end);
-  return (ratio, where): IQuadrupedRestGoal => {
+  const finished = refine(previous, end);
+  if (!finished.success) return { ...finished, warnings };
+  return { success: true, value: read, warnings };
+
+  function read(ratio: number, where: IQuadrupedRestPathPlacement): IQuadrupedRestGoal {
     if (ratio <= 0) return low;
     if (ratio >= 1) return high;
     let left: number = 0;
@@ -58,39 +66,40 @@ export function prepareProjectedQuadrupedRestPath(
     }
     const from: ISupportKnot = keys[left]!;
     if (from.ratio === ratio) return from.goal;
-    return close(from, keys[right]!, ratio, where);
-  };
+    return requireStockArchetype(close(from, keys[right]!, ratio, where));
+  }
 
-  function refine(from: ISupportKnot, to: ISupportKnot): void {
+  function refine(from: ISupportKnot, to: ISupportKnot): AutoMovieArchetype.IAdmission<undefined> {
     const span: number = to.ratio - from.ratio;
     for (const fraction of [0.25, 0.5, 0.75]) {
       const ratio: number = from.ratio + span * fraction;
-      try {
-        close(from, to, ratio, place(ratio));
-      } catch (error) {
-        if (!(error instanceof RangeError) || span <= smallest) throw error;
-        const bridge: ISupportKnot = project(from, to, ratio);
-        refine(from, bridge);
-        refine(bridge, to);
-        return;
-      }
+      const trial = close(from, to, ratio, place(ratio));
+      warnings.push(...(trial.warnings ?? []));
+      if (trial.success) continue;
+      if (span <= smallest) return trial;
+      const bridge = project(from, to, ratio);
+      if (!bridge.success) return bridge;
+      const first = refine(from, bridge.value);
+      return first.success ? refine(bridge.value, to) : first;
     }
     keys.push(to);
+    return { success: true, value: undefined };
   }
 
-  function project(from: ISupportKnot, to: ISupportKnot, ratio: number): ISupportKnot {
+  function project(from: ISupportKnot, to: ISupportKnot, ratio: number): AutoMovieArchetype.IAdmission<ISupportKnot> {
     const where: IQuadrupedRestPathPlacement = place(ratio);
     const transfer: number = 4 * where.progress * (1 - where.progress);
     const nominal: number = blend(low.foot.z, high.foot.z, where.progress);
     const corridor: number = model.reach * transfer;
     const choice = preferred(from, to, ratio);
-    const goal: SupportKey = model.project(where.root, where.pitch, {
+    const goal = model.project(where.root, where.pitch, {
       minimum: nominal - corridor,
       maximum: nominal + corridor,
       preferred: Math.max(nominal - corridor, Math.min(nominal + corridor, choice.position)),
       lift: lift * transfer ** 2,
     }, choice.directions);
-    return { ratio, goal };
+    warnings.push(...(goal.warnings ?? []));
+    return goal.success ? { success: true, value: { ratio, goal: goal.value } } : goal;
   }
 
   function close(
@@ -98,7 +107,7 @@ export function prepareProjectedQuadrupedRestPath(
     to: ISupportKnot,
     ratio: number,
     where: IQuadrupedRestPathPlacement,
-  ): SupportKey {
+  ): AutoMovieArchetype.IAdmission<SupportKey> {
     const choice = preferred(from, to, ratio);
     const transfer: number = 4 * where.progress * (1 - where.progress);
     return model.close(where.root, where.pitch, {

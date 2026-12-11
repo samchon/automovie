@@ -59,6 +59,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
   const rising: number = params.risingSeconds;
   const pitch: number = params.restPitch;
   const errors: IAutoMovieArchetypeError[] = [];
+  const warnings: IAutoMovieArchetypeError[] = [];
   if (lowering <= 0) refuse("loweringSeconds", lowering, "Use positive lowering seconds.");
   if (resting < 0) refuse("restingSeconds", resting, "Use nonnegative resting seconds.");
   if (rising <= 0) refuse("risingSeconds", rising, "Use positive rising seconds.");
@@ -223,10 +224,10 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
         windows.hind.endShare,
       );
   type Support = ReturnType<typeof prepareProjectedQuadrupedRestLimb>;
-  type SupportKey = ReturnType<Support["project"]>;
+  type ProjectedPath = NonNullable<ReturnType<typeof prepareProjectedQuadrupedRestPath>["value"]>;
   const supported = new Map<
     AutoMovieArchetypeQuadrupedBody.Limb,
-    ReturnType<typeof prepareProjectedQuadrupedRestPath>
+    ProjectedPath
   >();
   // The resting pose is the fold itself, so a fold the joints' ranges or the floor cannot take refuses here, not mid-film.
   try {
@@ -240,7 +241,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
       for (const limb of requested) {
         const end = limb.endsWith("Fore") ? "fore" : "hind";
         const points = source.limbs[limb];
-        const model: Support = prepareProjectedQuadrupedRestLimb(limb, points, bars, prepared.rig, floorY);
+        const model: Support = prepareProjectedQuadrupedRestLimb(animal.archetype, limb, points, bars, prepared.rig, floorY);
         const foot: IAutoMovieVector3 = points[4]!;
         const place = (ratio: number): IQuadrupedRestPathPlacement => {
           let preparedStation = stations.get(ratio);
@@ -257,33 +258,40 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
         };
         const restingRoot: IAutoMovieVector3 = place(0).root;
         const preferred: number = foot.z + (shifts[end]?.distance ?? 0);
-        const low: SupportKey = model.project(restingRoot, pitch, {
+        const low = model.project(restingRoot, pitch, {
           minimum: restingRoot.z - model.reach,
           maximum: restingRoot.z + model.reach,
           preferred,
         }, folded[end]);
-        const high: SupportKey = model.project(place(1).root, 0, {
+        const high = model.project(place(1).root, 0, {
           minimum: foot.z,
           maximum: foot.z,
           preferred: foot.z,
         }, model.standing);
+        warnings.push(...(low.warnings ?? []), ...(high.warnings ?? []));
+        if (!low.success) errors.push(...low.errors);
+        if (!high.success) errors.push(...high.errors);
+        if (!low.success || !high.success) continue;
         const events: number[] = [...new Set([
           windows.body.startShare,
           windows.body.endShare,
           windows[end].startShare,
           windows[end].endShare,
         ])].filter((ratio: number) => ratio > 0 && ratio < 1).sort((a: number, b: number) => a - b);
-        supported.set(
-          limb,
-          prepareProjectedQuadrupedRestPath(model, place, low, high, events, shifts[end]?.lift ?? model.radius),
+        const transfer = prepareProjectedQuadrupedRestPath(
+          model, place, low.value, high.value, events, shifts[end]?.lift ?? model.radius,
         );
+        warnings.push(...(transfer.warnings ?? []));
+        if (transfer.success) supported.set(limb, transfer.value);
+        else errors.push(...transfer.errors);
       }
       stations.clear();
     }
+    if (errors.length !== 0) return { success: false, value: null, errors, warnings };
     sample(lowering);
   } catch (error: unknown) {
     if (!(error instanceof RangeError)) throw error;
-    return { success: false, value: null, errors: [createArchetypeError({
+    return { success: false, value: null, warnings, errors: [createArchetypeError({
       kind: "parameter",
       archetype: animal.archetype,
       axis: "folded",
@@ -306,6 +314,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
       }),
       sample,
     },
+    warnings,
   };
 
   function refuse(axis: string, value: IAutoMovieArchetypeError["value"], fix: string): void {

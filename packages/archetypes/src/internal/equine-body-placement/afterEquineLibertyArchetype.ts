@@ -21,10 +21,13 @@ export function afterEquineLibertyArchetype<Id extends string, D extends string>
   rows: readonly AutoMovieArchetypeEquineStanceCue.Cue[],
   recline?: AutoMovieArchetypeEquineLibertyCue.IRecline,
 ): IAutoMovieResult<AutoMovieArchetypeRide.IRide<Id, D>, IAutoMovieArchetypeError> {
-  const stood = AutoMovieArchetypeEquineStance.after(animal, ride, rows);
-  if (!stood.success) return { ...stood, value: ride };
-  if (recline === undefined) return stood;
-  const stance: AutoMovieArchetypeRide.IRide<Id, D> = stood.value;
+  const stood: AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.IRide<Id, D>> =
+    rows.length === 0
+      ? { success: true, value: ride }
+      : AutoMovieArchetypeEquineStance.after(animal, ride, rows);
+  if (recline === undefined) return stood.success ? stood : { ...stood, value: ride };
+  const stance: AutoMovieArchetypeRide.IRide<Id, D> = stood.value ?? ride;
+  const errors: IAutoMovieArchetypeError[] = stood.success ? [] : [...stood.errors];
   const last: number = Math.max(
     ride.duration,
     ...rows.map(
@@ -33,7 +36,7 @@ export function afterEquineLibertyArchetype<Id extends string, D extends string>
     ),
   );
   if (recline.from < last)
-    return { ...stood, success: false, errors: [createArchetypeError({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: animal.archetype,
       axis: "from",
@@ -42,7 +45,9 @@ export function afterEquineLibertyArchetype<Id extends string, D extends string>
       feasible: null,
       reason: `a recline starts once the horse has halted and its rows have ended, at ${last} s`,
       fix: "Start the recline after the ride's halt and the last row.",
-    })] };
+    }));
+  if (errors.length !== 0)
+    return { success: false, value: stance, errors, warnings: stood.warnings };
   const halt: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(ride.duration);
   const params: AutoMovieArchetypeQuadrupedRestPlan.IParams = restedEquineLibertyArchetype(
     animal,

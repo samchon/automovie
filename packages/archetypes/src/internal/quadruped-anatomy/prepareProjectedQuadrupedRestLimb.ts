@@ -1,7 +1,9 @@
 import { AutoMovieEnginePlanarSupport, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieArticulatedRig, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieArticulatedRig, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IQuadrupedProjectedRestGoal } from "./IQuadrupedProjectedRestGoal";
 
 /**
@@ -10,6 +12,7 @@ import type { IQuadrupedProjectedRestGoal } from "./IQuadrupedProjectedRestGoal"
  * down toward +Z, opposite to positive anatomical flexion about +X.
  */
 export function prepareProjectedQuadrupedRestLimb(
+  archetype: string,
   limb: AutoMovieArchetypeQuadrupedBody.Limb,
   points: readonly IAutoMovieVector3[],
   parts: ReadonlyMap<string, IAutoMovieModelPart>,
@@ -81,7 +84,7 @@ export function prepareProjectedQuadrupedRestLimb(
     pitch: number,
     terminal: AutoMovieEnginePlanarSupport.ITerminal,
     preferred: AutoMovieEnginePlanarSupport.IPreferredDistal,
-  ): IQuadrupedProjectedRestGoal {
+  ): AutoMovieArchetype.IAdmission<IQuadrupedProjectedRestGoal> {
     return solve(AutoMovieEnginePlanarSupport.project, root, pitch, terminal, preferred);
   }
 
@@ -90,7 +93,7 @@ export function prepareProjectedQuadrupedRestLimb(
     pitch: number,
     terminal: AutoMovieEnginePlanarSupport.ITerminal,
     preferred: AutoMovieEnginePlanarSupport.IPreferredDistal,
-  ): IQuadrupedProjectedRestGoal {
+  ): AutoMovieArchetype.IAdmission<IQuadrupedProjectedRestGoal> {
     return solve(AutoMovieEnginePlanarSupport.close, root, pitch, terminal, preferred);
   }
 
@@ -100,7 +103,7 @@ export function prepareProjectedQuadrupedRestLimb(
     pitch: number,
     terminal: AutoMovieEnginePlanarSupport.ITerminal,
     preferred: AutoMovieEnginePlanarSupport.IPreferredDistal,
-  ): IQuadrupedProjectedRestGoal {
+  ): AutoMovieArchetype.IAdmission<IQuadrupedProjectedRestGoal> {
     const result = solveKey({
       root,
       links,
@@ -110,16 +113,30 @@ export function prepareProjectedQuadrupedRestLimb(
       preferred,
       bend,
     });
+    const warnings = result.warnings?.map(locate);
     if (!result.success)
-      throw new RangeError(
-        `${limb} support. ${result.errors.map((error) => error.reason).join(" ")}`,
-      );
+      return { success: false, value: null, errors: result.errors.map(locate), warnings };
     const { points, directions } = result.value;
     return {
-      foot: points.terminal,
-      chain: [points.root, points.firstEnd, points.secondEnd, points.thirdEnd, points.terminal],
-      terminal: fourth.link.length,
-      directions: { third: directions.third, fourth: directions.fourth },
+      success: true,
+      value: {
+        foot: points.terminal,
+        chain: [points.root, points.firstEnd, points.secondEnd, points.thirdEnd, points.terminal],
+        terminal: fourth.link.length,
+        directions: { third: directions.third, fourth: directions.fourth },
+      },
+      warnings,
     };
+
+    function locate(source: AutoMovieEnginePlanarSupport.IError): IAutoMovieArchetypeError {
+      return {
+        ...createArchetypeError({
+          kind: "articulation", archetype, axis: "folded", path: "$input.folded",
+          value: preferred, reason: `${limb} support. ${source.reason}`, fix: source.fix,
+          source, location: source.location,
+        }),
+        severity: source.severity,
+      };
+    }
   }
 }
