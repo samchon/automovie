@@ -23,8 +23,9 @@ import type {
 import { AutoMovieMotionHumanGrip } from "../../../authoring/AutoMovieMotionHumanGrip";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
-import { motionHumanHeld } from "../../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { requireOtherPerformer } from "../../partner-contact/requireOtherPerformer";
 import { readWardrobeAffordance } from "../hands/readWardrobeAffordance";
 import { wardrobeFinding } from "../hands/wardrobeFinding";
@@ -53,18 +54,21 @@ function course(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPlaceOverHead.IMeasure,
 ): IAutoMovieResult<ILoopCourse, IAutoMovieMotionError, null> {
-  requireOtherPerformer(
+  const distinct: ReturnType<typeof readHumanValidation<void>> = readHumanValidation(context, () => requireOtherPerformer(
     context.subject,
     props.partner,
     "a neck loop needs another performer as the wearer",
-  );
+  ));
+  if (!distinct.success) return distinct;
   const side: AutoMovieHumanSide = props.side ?? "right";
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
+  const retained: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
     context,
     side,
     props.prop,
   );
+  if (!retained.success) return retained;
+  const held: IAutoMovieMotionHumanHeld.IHeld = retained.value;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
   const shapes: readonly IAutoMoviePhysicalShape[] = reader.prop.shapes ?? [];
   if (
@@ -119,7 +123,7 @@ function course(
   const bothHeld: boolean = otherHeld === props.prop;
   const relative = AutoMovieEngineRigidTransform.prepareRelative(entry);
   const carrying: IAutoMovieRigidTransform = relative(wrist(context, side));
-  const assisting: IAutoMovieMotionHumanGrip.IHeld | undefined = bothHeld
+  const assisted: ReturnType<typeof AutoMovieMotionHumanGrip.prepareAt> | undefined = bothHeld
     ? undefined
     : AutoMovieMotionHumanGrip.prepareAt({
         ...context,
@@ -127,7 +131,17 @@ function course(
       }, {
         side: other,
         target: { type: "site", entity: props.prop, site: brace.id },
-      })(0);
+      });
+  if (assisted?.success === false) return assisted;
+  const sampled: IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null> | undefined =
+    assisted === undefined ? undefined : assisted.value(0);
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(retained.warnings ?? []),
+    ...(assisted?.warnings ?? []),
+    ...(sampled?.warnings ?? []),
+  ];
+  if (sampled?.success === false) return { ...sampled, warnings };
+  const assisting: IAutoMovieMotionHumanGrip.IHeld | undefined = sampled?.value;
   const support: IAutoMovieRigidTransform = assisting === undefined
     ? relative(wrist(context, other))
     : { position: assisting.goal.point, rotation: assisting.goal.rotation! };
@@ -176,9 +190,12 @@ function course(
   const placement = prepareOverheadPath({
     wear, front, centre, halfBreadth: inner, body: partner.body, bones, clearance,
   });
-  if (!placement.success) return placement;
+  if (!placement.success) return { ...placement, warnings: [...warnings, ...(placement.warnings ?? [])] };
   const stopped = placement.value.stops(entry, handGap, admit);
-  if (!stopped.success) return stopped;
+  const findings: readonly IAutoMovieMotionError[] = [
+    ...warnings, ...(placement.warnings ?? []), ...(stopped.warnings ?? []),
+  ];
+  if (!stopped.success) return { ...stopped, warnings: findings };
   const path = stopped.value;
   const lowering: number = path.lengths.slice(1).reduce(
     (sum, distance) => sum + distance,
@@ -194,7 +211,7 @@ function course(
     bothHeld,
     seat: partner.body.surfaces.regions.sternum.bone,
   };
-  return { success: true, value };
+  return findings.length === 0 ? { success: true, value } : { success: true, value, warnings: findings };
 }
 
 export { course as prepareHumanNeckLoopCourse };

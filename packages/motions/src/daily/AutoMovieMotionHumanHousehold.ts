@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHandSequenceContact,
   IAutoMovieMotionHumanHandSequencePose,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -154,7 +153,7 @@ export namespace AutoMovieMotionHumanHousehold {
    */
   export function dropObject(
     context: IAutoMovieMotionHumanActionContext<IDropObject>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanDroppedObject> {
     return prepareHumanDroppedObject(context);
   }
 

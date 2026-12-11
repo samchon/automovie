@@ -285,10 +285,10 @@ describe("carrier loaded push plan", () => {
       const grips = params.handles.map(({ side, site }) => ({
         side,
         site,
-        grip: AutoMovieMotionHumanGrip.prepareAt(standing, {
+        grip: requireMotionValue(requireMotionValue(AutoMovieMotionHumanGrip.prepareAt(standing, {
           side,
           target: { type: "site", entity: prop.subject, site },
-        })(0),
+        }))(0)),
       }));
       for (const { side, grip } of grips) {
         posture.limbs[`${side}Arm`] = { ...grip.goal, planted: true };

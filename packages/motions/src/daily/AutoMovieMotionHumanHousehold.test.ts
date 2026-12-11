@@ -1,4 +1,5 @@
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
@@ -333,16 +334,16 @@ describe("daily household plan", () => {
       openSeconds: 0.45,
     };
     const drop: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanHousehold.dropObject(held(dropParams));
+      requireMotionValue(AutoMovieMotionHumanHousehold.dropObject(held(dropParams)));
     expectCues(drop, "dropped", [["dropped", 0.3]]);
     expectGrip(drop, 0.3);
     const launch: IAutoMovieMotionPropLaunch | undefined = drop.launches[0];
     assert.ok(drop.launches.length === 1 && launch !== undefined &&
         launch.prop === prop.subject && nclose(launch.time, 0.3, 1e-9) &&
         vclose(launch.point, origin) && vclose(launch.velocity, { x: 0, y: 0, z: 0 }), "the stationary grip supplies one launch at its entry point");
-    assert.deepEqual(captureRefusal(isHumanMotionAbort, () =>
+    assert.deepEqual(readMotionFinding(
         AutoMovieMotionHumanHousehold.dropObject(held({ ...dropParams, side: "left" })),
-      )?.kind, "affordance", "a hand without custody cannot drop the prop");
+      ).kind, "affordance", "a hand without custody cannot drop the prop");
 
     assert.deepEqual(captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanHousehold.washDish(held({ ...scrub, side: "left" })),

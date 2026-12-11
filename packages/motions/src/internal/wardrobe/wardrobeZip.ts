@@ -78,7 +78,7 @@ export function wardrobeZip(
       ],
       names: { end: "relax" },
     });
-  const driven: ReturnType<typeof AutoMovieMotionHumanGrip.prepareDrive> = AutoMovieMotionHumanGrip.prepareDrive(context, {
+  const driven: ReturnType<typeof AutoMovieMotionHumanGrip.drive> = AutoMovieMotionHumanGrip.drive(context, {
     phases,
     target,
     effector: { type: "hand", side, surface: "grip" },

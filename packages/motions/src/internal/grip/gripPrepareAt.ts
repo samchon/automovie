@@ -12,20 +12,6 @@ import type { IHumanGripOnHeld } from "../grasp/IHumanGripOnHeld";
 import { prepareHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
 import { propOf } from "./propOf";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
-
-/**
- * Prepares a hand holding a prop's affordance: where the wrist goes, how
- * the hand is turned, how its digits close, and what it may turn freely, read
- * from the prop's displayed frame at a second.
- */
-export function gripPrepareAt(
-  context: IAutoMovieMotionHumanActionContext,
-  props: Pick<IAutoMovieMotionHumanGrip.IAt, "target" | "side" | "grip">,
-): (t: number) => IAutoMovieMotionHumanGrip.IHeld {
-  const read: NonNullable<Extract<ReturnType<typeof prepareGripAt>, { success: true }>["value"]> = requireHumanValidation(prepareGripAt(context, props));
-  return (t: number) => requireHumanValidation(read(t));
-}
 
 /** Prepare a displayed grip reader with its material and closure findings. */
 export function prepareGripAt(

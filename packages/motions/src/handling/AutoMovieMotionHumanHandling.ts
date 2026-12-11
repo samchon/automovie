@@ -34,8 +34,9 @@ import { bindPutDownPlaying } from "../internal/put-down/bindPutDownPlaying";
 import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 import { preparePutDownAction } from "../internal/put-down/preparePutDownAction";
 import { preparePutDownApertureAction } from "../internal/put-down/preparePutDownApertureAction";
-import { createHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../internal/human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../internal/human-refusal-diagnostics/admitHumanNumericRange";
+import { readHumanValidation } from "../internal/human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../internal/human-refusal-diagnostics/refuseHumanMotion";
 
 /** Handling action templates for grasps, placements, fasteners and instruments. */
 export namespace AutoMovieMotionHumanHandling {
@@ -319,46 +320,43 @@ export namespace AutoMovieMotionHumanHandling {
    * `AutoMovieMotionHumanUtensilTasks.cutWithKnifeAndFork`, next.
    *
    * @param context The held props, their sites and targets, and the hold.
-   * @returns The prepared bring, decisive at `brought`.
-   * @throws {Error} `parameter` on `hands` when none is
-   *   named, on `width` below 0 and on `hold` below 0; `Custody.carry`'s
-   *   refusal for a hand that does not hold its prop, and the reach's for a
-   *   target the arm cannot lay the site on.
+   * @returns The prepared bring, decisive at `brought`, or findings for the
+   *   hands, width, hold and reachable targets.
    * @mechanics delegated
    */
   export function bring(
     context: IAutoMovieMotionHumanActionContext<IBring>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
     const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
       (side: AutoMovieHumanSide): boolean => context.params.hands[side] !== undefined,
     );
     if (sides.length === 0)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "hands",
         value: context.params.hands,
         feasible: null,
         reason: "no hand brings a held site",
         fix: "name the left or the right hand's prop, site and target",
-      });
-    const width: number = HumanMotionBound.least(
+      }, context.offset);
+    const width: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
       "width",
       context.params.width ?? 0,
-      0,
-      "m",
+      { kind: "range", minimum: 0, maximum: null, unit: "m" },
     );
-    const hold: number = HumanMotionBound.least(
+    if (!width.success) return width;
+    const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
       "hold",
       context.params.hold ?? 0,
-      0,
-      "s",
+      { kind: "range", minimum: 0, maximum: null, unit: "s" },
     );
+    if (!hold.success) return hold;
     const effector = (side: AutoMovieHumanSide): IAutoMovieMotionHumanEffectorHeld => ({
       type: "held",
       prop: context.params.hands[side]!.prop,
       site: context.params.hands[side]!.site,
     });
-    const travel: number = Math.max(
+    const travel: ReturnType<typeof readHumanValidation<number>> = readHumanValidation(context, () => Math.max(
       ...sides.map(
         (side: AutoMovieHumanSide): number =>
           AutoMovieMotionHumanReach.prepareMeasure(context, {
@@ -368,27 +366,28 @@ export namespace AutoMovieMotionHumanHandling {
             effector: effector(side),
           })(0).travel,
       ),
-    );
+    ));
+    if (!travel.success) return travel;
     const phases = AutoMovieMotionHumanPhases.sequence<"bring" | "brought">(
       context,
       {
         phases: [
           {
             name: "bring",
-            length: { type: "aimed", reach: travel, target: width },
+            length: { type: "aimed", reach: travel.value, target: width.value },
             event: false,
           },
-          { name: "brought", length: hold, fixed: true },
+          { name: "brought", length: hold.value, fixed: true },
         ],
       },
     );
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: sides.flatMap((side: AutoMovieHumanSide) => {
         const hand: IBringHand = context.params.hands[side]!;
         return [
-          AutoMovieMotionHumanReach.arm(context, {
+          AutoMovieMotionHumanReach.prepareArm(context, {
             phases,
             side,
             stages: [
@@ -403,7 +402,7 @@ export namespace AutoMovieMotionHumanHandling {
               },
             ],
           }),
-          AutoMovieMotionHumanCustody.carry(context, {
+          AutoMovieMotionHumanCustody.prepareCarry(context, {
             phases,
             prop: hand.prop,
             sides: [side],

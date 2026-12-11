@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
@@ -88,7 +89,7 @@ describe("AutoMovieMotionHumanHandling.bring", () => {
         props: [pen, paper],
         holds: { right: pen.subject },
       });
-      return { context, motion: AutoMovieMotionHumanHandling.bring(context) };
+      return { context, motion: requireMotionValue(AutoMovieMotionHumanHandling.bring(context)) };
     };
     const brought = (motion: IAutoMovieMotionHumanPrepared): number =>
       motion.events.find((event) => event.name === "brought")!.time;

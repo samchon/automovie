@@ -2,10 +2,9 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCarryHang,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -13,7 +12,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Loads carried at the sides with the arms hanging, performed over a walk
@@ -37,10 +36,13 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
  */
 export function carryHang(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarryHang.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanCarryHang.IParams = context.params;
   const duration: number = p.duration ?? SECONDS;
-  HumanMotionBound.above("duration", duration, 0, "s");
+  const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("duration", duration, {
+    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
+  });
+  if (!admitted.success) return admitted;
   // The loads settle over `SETTLE`, or half a shorter carry, and hang the rest.
   const settle: number = Math.min(SETTLE, duration / 2);
   const phases: IAutoMovieMotionHumanPhases<CarryInstant> =
@@ -53,12 +55,12 @@ export function carryHang(
   const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
     (side: AutoMovieHumanSide): boolean => p[side] !== undefined,
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: sides.flatMap(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart[] => [
-        AutoMovieMotionHumanReach.arm(context, {
+      (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPartOutcome[] => [
+        AutoMovieMotionHumanReach.prepareArm(context, {
           phases,
           side,
           stages: [
@@ -86,7 +88,7 @@ export function carryHang(
           // the root and the trunk.
           recourse: [],
         }),
-        AutoMovieMotionHumanCustody.carry(context, {
+        AutoMovieMotionHumanCustody.prepareCarry(context, {
           phases,
           prop: p[side]!,
           sides: [side],

@@ -83,7 +83,7 @@ export function prepareWardrobeZip(
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
-      AutoMovieMotionHumanGrip.prepareDrive(context, {
+      AutoMovieMotionHumanGrip.drive(context, {
         phases,
         target,
         effector: { type: "hand", side, surface: "grip" },

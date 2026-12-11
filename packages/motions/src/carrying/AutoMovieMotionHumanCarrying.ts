@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStep,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -94,7 +93,7 @@ export namespace AutoMovieMotionHumanCarrying {
    */
   export function carryHang(
     context: IAutoMovieMotionHumanActionContext<IHang>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof carryingCarryHang> {
     return carryingCarryHang(context);
   }
 

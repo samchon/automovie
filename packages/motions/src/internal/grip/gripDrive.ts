@@ -26,20 +26,6 @@ import { mechanismAmount } from "./mechanismAmount";
 import { admitDriveOrder } from "./ordered";
 import { ranged } from "./ranged";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
-
-/**
- * A gripping hand that drives a mechanism: pressed along the target's +Y,
- * turned about it, slid along it, or swung about a hinge line; and, when the
- * target resolves to a joint, that joint's travel on `profile`
- * (`IAutoMovieMotionDrive`), the hand holding the moving site.
- */
-export function gripDrive<Instant extends string>(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanGrip.IDrive<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
-  return requireHumanValidation(prepareGripDrive(context, props));
-}
 
 /** Prepare the mechanism drive, retaining authored timing and arm findings. */
 export function prepareGripDrive<Instant extends string>(

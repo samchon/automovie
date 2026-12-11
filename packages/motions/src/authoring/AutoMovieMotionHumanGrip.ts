@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { gripDrive, prepareGripDrive } from "../internal/grip/gripDrive";
+import { prepareGripDrive } from "../internal/grip/gripDrive";
 import { gripDriveTool } from "../internal/grip/gripDriveTool";
 import { gripDuration } from "../internal/grip/gripDuration";
 import { gripFreedom } from "../internal/grip/gripFreedom";
@@ -21,7 +21,7 @@ import { gripHandBack } from "../internal/grip/gripHandBack";
 import { gripMeasureSlide } from "../internal/grip/gripMeasureSlide";
 import { gripOn } from "../internal/grip/gripOn";
 import { prepareGripOperate } from "../internal/grip/gripOperate";
-import { gripPrepareAt } from "../internal/grip/gripPrepareAt";
+import { prepareGripAt } from "../internal/grip/gripPrepareAt";
 import { gripPrepareCylinder } from "../internal/grip/gripPrepareCylinder";
 import { gripSoft } from "../internal/grip/gripSoft";
 import { gripTogether } from "../internal/grip/gripTogether";
@@ -366,8 +366,8 @@ export namespace AutoMovieMotionHumanGrip {
    * @param context The occurrence's context.
    * @param props The site, the hand and the grip kind.
    * @returns The reader, at `t` seconds since the action's start, the instant
-   *   the prop's frame is read at: the resolved grip.
-   * @throws {Error} With kind `reach`, axis `affordance`:
+   *   the prop's frame is read at, or an authored finding. The reader returns
+   *   the resolved grip or a `reach` finding on `affordance`.
    *   for a site that names no prop, give the prop's subject as
    *   `target.entity`; for a prop that declares no such affordance, name one it
    *   declares; for a prop with no collider shapes, give the prop its shapes;
@@ -377,8 +377,8 @@ export namespace AutoMovieMotionHumanGrip {
   export function prepareAt(
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanGrip.IAt, "target" | "side" | "grip">,
-  ): (t: number) => IAutoMovieMotionHumanGrip.IHeld {
-    return gripPrepareAt(context, props);
+  ): ReturnType<typeof prepareGripAt> {
+    return prepareGripAt(context, props);
   }
 
   /**
@@ -551,8 +551,7 @@ export namespace AutoMovieMotionHumanGrip {
    * @param context The occurrence's context.
    * @param props The target, the hand surface, the mechanism, the profile and
    *   the instants.
-   * @returns The part.
-   * @throws {Error} `parameter` on `at` or `to` for
+   * @returns The part or findings, including `parameter` on `at` or `to` for
    *   instants out of clock order, and on `until` for one not after `at`: name
    *   them in order; `parameter` on `mechanism.travel` for a press with no
    *   travel where the target's articulation states none: give the travel;
@@ -564,20 +563,6 @@ export namespace AutoMovieMotionHumanGrip {
    *   world frame and accepts less than a half-turn in either direction.
    */
   export function drive<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanGrip.IDrive<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return gripDrive<Instant>(context, props);
-  }
-
-  /**
-   * Prepare a grip's mechanism drive and retain the authored findings.
-   *
-   * @param context The occurrence and its displayed mechanism.
-   * @param props The target, grip, mechanism and the instants of the stroke.
-   * @returns The admitted grip, drive and cues, or findings that prevented them.
-   */
-  export function prepareDrive<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IDrive<Instant>,
   ): ReturnType<typeof prepareGripDrive<Instant>> {

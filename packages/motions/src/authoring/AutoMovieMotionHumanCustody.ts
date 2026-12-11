@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { ballistic } from "../internal/custody/ballistic";
-import { custodyCarry, prepareCustodyCarry } from "../internal/custody/custodyCarry";
+import { prepareCustodyCarry } from "../internal/custody/custodyCarry";
 import { custodyCede } from "../internal/custody/custodyCede";
 import { custodyDemands } from "../internal/custody/custodyDemands";
 import { custodyDepth } from "../internal/custody/custodyDepth";
@@ -36,7 +36,6 @@ import { custodyPace } from "../internal/custody/custodyPace";
 import { custodyPlace } from "../internal/custody/custodyPlace";
 import { custodyPreparePalmGrip } from "../internal/custody/custodyPreparePalmGrip";
 import { custodyPreparePutDown } from "../internal/custody/custodyPreparePutDown";
-import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 import { custodyPreparePutDownAperture } from "../internal/custody/custodyPreparePutDownAperture";
 import { custodyPrepareSelectivePlacement } from "../internal/custody/custodyPrepareSelectivePlacement";
 import { custodyPrepareWristAttachment } from "../internal/custody/custodyPrepareWristAttachment";
@@ -734,21 +733,7 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The phases, the prop, the hands, the orientation and the
    *   window.
-   * @returns The part.
-   */
-  export function carry<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanCustody.ICarry<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return custodyCarry<Instant>(context, props);
-  }
-
-  /**
-   * Retain each authored grip and return its entry findings if it cannot carry.
-   *
-   * @param context The entered performer and its props.
-   * @param props The held prop, named hands, orientation and carry window.
-   * @returns The grip contacts and continuing holds, or the findings on the
+   * @returns The grip contacts and continuing holds or the findings on the
    *   hands that cannot retain the prop, in their authored order.
    */
   export function prepareCarry<Instant extends string>(
@@ -1110,16 +1095,8 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The phases, the prop, the hands, the release instant and the
    *   aim.
-   * @returns The part.
+   * @returns The release part or its custody and flight findings.
    */
-  export function launch<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanCustody.ILaunch<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return requireHumanValidation(custodyLaunch(context, props));
-  }
-
-  /** Prepare the held prop's release and return its custody and flight findings. */
   export function prepareLaunch<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ILaunch<Instant>,

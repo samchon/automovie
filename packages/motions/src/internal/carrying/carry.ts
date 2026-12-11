@@ -4,6 +4,7 @@ import type {
   AutoMovieMotionHumanChannelClaim,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCarry,
@@ -31,7 +32,7 @@ import type { ICarryPlaces } from "./carry/ICarryPlaces";
 import { carryBetween } from "./carry/carryBetween";
 import { carryPlaces } from "./carry/carryPlaces";
 import { loadedWalkPace } from "./loadedWalkPace";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /**
@@ -85,14 +86,13 @@ export function carry(
   );
   // A tenth of the body's mass when the author names none, the contract's
   // default (`IAutoMovieMotionHumanCarry.IParams.load`).
-  const load: number = p.load ?? 0.1;
-  HumanMotionBound.within(
+  const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "load",
-    load,
-    0,
-    0.25,
-    "of the body's mass",
+    p.load ?? 0.1,
+    { kind: "range", minimum: 0, maximum: 0.25, unit: "of the body's mass" },
   );
+  if (!admitted.success) return admitted;
+  const load: number = admitted.value;
 
   // The walk: to the point, facing along the way, slowed by a held load.
   const manner: IAutoMovieMotionManner = {
@@ -212,13 +212,13 @@ export function carry(
   const loadedBody: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(walking, [lean]);
   // Two loaded hands reach together (left first, as `carryPlaces` lists them).
-  const reach: IAutoMovieMotionHumanPreparedPart =
+  const reach: IAutoMovieMotionHumanAuthoring.IPartOutcome =
     arms.length === 2
       ? AutoMovieMotionHumanReach.both(loadedBody, {
           left: arms[0]!,
           right: arms[1]!,
         })
-      : AutoMovieMotionHumanReach.arm(loadedBody, arms[0]!);
+      : AutoMovieMotionHumanReach.prepareArm(loadedBody, arms[0]!);
 
   // The head and an arm no load holds are the walk's to yield, as a walk's
   // own are: a one-hand or hip load leaves the other arm free.

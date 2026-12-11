@@ -12,7 +12,7 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
 import type { AutoMovieMotionHumanHeldTool } from "../../handling/AutoMovieMotionHumanHeldTool";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Prepare actuation and return while preserving the displayed tool grip. */
 export function prepareHeldToolWorkAction(
@@ -20,20 +20,19 @@ export function prepareHeldToolWorkAction(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { tool, side, by, position, squeeze, dwell, release } =
     context.params;
+  const approach: ReturnType<typeof admitHumanNumericRange> | undefined = position === undefined
+    ? undefined
+    : admitHumanNumericRange("position.seconds", position.seconds, {
+      kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
+    });
+  if (approach?.success === false) return approach;
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "approach" | "squeeze" | "actuated" | "release" | "end"
   > = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       {
         name: "approach",
-        length: position === undefined
-          ? 0
-          : HumanMotionBound.above(
-              "position.seconds",
-              position.seconds,
-              0,
-              "s",
-            ),
+        length: approach?.value ?? 0,
         fixed: true,
         event: false,
       },
@@ -44,13 +43,13 @@ export function prepareHeldToolWorkAction(
   });
   const custody: ReturnType<typeof AutoMovieMotionHumanCustody.move> =
     position === undefined
-      ? { success: true as const, value: AutoMovieMotionHumanCustody.carry(context, {
+      ? AutoMovieMotionHumanCustody.prepareCarry(context, {
           phases,
           prop: tool,
           sides: [side],
           start: "start",
           end: "end",
-        }) }
+        })
       : AutoMovieMotionHumanCustody.move(context, {
           phases,
           prop: tool,

@@ -15,18 +15,6 @@ import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { prepareHumanLevelTrack } from "../prepared-tracks/prepareHumanLevelTrack";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
-
-/**
- * Keeps a held prop in its hands through a window, turned with the hand or
- * kept upright.
- */
-export function custodyCarry<Instant extends string>(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanCustody.ICarry<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
-  return requireHumanValidation(prepareCustodyCarry(context, props));
-}
 
 /** Prepare a carried prop only when each authored hand has its grip at entry. */
 export function prepareCustodyCarry<Instant extends string>(
@@ -38,12 +26,16 @@ export function prepareCustodyCarry<Instant extends string>(
   const motionEnd: number = props.phases.end;
   const helds: IAutoMovieMotionHumanHeld.IHeld[] = [];
   const errors: IAutoMovieMotionError[] = [];
+  const warnings: IAutoMovieMotionError[] = [];
   for (const side of props.sides) {
     const held: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(context, side, props.prop);
+    warnings.push(...(held.warnings ?? []));
     if (held.success) helds.push(held.value);
     else errors.push(...held.errors);
   }
-  if (errors.length !== 0) return { success: false, value: null, errors };
+  const metadata: Pick<IAutoMovieResult.ISuccess<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError>, "warnings"> =
+    warnings.length === 0 ? {} : { warnings };
+  if (errors.length !== 0) return { success: false, value: null, errors, ...metadata };
   const value: ReturnType<typeof prepareHumanPart> = prepareHumanPart({
     tracks: props.orientation === "upright"
       ? helds.map((held) =>
@@ -75,5 +67,5 @@ export function prepareCustodyCarry<Instant extends string>(
       }),
     ),
   });
-  return { success: true, value };
+  return { success: true, value, ...metadata };
 }

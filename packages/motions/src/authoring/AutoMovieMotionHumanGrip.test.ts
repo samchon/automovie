@@ -163,12 +163,12 @@ describe("cycling helmet grip", () => {
     );
     for (const site of ["hold", "brace"] as const)
       for (const side of ["left", "right"] as const) {
-        const read: ReturnType<typeof AutoMovieMotionHumanGrip.prepareAt> =
-          AutoMovieMotionHumanGrip.prepareAt(context, {
+        const read: NonNullable<ReturnType<typeof AutoMovieMotionHumanGrip.prepareAt>["value"]> =
+          requireMotionValue(AutoMovieMotionHumanGrip.prepareAt(context, {
             target: { type: "site", entity: "helmet", site },
             side,
-          });
-        const held: IAutoMovieMotionHumanGrip.IHeld = read(0);
+          }));
+        const held: IAutoMovieMotionHumanGrip.IHeld = requireMotionValue(read(0));
         assert.ok((["Thumb", "Index", "Middle", "Ring", "Little"] as const).every(
             (digit): boolean => {
               const gap: number | undefined = held.closure.gaps[digit];
@@ -280,12 +280,9 @@ describe("grip cylinder", () => {
  */
 describe("grip drive", () => {
   /* The kind and axis of the refusal a call throws; null when it returns. */
-  function refusal(run: () => unknown): readonly [string, string] | null {
-    const refused: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      run,
-    );
-    return refused === null ? null : [refused.kind, refused.axis];
+  function refusal(result: ReturnType<typeof AutoMovieMotionHumanGrip.drive>): readonly [string, string] {
+    const refused: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
+    return [refused.kind, refused.axis];
   }
 
   test("`AutoMovieMotionHumanGrip.drive` moves a mechanism with a hand, `duration` times it from the defaults and `width` sizes a grasp", async () => {
@@ -320,7 +317,7 @@ describe("grip drive", () => {
 
     // 1. The part.
     const turned: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanGrip.drive(context, {
+      requireMotionValue(AutoMovieMotionHumanGrip.drive(context, {
         phases,
         target: knob,
         effector,
@@ -328,7 +325,7 @@ describe("grip drive", () => {
         time: "contact",
         holdEnd: "release",
         end: "end",
-      });
+      }));
     const track = turned.tracks[0];
     assert.ok(turned.tracks.length === 1 && track?.type === "limb" &&
         track.limb === "rightArm" && nclose(track.start, 0) && nclose(track.end, phases.time("end")), "one track on the right arm over the whole trajectory");
@@ -338,7 +335,7 @@ describe("grip drive", () => {
     assert.deepEqual(turned.drives, [], "a frame that is no articulation drives no prop");
 
     // 2. Order.
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(refusal(
         AutoMovieMotionHumanGrip.drive(context, {
           phases,
           target: knob,
@@ -350,7 +347,7 @@ describe("grip drive", () => {
       ), ["parameter", "until"], "a move that ends before the hand arrives refuses on until");
 
     // 3. Mechanisms the target cannot answer.
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(refusal(
         AutoMovieMotionHumanGrip.drive(context, {
           phases,
           target: knob,
@@ -359,7 +356,7 @@ describe("grip drive", () => {
           time: "contact",
         }),
       ), ["affordance", "mechanism.hinge"], "a swing with no hinge refuses on mechanism.hinge");
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(refusal(
         AutoMovieMotionHumanGrip.drive(context, {
           phases,
           target: knob,
@@ -385,7 +382,7 @@ describe("grip drive", () => {
     assert.equal(width.success, true);
     assert.ok(nclose(
         width.value,
-        AutoMovieMotionHumanGrip.prepareAt(context, { target: handle, side: "right" })(0).aperture,
+        requireMotionValue(requireMotionValue(AutoMovieMotionHumanGrip.prepareAt(context, { target: handle, side: "right" }))(0)).aperture,
       ), "a handle's width is the grasp's aperture");
     const refusedWidth: ReturnType<typeof AutoMovieMotionHumanGrip.width> = AutoMovieMotionHumanGrip.width(context, { target: knob, side: "right" });
     assert.equal(refusedWidth.success, false);
@@ -432,7 +429,7 @@ describe("grip drive contact", () => {
     const phases: IAutoMovieMotionHumanPhases = GripGeometryFixture.phasesOf(
       context,
     );
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.drive(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanGrip.drive(
       context,
       {
         phases,
@@ -443,7 +440,7 @@ describe("grip drive contact", () => {
         holdEnd: "release",
         end: "end",
       },
-    );
+    ));
     assert.equal(part.contacts.length, 1);
     const contact: IAutoMovieMotionHumanPreparedPart["contacts"][number] =
       part.contacts[0]!;
@@ -535,7 +532,7 @@ describe("grip drive hinge stop", () => {
         params: {},
         template: (context) => {
           const phases: IAutoMovieMotionHumanPhases = GripGeometryFixture.phasesOf(context);
-          const drive = (angle: number): IAutoMovieMotionHumanPreparedPart =>
+          const drive = (angle: number): ReturnType<typeof AutoMovieMotionHumanGrip.drive> =>
             AutoMovieMotionHumanGrip.drive(context, {
               phases,
               target: GripGeometryFixture.BAR,
@@ -545,17 +542,12 @@ describe("grip drive hinge stop", () => {
               holdEnd: "release",
               end: "end",
             });
-          assert.throws(
-            () => drive(-initial - 0.25),
-            (error: unknown): boolean =>
-              isHumanMotionAbort(error) &&
-              error.kind === "parameter" &&
-              error.axis === "mechanism",
-          );
+          const outside: ReturnType<typeof readMotionFinding> = readMotionFinding(drive(-initial - 0.25));
+          assert.deepEqual([outside.kind, outside.axis], ["parameter", "mechanism"]);
           return AutoMovieMotionHumanAuthoring.prepare(context, {
             phases,
             base: AutoMovieMotionHumanBase.entered(context, { phases }),
-            parts: [drive(-initial)],
+            parts: [requireMotionValue(drive(-initial))],
           });
         },
       }).node,
@@ -644,13 +636,13 @@ describe("grip fixed hinge drive profile", () => {
     const quarter: number = profile.start + span / 4;
     const midpoint: number = profile.start + span / 2;
     for (const to of [profile.to, -base]) {
-      const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.drive(
+      const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanGrip.drive(
         context,
         {
           ...options,
           profile: { ...profile, to },
         },
-      );
+      ));
       assert.equal(part.drives.length, 1);
       const drive: IAutoMovieMotionHumanPreparedPart["drives"][number] = part.drives[0]!;
       assert.equal(drive.articulation, "hinge");
@@ -709,7 +701,7 @@ describe("grip fixed hinge drive profile", () => {
       assert(nclose(rate(midpoint), (15 / 8) * (to / span), 1e-6));
       assert(nclose(rate(profile.end), 0, 1e-6));
     }
-    const overflow = captureRefusal(isHumanMotionAbort, () =>
+    const overflow: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanGrip.drive(context, {
         ...options,
         profile: { ...profile, to: 18 },
@@ -722,18 +714,18 @@ describe("grip fixed hinge drive profile", () => {
       maximum: 16,
       unit: "deg",
     });
-    assert.equal(captureRefusal(isHumanMotionAbort, () =>
+    assert.equal(readMotionFinding(
       AutoMovieMotionHumanGrip.drive(context, { ...options, profile: { ...profile, to: -base - 0.25 } }),
     )?.axis, "profile.to");
-    assert.equal(captureRefusal(isHumanMotionAbort, () =>
+    assert.equal(readMotionFinding(
       AutoMovieMotionHumanGrip.drive(context, { ...options, profile: { ...profile, start: held - 0.01 } }),
     )?.axis, "profile");
-    assert.equal(captureRefusal(isHumanMotionAbort, () =>
+    assert.equal(readMotionFinding(
       AutoMovieMotionHumanGrip.drive(context, {
         ...options, profile: { type: "damped", from: 0, to: profile.to, start: profile.start, frequency: 1 },
       }),
     )?.axis, "profile.type");
-    assert.equal(captureRefusal(isHumanMotionAbort, () =>
+    assert.equal(readMotionFinding(
       AutoMovieMotionHumanGrip.drive(GripDriveFixture.withReader(entered, GripDriveFixture.cupboard(shoulder.x, false), (): number => base), options),
     )?.axis, "target");
   });
@@ -780,7 +772,7 @@ describe("grip fixed hinge upper stop", () => {
       start: phases.time("contact"),
       end: phases.time("release"),
     };
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.drive(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanGrip.drive(
       context,
       {
         phases,
@@ -792,7 +784,7 @@ describe("grip fixed hinge upper stop", () => {
         end: "end",
         profile,
       },
-    );
+    ));
     const travel = prepareReadPreparedScalar(part.drives[0]!.travel);
     assert(nclose(travel(profile.end), limit, 0));
     assert(nclose(travel(phases.end), limit, 0));

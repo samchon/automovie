@@ -27,6 +27,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPerformer,
@@ -264,7 +265,7 @@ describe("custody carry", () => {
       end: "release",
     };
     const turned: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanCustody.carry(context, props);
+      requireMotionValue(AutoMovieMotionHumanCustody.prepareCarry(context, props));
     assert.deepEqual(turned.tracks.length, 0, "no motion tracks");
     assert.deepEqual(turned.contacts.length, 1, "one grip window");
     const window = turned.contacts[0]!;
@@ -275,8 +276,8 @@ describe("custody carry", () => {
     assert.ok(hold.side === "right" && hold.prop === "tray" && hold.start === 0, "right hand holds the tray from the start");
     assert.deepEqual(turned.modifiers?.length ?? 0, 0, "no ride modifier");
 
-    const refusal = captureRefusal(isHumanMotionAbort, () =>
-      AutoMovieMotionHumanCustody.carry(context, { ...props, sides: ["left"] }),
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      AutoMovieMotionHumanCustody.prepareCarry(context, { ...props, sides: ["left"] }),
     );
     assert.ok(refusal?.kind === "affordance" && refusal.axis === "prop", "empty left hand is refused on prop");
   });
@@ -318,14 +319,14 @@ describe("custody carry upright", () => {
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "carry", length: 1, fixed: true }],
     });
-    const part = AutoMovieMotionHumanCustody.carry(context, {
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanCustody.prepareCarry(context, {
       phases,
       prop: "tray",
       sides: ["right"],
       orientation: "upright",
       start: "start",
       end: "end",
-    });
+    }));
     const plan = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -1605,7 +1606,7 @@ describe("custody launch", () => {
     const target: IAutoMovieVector3 = { x: 0, y: 1, z: 6 };
 
     const aimed: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanCustody.launch(context, {
+      requireMotionValue(AutoMovieMotionHumanCustody.prepareLaunch(context, {
         phases,
         prop: "ball",
         sides: ["right"],
@@ -1621,7 +1622,7 @@ describe("custody launch", () => {
           },
           duration: 0.8,
         },
-      });
+      }));
     const window = aimed.contacts[0]!;
     assert.ok(aimed.tracks.length === 0 &&
         aimed.contacts.length === 1 &&
@@ -1659,7 +1660,7 @@ describe("custody launch", () => {
     // the same seed, and misses the target by some amount (a skill's scatter).
     const loose = (): IAutoMovieMotionPropLaunch =>
       launched(
-        AutoMovieMotionHumanCustody.launch(context, {
+        requireMotionValue(AutoMovieMotionHumanCustody.prepareLaunch(context, {
           phases,
           prop: "ball",
           sides: ["right"],
@@ -1670,7 +1671,7 @@ describe("custody launch", () => {
             duration: 0.8,
             tolerance: 0.25,
           },
-        }),
+        })),
       );
     const first: IAutoMovieMotionPropLaunch = loose();
     const landing: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -1687,13 +1688,13 @@ describe("custody launch", () => {
 
     const velocity: IAutoMovieVector3 = { x: 0.5, y: 4, z: 7 };
     const stated: IAutoMovieMotionPropLaunch = launched(
-      AutoMovieMotionHumanCustody.launch(context, {
+      requireMotionValue(AutoMovieMotionHumanCustody.prepareLaunch(context, {
         phases,
         prop: "ball",
         sides: ["right"],
         time: "contact",
         aim: { type: "velocity", velocity },
-      }),
+      })),
     );
     assert.ok(vclose(stated.velocity, velocity), "stated velocity");
 
@@ -1705,13 +1706,13 @@ describe("custody launch", () => {
       z: 4,
     });
     const angled: IAutoMovieMotionPropLaunch = launched(
-      AutoMovieMotionHumanCustody.launch(context, {
+      requireMotionValue(AutoMovieMotionHumanCustody.prepareLaunch(context, {
         phases,
         prop: "ball",
         sides: ["right"],
         time: "contact",
         aim: { type: "angle", target: world(above), elevation: 50 },
-      }),
+      })),
     );
     const horizontal: number = Math.hypot(angled.velocity.x, angled.velocity.z);
     assert.ok(nclose(
@@ -1727,8 +1728,8 @@ describe("custody launch", () => {
         above.y,
         1e-5,
       ) && nclose(angled.velocity.x, 0, 1e-5), "passes through the target");
-    const tooFlat = captureRefusal(isHumanMotionAbort, () =>
-      AutoMovieMotionHumanCustody.launch(context, {
+    const tooFlat: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      AutoMovieMotionHumanCustody.prepareLaunch(context, {
         phases,
         prop: "ball",
         sides: ["right"],
@@ -1759,7 +1760,7 @@ describe("custody launch", () => {
     let propBindings: number = 0;
     let entryReads: number = 0;
     const dribble: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanCustody.launch(
+      requireMotionValue(AutoMovieMotionHumanCustody.prepareLaunch(
         {
           ...bouncing,
           prop(subject: string): IAutoMovieMotionHumanPropReader {
@@ -1785,7 +1786,7 @@ describe("custody launch", () => {
             surface: world({ x: 0, y: 0, z: 0 }),
           },
         },
-      );
+      ));
     assert.ok(entryReads > 0 && propBindings <= entryReads + 1, "the rebound binds the prop model at most once beyond the displayed frame reads");
     const hold = dribble.holds[0]!;
     assert.ok(dribble.holds.length === 1 &&
@@ -2435,10 +2436,10 @@ describe("custody push", () => {
     const held = props.handles.map(({ side, site }) => ({
       side,
       point: prop.affordances!.find(({ id }) => id === site)!.frame.translation,
-      offset: AutoMovieMotionHumanGrip.prepareAt(context, {
+      offset: requireMotionValue(requireMotionValue(AutoMovieMotionHumanGrip.prepareAt(context, {
         side,
         target: { type: "site", entity: prop.subject, site },
-      })(0).goal.contact!,
+      }))(0)).goal.contact!,
     }));
     /** The displayed bones of a prepared push at a second, the carrier at a frame. */
     function prepareBones(
@@ -3354,12 +3355,12 @@ describe("custody share", () => {
     const show: ReturnType<typeof motionActionContext.prepareDisplay> =
       motionActionContext.prepareDisplay(body);
     const points: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: AutoMovieMotionHumanGrip.prepareAt(context, {
+      left: requireMotionValue(requireMotionValue(AutoMovieMotionHumanGrip.prepareAt(context, {
         side: "left", target: { type: "site", entity: prop.subject, site: "left" },
-      })(0).goal.contact!,
-      right: AutoMovieMotionHumanGrip.prepareAt(context, {
+      }))(0)).goal.contact!,
+      right: requireMotionValue(requireMotionValue(AutoMovieMotionHumanGrip.prepareAt(context, {
         side: "right", target: { type: "site", entity: prop.subject, site: "right" },
-      })(0).goal.contact!,
+      }))(0)).goal.contact!,
     };
     return (side: AutoMovieHumanSide, t: number, frame: IAutoMovieRigidTransform): IAutoMovieVector3 => {
       const inputs: IAutoMovieMotionFrameSample[] = motion.inputs.map(
@@ -3552,9 +3553,9 @@ describe("custody share composed grip", () => {
     const opening = motionActionContext(body, {}, { subject, props: [prop] });
     const grips = (["left", "right"] as const).map((side) => {
       const site: string = side === "left" ? "holdLeft" : "holdRight";
-      const { goal } = AutoMovieMotionHumanGrip.prepareAt(opening, {
+      const { goal }: IAutoMovieMotionHumanGrip.IHeld = requireMotionValue(requireMotionValue(AutoMovieMotionHumanGrip.prepareAt(opening, {
         side, target: { type: "site", entity: prop.subject, site },
-      })(0);
+      }))(0));
       return {
         side, site, goal,
         material: AutoMovieEngineRigidTransform.preparePoint(prop.frame)(
@@ -4347,13 +4348,13 @@ describe("compose human held", () => {
     const phases: IAutoMovieMotionHumanPhases =
       AutoMovieMotionHumanPhases.of(context, { approach: 1 });
     const carry: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanCustody.carry(context, {
+      requireMotionValue(AutoMovieMotionHumanCustody.prepareCarry(context, {
         phases,
         prop: "glass",
         sides: ["right"],
         start: "start",
         end: "end",
-      });
+      }));
     assert.deepEqual(carry.contacts, [
       {
         part: "rightHand",
@@ -4470,7 +4471,7 @@ describe("sport defender possession playback", () => {
       base,
       parts: [
         ...move,
-        AutoMovieMotionHumanCustody.launch(
+        requireMotionValue(AutoMovieMotionHumanCustody.prepareLaunch(
           AutoMovieMotionHumanAuthoring.over(context, [base, ...move]),
           {
             phases,
@@ -4481,7 +4482,7 @@ describe("sport defender possession playback", () => {
               ? { type: "rebound", time: "regained" }
               : { type: "velocity", velocity: { x: 0, y: -1, z: 0 } },
           },
-        ),
+        )),
       ],
       decisive: "released",
     });
@@ -4693,15 +4694,15 @@ describe("sport defender possession playback chained", () => {
             base,
             parts: [
               moving,
-              AutoMovieMotionHumanCustody.launch(acted, {
+              requireMotionValue(AutoMovieMotionHumanCustody.prepareLaunch(acted, {
                 phases, prop: "ball", sides: ["right"], time: "first",
                 aim: { type: "rebound", time: "firstBack" },
-              }),
-              AutoMovieMotionHumanCustody.launch(acted, {
+              })),
+              requireMotionValue(AutoMovieMotionHumanCustody.prepareLaunch(acted, {
                 phases, prop: "ball", sides: ["right"], start: "firstBack", time: "second",
                 aim: { type: "rebound", time: "secondBack" },
-              }),
-              AutoMovieMotionHumanCustody.launch(under, {
+              })),
+              requireMotionValue(AutoMovieMotionHumanCustody.prepareLaunch(under, {
                 phases, prop: "ball", sides: ["right"], start: "secondBack", time: "shot",
                 aim: {
                   type: "target", duration: flightSeconds, tolerance: 0,
@@ -4710,7 +4711,7 @@ describe("sport defender possession playback chained", () => {
                     transform: { position: target, rotation: AutoMovieEngineQuaternion.identity() },
                   },
                 },
-              }),
+              })),
             ],
           });
         },

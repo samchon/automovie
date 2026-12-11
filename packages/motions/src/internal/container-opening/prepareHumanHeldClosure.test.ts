@@ -5,9 +5,10 @@ import type { IAutoMovieMotionHumanPrepared, IAutoMovieRigidTransform } from "@a
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import type { AutoMovieMotionHumanUtensilTasks } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
 import { prepareHumanHeldClosure } from "./prepareHumanHeldClosure";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -52,12 +53,12 @@ describe("prepareHumanHeldClosure", () => {
       ],
     });
 
-    const prepared: IAutoMovieMotionHumanPrepared = prepareHumanHeldClosure(
+    const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareHumanHeldClosure(
       context,
       "jar",
       "lid",
       "openJar",
-    );
+    ));
     assert.ok(Math.abs(prepared.end - 0.75) <= 1e-12);
     assert.equal(prepared.decisive, "opened");
     assert.deepEqual(
@@ -83,20 +84,18 @@ describe("prepareHumanHeldClosure", () => {
       turnSeconds: 0.4,
       liftSeconds: 0.3,
     };
-    assert.throws(
-      () => prepareHumanHeldClosure(motionActionContext(body, params), "jar", "lid", "openJar"),
-      HumanMotionAbort,
+    const missing: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      prepareHumanHeldClosure(motionActionContext(body, params), "jar", "lid", "openJar"),
     );
-    assert.throws(
-      () =>
-        prepareHumanHeldClosure(
+    assert.equal(missing.kind, "affordance");
+    const negative: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      prepareHumanHeldClosure(
           motionActionContext(body, { ...params, turnSeconds: -0.1 }),
           "jar",
           "lid",
           "openJar",
-        ),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) && error.kind === "parameter",
+      ),
     );
+    assert.equal(negative.kind, "parameter");
   });
 });

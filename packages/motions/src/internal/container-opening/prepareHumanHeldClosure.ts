@@ -12,6 +12,7 @@ import {
 import type {
   AutoMovieMotionHumanUtensilTasks,
 } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /** Guide a held lid or cap while maintaining the container's support. */
 export function prepareHumanHeldClosure(
@@ -22,19 +23,22 @@ export function prepareHumanHeldClosure(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { frame, side, steady, loosened, lifted, turnSeconds, liftSeconds } =
     context.params;
-  const phases: IAutoMovieMotionHumanPhases<"start" | "turn" | "loosened" | "opened" | "end"> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  type Clock = IAutoMovieMotionHumanPhases<"start" | "turn" | "loosened" | "opened" | "end">;
+  const timed: ReturnType<typeof readHumanValidation<Clock>> =
+    readHumanValidation(context, () => AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "turn", length: turnSeconds, fixed: true, event: false },
         { name: "loosened", length: liftSeconds, fixed: true },
         { name: "opened", length: 0, fixed: true },
       ],
-    });
+    }));
+  if (!timed.success) return timed;
+  const phases: Clock = timed.value;
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
-      AutoMovieMotionHumanCustody.carry(context, {
+      AutoMovieMotionHumanCustody.prepareCarry(context, {
         phases,
         prop: vessel,
         sides: [steady],

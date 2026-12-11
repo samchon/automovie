@@ -27,14 +27,12 @@ import {
 } from "../index";
 import { IDENTITY } from "../internal/reference-frames/IDENTITY";
 import { ZERO } from "../internal/reference-frames/ZERO";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The box and level tray share the walk's clock and keep both entry grips.
@@ -347,7 +345,7 @@ describe("carrying hanging loads", () => {
       motion.contacts.flatMap(({ part, kind, start, end, support }) =>
         kind === "grip" && support.kind === "prop" ? [[part, support.subject, start, end]] : [],
       );
-    const both: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanCarrying.carryHang(context);
+    const both: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanCarrying.carryHang(context));
     const settled: number | undefined = both.events.find(({ name }) => name === "settled")?.time;
     assert.ok(nclose(both.end, 3, 1e-9), `the carry lasts its 3 s, not ${both.end} s`);
     assert.ok(both.overlay === true, "the carry plays over another act");
@@ -360,10 +358,10 @@ describe("carrying hanging loads", () => {
       ["left", "bagL"],
       ["right", "bagR"],
     ], "both holds continue");
-    const right: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanCarrying.carryHang({
+    const right: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanCarrying.carryHang({
       ...context,
       params: { right: "bagR", duration: 3 },
-    });
+    }));
     assert.deepEqual(grips(right), [["rightHand", "bagR", 0, 1]], "the right bag alone keeps the right grip");
     assert.deepEqual(right.holds.map(({ side, prop }) => [side, prop]), [["right", "bagR"]], "the right hold alone continues");
     for (const [label, changed, kind, axis] of [
@@ -371,11 +369,8 @@ describe("carrying hanging loads", () => {
       ["a 0.01 s carry", { ...context, params: { ...params, duration: 0.01 } }, "parameter", "duration"],
       ["an empty right hand", { ...context, entry: { ...context.entry, holds: { left: "bagL" } } }, "affordance", "prop"],
     ] as const) {
-      const refusal: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () => AutoMovieMotionHumanCarrying.carryHang(changed),
-      );
-      assert.deepEqual([refusal?.kind, refusal?.axis], [kind, axis], label);
+      const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanCarrying.carryHang(changed));
+      assert.deepEqual([refusal.kind, refusal.axis], [kind, axis], label);
     }
   });
 });
