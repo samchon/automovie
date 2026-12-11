@@ -8,6 +8,7 @@ import type {
   IAutoMovieRecoveryChartLeafControls,
   IAutoMovieRecoveryChartLeafFit,
   IAutoMovieRecoveryChartRefinementClosure,
+  IAutoMovieRecoveryError,
 } from "@automovie/interface";
 
 import {
@@ -260,9 +261,10 @@ export function fitRecoveryChartLeaf(
       // The initial problem owns the box; restricted boundary hulls cannot shrink it.
       retainedEnclosureMm ??= { lower, upper };
       let area: IAutoMovieRecoveryChartAreaObservations.IResult | undefined,
-        reason: string | null = null;
+        reason: string | null = null,
+        findings: readonly IAutoMovieRecoveryError[] = [];
       try {
-        area = collectRecoveryChartAreaObservations({
+        const quadrature: ReturnType<typeof collectRecoveryChartAreaObservations> = collectRecoveryChartAreaObservations({
           verticesMm: input.verticesMm,
           triangles: input.triangles,
           parameters: input.parameters,
@@ -276,6 +278,11 @@ export function fitRecoveryChartLeaf(
           maxObservations: input.maxObservationRows,
           physicalGradientLengthMm: input.physicalGradientLengthMm,
         });
+        if (quadrature.success) area = quadrature.value;
+        else {
+          findings = quadrature.errors;
+          reason = findings.map(({ reason: cause }): string => cause).join("\n");
+        }
       } catch (failure: unknown) {
         reason = failure instanceof Error ? failure.message : String(failure);
       }
@@ -346,6 +353,7 @@ export function fitRecoveryChartLeaf(
           maximumRelativeAreaDiscrepancy:
             area?.maximumRelativeAreaDiscrepancy ?? null,
           reason,
+          ...(findings.length === 0 ? {} : { findings }),
         },
         refinement: {
           rounds: round,

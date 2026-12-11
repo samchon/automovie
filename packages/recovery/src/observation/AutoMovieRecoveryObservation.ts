@@ -674,7 +674,7 @@ export namespace AutoMovieRecoveryObservation {
    */
   export function collectChartAreaObservations(
     input: IAutoMovieRecoveryChartAreaObservations.IInput,
-  ): IAutoMovieRecoveryChartAreaObservations.IResult {
+  ): ReturnType<typeof collectRecoveryChartAreaObservations> {
     return collectRecoveryChartAreaObservations(input);
   }
 
