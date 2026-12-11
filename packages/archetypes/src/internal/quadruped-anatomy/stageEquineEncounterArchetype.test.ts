@@ -31,12 +31,12 @@ describe("stageEquineEncounterArchetype", (): void => {
   const halt: IAutoMovieVector3 = mate.at(mate.duration).placement.translation;
   const away = walk(bitten, halt.x, halt.z, 0.8, 0.35);
   const bite = { horse: 0, kind: "bite", region: "neck", from: 1, to: 3, ease: 0.5 } as const;
-  const still = stageEquineEncounterArchetype([biter, bitten], [{ ride: front }, { ride: mate }], [bite]);
-  const leaving = stageEquineEncounterArchetype(
+  const still = requireArchetypeFixture(stageEquineEncounterArchetype([biter, bitten], [{ ride: front }, { ride: mate }], [bite]));
+  const leaving = requireArchetypeFixture(stageEquineEncounterArchetype(
     [biter, bitten],
     [{ ride: front }, { ride: mate, retreat: { from: 1.2, ride: away } }],
     [bite],
-  );
+  ));
 
   test("leaves the reach before a later retreat as it was without one", (): void => {
     const before = equineExpressionObservation.frame(still[0].at(1.15), "head");

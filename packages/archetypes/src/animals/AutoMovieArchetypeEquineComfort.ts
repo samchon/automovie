@@ -1,10 +1,11 @@
+import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { afterEquineComfortArchetype } from "../internal/equine-body-placement/afterEquineComfortArchetype";
 import { idleEquineComfortArchetype } from "../internal/equine-body-placement/idleEquineComfortArchetype";
 import type { AutoMovieArchetypeEquineComfortCue } from "./AutoMovieArchetypeEquineComfortCue";
 import { AutoMovieArchetypeEquineExpression } from "./AutoMovieArchetypeEquineExpression";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * The standing horse's rest, comfort and elimination behaviours over a halt,
@@ -42,8 +43,12 @@ export namespace AutoMovieArchetypeEquineComfort {
     animal: AutoMovieArchetype<Id, D>,
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
     acts: readonly AutoMovieArchetypeEquineComfortCue.Act[],
-  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeEquineExpression.IRide<Id, D>> {
-    return prepareArchetypeOperation(() => afterEquineComfortArchetype<Id, D>(animal, ride, acts));
+  ): IAutoMovieResult<
+    AutoMovieArchetypeEquineExpression.IRide<Id, D>,
+    IAutoMovieArchetypeError,
+    AutoMovieArchetypeRide.IRide<Id, D>
+  > {
+    return afterEquineComfortArchetype(animal, ride, acts);
   }
 
   /**

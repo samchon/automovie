@@ -218,13 +218,14 @@ export function rideEquineLungeArchetype<Id extends string, D extends string>(
       });
     const stance = AutoMovieArchetypeEquineStance.after(animal, going, cues);
     warnings.push(...(stance.warnings ?? []));
-    segments.push({ from: film, ride: stance.value ?? going });
+    segments.push({ from: film, ride: stance.value });
+    if (stance.value.duration >= halt + turn)
+      faces.push({ time: halt + turn, label: `rein${k + 1}:face` });
     if (!stance.success) {
       errors.push(...stance.errors);
-      film = halt;
+      film = stance.value.duration;
       break;
     }
-    faces.push({ time: halt + turn, label: `rein${k + 1}:face` });
     film = cues.at(-1)!.from + turn + cues.at(-1)!.hold + settle;
     if (last) break;
 

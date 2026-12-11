@@ -47,11 +47,13 @@ export function planEquineLibertyRows<Id extends string, D extends string>(
   body: IEquineBodyPosePrepared<Id, D>,
   start: IEquineStanceRowsState,
   cue: AutoMovieArchetypeEquineLibertyCue.Row,
-): IEquineStanceRowsPlan {
-  const standing: AutoMovieArchetype<Id, D> = body.solve(
+): AutoMovieArchetype.IAdmission<IEquineStanceRowsPlan> {
+  const prepared: AutoMovieArchetype.IAdmission<AutoMovieArchetype<Id, D>> = body.solve(
     stillEquineStanceSupport(start),
     AutoMovieArchetypeFrame.upright(ZERO),
   );
+  if (!prepared.success) return prepared;
+  const standing: AutoMovieArchetype<Id, D> = prepared.value;
   const heading: IAutoMovieQuaternion = headingEquineStanceSupport(start.trunk);
   const forward: IAutoMovieVector3 = alongEquineStanceSupport(start.trunk, {
     x: 0,
@@ -210,7 +212,7 @@ export function planEquineLibertyRows<Id extends string, D extends string>(
       };
     }
   }
-  return {
+  const value: IEquineStanceRowsPlan = {
     cue,
     start,
     end: start,
@@ -218,4 +220,5 @@ export function planEquineLibertyRows<Id extends string, D extends string>(
     events: [{ label: `${cue.kind}On`, entry: true, time: 1 }],
     goal: prepareBlendEquineLibertyRows(body, start, trunk, target, tail),
   };
+  return { success: true, value };
 }

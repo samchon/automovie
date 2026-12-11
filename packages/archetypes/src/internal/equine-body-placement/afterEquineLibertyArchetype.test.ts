@@ -41,7 +41,7 @@ describe("afterEquineLibertyArchetype", (): void => {
 
   test("plays the stance alone without a recline", (): void => {
     const liberty = requireArchetypeFixture(afterEquineLibertyArchetype(horse, ride, []));
-    const stance = afterEquineStanceArchetype(horse, ride, []);
+    const stance = requireArchetypeFixture(afterEquineStanceArchetype(horse, ride, []));
     assert.equal(liberty.duration, stance.duration);
     assert.deepEqual(liberty.instants, stance.instants);
   });
@@ -55,7 +55,7 @@ describe("afterEquineLibertyArchetype", (): void => {
     const times: number[] = liberty.instants.map((instant): number => instant.time);
     assert.deepEqual(times, [...times].sort((p: number, q: number): number => p - q));
     // Before the recline, the halted stance shows.
-    const stance = afterEquineStanceArchetype(horse, ride, []);
+    const stance = requireArchetypeFixture(afterEquineStanceArchetype(horse, ride, []));
     assert.deepEqual(liberty.at(from - 0.5).placement, stance.at(from - 0.5).placement);
     // The sternal rest keeps the halt's placement.
     assert.deepEqual(liberty.at(from + 2.5).placement, ride.at(ride.duration).placement);
@@ -70,7 +70,8 @@ describe("afterEquineLibertyArchetype", (): void => {
     const duringStance = afterEquineLibertyArchetype(horse, ride, [row], { from: ride.duration + 2, rest });
     assert.ok(!duringStance.success);
     assert.equal(duringStance.errors[0]?.path, "$input.from");
-    assert.deepEqual(duringStance.value.instants, afterEquineStanceArchetype(horse, ride, [row]).instants);
+    const stance = requireArchetypeFixture(afterEquineStanceArchetype(horse, ride, [row]));
+    assert.deepEqual(duringStance.value.instants, stance.instants);
   });
 
   test("keeps the base ride and reports independent malformed stance and recline times", (): void => {

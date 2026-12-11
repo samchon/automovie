@@ -69,7 +69,7 @@ describe("prepareEquineBodyPose", (): void => {
   });
 
   test("solves the rest goal back onto the rest model", (): void => {
-    const solved = body.solve(rest, { translation: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } });
+    const solved = requireArchetypeFixture(body.solve(rest, { translation: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } }));
     assert.equal(solved.parts.length, horse.parts.length);
     for (const [place, part] of horse.parts.entries()) {
       const after: IAutoMovieModelPart | undefined = solved.parts[place];
@@ -83,10 +83,10 @@ describe("prepareEquineBodyPose", (): void => {
   });
 
   test("carries every part with a lifted trunk", (): void => {
-    const lifted = body.solve(
+    const lifted = requireArchetypeFixture(body.solve(
       { ...rest, trunk: { ...still, translation: { x: 0, y: 0.25, z: 0 } } },
       { translation: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } },
-    );
+    ));
     const trunk = lifted.parts.find((part: IAutoMovieModelPart): boolean => part.id === "trunk");
     const before = horse.parts.find((part: IAutoMovieModelPart): boolean => part.id === "trunk");
     assert.ok(trunk?.transform !== undefined && trunk.transform !== null && before?.transform !== undefined && before.transform !== null);
@@ -94,9 +94,11 @@ describe("prepareEquineBodyPose", (): void => {
   });
 
   test("refuses a pose placed under the floor", (): void => {
-    assert.throws(
-      (): unknown => body.solve(rest, { translation: { x: 0, y: -1, z: 0 }, rotation: AutoMovieEngineQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } }),
-      RangeError,
-    );
+    const refused = body.solve(rest, { translation: { x: 0, y: -1, z: 0 }, rotation: AutoMovieEngineQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } });
+    assert.ok(!refused.success);
+    assert.equal(refused.value, null);
+    assert.ok(refused.errors.some((error) =>
+      error.domain === "archetype" && error.path === "$input.pose" && error.reason.includes("under the floor"),
+    ));
   });
 });

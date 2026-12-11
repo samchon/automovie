@@ -1,9 +1,10 @@
+import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { EquineEncounterPair } from "../internal/quadruped-anatomy/EquineEncounterPair";
 import { stageEquineEncounterArchetype } from "../internal/quadruped-anatomy/stageEquineEncounterArchetype";
 import type { AutoMovieArchetypeEquineEncounterCue } from "./AutoMovieArchetypeEquineEncounterCue";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * Two horses' agonistic encounter on one scene clock: threats, bites, rearing
@@ -41,7 +42,7 @@ export namespace AutoMovieArchetypeEquineEncounter {
     animals: EquineEncounterPair<AutoMovieArchetype<Id, D>>,
     horses: EquineEncounterPair<AutoMovieArchetypeEquineEncounterCue.IHorse<Id, D>>,
     acts: readonly AutoMovieArchetypeEquineEncounterCue.Act[],
-  ): AutoMovieArchetype.IAdmission<EquineEncounterPair<AutoMovieArchetypeRide.IRide<Id, D>>> {
-    return prepareArchetypeOperation(() => stageEquineEncounterArchetype<Id, D>(animals, horses, acts));
+  ): IAutoMovieResult<EquineEncounterPair<AutoMovieArchetypeRide.IRide<Id, D>>, IAutoMovieArchetypeError> {
+    return stageEquineEncounterArchetype(animals, horses, acts);
   }
 }

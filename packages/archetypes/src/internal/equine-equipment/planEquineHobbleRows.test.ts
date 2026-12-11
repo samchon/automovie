@@ -4,10 +4,10 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { prepareEquineBodyPose } from "../equine-body-placement/prepareEquineBodyPose";
 import { planEquineHobbleRows } from "./planEquineHobbleRows";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 describe("planEquineHobbleRows", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 17));
@@ -23,7 +23,7 @@ describe("planEquineHobbleRows", (): void => {
   };
 
   test("advances all four hooves by count * length across planned hops within the strap limit", (): void => {
-    const plan = planEquineHobbleRows(body, rest, {
+    const plan = requireArchetypeFixture(planEquineHobbleRows(body, rest, {
       kind: "hops",
       count: 2,
       length: 0.2,
@@ -32,7 +32,7 @@ describe("planEquineHobbleRows", (): void => {
       entry: 1.5,
       hold: 0.2,
       exit: 0.5,
-    });
+    }));
     assert.ok(plan.keys.length > 0);
     assert.ok(plan.events.length > 0);
     const advance = AutoMovieEngineVector3.subtract(
@@ -50,9 +50,8 @@ describe("planEquineHobbleRows", (): void => {
   });
 
   test("refuses non-positive count or a strap narrower than the resting fore cannons", (): void => {
-    assert.throws(
-      (): unknown =>
-        planEquineHobbleRows(body, rest, {
+    assertArchetypeRefused(
+      planEquineHobbleRows(body, rest, {
           kind: "hops",
           count: 0,
           length: 0.2,
@@ -62,11 +61,10 @@ describe("planEquineHobbleRows", (): void => {
           hold: 0.2,
           exit: 0.5,
         }),
-      isArchetypeError,
+      { axis: "hops" },
     );
-    assert.throws(
-      (): unknown =>
-        planEquineHobbleRows(body, rest, {
+    assertArchetypeRefused(
+      planEquineHobbleRows(body, rest, {
           kind: "hops",
           count: 1,
           length: 0.2,
@@ -76,7 +74,7 @@ describe("planEquineHobbleRows", (): void => {
           hold: 0.2,
           exit: 0.5,
         }),
-      isArchetypeError,
+      { axis: "strap" },
     );
   });
 });

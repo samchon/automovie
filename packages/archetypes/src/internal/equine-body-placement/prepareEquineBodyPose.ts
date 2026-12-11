@@ -5,6 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieArchetypeError,
   IAutoMovieArticulatedRigReader,
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
@@ -26,6 +27,7 @@ import { preparePoseQuadrupedRestFloor } from "../quadruped-footing/preparePoseQ
 import { emitApplyQuadrupedCarrierPose } from "../quadruped-placement/emitApplyQuadrupedCarrierPose";
 import { admitQuadrupedCarriage } from "../quadruped-placement/admitQuadrupedCarriage";
 import { admitQuadrupedRecord } from "../quadruped-placement/admitQuadrupedRecord";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { EQUINE_LATERAL } from "./EQUINE_LATERAL";
 import type { EquineBodyPoseLimb } from "./EquineBodyPoseLimb";
 import type { IEquineBodyPoseGoal } from "./IEquineBodyPoseGoal";
@@ -194,7 +196,7 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
     solve: (
       goal: IEquineBodyPoseGoal,
       placement: IAutoMovieTransform,
-    ): AutoMovieArchetype<Id, D> => {
+    ): AutoMovieArchetype.IAdmission<AutoMovieArchetype<Id, D>> => {
       // Every bar rides the trunk; a face bar the equid does not lay has no frame.
       const posed: (IAutoMovieTransform | undefined)[] = rest.map(
         (frame: IAutoMovieTransform | undefined): IAutoMovieTransform | undefined =>
@@ -213,13 +215,25 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
         ).forEach((frame: IAutoMovieTransform, k: number): void => {
           posed[QUADRUPED_SKELETON_INDEX[AutoMovieArchetypeQuadrupedBody.TAIL[k]!]] = frame;
         });
+      const errors: IAutoMovieArchetypeError[] = [];
       for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
         const source: readonly IAutoMovieVector3[] = chains[limb];
-        const solved: readonly IAutoMovieVector3[] = chain(
-          limb,
-          goal.trunk,
-          goal.limbs[limb],
-        );
+        let solved: readonly IAutoMovieVector3[];
+        try {
+          solved = chain(limb, goal.trunk, goal.limbs[limb]);
+        } catch (error) {
+          if (!(error instanceof RangeError)) throw error;
+          errors.push(createArchetypeError({
+            kind: "articulation",
+            archetype: animal.archetype,
+            axis: limb,
+            path: `$input.limbs.${limb}`,
+            value: goal.limbs[limb],
+            reason: error.message,
+            fix: "Set the limb's terminal position and angles within its reach.",
+          }));
+          continue;
+        }
         AutoMovieArchetypeQuadrupedBody.BONES[limb].forEach(
           (bone: AutoMovieArchetypeQuadrupedBody.Bone, k: number): void => {
             const frame: IAutoMovieTransform = rest[QUADRUPED_SKELETON_INDEX[bone]]!;
@@ -241,6 +255,7 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
           },
         );
       }
+      if (errors.length !== 0) return { success: false, value: null, errors };
       const model: AutoMovieArchetype<Id, D> =
         emitApplyQuadrupedCarrierPose(
           animal,
@@ -256,11 +271,20 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
           AutoMovieArchetypeFrame.compose(placement, part.transform),
         );
         if (lowest < -1e-9)
-          throw new RangeError(
-            `The ${part.id} reaches ${-lowest} m under the floor in this pose`,
-          );
+          errors.push(createArchetypeError({
+            kind: "articulation",
+            archetype: animal.archetype,
+            axis: part.id,
+            path: "$input.pose",
+            value: lowest,
+            feasible: { kind: "range", minimum: 0, maximum: Infinity, unit: "m" },
+            reason: `The ${part.id} reaches ${-lowest} m under the floor in this pose`,
+            fix: "Set the pose so that its parts clear the floor.",
+          }));
       }
-      return model;
+      return errors.length === 0
+        ? { success: true, value: model }
+        : { success: false, value: null, errors };
     },
   };
   return { success: true, value };

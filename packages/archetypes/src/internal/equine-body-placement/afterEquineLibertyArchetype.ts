@@ -20,12 +20,12 @@ export function afterEquineLibertyArchetype<Id extends string, D extends string>
   rows: readonly AutoMovieArchetypeEquineStanceCue.Cue[],
   recline?: AutoMovieArchetypeEquineLibertyCue.IRecline,
 ): IAutoMovieResult<AutoMovieArchetypeRide.IRide<Id, D>, IAutoMovieArchetypeError> {
-  const stood: AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.IRide<Id, D>> =
+  const stood: IAutoMovieResult<AutoMovieArchetypeRide.IRide<Id, D>, IAutoMovieArchetypeError> =
     rows.length === 0
       ? { success: true, value: ride }
       : AutoMovieArchetypeEquineStance.after(animal, ride, rows);
-  if (recline === undefined) return stood.success ? stood : { ...stood, value: ride };
-  const stance: AutoMovieArchetypeRide.IRide<Id, D> = stood.value ?? ride;
+  if (recline === undefined) return stood;
+  const stance: AutoMovieArchetypeRide.IRide<Id, D> = stood.value;
   const errors: IAutoMovieArchetypeError[] = stood.success ? [] : [...stood.errors];
   const last: number = Math.max(
     ride.duration,
