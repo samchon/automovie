@@ -18,25 +18,6 @@ import type {
 
 import type { IHumanGraspFrame } from "../../internal/grasp/IHumanGraspFrame";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
-
-/**
- * Prepare one prop's handle as a grasp target at changing world frames of the
- * prop: its grip point alone, its hand frame (point, inward approach, wrapped
- * axis and width), or the complete target with the prop's colliders and grip
- * kind.
- * Parameter prop: The prop, unchanged through the plan.
- * Parameter id: The handle affordance.
- * Returns: Point, frame and complete target readers of a world prop frame.
- * An `affordance` refusal when the prop declares no such
- * handle, listing its affordances, or no colliders.
- */
-export function HumanGraspTarget(
-  prop: IAutoMovieMotionHumanProp,
-  id: string,
-): IHumanGraspTargetResult {
-  return requireHumanValidation(prepareHumanGraspTargetModel(prop, id));
-}
 
 /** Prepare the handle frame and colliders, retaining the prop's authored findings. */
 export function prepareHumanGraspTargetModel(

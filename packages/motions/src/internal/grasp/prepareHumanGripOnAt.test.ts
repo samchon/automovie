@@ -10,12 +10,13 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
+import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
 import type { IHumanGripOnHeld } from "./IHumanGripOnHeld";
 import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
 import { prepareHumanGripOnAt } from "./prepareHumanGripOnAt";
@@ -100,7 +101,8 @@ describe("prepareHumanGripOnAt", () => {
           context(frame),
           body,
           { subject: "carton", affordance: "rail", side, bend }))(0);
-        const target = HumanGraspTarget(prop, "rail").at(frame);
+        const target: IAutoMovieMotionHumanGrasp.ITarget =
+          requireMotionValue(prepareHumanGraspTargetModel(prop, "rail")).at(frame);
         // 1. The contact lands on the target's point.
         placed &&=
           vclose(

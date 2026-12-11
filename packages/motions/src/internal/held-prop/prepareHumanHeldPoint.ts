@@ -9,7 +9,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 
 /**
@@ -18,17 +17,8 @@ import { requireHumanValidation } from "../human-refusal-diagnostics/requireHuma
  * Returns: The reader, from the affordance's id, of its point from the grip
  * socket, metres, and the unit direction its `+Y` runs, both in the hand bone's
  * axes.
- * An `affordance` refusal when the prop declares no
- * such contact, listing the ones it has.
+ * The result lists the declared alternatives when the prop has no such contact.
  */
-export function prepareHumanHeldPoint(
-  held: IAutoMovieMotionHumanHeld.IHeld,
-): (id: string) => IAutoMovieMotionHumanHeld.IPointResult {
-  const point: ReturnType<typeof readHumanHeldPoint> = readHumanHeldPoint(held);
-  return (id: string): IAutoMovieMotionHumanHeld.IPointResult => requireHumanValidation(point(id));
-}
-
-/** Read a held contact and report the model's available contact sites. */
 export function readHumanHeldPoint(
   held: IAutoMovieMotionHumanHeld.IHeld,
 ): (id: string, filmTime?: number) => IAutoMovieResult<IAutoMovieMotionHumanHeld.IPointResult, IAutoMovieMotionError, null> {

@@ -159,10 +159,13 @@ export function prepareGraspUse(
         wrist.point,
       ),
     );
-    const tool: IAutoMovieMotionHumanStrikingHeld.ITool | undefined =
-    props.use.line === "along"
-      ? undefined
-      : readStrikingHeldFrame(grasp(wrist), { tip: props.use.tip });
+    const framed: ReturnType<typeof readStrikingHeldFrame> | undefined =
+      props.use.line === "along"
+        ? undefined
+        : readStrikingHeldFrame(grasp(wrist), { tip: tip.id }, context.offset);
+    if (framed?.success === false)
+      throw new Error("The prepared grasp lost its admitted working point.", { cause: framed.errors });
+    const tool: IAutoMovieMotionHumanStrikingHeld.ITool | undefined = framed?.value;
     const back: number =
     tool === undefined || site !== undefined
       ? 0

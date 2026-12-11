@@ -54,9 +54,11 @@ export function preparePutDownRestingDemand(
   const length: number =
     params.rotation === undefined ? 0 : context.body.measure.hand;
   return (grip) => {
-    const read: IAutoMovieMotionHumanStrikingHeld.ITool = grip.tool({
+    const admitted: ReturnType<typeof grip.tool> = grip.tool({
       tip: contacts[0]!.id,
     });
+    if (!admitted.success) return [];
+    const read: IAutoMovieMotionHumanStrikingHeld.ITool = admitted.value;
     if (read.held === undefined) return [];
     const inGrip: IAutoMovieRigidTransform = read.held.frame;
     const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

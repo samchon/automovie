@@ -231,19 +231,21 @@ export function prepareHumanReachFace<Instant extends string>(
     clock,
     primitives: [...(row.head === 0 ? [] : [turn]), ...touchPrimitive(stroke)],
   });
-  const warnings: readonly IAutoMovieMotionError[] = [
+  const warnings: IAutoMovieMotionError[] = [
     ...heldWarnings,
     ...(composed.warnings ?? []),
   ];
-  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
-  if (composed.value === null) return { ...noHumanMotionValue(composed), ...findings };
+  if (composed.value === null) return { ...noHumanMotionValue(composed), warnings };
   const plan: NonNullable<typeof composed.value> = composed.value;
   const kept: IAutoMovieMotionHumanActionPlan =
     prop === undefined || !composed.success ? plan : keepHumanHeldContact(context, plan, side, prop);
-  const verify: IAutoMovieMotionHumanActionPlan["verifyDisplayed"] =
-    heldPhone && prop !== undefined && sameEar && body.profile.earRayOrigin !== undefined
+  const checked: ReturnType<typeof prepareHandToFaceHeldPhone> | undefined =
+    composed.success && heldPhone && prop !== undefined && sameEar && body.profile.earRayOrigin !== undefined
       ? prepareHandToFaceHeldPhone(context, side, prop, clock)
       : undefined;
+  warnings.push(...(checked?.warnings ?? []));
+  if (checked?.success === false) return { ...checked, warnings };
+  const verify: IAutoMovieMotionHumanActionPlan["verifyDisplayed"] = checked?.value;
   const channels: AutoMovieMotionHumanChannel[] = [`${side}Arm`];
   if (prop === undefined) channels.push(`${side}Hand`);
   if (row.head !== 0) channels.push("head");
@@ -256,7 +258,7 @@ export function prepareHumanReachFace<Instant extends string>(
     },
     { name: `reach.face.${side}`, channels, start: 0, end: plan.end },
   );
-  return { ...composed, ...findings, value };
+  return { ...composed, value, ...(warnings.length === 0 ? {} : { warnings }) };
 }
 
 /** Map the authored instants onto the daily touch's transport and stroke. */

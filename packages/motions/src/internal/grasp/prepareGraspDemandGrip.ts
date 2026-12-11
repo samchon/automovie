@@ -53,8 +53,8 @@ export function prepareGraspDemandGrip(
       side,
       tool: (
         points: IAutoMovieMotionHumanStrikingHeld.IPoints,
-      ): IAutoMovieMotionHumanStrikingHeld.ITool =>
-        readStrikingHeldFrame(grasped, points),
+      ): ReturnType<typeof readStrikingHeldFrame> =>
+        readStrikingHeldFrame(grasped, points, context.offset),
       posture,
     };
   };

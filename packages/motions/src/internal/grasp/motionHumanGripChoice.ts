@@ -45,7 +45,6 @@ import { prepareHumanGripCandidatesOf } from "./prepareHumanGripCandidatesOf";
 import { prepareHumanGripPalmClear } from "./prepareHumanGripPalmClear";
 import { selectGripClosingWrist } from "./selectGripClosingWrist";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * The grasp a grip takes an affordance by: among the grasps its shape admits,
@@ -67,16 +66,8 @@ import { requireHumanValidation } from "../human-refusal-diagnostics/requireHuma
  * hand's turn unmade (Li and Sastry 1988). A grasp the arm holds only
  * nearly is taken by the hand the arm shows for it.
  *
- * Refuses with `affordance` (axis `use`) when no grasp holds the use.
+ * @returns The grasp or an `affordance` finding on `use` when no grasp holds it.
  */
-export function motionHumanGripChoice(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IHumanGripChoiceProps,
-): IHumanGripChoiceChosen {
-  return requireHumanValidation(prepareHumanGripChoice(context, props));
-}
-
-/** Prepare the feasible grip and report any authored handle or use finding. */
 export function prepareHumanGripChoice(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanGripChoiceProps,

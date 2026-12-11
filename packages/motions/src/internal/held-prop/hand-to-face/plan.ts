@@ -569,12 +569,14 @@ export function plan(
     contact: row.at,
   });
   warnings.push(...(composed.warnings ?? []));
-  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
-  if (!composed.success) return { ...composed, ...findings };
-  const verify: IAutoMovieMotionHumanActionPlan["verifyDisplayed"] =
+  if (!composed.success) return { ...composed, ...(warnings.length === 0 ? {} : { warnings }) };
+  const checked: ReturnType<typeof prepareHandToFaceHeldPhone> | undefined =
     screen && p.prop !== undefined && body.profile.earRayOrigin !== undefined
       ? prepareHandToFaceHeldPhone(context, first, p.prop, clock)
       : undefined;
+  warnings.push(...(checked?.warnings ?? []));
+  if (checked?.success === false) return { ...checked, warnings };
+  const verify: IAutoMovieMotionHumanActionPlan["verifyDisplayed"] = checked?.value;
   function prepareVerification(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
     if (verify === undefined) return source;
     const { prepare, ...prepared } = source;
@@ -598,7 +600,7 @@ export function plan(
   const value: IAutoMovieMotionHumanActionPlan = p.prop === undefined
     ? plan
     : keepHumanHeldContact(context, plan, first, p.prop);
-  return { ...composed, value, ...findings };
+  return { ...composed, value, ...(warnings.length === 0 ? {} : { warnings }) };
 }
 
 function seconds(axis: string, value: number, minimum: number = 0): ReturnType<typeof admitHumanNumericRange> {

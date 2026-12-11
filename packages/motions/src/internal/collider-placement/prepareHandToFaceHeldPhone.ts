@@ -19,13 +19,14 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMoviePhysicalShape,
   IAutoMovieResolvedBone,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import { readMotionHumanHeld } from "../compose/motionHumanHeld";
+import { readHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
 import { HELD_PHONE_ARM } from "./HELD_PHONE_ARM";
 import { HELD_PHONE_ROUNDING } from "./HELD_PHONE_ROUNDING";
@@ -48,7 +49,7 @@ export function prepareHandToFaceHeldPhone(
   side: AutoMovieHumanSide,
   subject: string,
   clock: IAutoMovieMotionClock,
-): IAutoMovieMotionHumanActionPlan["verifyDisplayed"] {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan["verifyDisplayed"], IAutoMovieMotionError, null> {
   const prop: IAutoMovieMotionHumanProp = context.prop(subject).prop;
   const box: IAutoMoviePhysicalShape | undefined = prop.shapes?.[0];
   if (
@@ -62,28 +63,32 @@ export function prepareHandToFaceHeldPhone(
     prop.shapes?.length !== 1 ||
     box?.kind !== "box"
   )
-    return undefined;
+    return { success: true, value: undefined };
 
   const screen: IAutoMovieAffordance | undefined = prop.affordances?.find(
     (affordance): boolean => affordance.id === "screen",
   );
   if (screen?.kind !== "surface" || screen.direction !== "normal")
-    return undefined;
+    return { success: true, value: undefined };
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     screen.frame.rotation,
     { x: 0, y: 1, z: 0 },
   );
-  if (!onHeldPhoneBoxFace(box, screen.frame.translation, normal)) return undefined;
+  if (!onHeldPhoneBoxFace(box, screen.frame.translation, normal)) return { success: true, value: undefined };
 
-  const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
+  const held: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
     context,
     side,
     subject,
   );
+  if (!held.success) return held;
   // The screen's rigid placement in the acquired grip is fixed. Bind it with
   // the neutral collider selection and read only the displayed frames below.
-  const attached: IAutoMovieMotionHumanHeld.IPointResult =
-    prepareHumanHeldPoint(held)(screen.id);
+  const resolved: ReturnType<ReturnType<typeof readHumanHeldPoint>> =
+    readHumanHeldPoint(held.value)(screen.id, context.offset);
+  const warnings: readonly IAutoMovieMotionError[] = [...(held.warnings ?? []), ...(resolved.warnings ?? [])];
+  if (!resolved.success) return { ...resolved, warnings };
+  const attached: IAutoMovieMotionHumanHeld.IPointResult = resolved.value;
   const ear: IAutoMovieHumanoidSurfaces.IFrame =
     context.body.surfaces.regions[side === "left" ? "earLeft" : "earRight"];
   // The bones of the holding arm and its hand.
@@ -157,7 +162,8 @@ export function prepareHandToFaceHeldPhone(
     side,
     subject,
   );
-  return (prepareBones, interval): readonly IAutoMovieMotionError[] | undefined => {
+  const value: NonNullable<IAutoMovieMotionHumanActionPlan["verifyDisplayed"]> =
+    (prepareBones, interval): readonly IAutoMovieMotionError[] | undefined => {
     const start: number = Math.max(ready, interval?.start ?? ready);
     const end: number = Math.min(relax, interval?.end ?? relax);
     if (start > end) return;
@@ -251,4 +257,5 @@ export function prepareHandToFaceHeldPhone(
       }
     }
   };
+  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
 }

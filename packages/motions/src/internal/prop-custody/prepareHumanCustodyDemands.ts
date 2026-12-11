@@ -33,9 +33,11 @@ export function prepareHumanCustodyDemands(
   if (!seated.success) return undefined;
   const destination: IAutoMovieRigidTransform = seated.value;
   return (grip) => {
-    const tool: IAutoMovieMotionHumanStrikingHeld.ITool = grip.tool({
+    const admitted: ReturnType<typeof grip.tool> = grip.tool({
       tip: via,
     });
+    if (!admitted.success) return [];
+    const tool: IAutoMovieMotionHumanStrikingHeld.ITool = admitted.value;
     const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareParent(
       tool.held!.frame,
     )(destination);
