@@ -1,6 +1,7 @@
 import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -224,9 +225,6 @@ export function createEquineTeamArchetype(
   const brake: number = params.stop
     ? head.duration - params.cruise / params.rate
     : head.duration;
-  const coupling: IAutoMovieVector3 =
-    vehicle.affordance("coupling").frame.translation;
-
   const reined: boolean = vehicle.affordances.some(
     (a: IAutoMovieAffordance): boolean => a.id === "leftLineGrip",
   );
@@ -234,44 +232,32 @@ export function createEquineTeamArchetype(
   // reach while the team pulls. A slack trace keeps that length on its
   // catenary.
   type Lay = (from: IAutoMovieVector3, to: IAutoMovieVector3) => IAutoMovieVector3[];
-  const slack: Lay[][] = placed.map(
-    (
-      place: AutoMovieArchetypeEquineTeamPlan.IPlace,
-      k: number,
-    ): Lay[] => {
-      const spread: number = rigs[k]!.draft.x;
-      return EQUINE_HARNESS_SIDES.map(
-        ([side, sign]: readonly ["left" | "right", number]): Lay => {
-          const local: IAutoMovieVector3 = {
-            x: coupling.x + place.lateral + sign * spread,
-            y: coupling.y,
-            z: coupling.z - (place.ahead < 0 ? params.trace : 0),
-          };
-          let length: number = 0;
-          for (let step: number = 0; step <= 8; ++step) {
-            const seconds: number = (step / 8) * brake;
-            const from: IAutoMovieVector3 = partEquineTeamArchetype(
-              rides[k]!.at(seconds),
-              EQUINE_HARNESS_ENDS.draft[side],
-            );
-            const to: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(
-              towed.at(seconds).placement,
-              local,
-            );
-            length = Math.max(
-              length,
-              AutoMovieEngineVector3.distance(from, to),
-            );
-          }
-          return prepareSlackEquineHarness(
-            length,
-            EQUINE_TEAM_SAG_POINTS,
-            AutoMovieEngineFilmTolerance.REFINEMENT,
-          );
-        },
-      );
+  const bars = placed.map((place, k) => EQUINE_HARNESS_SIDES.map(([side, sign]) => ({
+    side,
+    local: {
+      x: place.lateral + sign * rigs[k]!.draft.x,
+      y: 0,
+      z: place.ahead < 0 ? -params.trace : 0,
     },
-  );
+    length: 0,
+  })));
+  for (let step: number = 0; step <= 8; ++step) {
+    const seconds: number = (step / 8) * brake;
+    // A pole anchor rides the drawbar's steer and pitch, so neutral vehicle
+    // coordinates are insufficient for either length admission or playback.
+    const coupling: IAutoMovieTransform = towed.frame("coupling", seconds);
+    bars.forEach((traces, k) => {
+      const horse = rides[k]!.at(seconds);
+      for (const trace of traces) {
+        const from: IAutoMovieVector3 = partEquineTeamArchetype(horse, EQUINE_HARNESS_ENDS.draft[trace.side]);
+        const to: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(coupling, trace.local);
+        trace.length = Math.max(trace.length, AutoMovieEngineVector3.distance(from, to));
+      }
+    });
+  }
+  const slack: Lay[][] = bars.map((traces): Lay[] => traces.map(({ length }): Lay =>
+    prepareSlackEquineHarness(length, EQUINE_TEAM_SAG_POINTS, AutoMovieEngineFilmTolerance.REFINEMENT),
+  ));
 
   return {
     duration: head.duration,
@@ -311,9 +297,10 @@ export function createEquineTeamArchetype(
       AutoMovieArchetypeCart.Affordance,
       AutoMovieArchetypeCart.Dimension
     > = towed.at(seconds);
-    function onVehicle(local: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieArchetypeFrame.point(carried.placement, local);
-    }
+    const coupling: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
+      carried.placement,
+      carried.archetype.affordance("coupling").frame,
+    );
     const lines: AutoMovieArchetypeRide.ILineState[] = [];
     placed.forEach(
       (place: AutoMovieArchetypeEquineTeamPlan.IPlace, k: number): void => {
@@ -321,17 +308,12 @@ export function createEquineTeamArchetype(
           AutoMovieArchetypeEquine.Affordance,
           AutoMovieArchetypeEquine.Dimension
         > = samples[k]!;
-        const spread: number = rigs[k]!.draft.x;
-        for (const [sideIndex, [side, sign]] of EQUINE_HARNESS_SIDES.entries()) {
+        for (const [sideIndex, { side, local }] of bars[k]!.entries()) {
           const from: IAutoMovieVector3 = partEquineTeamArchetype(
             sample,
             EQUINE_HARNESS_ENDS.draft[side],
           );
-          const to: IAutoMovieVector3 = onVehicle({
-            x: coupling.x + place.lateral + sign * spread,
-            y: coupling.y,
-            z: coupling.z - (place.ahead < 0 ? params.trace : 0),
-          });
+          const to: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(coupling, local);
           lines.push({
             id: `trace-${k}-${side}`,
             radius: AutoMovieArchetypeCart.TRACE,
@@ -353,7 +335,7 @@ export function createEquineTeamArchetype(
                   place.lateral > 0 ? "right" : "left"
                 ],
               ),
-              onVehicle(coupling),
+              coupling.translation,
             ],
           });
 
