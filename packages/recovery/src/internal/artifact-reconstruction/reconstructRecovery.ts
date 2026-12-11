@@ -62,8 +62,8 @@ export function reconstructRecovery(
     options.analytic ?? realizeRecoveryAnalyticDomains(bundle);
   const replacements: Map<string, string> = new Map(tensor.replacements);
   for (const [key, id] of analytic.closedGroups) replacements.set(key, id);
-  const delegated: Set<string> = new Set();
-  const declaredGaps: Set<string> = new Set();
+  const delegated: Map<string, string> = new Map();
+  const declaredGaps: Map<string, string> = new Map();
   const contour: ReturnType<typeof AutoMovieEngineCurve.realizeContourLoft64> =
     AutoMovieEngineCurve.realizeContourLoft64({
       ...bundle.loft,
@@ -79,20 +79,13 @@ export function reconstructRecovery(
               j: number,
             ): IAutoMovieContourLoft64.IInterval["groups"][number] => {
               const owner: string | undefined = replacements.get(`${i}:${j}`);
-              const reason: string | null =
-                owner === undefined ? group.reason : `Saved domain delegated to analytic owner ${owner}`;
-              const address: string = relationKey({
-                beforeMm: interval.beforeMm,
-                afterMm: interval.afterMm,
-                incoming: group.before.length,
-                outgoing: group.after.length,
-                ...(reason === null ? {} : { reason }),
-              });
               if (owner !== undefined) {
-                delegated.add(address);
+                const reason: string = `Saved domain delegated to analytic owner ${owner}`;
+                delegated.set(`${i}:${j}`, reason);
                 return { ...group, supported: false, reason };
               }
-              if (!group.supported) declaredGaps.add(address);
+              if (!group.supported && group.reason !== null)
+                declaredGaps.set(`${i}:${j}`, group.reason);
               return group;
             },
           ),
@@ -134,27 +127,24 @@ export function reconstructRecovery(
     });
   const unresolved: IAutoMovieContourLoft64.IResult["unresolved"] =
     (generated?.unresolved ?? []).filter(
-      (record): boolean => !delegated.has(relationKey(record)),
+      (record): boolean => {
+        const address: string | null = relationAddress(record);
+        const reason: string | undefined = address === null ? undefined : delegated.get(address);
+        return reason === undefined || record.reason !== reason;
+      },
     );
   const contourFindings: IAutoMovieRecoveryError.IGeometry[] = [
     ...(contour.success ? [] : contour.errors),
     ...(contour.warnings ?? []),
   ].flatMap((source): IAutoMovieRecoveryError.IGeometry[] => {
-    const relation = source.value;
-    const address: string | null =
-      source.path === "$input.intervals" &&
-      typeof relation === "object" && relation !== null &&
-      "beforeMm" in relation && "afterMm" in relation &&
-      "incoming" in relation && "outgoing" in relation
-        ? relationKey(relation as IAutoMovieContourLoft64.IUnresolvedRelationship)
-        : null;
-    if (address !== null && delegated.has(address)) return [];
+    const address: string | null = relationAddress(source.value);
+    if (address !== null && delegated.get(address) === source.reason) return [];
     return [{
       ...source,
       domain: "recovery",
       kind: "geometry",
       source,
-      severity: address !== null && declaredGaps.has(address) ? "warning" : source.severity,
+      severity: address !== null && declaredGaps.get(address) === source.reason ? "warning" : source.severity,
     }];
   });
   return {
@@ -171,8 +161,10 @@ export function reconstructRecovery(
   };
 }
 
-function relationKey(relation: IAutoMovieContourLoft64.IUnresolvedRelationship): string {
-  return JSON.stringify([
-    relation.beforeMm, relation.afterMm, relation.incoming, relation.outgoing, relation.reason ?? null,
-  ]);
+function relationAddress(relation: unknown): string | null {
+  if (typeof relation !== "object" || relation === null ||
+      !("interval" in relation) || typeof relation.interval !== "number" ||
+      !("group" in relation) || typeof relation.group !== "number")
+    return null;
+  return `${relation.interval}:${relation.group}`;
 }
