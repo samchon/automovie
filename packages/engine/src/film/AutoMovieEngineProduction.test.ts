@@ -283,6 +283,14 @@ function frame(
 }
 
 describe("AutoMovieEngineProduction.inheritProductionLighting", (): void => {
+  function readInheritedLighting(
+    input: Parameters<typeof AutoMovieEngineProduction.inheritProductionLighting>[0],
+  ): IAutoMovieLight[] {
+    const result = AutoMovieEngineProduction.inheritProductionLighting(input);
+    assert.ok(result.success);
+    return result.value;
+  }
+
   /**
    * Resolves inherited story-clock lights and checks endpoint/midpoint direction
    * and intensity, rate mapping, missing lighting/pin pass-through identity and
@@ -306,7 +314,7 @@ describe("AutoMovieEngineProduction.inheritProductionLighting", (): void => {
     const authored: IAutoMovieProductionLighting = lighting();
     function at(originSeconds: number, seconds: number = 0): IAutoMovieLight {
       return lightOf(
-        AutoMovieEngineProduction.inheritProductionLighting({
+        readInheritedLighting({
           lighting: authored,
           lights: staged,
           pin: { originSeconds },
@@ -334,7 +342,7 @@ describe("AutoMovieEngineProduction.inheritProductionLighting", (): void => {
     // 2. a compressed shot crosses the whole span from inside two seconds.
     function compressed(seconds: number): IAutoMovieLight {
       return lightOf(
-        AutoMovieEngineProduction.inheritProductionLighting({
+        readInheritedLighting({
           lighting: authored,
           lights: staged,
           pin: { originSeconds: 0, rate: SPAN / 2 },
@@ -348,14 +356,14 @@ describe("AutoMovieEngineProduction.inheritProductionLighting", (): void => {
 
     // 3. nothing declared, or nothing pinned: unchanged, element by element.
     const undeclared: IAutoMovieLight[] =
-      AutoMovieEngineProduction.inheritProductionLighting({
+      readInheritedLighting({
         lighting: null,
         lights: staged,
         pin: { originSeconds: SPAN },
         seconds: 0,
       });
     const unpinned: IAutoMovieLight[] =
-      AutoMovieEngineProduction.inheritProductionLighting({
+      readInheritedLighting({
         lighting: authored,
         lights: staged,
         pin: null,
@@ -390,7 +398,7 @@ describe("AutoMovieEngineProduction.inheritProductionLighting", (): void => {
 
     // 4. replace by id in place, keep the rest by identity, append the unstaged.
     const merged: IAutoMovieLight[] =
-      AutoMovieEngineProduction.inheritProductionLighting({
+      readInheritedLighting({
         lighting: { ...authored, lights: [daylight, moon] },
         lights: staged,
         pin: { originSeconds: SPAN },
@@ -407,6 +415,33 @@ describe("AutoMovieEngineProduction.inheritProductionLighting", (): void => {
         moonByIdentity: true,
       }, "an unaddressed staged light and an untouched source retain identity");
     assert.ok(nclose(merged[1]!.intensity, 0.5), "the merged daylight carries its closing intensity");
+  });
+
+  test("retains inherited light values and the source of a refused production channel", (): void => {
+    const authored: IAutoMovieProductionLighting = lighting();
+    const channel = { kind: "pointer", pointer: "/lights/missing/intensity", valueType: "scalar" } as const;
+    const result = AutoMovieEngineProduction.inheritProductionLighting({
+      lighting: {
+        ...authored,
+        motions: [...authored.motions, {
+          id: "missing-light",
+          name: null,
+          duration: SPAN,
+          loop: "none",
+          tracks: [{ channel, times: [0], values: [4], interpolation: "step" }],
+        }],
+      },
+      lights: [practical, stagedDaylight],
+      pin: { originSeconds: SPAN },
+      seconds: 0,
+    });
+    assert.ok(!result.success);
+    assert.equal(result.value[0], practical);
+    assert.ok(nclose(result.value[1]!.intensity, 0.5));
+    assert.deepEqual(
+      result.errors.map(({ path, value }) => [path, value]),
+      [[`$production.lighting.motions[${authored.motions.length}].tracks[0].channel`, channel]],
+    );
   });
 });
 

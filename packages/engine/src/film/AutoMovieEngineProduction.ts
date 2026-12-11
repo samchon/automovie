@@ -170,31 +170,33 @@ export namespace AutoMovieEngineProduction {
    */
   export function inheritProductionLighting(
     props: IAutoMovieInheritProductionLighting.IProps,
-  ): IAutoMovieLight[] {
+  ): IAutoMovieInheritProductionLighting.IResult {
     const { lighting, pin }: typeof props = props;
-    if (lighting === null || pin === null) return [...props.lights];
+    if (lighting === null || pin === null)
+      return { success: true, value: [...props.lights] };
 
-    const resolved: IAutoMovieLight[] = resolveProductionLighting({
+    const resolved = resolveProductionLighting({
       lighting,
       storySeconds: AutoMovieEngineStory.autoMovieStoryTime(pin, props.seconds),
     });
     const inherited: Map<string, IAutoMovieLight> = new Map(
-      resolved.map((light: IAutoMovieLight): [string, IAutoMovieLight] => [
+      resolved.value.map((light: IAutoMovieLight): [string, IAutoMovieLight] => [
         light.id,
         light,
       ]),
     );
-    const staged: string[] = props.lights.map(
+    const staged: Set<string> = new Set(props.lights.map(
       (light: IAutoMovieLight): string => light.id,
-    );
-    return [
+    ));
+    const value: IAutoMovieLight[] = [
       ...props.lights.map(
         (light: IAutoMovieLight): IAutoMovieLight =>
           inherited.get(light.id) ?? light,
       ),
-      ...resolved.filter(
-        (light: IAutoMovieLight): boolean => !staged.includes(light.id),
+      ...resolved.value.filter(
+        (light: IAutoMovieLight): boolean => !staged.has(light.id),
       ),
     ];
+    return { ...resolved, value };
   }
 }
