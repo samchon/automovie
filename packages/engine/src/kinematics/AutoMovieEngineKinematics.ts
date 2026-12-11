@@ -882,8 +882,10 @@ export namespace AutoMovieEngineKinematics {
    * aligns the rigid foot and toe rings. Otherwise, each region follows the
    * joint-based shape. The forefoot rings centre on the toe roots' span across
    * the foot and reach its borders, each root's girth radius beyond its centre,
-   * so the drawn breadth across the metatarsal heads is that span. The supplied
-   * joints remain the pivots of the finished modules.
+   * so the drawn breadth across the metatarsal heads is that span. A trapezius
+   * section rounds the shoulder slope, and the adjoining elbow, wrist and
+   * knee sections bevel onto each hinge's shared sphere. The supplied joints
+   * remain the pivots of the finished modules.
    *
    * @param bones Required torso, arm, finger, leg and toe rest joints in
    *   parent-before-child order. Coordinates and half-dimensions use metres in

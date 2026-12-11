@@ -56,6 +56,10 @@ test("rounds the silhouette from neck to hips and keeps the limb pivots", (): vo
   near(neck[0]!.centre.x + neck[0]!.depth, neck[1]!.centre.x + neck[1]!.depth);
   assert.ok(neck[0]!.centre.x > -0.02);
   assert.deepEqual(chest.at(-1), neck[0]);
+  assert.equal(chest.length, 4);
+  near(chest[2]!.centre.y, 1.395);
+  assert.ok(chest[2]!.breadth > (chest[1]!.breadth + chest[3]!.breadth) / 2);
+  near(chest[2]!.depth, 0.055);
 
   const skull: Ring[] = rings("head");
   assert.equal(skull.length, 3);
@@ -80,21 +84,42 @@ test("rounds the silhouette from neck to hips and keeps the limb pivots", (): vo
   const upper: Ring[] = rings("leftUpperArm");
   const forearm: Ring[] = rings("leftLowerArm");
   const palm: Ring[] = rings("leftHand");
+  assert.equal(upper.length, 4);
+  assert.equal(forearm.length, 5);
+  assert.equal(palm.length, 3);
   assert.ok(upper[0]!.breadth > upper[1]!.breadth && upper[1]!.breadth > upper[2]!.breadth);
-  assert.deepEqual(upper[2]!.centre, forearm[0]!.centre);
-  assert.deepEqual(forearm[2]!.centre, palm[0]!.centre);
-  near(forearm[1]!.centre.z, 0.50945);
-  near(forearm[1]!.breadth, 0.04);
-  near(forearm[2]!.breadth, 0.03);
+  assert.deepEqual(upper[2]!.centre, forearm[1]!.centre);
+  assert.deepEqual(forearm[3]!.centre, palm[1]!.centre);
+  near(forearm[2]!.centre.z, 0.50945);
+  near(forearm[2]!.breadth, 0.04);
+  checksHinge(upper[3]!, forearm[0]!, upper[2]!, 0.04);
+  checksHinge(forearm[4]!, palm[0]!, forearm[3]!, 0.03);
 
   const thigh: Ring[] = rings("leftUpperLeg");
   const shin: Ring[] = rings("leftLowerLeg");
-  assert.deepEqual(thigh[2]!.centre, shin[0]!.centre);
-  near(shin[1]!.centre.y, 0.355475);
+  assert.deepEqual(thigh[2]!.centre, shin[1]!.centre);
+  near(shin[2]!.centre.y, 0.355475);
+  checksHinge(thigh[3]!, shin[0]!, thigh[2]!, 0.055);
   for (const module of modules)
     for (const ring of module.rings)
       assert.equal(ring.points.length, 8, module.bone);
 });
+
+/** Opposite bevels lie on the same joint sphere beyond its central planes. */
+function checksHinge(distal: Ring, proximal: Ring, joint: Ring, radius: number): void {
+  const origin = joint.centre;
+  for (const ring of [distal, proximal]) {
+    near(ring.breadth, ring.depth);
+    near(ring.breadth, Math.hypot(ring.centre.x - origin.x, ring.centre.y - origin.y, ring.centre.z - origin.z));
+    for (const point of ring.points)
+      near(Math.hypot(point.x - origin.x, point.y - origin.y, point.z - origin.z), radius);
+  }
+  assert.ok(
+    (distal.centre.x - origin.x) * (proximal.centre.x - origin.x) +
+      (distal.centre.y - origin.y) * (proximal.centre.y - origin.y) +
+      (distal.centre.z - origin.z) * (proximal.centre.z - origin.z) < 0,
+  );
+}
 
 /** Compare exact analytic geometry within binary64 roundoff. */
 function near(actual: number, expected: number): void {
