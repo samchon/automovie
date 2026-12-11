@@ -51,3 +51,4 @@ export type * from "./IAutoMoviePrimitiveGeometry";
 export type * from "./IAutoMoviePrimitiveShape";
 export type * from "./IAutoMovieSkinRollHelper";
 export type * from "./IAutoMovieSphereShape";
+export type * from "./IAutoMovieVisemeJoint";

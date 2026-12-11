@@ -26,6 +26,7 @@ import type { IApplyMaterialWearResult } from "../surface-shaders/IApplyMaterial
 import { applyReliefWeightShading } from "../surface-shaders/applyReliefWeightShading";
 import { applyWearShading } from "../surface-shaders/applyWearShading";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { carriesVisemeTargets } from "./carriesVisemeTargets";
 import type { IOwnedResource } from "./IOwnedResource";
 import { attachMorphRegionMesh } from "./attachMorphRegionMesh";
 import { buildGeometry } from "./buildGeometry";
@@ -434,6 +435,10 @@ export function buildSceneModel(
         ...((model.expressionJoints?.length ?? 0) === 0
           ? {}
           : { expressionJoints: model.expressionJoints }),
+        ...((model.visemeJoints?.length ?? 0) === 0
+          ? {}
+          : { visemeJoints: model.visemeJoints }),
+        ...(carriesVisemeTargets(model) ? { visemeTargets: true } : {}),
       };
     },
   );

@@ -35,6 +35,7 @@ export function createPlayer(
     express: AutoMovieEngineKinematics.prepareResolveExpressionJoints(
       skeleton,
       target.expressionJoints ?? [],
+      target.visemeJoints ?? [],
     ),
     look: AutoMovieEngineKinematics.prepareResolveLookAt(target.lookAt),
     clamp: clampToRom

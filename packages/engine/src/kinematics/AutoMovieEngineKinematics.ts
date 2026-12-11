@@ -24,6 +24,7 @@ import {
   type IAutoMovieFitDigitToTarget,
   type IAutoMovieHelperBone,
   type IAutoMovieHelperPose,
+  type IAutoMovieHumanVisemeWeights,
   type IAutoMovieHumanoidSurfaceExtents,
   type IAutoMovieHumanoidSurfaceReader,
   type IAutoMovieHumanoidSurfaces,
@@ -62,6 +63,7 @@ import {
   type IAutoMovieValidateJointRom,
   type IAutoMovieVector3,
   type IAutoMovieViolationAppendSink,
+  type IAutoMovieVisemeJoint,
   type IAutoMovieYawPitch,
 } from "@automovie/interface";
 
@@ -104,6 +106,7 @@ import { prepareFitDigitToTarget as prepareFitDigitToTargetOwner } from "../inte
 import { clampExpressionWeight as clampExpressionWeightOwner } from "../internal/expression-channels/clampExpressionWeight";
 import { expressionChannelWeights as expressionChannelWeightsOwner } from "../internal/expression-channels/expressionChannelWeights";
 import { prepareResolveExpressionJoints as prepareResolveExpressionJointsOwner } from "../internal/expression-joints/prepareResolveExpressionJoints";
+import { visemeExpressionWeights as visemeExpressionWeightsOwner } from "../internal/expression-joints/visemeExpressionWeights";
 import { aimYawPitch as aimYawPitchOwner } from "../internal/gaze-aim/aimYawPitch";
 import { prepareGazeChainJoints as prepareGazeChainJointsOwner } from "../internal/gaze-aim/prepareGazeChainJoints";
 import { prepareResolveLookAt as prepareResolveLookAtOwner } from "../internal/gaze-aim/prepareResolveLookAt";
@@ -405,16 +408,50 @@ export namespace AutoMovieEngineKinematics {
    * {@link prepareAddJointMotions}. The expression is kept, so the channel
    * still drives the morph target of its name.
    *
+   * While the model speaks, any viseme but `sil` weighing, the visemes own
+   * every joint a viseme binding (`IAutoMovieModel.visemeJoints`) moves: it
+   * takes each viseme binding at its viseme's weight in place of its channel
+   * bindings. `{ sil: 1 }` or no visemes resolve the channels alone.
+   *
    * @param skeleton The model's skeleton.
    * @param bindings The model's expression joints.
-   * @returns The reader of a sample; the sample itself when it has no
-   *   expression or no bound channel carries weight.
+   * @param visemeBindings The model's viseme joints.
+   * @returns The reader of a sample and the speaking visemes; the sample
+   *   itself when no binding carries weight.
    */
   export function prepareResolveExpressionJoints(
     skeleton: IAutoMovieSkeleton,
     bindings: readonly IAutoMovieExpressionJoint[],
-  ): (sample: IAutoMovieMotionSample) => IAutoMovieMotionSample {
-    return prepareResolveExpressionJointsOwner(skeleton, bindings);
+    visemeBindings: readonly IAutoMovieVisemeJoint[] = [],
+  ): (
+    sample: IAutoMovieMotionSample,
+    visemes?: IAutoMovieHumanVisemeWeights,
+  ) => IAutoMovieMotionSample {
+    return prepareResolveExpressionJointsOwner(
+      skeleton,
+      bindings,
+      visemeBindings,
+    );
+  }
+
+  /**
+   * The morph target weights a model's visemes set over its expression's
+   * channel weights, for a model that carries `viseme_<name>` targets: each
+   * viseme but `sil` weighs its target, 0 outside speech, and while the model
+   * speaks every channel whose expression joint moves a viseme-bound joint
+   * weighs 0.
+   *
+   * @param visemes The viseme weights, or `undefined` outside speech.
+   * @param bindings The model's expression joints.
+   * @param visemeBindings The model's viseme joints.
+   * @returns The weights to set over the expression's channel weights.
+   */
+  export function visemeExpressionWeights(
+    visemes: IAutoMovieHumanVisemeWeights | undefined,
+    bindings: readonly IAutoMovieExpressionJoint[],
+    visemeBindings: readonly IAutoMovieVisemeJoint[],
+  ): Map<string, number> {
+    return visemeExpressionWeightsOwner(visemes, bindings, visemeBindings);
   }
 
   /**

@@ -3,6 +3,7 @@ import type {
   AutoMovieSkinHelperBone,
   IAutoMovieExpressionJoint,
   IAutoMovieLookAt,
+  IAutoMovieVisemeJoint,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -52,6 +53,21 @@ export interface IAutoMovieRenderModelObject {
    * `AutoMovieRenderPlayer` adds them to each sampled pose before gaze.
    */
   expressionJoints?: readonly IAutoMovieExpressionJoint[];
+
+  /**
+   * The joints the model's visemes move, {@link IAutoMovieModel.visemeJoints};
+   * `buildModel` copies them. While the model speaks,
+   * `AutoMovieRenderPlayer` moves them by the visemes in place of their
+   * expression channels.
+   */
+  visemeJoints?: readonly IAutoMovieVisemeJoint[];
+
+  /**
+   * Whether the model carries `viseme_<name>` morph targets, which its
+   * visemes weigh in place of the expression presets `VISEME_PRESETS` maps
+   * them to; `buildModel` reads it from the parts' targets.
+   */
+  visemeTargets?: boolean;
 
   /** Optional VRM-style roll-constrained helper bones driven from humanoid bones. */
   rollHelpers?: readonly IAutoMovieRenderRollHelper[];

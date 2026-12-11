@@ -9,11 +9,13 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionSample,
   IAutoMoviePose,
+  IAutoMovieVisemeJoint,
 } from "@automovie/interface";
 
 import { prepareMorphTargetWeights } from "../skinning/prepareMorphTargetWeights";
 import { HELPER_TEST_SKELETON } from "../test/helper-joints/HELPER_TEST_SKELETON";
 import { prepareResolveExpressionJoints } from "./prepareResolveExpressionJoints";
+import { visemeExpressionWeights } from "./visemeExpressionWeights";
 
 const BINDINGS: IAutoMovieExpressionJoint[] = [
   { channel: "jawOpen", joint: "jaw", flexion: 24, abduction: 0, twist: 0 },
@@ -64,9 +66,9 @@ describe("prepareResolveExpressionJoints", (): void => {
     const pose: IAutoMoviePose = resolve(
       sample({ jawOpen: 0.5, eyeBlinkLeft: 0.25, tongueOut: 2 }),
     ).pose;
-    nclose(angle(pose, "jaw"), 12, 1e-12);
-    nclose(angle(pose, "leftUpperLid"), 10, 1e-12);
-    nclose(slide(pose, "tongueRoot"), 0.006, 1e-15);
+    assert.ok(nclose(angle(pose, "jaw"), 12, 1e-12));
+    assert.ok(nclose(angle(pose, "leftUpperLid"), 10, 1e-12));
+    assert.ok(nclose(slide(pose, "tongueRoot"), 0.006, 1e-15));
   });
 
   test("adds the channels on a joint to the pose's own angle and clamps the sum to the joint's range", (): void => {
@@ -76,20 +78,20 @@ describe("prepareResolveExpressionJoints", (): void => {
       ]),
     ).pose;
     // 10 + 24 = 34 holds at the jaw's 30; 40 + 8 = 48 is inside the lid's 50.
-    nclose(angle(pose, "jaw"), 30, 1e-12);
-    nclose(angle(pose, "leftUpperLid"), 48, 1e-12);
+    assert.ok(nclose(angle(pose, "jaw"), 30, 1e-12));
+    assert.ok(nclose(angle(pose, "leftUpperLid"), 48, 1e-12));
     const full: IAutoMoviePose = resolve(
       sample({ eyeBlinkLeft: 1, eyeSquintLeft: 1 }),
     ).pose;
     // 40 + 16 = 56 holds at 50.
-    nclose(angle(full, "leftUpperLid"), 50, 1e-12);
+    assert.ok(nclose(angle(full, "leftUpperLid"), 50, 1e-12));
   });
 
   test("clamps a slide to the helper's slide range", (): void => {
     const far = prepareResolveExpressionJoints(HELPER_TEST_SKELETON, [
       { ...BINDINGS[3]!, translation: { x: 0, y: 0, z: 0.02 } },
     ]);
-    nclose(slide(far(sample({ tongueOut: 1 })).pose, "tongueRoot"), 0.01, 1e-15);
+    assert.ok(nclose(slide(far(sample({ tongueOut: 1 })).pose, "tongueRoot"), 0.01, 1e-15));
   });
 
   test("returns the sample itself without an expression or a weighted bound channel, and keeps the expression", (): void => {
@@ -119,7 +121,68 @@ describe("prepareResolveExpressionJoints", (): void => {
       helpers: [{ bone: "leftUpperLid", flexion: 20, abduction: null, twist: null }],
     };
     const channeled: IAutoMoviePose = resolve(sample({ eyeBlinkLeft: 0.5 })).pose;
-    nclose(weights(posed)[0]!, 0.5, 1e-12);
-    nclose(weights(channeled)[0]!, 0.5, 1e-12);
+    assert.ok(nclose(weights(posed)[0]!, 0.5, 1e-12));
+    assert.ok(nclose(weights(channeled)[0]!, 0.5, 1e-12));
+  });
+});
+
+describe("prepareResolveExpressionJoints with visemes", (): void => {
+  const VISEMES: IAutoMovieVisemeJoint[] = [
+    { viseme: "aa", joint: "jaw", flexion: 20, abduction: 0, twist: 0 },
+    { viseme: "TH", joint: "jaw", flexion: 6, abduction: 0, twist: 0 },
+    {
+      viseme: "TH",
+      joint: "tongueRoot",
+      flexion: 0,
+      abduction: 0,
+      twist: 0,
+      translation: { x: 0, y: 0, z: 0.004 },
+    },
+  ];
+  const resolve = prepareResolveExpressionJoints(
+    HELPER_TEST_SKELETON,
+    BINDINGS,
+    VISEMES,
+  );
+
+  test("moves each viseme-bound joint by the viseme-weighted sum of its motions, in place of its channels", (): void => {
+    const pose: IAutoMoviePose = resolve(
+      sample({ jawOpen: 1, tongueOut: 1, eyeBlinkLeft: 0.5 }),
+      { aa: 0.5, TH: 0.25, sil: 0.25 },
+    ).pose;
+    assert.ok(nclose(angle(pose, "jaw"), 0.5 * 20 + 0.25 * 6, 1e-12));
+    assert.ok(nclose(slide(pose, "tongueRoot"), 0.25 * 0.004, 1e-15));
+    // A channel on a joint no viseme binds keeps its authored weight.
+    assert.ok(nclose(angle(pose, "leftUpperLid"), 20, 1e-12));
+  });
+
+  test("resolves { sil: 1 } and no visemes as the channels alone", (): void => {
+    const authored: IAutoMovieMotionSample = sample({ jawOpen: 0.5, tongueOut: 1 });
+    assert.deepEqual(resolve(authored, { sil: 1 }), resolve(authored));
+    assert.deepEqual(
+      resolve(authored, { sil: 1 }),
+      prepareResolveExpressionJoints(HELPER_TEST_SKELETON, BINDINGS)(authored),
+    );
+    const none: IAutoMovieMotionSample = { ...sample({}), expression: null };
+    assert.equal(resolve(none, { sil: 1 }), none);
+  });
+
+  test("resolves a model without viseme bindings exactly as before", (): void => {
+    const plain = prepareResolveExpressionJoints(HELPER_TEST_SKELETON, BINDINGS);
+    const authored: IAutoMovieMotionSample = sample({ jawOpen: 0.5, eyeBlinkLeft: 1 });
+    assert.deepEqual(plain(authored, { aa: 1 }), plain(authored));
+  });
+
+  test("weighs each viseme's target by its weight and yields the owned channels' targets", (): void => {
+    const speaking = visemeExpressionWeights({ aa: 0.5, TH: 0.5 }, BINDINGS, VISEMES);
+    assert.equal(speaking.get("viseme_aa"), 0.5);
+    assert.equal(speaking.get("viseme_TH"), 0.5);
+    assert.equal(speaking.get("viseme_PP"), 0);
+    assert.equal(speaking.get("jawOpen"), 0);
+    assert.equal(speaking.get("tongueOut"), 0);
+    assert.equal(speaking.has("eyeBlinkLeft"), false);
+    const silent = visemeExpressionWeights({ sil: 1 }, BINDINGS, VISEMES);
+    assert.ok([...silent.keys()].every((name: string): boolean => name.startsWith("viseme_")));
+    assert.ok([...silent.values()].every((w: number): boolean => w === 0));
   });
 });

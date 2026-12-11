@@ -78,17 +78,17 @@ describe("humanTonguePosePrepare", (): void => {
   const read = humanTonguePosePrepare({ skeleton: SKELETON, tongueMotions: MOTIONS });
 
   test("moves each joint by the magnitude of a field value times the motions of its sign", (): void => {
-    nclose(find(read({ protrusion: 0.5 }), "tongueRoot")!.translation!.z, 0.004, 1e-15);
-    nclose(find(read({ protrusion: -0.5 }), "tongueRoot")!.translation!.z, -0.0015, 1e-15);
-    nclose(find(read({ curl: 0.5 }), "tongueTip")!.flexion!, 15, 1e-12);
-    nclose(find(read({ curl: -0.5 }), "tongueTip")!.flexion!, -10, 1e-12);
+    assert.ok(nclose(find(read({ protrusion: 0.5 }), "tongueRoot")!.translation!.z, 0.004, 1e-15));
+    assert.ok(nclose(find(read({ protrusion: -0.5 }), "tongueRoot")!.translation!.z, -0.0015, 1e-15));
+    assert.ok(nclose(find(read({ curl: 0.5 }), "tongueTip")!.flexion!, 15, 1e-12));
+    assert.ok(nclose(find(read({ curl: -0.5 }), "tongueTip")!.flexion!, -10, 1e-12));
   });
 
   test("adds the fields on a joint and clamps the sum to the helper's range", (): void => {
     // 0.5 * 30 + 0.4 * 25 = 25.
-    nclose(find(read({ curl: 0.5, tipElevation: 0.4 }), "tongueTip")!.flexion!, 25, 1e-12);
+    assert.ok(nclose(find(read({ curl: 0.5, tipElevation: 0.4 }), "tongueTip")!.flexion!, 25, 1e-12));
     // 30 + 25 = 55 holds at 45; a full protrusion's 0.008 is inside 0.01.
-    nclose(find(read({ curl: 1, tipElevation: 1 }), "tongueTip")!.flexion!, 45, 1e-12);
+    assert.ok(nclose(find(read({ curl: 1, tipElevation: 1 }), "tongueTip")!.flexion!, 45, 1e-12));
   });
 
   test("lists no helper for a resting tongue or a field without motions", (): void => {

@@ -31,6 +31,7 @@ import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTran
 import { prepareApplyPose } from "../skeletal-pose/prepareApplyPose";
 import { applyReliefWeightShading } from "../surface-shaders/applyReliefWeightShading";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { carriesVisemeTargets } from "./carriesVisemeTargets";
 import { attachMorphRegionMesh } from "./attachMorphRegionMesh";
 import { buildGeometry } from "./buildGeometry";
 import { buildSkeletonHelperBones } from "./buildSkeletonHelperBones";
@@ -312,6 +313,10 @@ export function prepareSceneModel(
         ...((model.expressionJoints?.length ?? 0) === 0
           ? {}
           : { expressionJoints: model.expressionJoints }),
+        ...((model.visemeJoints?.length ?? 0) === 0
+          ? {}
+          : { visemeJoints: model.visemeJoints }),
+        ...(carriesVisemeTargets(model) ? { visemeTargets: true } : {}),
       };
 
       const applyFn:

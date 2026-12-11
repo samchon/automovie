@@ -24,6 +24,13 @@ import { layerVisemeWeights } from "./layerVisemeWeights";
  * ARKit channels are summed by weight, so `{ aa: 0.5, O: 0.5 }` opens
  * `jawOpen` to 0.5 × 1 + 0.5 × 0.6 = 0.8. The mouth layer's channels replace
  * the authored values of the same channels.
+ *
+ * A model that carries `viseme_<name>` targets (`visemeTargets`) takes its
+ * visemes' own shapes instead: each viseme weighs its target, 0 outside a
+ * line, and while it speaks the channels of the joints its visemes own weigh
+ * 0, so the visemes alone set the jaw and the tongue
+ * (`AutoMovieEngineKinematics.visemeExpressionWeights`). Every other channel
+ * keeps its authored weight.
  */
 export function applySceneExpression(
   target: IAutoMovieRenderModelObject,
@@ -32,7 +39,14 @@ export function applySceneExpression(
 ): void {
   const weights: Map<string, number> =
     AutoMovieEngineKinematics.expressionChannelWeights(expression);
-  if (visemes !== undefined) layerVisemeWeights(weights, visemes);
+  if (target.visemeTargets === true)
+    for (const [name, weight] of AutoMovieEngineKinematics.visemeExpressionWeights(
+      visemes,
+      target.expressionJoints ?? [],
+      target.visemeJoints ?? [],
+    ))
+      weights.set(name, weight);
+  else if (visemes !== undefined) layerVisemeWeights(weights, visemes);
   applyExpressionMorphTargets(target.object, weights);
 
   // Morphs precede skinning, so a skinned mesh's bounds follow the new weights.

@@ -11,6 +11,7 @@ import type { IAutoMovieExpressionJoint } from "./IAutoMovieExpressionJoint";
 import type { IAutoMovieImportedModel } from "./IAutoMovieImportedModel";
 import type { IAutoMovieLookAt } from "./IAutoMovieLookAt";
 import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
+import type { IAutoMovieVisemeJoint } from "./IAutoMovieVisemeJoint";
 
 /**
  * A 3D model: the riggable subject that poses, motions and expressions drive.
@@ -138,4 +139,13 @@ export interface IAutoMovieModel {
    * moves a joint.
    */
   expressionJoints?: IAutoMovieExpressionJoint[];
+
+  /**
+   * Visemes that move the skeleton's joints while the model speaks, each a
+   * viseme, a joint and its motion at weight 1. During a line the visemes own
+   * every joint they move, in place of `expressionJoints` there. Omitted, no
+   * viseme moves a joint and speech reaches the model through its morph
+   * targets only.
+   */
+  visemeJoints?: IAutoMovieVisemeJoint[];
 }
