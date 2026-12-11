@@ -3883,6 +3883,38 @@ describe("base keyed support", () => {
         })), ["parameter", "contacts[0].end"], "reversed contact window");
   });
 
+  test("retains a fitted support stance before a later contact misses", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+    const feet: readonly IAutoMovieMotionHumanSupport.IContact[] = [
+      { part: "leftFoot", kind: "bear" },
+      { part: "rightFoot", kind: "bear" },
+    ];
+    const outcome: ReturnType<typeof AutoMovieMotionHumanBase.support> =
+      AutoMovieMotionHumanBase.support(context, {
+        stances: [
+          { contacts: feet, duration: 0.5, event: "settled" },
+          {
+            contacts: [
+              ...feet,
+              {
+                part: "rightHand",
+                kind: "grip",
+                target: { kind: "point", frame: "world", at: { x: 0, y: 3, z: 0 } },
+              },
+            ],
+            duration: 0.5,
+            event: "gripped",
+          },
+        ],
+      });
+    assert.ok(!outcome.success && outcome.value !== null);
+    assert.deepEqual(motionFindingPair(outcome), ["reach", "stances"]);
+    assert.equal(outcome.value.end, 0.5);
+    assert.deepEqual(outcome.value.events, [{ name: "settled", time: 0.5 }]);
+    assert.deepEqual(outcome.value.contacts.map(({ part }) => part), ["leftFoot", "rightFoot"]);
+  });
+
   test("reports independent contact findings at their own film seconds", async () => {
     const body = await humanFixtureBody("m-average");
     const context = motionActionContext(body, {}, { offset: 3 });

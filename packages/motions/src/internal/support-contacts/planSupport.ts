@@ -15,6 +15,7 @@ import type {
 
 import { prepareSupportAssist } from "../body-kinematics/prepareSupportAssist";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { type ISupportStepKey } from "../locomotion/ISupportStepKey";
 import { type ISupportStepped } from "../locomotion/ISupportStepped";
@@ -303,7 +304,7 @@ export function planSupport(
   let time: number = 0;
   const events: IAutoMovieMotionHumanBase.ISupportStanceEvents[] | undefined =
     eventsOf === undefined ? undefined : [];
-  for (let i: number = first; i < Math.min(stances.length, available); ++i) {
+  function fitStance(i: number): void {
     const stance: ISupportContactStance = stances[i]!;
     const move: number = stance.duration ?? SUPPORT_SECONDS;
     const located: SupportStepLocated = locate(i, ends[i]!);
@@ -448,21 +449,61 @@ export function planSupport(
     events?.push({ stance: keys.length - 2, bear });
     laid = floor.record(laid, posture, stance.contacts);
   }
+  let failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
+  for (let i: number = first; i < Math.min(stances.length, available); ++i) {
+    const count: number = keys.length;
+    const completed: number = events?.length ?? 0;
+    const priorFloor: SupportFloorLaid = laid;
+    const priorTime: number = time;
+    const fitted: IAutoMovieResult<void, IAutoMovieMotionError, null> =
+      readHumanValidation(context, (): void => fitStance(i), priorTime);
+    if (fitted.success) continue;
+    failure = fitted;
+    // A failed transfer cannot publish the bear or lift keys before its
+    // unfinished stance. Keep the last complete stance and its floor places.
+    keys.length = count;
+    if (events !== undefined) events.length = completed;
+    laid = priorFloor;
+    time = priorTime;
+    break;
+  }
+  const errors: readonly IAutoMovieMotionError[] = [
+    ...(assistance.success ? [] : assistance.errors),
+    ...(failure?.errors ?? []),
+  ];
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(assistance.warnings ?? []),
+    ...(failure?.warnings ?? []),
+  ];
+  const notices: Pick<ReturnType<typeof planSupport>, "warnings"> =
+    warnings.length === 0 ? {} : { warnings };
+  const incomplete: boolean = !assistance.success || failure !== undefined;
+  if (incomplete && keys.length === 1)
+    return { success: false, value: null, errors, ...notices };
   const places: SupportFloorLaid = laid;
-  const plan: IAutoMovieMotionHumanActionPlan = supportPlan(
-    context,
-    keys.map(
-      ({ located, ...key }: ISupportStepKey): ISupportPlanKey => ({
-        ...key,
-        place: located(places),
-      }),
-    ),
-    time,
-    opening === undefined ? entry : preferred,
-    trajectory,
-  );
+  const prepared: IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> =
+    readHumanValidation(context, (): IAutoMovieMotionHumanActionPlan => supportPlan(
+      context,
+      keys.map(
+        ({ located, ...key }: ISupportStepKey): ISupportPlanKey => ({
+          ...key,
+          place: located(places),
+        }),
+      ),
+      time,
+      opening === undefined ? entry : preferred,
+      trajectory,
+    ));
+  if (!prepared.success)
+    return { ...prepared, errors: [...errors, ...prepared.errors], ...notices };
+  const plan: IAutoMovieMotionHumanActionPlan = prepared.value;
+  if (incomplete) return { success: false, value: plan, errors, ...notices };
   return {
-    ...assistance,
-    value: events === undefined ? plan : { ...plan, events: eventsOf!(plan.events, events) },
+    success: true,
+    value: events === undefined ? plan : {
+      ...plan,
+      events: eventsOf!(plan.events, events),
+    },
+    ...notices,
   };
 }

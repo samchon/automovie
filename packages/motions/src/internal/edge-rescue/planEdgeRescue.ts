@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanEdgeRescue,
 } from "@automovie/interface";
 
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type { IEdgeRescueScene } from "./IEdgeRescueScene";
 import { edgeRescueFaller } from "./edgeRescueFaller";
 import { edgeRescueRescuer } from "./edgeRescueRescuer";
@@ -16,26 +17,26 @@ import { prepareEdgeRescueScene } from "./prepareEdgeRescueScene";
  * the timeline and the refusals agree whichever is planned first.
  *
  * @param context The performer's context.
- * @returns The role's plan.
- * @throws {Error} From the scene when the ledge, the load or the margin
- * cannot stage the rescue.
+ * @returns The role's plan or the scene's preparation findings.
  */
 export function planEdgeRescue(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanEdgeRescue.IParams>,
-): IAutoMovieMotionHumanActionPlan {
+): ReturnType<typeof edgeRescueRescuer> {
   const p: IAutoMovieMotionHumanEdgeRescue.IParams = context.params;
   const partner: IAutoMovieMotionHumanBody = context.performer(p.partner).body;
   const rescuer: IAutoMovieMotionHumanBody =
     p.role === "rescuer" ? context.body : partner;
   const faller: IAutoMovieMotionHumanBody =
     p.role === "faller" ? context.body : partner;
-  const scene: IEdgeRescueScene = prepareEdgeRescueScene(
-    context,
-    p,
-    rescuer,
-    faller,
+  const scene: ReturnType<typeof readHumanValidation<IEdgeRescueScene>> =
+    readHumanValidation(context, (): IEdgeRescueScene =>
+      prepareEdgeRescueScene(context, p, rescuer, faller),
   );
+  if (!scene.success) return scene;
+  const staged: IEdgeRescueScene = scene.value;
   return p.role === "rescuer"
-    ? edgeRescueRescuer(context, p, scene)
-    : edgeRescueFaller(context, p, scene);
+    ? edgeRescueRescuer(context, p, staged)
+    : readHumanValidation(context, (): IAutoMovieMotionHumanActionPlan =>
+        edgeRescueFaller(context, p, staged),
+      );
 }
