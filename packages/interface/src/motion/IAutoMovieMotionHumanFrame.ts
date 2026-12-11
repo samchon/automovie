@@ -1,4 +1,4 @@
-import type { IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";

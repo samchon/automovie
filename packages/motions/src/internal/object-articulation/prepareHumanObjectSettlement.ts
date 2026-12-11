@@ -2,6 +2,7 @@ import { AutoMovieEngineAffordanceArticulation } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieAffordanceArticulation,
+  IAutoMovieArchetypeError,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
@@ -11,6 +12,7 @@ import type { IHumanPerformanceState } from "../performance-state/IHumanPerforma
 import type { IHumanObjectSettlement } from "./prepare-human-object-settlement/IHumanObjectSettlement";
 import type { IHumanObjectWriter } from "./prepare-human-object-settlement/IHumanObjectWriter";
 import { prepareSettledHumanObjectTravel } from "./prepare-human-object-settlement/prepareSettledHumanObjectTravel";
+import { readHumanObjectArticulation } from "./readHumanObjectArticulation";
 import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Admit each prop's writers, then publish their settled readers together. */
@@ -82,7 +84,11 @@ export function prepareHumanObjectSettlement(
         if (rejected !== undefined) {
           const { time, reason } = rejected;
           const value: number = writer.travel(Math.min(writer.end, Math.max(writer.start, time)));
-          recordHumanRefusal(self, range(prop, writer, time, value, reason), time, prop.frame.position);
+          if (rejected.errors === undefined)
+            recordHumanRefusal(self, range(prop, writer, time, value, reason), time, prop.frame.position);
+          else for (const error of rejected.errors)
+            recordHumanRefusal(self, range(prop, writer, time, value, error.reason, error),
+              error.location?.filmTime ?? time, error.location?.point ?? prop.frame.position);
         } else {
           recovered = candidate;
           travel = trial;
@@ -111,7 +117,9 @@ export function prepareHumanObjectSettlement(
         if (tested.has(time)) continue;
         tested.add(time);
         try {
-          prop.articulate!(travel(time)!);
+          const result = readHumanObjectArticulation(prop, travel(time)!);
+          if (!result.success)
+            return { time, reason: result.errors[0]!.reason, errors: result.errors };
         } catch (error) {
           return { time, reason: error instanceof Error ? error.message : String(error) };
         }
@@ -148,6 +156,7 @@ export function prepareHumanObjectSettlement(
     time: number,
     value: number,
     reason: string,
+    source?: IAutoMovieArchetypeError,
   ): HumanMotionAbort {
     return createHumanMotionAbort({
       kind: "parameter",
@@ -156,7 +165,8 @@ export function prepareHumanObjectSettlement(
       axis: "drives",
       value,
       reason: `${writer.source!.name} drives ${prop.subject}'s ${writer.articulation} to ${value.toFixed(3)} at ${time.toFixed(2)} s, which the prop refuses: ${reason}`,
-      fix: `drive ${writer.articulation} within its range`,
+      fix: source?.fix ?? `drive ${writer.articulation} within its range`,
+      ...(source === undefined ? {} : { source }),
     });
   }
 }
@@ -165,4 +175,5 @@ export function prepareHumanObjectSettlement(
 interface IHumanObjectModelFinding {
   time: number;
   reason: string;
+  errors?: readonly IAutoMovieArchetypeError[];
 }

@@ -1,4 +1,4 @@
-import type { IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
 import type { IAutoMovieMotionHumanCrowd } from "./IAutoMovieMotionHumanCrowd";

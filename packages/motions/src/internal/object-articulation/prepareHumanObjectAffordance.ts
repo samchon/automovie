@@ -5,6 +5,7 @@ import type {
 
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import type { IHumanObjectAffordanceReader } from "./IHumanObjectAffordanceReader";
+import { readHumanObjectArticulation } from "./readHumanObjectArticulation";
 
 /** Bind rest, externally posed, and articulated views of one prop affordance. */
 export function prepareHumanObjectAffordance(
@@ -42,7 +43,7 @@ export function prepareHumanObjectAffordance(
         id,
         travel,
       );
-      return projected ?? posed(articulate.call(prop, travel).affordances);
+      return projected ?? posed(readHumanObjectArticulation(prop, travel).value.affordances);
     },
   };
 }

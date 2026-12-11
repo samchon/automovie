@@ -413,7 +413,7 @@ export function crowdSteer(
       { f, x0: initial, start, end, h },
       f,
       h,
-    );
+    ).value;
   }
   admitMotionTrajectoryInterval(props.start, props.end, h);
   let trajectory: ISteerCrowdTrajectory;

@@ -1,3 +1,5 @@
+import type { IAutoMovieArchetypeError } from "../errors/IAutoMovieArchetypeError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
@@ -64,11 +66,11 @@ export namespace IAutoMovieMotionHumanObject {
      * method on rigid models with `hasArticulations: false`.
      *
      * @param state Travel by articulation id.
-     * @returns The posed object.
+     * @returns A total pose or the modeled result with its original findings.
      */
     articulate?(
       state: Readonly<Record<string, number>>,
-    ): IAutoMovieMotionHumanObject.IModel;
+    ): IModel | IAutoMovieResult<IModel, IAutoMovieArchetypeError>;
 
     /**
      * Prepare a single-contact projection of the same absolute articulation as

@@ -248,7 +248,7 @@ describe("AutoMovieEngineCompositionPose relational goals", (): void => {
     };
     function prepareReach(
       lock: "freeze" | "track",
-    ): (t: number) => IAutoMovieResolveRelationalGoal.IResult {
+    ): (t: number) => IAutoMovieResolveRelationalGoal.Outcome {
       return AutoMovieEngineCompositionPose.prepareRelationalGoal({
         performer: "a",
         goal: {
@@ -275,8 +275,11 @@ describe("AutoMovieEngineCompositionPose relational goals", (): void => {
     }
     const freeze = prepareReach("freeze");
     const track = prepareReach("track");
-    const frozen = freeze(1.5);
-    const tracked = track(1.5);
+    const frozenResult = freeze(1.5);
+    const trackedResult = track(1.5);
+    assert.ok(frozenResult.success && trackedResult.success);
+    const frozen = frozenResult.value;
+    const tracked = trackedResult.value;
     assert.ok(frozen.active &&
         Math.abs(frozen.point!.z - (-0.4 - 0.1 * 1)) < 1e-12 &&
         Math.abs(tracked.point!.z - (-0.4 - 0.1 * 1.5)) < 1e-12 &&
@@ -285,7 +288,9 @@ describe("AutoMovieEngineCompositionPose relational goals", (): void => {
         AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(hand(frozen), frozen.point!),
         ) < REACH, "frozen and tracked targets");
-    const outside = track(2.5);
+    const outsideResult = track(2.5);
+    assert.ok(outsideResult.success);
+    const outside = outsideResult.value;
     assert.ok(!outside.active &&
         outside.point === null &&
         JSON.stringify(outside.targets) === JSON.stringify(bodies.a!.pose(2.5)), "outside the window the prior stands");

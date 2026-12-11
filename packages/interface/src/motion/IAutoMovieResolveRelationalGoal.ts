@@ -1,3 +1,5 @@
+import type { IAutoMoviePhysicalSimulationError } from "../errors/IAutoMoviePhysicalSimulationError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieFitPhysicalWholeBodyTarget } from "../physics/IAutoMovieFitPhysicalWholeBodyTarget";
@@ -60,6 +62,9 @@ export namespace IAutoMovieResolveRelationalGoal {
     /** Whether the instant lies in the window. */
     active: boolean;
   }
+
+  /** A sampled fit or the physical solver's original findings. */
+  export type Outcome = IAutoMovieResult<IResult, IAutoMoviePhysicalSimulationError, IResult | null>;
 
   /**
    * Realize a relational goal at one instant: read the target subject's region

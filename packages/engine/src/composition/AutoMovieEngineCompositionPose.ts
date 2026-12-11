@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieFitPhysicalWholeBodyTarget,
   IAutoMovieFramingGoal,
   IAutoMovieResolveFraming,
   IAutoMovieResolveMutualGoal,
@@ -245,7 +244,7 @@ export namespace AutoMovieEngineCompositionPose {
    */
   export function prepareRelationalGoal(
     input: Omit<IAutoMovieResolveRelationalGoal.IInput, "time">,
-  ): (t: number) => IAutoMovieResolveRelationalGoal.IResult {
+  ): (t: number) => IAutoMovieResolveRelationalGoal.Outcome {
     const performer: IAutoMovieResolveRelationalGoal.IBody | undefined =
       input.bodies[input.performer];
     const target: IAutoMovieResolveRelationalGoal.IBody | undefined =
@@ -258,36 +257,37 @@ export namespace AutoMovieEngineCompositionPose {
     const iterations: number = input.iterations ?? 32;
     const tolerance: number = input.tolerance ?? 1e-4;
     const weight: number = input.approachWeight ?? 0.05;
-    return (t: number): IAutoMovieResolveRelationalGoal.IResult => {
+    return (t: number): IAutoMovieResolveRelationalGoal.Outcome => {
       const prior: Record<string, IAutoMovieRigidTransform> = performer.pose(t);
       if (t < start || t >= end)
-      return {
-        targets: prior,
-        point: null,
-        active: false,
-        residual: 0,
-        position: 0,
-        approach: 0,
-      };
+        return {
+          success: true,
+          value: {
+            targets: prior,
+            point: null,
+            active: false,
+            residual: 0,
+            position: 0,
+            approach: 0,
+          },
+        };
       if (!region)
-      throw new Error(
-        `Unknown region ${input.goal.target.subject}.${input.goal.target.region}`,
-      );
+        throw new Error(
+          `Unknown region ${input.goal.target.subject}.${input.goal.target.region}`,
+        );
       const read: Record<string, IAutoMovieRigidTransform> = target.pose(
         input.goal.lock === "freeze" ? start : t,
       );
       const pose: IAutoMovieRigidTransform = read[region.bone]!;
       const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      pose.position,
-      AutoMovieEngineQuaternion.rotateVector(pose.rotation, region.localPoint),
-    );
+        pose.position,
+        AutoMovieEngineQuaternion.rotateVector(pose.rotation, region.localPoint),
+      );
       const support: IAutoMovieResolveRelationalGoal.ISupport =
-      performer.support(t);
+        performer.support(t);
       const held: IAutoMovieRigidTransform = prior[support.bone]!;
-    // The held support is the moment's own (`performer.support(t)`), so the
-    // fit is prepared on it here, and only here.
-      const fit: IAutoMovieFitPhysicalWholeBodyTarget.IResult =
-      prepareFitPhysicalWholeBodyTarget({
+      // Prepare the fit on the support held at this moment.
+      const fit = prepareFitPhysicalWholeBodyTarget({
         profile: performer.profile,
         bones: performer.bones,
         iterations,
@@ -321,7 +321,12 @@ export namespace AutoMovieEngineCompositionPose {
             : {}),
         },
       });
-      return { ...fit, point, active: true };
+      if (!fit.success)
+        return {
+          ...fit,
+          value: fit.value === null ? null : { ...fit.value, point, active: true },
+        };
+      return { ...fit, value: { ...fit.value, point, active: true } };
     };
   }
   /**

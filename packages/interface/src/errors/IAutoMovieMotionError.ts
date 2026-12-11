@@ -1,3 +1,4 @@
+import type { IAutoMovieArchetypeError } from "./IAutoMovieArchetypeError";
 import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
 import type { IAutoMovieErrorFeasible } from "./IAutoMovieErrorFeasible";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
@@ -28,6 +29,7 @@ export interface IAutoMovieMotionError
 
   /** The upstream finding when a placed action inherits a refusal. */
   readonly source?:
+    | IAutoMovieArchetypeError
     | IAutoMovieConstraintError
     | IAutoMovieMotionError
     | IAutoMovieRouteError
