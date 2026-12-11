@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanJumpAirborne,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanPosturePreparationTurned } from "../body-kinematics/prepareHumanPosturePreparationTurned";
@@ -44,7 +45,7 @@ export function prepareJumpAirborneTurning(
   const twist: number = rotation?.twist ?? 0;
   const sideways: boolean =
     rotation?.way === "left" || rotation?.way === "right";
-  const flight: IAutoMovieMotionHumanFlight | undefined =
+  const flight: IJumpAirborneTurningTurning["flight"] =
     somersault === 0 && twist === 0
       ? undefined
       : {
@@ -79,7 +80,7 @@ export function prepareJumpAirborneTurning(
     end,
     flight,
     turned(
-      turn: (t: number) => IAutoMovieHumanPostureRotation,
+      turn: Parameters<IJumpAirborneTurningTurning["turned"]>[0],
     ): IAutoMovieResult<IJumpAirborneTurningReaders, IAutoMovieMotionError, null> {
       const terminal: IAutoMovieHumanPostureRotation | undefined =
         landing === undefined && !settles ? undefined : turn(end);
@@ -103,8 +104,9 @@ export function prepareJumpAirborneTurning(
           flown: (
             placed: IHumanPosturePreparationPlaced,
             t: number,
+            centre: IAutoMovieVector3,
           ): IHumanPosturePreparationPlaced =>
-            start <= t && t < end ? turnedAt(placed)(turn(t)) : placed,
+            start <= t && t < end ? turnedAt(placed)(turn(t, centre)) : placed,
           landed: settles && settledTurn !== undefined
             ? prepareJumpAirborneLanded(
                 jumpAirborneTouchdownOf(settledTurn),

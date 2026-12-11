@@ -1,6 +1,5 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
-  IAutoMovieHumanPostureRotation,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -24,6 +23,7 @@ import type { IPrepareJumpPostureGround } from "./IPrepareJumpPostureGround";
 import type { IPrepareJumpPosturePhase } from "./IPrepareJumpPosturePhase";
 import { prepareJumpAirborneTurning } from "./prepareJumpAirborneTurning";
 import { prepareJumpFlight } from "./prepareJumpFlight";
+import { prepareJumpStagedRotation } from "./prepareJumpStagedRotation";
 
 /**
  * Construct the actual jump phase dispatcher and its free-flight reader. The
@@ -40,8 +40,7 @@ import { prepareJumpFlight } from "./prepareJumpFlight";
  * fit producers.
  * Parameter touchdownRequirement: The optional geometry requirement for a planted
  * rotating jump.
- * Returns: The public posture dispatcher, the turning declarations and the
- * event-prepared display source.
+ * Returns: The admitted posture and flight declarations.
  */
 export function prepareJumpPosture(
   body: IAutoMovieMotionHumanBody,
@@ -51,7 +50,11 @@ export function prepareJumpPosture(
   rotation: IAutoMovieMotionHumanJumpAirborne.IRotation | undefined,
   ground: IPrepareJumpPostureGround,
   touchdownRequirement?: IAutoMovieMotionHumanFlight.ITouchdown,
-): IPrepareJumpPostureConstruction {
+): IAutoMovieResult<
+  IPrepareJumpPostureConstruction,
+  IAutoMovieMotionError,
+  null
+> {
   const flight: IPrepareJumpFlightReader = prepareJumpFlight(
     body,
     model,
@@ -72,17 +75,13 @@ export function prepareJumpPosture(
   const centre: IAutoMovieVector3 = { ...phase.centre };
   const launch: IAutoMovieVector3 = { ...phase.launch };
   const fall: number = 0.5 * AutoMovieEngineGravity.STANDARD;
-  /**
-   * The arithmetic of the native COM law: the flight's posture at a time and
-   * its solve.
-   */
-  function placed(t: number): IHumanPosturePreparationPlaced {
-    const flown: number = t - start;
-    return flight(flown / flightEnd, {
+  /** Read the ballistic centre in world metres, seconds after take-off. */
+  function centreAfter(flown: number): IAutoMovieVector3 {
+    return {
       x: centre.x + launch.x * flown,
       y: centre.y + launch.y * flown - fall * flown * flown,
       z: centre.z + launch.z * flown,
-    });
+    };
   }
   /**
    * The posture at a time with the flight's rotation. In flight it is the
@@ -103,13 +102,20 @@ export function prepareJumpPosture(
     return (t: number): IAutoMovieMotionHumanPosture => {
       const held: number = Math.min(end, Math.max(0, t));
       if (held < start) return ground.pushing(held);
-      if (held < touchdown)
-        return humanPosturePreparationArticulated(flown(placed(held), held));
+      if (held < touchdown) {
+        const elapsed: number = held - start;
+        const about: IAutoMovieVector3 = centreAfter(elapsed);
+        const placed: IHumanPosturePreparationPlaced = flight(
+          elapsed / flightEnd,
+          about,
+        );
+        return humanPosturePreparationArticulated(flown(placed, held, about));
+      }
       return landed(ground.landed(held), held);
     };
   }
   function prepareTurned(
-    turn: (t: number) => IAutoMovieHumanPostureRotation,
+    turn: Parameters<IJumpAirborneTurningTurning["turned"]>[0],
   ): IAutoMovieResult<
     IAutoMovieMotionHumanActionPlan.Read,
     IAutoMovieMotionError,
@@ -121,11 +127,24 @@ export function prepareJumpPosture(
       ? { ...admitted, value: preparePosture(admitted.value) }
       : admitted;
   }
-  return {
-    posture: preparePosture(),
-    declared:
-      turning.flight === undefined
-        ? {}
-        : { flight: turning.flight, airborne: prepareTurned },
-  };
+  if (turning.flight === undefined)
+    return { success: true, value: { posture: preparePosture(), declared: {} } };
+  const staged: ReturnType<typeof prepareTurned> = prepareTurned(
+    prepareJumpStagedRotation(
+      turning.flight.momentum,
+      shape.heading,
+      start,
+      touchdown,
+      (t: number): IAutoMovieVector3 => centreAfter(t - start),
+    ),
+  );
+  return staged.success
+    ? {
+        ...staged,
+        value: {
+          posture: staged.value,
+          declared: { flight: turning.flight, airborne: prepareTurned },
+        },
+      }
+    : staged;
 }

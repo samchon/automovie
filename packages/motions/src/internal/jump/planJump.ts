@@ -261,7 +261,7 @@ export function planJump(
     IAutoMovieMotionHumanVariation.IQuantified,
     IAutoMovieMotionHumanVariation.IQuantified,
   ];
-  const plan: IAutoMovieMotionHumanActionPlan = jumpPhases({
+  const planned: ReturnType<typeof jumpPhases> = jumpPhases({
     context,
     PUSH: push.value,
     ABSORB: absorb.value,
@@ -300,8 +300,16 @@ export function planJump(
     launch,
     land,
   });
+  const warnings: readonly IAutoMovieMotionError[] | undefined =
+    captured.warnings === undefined
+      ? planned.warnings
+      : [...captured.warnings, ...(planned.warnings ?? [])];
+  if (!planned.success)
+    return { ...planned, ...(warnings === undefined ? {} : { warnings }) };
+  const plan: IAutoMovieMotionHumanActionPlan = planned.value;
   return {
-    ...captured,
+    ...planned,
+    ...(warnings === undefined ? {} : { warnings }),
     value: {
       ...plan,
       variations: [...(plan.variations ?? []), push.use, absorb.use, rose.use],
