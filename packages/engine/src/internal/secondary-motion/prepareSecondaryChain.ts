@@ -209,5 +209,5 @@ export function prepareSecondaryChain(
     return { segments };
   }
 
-  return { success: true, data: { sample } };
+  return { success: true, value: { sample } };
 }

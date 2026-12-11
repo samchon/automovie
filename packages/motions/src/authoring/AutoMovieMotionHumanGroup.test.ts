@@ -82,7 +82,7 @@ test("a moving focus carries four distinct reactions and returns their arms to r
     },
   });
   if (!result.success) assert.fail(JSON.stringify(result.errors));
-  const take = result.data;
+  const take = result.value;
   const display = take.frame({ people: performers.map(({ subject }) => ({
     subject, bones: ["head", "chest", "leftHand", "rightHand"] as const, contacts: true,
   })) });
@@ -99,7 +99,7 @@ test("a moving focus carries four distinct reactions and returns their arms to r
     assert.ok(start <= strokeStart && strokeStart <= strokeEnd && strokeEnd <= end);
     for (const t of [start, stroke, end + 0.1]) {
       const actor: IAutoMovieMotionHumanPerformance.IDisplayedFrame =
-        display.data(t).people[index]!;
+        display.value(t).people[index]!;
       const head = actor.bones![AutoMovieEngineBoneIndex.head]!;
       const direction = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(point(t), head.worldPosition));
       const forward = AutoMovieEngineQuaternion.rotateVector(head.worldRotation, { x: 0, y: 0, z: 1 });
@@ -108,9 +108,9 @@ test("a moving focus carries four distinct reactions and returns their arms to r
         actor.contacts!.active.filter(({ window }) => window.contact.kind === "plant");
       assert.deepEqual(plants.map(({ window }) => window.contact.part).sort(), ["leftFoot", "rightFoot"]);
     }
-    const after = display.data(end + 0.1).people[index]!.bones!;
-    const before = display.data(cue).people[index]!.bones!;
-    const raised = display.data(stroke).people[index]!.bones!;
+    const after = display.value(end + 0.1).people[index]!.bones!;
+    const before = display.value(cue).people[index]!.bones!;
+    const raised = display.value(stroke).people[index]!.bones!;
     if (subject === "deject") {
       const chest: number = AutoMovieEngineBoneIndex.chest;
       const change: number = AutoMovieEngineQuaternion.angle(before[chest]!.worldRotation, raised[chest]!.worldRotation);
@@ -123,7 +123,7 @@ test("a moving focus carries four distinct reactions and returns their arms to r
         )));
       assert.ok(moved > 0.1, `${subject} moves a hand by ${moved} m during its stroke`);
     }
-    const early = display.data(start).people[index]!.bones![AutoMovieEngineBoneIndex.head]!;
+    const early = display.value(start).people[index]!.bones![AutoMovieEngineBoneIndex.head]!;
     const late = after[AutoMovieEngineBoneIndex.head]!;
     const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(point(end + 0.1), late.worldPosition));
     const headForward = (rotation: IAutoMovieRigidTransform["rotation"]): IAutoMovieVector3 =>
@@ -252,7 +252,7 @@ describe("group crowd contact", () => {
       request,
     );
     if (!result.success) throw new Error(result.errors[0]!.reason);
-    const [first, second] = result.data.trajectories;
+    const [first, second] = result.value.trajectories;
     assert.ok(first!.frame.samples.length === second!.frame.samples.length &&
       first!.arrival !== null && second!.arrival === first!.arrival &&
       first!.frame.samples.every(({ time, x, y, z }, i): boolean => {
@@ -260,7 +260,7 @@ describe("group crowd contact", () => {
         return next.time === time && vclose(next, { x: x + 2, y, z }, 1e-9);
       }), "the grouped travel preserves distinct member marks");
     for (const member of request.ensemble.members)
-      displayMemberEnd(member, result.data.trajectories[member.index]!, start);
+      displayMemberEnd(member, result.value.trajectories[member.index]!, start);
 
     const obstruction: IAutoMovieMotionHumanGroup.ICrowdResult = AutoMovieMotionHumanGroup.crowd(
       {
@@ -373,8 +373,8 @@ describe("group crowd pressure", () => {
       });
     if (!pressed.success) throw new Error(pressed.errors[0]!.reason);
     if (!unforced.success) throw new Error(unforced.errors[0]!.reason);
-    const samples = pressed.data.trajectories[0]!.frame.samples;
-    const reference = unforced.data.trajectories[0]!.frame.samples;
+    const samples = pressed.value.trajectories[0]!.frame.samples;
+    const reference = unforced.value.trajectories[0]!.frame.samples;
     assert.ok(samples[0]?.x === origin.x &&
         samples.at(-1)?.time === request.end &&
         samples.some(({ x }, i): boolean => x > reference[i]!.x + 1e-6), "the prepared normal response moves away from the receding wall");
@@ -472,17 +472,17 @@ describe("group crowd pressure pair", () => {
     if (!touches.success) throw new Error(touches.errors[0]!.reason);
     if (!untouched.success) throw new Error(untouched.errors[0]!.reason);
 
-    const left = pressed.data.trajectories[0]!.frame.samples;
-    const right = pressed.data.trajectories[1]!.frame.samples;
+    const left = pressed.value.trajectories[0]!.frame.samples;
+    const right = pressed.value.trajectories[1]!.frame.samples;
     assert.ok(nclose(right[0]!.x - left[0]!.x, breadth - depth, 1e-9) &&
         left.slice(1).every(
           ({ x }, i): boolean => right[i + 1]!.x - x >= breadth,
         ), "the marks start in shallow contact and later prepared positions clear it");
     for (const [i, sign] of directions.entries()) {
-      const samples = pressed.data.trajectories[i]!.frame.samples;
-      const reference = unforced.data.trajectories[i]!.frame.samples;
-      const touching = touches.data.trajectories[i]!.frame.samples;
-      const zero = untouched.data.trajectories[i]!.frame.samples;
+      const samples = pressed.value.trajectories[i]!.frame.samples;
+      const reference = unforced.value.trajectories[i]!.frame.samples;
+      const touching = touches.value.trajectories[i]!.frame.samples;
+      const zero = untouched.value.trajectories[i]!.frame.samples;
       assert.ok(samples[0]!.time === start &&
           samples.at(-1)!.time === end &&
           nclose(samples[0]!.x, (sign * (breadth - depth)) / 2, 1e-9) &&
@@ -550,8 +550,8 @@ describe("group crowd station", () => {
     const crowd: IAutoMovieMotionHumanGroup.ICrowdResult =
       AutoMovieMotionHumanGroup.crowd(request);
     if (!crowd.success) throw new Error(crowd.errors[0]!.reason);
-    assert.ok(crowd.data.trajectories.length === marks.length &&
-        crowd.data.trajectories.every(
+    assert.ok(crowd.value.trajectories.length === marks.length &&
+        crowd.value.trajectories.every(
           ({ frame, arrival }, i): boolean =>
             arrival !== null &&
             arrival > start &&
@@ -561,7 +561,7 @@ describe("group crowd station", () => {
             frame.samples.every((sample) => nclose(sample.x, marks[i]!.x, 1e-9)),
         ), "both members arrive in their own lanes on the film clock");
 
-    const { frame } = crowd.data.trajectories[0]!;
+    const { frame } = crowd.value.trajectories[0]!;
     const finish = frame.samples.at(-1)!;
     const member = request.ensemble.members[0]!;
     const context = motionActionContext(
@@ -755,7 +755,7 @@ describe("group travel", () => {
       end: 4,
       goals: [[exit]],
     });
-    assert.ok(steered.success && steered.data.trajectories[0]!.arrival !== null, "one unobstructed member arrives");
+    assert.ok(steered.success && steered.value.trajectories[0]!.arrival !== null, "one unobstructed member arrives");
     const omitted = AutoMovieMotionHumanGroup.crowd({
       ensemble: solo,
       gait: "walk",

@@ -84,6 +84,7 @@ import {
 } from "../internal/test/motions/authoring/stepLocomoteGroundChecks";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
@@ -456,7 +457,7 @@ describe("step", () => {
           { name: "rest", length: 0.5, still: true },
         ],
       });
-    const phases = window(routed.data.duration);
+    const phases = window(routed.value.duration);
     const from: number = phases.time("go");
     const towardProps: IAutoMovieMotionHumanStep.IToward<"wait" | "go" | "rest" | "start" | "end"> = {
       phases,
@@ -491,18 +492,18 @@ describe("step", () => {
     const samples: number[] = [];
     for (let t: number = 0; t <= phases.end + 1e-12; t += 1 / 30) samples.push(t);
     assert.ok(unchangedArms(stepped(from / 2), base(from / 2)) &&
-        samples.some((t: number): boolean => t > from && t < from + routed.data.duration &&
+        samples.some((t: number): boolean => t > from && t < from + routed.value.duration &&
           !unchangedArms(stepped(t), base(t))), "toward holds the entry arms during the wait and swings them while stepping");
     const strikes = towardPart.events.filter(({ name }) =>
       /HeelStrike\d+$/.test(name),
     );
-    assert.ok(strikes.length === routed.data.footfalls.length &&
+    assert.ok(strikes.length === routed.value.footfalls.length &&
         strikes.every(({ name, time }, i): boolean =>
-          name.startsWith(routed.data.footfalls[i]!.side) &&
-          nclose(time - from, routed.data.footfalls[i]!.time, 1e-9)), "toward places every measured heel strike after its opening");
+          name.startsWith(routed.value.footfalls[i]!.side) &&
+          nclose(time - from, routed.value.footfalls[i]!.time, 1e-9)), "toward places every measured heel strike after its opening");
 
     // 2: toward's window.
-    const short = window(routed.data.duration - 1e-6);
+    const short = window(routed.value.duration - 1e-6);
     const tooShort: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
       () =>
@@ -514,7 +515,7 @@ describe("step", () => {
     assert.ok(tooShort?.kind === "parameter" &&
         tooShort.axis === "end" &&
         tooShort.feasible?.kind === "range" &&
-        nclose(tooShort.feasible.minimum ?? NaN, short.time("go") + routed.data.duration, 1e-9), "toward refuses a window shorter than its steps on end");
+        nclose(tooShort.feasible.minimum ?? NaN, short.time("go") + routed.value.duration, 1e-9), "toward refuses a window shorter than its steps on end");
 
     // 3: capture.
     const pushWindow = (length: number) =>
@@ -741,7 +742,7 @@ describe("step", () => {
     assert.ok(uncovered?.kind === "reach" && uncovered.axis === "goals", "a goal no candidate covers is refused on goals");
 
     // 1, continued: both commands use the same placed native gait.
-    assert.ok(samples.filter((t) => t <= from + routed.data.duration).every((t) => {
+    assert.ok(samples.filter((t) => t <= from + routed.value.duration).every((t) => {
         const a = stepped(t);
         const b = travelled(t);
         return (
@@ -2066,12 +2067,12 @@ describe("step locomote", () => {
             Math.abs(time - placed.events[i]!.time) <= 1e-9,
         ), "placing a prepared walk keeps the full cue order and clock");
     assert.ok(measured.success &&
-        Math.abs(measured.data.duration - prepared.end) <= 1e-9 &&
-        landings.length === measured.data.footfalls.length &&
+        Math.abs(measured.value.duration - prepared.end) <= 1e-9 &&
+        landings.length === measured.value.footfalls.length &&
         landings.every(
           ({ name, time }, i): boolean =>
-            name.startsWith(`${measured.data.footfalls[i]!.side}HeelStrike`) &&
-            Math.abs(time - WAIT - measured.data.footfalls[i]!.time) <= 1e-9,
+            name.startsWith(`${measured.value.footfalls[i]!.side}HeelStrike`) &&
+            Math.abs(time - WAIT - measured.value.footfalls[i]!.time) <= 1e-9,
         ), "the measured landings retain their order and times under placement");
   }
 
@@ -2262,7 +2263,7 @@ describe("step locomote ground", () => {
     assert.ok(measured.success, measured.success ? undefined : measured.errors[0]!.reason);
     const planned: IAutoMovieMotionHumanStep.IPreparedLocomotion =
       AutoMovieMotionHumanStep.prepareLocomote(context, request);
-    assert.ok(nclose(planned.end, measured.data.duration));
+    assert.ok(nclose(planned.end, measured.value.duration));
     const slopeMotion: IAutoMovieMotionHumanPrepared = stepLocomoteGroundChecks.place(
       context,
       planned,
@@ -2272,7 +2273,7 @@ describe("step locomote ground", () => {
       context,
       slopeMotion,
     );
-    for (const footfall of measured.data.footfalls) {
+    for (const footfall of measured.value.footfalls) {
       assert.ok(nclose(footfall.point.y, height(footfall.point.z)));
       assert.ok(slopeMotion.events.some(({ name, time }) =>
         name.startsWith(`${footfall.side}HeelStrike`) && nclose(time, footfall.time),
@@ -2363,8 +2364,8 @@ describe("step locomote ground fixed facing", () => {
     assert.ok(measured.success, measured.success ? undefined : measured.errors[0]!.reason);
     const planned: IAutoMovieMotionHumanStep.IPreparedLocomotion =
       AutoMovieMotionHumanStep.prepareLocomote(context, request);
-    assert.ok(nclose(measured.data.duration, planned.end));
-    for (const { point } of measured.data.footfalls)
+    assert.ok(nclose(measured.value.duration, planned.end));
+    for (const { point } of measured.value.footfalls)
       assert.ok(nclose(point.y, height(point.z), AutoMovieEngineFilmTolerance.SITE));
     const motion: IAutoMovieMotionHumanPrepared = stepLocomoteGroundChecks.place(
       context,
@@ -2455,7 +2456,7 @@ describe("step locomote lead", () => {
       const measure: IAutoMovieMotionHumanStep.ILocomoteMeasure =
         AutoMovieMotionHumanStep.measureLocomote(context, request);
       assert.ok(measure.success, measure.success ? undefined : measure.errors[0]!.reason);
-      const landing: IAutoMovieMotionHumanStep.ILocomoteFootfall = measure.data.footfalls[0]!;
+      const landing: IAutoMovieMotionHumanStep.ILocomoteFootfall = measure.value.footfalls[0]!;
       assert.equal(landing.side, lead);
 
       const phases = AutoMovieMotionHumanPhases.sequence(context, {
@@ -2463,7 +2464,7 @@ describe("step locomote lead", () => {
           { name: "wait", length: wait, fixed: true, event: false },
           {
             name: "travel",
-            length: measure.data.duration + 0.2,
+            length: measure.value.duration + 0.2,
             fixed: true,
             event: false,
           },
@@ -2877,7 +2878,7 @@ describe("step over", () => {
 
   test("Cross a kerb and measure both displayed soles at their authored swing times", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const model = AutoMovieArchetypeKerb.create({ kind: "kerb", height: HEIGHT });
+    const model = requireArchetypeFixture(AutoMovieArchetypeKerb.create({ kind: "kerb", height: HEIGHT }));
     function prop(near: number): IAutoMovieMotionHumanProp {
       return AutoMovieMotionHumanObject.prop("kerb", model, {
         at: { x: 0, y: 0, z: near + DEPTH },
@@ -3068,7 +3069,7 @@ describe("step profile medium", () => {
     ) && first.variations.some(({ key, value }) =>
       key === "variation.profile.cadence" && nclose(value, 104.47, 1e-9),
     ), true, "the cohort reports its measured means");
-    assert.deepEqual(measured.success && nclose(measured.data.duration, prepared.end, 1e-9), true, "measure uses the same duration as preparation");
+    assert.deepEqual(measured.success && nclose(measured.value.duration, prepared.end, 1e-9), true, "measure uses the same duration as preparation");
     assert.deepEqual(first.events.every((event, index) => {
       const repeated = replay.events[index];
       return repeated !== undefined && repeated.name === event.name && nclose(repeated.time, event.time, 1e-9);
@@ -3089,7 +3090,7 @@ describe("step profile medium", () => {
       medium: [{ type: "water", depth: 1.2 }],
     });
     assert.deepEqual(shallow.success && deep.success &&
-      deep.data.footfalls.length > shallow.data.footfalls.length && deep.data.duration > shallow.data.duration, true, "deeper wading shortens the step and lengthens the schedule");
+      deep.value.footfalls.length > shallow.value.footfalls.length && deep.value.duration > shallow.value.duration, true, "deeper wading shortens the step and lengthens the schedule");
     const tooDeep = AutoMovieMotionHumanStep.measureLocomote(context, {
       ...route,
       medium: [{ type: "water", depth: body.measure.shoulderHeight + 0.001 }],

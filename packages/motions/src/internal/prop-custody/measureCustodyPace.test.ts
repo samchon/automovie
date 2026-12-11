@@ -15,7 +15,7 @@ describe("measureCustodyPace", () => {
     for (const [mass, load, speed, grade] of [[70, 10, 1.4, 0], [80, 25, 1.2, 5], [60, 5, 1.6, 12]] as const) {
       const measured = measureCustodyPace(mass, { load, speed, grade }, WHERE);
       assert.ok(measured.success);
-      const paced = measured.data;
+      const paced = measured.value;
       assert.ok(Math.abs(rate(load / mass, paced.speed, grade) - rate(0, speed, grade)) < 1e-12, `load ${load}`);
       assert.ok(paced.speed < speed);
       assert.equal(paced.share, paced.speed / speed);
@@ -25,7 +25,7 @@ describe("measureCustodyPace", () => {
   test("keeps the authored speed with no load", () => {
     assert.deepEqual(
       measureCustodyPace(70, { load: 0, speed: 1.3 }, WHERE),
-      { success: true, data: { speed: 1.3, share: 1 } },
+      { success: true, value: { speed: 1.3, share: 1 } },
     );
   });
 

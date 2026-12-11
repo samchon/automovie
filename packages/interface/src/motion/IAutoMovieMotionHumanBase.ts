@@ -4,7 +4,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionError } from "../validation/IAutoMovieMotionError";
-import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type {
@@ -1635,7 +1635,7 @@ export namespace IAutoMovieMotionHumanBase {
     /** Included angles between displayed landmarks fitted at this instant, degrees. */
     angles?: readonly IAutoMovieMotionHumanFitGoals.IAngle[];
 
-    /** Whether the body stops there; it passes through when absent. */
+    /** Whether the body stops there. Omission stops at contact boundaries and passes elsewhere. */
     stop?: boolean;
   }
 
@@ -1910,7 +1910,7 @@ export namespace IAutoMovieMotionHumanBase {
   }
 
   /** `measureSwing`'s result. */
-  export type ISwingMeasure = IAutoMovieValidation<
+  export type ISwingMeasure = IAutoMovieResult<
     IAutoMovieMotionHumanBaseSwung,
     IAutoMovieMotionError
   >;
@@ -1974,7 +1974,7 @@ export namespace IAutoMovieMotionHumanBase {
     | IAutoMovieMotionHumanBaseClimbRope;
 
   /** `measureClimb`'s result. */
-  export type IClimbMeasure = IAutoMovieValidation<
+  export type IClimbMeasure = IAutoMovieResult<
     IAutoMovieMotionHumanBaseClimbed,
     IAutoMovieMotionError
   >;
@@ -2014,7 +2014,7 @@ export namespace IAutoMovieMotionHumanBase {
   }
 
   /** `measureSwim`'s result. */
-  export type ISwimMeasure = IAutoMovieValidation<
+  export type ISwimMeasure = IAutoMovieResult<
     IAutoMovieMotionHumanBaseSwum,
     IAutoMovieMotionError
   >;

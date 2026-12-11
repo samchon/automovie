@@ -98,5 +98,5 @@ export function readHumanFrameBar(
     AutoMovieEngineVector3.length(across) > HUMAN_FRAME_BAR_LEVEL
       ? AutoMovieEngineVector3.normalize(across)
       : AutoMovieEngineQuaternion.rotateVector(site.rotation, UP);
-  return { success: true, data: frameHumanSurface(position, normal, axis) };
+  return { success: true, value: frameHumanSurface(position, normal, axis) };
 }

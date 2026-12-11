@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionError } from "../validation/IAutoMovieMotionError";
-import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieMotionHumanCrowd } from "./IAutoMovieMotionHumanCrowd";
 import type { IAutoMovieMotionHumanEnsemble } from "./IAutoMovieMotionHumanEnsemble";
 import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanFormation";
@@ -73,7 +73,7 @@ export namespace IAutoMovieMotionHumanGroup {
   }
 
   /** `crowd`'s result. */
-  export type ICrowdResult = IAutoMovieValidation<
+  export type ICrowdResult = IAutoMovieResult<
     IAutoMovieMotionHumanCrowd.IResult,
     IAutoMovieMotionError
   >;

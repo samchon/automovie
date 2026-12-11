@@ -462,8 +462,8 @@ describe("perform hold", () => {
     assert.deepEqual(prepared.errors.map(({ kind, axis }) => ({ kind, axis })), [
       { kind: "affordance", axis: "props.cup.mounted.point" },
     ]);
-    assert.deepEqual(prepared.data.prop("cup")(t), readCup(t));
-    assert.deepEqual(prepared.data.prop("rack")(t), readRack(t));
+    assert.deepEqual(prepared.value.prop("cup")(t), readCup(t));
+    assert.deepEqual(prepared.value.prop("rack")(t), readRack(t));
 
     const missing = captureRefusal(AutoMovieMotionHumanRefusal, () => prepareProps(mounted));
     assert.equal(missing?.kind, "participant");

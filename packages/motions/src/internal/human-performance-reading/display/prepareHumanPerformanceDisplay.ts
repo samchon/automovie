@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
@@ -22,7 +22,7 @@ export function prepareHumanPerformanceDisplay(
   end: number,
   demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
   show: (subject: string) => Show | undefined,
-): IAutoMovieValidation<IAutoMovieMotionHumanPerformance.IDisplayReader, IAutoMovieMotionError> {
+): IAutoMovieResult<IAutoMovieMotionHumanPerformance.IDisplayReader, IAutoMovieMotionError> {
   try {
     const errors: IAutoMovieMotionError[] = [];
     const read: IAutoMovieMotionHumanPerformance.IDisplayReader =
@@ -32,7 +32,7 @@ export function prepareHumanPerformanceDisplay(
     if (errors.length !== 0) return { success: false, errors };
     return {
       success: true,
-      data:
+      value:
         demand.instants === undefined
           ? read
           : prepareHumanDisplayInstants(read, demand.instants),

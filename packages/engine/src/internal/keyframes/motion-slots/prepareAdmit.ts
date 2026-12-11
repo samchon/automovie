@@ -76,7 +76,7 @@ export function prepareAdmit(
     for (let index: number = 0; index < slots.length; ++index)
       sweeps[index]!(groups[index]!, errors);
     return errors.length === 0
-      ? { success: true, data: undefined }
+      ? { success: true, value: undefined }
       : { success: false, errors };
   };
 }

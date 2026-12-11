@@ -356,7 +356,7 @@ export namespace vehicleEntities {
       throw new Error(
         `the trajectory is refused: ${result.errors[0]!.path}: ${result.errors[0]!.reason}`,
       );
-    return result.data;
+    return result.value;
   }
 }
 

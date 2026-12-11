@@ -54,7 +54,7 @@ test("binds each displayed person in constant work and preserves request order",
   });
   assert.ok(bound.success);
   assert.ok(subjectReads <= 2 * subjects.length, `${subjectReads} subject reads`);
-  const frame = bound.data(0.5);
+  const frame = bound.value(0.5);
   assert.deepEqual(
     frame.people.map(({ subject }) => subject),
     [...reversed, reversed[0]],
@@ -100,7 +100,7 @@ test("keeps the first prop position and resolves the last declaration", async ()
   });
   assert.ok(bound.success);
   assert.deepEqual(
-    bound.data(0.5).props.map(({ frame }) => frame?.position.x),
+    bound.value(0.5).props.map(({ frame }) => frame?.position.x),
     [2, 3],
   );
   const refusal = performance.frame({ props: [{ subject: "saucer" }] });

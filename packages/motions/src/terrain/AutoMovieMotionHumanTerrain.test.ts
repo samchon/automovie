@@ -144,17 +144,17 @@ describe("terrain medium walk plan", () => {
           medium: media,
         });
       assert.ok(measured.success, name);
-      assert.ok(nclose(motion.end, measured.data.duration) &&
+      assert.ok(nclose(motion.end, measured.value.duration) &&
           (clock === "same" ? nclose(motion.end, calm.end) : motion.end > calm.end), `${name} keeps the unscaled gait seconds`);
       const arrive: IAutoMovieMotionEvent | undefined = motion.events.find(
         ({ name }) => name === "arrived",
       );
-      assert.ok(arrive !== undefined && nclose(arrive.time, measured.data.duration) && motion.decisive === "arrived", `${name} arrives on the local clock`);
+      assert.ok(arrive !== undefined && nclose(arrive.time, measured.value.duration) && motion.decisive === "arrived", `${name} arrives on the local clock`);
       const strikes: readonly IAutoMovieMotionEvent[] = motion.events.filter(
         ({ name }) => /HeelStrike\d+$/.test(name),
       );
-      assert.deepEqual(strikes.length, measured.data.footfalls.length, `${name} preserves the step count`);
-      assert.ok(strikes.length > 0 && measured.data.footfalls.every(({ side, time }) =>
+      assert.deepEqual(strikes.length, measured.value.footfalls.length, `${name} preserves the step count`);
+      assert.ok(strikes.length > 0 && measured.value.footfalls.every(({ side, time }) =>
           strikes.some((event) => event.name.startsWith(side) && nclose(event.time, time)),
         ), `${name} places the measured left and right strikes`);
       assert.deepEqual(motion.ends?.kind, "standing", `${name} ends standing`);

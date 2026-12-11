@@ -118,7 +118,7 @@ test("ordinary upper-body exits admit the requested actions at their legal cuts"
       ...design, composition: row.after(row.before(chain()).until(row.until)).node,
     });
     if (!result.success) assert.fail(JSON.stringify(result.errors));
-    const take = result.data;
+    const take = result.value;
     const [from, next]: readonly IAutoMovieMotionHumanSegment[] = take.segments("actor");
     assert.ok(from !== undefined && next !== undefined);
     assert.equal(next.id, "after");
@@ -135,9 +135,9 @@ test("ordinary upper-body exits admit the requested actions at their legal cuts"
 
   const whole = AutoMovieMotionHumanPerformance.prepare({ ...design, composition: gesture(chain()).node });
   if (!whole.success) assert.fail(JSON.stringify(whole.errors));
-  const gestureStart: number = whole.data.time({ of: "before", event: "strokeStart" });
-  const gestureEnd: number = whole.data.time({ of: "before", event: "strokeEnd" });
-  const motionEnd: number = whole.data.segments("actor")[0]!.motion.end;
+  const gestureStart: number = whole.value.time({ of: "before", event: "strokeStart" });
+  const gestureEnd: number = whole.value.time({ of: "before", event: "strokeEnd" });
+  const motionEnd: number = whole.value.segments("actor")[0]!.motion.end;
   const cut = AutoMovieMotionHumanPerformance.prepare({
     ...design,
     composition: pickUp(gesture(chain()).until({
@@ -146,5 +146,5 @@ test("ordinary upper-body exits admit the requested actions at their legal cuts"
   });
   if (cut.success) assert.fail("a gesture's protected stroke admitted an intervening pickup");
   assert.ok(cut.errors.some(({ kind }) => kind === "cut"), JSON.stringify(cut.errors));
-  assert.ok(cut.data.segments("actor").every(({ id }) => id !== "after"));
+  assert.ok(cut.value.segments("actor").every(({ id }) => id !== "after"));
 });

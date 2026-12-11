@@ -42,8 +42,8 @@ describe("readHumanObjectOverSurface", async () => {
     });
     assert.equal(over.success, true);
     if (over.success) {
-      assert.ok(nclose(over.data.height, 0.2, 1e-12));
-      assert.ok(nclose(over.data.inside, 0.15, 1e-12));
+      assert.ok(nclose(over.value.height, 0.2, 1e-12));
+      assert.ok(nclose(over.value.inside, 0.15, 1e-12));
     }
 
     const outside = AutoMovieMotionHumanObject.over(context, {

@@ -253,7 +253,7 @@ describe("aquatic crew", () => {
     });
     if (!result.success)
       throw new Error(result.errors.map(({ reason }): string => reason).join("\n"));
-    return { hull: result.data, crew };
+    return { hull: result.value, crew };
   }
 
   /** An unturned rigid frame. */

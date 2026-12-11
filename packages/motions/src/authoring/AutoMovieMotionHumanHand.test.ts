@@ -1998,17 +1998,17 @@ describe("hand instrument", () => {
       instrument: keys,
       notes,
     });
-    assert.ok(measured.success && nclose(measured.data.duration, 0.625) &&
-      measured.data.notes[0]!.side === "right" && measured.data.notes[0]!.digit === "indexPad" &&
-      measured.data.notes[0]!.site === "key60" && measured.data.notes[1]!.site === "key64" &&
-      measured.data.notes[1]!.side === "right" && !measured.data.notes[1]!.digit!.startsWith("index"), "two sustained notes bind distinct right digits and retain the pad");
+    assert.ok(measured.success && nclose(measured.value.duration, 0.625) &&
+      measured.value.notes[0]!.side === "right" && measured.value.notes[0]!.digit === "indexPad" &&
+      measured.value.notes[0]!.site === "key60" && measured.value.notes[1]!.site === "key64" &&
+      measured.value.notes[1]!.side === "right" && !measured.value.notes[1]!.digit!.startsWith("index"), "two sustained notes bind distinct right digits and retain the pad");
     const harp = AutoMovieMotionHumanHand.measureVoice(context, {
       instrument: { type: "strings", prop: "instrument" },
       sides: ["left"],
       notes: [{ pitch: 69, time: 0, duration: 0.75 }],
     });
-    assert.ok(harp.success && harp.data.notes[0]!.site === "string69" && harp.data.notes[0]!.side === "left" &&
-      harp.data.notes[0]!.digit !== undefined && harp.data.notes[0]!.fret === undefined, "an open string uses its MIDI label and an available digit");
+    assert.ok(harp.success && harp.value.notes[0]!.site === "string69" && harp.value.notes[0]!.side === "left" &&
+      harp.value.notes[0]!.digit !== undefined && harp.value.notes[0]!.fret === undefined, "an open string uses its MIDI label and an available digit");
     const fretted: IAutoMovieMotionHumanHand.IVoiceInstrument = {
       type: "fretted",
       prop: "instrument",
@@ -2026,9 +2026,9 @@ describe("hand instrument", () => {
         { pitch: 45, time: 0, duration: 0.5 },
       ],
     });
-    assert.ok(shape.success && shape.data.notes[0]!.site === "bass" && shape.data.notes[0]!.fret === 2 &&
-      shape.data.notes[0]!.digit === "middleTip" && shape.data.notes[1]!.site === "treble" &&
-      shape.data.notes[1]!.fret === 0 && shape.data.notes[1]!.digit === undefined, "the stopped note is two semitones above the bass and the treble stays open");
+    assert.ok(shape.success && shape.value.notes[0]!.site === "bass" && shape.value.notes[0]!.fret === 2 &&
+      shape.value.notes[0]!.digit === "middleTip" && shape.value.notes[1]!.site === "treble" &&
+      shape.value.notes[1]!.fret === 0 && shape.value.notes[1]!.digit === undefined, "the stopped note is two semitones above the bass and the treble stays open");
     assert.deepEqual(failure(
         AutoMovieMotionHumanHand.measureVoice(context, {
           instrument: keys,
@@ -4339,7 +4339,7 @@ describe("instrument piano contact", () => {
         duration: 0.25,
       })),
     });
-    assert.deepEqual(measured.success ? measured.data.notes.map(({ site }) => site) : measured, ["key1", "key40", "key88"], "stock MIDI pitches bind the ordinal key labels");
+    assert.deepEqual(measured.success ? measured.value.notes.map(({ site }) => site) : measured, ["key1", "key40", "key88"], "stock MIDI pitches bind the ordinal key labels");
     const tooLow = AutoMovieMotionHumanHand.measureVoice(context, {
       instrument,
       notes: [{ pitch: 20, time: 0, duration: 0.25 }],
@@ -4680,7 +4680,7 @@ describe("instrument voice timing piano", () => {
       instrument,
       notes: [{ ...note, duration: 0 }],
     });
-    assert(turn.success && nclose(turn.data.duration, 0.375, 1e-12));
+    assert(turn.success && nclose(turn.value.duration, 0.375, 1e-12));
     const repeated = [
       note,
       { ...note, time: 0.75, keyTiming: { attack: 0.5, released: 1 } },

@@ -98,7 +98,7 @@ describe("locomotion template plan", () => {
       });
     if (!mesh.success) assert.fail(JSON.stringify(mesh.errors));
     const params: AutoMovieMotionHumanLocomotion.INavigate = {
-      mesh: mesh.data,
+      mesh: mesh.value,
       from: { x: 0, y: 0, z: 0 },
       to: { x: 0, y: 0, z: 6 },
       wait: 0.4,
@@ -132,7 +132,7 @@ describe("locomotion template plan", () => {
       AutoMovieMotionHumanRefusal,
       () =>
         AutoMovieMotionHumanNavigation.walkPath({
-          mesh: mesh.data,
+          mesh: mesh.value,
           from: params.from,
           to: params.from,
         }),
@@ -435,7 +435,7 @@ describe("sport aquatic triathlon closeout", () => {
         vehicle,
       });
       assert.ok(result.success, !result.success ? result.errors.map(({ reason }) => reason).join("; ") : undefined);
-      const bike = result.data;
+      const bike = result.value;
       const reader = AutoMovieEngineEntity.prepareReader(bike);
       const prop: IAutoMovieMotionHumanPropReader = {
         prop: {

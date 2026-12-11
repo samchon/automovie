@@ -82,11 +82,11 @@ test("staggered ankles choose distinct stock pads carried by the rolled board", 
   for (const time of [1, 0, 0.5, 1]) {
     const result = read(time);
     assert(result.success);
-    equalPosition(result.data.left.position, expected(4 + time, rear));
-    equalPosition(result.data.right.position, expected(4 + time, front));
-    assert(Math.abs(result.data.left.position.z - result.data.right.position.z - 0.53) < 1e-12);
+    equalPosition(result.value.left.position, expected(4 + time, rear));
+    equalPosition(result.value.right.position, expected(4 + time, front));
+    assert(Math.abs(result.value.left.position.z - result.value.right.position.z - 0.53) < 1e-12);
     equalPosition(
-      AutoMovieEngineQuaternion.rotateVector(result.data.left.rotation, { x: 0, y: 1, z: 0 }),
+      AutoMovieEngineQuaternion.rotateVector(result.value.left.rotation, { x: 0, y: 1, z: 0 }),
       { x: -0.5, y: Math.sqrt(3) / 2, z: 0 },
     );
   }
@@ -100,7 +100,7 @@ test("ties put the left ankle on the front pad", (): void => {
   );
   const result = read(0);
   assert(result.success);
-  equalPosition(result.data.left.position, expected(4, front));
+  equalPosition(result.value.left.position, expected(4, front));
 });
 
 test("binding failures distinguish a missing board from missing sites", (): void => {

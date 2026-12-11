@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanRefusal,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -16,7 +16,7 @@ export function humanValidationFailure(
   findings: readonly IAutoMovieMotionHumanRefusal.IProps[],
   time: number = 0,
   point?: IAutoMovieVector3,
-): IAutoMovieValidation.IFailure<IAutoMovieMotionError> {
+): IAutoMovieResult.IFailure<IAutoMovieMotionError> {
   return {
     success: false,
     errors: findings.map((finding) =>

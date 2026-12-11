@@ -117,5 +117,5 @@ export function readHumanFrameWall(
       reason: `the point at height ${props.height} m and along offset ${props.along ?? 0} m lies off ${props.wall}'s face`,
       fix: "choose a height and along offset within the face",
     }], props.time, position);
-  return { success: true, data: frameHumanSurface(position, normal, up) };
+  return { success: true, value: frameHumanSurface(position, normal, up) };
 }

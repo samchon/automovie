@@ -76,7 +76,7 @@ export function readHumanFrameBeyond(
     if (findings.length !== 0) return humanValidationFailure(context, findings);
     return {
       success: true,
-      data: {
+      value: {
         position: frame.point({ x: 0, y: 0, z: far + clearance }),
         rotation,
       },
@@ -95,10 +95,10 @@ export function readHumanFrameBeyond(
   if (!from.success) errors.push(...from.errors);
   if (!to.success) errors.push(...to.errors);
   const foot: number = context.body.measure.footLength;
-  const maximum: number | null = to.success ? to.data.far - to.data.near - foot : null;
+  const maximum: number | null = to.success ? to.value.far - to.value.near - foot : null;
   const findings: IAutoMovieMotionHumanRefusal.IProps[] = [];
   if (from.success && to.success &&
-    (from.data.far >= to.data.near - HUMAN_FRAME_BEYOND_GAP || to.data.near <= 0))
+    (from.value.far >= to.value.near - HUMAN_FRAME_BEYOND_GAP || to.value.near <= 0))
     findings.push({
       kind: "reach",
       axis: "landing",
@@ -110,7 +110,7 @@ export function readHumanFrameBeyond(
   if (clearance < 0 || (maximum !== null && clearance > maximum))
     findings.push(badHumanFrameBeyondClearance(clearance, maximum));
   const margin: number = HUMAN_FRAME_BEYOND_LANE_MARGIN * foot;
-  if (to.success && to.data.right - to.data.left < 2 * margin)
+  if (to.success && to.value.right - to.value.left < 2 * margin)
     findings.push({
       kind: "reach",
       axis: "landing",
@@ -122,13 +122,13 @@ export function readHumanFrameBeyond(
   if (findings.length !== 0) errors.push(...humanValidationFailure(context, findings).errors);
   if (!from.success || !to.success || errors.length !== 0) return { success: false, errors };
   const lane: number = Math.max(
-    to.data.left + margin,
-    Math.min(0, to.data.right - margin),
+    to.value.left + margin,
+    Math.min(0, to.value.right - margin),
   );
   return {
     success: true,
-    data: {
-      position: frame.point({ x: lane, y: to.data.height, z: to.data.near + clearance }),
+    value: {
+      position: frame.point({ x: lane, y: to.value.height, z: to.value.near + clearance }),
       rotation,
     },
   };

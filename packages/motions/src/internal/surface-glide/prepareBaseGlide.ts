@@ -242,7 +242,7 @@ export function prepareBaseGlide<Instant extends string>(
           time: error.location?.filmTime,
         };
       }));
-    const path: AutoMovieEngineMotionPath.IPrepared = pathResult.data;
+    const path: AutoMovieEngineMotionPath.IPrepared = pathResult.value;
     const span: number = to - from;
     const average: number = path.length / span;
     if (average > speed || (route.stop === true && average >= speed))

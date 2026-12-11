@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -17,7 +17,7 @@ export function prepareHumanPlaybackFrame(
   windows: readonly IHumanSimulationReading[],
   end: number,
   demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
-): IAutoMovieValidation<IAutoMovieMotionHumanPerformance.IDisplayReader, IAutoMovieMotionError> {
+): IAutoMovieResult<IAutoMovieMotionHumanPerformance.IDisplayReader, IAutoMovieMotionError> {
   return prepareHumanPerformanceDisplay(state, end, demand, (subject) =>
     prepareShownHumanPlaybackPose(windows, subject),
   );

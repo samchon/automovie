@@ -11,7 +11,7 @@ import type {
   IAutoMovieMotionHumanVerdicts,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -28,7 +28,7 @@ export function readHumanActingRhythm(
   performance: IAutoMovieMotionHumanVerdicts.IActingRhythmView,
   options: IAutoMovieMotionHumanVerdicts.IActingRhythmOptions,
   start: number = 0,
-): IAutoMovieValidation<
+): IAutoMovieResult<
   IAutoMovieMotionHumanVerdicts.IActingRhythmReport,
   IAutoMovieActingRhythmError,
   IAutoMovieMotionHumanVerdicts.IActingRhythmReport
@@ -259,7 +259,7 @@ export function readHumanActingRhythm(
   }
   return {
     success: true,
-    data: { subjects, end: performance.end },
+    value: { subjects, end: performance.end },
     ...(warnings.length === 0 ? {} : { warnings }),
   };
 }

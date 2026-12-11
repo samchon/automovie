@@ -12,7 +12,7 @@ import { measureBaseSwim } from "./measureBaseSwim";
 function swum(measure: IAutoMovieMotionHumanBase.ISwimMeasure): { cycles: number; duration: number } {
   if (!measure.success)
     assert.fail(measure.errors.map(({ axis, reason }) => `${axis}: ${reason}`).join(", "));
-  return measure.data;
+  return measure.value;
 }
 
 const REPEATED: readonly IAutoMovieMotionHumanSwim.Kind[] = [

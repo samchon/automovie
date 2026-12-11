@@ -31,7 +31,7 @@ test("judges each placed terrain crossing at the film rate", async () => {
       }).node,
     });
     if (!prepared.success) assert.fail(row.label + ": " + JSON.stringify(prepared.errors));
-    const take: AutoMovieMotionHumanPerformance = prepared.data;
+    const take: AutoMovieMotionHumanPerformance = prepared.value;
     const segment = take.segments(subject)[0];
     assert.ok(segment);
     const read = take.bones(subject);

@@ -813,7 +813,7 @@ describe("base climb descent", () => {
     assert.ok(measure.success, measure.success ? undefined : measure.errors[0]!.reason);
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "course", length: measure.data.duration, fixed: true },
+        { name: "course", length: measure.value.duration, fixed: true },
         { name: "settled", length: 0.1, fixed: true },
       ],
     });
@@ -946,7 +946,7 @@ describe("base climb descent", () => {
       });
       assert.ok(measure.success, measure.success ? undefined : measure.errors[0]!.reason);
       const short = AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "short", length: measure.data.duration / 2, fixed: true }],
+        phases: [{ name: "short", length: measure.value.duration / 2, fixed: true }],
       });
       const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
         AutoMovieMotionHumanRefusal,
@@ -960,7 +960,7 @@ describe("base climb descent", () => {
       );
       assert.equal(refusal?.axis, "end");
       assert.ok(refusal.feasible?.kind === "range" &&
-        Math.abs((refusal.feasible.minimum ?? 0) - measure.data.duration) <= 1e-9);
+        Math.abs((refusal.feasible.minimum ?? 0) - measure.value.duration) <= 1e-9);
       const beyond = AutoMovieMotionHumanBase.measureClimb(context, {
         route: { ...down, rungs: -2 },
       });
@@ -1195,7 +1195,7 @@ describe("base climb grips", () => {
         phases: [
           {
             name: "move",
-            length: measure.data.duration + 0.5,
+            length: measure.value.duration + 0.5,
             fixed: true,
             event: false,
           },
@@ -1353,9 +1353,9 @@ describe("base climb hands", () => {
     };
     const measured = AutoMovieMotionHumanBase.measureClimb(context, { route });
     assert.ok(measured.success, measured.success ? undefined : measured.errors[0]!.reason);
-    assert.equal(measured.data.moves, 1);
+    assert.equal(measured.value.moves, 1);
     const lead: number = 0.2;
-    const course: number = 1.25 * measured.data.duration;
+    const course: number = 1.25 * measured.value.duration;
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "begin", length: lead, fixed: true, event: false },
@@ -1863,7 +1863,7 @@ describe("base climb rope translation", () => {
           const phases = AutoMovieMotionHumanPhases.sequence(context, {
             phases: [
               { name: "wait", length: delay, fixed: true, event: false },
-              { name: "climb", length: 1.3 * sized.data.duration, fixed: true, event: false },
+              { name: "climb", length: 1.3 * sized.value.duration, fixed: true, event: false },
               { name: "hold", length: tail, fixed: true, event: false },
             ],
           });
@@ -5356,7 +5356,7 @@ describe("base neutral", () => {
       measured.success,
       "the displayed palm and its fixed bar admit a swing",
     );
-    const { period, speed } = measured.data;
+    const { period, speed } = measured.value;
     assert.ok(period > 0 && speed > 0);
     const phases = AutoMovieMotionHumanPhases.sequence(hanging, {
       phases: [{ name: "cycle", length: period, fixed: true, event: false }],
@@ -5471,8 +5471,8 @@ describe("base neutral", () => {
       assert.fail(measured.errors.map(({ kind, axis, reason, value }) =>
         `${kind}/${axis}: ${reason} (${JSON.stringify(value)})`,
       ).join(", "));
-    assert.equal(measured.data.cycles, 1);
-    assert.ok(nclose(measured.data.duration, period));
+    assert.equal(measured.value.cycles, 1);
+    assert.ok(nclose(measured.value.duration, period));
     const part = AutoMovieMotionHumanBase.swim(immersed, {
       stroke,
       water,
@@ -7371,8 +7371,8 @@ describe("swim butterfly", () => {
     const measured: IAutoMovieMotionHumanBase.ISwimMeasure =
       AutoMovieMotionHumanBase.measureSwim(context, stroke);
     assert.ok(measured.success &&
-        measured.data.cycles === 1 &&
-        nclose(measured.data.duration, seconds, 1e-12), "the measured V50 cycle");
+        measured.value.cycles === 1 &&
+        nclose(measured.value.duration, seconds, 1e-12), "the measured V50 cycle");
     const phases: IAutoMovieMotionHumanPhases<string> =
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: [
@@ -7540,8 +7540,8 @@ describe("swim butterfly path", () => {
     };
     const measured = AutoMovieMotionHumanBase.measureSwim(context, input);
     assert(measured.success, JSON.stringify(measured));
-    assert.equal(measured.data.cycles, 1);
-    assert(nclose(measured.data.duration, period, 1e-12));
+    assert.equal(measured.value.cycles, 1);
+    assert(nclose(measured.value.duration, period, 1e-12));
 
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -8299,7 +8299,7 @@ describe("sport swim modes", () => {
         context,
         stroke,
         1,
-        measured.data.duration,
+        measured.value.duration,
       ).motion.variations?.find(
         (u: IAutoMovieMotionHumanVariation.IUse): boolean => u.key === key,
       );
@@ -8331,8 +8331,8 @@ describe("sport swim modes", () => {
       });
       assert.ok(once.success &&
           twice.success &&
-          nclose(once.data.duration, duration, 1e-12) &&
-          nclose(twice.data.duration, 2 * duration, 1e-12), `${stroke} keeps its cycle's period for one and two cycles`);
+          nclose(once.value.duration, duration, 1e-12) &&
+          nclose(twice.value.duration, 2 * duration, 1e-12), `${stroke} keeps its cycle's period for one and two cycles`);
     }
 
     for (const [before, firstDuration, after, secondDuration] of [
@@ -8518,7 +8518,7 @@ describe("sport swim strokes", () => {
     assert.ok(measured.success, `${request.stroke} measures`);
     const phases: IAutoMovieMotionHumanPhases<string> =
       AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "swimming", length: measured.data.duration, fixed: true }],
+        phases: [{ name: "swimming", length: measured.value.duration, fixed: true }],
       });
     const swim: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.swim(
       context,
@@ -8528,8 +8528,8 @@ describe("sport swim strokes", () => {
       (variation) => variation.key === key,
     )?.value;
     assert.ok(period !== undefined, `${request.stroke} reports ${key}`);
-    assert.ok(measured.data.cycles === request.cycles &&
-        nclose(measured.data.duration, request.cycles! * period!, 1e-12), `${request.stroke} retains its drawn cadence`);
+    assert.ok(measured.value.cycles === request.cycles &&
+        nclose(measured.value.duration, request.cycles! * period!, 1e-12), `${request.stroke} retains its drawn cadence`);
     for (const [name, share] of cues) {
       const cue = swim.events.find((event) => event.name === name);
       assert.ok(cue !== undefined && nclose(cue.time, share * period!, 1e-12), `${request.stroke} ${name} occurs ${share} of a period in`);

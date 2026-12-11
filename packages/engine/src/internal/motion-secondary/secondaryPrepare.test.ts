@@ -19,7 +19,7 @@ describe("secondaryPrepare", () => {
   const tip = (chain: IAutoMovieSecondaryChain.IProps, t: number) => {
     const result = secondaryPrepare(chain);
     assert.ok(result.success);
-    return result.data.sample(t).segments[0]!.tip;
+    return result.value.sample(t).segments[0]!.tip;
   };
 
   test("spaces the carriage knots 1/240 s apart unless a step is given", () => {
@@ -51,12 +51,12 @@ describe("secondaryPrepare", () => {
     });
     assert.ok(prepared.success);
     const bakedReads: number = reads;
-    const pose: IAutoMovieSecondaryChain.IPose = prepared.data.sample(t, supplied);
+    const pose: IAutoMovieSecondaryChain.IPose = prepared.value.sample(t, supplied);
     assert.equal(reads, bakedReads);
     assert.equal(colliderFrames.length, 1);
     assert.equal(colliderFrames[0], supplied);
     assert.deepEqual(pose.segments[0]!.base, supplied.translation);
-    assert.deepEqual(prepared.data.sample(t), pose);
+    assert.deepEqual(prepared.value.sample(t), pose);
     assert.equal(reads, bakedReads + 1);
     assert.equal(colliderFrames.length, 2);
   });

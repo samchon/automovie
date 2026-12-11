@@ -47,7 +47,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -85,6 +85,7 @@ import {
 } from "../internal/test/motions/authoring/wardrobeTemplatePlanFixtures";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
@@ -361,7 +362,7 @@ describe("custody cradle", () => {
       "right",
       "grip",
     );
-    const model = AutoMovieArchetypeInfant.create();
+    const model = requireArchetypeFixture(AutoMovieArchetypeInfant.create());
     const infant = AutoMovieMotionHumanObject.prop("infant", model, {
       at: gripOf(standing.entry.pose).point,
       yaw: 0,
@@ -1352,7 +1353,7 @@ describe("custody juggle", () => {
     const props = { pattern: "3", height: 0.9, throws: 6 };
     const measured = AutoMovieMotionHumanCustody.measureJuggle(context, props);
     assert.ok(measured.success);
-    const plan = measured.data;
+    const plan = measured.value;
     assert.equal(plan.props, 3);
     assert.deepEqual(
       plan.beats.map(({ prop }) => prop),
@@ -1385,8 +1386,8 @@ describe("custody juggle", () => {
       drops: [1],
     });
     assert.ok(dropped.success);
-    assert.equal(dropped.data.beats[0]?.catch, undefined);
-    assert.ok(dropped.data.beats.slice(1).every(({ prop }) => prop !== 0));
+    assert.equal(dropped.value.beats[0]?.catch, undefined);
+    assert.ok(dropped.value.beats.slice(1).every(({ prop }) => prop !== 0));
     const invalid = AutoMovieMotionHumanCustody.measureJuggle(context, {
       pattern: "32",
       height: -1,
@@ -1954,7 +1955,7 @@ describe("custody pace", () => {
       AutoMovieMotionHumanCustody.pace(context, { load: 0, speed }),
       {
         success: true,
-        data: { speed, share: 1 },
+        value: { speed, share: 1 },
       },
     );
     const packed = AutoMovieMotionHumanCustody.pace(context, {
@@ -1962,7 +1963,7 @@ describe("custody pace", () => {
       speed,
     });
     assert.ok(packed.success);
-    assert.ok(Math.abs(packed.data.speed - Math.sqrt(7 / 3)) < 1e-10);
+    assert.ok(Math.abs(packed.value.speed - Math.sqrt(7 / 3)) < 1e-10);
     const overweight = AutoMovieMotionHumanCustody.pace(context, {
       load: 5 * body.profile.mass,
       speed,
@@ -2286,11 +2287,11 @@ describe("custody push", () => {
     });
     if (!direct.success || !withWeight.success || !lowerForce.success || !pull.success || !noLoad.success)
       throw new Error("the fixture's moderate handle loads must be admitted");
-    const stated = direct.data;
-    const weighted = withWeight.data;
-    const lighter = lowerForce.data;
-    const pulled = pull.data;
-    const unloaded = noLoad.data;
+    const stated = direct.value;
+    const weighted = withWeight.value;
+    const lighter = lowerForce.value;
+    const pulled = pull.value;
+    const unloaded = noLoad.value;
     const floor: number =
       Math.min(context.entry.feet.left.ankle.y, context.entry.feet.right.ankle.y) -
       body.measure.ankleHeight;
@@ -2320,7 +2321,7 @@ describe("custody push", () => {
       }],
     });
     const dragged = AutoMovieMotionHumanCustody.measurePush(rear, drag);
-    assert.ok(dragged.success && nclose(dragged.data.lean, stated.lean));
+    assert.ok(dragged.success && nclose(dragged.value.lean, stated.lean));
 
     const maximum: number = 0.6 * body.massModel.mass * gravity;
     const limit = AutoMovieMotionHumanCustody.measurePush(context, {
@@ -2535,7 +2536,7 @@ describe("custody push", () => {
 
   /** Check the two machine-readable fields of a failed measure. */
   function assertFailure(
-    result: IAutoMovieValidation<unknown, IAutoMovieMotionError>,
+    result: IAutoMovieResult<unknown, IAutoMovieMotionError>,
     kind: IAutoMovieMotionError["kind"],
     axis: string,
   ): void {

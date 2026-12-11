@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanCustodyJuggled,
   IAutoMovieMotionHumanCustodyJuggledBeat,
   IAutoMovieMotionHumanRefusal,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
@@ -25,7 +25,7 @@ export function measureCustodyJuggle(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IJugglePattern,
   lead: AutoMovieHumanSide = "right",
-): IAutoMovieValidation<IAutoMovieMotionHumanCustodyJuggled, IAutoMovieMotionError> {
+): IAutoMovieResult<IAutoMovieMotionHumanCustodyJuggled, IAutoMovieMotionError> {
   const { pattern, height, throws, dwell = 0.75 } = props;
   const findings: IAutoMovieMotionHumanRefusal.IProps[] = [];
   const syntax = /^[0-9a-z]+$/i.test(pattern);
@@ -134,7 +134,7 @@ export function measureCustodyJuggle(
       height: height * (airTime / flight) ** 2,
     });
   }
-  return { success: true, data: { props: count / size, beat, duration, beats } };
+  return { success: true, value: { props: count / size, beat, duration, beats } };
 }
 
 /** The flight's share of a beat after reserving time in the receiving hand. */

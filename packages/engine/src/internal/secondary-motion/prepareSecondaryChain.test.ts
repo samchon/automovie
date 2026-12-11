@@ -26,7 +26,7 @@ describe("prepareSecondaryChain", () => {
   const sample = (chain: IAutoMovieSecondaryChain.IProps, step: number, t: number): IAutoMovieSecondaryChain.IPose => {
     const result = prepareSecondaryChain(chain, step);
     assert.ok(result.success);
-    return result.data.sample(t);
+    return result.value.sample(t);
   };
 
   test("hangs each segment at its length toward its carriage plus the settled sag", () => {

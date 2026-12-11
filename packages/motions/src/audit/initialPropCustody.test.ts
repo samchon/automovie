@@ -114,7 +114,7 @@ function perform(
     composition,
   });
   if (!result.success) assert.fail(JSON.stringify(result.errors));
-  return result.data;
+  return result.value;
 }
 
 /**

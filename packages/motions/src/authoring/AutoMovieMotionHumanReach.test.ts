@@ -118,6 +118,7 @@ import {
   ankleCrossFixture,
 } from "../internal/test/motions/fixtures/ankleCrossFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
@@ -4182,7 +4183,7 @@ describe("reach thread", () => {
       posed[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
       posed[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
     )(0.5);
-    const model = AutoMovieArchetypeStageJacket.create({
+    const model = requireArchetypeFixture(AutoMovieArchetypeStageJacket.create({
       id: "jacket",
       width: 0.39,
       depth: 0.3,
@@ -4190,7 +4191,7 @@ describe("reach thread", () => {
       sleeveLength: 0.04,
       length: 0.48,
       zipTravel: 0.15,
-    });
+    }));
     const jacket: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "jacket",
       model,
@@ -6424,7 +6425,7 @@ describe("reach thread sock", () => {
       const error = simulation.errors[0];
       assert.ok(error?.kind === "affordance" && error.axis === "window" && error.reason.includes("trajectory carrying sock"));
     }
-    assert.equal(simulation.data, moving);
+    assert.equal(simulation.value, moving);
     assert.deepEqual(findings, []);
   });
 });

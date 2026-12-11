@@ -25,7 +25,7 @@ export function readHumanWalkPath(
       point: finding.location?.point,
     })));
   const { length, links, waypoints }: AutoMovieEngineNavigationMesh.IRoute =
-    routed.data;
+    routed.value;
   AutoMovieMotionHumanRefusal.Bound.above("path", length, 0, "m");
   AutoMovieMotionHumanRefusal.Bound.within("links", links.length, 0, 0);
   const [, first, ...remaining]: IAutoMovieVector3[] = waypoints;

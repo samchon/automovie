@@ -82,7 +82,7 @@ test("a look hands off to travel, and the last footfall hands back to a look", a
       composition: chain.node,
     });
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
-    const take: AutoMovieMotionHumanPerformance = prepared.data;
+    const take: AutoMovieMotionHumanPerformance = prepared.value;
     const segments: readonly IAutoMovieMotionHumanSegment[] = take.segments("actor");
     assert.deepEqual(segments.map(({ id }) => id), ["before", "travel", "after"]);
     assert.equal(segments[1]!.entryTime, 0.5);
@@ -122,7 +122,7 @@ describe("opt-in walking clearance", () => {
         }).node)),
     });
     if (!result.success) assert.fail(JSON.stringify(result.errors));
-    return result.data;
+    return result.value;
   }
 
   function hips(

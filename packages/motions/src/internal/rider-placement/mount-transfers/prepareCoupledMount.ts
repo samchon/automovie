@@ -403,6 +403,6 @@ export function prepareCoupledMount(
     };
   return {
     success: true,
-    data: { posture, feet: { left: near.goal, right: far.goal } },
+    value: { posture, feet: { left: near.goal, right: far.goal } },
   };
 }

@@ -124,11 +124,11 @@ test("performance collects separate group and shared-role refusals without playi
     [performer, act, location?.filmTime]), [
     ["a", "a-0", 0], ["b", "b-0", 1], ["a", "a-4", 4], ["b", "b-4", 5],
   ]);
-  assert.equal(result.data.end, 7);
+  assert.equal(result.value.end, 7);
   for (const prop of [first, second])
     for (const time of [1, 2, 5, 6])
-      assert.deepEqual(result.data.prop(prop.subject)(time), prop.frame);
-  assert.ok(result.data.bones("a")(1).some((bone) => bone !== undefined));
+      assert.deepEqual(result.value.prop(prop.subject)(time), prop.frame);
+  assert.ok(result.value.bones("a")(1).some((bone) => bone !== undefined));
 });
 
 /**

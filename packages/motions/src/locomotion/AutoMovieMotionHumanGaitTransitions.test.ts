@@ -105,7 +105,7 @@ test.each(["walk", "run"] as const)("%s hands off to seated, expressive and hand
       composition,
     });
     if (!result.success) assert.fail(`${gait} to ${name}: ${JSON.stringify(result.errors)}`);
-    const take: AutoMovieMotionHumanPerformance = result.data;
+    const take: AutoMovieMotionHumanPerformance = result.value;
     const segments: readonly IAutoMovieMotionHumanSegment[] = take.segments(subject);
     assert.deepEqual(segments.map(({ id }) => id), ["travel", "after"]);
     const successor: IAutoMovieMotionHumanSegment = segments[1]!;
@@ -175,9 +175,9 @@ test("walk and approach yield the trunk while retaining their stepping feet", as
       })).node,
     });
     if (!layered.success) assert.fail(JSON.stringify(layered.errors));
-    assert.deepEqual(layered.data.overlays(subject).map(({ name }) => name), ["look"]);
-    const baseline = plain.data.bones(subject);
-    const shown = layered.data.bones(subject);
+    assert.deepEqual(layered.value.overlays(subject).map(({ name }) => name), ["look"]);
+    const baseline = plain.value.bones(subject);
+    const shown = layered.value.bones(subject);
     let turned: number = 0;
     for (const t of [0.4, 0.65, 0.9]) {
       const original: IAutoMovieResolvedBones = baseline(t);

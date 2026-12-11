@@ -21,9 +21,9 @@ describe("readHumanForceDirection", () => {
     ] as const) {
       const read = readHumanForceDirection(context, { impulse });
       assert.ok(read.success, toward);
-      assert.equal(read.data.toward, toward);
-      assert.ok(nclose(read.data.angle, angle), `${read.data.angle}`);
-      assert.ok(nclose(read.data.size, Math.hypot(impulse.x, impulse.z)));
+      assert.equal(read.value.toward, toward);
+      assert.ok(nclose(read.value.angle, angle), `${read.value.angle}`);
+      assert.ok(nclose(read.value.size, Math.hypot(impulse.x, impulse.z)));
     }
   });
 
@@ -31,8 +31,8 @@ describe("readHumanForceDirection", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const read = readHumanForceDirection(motionActionContext(body, {}, { yaw: 90 }), { impulse: { x: 3, y: 1, z: 0 } });
     assert.ok(read.success);
-    assert.equal(read.data.toward, "front");
-    assert.ok(nclose(read.data.angle, 0));
+    assert.equal(read.value.toward, "front");
+    assert.ok(nclose(read.value.angle, 0));
   });
 
   test("fails on the impulse when it has no floor component", async () => {

@@ -65,13 +65,13 @@ test("keeps the displayed toe's horizontal coordinate and uses the planted floor
   assert(toe);
   const found = readHumanFrameWall(planted, request);
   assert(found.success);
-  close(found.data.position, { x: toe.worldPosition.x - 0.2, y: 0.9, z: 1.85 });
-  close(AutoMovieEngineQuaternion.rotateVector(found.data.rotation, up), {
+  close(found.value.position, { x: toe.worldPosition.x - 0.2, y: 0.9, z: 1.85 });
+  close(AutoMovieEngineQuaternion.rotateVector(found.value.rotation, up), {
     x: 0,
     y: 0,
     z: -1,
   });
-  close(AutoMovieEngineQuaternion.rotateVector(found.data.rotation, forward), up);
+  close(AutoMovieEngineQuaternion.rotateVector(found.value.rotation, forward), up);
 });
 
 test("rejects points outside either rectangle dimension and horizontal surfaces", async (): Promise<void> => {

@@ -94,7 +94,7 @@ test("the guard follows a driving opponent along the defended line", async () =>
   };
   const result = AutoMovieMotionHumanPerformance.prepare(input);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
-  const take = result.data;
+  const take = result.value;
   const footfalls = take.segments("guard").flatMap(({ motion }) => motion.events).filter(({ name }) => name.includes("HeelStrike"));
   assert.ok(footfalls.length >= 2, "the guard changes stance with real stepping");
   const frame = take.frame({ people: [{ subject: "guard", bones: ["head"], contacts: true }] });
@@ -108,7 +108,7 @@ test("the guard follows a driving opponent along the defended line", async () =>
     const aimed = AutoMovieEngineVector3.addScaled(live, AutoMovieEngineVector3.normalize(delta), gap);
     const own = defender(t).root!.translation;
     assert.ok(Math.hypot(own.x - aimed.x, own.z - aimed.z) < 0.23, `the guard stays on the delayed line at ${t} s`);
-    const shown = frame.data(t).people[0]!;
+    const shown = frame.value(t).people[0]!;
     const head = shown.bones![AutoMovieEngineBoneIndex.head]!;
     const forward = AutoMovieEngineQuaternion.rotateVector(head.worldRotation, { x: 0, y: 0, z: 1 });
     assert.ok(forward.x * (live.x - own.x) + forward.z * (live.z - own.z) > 0, `the guard faces the driver at ${t} s`);
@@ -138,7 +138,7 @@ test("the guard follows a driving opponent along the defended line", async () =>
   const feasible = failure?.feasible;
   assert.ok(feasible?.kind === "range" && feasible.maximum !== null);
   assert.ok(nclose(feasible.maximum, gap / 2));
-  assert.deepEqual(blocked.data.segments("guard"), []);
+  assert.deepEqual(blocked.value.segments("guard"), []);
 });
 
 test("a guard already on the line keeps both plants for the authored seconds", async () => {
@@ -172,22 +172,22 @@ test("a guard already on the line keeps both plants for the authored seconds", a
   }
   const prepared = against(180);
   if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
-  const segment: IAutoMovieMotionHumanSegment = prepared.data.segments("defender")[0]!;
+  const segment: IAutoMovieMotionHumanSegment = prepared.value.segments("defender")[0]!;
   assert.ok(nclose(segment.end - segment.offset, duration), `guard end ${segment.end - segment.offset} s`);
   assert.ok(segment.motion.events.every(({ name }): boolean => !/HeelStrike|ToeOff/.test(name)));
-  const frame = prepared.data.frame({ people: [{ subject: "defender", contacts: true }] });
+  const frame = prepared.value.frame({ people: [{ subject: "defender", contacts: true }] });
   if (!frame.success) assert.fail(JSON.stringify(frame.errors));
-  const late = frame.data(segment.offset + 3.4).people[0]!;
+  const late = frame.value(segment.offset + 3.4).people[0]!;
   const bearing = late.contacts!.active.filter(({ window }) => window.contact.kind === "plant");
   assert.deepEqual(bearing.map(({ window }) => window.contact.part).sort(), ["leftFoot", "rightFoot"]);
-  const hips = prepared.data.bones("defender");
+  const hips = prepared.value.bones("defender");
   const upright: number = hips(0)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
   const ready: number = hips(segment.offset + 3.4)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
   assert.ok(upright - ready > 0.04, `the stationary guard bears weight in a crouch (${upright - ready} m)`);
   const away = against(0);
   if (away.success) assert.fail("a fixed rear-facing stance cannot guard the opponent");
   assert.deepEqual(away.errors.map(({ kind, axis }) => [kind, axis]), [["base", "facing"]]);
-  assert.deepEqual(away.data.segments("defender"), []);
+  assert.deepEqual(away.value.segments("defender"), []);
 });
 
 /**
@@ -250,7 +250,7 @@ test("the guard turns with a protected prop across the attacker line", async () 
     },
   });
   if (!result.success) assert.fail(JSON.stringify(result.errors));
-  const take: AutoMovieMotionHumanPerformance = result.data;
+  const take: AutoMovieMotionHumanPerformance = result.value;
   const end: number = take.segments("guard")[0]!.end;
   const root = take.pose("guard");
   const opponent = take.pose("driver");

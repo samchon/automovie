@@ -69,13 +69,13 @@ test("reads the displayed bar midpoint, both inclusive ends and the facing acros
       ...(height === undefined ? {} : { height }),
     });
     assert(result.success);
-    close(result.data.position, { x: 0, y: expected, z: 2 });
+    close(result.value.position, { x: 0, y: expected, z: 2 });
     close(
-      AutoMovieEngineQuaternion.rotateVector(result.data.rotation, { x: 0, y: 0, z: 1 }),
+      AutoMovieEngineQuaternion.rotateVector(result.value.rotation, { x: 0, y: 0, z: 1 }),
       { x: 0, y: 1, z: 0 },
     );
     close(
-      AutoMovieEngineQuaternion.rotateVector(result.data.rotation, { x: 0, y: 1, z: 0 }),
+      AutoMovieEngineQuaternion.rotateVector(result.value.rotation, { x: 0, y: 1, z: 0 }),
       { x: 0, y: 0, z: -1 },
     );
   }
@@ -92,7 +92,7 @@ test("reads a level bar at its midpoint and refuses other heights or missing sit
   }));
   const grip = readHumanFrameBar(context, { target, time: 0, height: 2 });
   assert(grip.success);
-  close(grip.data.position, { x: -4, y: 2, z: 2 });
+  close(grip.value.position, { x: -4, y: 2, z: 2 });
 
   const tooHigh = readHumanFrameBar(context, { target, time: 0, height: 2.01 });
   assert(!tooHigh.success);

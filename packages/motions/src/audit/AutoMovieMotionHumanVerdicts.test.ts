@@ -337,7 +337,7 @@ describe("audit inclined ground support", () => {
     });
     if (!displayed.success) throw new Error(displayed.errors[0]?.reason);
     for (const time of [0.75, 0.25]) {
-      const contact = displayed.data(time).people[0]!.contacts!.active[0]!;
+      const contact = displayed.value(time).people[0]!.contacts!.active[0]!;
       const geometry = contact.support.geometry;
       assert.ok(geometry.type === "normal" &&
           vclose(geometry.point, {

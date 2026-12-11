@@ -14,7 +14,7 @@ import type {
   IAutoMovieMotionHumanRefusal,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -32,7 +32,7 @@ import { preparePoseBones } from "./preparePoseBones";
 export function readHumanPushImpulse(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanForce.IImpulseProps,
-): IAutoMovieValidation<IAutoMovieMotionHumanForceImpulsed, IAutoMovieMotionError> {
+): IAutoMovieResult<IAutoMovieMotionHumanForceImpulsed, IAutoMovieMotionError> {
   const findings: IAutoMovieMotionHumanRefusal.IProps[] = [];
   const { start, end } = props;
   if (end <= start)
@@ -145,7 +145,7 @@ export function readHumanPushImpulse(
   }
   return {
     success: true,
-    data: {
+    value: {
       impulse,
       velocity: AutoMovieEngineVector3.scale(impulse, 1 / body.massModel.mass),
       height: weight === 0 ? 0 : weightedHeight / weight,

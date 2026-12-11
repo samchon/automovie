@@ -75,8 +75,8 @@ export function prepareMountHang(
     return seated.success
       ? {
           success: true,
-          data: {
-            key: seated.data,
+          value: {
+            key: seated.value,
             state: {},
             irons: { left: [], right: [] },
             leathers: { left: [], right: [] },
@@ -189,8 +189,8 @@ export function prepareMountHang(
   return seated.success
     ? {
         success: true,
-        data: {
-          key: seated.data,
+        value: {
+          key: seated.value,
           state,
           irons: { left: [swings.left.id], right: [swings.right.id] },
           leathers: {

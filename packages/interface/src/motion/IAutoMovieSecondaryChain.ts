@@ -2,7 +2,7 @@ import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
-import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieSecondaryChainCapsule } from "./IAutoMovieSecondaryChainCapsule";
 import type { IAutoMovieSecondaryChainPlane } from "./IAutoMovieSecondaryChainPlane";
 import type { IAutoMovieSecondaryChainSphere } from "./IAutoMovieSecondaryChainSphere";
@@ -141,5 +141,5 @@ export namespace IAutoMovieSecondaryChain {
   }
 
   /** The prepared chain or every independent invalid input. */
-  export type IResult = IAutoMovieValidation<IPrepared, IAutoMovieConstraintError>;
+  export type IResult = IAutoMovieResult<IPrepared, IAutoMovieConstraintError>;
 }

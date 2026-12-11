@@ -84,7 +84,7 @@ export function readHumanFrameDoorway(
       }], 0, at);
     return {
       success: true,
-      data: {
+      value: {
         near: {
           position: AutoMovieEngineVector3.addScaled(at, along, near),
           rotation,

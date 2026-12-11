@@ -59,7 +59,7 @@ describe("checkHumanObjectAdmission", async () => {
         joints: [{ articulation: "door", travel: 45.4 }],
         held: "left",
       }),
-      { success: true, data: undefined },
+      { success: true, value: undefined },
     );
 
     const missingProp = AutoMovieMotionHumanObject.check(context, { prop: "ghost" });

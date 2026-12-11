@@ -8,7 +8,7 @@ export function requireCapturePerformance(
   input: IAutoMovieMotionHumanPerformance.IInput,
 ): AutoMovieMotionHumanPerformance {
   const performance = AutoMovieMotionHumanPerformance.prepare(input);
-  if (performance.success) return performance.data;
+  if (performance.success) return performance.value;
   throw new AggregateError(
     performance.errors,
     performance.errors.map((error): string => AutoMovieMotionHumanRefusal.message(error)).join("\n"),

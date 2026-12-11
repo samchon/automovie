@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanHandVoiced,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { measure as measureHumanHandVoiceMeasure } from "../gesture-vocabulary/phrases/measure-human-hand-voice/measure";
@@ -16,7 +16,7 @@ import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValid
 export function handMeasureVoice(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanHand.IMeasureVoice,
-): IAutoMovieValidation<IAutoMovieMotionHumanHandVoiced, IAutoMovieMotionError> {
+): IAutoMovieResult<IAutoMovieMotionHumanHandVoiced, IAutoMovieMotionError> {
   return readHumanValidation(context, () =>
     measureHumanHandVoiceMeasure(context, props).result,
   );

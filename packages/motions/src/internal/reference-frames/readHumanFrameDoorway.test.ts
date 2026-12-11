@@ -58,15 +58,15 @@ test("reads the sill in the world and swaps the two faces for the opposite appro
   const opposite = readHumanFrameDoorway(from(4), { obstacle: "entry" });
   assert(direct.success);
   assert(opposite.success);
-  assert.equal(direct.data.width, 0.9);
-  assert.equal(direct.data.height, 2.05);
-  near(direct.data.near.position, { x: 0, y: 0.15, z: 1.8 });
-  near(direct.data.far.position, { x: 0, y: 0.15, z: 2.2 });
-  near(opposite.data.near.position, direct.data.far.position);
-  near(opposite.data.far.position, direct.data.near.position);
-  near(AutoMovieEngineQuaternion.rotateVector(direct.data.near.rotation, forward), forward);
+  assert.equal(direct.value.width, 0.9);
+  assert.equal(direct.value.height, 2.05);
+  near(direct.value.near.position, { x: 0, y: 0.15, z: 1.8 });
+  near(direct.value.far.position, { x: 0, y: 0.15, z: 2.2 });
+  near(opposite.value.near.position, direct.value.far.position);
+  near(opposite.value.far.position, direct.value.near.position);
+  near(AutoMovieEngineQuaternion.rotateVector(direct.value.near.rotation, forward), forward);
   near(
-    AutoMovieEngineQuaternion.rotateVector(opposite.data.near.rotation, forward),
+    AutoMovieEngineQuaternion.rotateVector(opposite.value.near.rotation, forward),
     { x: 0, y: 0, z: -1 },
   );
 });
@@ -81,8 +81,8 @@ test("requires an existing obstacle and an unambiguous aperture id", (): void =>
     aperture: "side",
   });
   assert(selected.success);
-  assert.equal(selected.data.width, 0.6);
-  near(selected.data.near.position, { x: 0.45, y: 0.15, z: 1.8 });
+  assert.equal(selected.value.width, 0.6);
+  near(selected.value.near.position, { x: 0.45, y: 0.15, z: 1.8 });
 
   for (const [context, props, kind, axis] of [
     [from(0), { obstacle: "missing" }, "participant", "obstacle"],

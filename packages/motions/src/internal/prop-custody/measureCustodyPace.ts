@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanCustodyPaced,
   IAutoMovieMotionHumanRefusal,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -23,13 +23,13 @@ export function measureCustodyPace(
   { load, speed, grade = 0 }: IAutoMovieMotionHumanCustody.IPace,
   context: Pick<IAutoMovieMotionHumanActionContext, "offset" | "subject">,
   root?: IAutoMovieVector3,
-): IAutoMovieValidation<IAutoMovieMotionHumanCustodyPaced, IAutoMovieMotionError> {
+): IAutoMovieResult<IAutoMovieMotionHumanCustodyPaced, IAutoMovieMotionError> {
   const findings: IAutoMovieMotionHumanRefusal.IProps[] = [];
   if (load < 0) findings.push(invalid("load", load, 0, null, "kg"));
   if (speed <= 0) findings.push(invalid("speed", speed, 0, null, "m/s", "minimum"));
   if (grade < 0 || grade > 25) findings.push(invalid("grade", grade, 0, 25, "%"));
   if (findings.length !== 0) return humanValidationFailure(context, findings, 0, root);
-  if (load === 0) return { success: true, data: { speed, share: 1 } };
+  if (load === 0) return { success: true, value: { speed, share: 1 } };
 
   const slope: number = 0.35 * grade;
   const unloaded: number = speed * (1.5 * speed + slope);
@@ -47,7 +47,7 @@ export function measureCustodyPace(
   }
   // Rationalizing the positive root avoids cancellation near the load limit.
   const paced: number = (2 * moving) / (slope + Math.sqrt(slope * slope + 6 * moving));
-  return { success: true, data: { speed: paced, share: paced / speed } };
+  return { success: true, value: { speed: paced, share: paced / speed } };
 }
 
 /** Describe the measured bound of an authored pace input. */

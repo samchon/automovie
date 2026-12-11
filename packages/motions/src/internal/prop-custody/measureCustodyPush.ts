@@ -12,7 +12,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieRigidTransform,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -27,7 +27,7 @@ import type { IMeasuredPush } from "./measure-custody-push/IMeasuredPush";
 export function measureCustodyPush(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IMeasurePush,
-): IAutoMovieValidation<IMeasuredPush, IAutoMovieMotionError> {
+): IAutoMovieResult<IMeasuredPush, IAutoMovieMotionError> {
   const { handles, resistance }: IAutoMovieMotionHumanCustody.IMeasurePush =
     props;
   const { body, entry: { feet, posture } } = context;
@@ -164,7 +164,7 @@ export function measureCustodyPush(
   );
   return {
     success: true,
-    data: {
+    value: {
       reader,
       entry,
       effort: {

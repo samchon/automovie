@@ -314,11 +314,10 @@ export function prepareHumanKeyedSupport<Instant extends string>(
         reason: `no fitted posture retains these contacts within its joint and body-clearance limits at ${time} s`,
         fix: "adjust the posture or bring its supported parts nearer",
       });
+    const stop = (stated?.time === time ? stated.stop : undefined) ?? boundaries.has(time);
     return {
       time,
-      type: boundaries.has(time) || (stated?.time === time && stated.stop)
-        ? "stop"
-        : "pass",
+      type: stop ? "stop" : "pass",
       posture: result.posture,
       root: turnHumanPosture(result.posture),
       ...(aloft ? { aloft: true } : {}),

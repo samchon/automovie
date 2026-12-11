@@ -70,5 +70,5 @@ export function prepareHumanFollowChain(
       reason: `the chain cannot follow: ${result.errors.map(({ reason }) => reason).join(". ")}`,
       fix: "name bones whose tips lie apart from their bases",
     });
-  return result.data;
+  return result.value;
 }

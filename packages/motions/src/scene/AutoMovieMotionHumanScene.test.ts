@@ -453,7 +453,7 @@ describe("AutoMovieMotionHumanScene recipes", () => {
         });
       if (!created.success)
         assert.fail(created.errors.map(({ reason }): string => reason).join("\n"));
-      const model = created.data;
+      const model = created.value;
       return new AutoMovieMotionHumanPerformance({
         seed: "the station office dog",
         performers: [{ subject, body, at: GROUND, yaw: 0, proficiency: TRAINED }],

@@ -1,15 +1,15 @@
-import type { IAutoMovieMotionError, IAutoMovieValidation } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanMotionRefusals } from "./HumanMotionRefusals";
 
 /** Compose a validated result without dropping its independent findings. */
 export function requireHumanValidation<T>(
-  checked: IAutoMovieValidation<T, IAutoMovieMotionError>,
+  checked: IAutoMovieResult<T, IAutoMovieMotionError>,
   axis?: string,
   requiredSubject?: string,
 ): T {
-  if (checked.success) return checked.data;
+  if (checked.success) return checked.value;
   const multiple: boolean = checked.errors.length > 1;
   throw new HumanMotionRefusals(checked.errors.map((error) => ({
     refusal: new AutoMovieMotionHumanRefusal({

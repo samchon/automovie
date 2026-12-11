@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -18,7 +18,7 @@ export function readHumanFrameBeyondDeck(
   frame: IHumanFramePrepared,
   reader: IAutoMovieMotionHumanPropReader,
   axis: "obstacle" | "landing",
-): IAutoMovieValidation<ICrossingSurfaceExtent, IAutoMovieMotionError> {
+): IAutoMovieResult<ICrossingSurfaceExtent, IAutoMovieMotionError> {
   const subject: string = reader.prop.subject;
   const sites: IAutoMovieAffordance[] = (reader.prop.affordances ?? []).filter(
     (site: IAutoMovieAffordance): boolean =>
@@ -36,7 +36,7 @@ export function readHumanFrameBeyondDeck(
   try {
     return {
       success: true,
-      data: crossingSurfacePrepareRead({ ...context, prop: () => reader }, frame)({
+      value: crossingSurfacePrepareRead({ ...context, prop: () => reader }, frame)({
         prop: subject,
         point: sites[0]!.id,
       }),

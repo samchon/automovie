@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanHandVoiced,
   IAutoMovieMotionError,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieQuaternion,
@@ -347,7 +347,7 @@ export namespace AutoMovieMotionHumanHand {
   export function measureVoice(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IMeasureVoice,
-  ): IAutoMovieValidation<IAutoMovieMotionHumanHandVoiced, IAutoMovieMotionError> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanHandVoiced, IAutoMovieMotionError> {
     return handMeasureVoice(context, props);
   }
 

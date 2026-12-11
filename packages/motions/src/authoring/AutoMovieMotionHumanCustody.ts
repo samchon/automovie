@@ -15,7 +15,7 @@ import type {
   IAutoMoviePhysicalShapeSphere,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -532,12 +532,12 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * @param context The occurrence at the carrier's entry placement.
    * @param props The carrier, one or two distinct hands, and the resistance.
-   * @returns The effort in `data`, or the independent handle and resistance findings.
+   * @returns The effort in `value`, or the independent handle and resistance findings.
    */
   export function measurePush(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IMeasurePush,
-  ): IAutoMovieValidation<IAutoMovieMotionHumanCustodyPushed, IAutoMovieMotionError> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanCustodyPushed, IAutoMovieMotionError> {
     return custodyMeasurePush(context, props);
   }
 
@@ -620,14 +620,14 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * @param context The occurrence's context.
    * @param props The pattern, height, dwell, throws and drops.
-   * @returns The schedule in `data`, or the independent input findings. `parameter` (axis `pattern`)
+   * @returns The schedule in `value`, or the independent input findings. `parameter` (axis `pattern`)
    *   for an invalid or colliding siteswap. `parameter` (axis `height`) for one
    *   that leaves no vacant time in a hand, with the least height.
    */
   export function measureJuggle(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IJugglePattern,
-  ): IAutoMovieValidation<IAutoMovieMotionHumanCustodyJuggled, IAutoMovieMotionError> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanCustodyJuggled, IAutoMovieMotionError> {
     return measureCustodyJuggle(context, props);
   }
 
@@ -648,7 +648,7 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * @param context The occurrence's context.
    * @param props The load, the unloaded speed and the ground's grade.
-   * @returns The loaded speed and the share of the unloaded one in `data`, or
+   * @returns The loaded speed and the share of the unloaded one in `value`, or
    *   the independent pace findings. `parameter`
    *   (axis `load`) for a load the rate cannot carry while walking, with the
    *   greatest load.
@@ -656,7 +656,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function pace(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IPace,
-  ): IAutoMovieValidation<IAutoMovieMotionHumanCustodyPaced, IAutoMovieMotionError> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanCustodyPaced, IAutoMovieMotionError> {
     return custodyPace(context, props);
   }
 

@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRefusal,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -20,7 +20,7 @@ import { readHumanObjectPropKind } from "./check-human-object-admission/readHuma
 export function checkHumanObjectAdmission(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanObject.ICheck,
-): IAutoMovieValidation<undefined, IAutoMovieMotionError> {
+): IAutoMovieResult<undefined, IAutoMovieMotionError> {
   const t: number = context.offset + (props.time ?? 0);
   let reader: IAutoMovieMotionHumanPropReader;
   try {
@@ -119,7 +119,7 @@ export function checkHumanObjectAdmission(
         fix: "take the prop in the hand the act needs first, or check the hand that holds it",
       });
   }
-  if (findings.length === 0) return { success: true, data: undefined };
+  if (findings.length === 0) return { success: true, value: undefined };
   const point = prop.fixed === true ? prop.frame.position : undefined;
   return {
     success: false,

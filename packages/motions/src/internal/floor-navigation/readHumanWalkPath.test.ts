@@ -31,7 +31,7 @@ function flatFloorMesh(): AutoMovieEngineNavigationMesh.IPrepared {
     height: 1.7,
   });
   if (!result.success) throw new Error("expected valid flat floor mesh");
-  return result.data;
+  return result.value;
 }
 
 describe("readHumanWalkPath", () => {
@@ -95,7 +95,7 @@ describe("readHumanWalkPath", () => {
       ["reach", "from", subject],
       ["reach", "to", subject],
     ]);
-    const read = take.data.pose(subject);
+    const read = take.value.pose(subject);
     assert.ok(Object.values(read(0).root!.translation).every(Number.isFinite));
     assert.deepEqual(read(2), read(0));
   });

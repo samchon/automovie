@@ -11,7 +11,7 @@ import type {
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanObjectOver,
   IAutoMoviePlanarPoint,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -23,7 +23,7 @@ import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionEr
 export function readHumanObjectOverSurface(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanObject.IOver,
-): IAutoMovieValidation<IAutoMovieMotionHumanObjectOver, IAutoMovieMotionError> {
+): IAutoMovieResult<IAutoMovieMotionHumanObjectOver, IAutoMovieMotionError> {
   const time: number = context.offset + props.time;
   let face: IAutoMovieMotionHumanFrame.IFace | null;
   try {
@@ -81,9 +81,9 @@ export function readHumanObjectOverSurface(
         fix: "move the point onto the surface, or read another surface",
       }), time, point)],
     };
-  return { success: true, data: { height: local.y, inside: edge } };
+  return { success: true, value: { height: local.y, inside: edge } };
 
-  function surfaceFailure(reason: string, fix: string, point?: IAutoMovieVector3): IAutoMovieValidation<never, IAutoMovieMotionError> {
+  function surfaceFailure(reason: string, fix: string, point?: IAutoMovieVector3): IAutoMovieResult<never, IAutoMovieMotionError> {
     return {
       success: false,
       errors: [toHumanMotionError(new AutoMovieMotionHumanRefusal({

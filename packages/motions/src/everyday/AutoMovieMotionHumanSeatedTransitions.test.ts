@@ -138,17 +138,17 @@ describe("everyday seated transitions plan", () => {
       const result = AutoMovieMotionHumanPerformance.prepare({
         seed: "upper-body-bearing-overlays", performers: [performer], composition,
       });
-      assert.ok(result.success, JSON.stringify(result.data.errors));
-      assert.deepEqual(result.data.overlays(performer.subject).map(({ name }) => name), ["look", "headTilt"]);
-      const display = result.data.frame({ people: [{ subject: performer.subject, contacts: true }] });
+      assert.ok(result.success, JSON.stringify(result.value.errors));
+      assert.deepEqual(result.value.overlays(performer.subject).map(({ name }) => name), ["look", "headTilt"]);
+      const display = result.value.frame({ people: [{ subject: performer.subject, contacts: true }] });
       assert.ok(display.success);
-      const time: number = result.data.time({ of: "base", event: settled });
+      const time: number = result.value.time({ of: "base", event: settled });
       for (const offset of [0.4, 1.2, 1.95]) {
-        const active = display.data(time + offset).people[0]!.contacts!.active;
+        const active = display.value(time + offset).people[0]!.contacts!.active;
         assert.ok(active.some(({ window }) => window.contact.part === bearing));
       }
-      assert.deepEqual(result.data.errors, []);
-      const verdicts = AutoMovieMotionHumanVerdicts.read(result.data).findings;
+      assert.deepEqual(result.value.errors, []);
+      const verdicts = AutoMovieMotionHumanVerdicts.read(result.value).findings;
       assert.deepEqual(verdicts.filter(({ check }) =>
         check === "floor" || check === "balance" || check === "skate",
       ), []);
@@ -195,7 +195,7 @@ describe("everyday seated transitions plan", () => {
         composition: chain.node,
       });
       if (!staged.success) assert.fail(JSON.stringify(staged.errors));
-      const take: AutoMovieMotionHumanPerformance = staged.data;
+      const take: AutoMovieMotionHumanPerformance = staged.value;
       const cutAt: number = take.time({ of: anchor, event });
       const last = take.segments(subject).at(-1)!;
       assert.equal(last.entryTime, cutAt);
@@ -203,7 +203,7 @@ describe("everyday seated transitions plan", () => {
       const result = take.frame({ people: [{ subject, contacts: true }] });
       if (!result.success) assert.fail(JSON.stringify(result.errors));
       for (const time of [cutAt, (cutAt + last.end) / 2, last.end]) {
-        const contacts = result.data(time).people[0]!.contacts!.active;
+        const contacts = result.value(time).people[0]!.contacts!.active;
         for (const part of ["seat", "leftFoot", "rightFoot"] as const)
           assert.ok(contacts.some(({ window }) => window.contact.part === part), part);
       }

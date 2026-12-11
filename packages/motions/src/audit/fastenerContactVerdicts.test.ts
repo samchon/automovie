@@ -30,7 +30,7 @@ test("judges each button and zipper take at the film rate", async () => {
     seed: "fasten-take", performers: [performer], composition: ready.node,
   });
   if (!setup.success) assert.fail(JSON.stringify(setup.errors));
-  const approach = setup.data.pose(subject)(setup.data.end);
+  const approach = setup.value.pose(subject)(setup.value.end);
   for (const row of rows) {
     const label: string = row.name + " " + (row.direction ?? "close") + " to " + row.to;
     const prepared = AutoMovieMotionHumanPerformance.prepare({
@@ -40,7 +40,7 @@ test("judges each button and zipper take at the film rate", async () => {
       }).node,
     });
     if (!prepared.success) assert.fail(label + ": " + JSON.stringify(prepared.errors));
-    const take: AutoMovieMotionHumanPerformance = prepared.data;
+    const take: AutoMovieMotionHumanPerformance = prepared.value;
     const segment = take.segments(subject).find(({ name }) => name === row.name);
     assert.ok(segment, label);
     const { motion, offset } = segment;

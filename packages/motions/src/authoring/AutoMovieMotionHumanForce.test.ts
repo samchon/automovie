@@ -384,15 +384,15 @@ describe("force push window", () => {
       ],
     });
     assert.ok(result.success &&
-        vclose(result.data.impulse, { x: 6, y: 0, z: 2 }, 1e-9) &&
-        nclose(result.data.velocity.x, 6 / body.massModel.mass, 1e-9) &&
-        nclose(result.data.velocity.z, 2 / body.massModel.mass, 1e-9) &&
-        result.data.height > 0, "integrated load gives the expected momentum and velocity");
+        vclose(result.value.impulse, { x: 6, y: 0, z: 2 }, 1e-9) &&
+        nclose(result.value.velocity.x, 6 / body.massModel.mass, 1e-9) &&
+        nclose(result.value.velocity.z, 2 / body.massModel.mass, 1e-9) &&
+        result.value.height > 0, "integrated load gives the expected momentum and velocity");
     const read = AutoMovieMotionHumanForce.direction(context, {
       impulse: { x: 2, y: 6, z: 0 },
     });
-    assert.ok(read.success && read.data.toward === "front" &&
-        nclose(read.data.angle, 0, 1e-9) && nclose(read.data.size, 2, 1e-9), "world +X is front, and size ignores the vertical component");
+    assert.ok(read.success && read.value.toward === "front" &&
+        nclose(read.value.angle, 0, 1e-9) && nclose(read.value.size, 2, 1e-9), "world +X is front, and size ignores the vertical component");
     const vertical = AutoMovieMotionHumanForce.direction(context, {
       impulse: { x: 0, y: 6, z: 0 },
     });

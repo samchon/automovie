@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanVerdicts,
   IAutoMovieResolvedBones,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { preparePose as prepareTanglePose } from "../internal/collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
@@ -123,7 +123,7 @@ export namespace AutoMovieMotionHumanVerdicts {
   export function readActingRhythm(
     performance: IAutoMovieMotionHumanVerdicts.IActingRhythmView,
     options: IAutoMovieMotionHumanVerdicts.IActingRhythmOptions = {},
-  ): IAutoMovieValidation<
+  ): IAutoMovieResult<
     IAutoMovieMotionHumanVerdicts.IActingRhythmReport,
     IAutoMovieActingRhythmError,
     IAutoMovieMotionHumanVerdicts.IActingRhythmReport

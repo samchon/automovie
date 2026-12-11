@@ -21,7 +21,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieSchedule,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -183,19 +183,19 @@ export class AutoMovieMotionHumanPerformance
    */
   public static prepare(
     input: IAutoMovieMotionHumanPerformance.IInput,
-  ): IAutoMovieValidation<
+  ): IAutoMovieResult<
     AutoMovieMotionHumanPerformance,
     IAutoMovieMotionError,
     AutoMovieMotionHumanPerformance
   > {
-    const data: AutoMovieMotionHumanPerformance =
+    const value: AutoMovieMotionHumanPerformance =
       new AutoMovieMotionHumanPerformance(input);
-    const { errors, warnings }: AutoMovieMotionHumanPerformance = data;
+    const { errors, warnings }: AutoMovieMotionHumanPerformance = value;
     const notes: { warnings?: readonly IAutoMovieMotionError[] } =
       warnings.length === 0 ? {} : { warnings };
     return errors.length === 0
-      ? { success: true, data, ...notes }
-      : { success: false, data, errors, ...notes };
+      ? { success: true, value, ...notes }
+      : { success: false, value, errors, ...notes };
   }
 
   /**
@@ -222,7 +222,7 @@ export class AutoMovieMotionHumanPerformance
    */
   public frame(
     demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
-  ): IAutoMovieValidation<
+  ): IAutoMovieResult<
     IAutoMovieMotionHumanPerformance.IDisplayReader,
     IAutoMovieMotionError
   > {
@@ -263,14 +263,14 @@ export class AutoMovieMotionHumanPerformance
     window: IAutoMovieMotionHumanSimulationWindow,
     mode: IAutoMoviePerformanceMode,
   ): Promise<
-    IAutoMovieValidation<
+    IAutoMovieResult<
       AutoMovieMotionHumanPerformance,
       IAutoMovieMotionError,
       AutoMovieMotionHumanPerformance
     >
   > {
     try {
-      const data: AutoMovieMotionHumanPerformance = await bakeHumanPlayback(
+      const value: AutoMovieMotionHumanPerformance = await bakeHumanPlayback(
         this,
         this.resolved,
         this.input,
@@ -279,7 +279,7 @@ export class AutoMovieMotionHumanPerformance
         mode,
         AutoMovieMotionHumanPerformance,
       );
-      return { success: true, data };
+      return { success: true, value };
     } catch (error) {
       if (
         !(error instanceof AutoMovieMotionHumanRefusal) ||
@@ -289,7 +289,7 @@ export class AutoMovieMotionHumanPerformance
         throw error;
       return {
         success: false,
-        data: this,
+        value: this,
         errors: [toHumanMotionError(error, window.start)],
       };
     }

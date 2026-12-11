@@ -2757,7 +2757,7 @@ describe("flight transitions", () => {
       landing: "body",
       landingPlacement: "height",
     });
-    assert.ok(surface.success && surface.data.duration > 0, "the surface height admits an exterior landing");
+    assert.ok(surface.success && surface.value.duration > 0, "the surface height admits an exterior landing");
     const frame = AutoMovieMotionHumanFlight.measureRotate(context, { ...props, land, landing: "body" });
     assert.ok(!frame.success && frame.errors[0]?.axis === "land", "the exact frame rejects the same horizontal miss");
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
@@ -3599,7 +3599,7 @@ describe("perform flight successor landing", () => {
       ],
     });
     assert.ok(display.success);
-    const read = display.data;
+    const read = display.value;
     const at = (time: number) => read(time).people[0]!;
     const height = (time: number): number => at(time).pose!.root!.translation.y;
     type Support = [

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 
-import type { IAutoMovieArchetypeError, IAutoMovieValidation } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
 
 /** Read an admitted stock model for a motion test. */
 export function requireArchetypeFixture<Model>(
-  result: IAutoMovieValidation<Model, IAutoMovieArchetypeError>,
+  result: IAutoMovieResult<Model, IAutoMovieArchetypeError>,
 ): Model {
   assert.ok(
     result.success,
@@ -12,5 +12,5 @@ export function requireArchetypeFixture<Model>(
       ? undefined
       : result.errors.map((error) => `${error.path}: ${error.reason}`).join("\n"),
   );
-  return result.data;
+  return result.value;
 }

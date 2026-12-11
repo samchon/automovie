@@ -60,7 +60,7 @@ export function prepareReferenceBoardBindings(
       const right: IAutoMovieRigidTransform = leftFront ? rear : front;
       return {
         success: true,
-        data: {
+        value: {
           left: { position: { ...left.position }, rotation: { ...left.rotation } },
           right: { position: { ...right.position }, rotation: { ...right.rotation } },
           bite: undefined,

@@ -67,8 +67,8 @@ test("reads the far solid boundary in the rotated approach's floor frame", async
   });
   const accepted = readHumanFrameBeyond(context, { obstacle: "wall" });
   assert(accepted.success);
-  close(accepted.data.position, { x: 2.25, y: 0, z: 0 });
-  close(AutoMovieEngineQuaternion.rotateVector(accepted.data.rotation, forward), { x: 1, y: 0, z: 0 });
+  close(accepted.value.position, { x: 2.25, y: 0, z: 0 });
+  close(AutoMovieEngineQuaternion.rotateVector(accepted.value.rotation, forward), { x: 1, y: 0, z: 0 });
   const negative = readHumanFrameBeyond(context, { obstacle: "wall", clearance: -0.01 });
   assert(!negative.success);
   assert.equal(negative.errors[0]!.axis, "clearance");
@@ -87,12 +87,12 @@ test("admits exact foot room at the elevated edge and supplies precise missing a
   });
   const after = readHumanFrameBeyond(context, request);
   assert(after.success);
-  close(after.data.position, { x: 0, y: 0.5, z: 2.1 });
-  close(AutoMovieEngineQuaternion.rotateVector(after.data.rotation, up), up);
+  close(after.value.position, { x: 0, y: 0.5, z: 2.1 });
+  close(AutoMovieEngineQuaternion.rotateVector(after.value.rotation, up), up);
   const inclusive = 2 - foot;
   const far = readHumanFrameBeyond(context, { ...request, clearance: inclusive });
   assert(far.success);
-  close(far.data.position, { x: 0, y: 0.5, z: 4 - foot });
+  close(far.value.position, { x: 0, y: 0.5, z: 4 - foot });
   for (const [props, kind, axis] of [
     [{ ...request, clearance: inclusive + 0.01 }, "reach", "clearance"],
     [{ ...request, landing: "absent" }, "participant", "landing"],
