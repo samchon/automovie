@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionTarget,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -63,7 +64,10 @@ export function planHeader(
           ? "give the launch speed with the lift, or omit the lift"
           : "give a lift of 0 or more",
     }, context.entry.time);
-  const reader: IAutoMovieMotionHumanPropReader = context.prop(p.ball);
+  const read: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPropReader>> =
+    readHumanValidation(context, () => context.prop(p.ball));
+  if (!read.success) return read;
+  const reader: IAutoMovieMotionHumanPropReader = read.value;
   const shape: IAutoMoviePhysicalShape | undefined = reader.prop.shapes?.[0];
   if (shape?.kind !== "sphere")
     return refuseHumanMotion({
@@ -98,9 +102,10 @@ export function planHeader(
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     },
   };
-  const ball: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
-    target: centre,
-  })(contactSecond).position;
+  const enteredBall: ReturnType<typeof readHumanValidation<IAutoMovieVector3>> = readHumanValidation(context, () =>
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: centre })(contactSecond).position, contactSecond);
+  if (!enteredBall.success) return enteredBall;
+  const ball: IAutoMovieVector3 = enteredBall.value;
   let line: IAutoMovieVector3;
   if (p.target === undefined) {
     const heading: number =
@@ -113,12 +118,13 @@ export function planHeader(
       180;
     line = { x: Math.sin(heading), y: 0, z: Math.cos(heading) };
   } else {
-    const aim: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
-      target: AutoMovieMotionHumanFrame.of(context, {
-        target: p.target,
-        facing: "entry",
-      }),
-    })(contactSecond).position;
+    const target: IAutoMovieMotionTarget = p.target;
+    const measured: ReturnType<typeof readHumanValidation<IAutoMovieVector3>> = readHumanValidation(context, () =>
+      AutoMovieMotionHumanFrame.prepareAt(context, {
+        target: AutoMovieMotionHumanFrame.of(context, { target, facing: "entry" }),
+      })(contactSecond).position, contactSecond);
+    if (!measured.success) return measured;
+    const aim: IAutoMovieVector3 = measured.value;
     const level: IAutoMovieVector3 = {
       x: aim.x - ball.x,
       y: 0,

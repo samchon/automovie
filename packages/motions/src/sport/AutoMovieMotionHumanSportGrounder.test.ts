@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
-import type { IAutoMovieMotionHumanBaseball } from "@automovie/interface";
+import type { IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBaseball, IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { AutoMovieMotionHumanIntercept } from "../authoring/AutoMovieMotionHumanIntercept";
-import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
+import type { IBaseballStance } from "../internal/baseball/IBaseballStance";
+import { planBaseballGrounder } from "../internal/baseball/planBaseballGrounder";
+import { prepareBaseballStance } from "../internal/baseball/prepareBaseballStance";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
 
 /**
  * The fielding pose presents the non-throwing hand at a live ball's cue.
@@ -17,61 +18,35 @@ import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
  * @evidence contracts/development/testing.md#independent-expectations The capture belongs to the glove hand of the stated right-hand thrower and shares the ready cue.
  */
 test("fields an anchored ball with the opposite hand at the ready cue", async (): Promise<void> => {
-  const body = await humanFixtureBody("m-average");
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const grounder: IAutoMovieMotionHumanBaseball.IGrounder = { partner: "hit", ball: "baseball" };
   const params: IAutoMovieMotionHumanBaseball.IParams = {
     kind: "groundBall",
     hold: 0.4,
-    grounder: { partner: "hit", ball: "baseball" },
+    grounder,
   };
-  const context = motionActionContext(body, params);
-  const solve = vi.spyOn(AutoMovieMotionHumanIntercept, "solve").mockImplementation((_, request) => ({
-    success: true,
-    value: {
-      time: request.end,
-      point: { x: 0.07, y: 0.06, z: 0.4 },
-      velocity: { x: 0, y: 0, z: -1.2 },
-      side: "left",
-      reach: 0.3,
-      width: 0.073,
-      defaults: [],
-      variations: [],
-    },
-  }));
-  const take = vi.spyOn(AutoMovieMotionHumanIntercept, "take").mockReturnValue({ success: true, value: prepareHumanPart({}) });
-  const takeGloved = vi.spyOn(AutoMovieMotionHumanIntercept, "takeGloved").mockReturnValue({
-    success: true,
-    value: prepareHumanPart({}),
+  const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBaseball.IParams> = {
+    ...motionActionContext(body, params), dominance: { hand: "right", foot: "right" },
+  };
+  const stance: IBaseballStance = requireMotionValue(prepareBaseballStance(context));
+  const ready: IAutoMovieMotionEvent | undefined = stance.phases.events().find(({ name }) => name === "ready");
+  assert.ok(ready);
+  assert.equal(stance.decisive, "ready");
+  assert.equal(stance.lowered.beneath?.length, 2);
+
+  const bare: ReturnType<typeof planBaseballGrounder> = planBaseballGrounder(stance, grounder);
+  assert.ok(bare.type === "bare");
+  assert.deepEqual(bare.solve, {
+    prop: "baseball", sides: ["left"], anchor: "hit", start: 0,
+    end: ready.time, time: ready.time, reachAxis: "partner",
   });
-  try {
-    const prepared = AutoMovieMotionHumanSport.baseball({
-      ...context,
-      dominance: { hand: "right", foot: "right" },
-    });
-    assert.ok(prepared.success);
-    const plan = prepared.value;
-    const ready = plan.events.find(({ name }) => name === "ready");
-    assert.ok(ready);
-    assert.equal(plan.decisive, "ready");
-    assert.equal(solve.mock.lastCall?.[0].beneath?.length, 2);
-    assert.deepEqual(solve.mock.lastCall?.[1], {
-      prop: "baseball", sides: ["left"], anchor: "hit", start: 0,
-      end: ready.time, time: ready.time, reachAxis: "partner",
-    });
-    assert.equal(take.mock.lastCall?.[1].time, "ready");
-    assert.equal(take.mock.lastCall?.[1].meeting.time, ready.time);
-    const gloved = AutoMovieMotionHumanSport.baseball({
-      ...context,
-      dominance: { hand: "right", foot: "right" },
-      params: { ...params, grounder: { partner: "hit", ball: "baseball", glove: "mitt" } },
-    });
-    assert.ok(gloved.success);
-    assert.equal(takeGloved.mock.lastCall?.[0].beneath?.length, 2);
-    const pocket = takeGloved.mock.lastCall?.[1];
-    assert.equal(pocket?.phases.time(pocket.time), ready.time);
-    assert.deepEqual([pocket?.glove, pocket?.side, pocket?.ball, pocket?.partner], ["mitt", "left", "baseball", "hit"]);
-  } finally {
-    solve.mockRestore();
-    take.mockRestore();
-    takeGloved.mockRestore();
-  }
+  assert.equal(bare.take.time, "ready");
+  assert.equal(bare.take.phases.time(bare.take.time), bare.solve.time);
+
+  const gloved: ReturnType<typeof planBaseballGrounder> = planBaseballGrounder(stance, { ...grounder, glove: "mitt" });
+  assert.ok(gloved.type === "gloved");
+  assert.equal(stance.lowered.beneath?.length, 2);
+  const pocket: typeof gloved.request = gloved.request;
+  assert.equal(pocket.phases.time(pocket.time), ready.time);
+  assert.deepEqual([pocket.glove, pocket.side, pocket.ball, pocket.partner], ["mitt", "left", "baseball", "hit"]);
 });

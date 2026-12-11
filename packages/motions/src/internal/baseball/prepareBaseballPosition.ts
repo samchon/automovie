@@ -1,52 +1,47 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBaseball,
-  IAutoMovieMotionHumanCrouch,
   IAutoMovieMotionHumanEffectorGoal,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieQuaternion,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanIntercept } from "../../authoring/AutoMovieMotionHumanIntercept";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { CROUCH_DESCENT } from "../everyday/CROUCH_DESCENT";
-import { CROUCH_INCLINE } from "../everyday/CROUCH_INCLINE";
-import { CROUCH_KNEE } from "../everyday/CROUCH_KNEE";
-import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import type { IBaseballStance } from "./IBaseballStance";
+import { planBaseballGrounder } from "./planBaseballGrounder";
+import { prepareBaseballStance } from "./prepareBaseballStance";
 
 /**
  * The glove palm's attitude along the root frame: the palm's outward normal
  * (`+Y`) turned to face ahead (`+Z`) and the fingers (`+Z`) up (`+Y`), a half
  * turn about `(0, 1, 1) / sqrt 2`: a catcher's target, open toward the pitch.
  */
-const PRESENTED = { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 } as const;
+const PRESENTED: IAutoMovieQuaternion = { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 };
 
 /**
  * A baseball's diameter, metres: the 9 to 9.25 inch circumference of the
  * Official Baseball Rules (rule 3.01) divided by pi, at its middle.
  */
-const BALL = (9.125 * 0.0254) / Math.PI;
+const BALL: number = (9.125 * 0.0254) / Math.PI;
 
 /**
  * Prepare a baseball fielding position: into the squat its kind names over
  * the squat's descent, held `hold` seconds, and back to standing.
  *
  * @param context The occurrence, with the kind, hold, glove and manner bound.
- * @returns The prepared position with `ready` decisive.
- * @throws {Error} `parameter` on `glove` when a
+ * @returns The prepared position with `ready` decisive, or findings on
+ *   `glove` when a
  *   catcher's crouch gives none, on `hold` when it is
  *   negative; the crouch's and the reach's refusals.
  */
@@ -54,84 +49,34 @@ export function prepareBaseballPosition(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBaseball.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const params: IAutoMovieMotionHumanBaseball.IParams = context.params;
-  const catcher: boolean = params.kind === "catcherCrouch";
-  if (catcher && params.glove === undefined)
-    return refuseHumanMotion({
-      kind: "parameter",
-      axis: "glove",
-      value: params.glove,
-      reason: "no measured study places a catcher's target, so the author must",
-      fix: "give the glove palm's centre from the standing pelvis along the root frame, metres",
+  const stance: ReturnType<typeof prepareBaseballStance> = prepareBaseballStance(context);
+  if (!stance.success) {
+    if (stance.value === null) return { ...stance, value: null };
+    const { phases, base }: NonNullable<typeof stance.value> = stance.value;
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases, base, parts: [{ ...stance, value: null }], family: "baseball",
     });
-  // The fielder throws with the dominant hand and wears the glove on the
-  // other.
-  const throwing: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
-    context,
-    undefined,
-  );
-  const gloved: AutoMovieHumanSide = throwing === "right" ? "left" : "right";
-  const depth: IAutoMovieMotionHumanCrouch.Depth = catcher ? "full" : "partial";
-  const down: IAutoMovieMotionHumanPhases.Length = {
-    type: "scaled",
-    duration: CROUCH_DESCENT[depth],
-    by: "hipHeight",
-    reference: WALK_ROOT_REFERENCE_HIP,
-  };
-  const hold = admitHumanNumericRange("hold", params.hold, {
-    kind: "range", minimum: 0, maximum: null, unit: "s",
-  });
-  if (!hold.success) return hold;
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "set" | "ready" | "relax" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
-    ...(params.manner === undefined ? {} : { manner: params.manner }),
-    phases: [
-      { name: "set", length: down },
-      {
-        name: "ready",
-        length: hold.value,
-        still: true,
-      },
-      { name: "relax", length: down },
-    ],
-  });
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.stand(context, { phases });
-  const crouched: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanTrunk.crouch(context, {
-      phases,
-      start: "set",
-      end: "end",
-      rise: AutoMovieMotionHumanPhases.span(phases, "set", "ready"),
-      fall: AutoMovieMotionHumanPhases.span(phases, "relax", "end"),
-      depth: {
-        type: "knee",
-        degrees: CROUCH_KNEE[depth],
-        heels: catcher ? "up" : "flat",
-      },
-      pitch: CROUCH_INCLINE[depth],
-    });
-  const lowered: IAutoMovieMotionHumanActionContext =
-    AutoMovieMotionHumanAuthoring.over(context, [base, crouched]);
+  }
+  const { phases, base, crouched, lowered, decisive, catcher, throwing, gloved }: IBaseballStance = stance.value;
   if (!catcher && params.grounder !== undefined) {
-    const { ball, partner, glove } = params.grounder;
-    const taking = glove === undefined
-      ? bareGrounder(ball, partner)
-      : AutoMovieMotionHumanIntercept.takeGloved(lowered, {
-          phases, time: "ready", ball, partner, glove, side: gloved,
-        });
-    const value: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases: taking.success ? phases : {
-        ...phases,
-        events: () => phases.events().filter(({ name }) => name !== "ready"),
-      },
+    const request: ReturnType<typeof planBaseballGrounder> = planBaseballGrounder(stance.value, params.grounder);
+    const placed: ReturnType<typeof readHumanValidation<ReturnType<typeof AutoMovieMotionHumanIntercept.takeGloved>>> =
+      readHumanValidation(lowered, () => request.type === "bare"
+        ? bareGrounder(request)
+        : AutoMovieMotionHumanIntercept.takeGloved(lowered, request.request), phases.time(decisive));
+    const taking: ReturnType<typeof AutoMovieMotionHumanIntercept.takeGloved> = placed.success ? placed.value : placed;
+    const body: IAutoMovieMotionHumanPreparedPart = taking.success ? crouched : {
+      ...crouched,
+      events: [...crouched.events, ...phases.events().filter((event: IAutoMovieMotionEvent): boolean => event.name !== decisive)],
+    };
+    return withStanceWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
       base,
-      parts: taking.value === null ? [crouched] : [crouched, taking.value],
+      parts: [body, taking],
       family: "baseball",
-      ...(taking.success ? { decisive: "ready" } : {}),
+      decisive,
       yields: ["head"],
-    });
-    return { ...taking, value };
+    }));
   }
   // The catcher's target stays where it is set as the action begins: from
   // the standing pelvis along the root frame (the rig origin's frame, its
@@ -185,53 +130,62 @@ export function prepareBaseballPosition(
         align: "contact",
         track: "live",
       };
-  const gloveArm: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(lowered, {
+  const gloveArm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(lowered, {
     phases,
     side: gloved,
-    stages: [{ type: "goal", goal: glove, start: "ready", end: "relax" }],
+    stages: [{ type: "goal", goal: glove, start: decisive, end: "relax" }],
     start: "set",
     back: "end",
     shape: "flat",
   });
-  // The bare hand reaches from the body the glove's reach leans, so the
-  // fielder's palm meets the glove where the lean carries it.
-  const bareArm: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(
-    AutoMovieMotionHumanAuthoring.over(lowered, [gloveArm]),
-    {
-      phases,
-      side: throwing,
-      stages: [{ type: "goal", goal: bare, start: "ready", end: "relax" }],
-      start: "set",
-      back: "end",
-      shape: catcher ? "fist" : "flat",
-    },
-  );
-  const value: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [crouched];
+  if (gloveArm.success) {
+    const part: IAutoMovieMotionHumanPreparedPart = joinHumanParts([...gloveArm.value.base, gloveArm.value.part]);
+    parts.push({ ...gloveArm, value: part });
+    // The bare hand reaches from the body the glove's reach leans.
+    const bareArm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(
+      AutoMovieMotionHumanAuthoring.over(lowered, [part]),
+      {
+        phases,
+        side: throwing,
+        stages: [{ type: "goal", goal: bare, start: decisive, end: "relax" }],
+        start: "set",
+        back: "end",
+        shape: catcher ? "fist" : "flat",
+      },
+    );
+    parts.push(bareArm.success
+      ? { ...bareArm, value: joinHumanParts([...bareArm.value.base, bareArm.value.part]) }
+      : bareArm);
+  } else parts.push(gloveArm);
+  return withStanceWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "baseball",
     yields: ["head"],
     balance: { by: "trunk", from: { event: "ready" }, to: { event: "relax" } },
     phases,
     base,
-    decisive: "ready",
-    parts: [crouched, gloveArm, bareArm],
-  });
-  return { success: true, value };
+    decisive,
+    parts,
+  }));
 
   function bareGrounder(
-    ball: string,
-    partner: string,
+    request: Extract<ReturnType<typeof planBaseballGrounder>, { type: "bare" }>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-    const ready = phases.time("ready");
-    const meeting = AutoMovieMotionHumanIntercept.solve(lowered, {
-      prop: ball, sides: [gloved], anchor: partner,
-      start: 0, end: ready, time: ready, reachAxis: "partner",
-    });
+    const meeting: ReturnType<typeof AutoMovieMotionHumanIntercept.solve> =
+      AutoMovieMotionHumanIntercept.solve(lowered, request.solve);
     if (!meeting.success) return meeting;
     const caught: ReturnType<typeof AutoMovieMotionHumanIntercept.take> = AutoMovieMotionHumanIntercept.take(lowered, {
-      phases, prop: ball, sides: [gloved], meeting: meeting.value, start: "start", time: "ready",
+      ...request.take,
+      meeting: meeting.value,
     });
     return meeting.warnings === undefined
       ? caught
       : { ...caught, warnings: [...meeting.warnings, ...(caught.warnings ?? [])] };
+  }
+
+  function withStanceWarnings(result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult>): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+    return stance.warnings === undefined ? result : {
+      ...result, warnings: [...stance.warnings, ...(result.warnings ?? [])],
+    };
   }
 }

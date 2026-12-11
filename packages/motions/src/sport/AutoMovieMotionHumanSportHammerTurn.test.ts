@@ -1,18 +1,17 @@
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
-import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanHammerTurn } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanHammerTurn } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanGrip } from "../authoring/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
-import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
+import type { IHammerTurnHeldPlan } from "../internal/field-athletics/IHammerTurnHeldPlan";
+import type { IHammerTurnPlan } from "../internal/field-athletics/IHammerTurnPlan";
+import { planHammerTurn } from "../internal/field-athletics/planHammerTurn";
+import { planHammerTurnHeld } from "../internal/field-athletics/planHammerTurnHeld";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Each full hammer turn transfers through a heel and a ball before release.
@@ -22,12 +21,13 @@ import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanM
  * @evidence contracts/development/testing.md#independent-expectations One 0.25 s wind-up and six 0.125 s phases put the two-turn release at 1 s.
  */
 test("lays heel-ball turns and releases the implement at the grip's measured rate", async (): Promise<void> => {
-  const body = await humanFixtureBody("m-average");
-  const posture = (yaw: number) => ({ yaw, pitch: 0, roll: 0, lift: 0, joints: {} });
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const posture = (yaw: number): IAutoMovieMotionHumanHammerTurn["windup"]["posture"] => ({ yaw, pitch: 0, roll: 0, lift: 0, joints: {} });
   const target: IAutoMovieMotionFrameTarget = {
     type: "world", transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   };
-  const beat = (yaw: number) => ({ seconds: 0.125, posture: posture(yaw), target });
+  const beat = (yaw: number): IAutoMovieMotionHumanHammerTurn["turns"][number]["heel"] => ({ seconds: 0.125, posture: posture(yaw), target });
+  const implement: IAutoMovieMotionHumanHammerTurn.IImplement = { prop: "hammer", hand: "right", support: "handle", freedom: { type: "fixed" } };
   const params: IAutoMovieMotionHumanHammerTurn = {
     pivot: "left",
     windup: { seconds: 0.25, posture: posture(0) },
@@ -37,39 +37,26 @@ test("lays heel-ball turns and releases the implement at the grip's measured rat
     ],
     recovery: { seconds: 0.25, posture: posture(750) },
     release: true,
-    implement: { prop: "hammer", hand: "right", support: "handle", freedom: { type: "fixed" } },
+    implement,
   };
-  const context = motionActionContext(body, params, { holds: { right: "hammer" } });
-  const base = vi.spyOn(AutoMovieMotionHumanBase, "support").mockReturnValue({ success: true, value: prepareHumanPart({}) });
-  const grip = vi.spyOn(AutoMovieMotionHumanGrip, "on").mockReturnValue({ success: true, value: prepareHumanPart({}) });
-  const open = vi.spyOn(AutoMovieMotionHumanHand, "shape").mockReturnValue(prepareHumanPart({}));
-  const launch = vi.spyOn(AutoMovieMotionHumanCustody, "launch").mockImplementation((_, input) => prepareHumanPart({
-    launches: [{
-      prop: input.prop, time: input.phases.time(input.time),
-      point: { x: 0, y: 1, z: 0 }, velocity: { x: 0, y: 1, z: 3 },
-    }],
-  }));
-  try {
-    const plan = requireMotionValue(AutoMovieMotionHumanSport.hammerTurn(context));
-    assert.deepEqual(base.mock.lastCall?.[1].contacts.filter(({ kind }) => kind === "pivot").map(({ effector }) =>
-      effector.type === "foot" ? [effector.side, effector.point] : [],
-    ), [["left", "heel"], ["left", "ball"], ["left", "heel"], ["left", "ball"]]);
-    assert.equal(base.mock.lastCall?.[1].keys?.find(({ time }) => time === "plant1")?.stop, false);
-    assert.equal(grip.mock.lastCall?.[1].side, "left");
-    assert.equal(grip.mock.lastCall?.[1].release, "release");
-    assert.deepEqual(launch.mock.lastCall?.[1].aim, { type: "inherit" });
-    assert.equal(plan.decisive, "release");
-    assert.deepEqual(plan.launches.map(({ prop, time }) => [prop, time]), [["hammer", 1]]);
-    assert.throws(
-      () => AutoMovieMotionHumanSport.hammerTurn({
-        ...context, params: { ...params, turns: [{ heel: beat(90), ball: beat(180), plant: beat(270) }] },
-      }),
-      (error: unknown) => isHumanMotionAbort(error) && error.axis === "turns[0]",
-    );
-  } finally {
-    launch.mockRestore();
-    open.mockRestore();
-    grip.mockRestore();
-    base.mockRestore();
-  }
+  const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHammerTurn> = motionActionContext(body, params, { holds: { right: "hammer" } });
+  const plan: IHammerTurnPlan = requireMotionValue(planHammerTurn(context));
+  assert.deepEqual(plan.support.contacts.filter(({ kind }) => kind === "pivot").map(({ effector }) =>
+    effector.type === "foot" ? [effector.side, effector.point] : [],
+  ), [["left", "heel"], ["left", "ball"], ["left", "heel"], ["left", "ball"]]);
+  assert.equal(plan.support.keys?.find(({ time }) => time === "plant1")?.stop, false);
+
+  const held: IHammerTurnHeldPlan = requireMotionValue(planHammerTurnHeld(context, plan.phases, implement, true));
+  assert.equal(held.grip.side, "left");
+  assert.equal(held.grip.release, "release");
+  assert.deepEqual(held.launch?.aim, { type: "inherit" });
+  assert.equal(plan.decisive, "release");
+  assert.ok(held.launch !== undefined);
+  assert.deepEqual([held.launch.prop, plan.phases.time(held.launch.time)], ["hammer", 1]);
+
+  const declined: ReturnType<typeof AutoMovieMotionHumanSport.hammerTurn> = AutoMovieMotionHumanSport.hammerTurn({
+    ...context, params: { ...params, turns: [{ heel: beat(90), ball: beat(180), plant: beat(270) }] },
+  });
+  assert.equal(readMotionFinding(declined).axis, "turns[0]");
+  assert.equal(declined.value, null);
 });

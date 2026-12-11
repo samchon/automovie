@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { IAutoMovieMotionHumanThighTrap } from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanThighTrap } from "@automovie/interface";
 
 import type { IThighTrapPlan } from "../internal/ball-sport/IThighTrapPlan";
 import { planThighTrap } from "../internal/ball-sport/planThighTrap";
@@ -19,9 +19,9 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
  * @evidence contracts/development/testing.md#independent-expectations The first three authored durations total 0.5 s and the concrete front surface lies on the right upper leg.
  */
 test("fits a left bearing sole while the right thigh damps the ball at the trap cue", async (): Promise<void> => {
-  const body = await humanFixtureBody("m-average");
-  const standing = { yaw: 0, pitch: 0, roll: 0, lift: 0, joints: {} };
-  const raised = { ...standing, joints: { rightUpperLeg: [85, 0, 0] } } as const;
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const standing: IAutoMovieMotionHumanThighTrap["gather"]["posture"] = { yaw: 0, pitch: 0, roll: 0, lift: 0, joints: {} };
+  const raised: IAutoMovieMotionHumanThighTrap["lift"]["posture"] = { ...standing, joints: { rightUpperLeg: [85, 0, 0] } };
   const params: IAutoMovieMotionHumanThighTrap = {
     side: "right",
     ball: "football",
@@ -32,7 +32,7 @@ test("fits a left bearing sole while the right thigh damps the ball at the trap 
     lower: { seconds: 0.25, posture: standing },
     settle: { seconds: 0.125, posture: standing },
   };
-  const context = motionActionContext(body, params);
+  const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThighTrap> = motionActionContext(body, params);
   const plan: IThighTrapPlan = requireMotionValue(planThighTrap(context));
   assert.deepEqual(plan.strike.effector, { type: "segment", link: "rightUpperLeg", share: 0.6, face: "front" });
   assert.equal(plan.strike.contact, "sphere");
