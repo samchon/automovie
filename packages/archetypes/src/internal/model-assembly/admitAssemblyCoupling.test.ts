@@ -7,9 +7,10 @@ import type { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAs
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { admitAssemblyCoupling } from "./admitAssemblyCoupling";
 import { prepareAssemblyRest } from "./prepareAssemblyRest";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const PLACED: IAutoMovieTransform = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
-const MEMBERS = { car: { archetype: AutoMovieArchetypeElevator.create(undefined, 7), placement: PLACED } };
+const MEMBERS = { car: { archetype: requireArchetypeFixture(AutoMovieArchetypeElevator.create(undefined, 7)), placement: PLACED } };
 const [REST] = prepareAssemblyRest("assembly", "lift", "lift", MEMBERS);
 
 test("couples an articulation to another, leaving every other affordance as it was", (): void => {

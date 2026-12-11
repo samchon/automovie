@@ -9,6 +9,7 @@ import { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolst
 import { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
+import { requireArchetypeFixture } from "./requireArchetypeFixture";
 
 const { INCH, POUND } = AutoMovieArchetypeUnits;
 
@@ -62,7 +63,7 @@ describe("createHolsterArchetype", (): void => {
     ];
     for (const [drawn, made] of fits)
       for (let seed: number = 0; seed < 10; seed++) {
-        const blade = AutoMovieArchetypeSword.create(drawn, seed);
+        const blade = requireArchetypeFixture(AutoMovieArchetypeSword.create(drawn, seed));
         const length: number = blade.dimensions.bladeLength!;
         const width: number = blade.dimensions.bladeWidth!;
         const fitted = AutoMovieArchetypeHolster.create(drawn.model === undefined ? { ...made, length: length + 0.015, width: width + 0.02 } : made, seed);

@@ -84,7 +84,7 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         "bar",
         AutoMovieArchetypeBar.KINDS,
         (kind: AutoMovieArchetypeBar.Kind): AutoMovieArchetype =>
-          AutoMovieArchetypeBar.create({ kind }),
+          requireArchetypeFixture(AutoMovieArchetypeBar.create({ kind })),
       ),
       ...archetypeCaptureKinds(
         "wall",
@@ -132,7 +132,7 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         "gate",
         AutoMovieArchetypeGate.KINDS,
         (kind: AutoMovieArchetypeGate.Kind): AutoMovieArchetype =>
-          AutoMovieArchetypeGate.create({ kind }),
+          requireArchetypeFixture(AutoMovieArchetypeGate.create({ kind })),
       ),
       ...archetypeCaptureKinds(
         "machine",
@@ -140,29 +140,29 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         (kind: AutoMovieArchetypeMachine.Kind): AutoMovieArchetype =>
           AutoMovieArchetypeMachine.create({ kind }),
       ),
-      valve: AutoMovieArchetypeValve.create(),
-      elevator: AutoMovieArchetypeElevator.create(),
+      valve: requireArchetypeFixture(AutoMovieArchetypeValve.create()),
+      elevator: requireArchetypeFixture(AutoMovieArchetypeElevator.create()),
       ...archetypeCaptureKinds(
         "handhold",
         AutoMovieArchetypeHandhold.KINDS,
         (kind: AutoMovieArchetypeHandhold.Kind): AutoMovieArchetype =>
-          AutoMovieArchetypeHandhold.create({ kind }),
+          requireArchetypeFixture(AutoMovieArchetypeHandhold.create({ kind })),
       ),
       cellFront: AutoMovieArchetypeCellFront.create(
         AutoMovieArchetypeCellFront.REFERENCE,
       ),
-      saloonDoor: AutoMovieArchetypeSaloonDoor.create(),
+      saloonDoor: requireArchetypeFixture(AutoMovieArchetypeSaloonDoor.create()),
       ...archetypeCaptureKinds(
         "mirror",
         AutoMovieArchetypeMirror.KINDS,
         (kind: AutoMovieArchetypeMirror.Kind): AutoMovieArchetype =>
-          AutoMovieArchetypeMirror.create({ kind }),
+          requireArchetypeFixture(AutoMovieArchetypeMirror.create({ kind })),
       ),
       ...archetypeCaptureKinds(
         "board",
         AutoMovieArchetypeBoard.KINDS,
         (kind: AutoMovieArchetypeBoard.Kind): AutoMovieArchetype =>
-          AutoMovieArchetypeBoard.create({ kind }),
+          requireArchetypeFixture(AutoMovieArchetypeBoard.create({ kind })),
       ),
     }),
   };

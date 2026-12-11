@@ -31,14 +31,13 @@ export namespace AutoMovieArchetypeLongGun {
    * @param seed The seed that picks the model left free and draws every
    *   dimension left free inside its band; absent, the first model and the
    *   middle of each band.
-   * @returns The long gun.
-   * @throws {AutoMovieArchetypeRefusal} For a model not of the kind, a fixed
-   *   dimension outside its band, or one the model gives.
+   * @returns The admitted model or independent authored input findings.
+
    */
   export function create(
     params: AutoMovieArchetypeLongGun.IParams,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeLongGun.Affordance,
     AutoMovieArchetypeLongGun.Dimension
   > {

@@ -8,12 +8,13 @@ import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeC
 import { CANNON_UNITS } from "./CANNON_UNITS";
 import { createCannonArchetype } from "./createCannonArchetype";
 import { launchCannonArchetype } from "./launchCannonArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const INCH: number = 0.0254;
 const FOOT: number = 0.3048;
 
 test("launches the 6-pdr's 3.58 in shot from the muzzle along the bore at 1439 ft/s", (): void => {
-  const gun = createCannonArchetype({ kind: "fieldGun" }, 3);
+  const gun = requireArchetypeFixture(createCannonArchetype({ kind: "fieldGun" }, 3));
   const launch = launchCannonArchetype(gun);
   assert.ok(Math.abs(launch.speed - 1439 * FOOT) <= 1e-9);
   assert.ok(Math.abs(launch.calibre - 3.58 * INCH) <= 1e-12);
@@ -23,7 +24,7 @@ test("launches the 6-pdr's 3.58 in shot from the muzzle along the bore at 1439 f
 });
 
 test("aims along the bore of the posed gun and leaves the gun at rest", (): void => {
-  const gun = createCannonArchetype({ kind: "fieldGun" }, 3);
+  const gun = requireArchetypeFixture(createCannonArchetype({ kind: "fieldGun" }, 3));
   const level = launchCannonArchetype(gun).direction;
   const raised = launchCannonArchetype(gun, { elevation: 5 }).direction;
   // Five degrees of elevation turns the bore by five degrees.
@@ -33,7 +34,7 @@ test("aims along the bore of the posed gun and leaves the gun at rest", (): void
 });
 
 test("refuses a gun that publishes no muzzle velocity", (): void => {
-  assert.throws(() => launchCannonArchetype(createCannonArchetype({ kind: "mortar" })), {
+  assert.throws(() => launchCannonArchetype(requireArchetypeFixture(createCannonArchetype({ kind: "mortar" }))), {
     name: "AutoMovieArchetypeRefusal",
     archetype: "cannon",
     axis: "kind",
@@ -42,7 +43,7 @@ test("refuses a gun that publishes no muzzle velocity", (): void => {
 });
 
 test("launches at every elevation from 8 down to 12 up from the posed muzzle, rising by the elevation's sine", (): void => {
-  const gun = createCannonArchetype({ kind: "fieldGun" }, 1);
+  const gun = requireArchetypeFixture(createCannonArchetype({ kind: "fieldGun" }, 1));
   for (const elevation of [-8, 0, 5, 12]) {
     const shot = launchCannonArchetype(gun, { elevation });
     const muzzle = gun.articulate({ elevation }).affordance("muzzle").frame.translation;
@@ -52,7 +53,7 @@ test("launches at every elevation from 8 down to 12 up from the posed muzzle, ri
 });
 
 test("returns a fresh origin, so mutating one launch leaves the gun and later launches unchanged", (): void => {
-  const gun = createCannonArchetype({ kind: "fieldGun" }, 1);
+  const gun = requireArchetypeFixture(createCannonArchetype({ kind: "fieldGun" }, 1));
   const original = { ...gun.affordance("muzzle").frame.translation };
   launchCannonArchetype(gun).origin.x += 1;
   assert.deepEqual(gun.affordance("muzzle").frame.translation, original);
@@ -62,7 +63,7 @@ test("returns a fresh origin, so mutating one launch leaves the gun and later la
 test("launches a naval gun's authored shot gauge inside its bore, never the bore itself", (): void => {
   // Griffiths' 32-pounder: 6.14 and 6.20 in shot gauges in a 6.41 in bore.
   for (const diameter of [6.14, 6.2]) {
-    const shot = launchCannonArchetype(createCannonArchetype({ kind: "navalGun", ball: diameter * INCH }));
+    const shot = launchCannonArchetype(requireArchetypeFixture(createCannonArchetype({ kind: "navalGun", ball: diameter * INCH })));
     assert.ok(Math.abs(shot.calibre - diameter * INCH) <= 1e-12, `${diameter} in`);
     assert.ok(shot.calibre < 6.41 * INCH, `${diameter} in inside the bore`);
   }

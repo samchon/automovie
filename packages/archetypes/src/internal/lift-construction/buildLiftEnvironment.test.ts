@@ -5,8 +5,9 @@ import type { IAutoMovieEnvironmentModule, IAutoMovieTransform } from "@automovi
 import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { buildLiftEnvironment } from "./buildLiftEnvironment";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-const CAR = AutoMovieArchetypeElevator.create(undefined, 7);
+const CAR = requireArchetypeFixture(AutoMovieArchetypeElevator.create(undefined, 7));
 /** A shaft at (10, 2, 5) turned a quarter about +Y, so local (x, z) lies at world (z, -x). */
 const FRAME: IAutoMovieTransform = {
   translation: { x: 10, y: 2, z: 5 },

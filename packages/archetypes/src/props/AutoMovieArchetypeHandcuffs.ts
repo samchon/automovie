@@ -22,15 +22,13 @@ export namespace AutoMovieArchetypeHandcuffs {
    *   identifier.
    * @param seed Draws the model when it is not given and the perimeter when it
    *   is free; absent, the `700C` closed to the middle of its ratchet's range.
-   * @returns The pair with both wrist sockets, both strands' swings and the
-   *   chain grip.
-   * @throws {AutoMovieArchetypeRefusal} For a model not listed or a perimeter
-   *   outside the ratchet's range.
+   * @returns The admitted model or independent authored input findings.chain grip.
+
    */
   export function create(
     params: AutoMovieArchetypeHandcuffs.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeHandcuffs.Affordance,
     AutoMovieArchetypeHandcuffs.Dimension
   > {

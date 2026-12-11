@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The origin is the handle butt. The racket extends along local positive Y, and the striking face points toward positive Z. The main grip is centered on the handle. Tennis can publish a supporting grip on the left fork arm when the drawn fork has a positive solid span. Fixed input dimensions must fit their racket-kind bands.
+The origin is the handle butt. The racket extends along local positive Y, and the striking face points toward positive Z. The main grip is centered on the handle. Tennis can publish a supporting grip on the left fork arm when the drawn fork has a positive solid span. Fixed input dimensions must fit their racket-kind bands. Refused construction supplies null and the independent authored findings.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 

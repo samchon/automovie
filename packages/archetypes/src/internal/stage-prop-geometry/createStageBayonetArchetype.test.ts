@@ -3,8 +3,9 @@ import { test } from "vitest";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createLongGunArchetype } from "../stage-mechanisms/createLongGunArchetype";
 import { createStageBayonetArchetype } from "./createStageBayonetArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-const MUSKET = createLongGunArchetype({ kind: "musket", id: "musket" });
+const MUSKET = requireArchetypeFixture(createLongGunArchetype({ kind: "musket", id: "musket" }));
 
 function barrel(): number {
   const part = MUSKET.parts.find((candidate): boolean => candidate.id === "barrel");
@@ -31,6 +32,6 @@ test("stands the four socket slabs' inner faces on the bore round the socket's a
 });
 
 test("refuses a gun other than a separate musket", (): void => {
-  for (const params of [{ gun: createLongGunArchetype({ kind: "rifle", id: "rifle" }) }, { gun: MUSKET, id: "musket" }])
+  for (const params of [{ gun: requireArchetypeFixture(createLongGunArchetype({ kind: "rifle", id: "rifle" })) }, { gun: MUSKET, id: "musket" }])
     assert.throws((): unknown => createStageBayonetArchetype(params), (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === "gun");
 });

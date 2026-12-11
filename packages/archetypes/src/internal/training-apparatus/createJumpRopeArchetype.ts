@@ -3,6 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeJumpRope } from "../../gym/AutoMovieArchetypeJumpRope";
 import type { IJumpRopeCable } from "./IJumpRopeCable";
@@ -12,21 +13,24 @@ import { JUMP_ROPE_CABLES } from "./JUMP_ROPE_CABLES";
 import { JUMP_ROPE_CORD } from "./JUMP_ROPE_CORD";
 import { JUMP_ROPE_HANDLES } from "./JUMP_ROPE_HANDLES";
 import { JUMP_ROPE_UNITS } from "./JUMP_ROPE_UNITS";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** A skipping rope:two handles joined by a cord, laid straight on the floor. */
 export function createJumpRopeArchetype(
   params: AutoMovieArchetypeJumpRope.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeJumpRope.Affordance,
   AutoMovieArchetypeJumpRope.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeJumpRope.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeJumpRope.Dimension>(
       "jumpRope",
       JUMP_ROPE_UNITS,
       seed,
       params,
+      errors,
     );
   // Each of Rogue's lists, given or picked whole.
   const cable: IJumpRopeCable = draw.model(
@@ -44,6 +48,7 @@ export function createJumpRopeArchetype(
     length: cable.figures.length,
     handleLength: handle.figures.handleLength,
   };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeJumpRope.Affordance,
     AutoMovieArchetypeJumpRope.Dimension
@@ -92,5 +97,5 @@ export function createJumpRopeArchetype(
       length: d.handleLength,
     });
   }
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

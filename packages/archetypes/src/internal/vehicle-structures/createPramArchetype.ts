@@ -3,6 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypePram } from "../../vehicles/AutoMovieArchetypePram";
 import { PRAM_BANDS } from "./PRAM_BANDS";
@@ -13,6 +14,7 @@ import { PRAM_GRIP } from "./PRAM_GRIP";
 import { PRAM_REACH } from "./PRAM_REACH";
 import { PRAM_UNITS } from "./PRAM_UNITS";
 import { PRAM_WHEEL } from "./PRAM_WHEEL";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A pram (a baby carriage): a bassinet on a four-wheeled chassis, pushed by a
@@ -26,19 +28,22 @@ import { PRAM_WHEEL } from "./PRAM_WHEEL";
 export function createPramArchetype(
   params: AutoMovieArchetypePram.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypePram.Affordance,
   AutoMovieArchetypePram.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePram.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypePram.Dimension>(
       "pram",
       PRAM_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Record<AutoMovieArchetypePram.Dimension, number> =
     draw.dimensions(PRAM_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypePram.Affordance,
     AutoMovieArchetypePram.Dimension
@@ -122,5 +127,5 @@ export function createPramArchetype(
     width: d.width - 0.1,
     depth: 2 * hz - 0.04,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

@@ -24,13 +24,13 @@ export namespace AutoMovieArchetypeAircraft {
    * @param params The model id and any fixed dimensions.
    * @param seed A number that draws the mass. With no seed, the mass takes
    *   the middle of its band.
-   * @returns The aircraft and its propeller's crank.
-   * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band.
+   * @returns The admitted model or independent authored input findings.
+
    */
   export function create(
     params: AutoMovieArchetypeAircraft.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeAircraft.Affordance,
     AutoMovieArchetypeAircraft.Dimension
   > {

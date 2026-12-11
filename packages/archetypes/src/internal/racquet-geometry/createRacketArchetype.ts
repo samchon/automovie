@@ -3,6 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRacket } from "../../sport/AutoMovieArchetypeRacket";
 import type { IRacketMaterial } from "./IRacketMaterial";
@@ -13,25 +14,32 @@ import { RACKET_PADEL_RIM_SEGMENTS } from "./RACKET_PADEL_RIM_SEGMENTS";
 import { RACKET_THICKNESS } from "./RACKET_THICKNESS";
 import { RACKET_UNITS } from "./RACKET_UNITS";
 import { buildTennisRacketHead } from "./buildTennisRacketHead";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** A tennis, badminton, squash or padel racket, or a table tennis bat. */
 export function createRacketArchetype(
   params: AutoMovieArchetypeRacket.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeRacket.Affordance,
   AutoMovieArchetypeRacket.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRacket.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRacket.Dimension>(
       "racket",
       RACKET_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeRacket.Kind = params.kind;
+  if (!Object.hasOwn(RACKET_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, RACKET_BANDS);
   const d: Record<AutoMovieArchetypeRacket.Dimension, number> =
     draw.dimensions(RACKET_BANDS[kind]);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeRacket.Affordance,
     AutoMovieArchetypeRacket.Dimension
@@ -166,5 +174,5 @@ export function createRacketArchetype(
     ),
     extent: null,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

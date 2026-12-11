@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createSeat } from "../seat-geometry/createSeat";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import { FURNISH_ROOM_DEFAULT_AISLE } from "./FURNISH_ROOM_DEFAULT_AISLE";
 import { furnishRoom } from "./furnishRoom";
@@ -37,14 +38,14 @@ export function createCafeKit(
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentContribution => {
     const seed: number | undefined = context.seed;
-    const counter: IAutoMovieModel = createTableArchetype(
+    const counter: IAutoMovieModel = requireStockArchetype(createTableArchetype(
       { kind: "serviceCounter" },
       seed === undefined ? undefined : deriveArchetypeSeed(seed, "counter"),
-    );
-    const table: IAutoMovieModel = createTableArchetype(
+    ));
+    const table: IAutoMovieModel = requireStockArchetype(createTableArchetype(
       { kind: "dining" },
       seed === undefined ? undefined : deriveArchetypeSeed(seed, "table"),
-    );
+    ));
     const chair: IAutoMovieModel = createSeat(
       { kind: "dining" },
       seed === undefined ? undefined : deriveArchetypeSeed(seed, "chair"),

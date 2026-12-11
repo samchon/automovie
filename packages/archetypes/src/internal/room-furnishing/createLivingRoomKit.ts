@@ -9,6 +9,7 @@ import type {
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createSeat } from "../seat-geometry/createSeat";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createBookcaseArchetype } from "../storage-mechanisms/createBookcaseArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import { furnishRoom } from "./furnishRoom";
@@ -51,10 +52,10 @@ export function createLivingRoomKit(
         `${context.id} tableGap needs a nonnegative distance: ${gap}`,
       );
     const sofa: IAutoMovieModel = createSeat({ kind: "sofa" }, draw("sofa"));
-    const coffee: IAutoMovieModel = createTableArchetype(
+    const coffee: IAutoMovieModel = requireStockArchetype(createTableArchetype(
       { kind: "coffee" },
       draw("coffee"),
-    );
+    ));
     const armchair: IAutoMovieModel = createSeat(
       { kind: "armchair" },
       draw("armchair"),

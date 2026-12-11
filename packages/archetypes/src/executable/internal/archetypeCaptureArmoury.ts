@@ -49,7 +49,7 @@ export function archetypeCaptureArmoury(): Readonly<
         "handgun",
         AutoMovieArchetypeHandgun.FRAMES,
         (frame: AutoMovieArchetypeHandgun.Frame): AutoMovieArchetype =>
-          AutoMovieArchetypeHandgun.create({ frame }),
+          requireArchetypeFixture(AutoMovieArchetypeHandgun.create({ frame })),
       ),
       ...archetypeCaptureKinds(
         "holster",
@@ -78,13 +78,13 @@ export function archetypeCaptureArmoury(): Readonly<
         "cannon",
         AutoMovieArchetypeCannon.KINDS,
         (kind: AutoMovieArchetypeCannon.Kind): AutoMovieArchetype =>
-          AutoMovieArchetypeCannon.create({ kind }),
+          requireArchetypeFixture(AutoMovieArchetypeCannon.create({ kind })),
       ),
       ...archetypeCaptureKinds(
         "longGun",
         AutoMovieArchetypeLongGun.KINDS,
         (kind: AutoMovieArchetypeLongGun.Kind): AutoMovieArchetype =>
-          AutoMovieArchetypeLongGun.create({ kind }),
+          requireArchetypeFixture(AutoMovieArchetypeLongGun.create({ kind })),
       ),
       ...archetypeCaptureKinds(
         "club",
@@ -97,19 +97,19 @@ export function archetypeCaptureArmoury(): Readonly<
         "sword",
         AutoMovieArchetypeSword.KINDS,
         (kind: AutoMovieArchetypeSword.Kind): AutoMovieArchetype =>
-          AutoMovieArchetypeSword.create({ kind }),
+          requireArchetypeFixture(AutoMovieArchetypeSword.create({ kind })),
       ),
       ...archetypeCaptureKinds(
         "shield",
         AutoMovieArchetypeShield.KINDS,
         (kind: AutoMovieArchetypeShield.Kind): AutoMovieArchetype =>
-          AutoMovieArchetypeShield.create({ kind }),
+          requireArchetypeFixture(AutoMovieArchetypeShield.create({ kind })),
       ),
       ...archetypeCaptureKinds(
         "polearm",
         AutoMovieArchetypePolearm.KINDS,
         (kind: AutoMovieArchetypePolearm.Kind): AutoMovieArchetype =>
-          AutoMovieArchetypePolearm.create({ kind }),
+          requireArchetypeFixture(AutoMovieArchetypePolearm.create({ kind })),
       ),
       pell: requireArchetypeFixture(AutoMovieArchetypePell.create()),
     }),

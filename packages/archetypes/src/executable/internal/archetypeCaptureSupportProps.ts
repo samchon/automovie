@@ -129,10 +129,10 @@ function limberedGun(
     AutoMovieArchetypeCart.Dimension
   >,
 ): IArchetypeCaptureSubject {
-  const gun: ReturnType<typeof AutoMovieArchetypeCannon.create> =
-    AutoMovieArchetypeCannon.create({
+  const gun: Extract<ReturnType<typeof AutoMovieArchetypeCannon.create>, { success: true }>["value"] =
+    requireArchetypeFixture(AutoMovieArchetypeCannon.create({
       kind: "fieldGun",
-    });
+    }));
   const follower: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeCannon.Affordance,
     AutoMovieArchetypeCannon.Dimension
@@ -140,7 +140,7 @@ function limberedGun(
     support: AutoMovieArchetypeCannon.towing(gun),
     pose: (
       state: AutoMovieArchetypeTrajectory.IState,
-    ): ReturnType<typeof AutoMovieArchetypeCannon.create> => {
+    ): Extract<ReturnType<typeof AutoMovieArchetypeCannon.create>, { success: true }>["value"] => {
       const angle: number = AutoMovieEngineMath.positiveModulo(
         (-360 * state.progress) / (Math.PI * gun.dimensions.wheelDiameter!),
         360,

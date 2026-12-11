@@ -131,7 +131,7 @@ describe("AutoMovieMotionHumanMelee", () => {
   });
 
   test("the knife rows are the staged cut on their line and the staged thrust", async () => {
-    const knife = held("knife", AutoMovieArchetypeSword.create({ kind: "knife" }));
+    const knife = held("knife", requireArchetypeFixture(AutoMovieArchetypeSword.create({ kind: "knife" })));
     const context = await wielder(knife, { blade: "knife", target: SHOULDER });
     for (const [row, from] of [
       [AutoMovieMotionHumanMelee.knifeSlash, "forehand"],

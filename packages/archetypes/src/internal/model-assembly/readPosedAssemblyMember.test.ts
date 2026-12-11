@@ -5,8 +5,9 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
 import type { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAssembly";
 import { readPosedAssemblyMember } from "./readPosedAssemblyMember";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-const CAR = AutoMovieArchetypeElevator.create(undefined, 7);
+const CAR = requireArchetypeFixture(AutoMovieArchetypeElevator.create(undefined, 7));
 const PLACED: IAutoMovieTransform = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
 const MEMBERS: Readonly<Record<string, AutoMovieArchetypeAssembly.IMember>> = { car: { archetype: CAR, placement: PLACED } };
 

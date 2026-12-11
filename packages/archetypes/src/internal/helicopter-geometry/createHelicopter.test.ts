@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { createHelicopter } from "./createHelicopter";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 /** The model's own placement: the entity's root at the world origin. */
 const ROOT: IAutoMovieRigidTransform = {
@@ -17,7 +18,7 @@ const ROOT: IAutoMovieRigidTransform = {
 };
 
 test("takes the R44 II's certified dimensions and spans each rotor's disc to its diameter", (): void => {
-  const helicopter = createHelicopter({});
+  const helicopter = requireArchetypeFixture(createHelicopter({}));
   // EASA TCDS EASA.IM.R.121 section 2; Robinson's 683 kg empty weight.
   assert.deepEqual(helicopter.dimensions, {
     length: 11.66,
@@ -47,7 +48,7 @@ test("takes the R44 II's certified dimensions and spans each rotor's disc to its
 });
 
 test("is an entity whose rotors turn continuously, the main one about the body's +Y", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(createHelicopter({}));
+  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(requireArchetypeFixture(createHelicopter({})));
   for (const id of ["mainRotor", "tailRotor"]) {
     const link: IAutoMovieArticulatedRig.IBone<string> = entity.rig.bones.find(
       ({ bone }) => bone === id,

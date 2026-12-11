@@ -4,27 +4,31 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeHandcuffs } from "../../props/AutoMovieArchetypeHandcuffs";
 import { HANDCUFFS_BANDS } from "./HANDCUFFS_BANDS";
 import { HANDCUFFS_CUFF_LENGTH } from "./HANDCUFFS_CUFF_LENGTH";
 import { HANDCUFFS_MODELS } from "./HANDCUFFS_MODELS";
 import { HANDCUFFS_UNITS } from "./HANDCUFFS_UNITS";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** A pair of chain handcuffs lying flat, both cuffs closed. */
 export function createHandcuffsArchetype(
   params: AutoMovieArchetypeHandcuffs.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeHandcuffs.Affordance,
   AutoMovieArchetypeHandcuffs.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandcuffs.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandcuffs.Dimension>(
       "handcuffs",
       HANDCUFFS_UNITS,
       seed,
       params,
+      errors,
     );
   const model: AutoMovieArchetypeDrawSession.IModelEntry<
     AutoMovieArchetypeHandcuffs.Model,
@@ -32,6 +36,7 @@ export function createHandcuffsArchetype(
   > = draw.model("model", params.model, HANDCUFFS_MODELS);
   const { perimeter }: Record<"perimeter", number> =
     draw.dimensions(HANDCUFFS_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const { chain, mass }: Readonly<Record<"chain" | "mass", number>> =
     model.figures;
   const bore: number = perimeter / (2 * Math.PI);
@@ -145,7 +150,7 @@ export function createHandcuffsArchetype(
     aperture: 2 * CUFF.link,
     length: chain,
   });
-  return builder.build(mass);
+  return { success: true, value: builder.build(mass) };
 }
 
 /** The shape of CUFF. */

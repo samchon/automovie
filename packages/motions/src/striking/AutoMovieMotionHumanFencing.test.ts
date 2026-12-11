@@ -20,6 +20,7 @@ import {
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 /** A point at chest height 1.6 m ahead, within a lunge's reach. */
 const CHEST: IAutoMovieMotionTarget = { kind: "point", frame: "world", at: { x: 0, y: 1.3, z: 1.6 } };
@@ -29,7 +30,7 @@ async function fencer<P extends object>(params: P): Promise<IAutoMovieMotionHuma
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const sword: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "sword",
-    AutoMovieArchetypeSword.create({ kind: "armingSword" }),
+    requireArchetypeFixture(AutoMovieArchetypeSword.create({ kind: "armingSword" })),
     { at: { x: -0.25, y: 0.9, z: 0.2 }, yaw: 0, fixed: false },
   );
   return motionActionContext(body, params, {

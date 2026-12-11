@@ -4,29 +4,34 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeHelicopter } from "../../vehicles/AutoMovieArchetypeHelicopter";
 import { fuselageStation } from "../vehicle-structures/fuselageStation";
 import { HELICOPTER_BANDS } from "./HELICOPTER_BANDS";
 import { HELICOPTER_UNITS } from "./HELICOPTER_UNITS";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** Build the light helicopter standing on its skids. */
 export function createHelicopter(
   params: AutoMovieArchetypeHelicopter.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeHelicopter.Affordance,
   AutoMovieArchetypeHelicopter.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHelicopter.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHelicopter.Dimension>(
       "helicopter",
       HELICOPTER_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Readonly<Record<AutoMovieArchetypeHelicopter.Dimension, number>> =
     draw.dimensions(HELICOPTER_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const { length, width, height, rotor, tailRotor } = d;
 
   // The overall length runs from the main rotor's tip ahead of the mast to
@@ -178,7 +183,7 @@ export function createHelicopter(
     ),
   });
 
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }
 
 /** The two sides, left at +X. */

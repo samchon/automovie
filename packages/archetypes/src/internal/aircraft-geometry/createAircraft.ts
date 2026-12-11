@@ -4,29 +4,34 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeAircraft } from "../../vehicles/AutoMovieArchetypeAircraft";
 import { fuselageStation } from "../vehicle-structures/fuselageStation";
 import { AIRCRAFT_BANDS } from "./AIRCRAFT_BANDS";
 import { AIRCRAFT_UNITS } from "./AIRCRAFT_UNITS";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** Build the high-wing light aircraft standing on its gear. */
 export function createAircraft(
   params: AutoMovieArchetypeAircraft.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeAircraft.Affordance,
   AutoMovieArchetypeAircraft.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeAircraft.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeAircraft.Dimension>(
       "aircraft",
       AIRCRAFT_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Readonly<Record<AutoMovieArchetypeAircraft.Dimension, number>> =
     draw.dimensions(AIRCRAFT_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const { length, span, height } = d;
 
   // Stations along +Z from the main axle: the spinner's tip, the propeller's
@@ -201,7 +206,7 @@ export function createAircraft(
     ),
   });
 
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }
 
 /** The two sides, left at +X. */

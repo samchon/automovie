@@ -214,7 +214,7 @@ describe("createEnvironment support report", (): void => {
   const level = (): IAutoMovieEnvironmentItem => ({ at: { x: -10, y: 0, z: -10 }, use: AutoMovieArchetypeEnvironment.terrain({ size: { width: 20, depth: 20 } }) });
   const status = (environment: IAutoMovieEnvironment, node: string): IAutoMovieSetPieceSupport | undefined =>
     environment.support.find((entry: IAutoMovieSetPieceSupport): boolean => entry.node === node);
-  const mirror: IAutoMovieModel = AutoMovieArchetypeMirror.create({ kind: "wall" }, 1019);
+  const mirror: IAutoMovieModel = requireArchetypeFixture(AutoMovieArchetypeMirror.create({ kind: "wall" }, 1019));
 
   test("rests every stock cafe piece on a terrain pad's ground", (): void => {
     const set: IAutoMovieEnvironment = createEnvironment({
@@ -282,7 +282,7 @@ describe("createEnvironment support report", (): void => {
             room: { width: 4, depth: 3.2 },
             pieces: {
               sofa: { model: AutoMovieArchetypeSeat.create({ kind: "sofa" }, 1022), place: { kind: "wall", wall: "-z", offset: 0.4 } },
-              coffee: { model: AutoMovieArchetypeTable.create({ kind: "coffee" }, 1016), place: { kind: "facing", target: "sofa", distance: 0.45 } },
+              coffee: { model: requireArchetypeFixture(AutoMovieArchetypeTable.create({ kind: "coffee" }, 1016)), place: { kind: "facing", target: "sofa", distance: 0.45 } },
               mirror: { model: mirror, place: { kind: "wall", wall: "+x", offset: 1 } },
             },
           }),

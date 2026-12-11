@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createSeat } from "../seat-geometry/createSeat";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createBookcaseArchetype } from "../storage-mechanisms/createBookcaseArchetype";
 import { createDrawerUnitArchetype } from "../storage-mechanisms/createDrawerUnitArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
@@ -46,10 +47,10 @@ export function createOfficeKit(
     function draw(role: string): number | undefined {
       return seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
     }
-    const desk: IAutoMovieModel = createTableArchetype(
+    const desk: IAutoMovieModel = requireStockArchetype(createTableArchetype(
       { kind: "desk" },
       draw("desk"),
-    );
+    ));
     const chair: IAutoMovieModel = createSeat(
       { kind: "office" },
       draw("chair"),

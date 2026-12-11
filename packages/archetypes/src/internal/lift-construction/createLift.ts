@@ -42,8 +42,13 @@ export function createLift(
   const use: IAutoMovieEnvironmentModule = (
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentContribution => {
-    const car: ReturnType<typeof createElevatorArchetype> =
-      createElevatorArchetype(props.car, context.seed);
+    const admitted = createElevatorArchetype(props.car, context.seed);
+    if (!admitted.success)
+      throw new AggregateError(
+        admitted.errors,
+        admitted.errors.map((error) => `car.${error.axis}: ${error.reason}`).join("\n"),
+      );
+    const car = admitted.value;
     const stops: ILiftStopHeightsStop[] = liftStopHeights(
       context,
       props.stops,

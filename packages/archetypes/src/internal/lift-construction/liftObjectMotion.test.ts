@@ -6,8 +6,9 @@ import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetyp
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { buildLiftEnvironment } from "./buildLiftEnvironment";
 import { liftObjectMotion } from "./liftObjectMotion";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-const CAR = AutoMovieArchetypeElevator.create(undefined, 7);
+const CAR = requireArchetypeFixture(AutoMovieArchetypeElevator.create(undefined, 7));
 const CONTEXT: IAutoMovieEnvironmentModule.IContext = {
   id: "atrium/lift",
   seed: undefined,

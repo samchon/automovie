@@ -26,13 +26,14 @@ import {
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 /** A standing swordsman at the origin facing +Z, an arming sword in the right hand. */
 async function swordsman(): Promise<IAutoMovieMotionHumanActionContext> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const sword: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "sword",
-    AutoMovieArchetypeSword.create({ kind: "armingSword" }),
+    requireArchetypeFixture(AutoMovieArchetypeSword.create({ kind: "armingSword" })),
     { at: { x: -0.25, y: 0.9, z: 0.2 }, yaw: 0, fixed: false },
   );
   return motionActionContext(body, {}, {

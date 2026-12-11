@@ -322,7 +322,7 @@ test("the body-and-tail pose plays its wave on the stock fish archetype's own hi
  */
 test("the fixed-wing flight law rolls and lifts the stock aircraft archetype off the runway", (): void => {
   const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(
-    AutoMovieArchetypeAircraft.create(),
+    requireArchetypeFixture(AutoMovieArchetypeAircraft.create()),
   );
   const result = AutoMovieMotionAircraft.flight({
     entity,
@@ -373,7 +373,7 @@ test("the fixed-wing flight law rolls and lifts the stock aircraft archetype off
  * where the skids rest; the rotor accumulates signed travel throughout.
  */
 test("the autorotation law lands the stock helicopter archetype on its skids, turning its main rotor", (): void => {
-  const helicopter = AutoMovieArchetypeHelicopter.create();
+  const helicopter = requireArchetypeFixture(AutoMovieArchetypeHelicopter.create());
   const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(helicopter);
   const result = AutoMovieMotionRotorcraft.autorotate({
     entity,

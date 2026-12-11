@@ -24,6 +24,7 @@ import {
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 /** Seconds of agreement between an authored and a planned instant. */
 const SECONDS: number = 1e-6;
@@ -46,7 +47,7 @@ async function shooter<P extends object>(
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const gun: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "gun",
-    AutoMovieArchetypeHandgun.create({ frame: "compact" }),
+    requireArchetypeFixture(AutoMovieArchetypeHandgun.create({ frame: "compact" })),
     { at: { x: 0.25, y: 0.9, z: 0.2 }, yaw: 0, fixed: false },
   );
   return motionActionContext(body, params, {
@@ -259,7 +260,7 @@ describe("firearm draw and holster rows", () => {
     // The gun holstered on the right hip, grip up.
     const holstered: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "gun",
-      AutoMovieArchetypeHandgun.create({ frame: "compact" }),
+      requireArchetypeFixture(AutoMovieArchetypeHandgun.create({ frame: "compact" })),
       { at: { x: -0.2, y: 0.95, z: 0 }, yaw: 0, fixed: false },
     );
     const drawing = motionActionContext(body, { prop: "gun" }, { props: [holstered] });

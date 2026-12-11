@@ -12,8 +12,8 @@ import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTraje
 import { alongRideArchetype } from "./alongRideArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-const CAR = AutoMovieArchetypeElevator.create(undefined, 7);
-const OTHER = AutoMovieArchetypeElevator.create(undefined, 8);
+const CAR = requireArchetypeFixture(AutoMovieArchetypeElevator.create(undefined, 7));
+const OTHER = requireArchetypeFixture(AutoMovieArchetypeElevator.create(undefined, 8));
 // 20 m straight, 4 m/s throughout.
 const TRAJECTORY: AutoMovieArchetypeTrajectory.ITrajectory = {
   start: { x: 1, z: 2, heading: 0 },

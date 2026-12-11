@@ -10,6 +10,7 @@ import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments
 import { createRangeArchetype } from "../cabinet-and-appliance/createRangeArchetype";
 import { createRefrigeratorArchetype } from "../cabinet-and-appliance/createRefrigeratorArchetype";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
@@ -52,10 +53,10 @@ export function createKitchenKit(
       {},
       draw("refrigerator"),
     );
-    const counter: IAutoMovieModel = createTableArchetype(
+    const counter: IAutoMovieModel = requireStockArchetype(createTableArchetype(
       { kind: "counter" },
       draw("counter"),
-    );
+    ));
     const range: IAutoMovieModel = createRangeArchetype({}, draw("range"));
     const aisle: number = (
       cooks === 1 ? ROOM_CLEARANCES.workAisle : ROOM_CLEARANCES.sharedWorkAisle

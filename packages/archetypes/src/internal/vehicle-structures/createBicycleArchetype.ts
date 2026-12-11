@@ -4,6 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBicycle } from "../../vehicles/AutoMovieArchetypeBicycle";
@@ -14,6 +15,7 @@ import { BICYCLE_PEDAL } from "./BICYCLE_PEDAL";
 import { BICYCLE_SADDLE } from "./BICYCLE_SADDLE";
 import { BICYCLE_STEM_RISE } from "./BICYCLE_STEM_RISE";
 import { BICYCLE_UNITS } from "./BICYCLE_UNITS";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A bicycle: two wheels, a frame, a saddle, handlebars, and a crank with its
@@ -27,19 +29,22 @@ import { BICYCLE_UNITS } from "./BICYCLE_UNITS";
 export function createBicycleArchetype(
   params: AutoMovieArchetypeBicycle.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeBicycle.Affordance,
   AutoMovieArchetypeBicycle.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBicycle.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBicycle.Dimension>(
       "bicycle",
       BICYCLE_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Record<AutoMovieArchetypeBicycle.Dimension, number> =
     draw.dimensions(BICYCLE_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeBicycle.Affordance,
     AutoMovieArchetypeBicycle.Dimension
@@ -275,5 +280,5 @@ export function createBicycleArchetype(
       rides: "crank",
     });
   }
-  return builder.build(d.mass, { rests: "rubber", ground: "asphalt" });
+  return { success: true, value: builder.build(d.mass, { rests: "rubber", ground: "asphalt" }) };
 }

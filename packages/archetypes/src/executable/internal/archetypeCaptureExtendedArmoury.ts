@@ -109,10 +109,10 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
       };
     };
   subjects["cannon-launch"] = (): IArchetypeCaptureSubject => {
-    const gun: ReturnType<typeof AutoMovieArchetypeCannon.create> =
-      AutoMovieArchetypeCannon.create({
+    const gun: Extract<ReturnType<typeof AutoMovieArchetypeCannon.create>, { success: true }>["value"] =
+      requireArchetypeFixture(AutoMovieArchetypeCannon.create({
         kind: "fieldGun",
-      }).articulate({ elevation: 5 });
+      })).articulate({ elevation: 5 });
     const shot: ReturnType<typeof AutoMovieArchetypeProjectile.create> =
       AutoMovieArchetypeProjectile.create({
         kind: "roundShot",

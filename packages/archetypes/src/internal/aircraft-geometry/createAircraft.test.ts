@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { createAircraft } from "./createAircraft";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 /** The model's own placement: the entity's root at the world origin. */
 const ROOT: IAutoMovieRigidTransform = {
@@ -17,7 +18,7 @@ const ROOT: IAutoMovieRigidTransform = {
 };
 
 test("takes the Cessna 172S's dimensions and lays its wing and propeller to the POH", (): void => {
-  const aircraft = createAircraft({});
+  const aircraft = requireArchetypeFixture(createAircraft({}));
   // AOPA and EASA: 8.28 m long, 11.00 m span, 2.72 m high; 744 to 1157 kg.
   assert.deepEqual(aircraft.dimensions, {
     length: 8.28,
@@ -40,7 +41,7 @@ test("takes the Cessna 172S's dimensions and lays its wing and propeller to the 
 });
 
 test("is an entity whose propeller turns continuously about the body's +Z on the root", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(createAircraft({}));
+  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(requireArchetypeFixture(createAircraft({})));
   const propeller: IAutoMovieArticulatedRig.IBone<string> = entity.rig.bones.find(
     ({ bone }) => bone === "propeller",
   )!;

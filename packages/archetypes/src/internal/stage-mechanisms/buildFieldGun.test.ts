@@ -13,6 +13,7 @@ import { CANNON_UNITS } from "./CANNON_UNITS";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createCannonArchetype } from "./createCannonArchetype";
 import { launchCannonArchetype } from "./launchCannonArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const INCH: number = 0.0254;
 const FOOT: number = 12 * INCH;
@@ -90,7 +91,7 @@ function sinking(degrees: number): number {
 
 describe("buildFieldGun", (): void => {
   test("couples the elevation screw to the base ring's fall at every whole degree from 8 down to 12 up", (): void => {
-    const gun: Gun = createCannonArchetype({ kind: "fieldGun" });
+    const gun: Gun = requireArchetypeFixture(createCannonArchetype({ kind: "fieldGun" }));
     const findings: string[] = [];
     const top0: number = archetypeExtent(gun, "y", ["screw"]).high;
     let last: number = -Infinity;
@@ -134,7 +135,7 @@ describe("buildFieldGun", (): void => {
   });
 
   test("bounds the handle by its turns at 12 up and 8 down and leads the elevation from the screw", (): void => {
-    const gun: Gun = createCannonArchetype({ kind: "fieldGun" });
+    const gun: Gun = requireArchetypeFixture(createCannonArchetype({ kind: "fieldGun" }));
     const handle = gun.affordance("screw");
     assert.ok(Math.abs(handle.travel! - (sinking(12) / PITCH) * 360) <= 1e-6, "travel");
     assert.ok(Math.abs(handle.reverse! + (sinking(-8) / PITCH) * 360) <= 1e-6, "reverse");
@@ -143,7 +144,7 @@ describe("buildFieldGun", (): void => {
   });
 
   test("refuses driving the screw and the elevation together", (): void => {
-    const gun: Gun = createCannonArchetype({ kind: "fieldGun" });
+    const gun: Gun = requireArchetypeFixture(createCannonArchetype({ kind: "fieldGun" }));
     assert.throws((): unknown => gun.articulate({ screw: 0, elevation: 1 }), AutoMovieArchetypeRefusal);
   });
 });
@@ -157,7 +158,7 @@ describe("buildFieldGun against the 1862 Ordnance Manual", (): void => {
   }
 
   test("stands the trunnions 43.1 in up and 0.5 in behind the axle on 57 in wheels 60 in apart, weighing piece and carriage", (): void => {
-    const gun: Gun = createCannonArchetype({ kind: "fieldGun" });
+    const gun: Gun = requireArchetypeFixture(createCannonArchetype({ kind: "fieldGun" }));
     const trunnions = gun.affordance("elevation").frame.translation;
     near(trunnions.y, 43.1 * IN, "trunnions' height");
     near(trunnions.z, -0.5 * IN, "trunnions behind the axle");
@@ -167,7 +168,7 @@ describe("buildFieldGun against the 1862 Ordnance Manual", (): void => {
   });
 
   test("agrees with the carriage's table and the tube's on where the muzzle stands, the trail behind on the ground", (): void => {
-    const gun: Gun = createCannonArchetype({ kind: "fieldGun" });
+    const gun: Gun = requireArchetypeFixture(createCannonArchetype({ kind: "fieldGun" }));
     const front: number = archetypeExtent(gun, "z", ["wheel-left"]).high;
     const muzzle: number = gun.affordance("muzzle").frame.translation.z;
     near(muzzle - front, 5.91 * IN, "muzzle ahead of the wheels (p. 74)");
@@ -177,7 +178,7 @@ describe("buildFieldGun against the 1862 Ordnance Manual", (): void => {
   });
 
   test("bores the vent through the breech's top at 80 degrees to the axis, a quarter bore above the bore's bottom", (): void => {
-    const vent = createCannonArchetype({ kind: "fieldGun" }).affordance("vent");
+    const vent = requireArchetypeFixture(createCannonArchetype({ kind: "fieldGun" })).affordance("vent");
     const lean: number = (80 * Math.PI) / 180;
     near(vent.frame.translation.y, (43.1 + 10.3 / 2) * IN, "on the breech's top");
     near(vent.frame.translation.z, (34.91 - 0.5 - 57.5 + 3.67 / 4 - (10.3 / 2 - 3.67 / 2) / Math.tan(lean)) * IN, "orifice");
@@ -187,7 +188,7 @@ describe("buildFieldGun against the 1862 Ordnance Manual", (): void => {
   });
 
   test("raises the muzzle about the trunnions from 8 degrees down to 12 up, and no further (p. 74)", (): void => {
-    const gun: Gun = createCannonArchetype({ kind: "fieldGun" });
+    const gun: Gun = requireArchetypeFixture(createCannonArchetype({ kind: "fieldGun" }));
     const level: number = gun.affordance("muzzle").frame.translation.y;
     near(gun.articulate({ elevation: 12 }).affordance("muzzle").frame.translation.y - level, TUBE * Math.sin((12 * Math.PI) / 180), "raised");
     near(level - gun.articulate({ elevation: -8 }).affordance("muzzle").frame.translation.y, TUBE * Math.sin((8 * Math.PI) / 180), "lowered");

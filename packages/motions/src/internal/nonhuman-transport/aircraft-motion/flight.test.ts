@@ -13,6 +13,7 @@ import type {
 import type { AutoMovieMotionAircraft } from "../../../entity/AutoMovieMotionAircraft";
 import { flight as aircraftFlight } from "./flight";
 import { along as aircraftAlong } from "./along";
+import { requireArchetypeFixture } from "../../test/requireArchetypeFixture";
 
 /** Assert a condition, naming the check. */
 function predicate(title: string, condition: boolean): void {
@@ -199,7 +200,7 @@ describe("entity aircraft flight", () => {
 
   test("turns the stock aircraft's bound propeller at each phase's engine speed", () => {
     const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(
-      AutoMovieArchetypeAircraft.create(),
+      requireArchetypeFixture(AutoMovieArchetypeAircraft.create()),
     );
     const course: AutoMovieMotionAircraft.IFlight<string>["course"] = {
       start: {

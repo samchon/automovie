@@ -22,14 +22,13 @@ export namespace AutoMovieArchetypeJumpRope {
    * @param seed The seed that draws the cable and the handle when they are not
    *   given and every dimension left free inside its band; absent, the first of
    *   each and the middle of each band.
-   * @returns The rope.
-   * @throws {AutoMovieArchetypeRefusal} For a cable or handle Rogue does not
-   *   list, or a fixed dimension outside its band.
+   * @returns The admitted model or independent authored input findings.
+
    */
   export function create(
     params: AutoMovieArchetypeJumpRope.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeJumpRope.Affordance,
     AutoMovieArchetypeJumpRope.Dimension
   > {

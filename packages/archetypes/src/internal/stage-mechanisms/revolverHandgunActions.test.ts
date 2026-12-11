@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetype
 import { createHandgunArchetype } from "./createHandgunArchetype";
 import { HANDGUN_UNITS } from "./HANDGUN_UNITS";
 import { revolverHandgunActions } from "./revolverHandgunActions";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const INCH: number = 0.0254;
 const CHAMBERS = ["chamber1", "chamber2", "chamber3", "chamber4", "chamber5", "chamber6"] satisfies `chamber${number}`[];
@@ -23,7 +24,7 @@ function revolver(d: Readonly<Partial<Record<AutoMovieArchetypeHandgun.Dimension
   return builder.build(1);
 }
 
-const SAA = revolver(createHandgunArchetype({ frame: "revolver", model: "saa75" }).dimensions);
+const SAA = revolver(requireArchetypeFixture(createHandgunArchetype({ frame: "revolver", model: "saa75" })).dimensions);
 
 test("runs a Single Action Army from its hammer spur to its muzzle over Gun Tests' 13.0 in", (): void => {
   // The spur's tip stands 15 mm behind the backstrap at z = 0.

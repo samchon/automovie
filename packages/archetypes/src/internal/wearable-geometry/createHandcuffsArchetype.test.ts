@@ -4,12 +4,13 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { UP } from "../world-axes/UP";
 import { HANDCUFFS_BANDS } from "./HANDCUFFS_BANDS";
 import { createHandcuffsArchetype } from "./createHandcuffsArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 /** The producer's estimated strand radius, metres. */
 const STRAND: number = 0.0035;
@@ -20,11 +21,11 @@ describe("createHandcuffsArchetype", (): void => {
       ["700C", 9.3],
       ["700C-6X", 12.5],
     ] as const) {
-      const cuffs: ReturnType<typeof createHandcuffsArchetype> =
-        createHandcuffsArchetype({
+      const cuffs: Extract<ReturnType<typeof createHandcuffsArchetype>, { success: true }>["value"] =
+        requireArchetypeFixture(createHandcuffsArchetype({
           model,
           perimeter: HANDCUFFS_BANDS.perimeter.maximum,
-        });
+        }));
       const extent: ReturnType<typeof archetypeExtent> = archetypeExtent(cuffs, "x");
       assert.ok(nclose(extent.size, inches * AutoMovieArchetypeUnits.INCH), model);
       assert.ok(nclose(cuffs.dimensions.length!, extent.size), model);
@@ -33,7 +34,7 @@ describe("createHandcuffsArchetype", (): void => {
   });
 
   test("lies flat on its lock boxes with each bore the drawn perimeter", (): void => {
-    const cuffs: ReturnType<typeof createHandcuffsArchetype> = createHandcuffsArchetype();
+    const cuffs: Extract<ReturnType<typeof createHandcuffsArchetype>, { success: true }>["value"] = requireArchetypeFixture(createHandcuffsArchetype());
     const { perimeter, chain, mass }: typeof cuffs.dimensions = cuffs.dimensions;
     assert.ok(perimeter !== undefined && chain !== undefined && mass !== undefined);
     assert.ok(
@@ -77,10 +78,10 @@ describe("createHandcuffsArchetype", (): void => {
   });
 
   test("swings each single strand out of its box away from the double strand", (): void => {
-    const cuffs: ReturnType<typeof createHandcuffsArchetype> = createHandcuffsArchetype(
+    const cuffs: Extract<ReturnType<typeof createHandcuffsArchetype>, { success: true }>["value"] = requireArchetypeFixture(createHandcuffsArchetype(
       {},
       7,
-    );
+    ));
     const centreline: number = cuffs.dimensions.perimeter! / (2 * Math.PI) + STRAND;
     for (const [id, cuff, outward] of [
       ["swing", "worn", -1],
@@ -96,7 +97,7 @@ describe("createHandcuffsArchetype", (): void => {
       assert.deepEqual(swing.parts, single);
       // A quarter turn stands the strand on its pivot, its toothed end a
       // diameter out toward +Z and every piece beyond the pivot, off the ring.
-      const opened: ReturnType<typeof createHandcuffsArchetype> = cuffs.articulate({
+      const opened: Extract<ReturnType<typeof createHandcuffsArchetype>, { success: true }>["value"] = cuffs.articulate({
         [id]: 90,
       });
       const z: ReturnType<typeof archetypeExtent> = archetypeExtent(opened, "z", single);
@@ -111,9 +112,9 @@ describe("createHandcuffsArchetype", (): void => {
   });
 
   test("holds the chain at its middle along X", (): void => {
-    const cuffs: ReturnType<typeof createHandcuffsArchetype> = createHandcuffsArchetype({
+    const cuffs: Extract<ReturnType<typeof createHandcuffsArchetype>, { success: true }>["value"] = requireArchetypeFixture(createHandcuffsArchetype({
       model: "700C-6X",
-    });
+    }));
     const hold: IAutoMovieAffordance = cuffs.affordance("hold");
     assert.equal(hold.kind, "handle");
     assert.ok(nclose(hold.frame.translation.x, 0) && nclose(hold.frame.translation.z, 0));
@@ -128,12 +129,9 @@ describe("createHandcuffsArchetype", (): void => {
   });
 
   test("refuses a perimeter outside the ratchet's range", (): void => {
-    assert.throws(
-      (): void => {
-        createHandcuffsArchetype({ perimeter: 0.12 });
-      },
-      (error: unknown): boolean =>
-        error instanceof AutoMovieArchetypeRefusal && error.archetype === "handcuffs",
+    assertArchetypeRefused(
+      createHandcuffsArchetype({ perimeter: 0.12 }),
+      { archetype: "handcuffs", axis: "perimeter", value: 0.12 },
     );
   });
 });
