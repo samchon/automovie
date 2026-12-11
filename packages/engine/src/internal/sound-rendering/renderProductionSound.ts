@@ -21,14 +21,16 @@ import { assertMixWithinFloat32 } from "./assertMixWithinFloat32";
 import { assertProductionPcm } from "./assertProductionPcm";
 import { cueSampleRanges } from "./cueSampleRanges";
 import { edgeEnvelope } from "./edgeEnvelope";
-import { frameToSample } from "./frameToSample";
 import { mixCue } from "./mixCue";
 import { mixEvent } from "./mixEvent";
+import { prepareSoundSampleClock } from "./prepareSoundSampleClock";
 import { productionSoundFinding } from "./productionSoundFinding";
 
 export function renderProductionSound(
   props: IAutoMovieRenderProductionSound.IProps,
 ): IAutoMovieResult<IAutoMovieRenderedProductionSound, IAutoMovieConstraintError> {
+  const clock = prepareSoundSampleClock(props.plan);
+  const sampleAtFrame: typeof clock.at = clock.at;
   // Every cue is placed on the sample clock before any sample is mixed, so a
   // cue that contradicts its own source is refused before the work it would
   // have wasted, and each placement is computed once for the mix that follows.
@@ -36,7 +38,7 @@ export function renderProductionSound(
   const warnings: IAutoMovieConstraintError[] = [];
   const cues: { cue: IAutoMovieProductionSoundCue; range: IRenderProductionSoundCueSampleRanges }[] = [];
   for (const [index, cue] of props.plan.cues.entries()) {
-    const placed: ReturnType<typeof cueSampleRanges> = cueSampleRanges(props.plan, cue, index);
+    const placed: ReturnType<typeof cueSampleRanges> = cueSampleRanges(props.plan, cue, index, sampleAtFrame);
     if (placed.success) cues.push({ cue, range: placed.value });
     else errors.push(...placed.errors);
     warnings.push(...(placed.warnings ?? []));
@@ -63,17 +65,12 @@ export function renderProductionSound(
     IAutoMovieRenderedProductionSound.ILoudness,
     "intent" | "source" | "dialogueLufs" | "ceilingDbtp"
   > = resolveProductionLoudness(props.loudness);
-  const sampleFrames: number = frameToSample(
-    props.plan,
-    props.plan.totalFrames,
-  );
-  function sampleAtFrame(frame: number): number {
-    return frameToSample(props.plan, frame);
-  }
+  const sampleFrames: number = sampleAtFrame(props.plan.totalFrames);
   const dialogue: {
     line: IAutoMovieProductionDialogueLine;
     source: Float32Array<ArrayBufferLike>;
     start: number;
+    end: number;
   }[] = [];
   for (const [index, line] of props.plan.dialogue.entries()) {
     const source: Float32Array<ArrayBufferLike> | undefined = props.dialogue?.get(line.id);
@@ -94,23 +91,24 @@ export function renderProductionSound(
       ));
       continue;
     }
-    dialogue.push({ line, source, start });
+    dialogue.push({ line, source, start, end });
   }
   const scoreEnvelope: Float32Array | undefined =
     productionScoreDuckingEnvelope(
-      { ...props.plan, cues: cues.map(({ cue }) => cue), dialogue: dialogue.map(({ line }) => line) },
-      props.dialogue,
+      props.plan.scoreDucking,
+      cues.some(({ cue }) => cue.bus === "music" && cue.gain > 0),
+      dialogue,
       sampleFrames,
-      sampleAtFrame,
+      clock,
     );
   const pcm: Float32Array<ArrayBuffer> = new Float32Array(sampleFrames * 2);
   for (const event of props.plan.events) {
     const room: IAutoMovieProductionAcousticResponse | undefined =
       event.acousticResponse;
-    if (room === undefined) mixEvent(pcm, props.plan, event);
+    if (room === undefined) mixEvent(pcm, props.plan.sampleRate, event, sampleAtFrame);
     else {
       const dry: Float32Array<ArrayBuffer> = new Float32Array(pcm.length);
-      mixEvent(dry, props.plan, event);
+      mixEvent(dry, props.plan.sampleRate, event, sampleAtFrame);
       const responded: ReturnType<typeof applyInteriorAcousticResponse> =
         applyInteriorAcousticResponse({
           samples: dry,
@@ -118,16 +116,19 @@ export function renderProductionSound(
           sampleRate: props.plan.sampleRate,
           response: room,
         });
-      const locate = (finding: IAutoMovieConstraintError): IAutoMovieConstraintError => ({
-        ...finding,
-        location: {
-          ...finding.location,
-          subject: finding.location?.subject ?? event.id,
-          filmTime: finding.location?.filmTime ?? sampleAtFrame(event.frame) / props.plan.sampleRate,
-        },
-      });
-      if (!responded.success) errors.push(...responded.errors.map(locate));
-      warnings.push(...(responded.warnings ?? []).map(locate));
+      if (!responded.success || responded.warnings?.length) {
+        const filmTime: number = sampleAtFrame(event.frame) / props.plan.sampleRate;
+        const locate = (finding: IAutoMovieConstraintError): IAutoMovieConstraintError => ({
+          ...finding,
+          location: {
+            ...finding.location,
+            subject: finding.location?.subject ?? event.id,
+            filmTime: finding.location?.filmTime ?? filmTime,
+          },
+        });
+        if (!responded.success) errors.push(...responded.errors.map(locate));
+        warnings.push(...(responded.warnings ?? []).map(locate));
+      }
       for (let index: number = 0; index < pcm.length; ++index)
         pcm[index] += responded.value[index]!;
     }
@@ -135,11 +136,12 @@ export function renderProductionSound(
   for (const { cue, range } of cues)
     mixCue(
       pcm,
-      props.plan,
+      props.plan.sampleRate,
       cue,
       range,
       props.assets?.get(cue.asset),
       cue.bus === "music" ? scoreEnvelope : undefined,
+      sampleAtFrame,
     );
   mixProductionRoomTone(pcm, props.plan);
   const lines: IAutoMovieRenderedProductionSound.ILoudness["lines"] = [];
@@ -169,7 +171,7 @@ export function renderProductionSound(
   assertMixWithinFloat32(pcm);
   const value: IAutoMovieRenderedProductionSound = {
     pcm,
-    analysis: analyzeProductionSound(props.plan, pcm, sampleAtFrame),
+    analysis: analyzeProductionSound(props.plan, pcm, clock),
     loudness: { ...targets, lines },
   };
   const advice = warnings.length === 0 ? {} : { warnings };

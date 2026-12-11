@@ -1,15 +1,13 @@
 import {
   type IAutoMovieConstraintError,
-  IAutoMovieProductionFrameRate,
   IAutoMovieProductionSoundCue,
   IAutoMovieProductionSoundPlan,
   type IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieEngineProduction } from "../../film/AutoMovieEngineProduction";
-import { resolveProductionFrameRate } from "../production-clock/resolveProductionFrameRate";
 import type { ICueSampleRangesIntervalResult } from "./ICueSampleRangesIntervalResult";
 import type { IRenderProductionSoundCueSampleRanges } from "./IRenderProductionSoundCueSampleRanges";
+import type { ISoundSampleClock } from "./prepareSoundSampleClock";
 import { productionSoundFinding } from "./productionSoundFinding";
 
 /**
@@ -23,6 +21,8 @@ import { productionSoundFinding } from "./productionSoundFinding";
  *
  * @param plan The sound plan, which gives the film length and sample rate.
  * @param cue The cue to place.
+ * @param index The cue's position in the authored plan.
+ * @param sampleAtFrame The prepared conversion to the presentation clock.
  * @returns The cue's presentation span and source trim in samples.
  * Reports a cue whose span is empty or reads outside its source or the film.
  */
@@ -30,6 +30,7 @@ export function cueSampleRanges(
   plan: IAutoMovieProductionSoundPlan,
   cue: IAutoMovieProductionSoundCue,
   index: number,
+  sampleAtFrame: ISoundSampleClock["at"],
 ): IAutoMovieResult<IRenderProductionSoundCueSampleRanges, IAutoMovieConstraintError, null> {
   if (
     ![cue.sourceDurationFrames, cue.sourceOffsetFrame, cue.durationFrames, cue.startFrame].every(Number.isSafeInteger) ||
@@ -50,16 +51,11 @@ export function cueSampleRanges(
         "Place and trim the cue within its source and the film.",
       )],
     };
-  const frameRate: IAutoMovieProductionFrameRate =
-    resolveProductionFrameRate(plan);
   function interval(startFrame: number): ICueSampleRangesIntervalResult {
-    return AutoMovieEngineProduction.productionFrameIntervalToGridTicks({
-      startFrame,
-      endFrame: startFrame + cue.durationFrames,
-      frameRate,
-      ticksPerSecond: plan.sampleRate,
-      rounding: "nearest",
-    });
+    return {
+      start: sampleAtFrame(startFrame),
+      end: sampleAtFrame(startFrame + cue.durationFrames),
+    };
   }
   return {
     success: true,

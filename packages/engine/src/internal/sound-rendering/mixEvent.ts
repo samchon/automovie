@@ -10,8 +10,8 @@ import { sampleProductionContactTone } from "../contact-foley/sampleProductionCo
 import { soundEventTone } from "../contact-foley/soundEventTone";
 import type { IMixEventPropagation } from "./IMixEventPropagation";
 import { accumulateMixSample } from "./accumulateMixSample";
-import { frameToSample } from "./frameToSample";
 import { noiseStream } from "./noiseStream";
+import type { ISoundSampleClock } from "./prepareSoundSampleClock";
 import { seededNoise } from "./seededNoise";
 
 /**
@@ -26,13 +26,15 @@ import { seededNoise } from "./seededNoise";
  * tone under the shared envelope.
  *
  * @param pcm The interleaved stereo mix.
- * @param plan The sound plan.
+ * @param sampleRate The plan's sample rate.
  * @param event The event to mix.
+ * @param sampleAtFrame The prepared conversion to the presentation clock.
  */
 export function mixEvent(
   pcm: Float32Array<ArrayBufferLike>,
-  plan: IAutoMovieProductionSoundPlan,
+  sampleRate: IAutoMovieProductionSoundPlan["sampleRate"],
   event: IAutoMovieProductionSoundEvent,
+  sampleAtFrame: ISoundSampleClock["at"],
 ): void {
   const durationSeconds: Record<
     Exclude<typeof event.kind, "contact">,
@@ -45,17 +47,14 @@ export function mixEvent(
   };
   const propagation: IMixEventPropagation | undefined = event.propagation;
   if (propagation?.boundary === "trimmed-at-segment") return;
-  const start: number = frameToSample(
-    plan,
-    propagation?.arrivalFrame ?? event.frame,
-  );
+  const start: number = sampleAtFrame(propagation?.arrivalFrame ?? event.frame);
   let voice: IProductionContactVoice | undefined;
   let seconds: number;
   if (event.kind === "contact") {
-    voice = productionContactVoice(event.contact, plan.sampleRate / 2);
+    voice = productionContactVoice(event.contact, sampleRate / 2);
     seconds = voice.seconds;
   } else seconds = durationSeconds[event.kind];
-  const length: number = Math.round(seconds * plan.sampleRate);
+  const length: number = Math.round(seconds * sampleRate);
   const level: number = voice?.level ?? 1;
   const left: number = Math.sqrt((1 - event.pan) * 0.5);
   const right: number = Math.sqrt((1 + event.pan) * 0.5);
@@ -67,7 +66,7 @@ export function mixEvent(
     index < length && start + index < pcm.length / 2;
     ++index
   ) {
-    const t: number = index / plan.sampleRate;
+    const t: number = index / sampleRate;
     const noise: number = seededNoise(stream, index);
     let base: number;
     if (voice === undefined) {
