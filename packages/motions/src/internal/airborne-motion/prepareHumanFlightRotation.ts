@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineAir,
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineGravity,
   AutoMovieEngineKinematics,
@@ -73,15 +74,12 @@ export function prepareHumanFlightRotation(
   const entry: IAutoMovieMotionHumanPosture = entered.value;
   const { velocity }: IAutoMovieMotionHumanFlight.IMeasureRotate = props;
   const g: number = AutoMovieEngineGravity.STANDARD;
-  const targetOf: IAutoMovieResult<IAutoMovieVector3 | undefined, IAutoMovieMotionError, null> =
-    readHumanValidation(context, (): IAutoMovieVector3 | undefined =>
-      props.land === undefined
-        ? undefined
-        : AutoMovieMotionHumanFrame.prepareAt(context, { target: props.land })(start).position,
-      start,
-    );
-  if (!targetOf.success) return targetOf;
-  const target: IAutoMovieVector3 | undefined = targetOf.value;
+  const targetOf: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAtResult>> | undefined =
+    props.land === undefined
+      ? undefined
+      : AutoMovieMotionHumanFrame.prepareAtResult(context, { target: props.land })(start);
+  if (targetOf?.success === false) return targetOf;
+  const target: IAutoMovieVector3 | undefined = targetOf?.value.position;
 
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(body);
@@ -302,7 +300,7 @@ export function prepareHumanFlightRotation(
       .map((name): IAutoMovieVector3 => {
         const socket: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets[name];
         const point: IAutoMovieVector3 =
-          AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(first);
+          AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(first[AutoMovieEngineBoneIndex[socket.bone]]!);
         return AutoMovieEngineVector3.subtract(point, firstCentre);
       });
     return (orientation: IAutoMovieQuaternion): number =>

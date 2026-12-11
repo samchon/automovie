@@ -35,9 +35,9 @@ export function flightRotate<Instant extends string>(
   const { start, end }: IFlightRotationWindow = clock.value;
   const rotation: ReturnType<typeof prepareHumanFlightRotation> =
     prepareHumanFlightRotation(context, props, clock.value);
-  if (rotation.value === null) return { ...rotation, value: null };
+  if (!rotation.success && rotation.value === null) return { ...rotation, value: null };
   const turn: IFlightRotationTurn = rotation.value;
-  const value = prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: [{
       type: "posture",
       name: `flightRotate:${start}:${end}`,

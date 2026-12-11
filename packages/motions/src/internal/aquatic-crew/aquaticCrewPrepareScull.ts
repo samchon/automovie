@@ -7,6 +7,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieArticulatedRigReader,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieConstraintError,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanAquaticCrew,
   IAutoMovieMotionPose,
@@ -33,7 +34,7 @@ export function aquaticCrewPrepareScull<Link extends string>(
   props: IAutoMovieMotionHumanAquaticCrew.IProps<Link>,
 ): IAutoMovieResult<
   IAutoMovieMotionHumanAquaticCrew.IPrepared,
-  IAutoMovieMotionError | AutoMovieEngineMotionSampling.IPlaybackTimeError,
+  IAutoMovieMotionError | IAutoMovieConstraintError,
   null
 > {
   const { hull, crew, stroke, placement, waterline } = props;
@@ -143,8 +144,8 @@ export function aquaticCrewPrepareScull<Link extends string>(
     };
   }
 
-  const bowCandidate = prepareStation(bowId, bind, waterline);
-  const aftCandidate = prepareStation(strokeId, bind, waterline);
+  const bowCandidate: StationRead | null = prepareStation(bowId, bind, waterline);
+  const aftCandidate: StationRead | null = prepareStation(strokeId, bind, waterline);
   if (bowCandidate === null || aftCandidate === null)
     return { success: false, value: null, errors: missing };
   const bow: StationRead = bowCandidate;
@@ -160,11 +161,12 @@ export function aquaticCrewPrepareScull<Link extends string>(
   );
   function place(
     state: IAutoMovieMotionPose<Link>,
-  ): IAutoMovieMotionHumanAquaticCrew.IStations<IAutoMovieMotionHumanAquaticCrew.IStationFrame> {
+    filmTime: number,
+  ): ReturnType<IAutoMovieMotionHumanAquaticCrew.IPrepared["at"]> {
     const values: (number | undefined)[] = [];
     for (let i: number = 0; i < order.length; ++i)
       values[order[i]!] = state.travels[travel[i]!];
-    const world: Links = articulation.read(
+    const world: IAutoMovieArticulatedRigReader.IScalarResult = articulation.read(
       undefined,
       {
         translation: state.root.position,
@@ -174,20 +176,40 @@ export function aquaticCrewPrepareScull<Link extends string>(
       values,
       order,
     );
-    return { bow: bow(world), stroke: aft(world) };
+    function locate(error: IAutoMovieConstraintError): IAutoMovieConstraintError {
+      return { ...error, location: { ...error.location, subject: hull.entity.id, filmTime } };
+    }
+    const warnings: IAutoMovieConstraintError[] | undefined = world.warnings?.map(locate);
+    if (!world.success)
+      return { ...world, errors: world.errors.map(locate), ...(warnings === undefined ? {} : { warnings }) };
+    return {
+      success: true,
+      value: { bow: bow(world.value), stroke: aft(world.value) },
+      ...(warnings === undefined ? {} : { warnings }),
+    };
   }
 
-  const first: ReturnType<typeof place> = place(entered);
-  const finish: ReturnType<typeof place> = place(pose(extraction));
-  const unreachable = [
-    ...admitReach(crew.bow, first.bow, finish.bow, from, release),
-    ...admitReach(crew.stroke, first.stroke, finish.stroke, from, release),
+  const first: ReturnType<typeof place> = place(entered, from);
+  const finish: ReturnType<typeof place> = place(pose(extraction), release);
+  const warnings: IAutoMovieConstraintError[] = [
+    ...(clock.warnings ?? []), ...(first.warnings ?? []), ...(finish.warnings ?? []),
+  ];
+  if (!first.success || !finish.success)
+    return {
+      success: false,
+      value: null,
+      errors: [...(first.success ? [] : first.errors), ...(finish.success ? [] : finish.errors)],
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
+  const unreachable: IAutoMovieMotionError[] = [
+    ...admitReach(crew.bow, first.value.bow, finish.value.bow, from, release),
+    ...admitReach(crew.stroke, first.value.stroke, finish.value.stroke, from, release),
   ];
   if (unreachable.length !== 0)
-    return { success: false, value: null, errors: unreachable };
+    return { success: false, value: null, errors: unreachable, ...(warnings.length === 0 ? {} : { warnings }) };
   return {
     success: true,
-    ...(clock.warnings === undefined ? {} : { warnings: clock.warnings }),
+    ...(warnings.length === 0 ? {} : { warnings }),
     value: {
       hull: hull.entity.id,
       crew: { bow: bowId, stroke: strokeId },
@@ -195,7 +217,7 @@ export function aquaticCrewPrepareScull<Link extends string>(
       extraction: release,
       nextCatch: to,
       at: (seconds: number): ReturnType<typeof place> =>
-        place(pose(seconds === release ? extraction : second(seconds).time)),
+        place(pose(seconds === release ? extraction : second(seconds).time), seconds),
     },
   };
 }

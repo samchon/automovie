@@ -1,5 +1,5 @@
-import type { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanAquaticCrew,
   IAutoMovieResult,
@@ -16,12 +16,12 @@ export function aquaticDoubleScull<Link extends string>(
   props: IAutoMovieMotionHumanAquaticCrew.IProps<Link>,
 ): IAutoMovieResult<
   AutoMovieMotionHumanAquatic.IDoubleScull,
-  IAutoMovieMotionError | AutoMovieEngineMotionSampling.IPlaybackTimeError,
+  IAutoMovieMotionError | IAutoMovieConstraintError,
   null
 > {
-  const prepared = AutoMovieMotionHumanAquaticCrew.prepareScull(props);
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAquaticCrew.prepareScull<Link>> = AutoMovieMotionHumanAquaticCrew.prepareScull(props);
   if (!prepared.success) return prepared;
-  const stroke = prepared.value;
+  const stroke: IAutoMovieMotionHumanAquaticCrew.IPrepared = prepared.value;
   return {
     success: true,
     ...(prepared.warnings === undefined ? {} : { warnings: prepared.warnings }),

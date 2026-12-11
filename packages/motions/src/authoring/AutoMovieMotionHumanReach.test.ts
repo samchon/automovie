@@ -140,7 +140,7 @@ import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanClearance } from "./AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 /**
@@ -2898,13 +2898,13 @@ describe("reach posture beneath", () => {
       face: "front",
     };
     const crouch: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanTrunk.crouch(context, {
+      requireMotionValue(AutoMovieMotionHumanTrunk.crouch(context, {
         phases,
         start: "start",
         end: "end",
         depth: { type: "knee", degrees: 100 },
         pitch: 30,
-      });
+      }));
     const base = AutoMovieMotionHumanBase.entered(context, { phases });
     const upright = AutoMovieMotionHumanAuthoring.over(context, [base]);
     const lowered = AutoMovieMotionHumanAuthoring.over(context, [base, crouch]);

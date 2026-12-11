@@ -1,5 +1,5 @@
-import type { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanAquaticCrew,
   IAutoMovieResult,
@@ -28,7 +28,7 @@ export namespace AutoMovieMotionHumanAquaticCrew {
     props: IAutoMovieMotionHumanAquaticCrew.IProps<Link>,
   ): IAutoMovieResult<
     IAutoMovieMotionHumanAquaticCrew.IPrepared,
-    IAutoMovieMotionError | AutoMovieEngineMotionSampling.IPlaybackTimeError,
+    IAutoMovieMotionError | IAutoMovieConstraintError,
     null
   > {
     return aquaticCrewPrepareScull<Link>(props);

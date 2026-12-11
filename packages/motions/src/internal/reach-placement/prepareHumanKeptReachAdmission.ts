@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionTargetPerson,
+  IAutoMovieMotionHumanPerformerReader,
 } from "@automovie/interface";
 
 import { humanArmTrajectoryGrid } from "../arm-trajectory/humanArmTrajectoryGrid";
@@ -19,12 +19,11 @@ import type { IPartnerOverlap } from "./prepare-human-kept-reach-admission/IPart
 export function prepareHumanKeptReachAdmission(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-  target: IAutoMovieMotionTargetPerson,
+  partner: IAutoMovieMotionHumanPerformerReader,
 ): (
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
   read: (t: number) => IAutoMovieMotionHumanPosture,
 ) => IPartnerOverlap[] {
-  const partner = context.performer(target.subject);
   const own = context.body.tangle;
   const other = partner.body.tangle;
   const shape = prepareAssembleHumanPosture(context.body);

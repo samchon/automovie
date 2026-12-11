@@ -105,7 +105,10 @@ export function wallRunHumanWallRun(
   const first: number = firstRead.value * measure.hipHeight;
   const stepIn: number = stepInRead.value * measure.hipHeight;
 
-  const wall: IWall = face(context, p.wall, p.face);
+  const faced: ReturnType<typeof face> = face(context, p.wall, p.face);
+  if (!faced.success) return faced;
+  const wall: IWall = faced.value;
+  const located: IAutoMovieMotionError[] = [...(faced.warnings ?? [])];
   const lead: AutoMovieHumanSide = p.foot ?? "right";
   const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const leftToe: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(
@@ -197,8 +200,13 @@ export function wallRunHumanWallRun(
   ];
   const hung: IAutoMovieMotionHumanDefault.INumbered[] = [];
   if (p.kind === "run") {
-    const top: IAutoMovieVector3 = edge(context, p.wall, p.top);
-    admitWallTop(top.y, wall.floor, measure, first / measure.hipHeight, p.top);
+    const crest: ReturnType<typeof edge> = edge(context, p.wall, p.top);
+    located.push(...(crest.warnings ?? []));
+    if (!crest.success) return { ...crest, warnings: located };
+    const top: IAutoMovieVector3 = crest.value;
+    const admitted: ReturnType<typeof admitWallTop> =
+      admitWallTop(top.y, wall.floor, measure, first / measure.hipHeight, p.top);
+    if (!admitted.success) return { ...admitted, warnings: located };
     // Each hand takes the top on its own side, the climber's left read off
     // the feet as they enter, whichever way the face's axis runs: a hand sent
     // to the other side crosses the forearms.
@@ -315,7 +323,7 @@ export function wallRunHumanWallRun(
       ...arc,
       value: prepared.value,
       errors: prepared.success ? arc.errors : [...arc.errors, ...prepared.errors],
-      warnings: [...(hanging.warnings ?? []), ...(arc.warnings ?? []), ...(prepared.warnings ?? [])],
+      warnings: [...located, ...(hanging.warnings ?? []), ...(arc.warnings ?? []), ...(prepared.warnings ?? [])],
     };
   }
   const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
@@ -325,6 +333,6 @@ export function wallRunHumanWallRun(
     base: { ...base, ends: { kind: "standing" } },
     parts: arc === undefined ? [defaults] : [arc.value, defaults],
   });
-  const warnings = [...(hanging.warnings ?? []), ...(arc?.warnings ?? []), ...(prepared.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [...located, ...(hanging.warnings ?? []), ...(arc?.warnings ?? []), ...(prepared.warnings ?? [])];
   return warnings.length === 0 ? prepared : { ...prepared, warnings };
 }

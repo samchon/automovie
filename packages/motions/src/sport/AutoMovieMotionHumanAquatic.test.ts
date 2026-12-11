@@ -520,12 +520,17 @@ describe("sport double scull template plan", () => {
         plan.stroke.crew.stroke.rightFoot,
         plan.stroke.crew.stroke.performer,
       ], ["shell", "bowSeat", "bowLeftHandle", "strokeRightFoot", "Ben"], "prepared hull and each station's identities");
-    const atDrive: ReturnType<typeof plan.stroke.at> = plan.stroke.at(13.75);
-    const atCatch: ReturnType<typeof plan.stroke.at> = plan.stroke.at(13);
+    function read(time: number): IAutoMovieMotionHumanAquaticCrew.IStations<IAutoMovieMotionHumanAquaticCrew.IStationFrame> {
+      const sample: ReturnType<typeof plan.stroke.at> = plan.stroke.at(time);
+      assert.ok(sample.success);
+      return sample.value;
+    }
+    const atDrive: ReturnType<typeof read> = read(13.75);
+    const atCatch: ReturnType<typeof read> = read(13);
     assert.ok(nclose(atDrive.bow.seatPoint.z - atCatch.bow.seatPoint.z, 0.5, 1e-9) &&
         nclose(atDrive.stroke.seatPoint.z - atCatch.stroke.seatPoint.z, 0.5, 1e-9) &&
-        nclose(plan.stroke.at(12).bow.seatPoint.z, atCatch.bow.seatPoint.z, 1e-9) &&
-        nclose(plan.stroke.at(13.75).bow.seatPoint.z, atDrive.bow.seatPoint.z, 1e-9), "both station readers use the same placed clock and hold at the catch");
+        nclose(read(12).bow.seatPoint.z, atCatch.bow.seatPoint.z, 1e-9) &&
+        nclose(read(13.75).bow.seatPoint.z, atDrive.bow.seatPoint.z, 1e-9), "both station readers use the same placed clock and hold at the catch");
     const incomplete = AutoMovieMotionHumanAquatic.doubleScull({ ...props, stroke: 2 });
     assert.ok(!incomplete.success);
     assert.equal(incomplete.value, null);

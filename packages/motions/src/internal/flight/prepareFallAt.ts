@@ -25,7 +25,7 @@ export function prepareFallAt(
   const entry: IAutoMovieMotionHumanPosture = entered.value;
   const fall: ReturnType<typeof prepareHumanFallPrepare> =
     prepareHumanFallPrepare(context, props, entry.root, start);
-  return fall.value === null ? { ...fall, value: null } : {
+  return !fall.success && fall.value === null ? { ...fall, value: null } : {
     ...fall,
     value: { entry, path: fall.value },
   };

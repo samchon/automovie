@@ -310,7 +310,8 @@ describe("aquatic crew", () => {
     }, "seat, foot and grip identities");
 
     const times: readonly number[] = [13, 13.735, 14.47, 15.235, 16];
-    const recorded: ReturnType<typeof prepared.at>[] = times.map(prepared.at);
+    const recorded: IAutoMovieMotionHumanAquaticCrew.IStations<IAutoMovieMotionHumanAquaticCrew.IStationFrame>[] =
+      times.map((time: number): IAutoMovieMotionHumanAquaticCrew.IStations<IAutoMovieMotionHumanAquaticCrew.IStationFrame> => stations(prepared.at(time)));
     for (const [role, center] of [
       ["bow", 1],
       ["stroke", -1],
@@ -349,14 +350,14 @@ describe("aquatic crew", () => {
           nclose(recorded[2]![role].rightBlade.frame.position.y, 0, 1e-9), `${role} contact with water`);
     }
     for (const i of [4, 3, 2, 1, 0, 2]) {
-      const actual: ReturnType<typeof prepared.at> = prepared.at(times[i]!);
+      const actual: IAutoMovieMotionHumanAquaticCrew.IStations<IAutoMovieMotionHumanAquaticCrew.IStationFrame> = stations(prepared.at(times[i]!));
       for (const role of ["bow", "stroke"] as const)
         checkReplay(actual[role], recorded[i]![role]);
     }
     assert.deepEqual(reads, 13, "two key reads and one pose per query");
-    const again: ReturnType<typeof prepared.at> = prepared.at(times[1]!);
+    const again: IAutoMovieMotionHumanAquaticCrew.IStations<IAutoMovieMotionHumanAquaticCrew.IStationFrame> = stations(prepared.at(times[1]!));
     again.bow.seat.position.x = -20;
-    checkReplay(prepared.at(times[1]!).bow, recorded[1]!.bow);
+    checkReplay(stations(prepared.at(times[1]!)).bow, recorded[1]!.bow);
 
     const missing = AutoMovieMotionHumanAquaticCrew.prepareScull({
       ...props,
@@ -405,6 +406,29 @@ describe("aquatic crew", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const travel: number = 0.04;
     const { hull, crew } = scull(body, travel);
+    const interrupted: ReturnType<typeof AutoMovieMotionHumanAquaticCrew.prepareScull> =
+      AutoMovieMotionHumanAquaticCrew.prepareScull({
+        hull: {
+          ...hull,
+          pose(seconds: number): IAutoMovieMotionPose {
+            const state: IAutoMovieMotionPose = hull.pose(seconds);
+            return seconds === 4.5
+              ? { ...state, travels: { ...state.travels, bowSlide: 2 * travel } }
+              : state;
+          },
+        },
+        crew,
+        stroke: 1,
+        waterline: 0,
+        placement: { offset: 7, scale: 1.5 },
+      });
+    assert.ok(interrupted.success);
+    const refused: ReturnType<typeof interrupted.value.at> = interrupted.value.at(13.75);
+    assert.ok(!refused.success && refused.value === null);
+    assert.equal(refused.errors[0]?.domain, "constraint");
+    assert.equal(refused.errors[0]?.location?.subject, "shell");
+    assert.equal(refused.errors[0]?.location?.filmTime, 13.75);
+    assert.ok(interrupted.value.at(13).success && interrupted.value.at(14.47).success);
     const result = AutoMovieMotionHumanAquaticCrew.prepareScull({
       hull,
       crew,
@@ -414,9 +438,9 @@ describe("aquatic crew", () => {
     });
     assert.ok(result.success);
     const prepared = result.value;
-    const caught: ReturnType<typeof prepared.at> = prepared.at(prepared.catch);
-    const extracted: ReturnType<typeof prepared.at> = prepared.at(prepared.extraction);
-    const recovered: ReturnType<typeof prepared.at> = prepared.at(prepared.nextCatch);
+    const caught: IAutoMovieMotionHumanAquaticCrew.IStations<IAutoMovieMotionHumanAquaticCrew.IStationFrame> = stations(prepared.at(prepared.catch));
+    const extracted: IAutoMovieMotionHumanAquaticCrew.IStations<IAutoMovieMotionHumanAquaticCrew.IStationFrame> = stations(prepared.at(prepared.extraction));
+    const recovered: IAutoMovieMotionHumanAquaticCrew.IStations<IAutoMovieMotionHumanAquaticCrew.IStationFrame> = stations(prepared.at(prepared.nextCatch));
     for (const role of ["bow", "stroke"] as const) {
       const origin: number = caught[role].seatPoint.z - caught[role].leftFoot.position.z;
       assert.ok(nclose(
@@ -437,4 +461,11 @@ describe("aquatic crew", () => {
 interface IScullFixture {
   hull: IAutoMovieMotionEntityPlan;
   crew: IAutoMovieMotionHumanAquaticCrew.IStations<IAutoMovieMotionHumanAquaticCrew.IStation>;
+}
+
+function stations(
+  sample: ReturnType<IAutoMovieMotionHumanAquaticCrew.IPrepared["at"]>,
+): IAutoMovieMotionHumanAquaticCrew.IStations<IAutoMovieMotionHumanAquaticCrew.IStationFrame> {
+  assert.ok(sample.success);
+  return sample.value;
 }

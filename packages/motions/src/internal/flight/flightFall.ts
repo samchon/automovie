@@ -27,7 +27,7 @@ export function flightFall<Instant extends string>(
     readFallClock(context, props, start);
   if (!clock.success) return clock;
   const fall: ReturnType<typeof prepareFallAt> = prepareFallAt(context, props, start);
-  if (fall.value === null) return { ...fall, value: null };
+  if (!fall.success && fall.value === null) return { ...fall, value: null };
   const { entry, path }: IPreparedFallAt = fall.value;
   const placed: ReturnType<typeof prepareHumanFallPart<Instant>> = prepareHumanFallPart(
     context.body.measure.stature,

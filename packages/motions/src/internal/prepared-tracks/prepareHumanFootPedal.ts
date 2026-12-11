@@ -120,7 +120,7 @@ export function prepareHumanFootPedal<Instant extends string>(
     if (!placed.success) return declined(placed);
     keys.push({ type, time, placement: placed.value });
   }
-  if (staging !== undefined && transfer != null) {
+  if (staging !== undefined && transfer !== undefined && transfer !== null) {
     keys.unshift(
       { type: "stop", time: staging.start, placement: transfer.entry },
       {
@@ -186,7 +186,7 @@ export function prepareHumanFootPedal<Instant extends string>(
       end: timing.contactEnd / end,
     },
   ];
-  if (staging !== undefined && transfer != null) {
+  if (staging !== undefined && transfer !== undefined && transfer !== null) {
     if (pivot === "heel") contacts.push({
       part: `${side}Foot`, kind: "pivot", socket: "heel", support: transfer.support,
       start: timing.contactStart / end, end: timing.contactEnd / end,

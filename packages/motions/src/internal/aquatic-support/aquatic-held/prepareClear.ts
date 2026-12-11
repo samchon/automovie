@@ -4,7 +4,7 @@ import type { IAutoMovieMotionHumanAuditTangle } from "@automovie/interface";
 import type { IHeld as IAquaticHeldHeld } from "./IHeld";
 import type { IReading as IAquaticHeldReading } from "./IReading";
 import { prepareDeepest } from "./prepareDeepest";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Refuse a hold whose arm passes into its own body at an instant its closed
@@ -23,12 +23,12 @@ import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMot
 export function prepareClear(
   tangled: ReturnType<typeof prepareDeepest>,
 ): IAquaticHeldHeld["clear"] {
-  return (readings: readonly IAquaticHeldReading[], fix: string): void => {
+  return (readings: readonly IAquaticHeldReading[], fix: string): ReturnType<IAquaticHeldHeld["clear"]> => {
     for (const { time, pose } of readings) {
       const worst: IAutoMovieMotionHumanAuditTangle.IPair | undefined =
         tangled(pose);
       if (worst !== undefined)
-        throw createHumanMotionAbort({
+        return refuseHumanMotion({
           kind: "reach",
           axis: "clearance",
           value: {
@@ -47,5 +47,6 @@ export function prepareClear(
           fix,
         });
     }
+    return { success: true, value: undefined };
   };
 }

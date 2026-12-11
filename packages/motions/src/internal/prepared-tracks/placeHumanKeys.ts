@@ -10,7 +10,8 @@ import { placeHumanFittedKeys } from "./placeHumanFittedKeys";
 export function placeHumanKeys(
   props: IHumanKeyPlacement,
 ): IAutoMovieResult<number[], IAutoMovieMotionError, number[] | null> {
-  const placed = placeHumanFittedKeys({
+  const placed: ReturnType<typeof placeHumanFittedKeys<number>> = placeHumanFittedKeys({
+    type: "direct",
     times: props.times,
     fit: (time: number): number => time,
     error: (times: readonly number[]): ((t: number) => number) =>

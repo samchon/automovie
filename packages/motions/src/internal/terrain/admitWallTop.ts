@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { IAutoMovieMotionError, IAutoMovieMotionHumanBody, IAutoMovieResult } from "@automovie/interface";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 
 /**
@@ -10,7 +10,7 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
  * @param measure The body's heights and arm lengths in metres.
  * @param first The first wall step's toe height in multiples of hip height.
  * @param id The top's affordance id for the refusal.
- * @throws {Error} When the top is beyond reach.
+ * @returns The admitted height or the available reach.
  */
 export function admitWallTop(
   worldHeight: number,
@@ -21,14 +21,14 @@ export function admitWallTop(
   >,
   first: number,
   id: string,
-): void {
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const reach: number =
     first * measure.hipHeight +
     measure.shoulderHeight +
     measure.upperArm +
     measure.forearm;
   if (worldHeight > floor + reach)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "top",
       value: id,
@@ -36,4 +36,5 @@ export function admitWallTop(
       reason: `the wall's top is ${(worldHeight - floor - reach).toFixed(3)} m beyond the hands' reach from the wall step`,
       fix: "run at a lower wall",
     });
+  return { success: true, value: worldHeight };
 }
