@@ -51,7 +51,7 @@ describe("preparePlaybackTime", () => {
         });
         if (!full.success) {
           assert.throws(() => prepareNormalizeClipTime(duration, loop), {
-            message: full.fix,
+            message: full.errors.map(({ fix }) => fix).join(" "),
           });
           continue;
         }

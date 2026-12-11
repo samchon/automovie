@@ -1,12 +1,11 @@
 import type {
   AutoMovieMotionSampleSide,
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type {
   AutoMovieEngineMotionSampling,
 } from "../../../motion/AutoMovieEngineMotionSampling";
-import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
 import type { IPlaybackBoundary } from "./IPlaybackBoundary";
 import type { IPlaybackClock } from "./IPlaybackClock";
 import type { PlaybackRead } from "./PlaybackRead";
@@ -23,9 +22,10 @@ import { preparePlaybackClock } from "./preparePlaybackClock";
  */
 export function preparePlaybackTime(
   props: AutoMovieEngineMotionSampling.IPlaybackTime,
-):
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionSampling.IBindPlaybackSide>
-  | IAutoMovieEngineRefusal<AutoMovieEngineMotionSampling.PlaybackTimeFailure> {
+): IAutoMovieResult<
+  AutoMovieEngineMotionSampling.IBindPlaybackSide,
+  AutoMovieEngineMotionSampling.IPlaybackTimeError
+> {
   const prepared: ReturnType<
     typeof preparePlaybackClock<AutoMovieEngineMotionSampling.IPlaybackSecond>
   > = preparePlaybackClock(props, playbackSecond);

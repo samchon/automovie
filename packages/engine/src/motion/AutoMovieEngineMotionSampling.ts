@@ -6,11 +6,11 @@ import {
   type AutoMovieEasing,
   type AutoMovieMotionLoop,
   type AutoMovieMotionSampleSide,
+  type IAutoMovieConstraintError,
   type IAutoMovieInertializeOffset,
   type IAutoMovieMinimumJerk,
   type IAutoMovieMotionFrameSample,
   type IAutoMovieMotionInterval,
-  type IAutoMovieMotionPreparationSuccess,
   type IAutoMovieMotionSample,
   type IAutoMovieMotionTimePlacement,
   type IAutoMoviePoseJointCodec,
@@ -19,6 +19,7 @@ import {
   type IAutoMoviePoseState,
   type IAutoMovieQuaternion,
   type IAutoMovieRandom,
+  type IAutoMovieResult,
   type IAutoMovieRigidTransform,
   type IAutoMovieVector3,
 } from "@automovie/interface";
@@ -58,7 +59,6 @@ import { prepareQuietMotionNoise as prepareQuietMotionNoiseImplementation } from
 import {
   prepareSeededSmoothNoise as prepareSeededSmoothNoiseImplementation,
 } from "../internal/keyframes/prepareSeededSmoothNoise";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /** Public operations for Auto Movie Engine Motion Sampling. */
 export namespace AutoMovieEngineMotionSampling {
@@ -79,6 +79,11 @@ export namespace AutoMovieEngineMotionSampling {
 
   /** A constraint on the source clock, its placement or its window. */
   export type PlaybackTimeFailure = "interval" | "scale" | "loop";
+
+  /** A playback constraint and the clock rule that owns it. */
+  export interface IPlaybackTimeError extends IAutoMovieConstraintError {
+    cause: PlaybackTimeFailure;
+  }
 
   /** Select a source-side reader before sampling parent seconds. */
   export interface IBindPlaybackSide {
@@ -128,9 +133,7 @@ export namespace AutoMovieEngineMotionSampling {
    */
   export function preparePlaybackTime(
     props: IPlaybackTime,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IBindPlaybackSide>
-    | IAutoMovieEngineRefusal<PlaybackTimeFailure> {
+  ): IAutoMovieResult<IBindPlaybackSide, IPlaybackTimeError> {
     return preparePlaybackTimeImplementation(props);
   }
 
