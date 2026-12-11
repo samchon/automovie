@@ -16,11 +16,13 @@ import type {
   IAutoMovieCurveBoundary64,
   IAutoMovieCurveLengthMeasurement64,
   IAutoMovieCurvePrimitive64,
+  IAutoMovieError,
   IAutoMovieEvaluateBernstein64,
   IAutoMovieEvaluateCurve64,
   IAutoMovieEvaluateHermiteGregory64,
   IAutoMovieEvaluateImplicitProjection64,
   IAutoMovieGenerateSupportCurve64,
+  IAutoMovieGeometryError,
   IAutoMovieLocalHermiteStream64,
   IAutoMovieMeasureContourFace64,
   IAutoMovieMeasureCurveLength64,
@@ -37,6 +39,7 @@ import type {
   IAutoMoviePrepareContourDocument64Document,
   IAutoMovieRefineContourInteractions64,
   IAutoMovieRefineContourInteractions64Ring,
+  IAutoMovieResult,
   IAutoMovieSampleContourRing64,
   IAutoMovieSplitContourLeaf64,
   IAutoMovieTessellateContourPath64,
@@ -365,8 +368,8 @@ export namespace AutoMovieEngineCurve {
    *
    * Use pure derivatives in millimetres per chart unit on finite increasing
    * charts. Panels range from 1 to 1024, defaulting to 1. The caller sets
-   * convergence criteria. Invalid arithmetic throws and derivative exceptions
-   * propagate.
+   * convergence criteria. A checked derivative returns its findings at the
+   * first refused sample and preserves the same quadrature on admitted inputs.
    *
    * @param pieces Original derivative readers with finite closed domains.
    * @param subdivisions Panels per piece in the coarse estimate.
@@ -374,11 +377,21 @@ export namespace AutoMovieEngineCurve {
    * @throws Error for invalid charts or unresolved arithmetic. A derivative
    *   callback's exception propagates unchanged.
    */
+  export function measureCurveLength64<ErrorT extends IAutoMovieError>(
+    pieces: readonly IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>[],
+    subdivisions: number,
+    checked: true,
+  ): IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null>;
   export function measureCurveLength64(
     pieces: IAutoMovieMeasureCurveLength64.IPieces,
+    subdivisions?: number,
+  ): IAutoMovieCurveLengthMeasurement64;
+  export function measureCurveLength64<ErrorT extends IAutoMovieError>(
+    pieces: readonly (IAutoMovieMeasureCurveLength64.IPiece | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>)[],
     subdivisions: number = 1,
-  ): IAutoMovieCurveLengthMeasurement64 {
-    return implementation.measureCurveLength64(pieces, subdivisions);
+    checked?: true,
+  ): IAutoMovieCurveLengthMeasurement64 | IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null> {
+    return implementation.measureCurveLength64(pieces, subdivisions, checked);
   }
 
   /**

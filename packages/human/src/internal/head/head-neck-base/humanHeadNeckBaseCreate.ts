@@ -3,13 +3,13 @@ import {
   AutoMovieEngineViewOutlineRead,
 } from "@automovie/engine";
 import type {
+  IAutoMovieCurveDomain,
   IAutoMovieGeometryError,
   IAutoMovieHumanHeadNeckBase,
   IAutoMovieHumanHeadNeckBaseTrial,
   IAutoMovieHumanHeadNeckCurves,
   IAutoMovieHumanHeadNeckScalars,
   IAutoMovieResult,
-  IAutoMovieViewOutline,
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
@@ -18,7 +18,6 @@ import { humanHeadNeckBaseTrialPrepareNative } from "../head-neck-base-trial/hum
 import { humanHeadNeckScalarsAxis } from "../head-neck-scalars/humanHeadNeckScalarsAxis";
 import { humanHeadNeckScalarsCreate } from "../head-neck-scalars/humanHeadNeckScalarsCreate";
 import { humanResultFailure } from "../../result/humanResultFailure";
-import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Each trial owns its actual side phase, height partition and complete
@@ -65,14 +64,16 @@ export function humanHeadNeckBaseCreate(
       { target, necessary, named },
       "a tape at least as long as the named-height lower bound",
     );
-  const domain: readonly [number, number] = admissible(input, family, extents);
+  const range = admissible(input, family, extents);
+  if (!range.success) return range;
+  const domain = range.value;
   const prior: number = input.neck.radius;
   const start: number =
-    prior > domain[0] && prior < domain[1]
+    prior > domain.start && prior < domain.end
       ? prior
-      : domain[1] !== Infinity
-        ? (domain[0] + domain[1]) / 2
-        : domain[0] + prior;
+      : domain.end !== Infinity
+        ? (domain.start + domain.end) / 2
+        : domain.start + prior;
   const retained: Map<number, IAutoMovieHumanHeadNeckBaseTrial.IOutput> =
     new Map();
 
@@ -81,7 +82,7 @@ export function humanHeadNeckBaseCreate(
    * declarations.
    */
   function at(base: number): IAutoMovieResult<IAutoMovieHumanHeadNeckBaseTrial.IOutput, IAutoMovieGeometryError, null> {
-    if (base <= domain[0] || base >= domain[1])
+    if (base <= domain.start || base >= domain.end)
       return humanResultFailure(
         "The neck base trial is outside the native-side domain.",
         "base.radius",
@@ -108,7 +109,7 @@ export function humanHeadNeckBaseCreate(
   if (!started.success) return started;
   let selected: number | null =
     Math.abs(started.value.measured.lengthMm - target) <= allowance ? start : null;
-  let bracket: readonly [number, number] | null = null;
+  let bracket: IAutoMovieCurveDomain | null = null;
   for (
     let step: number = 1;
     selected === null && bracket === null && step <= 64;
@@ -116,14 +117,14 @@ export function humanHeadNeckBaseCreate(
   ) {
     const fraction: number = 2 ** -step;
     const candidates: number[] = [
-      domain[0] + (start - domain[0]) * fraction,
-      domain[1] !== Infinity
-        ? domain[1] - (domain[1] - start) * fraction
+      domain.start + (start - domain.start) * fraction,
+      domain.end !== Infinity
+        ? domain.end - (domain.end - start) * fraction
         : start * 2 ** step,
     ];
     for (const candidate of candidates) {
       if (
-        candidate <= domain[0] || candidate >= domain[1] ||
+        candidate <= domain.start || candidate >= domain.end ||
         retained.has(candidate)
       )
         continue;
@@ -144,7 +145,7 @@ export function humanHeadNeckBaseCreate(
           Math.sign(retained.get(other)!.measured.lengthMm - target) !==
             Math.sign(residual)
         ) {
-          bracket = [Math.min(candidate, other), Math.max(candidate, other)];
+          bracket = { start: Math.min(candidate, other), end: Math.max(candidate, other) };
           break;
         }
       }
@@ -160,8 +161,8 @@ export function humanHeadNeckBaseCreate(
         refused.push(trial);
         return null;
       },
-      bracket[0],
-      bracket[1],
+      bracket.start,
+      bracket.end,
       allowance,
       64,
     );
@@ -188,7 +189,6 @@ export function humanHeadNeckBaseCreate(
   const trial = found.value;
   const admitted: number =
     128 * Number.EPSILON * Math.max(target, trial.measured.lengthMm);
-  // measureCurveLength64 already throws when the length overflows.
   const residual = trial.measured.lengthMm - target;
   if (Math.abs(residual) > admitted)
     return humanResultFailure(
@@ -239,53 +239,62 @@ function admissible(
   input: IAutoMovieHumanHeadNeckCurves.IInputs,
   family: IAutoMovieHumanHeadNeckScalars.IOutput,
   extents: IAutoMovieHumanHeadNeckCurves.ISupportExtents,
-): readonly [number, number] {
+): IAutoMovieResult<IAutoMovieCurveDomain, IAutoMovieGeometryError, null> {
   const r: number = input.neck.radius;
   const axis: IAutoMovieHumanHeadNeckScalars.IAxis =
     humanHeadNeckScalarsAxis(input.neck);
   const front: number = input.base.suprasternaleHeight;
   const back: number = input.base.cervicaleHeight;
   const side: number = input.base.sideNeckPointHeight;
+  const backConstant = AutoMovieEngineViewOutlineRead.value(family.constant, back);
+  if (!backConstant.success) return backConstant;
+  const frontConstant = AutoMovieEngineViewOutlineRead.value(family.constant, front);
+  if (!frontConstant.success) return frontConstant;
+  const backBasis = AutoMovieEngineViewOutlineRead.value(family.basis, back);
+  if (!backBasis.success) return backBasis;
+  const frontBasis = AutoMovieEngineViewOutlineRead.value(family.basis, front);
+  if (!frontBasis.success) return frontBasis;
+  const sideConstant = AutoMovieEngineViewOutlineRead.value(family.constant, side);
+  if (!sideConstant.success) return sideConstant;
+  const sideBasis = AutoMovieEngineViewOutlineRead.value(family.basis, side);
+  if (!sideBasis.success) return sideBasis;
   const t0: number =
     0.75 *
       (axis.point(back)[0] -
-        (extents.back * value(family.constant, back)) / r) +
+        (extents.back * backConstant.value) / r) +
     0.25 *
       (axis.point(front)[0] +
-        (extents.front * value(family.constant, front)) / r) -
+        (extents.front * frontConstant.value) / r) -
     axis.point(side)[0];
   const t1: number =
-    (-0.75 * extents.back * value(family.basis, back) +
-      0.25 * extents.front * value(family.basis, front)) /
+    (-0.75 * extents.back * backBasis.value +
+      0.25 * extents.front * frontBasis.value) /
     r;
-  const c: number = value(family.constant, side);
-  const b: number = value(family.basis, side);
+  const c = sideConstant.value;
+  const b = sideBasis.value;
   let lo: number = 0;
   let hi: number = Infinity;
-  for (const [constant, coefficient] of [
-    [c, b],
-    [t0 + (extents.back * c) / r, t1 + (extents.back * b) / r],
-    [(extents.front * c) / r - t0, (extents.front * b) / r - t1],
+  for (const { constant, coefficient } of [
+    { constant: c, coefficient: b },
+    { constant: t0 + (extents.back * c) / r, coefficient: t1 + (extents.back * b) / r },
+    { constant: (extents.front * c) / r - t0, coefficient: (extents.front * b) / r - t1 },
   ]) {
-    if (coefficient! > 0) lo = Math.max(lo, -constant! / coefficient!);
-    else if (coefficient! < 0) hi = Math.min(hi, -constant! / coefficient!);
-    else if (constant! <= 0)
-      throw new Error("Neck side AP plane has no positive native reach");
+    if (coefficient > 0) lo = Math.max(lo, -constant / coefficient);
+    else if (coefficient < 0) hi = Math.min(hi, -constant / coefficient);
+    else if (constant <= 0)
+      return humanResultFailure(
+        "The neck side plane has no positive native reach.",
+        "base.sideNeckPointHeight",
+        side,
+        "a side height whose AP plane reaches the positive native half",
+      );
   }
-  if (Math.abs(lo) === Infinity || hi <= lo)
-    throw new Error("Neck side AP plane has no open positive-radius domain");
-  return [lo, hi];
-}
-
-/**
- * Read an already prepared original scalar, without a new source or inverse
- * solve.
- */
-function value(
-  outline: IAutoMovieViewOutline.IOutline,
-  station: number,
-): number {
-  const outcome = AutoMovieEngineViewOutlineRead.value(outline, station);
-  if (!outcome.success) throw new Error(humanResultReason(outcome));
-  return outcome.value;
+  return Math.abs(lo) === Infinity || hi <= lo
+    ? humanResultFailure(
+        "The neck side plane has no open positive-radius domain.",
+        "base.radius",
+        { start: lo, end: hi },
+        "an open positive-radius domain for the native support",
+      )
+    : { success: true, value: { start: lo, end: hi } };
 }

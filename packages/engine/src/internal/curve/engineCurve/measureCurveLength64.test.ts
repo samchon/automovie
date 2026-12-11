@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMeasureCurveLength64 } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieMeasureCurveLength64 } from "@automovie/interface";
 
+import { AutoMovieEngineCurve } from "../../../geometry/AutoMovieEngineCurve";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { measureCurveLength64 } from "./measureCurveLength64";
 
-function constant(start: number, end: number, speed: [number, number, number]): IAutoMovieMeasureCurveLength64.IPieces[number] {
+function constant(start: number, end: number, speed: AutoMovieVector3Tuple): IAutoMovieMeasureCurveLength64.IPieces[number] {
   return { domain: { start, end }, derivative: () => speed };
 }
 
@@ -31,5 +33,39 @@ describe("measureCurveLength64", () => {
       () => measureCurveLength64([constant(0, 1, [Number.MAX_VALUE, Number.MAX_VALUE, 0])]),
       /overflow|not representable/,
     );
+  });
+
+  test("keeps a refused derivative and stops before later quadrature nodes", () => {
+    const refusal = refuseGeometry(
+      "measurement",
+      "The original derivative is unavailable at this interior station.",
+      { path: "neck.derivative" },
+    );
+    const sampled: number[] = [];
+    const piece: IAutoMovieMeasureCurveLength64.ICheckedPiece<IAutoMovieGeometryError> = {
+      domain: { start: 0, end: 1 },
+      derivative(parameter) {
+        sampled.push(parameter);
+        return parameter > 0 && parameter < 1
+          ? refusal
+          : { success: true, value: [3, 4, 0] };
+      },
+    };
+    const result = AutoMovieEngineCurve.measureCurveLength64([piece], 4, true);
+    assert.strictEqual(result, refusal);
+    assert.deepEqual(sampled.slice(0, 2), [0, 1]);
+    assert.equal(sampled.length, 3);
+  });
+
+  test("keeps the ordinary quadrature values for admitted original derivatives", () => {
+    const piece = constant(0, 2, [3, 4, 0]);
+    const expected = AutoMovieEngineCurve.measureCurveLength64([piece], 4);
+    const actual = AutoMovieEngineCurve.measureCurveLength64([
+      {
+        domain: piece.domain,
+        derivative: (parameter) => ({ success: true, value: piece.derivative(parameter) }),
+      },
+    ], 4, true);
+    assert.deepEqual(actual, { success: true, value: expected });
   });
 });
