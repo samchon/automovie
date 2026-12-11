@@ -540,15 +540,15 @@ describe("tasks work craft plans", () => {
       withdrawSeconds: 0.8,
     };
     const plan: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanTasks.workUnderCar({ ...lying, params });
+      requireMotionValue(AutoMovieMotionHumanTasks.workUnderCar({ ...lying, params }));
     assertEvent(plan, "contact", 0.8);
     assertEvent(plan, "withdraw", 1.1);
     assert.deepEqual(plan.decisive, "contact", "the inspection contact is decisive");
     assert.ok(plan.tracks.some((track) => track.type === "limb" && track.limb === "rightArm") &&
       plan.tracks.every((track) => track.type !== "limb" || track.limb !== "leftArm") &&
       plan.contacts.some(({ part, start, end }) => part === "back" && start === 0 && end === 1), "only the working arm reaches and the back stays supported");
-    assert.deepEqual(refusal(() => AutoMovieMotionHumanTasks.workUnderCar({ ...entry, params })), ["base", "base"], "the work requires a lying entry");
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(resultRefusal(() => AutoMovieMotionHumanTasks.workUnderCar({ ...entry, params })), ["base", "base"], "the work requires a lying entry");
+    assert.deepEqual(resultRefusal(() =>
         AutoMovieMotionHumanTasks.workUnderCar({
           ...lying,
           entry: { ...lying.entry, holds: { right: "tool" } },

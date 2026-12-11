@@ -1,12 +1,13 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { reachPrepareArm } from "./reachPrepareArm";
 
 /**
  * An arm moved through its stages as one trajectory: goals reached and held,
@@ -16,9 +17,9 @@ import { joinHumanParts } from "../part-composition/joinHumanParts";
 export function reachArm<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IArm<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
-  const prepared: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(context, props);
-  for (const warning of prepared.warnings ?? []) context.notice?.(warning);
-  const { base, part }: Extract<typeof prepared, { success: true }>["value"] = requireHumanValidation(prepared);
-  return joinHumanParts([...base, part]);
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  const prepared: ReturnType<typeof reachPrepareArm> = reachPrepareArm(context, props);
+  if (!prepared.success) return prepared;
+  const { base, part }: IAutoMovieMotionHumanReach.IPreparedArm = prepared.value;
+  return { ...prepared, value: joinHumanParts([...base, part]) };
 }

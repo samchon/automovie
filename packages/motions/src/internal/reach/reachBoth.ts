@@ -13,7 +13,7 @@ import { humanReachTrajectoryOwn } from "../reach-placement/humanReachTrajectory
 import { prefixed } from "./prefixed";
 import { armBone } from "./reach-both/armBone";
 import { ride } from "./reach-both/ride";
-import { reachPrepareArm } from "./reachPrepareArm";
+import { reachArm } from "./reachArm";
 import { withParts } from "./withParts";
 
 /**
@@ -71,12 +71,9 @@ export function reachBoth<Instant extends string>(
     side: AutoMovieHumanSide,
     base: IAutoMovieMotionHumanActionContext,
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-    const prepared: ReturnType<typeof reachPrepareArm<Instant>> = prefixed(
-      `${side}.`, (): ReturnType<typeof reachPrepareArm<Instant>> => reachPrepareArm(base, props[side]),
+    return prefixed(
+      `${side}.`, (): ReturnType<typeof reachArm<Instant>> => reachArm(base, props[side]),
     );
-    return prepared.success
-      ? { ...prepared, value: joinHumanParts([...prepared.value.base, prepared.value.part]) }
-      : prepared;
   }
 
   function together(

@@ -754,7 +754,7 @@ describe("reach elbow", () => {
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const rotation = AutoMovieEngineQuaternion.identity();
     function atContact(elbow?: IAutoMovieMotionHumanReach.IElbow) {
-      const part = AutoMovieMotionHumanReach.arm(context, {
+      const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanReach.arm(context, {
         phases,
         side: "right",
         stages: [
@@ -777,7 +777,7 @@ describe("reach elbow", () => {
           },
         ],
         ...(elbow === undefined ? {} : { elbow }),
-      });
+      }));
       const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
         phases,
         base,
@@ -1538,7 +1538,7 @@ describe("reach keep", () => {
       const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
         phases,
         base: AutoMovieMotionHumanBase.entered(context, { phases }),
-        parts: [AutoMovieMotionHumanReach.arm(context, props)],
+        parts: [requireMotionValue(AutoMovieMotionHumanReach.arm(context, props))],
       });
       const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
       return (time) => read(time, [], undefined, rest);
@@ -2907,7 +2907,7 @@ describe("reach posture beneath", () => {
     const base = AutoMovieMotionHumanBase.entered(context, { phases });
     const upright = AutoMovieMotionHumanAuthoring.over(context, [base]);
     const lowered = AutoMovieMotionHumanAuthoring.over(context, [base, crouch]);
-    function reach(owner: IAutoMovieMotionHumanActionContext) {
+    function reach(owner: IAutoMovieMotionHumanActionContext): ReturnType<typeof AutoMovieMotionHumanReach.arm> {
       return AutoMovieMotionHumanReach.arm(owner, {
         phases,
         side: "right",
@@ -2925,11 +2925,9 @@ describe("reach posture beneath", () => {
         shape: "flat",
       });
     }
-    const denied = captureRefusal(isHumanMotionAbort, () =>
-      reach(upright),
-    );
-    assert.ok(denied?.kind === "reach" && denied.axis === "stages[0].goal.target", "standing, the thigh rest is refused");
-    const admitted = reach(lowered);
+    const denied: ReturnType<typeof readMotionFinding> = readMotionFinding(reach(upright));
+    assert.ok(denied.kind === "reach" && denied.axis === "stages[0].goal.target", "standing, the thigh rest is refused");
+    const admitted: IAutoMovieMotionHumanPreparedPart = requireMotionValue(reach(lowered));
     assert.ok(admitted.tracks.some(
         (track) => track.type === "limb" && track.limb === "rightArm",
       ), "the crouch brings the thigh within reach of the right hand");
@@ -3009,7 +3007,7 @@ describe("reach recourse lower", () => {
       back: "end",
     };
     const part: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanReach.arm(context, props);
+      requireMotionValue(AutoMovieMotionHumanReach.arm(context, props));
     assert.ok(part.tracks.some((track) => track.type === "root"), "the part recruits a root track for the crouch");
     const measured: IAutoMovieMotionHumanReach.IMeasured =
       AutoMovieMotionHumanReach.prepareMeasure(context, {
@@ -6963,7 +6961,7 @@ describe("reach trace", () => {
       back: "end",
     };
     const part: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanReach.arm(context, props);
+      requireMotionValue(AutoMovieMotionHumanReach.arm(context, props));
     const size: number | undefined = part.variations.find(
       (use) => use.key === "trace.amplitude",
     )?.value;
@@ -7017,20 +7015,17 @@ describe("reach trace", () => {
       ).y < -0.999, "the trace inherits the preceding goal's palm-down alignment");
 
     const hurried = laid(context, 0.02);
-    const shortWindow: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => AutoMovieMotionHumanReach.arm(context, { ...props, phases: hurried }),
+    const shortWindow: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      AutoMovieMotionHumanReach.arm(context, { ...props, phases: hurried }),
     );
-    const missingEffector: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanReach.arm(context, {
+    const missingEffector: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      AutoMovieMotionHumanReach.arm(context, {
           ...props,
           stages: [{ type: "trace", path, frame, start: "trace", end: "back" }],
         }),
     );
-    assert.ok(shortWindow?.kind === "parameter" && shortWindow.axis === "stages[1].end", "a window shorter than the path's timing is refused");
-    assert.ok(missingEffector?.kind === "parameter" &&
+    assert.ok(shortWindow.kind === "parameter" && shortWindow.axis === "stages[1].end", "a window shorter than the path's timing is refused");
+    assert.ok(missingEffector.kind === "parameter" &&
         missingEffector.axis === "stages[0].effector", "a trace with no effector is refused");
   });
 });
@@ -7457,7 +7452,7 @@ describe("compose bend default replay", () => {
       hold: 0.5,
       release: 0.6,
     });
-    const part = AutoMovieMotionHumanReach.arm(context, {
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanReach.arm(context, {
       phases,
       side: "right",
       elbow: { type: "strain" },
@@ -7480,7 +7475,7 @@ describe("compose bend default replay", () => {
         },
       ],
       back: "end",
-    });
+    }));
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),

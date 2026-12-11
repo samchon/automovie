@@ -624,12 +624,12 @@ export namespace AutoMovieMotionHumanReach {
    * @param context The occurrence's context.
    * @param props The phases, the arm, the stages, the bend, the recourse, the
    *   kept subjects and the instants.
-   * @returns The part.
+   * @returns The part with its body recourse, or the findings that prevented it.
    */
   export function arm<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IArm<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof reachArm<Instant>> {
     return reachArm<Instant>(context, props);
   }
 

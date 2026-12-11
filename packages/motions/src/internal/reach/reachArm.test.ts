@@ -20,7 +20,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { preparedCurve } from "../test/motions/preparedCurve";
@@ -34,7 +33,8 @@ import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanP
 import { prepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { prepareFrameRead } from "../hand-placement/human-hand/prepareFrameRead";
 import { reachArm } from "./reachArm";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 /** How near the palm lands and the wrist returns, metres. */
 const NEAR: number = 0.01;
@@ -104,14 +104,14 @@ describe("reachArm", async () => {
   }
 
   test("writes the arm alone and reports its margin, scatter and shape", () => {
-    const part: IAutoMovieMotionHumanPreparedPart = reachArm(context, props);
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(reachArm(context, props));
     assert.equal(part.tracks.length, 1);
     const track = part.tracks[0]!;
     assert.ok(track.type === "limb" && track.limb === "rightArm");
     assert.ok(part.defaults.some((use) => use.key === "reach.margin"));
     // A goal with no positional tolerance draws no endpoint scatter.
     assert.ok(!(part.variations ?? []).some((use) => use.key.includes("scatter")));
-    const toleranced: IAutoMovieMotionHumanPreparedPart = reachArm(context, {
+    const toleranced: IAutoMovieMotionHumanPreparedPart = requireMotionValue(reachArm(context, {
       ...props,
       stages: [
         {
@@ -121,12 +121,12 @@ describe("reachArm", async () => {
           end: "release",
         },
       ],
-    });
+    }));
     assert.ok(
       (toleranced.variations ?? []).some((use) => use.key.startsWith("reach.hand.scatter")),
     );
     // A named shape adds the right hand's fingers and nothing of the left.
-    const shaped: IAutoMovieMotionHumanPreparedPart = reachArm(context, { ...props, shape: "flat" });
+    const shaped: IAutoMovieMotionHumanPreparedPart = requireMotionValue(reachArm(context, { ...props, shape: "flat" }));
     assert.ok(
       shaped.tracks.some((t) => t.type === "joint" && t.bone.startsWith("rightIndex")),
     );
@@ -134,7 +134,7 @@ describe("reachArm", async () => {
   });
 
   test("lays the palm on the point at the contact and hangs the arm again by the end", () => {
-    const read = sampled(reachArm(context, props));
+    const read: ReturnType<typeof sampled> = sampled(requireMotionValue(reachArm(context, props)));
     // The palm is read off the displayed pose, never off the part's own goal.
     const surface = prepareFrame(body, "right", "palm", "relaxed");
     const palm: IAutoMovieVector3 = surface(demand.map(display(read(phases.time("contact"))))).point;
@@ -148,11 +148,11 @@ describe("reachArm", async () => {
   test("leans over a stage beyond reach and refuses it without the recourse", () => {
     const beyond: IAutoMovieMotionHumanEffectorGoal = far();
     const leaned = sampled(
-      reachArm(context, {
+      requireMotionValue(reachArm(context, {
         ...props,
         stages: [{ type: "goal", goal: beyond, start: "contact", end: "release" }],
         recourse: ["lean"],
-      }),
+      })),
     );
     const advanced = (time: number): number =>
       demand.map(display(leaned(time)))[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.z;
@@ -161,17 +161,15 @@ describe("reachArm", async () => {
     assert.ok(advanced(phases.time("release")) > shoulder.z);
     assert.ok(Math.abs(advanced(last) - shoulder.z) < NEAR);
 
-    const refusal: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        reachArm(context, {
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      reachArm(context, {
           ...props,
           stages: [{ type: "goal", goal: beyond, start: "contact", end: "release" }],
           recourse: [],
         }),
     );
-    assert.equal(refusal?.kind, "reach");
-    assert.equal(refusal?.axis, "stages[0].goal.target");
+    assert.equal(refusal.kind, "reach");
+    assert.equal(refusal.axis, "stages[0].goal.target");
   });
 
   test("recruits recourse for a between-stroke whose turning endpoint lies beyond reach", () => {
@@ -185,11 +183,11 @@ describe("reachArm", async () => {
       end: "release",
     };
     const leaned = sampled(
-      reachArm(context, {
+      requireMotionValue(reachArm(context, {
         ...props,
         stages: [strokeStage],
         recourse: ["rise", "lean"],
-      }),
+      })),
     );
     const advanced = (time: number): number =>
       demand.map(display(leaned(time)))[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.z;
@@ -197,17 +195,15 @@ describe("reachArm", async () => {
     assert.ok(advanced(phases.time("release")) > shoulder.z);
     assert.ok(Math.abs(advanced(last) - shoulder.z) < NEAR);
 
-    const refusal: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        reachArm(context, {
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      reachArm(context, {
           ...props,
           stages: [strokeStage],
           recourse: [],
         }),
     );
-    assert.equal(refusal?.kind, "reach");
-    assert.equal(refusal?.axis, "stages[0].stroke.to.target");
+    assert.equal(refusal.kind, "reach");
+    assert.equal(refusal.axis, "stages[0].stroke.to.target");
   });
 
   test("refuses no stages and stages out of clock order", () => {
@@ -218,12 +214,11 @@ describe("reachArm", async () => {
         { type: "goal", goal, start: "contact" },
       ],
     ] as IAutoMovieMotionHumanReach.IArm<string>["stages"][]) {
-      const refusal: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () => reachArm(context, { ...props, stages }),
+      const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(
+        reachArm(context, { ...props, stages }),
       );
-      assert.equal(refusal?.kind, "parameter");
-      assert.equal(refusal?.axis, "stages");
+      assert.equal(refusal.kind, "parameter");
+      assert.equal(refusal.axis, "stages");
     }
   });
 
@@ -237,7 +232,7 @@ describe("reachArm", async () => {
 
     /** The arm part of one toleranced stage, touching or not. */
     function arm(touch: boolean): IAutoMovieMotionHumanPreparedPart {
-      return reachArm(context, {
+      return requireMotionValue(reachArm(context, {
         ...props,
         stages: [
           {
@@ -248,7 +243,7 @@ describe("reachArm", async () => {
             ...(touch ? { touch: true as const } : {}),
           },
         ],
-      });
+      }));
     }
 
     test("is met exactly where a plain goal draws its scatter", () => {
@@ -310,10 +305,10 @@ describe("reachArm", async () => {
           margin: { type: "share", share: 1 },
         },
       };
-      const fixed: IAutoMovieMotionHumanPreparedPart = reachArm(
+      const fixed: IAutoMovieMotionHumanPreparedPart = requireMotionValue(reachArm(
         AutoMovieMotionHumanAuthoring.over(context, [outbound]),
         { phases, side: "right", start: "start", recourse: [], stages: [stage] },
-      );
+      ));
       const read = AutoMovieMotionHumanEvaluator.prepareRead(
         body,
         AutoMovieMotionHumanAuthoring.prepare(context, { phases, base: outbound, parts: [fixed] }),
@@ -336,10 +331,8 @@ describe("reachArm", async () => {
       assert.ok(AutoMovieEngineVector3.distance(palm.forward, contact.forward) <= limit);
 
       // A fixed contact cannot replace the continuous entry pose at its own start.
-      const coincident: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () =>
-          reachArm(context, {
+      const coincident: ReturnType<typeof readMotionFinding> = readMotionFinding(
+        reachArm(context, {
             phases,
             side: "right",
             start: "start",
@@ -347,8 +340,8 @@ describe("reachArm", async () => {
             stages: [{ ...stage, start: "start" }],
           }),
       );
-      assert.equal(coincident?.kind, "parameter");
-      assert.equal(coincident?.axis, "stages");
+      assert.equal(coincident.kind, "parameter");
+      assert.equal(coincident.axis, "stages");
     });
   });
 });
