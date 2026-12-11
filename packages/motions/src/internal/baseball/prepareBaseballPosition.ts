@@ -16,7 +16,6 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanIntercept } from "../../authoring/AutoMovieMotionHumanIntercept";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import type { IBaseballStance } from "./IBaseballStance";
 import { planBaseballGrounder } from "./planBaseballGrounder";
@@ -60,11 +59,9 @@ export function prepareBaseballPosition(
   const { phases, base, crouched, lowered, decisive, catcher, throwing, gloved }: IBaseballStance = stance.value;
   if (!catcher && params.grounder !== undefined) {
     const request: ReturnType<typeof planBaseballGrounder> = planBaseballGrounder(stance.value, params.grounder);
-    const placed: ReturnType<typeof readHumanValidation<ReturnType<typeof AutoMovieMotionHumanIntercept.takeGloved>>> =
-      readHumanValidation(lowered, () => request.type === "bare"
-        ? bareGrounder(request)
-        : AutoMovieMotionHumanIntercept.takeGloved(lowered, request.request), phases.time(decisive));
-    const taking: ReturnType<typeof AutoMovieMotionHumanIntercept.takeGloved> = placed.success ? placed.value : placed;
+    const taking: ReturnType<typeof AutoMovieMotionHumanIntercept.takeGloved> = request.type === "bare"
+      ? bareGrounder(request)
+      : AutoMovieMotionHumanIntercept.takeGloved(lowered, request.request);
     const body: IAutoMovieMotionHumanPreparedPart = taking.success ? crouched : {
       ...crouched,
       events: [...crouched.events, ...phases.events().filter((event: IAutoMovieMotionEvent): boolean => event.name !== decisive)],
@@ -170,7 +167,7 @@ export function prepareBaseballPosition(
 
   function bareGrounder(
     request: Extract<ReturnType<typeof planBaseballGrounder>, { type: "bare" }>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  ): ReturnType<typeof AutoMovieMotionHumanIntercept.take> {
     const meeting: ReturnType<typeof AutoMovieMotionHumanIntercept.solve> =
       AutoMovieMotionHumanIntercept.solve(lowered, request.solve);
     if (!meeting.success) return meeting;

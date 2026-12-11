@@ -13,14 +13,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareStageCatch } from "../prop-interception/prepareStageCatch";
 import type { IHumanPlan } from "./IHumanPlan";
 import { planHumanAction } from "./planHumanAction";
 import { prepareHumanPlan } from "./prepareHumanPlan";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Bind the staged spherical reception and the base it takes over. */
 export function prepareHumanPairedIntercept(
@@ -29,39 +33,50 @@ export function prepareHumanPairedIntercept(
 ): IAutoMovieResult<IAutoMovieMotionHumanIntercept.IPreparedPaired, IAutoMovieMotionError, Omit<IAutoMovieMotionHumanIntercept.IPreparedPaired, "part"> | null> {
   const carried: boolean = context.carrier !== undefined;
   if (!carried) {
-    AutoMovieMotionHumanEntry.base(context, ["standing"]);
-    AutoMovieMotionHumanEntry.planted(context);
+    const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+    if (!standing.success) return standing;
+    const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+    if (!planted.success) return planted;
   }
-  AutoMovieMotionHumanEntry.free(context, { side: "left", axis: "hands" });
-  AutoMovieMotionHumanEntry.free(context, { side: "right", axis: "hands" });
+  const left: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side: "left", axis: "hands" });
+  if (!left.success) return left;
+  const right: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side: "right", axis: "hands" });
+  if (!right.success) return right;
   const { partner, ball, intercept }: IAutoMovieMotionHumanIntercept.IPaired = props;
-  const staged = prepareStageCatch({
+  const staged: ReturnType<typeof prepareStageCatch> = prepareStageCatch({
     ...context,
     params: { partner, ball, intercept, hands: "two" },
   });
   if (!staged.success) {
     if (staged.value === null) return { ...staged, value: null };
-    const motion = planHumanAction(staged.value, context);
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    const motion: IHumanPlan = planHumanAction(staged.value, context);
+    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"waiting">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [{ name: "waiting", length: motion.end, fixed: true, event: false }],
     });
-    return { ...staged, value: { phases, base: prepareHumanPlan(motion) } };
+    if (!clock.success) return withContactWarnings({ ...clock, errors: [...staged.errors, ...clock.errors] }, staged);
+    return withContactWarnings({
+      success: false,
+      errors: staged.errors,
+      value: { phases: clock.value, base: prepareHumanPlan(motion) },
+    }, staged, clock);
   }
-  const { plan, launch } = staged.value;
+  const { plan, launch }: typeof staged.value = staged.value;
   if (launch.sphere === undefined)
-    return { success: false, value: null, errors: [toHumanMotionError({
+    return withContactWarnings(refuseHumanMotion({
       kind: "affordance",
       axis: "ball",
       value: ball,
       reason: "a paired catch needs a spherical launch",
       fix: "use a launch that declares the ball's sphere",
-    })] };
-  const fitted: IAutoMovieMotionHumanActionPlan = plan.prepare?.() ?? plan;
+    }, context.offset), staged);
+  const fitted: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanActionPlan>> =
+    readHumanValidation(context, () => plan.prepare?.() ?? plan);
+  if (!fitted.success) return withContactWarnings(fitted, staged);
   // The trajectory preparation supplies the readers. The staged plan owns
   // the hands and their capture receipts.
   const motion: IHumanPlan = planHumanAction(
     {
-      ...fitted,
+      ...fitted.value,
       ...(plan.hands === undefined ? {} : { hands: plan.hands }),
       ...(plan.holds === undefined ? {} : { holds: plan.holds }),
     },
@@ -69,8 +84,8 @@ export function prepareHumanPairedIntercept(
   );
   const events: IAutoMovieMotionHumanCatchObject.IPlan["events"] = plan.events;
   const reach: number = events[0]!.time;
-  const phases: IAutoMovieMotionHumanPhases<string> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "waiting", length: { type: "at", time: reach }, event: false },
         ...events.map(
@@ -81,6 +96,8 @@ export function prepareHumanPairedIntercept(
         ),
       ],
     });
+  if (!clock.success) return withContactWarnings(clock, staged);
+  const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
   const channels: readonly AutoMovieMotionHumanChannel[] = [
     "leftArm",
     "leftHand",
@@ -106,7 +123,7 @@ export function prepareHumanPairedIntercept(
           },
         ),
       };
-  return {
+  return withContactWarnings({
     success: true,
     value: {
       phases,
@@ -116,5 +133,5 @@ export function prepareHumanPairedIntercept(
         { name: "stageCatch.palms", channels, start: reach, end: plan.end },
       ),
     },
-  };
+  }, staged, clock);
 }

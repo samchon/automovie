@@ -83,7 +83,7 @@ export function prepareGiven(
         ...(frame === undefined ? {} : { frame }),
       };
     }),
-    position(): IAutoMovieMotionHumanPreparedCurve {
+    position(): ReturnType<IGiven["position"]> {
       // The landmarks: every response key, then the window's end when no
       // key falls on it. Between them the refinement samples the goal only
       // at the seconds it tests.
@@ -100,7 +100,7 @@ export function prepareGiven(
         return (table.get(t) ?? sample(t)).point;
       }
       let curve!: IAutoMovieMotionHumanPreparedCurve;
-      placeHumanKeys({
+      const placement: ReturnType<typeof placeHumanKeys> = placeHumanKeys({
         times: landmarks,
         error: (keys: readonly number[]): ((t: number) => number) => {
           curve = prepareHumanCurve({
@@ -120,7 +120,7 @@ export function prepareGiven(
             AutoMovieEngineFilmTolerance.REFINEMENT;
         },
       });
-      return curve;
+      return placement.success ? { ...placement, value: curve } : { ...placement, value: null };
     },
   };
 }

@@ -59,9 +59,6 @@ import {
   prepareReadPreparedVector,
 } from "../internal/prepared-track-sampling/prepareReadPreparedVector";
 import { stageCatch } from "../internal/prop-interception/stageCatch";
-import {
-  observeThrownValue,
-} from "../internal/test/motions/authoring/observeThrownValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -75,7 +72,6 @@ import { variationBand } from "../internal/test/motions/variationBand";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The give carries a hand's goal along the incoming velocity and back by the
@@ -188,11 +184,11 @@ describe("intercept give", () => {
 
     // 1. A slow ball gives at its own speed.
     const slow: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanIntercept.give(context, {
+      requireMotionValue(AutoMovieMotionHumanIntercept.give(context, {
         phases,
         sides: ["right"],
         intercept: meeting(0.3),
-      });
+      }));
     const slowGoal = trajectory(slow);
     assert.ok(seconds.every((s: number): boolean =>
         // The track's target before the influence weighs it.
@@ -207,11 +203,11 @@ describe("intercept give", () => {
 
     // 2. A fast ball gives no farther than the depth, in any read order.
     const fast: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanIntercept.give(context, {
+      requireMotionValue(AutoMovieMotionHumanIntercept.give(context, {
         phases,
         sides: ["right"],
         intercept: meeting(25),
-      });
+      }));
     const fastGoal = trajectory(fast);
     const cappedSpeed: number = depth / unit(turn);
     const forward: IAutoMovieVector3[] = seconds.map(
@@ -265,27 +261,26 @@ describe("intercept give", () => {
       ), "the give's weight falls over its settling time");
 
     // 4. Refusals.
-    const late: unknown = observeThrownValue(() =>
+    const late: IAutoMovieMotionError = readMotionFinding(
       AutoMovieMotionHumanIntercept.give(context, {
         phases,
         sides: ["right"],
         intercept: meeting(5),
         end: "reach",
       }),
-    ).error;
-    const empty: unknown = observeThrownValue(() =>
+    );
+    const empty: IAutoMovieMotionError = readMotionFinding(
       AutoMovieMotionHumanIntercept.give(initial, {
         phases,
         sides: ["right"],
         intercept: meeting(0.3),
       }),
-    ).error;
-    assert.ok(isHumanMotionAbort(late) &&
-        late.kind === "parameter" &&
-        late.axis === "until" &&
-        isHumanMotionAbort(empty) &&
-        empty.kind === "parameter" &&
-        empty.axis === "sides[0]", "a give ending at the meeting and a hand with no goal are refused");
+    );
+    assert.deepEqual(
+      [late.kind, late.axis, empty.kind, empty.axis],
+      ["parameter", "until", "parameter", "sides[0]"],
+      "a give ending at the meeting and a hand with no goal are refused",
+    );
   });
 });
 
