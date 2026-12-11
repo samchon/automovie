@@ -29,7 +29,7 @@ describe("values", () => {
     const out: IAutoMovieResult<
       IAutoMovieLoftViewRead.IValues,
       IAutoMovieGeometryError,
-      null,
+      null
     > = values(bridge, 5);
     assert.ok(out.success);
     if (!out.success) return;

@@ -1,6 +1,6 @@
 import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
-import { AutoMovieEngineSolidCycle } from "../../geometry/AutoMovieEngineSolidCycle";
+import { solidCycleFoot } from "../solid-cycle/solidCycleFoot";
 import type { IConstructionSplitBoundary } from "./IConstructionSplitBoundary";
 import { mapNeighbourPhase } from "./mapNeighbourPhase";
 
@@ -17,7 +17,7 @@ export function readSplitBandCycle(
       across: (
         u: number,
         v: number,
-        p: IAutoMovieSolidCycle.IFoot = AutoMovieEngineSolidCycle.foot(
+        p: IAutoMovieSolidCycle.IFoot = solidCycleFoot(
           cycle,
           u,
           v,

@@ -7,7 +7,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
+import { loftWorldJet } from "../../view-loft-inputs/loftWorldJet";
 import { AutoMovieEngineLoftCapSource } from "../../../geometry/AutoMovieEngineLoftCapSource";
 import { AutoMovieEngineLoftReliefCompose } from "../../../geometry/AutoMovieEngineLoftReliefCompose";
 import type { IStation } from "./IStation";
@@ -50,7 +50,7 @@ export function at(
   if (source?.success === false) return source;
   const local: IAutoMovieLoftSectionJet =
     source?.value ?? section(station.controls!, n, t);
-  const jet: IAutoMovieLoftSurfaceJet = AutoMovieEngineConstruction.loftWorldJet(
+  const jet: IAutoMovieLoftSurfaceJet = loftWorldJet(
     local,
     f,
   );

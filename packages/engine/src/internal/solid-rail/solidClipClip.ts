@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { solidCyclePiece } from "../solid-cycle/solidCyclePiece";
-import { solidCycleRead } from "../solid-cycle/solidCycleRead";
+import { keepsSolidClipSide } from "./keepsSolidClipSide";
 import { solidCycleShift } from "../solid-cycle/solidCycleShift";
 import { SOLID_CLIP_SIDE } from "./SOLID_CLIP_SIDE";
 import type { SolidClipDisposition } from "./SolidClipDisposition";
@@ -162,35 +162,24 @@ export function solidClipClip(
       Math.min(gap(probe, run[index - 1]!), gap(probe, run[index + 1]!));
     const c: [number, number] = probe.chart.get(face)!;
     const e: [number, number] = probe.across;
-    /** Whether a cycle keeps the probe's side past the rail. */
-    function keeps(k: IAutoMovieSolidCycle.ICycle): boolean {
-      return (
-        solidCycleRead(
-          k,
-          c[0] + side * e[0],
-          c[1] + side * e[1],
-          period,
-        ) &&
-        !solidCycleRead(
-          k,
-          c[0] - side * e[0],
-          c[1] - side * e[1],
-          period,
-        )
-      );
-    }
-    if (keeps(two) && !keeps(one)) chosen = two;
-    else if (!keeps(one))
+    const second: ReturnType<typeof keepsSolidClipSide> = keepsSolidClipSide(two, c, e, side, period);
+    if (!second.success) return second;
+    const first: ReturnType<typeof keepsSolidClipSide> = keepsSolidClipSide(one, c, e, side, period);
+    if (!first.success) return first;
+    if (second.value && !first.value) chosen = two;
+    else if (!first.value)
       return refuseGeometry("construction", `neither side of the rail's run on face ${f.surface.name} keeps the face past the rail`);
     // Both keep the side past the rail where the run's two crossings lie on a trim whose removed side the run stands outside, as a
     // cut under a port's band runs over the host's skin below the port's hole: one candidate is the hole widened by the cut, the
     // other the cut alone, which would give the face back the hole's whole inside. A cut only takes more of a face away, so the one
     // that removes everything the trim removed is kept.
-    else if (
-      keeps(two) &&
-      solidClipLost(cycle, two, period) < solidClipLost(cycle, one, period)
-    )
-      chosen = two;
+    else if (second.value) {
+      const secondLost: ReturnType<typeof solidClipLost> = solidClipLost(cycle, two, period);
+      if (!secondLost.success) return secondLost;
+      const firstLost: ReturnType<typeof solidClipLost> = solidClipLost(cycle, one, period);
+      if (!firstLost.success) return firstLost;
+      if (secondLost.value < firstLost.value) chosen = two;
+    }
   }
   f.cycles.splice(f.cycles.indexOf(cycle), 1, chosen);
   return { success: true, value: "clipped" };

@@ -17,7 +17,7 @@ describe("lists", () => {
     });
     assert.deepEqual(lists(undefined, undefined), {
       success: true,
-      value: null,
+      value: undefined,
     });
   });
 

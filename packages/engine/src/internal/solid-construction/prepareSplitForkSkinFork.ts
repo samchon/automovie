@@ -100,7 +100,8 @@ export function prepareSplitForkSkinFork(
       const projected = project(base, remain);
       if (!projected.success) return projected;
       const q = projected.value;
-      return { ...projected, value: [q[0], V.dot(normal, V.sub(advance(q), remain))] };
+      const value: PrepareSplitForkSkinPair = [q[0], V.dot(normal, V.sub(advance(q), remain))];
+      return { ...projected, value };
     }
     const along = second(target.uu, U, U);
     if (!along.success) return along;

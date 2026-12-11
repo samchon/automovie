@@ -4,7 +4,8 @@ import type {
   IAutoMovieSolidTraceTrialTrial,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSolidDomain } from "../../geometry/AutoMovieEngineSolidDomain";
+import { solidDomainContains } from "../solid-trace/solidDomainContains";
+import { solidDomainJet } from "../solid-trace/solidDomainJet";
 import type { AutoMovieEngineSolidTraceSolve } from "../../geometry/AutoMovieEngineSolidTraceSolve";
 import { rejectSolidTraceTrial } from "../solid-trace/rejectSolidTraceTrial";
 
@@ -20,8 +21,8 @@ export function solidTraceTrial(
   const current: IAutoMovieSolidSurface | undefined = host.faces[face];
   if (current === undefined)
     return rejectSolidTraceTrial(observation, "invalid-host-chart", [u, v], face);
-  if (AutoMovieEngineSolidDomain.contains(current, u)) {
-    const sample = AutoMovieEngineSolidDomain.jet(current, u, v);
+  if (solidDomainContains(current, u)) {
+    const sample = solidDomainJet(current, u, v);
     return sample.value === null
       ? rejectSolidTraceTrial(
           observation, "host-jet-unavailable", [u, v], face,
@@ -50,7 +51,7 @@ export function solidTraceTrial(
       [next.u, next.v],
       next.face,
     );
-  const sample = AutoMovieEngineSolidDomain.jet(surface, next.u, next.v);
+  const sample = solidDomainJet(surface, next.u, next.v);
   return sample.value === null
     ? rejectSolidTraceTrial(
         observation,

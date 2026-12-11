@@ -5,7 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMeshWeldGrid } from "../../constants/AutoMovieEngineMeshWeldGrid";
-import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
+import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+import { measureMeshPieces } from "../mesh-inspection/measureMeshPieces";
 import type { AutoMovieEngineSolidSplit } from "../../geometry/AutoMovieEngineSolidSplit";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
@@ -38,12 +39,12 @@ export function solidSplitSplitByPlane(mesh: IAutoMovieMesh, plane: AutoMovieEng
   const distance: (point: IAutoMovieVector3) => SolidSplitScalar = solidSplitPrepareDistance(
     plane,
   );
-  const indices: readonly number[] = AutoMovieEngineGeometry.triangleIndicesOf(
+  const indices: readonly number[] = triangleIndicesOf(
     mesh,
     "solid split source",
   );
   const pieces: IAutoMovieMeshPiece[] =
-    AutoMovieEngineGeometry.measureMeshPieces(mesh);
+    measureMeshPieces(mesh);
   if (
     pieces.length === 0 ||
     pieces.some(

@@ -29,7 +29,7 @@ export function prepare(
   const prepared: IAutoMovieResult<
     IAutoMovieConstructionOutlineParameter | undefined,
     IAutoMovieGeometryError,
-    null,
+    null
   > = prepareParameter(parameter);
   if (!prepared.success) return prepared;
   const admitted: IAutoMovieConstructionOutlineParameter | undefined =

@@ -1,5 +1,7 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
   IAutoMovieSeamStation,
 } from "@automovie/interface";
 
@@ -102,7 +104,7 @@ export namespace AutoMovieEngineSeamStation {
   export function continuous(
     chain: IAutoMovieLoftChain,
     keep: readonly number[] = [],
-  ): IAutoMovieLoftChain {
+  ): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> {
     return continueSeamStations(chain, keep);
   }
 }

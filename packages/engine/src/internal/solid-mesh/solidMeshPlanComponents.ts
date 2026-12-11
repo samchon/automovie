@@ -7,7 +7,8 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
+import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
+import { probeSolidMesh } from "../solid-chart-mesh/probeSolidMesh";
 import type { ISolidMeshPlanComponent } from "./ISolidMeshPlanComponent";
 import { solidMeshIncidenceWalks } from "./solidMeshIncidenceWalks";
 import { solidMeshPlanCentroid } from "./solidMeshPlanCentroid";
@@ -38,7 +39,7 @@ export function solidMeshPlanComponents(
       walk.winding === 0 &&
       points.length === 3 &&
       new Set(walk.vertices).size === 3 &&
-      AutoMovieEngineConstruction.orientSolidChart(points[0]!, points[1]!, points[2]!) > 0
+      orientSolidChart(points[0]!, points[1]!, points[2]!) > 0
     ) {
       const strict: IAutoMovieResult<Readonly<AutoMovieVector2Tuple>, IAutoMovieGeometryError, null> =
         solidMeshPlanCentroid(points);
@@ -48,7 +49,7 @@ export function solidMeshPlanComponents(
         );
     }
     const probed: IAutoMovieResult<Readonly<AutoMovieVector2Tuple>, IAutoMovieGeometryError, null> =
-      AutoMovieEngineConstruction.probeSolidMesh(vertices, edges, walk, period);
+      probeSolidMesh(vertices, edges, walk, period);
     if (!probed.success) return probed;
     const probe: Readonly<AutoMovieVector2Tuple> = probed.value;
     if (!keeps(probe[0], probe[1])) continue;
@@ -60,7 +61,7 @@ export function solidMeshPlanComponents(
           points[(k + 1) % points.length]!;
         if (
           a[1] > probe[1] !== b[1] > probe[1] &&
-          AutoMovieEngineConstruction.orientSolidChart(a, b, probe) * (b[1] > a[1] ? 1 : -1) > 0
+          orientSolidChart(a, b, probe) * (b[1] > a[1] ? 1 : -1) > 0
         )
           inside = !inside;
       }

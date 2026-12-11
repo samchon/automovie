@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftCapSource } from "../../../geometry/AutoMovieEngineLoftCapSource";
-import { AutoMovieEngineLoftFrameSource } from "../../../geometry/AutoMovieEngineLoftFrameSource";
+import { frame } from "../../surface-frame/engineLoftFrameSource/frame";
 import { readLoftChainLayerBracket } from "./readLoftChainLayerBracket";
 
 /**
@@ -19,5 +19,5 @@ export function readLoftChainFrame(
     AutoMovieEngineLoftCapSource.at(chain, s);
   if (cap !== null) return cap.axis.at(s);
   const [lo, hi]: [number, number] = readLoftChainLayerBracket(chain, s);
-  return AutoMovieEngineLoftFrameSource.frame(chain, s, lo, hi);
+  return frame(chain, s, lo, hi);
 }

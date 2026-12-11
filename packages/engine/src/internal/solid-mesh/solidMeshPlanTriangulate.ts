@@ -7,7 +7,9 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
+import { triangulateSolidBoundary } from "../solid-chart-mesh/triangulateSolidBoundary";
+import { insertSolidMeshPoints } from "../solid-chart-mesh/insertSolidMeshPoints";
+import { legalizeSolidMesh } from "../solid-chart-mesh/legalizeSolidMesh";
 import { regionSolidMesh } from "../solid-construction/regionSolidMesh";
 import type { ISolidMeshPlanComponent } from "./ISolidMeshPlanComponent";
 import { solidMeshConstraintsSplit } from "./solidMeshConstraintsSplit";
@@ -77,7 +79,7 @@ export function solidMeshPlanTriangulate(
   const triangles: IAutoMovieSolidMeshPlan.ITriangle[] = [];
   for (const component of boundaries) {
     const made: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError, null> =
-      AutoMovieEngineConstruction.triangulateSolidBoundary(
+      triangulateSolidBoundary(
         vertices,
         component.walk,
         period,
@@ -110,7 +112,7 @@ export function solidMeshPlanTriangulate(
     }
   }
   const inserted: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError, null> =
-    AutoMovieEngineConstruction.insertSolidMeshPoints(
+    insertSolidMeshPoints(
       vertices,
       split,
       triangles,
@@ -120,7 +122,7 @@ export function solidMeshPlanTriangulate(
     );
   if (!inserted.success) return solidMeshPlanRefused(inserted);
   const legalized: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError, null> =
-    AutoMovieEngineConstruction.legalizeSolidMesh(
+    legalizeSolidMesh(
       vertices,
       split,
       inserted.value,

@@ -15,7 +15,7 @@ import type {
 
 import type { AutoMovieEngineConstructionPortCurve } from "../../geometry/AutoMovieEngineConstructionPortCurve";
 import { AutoMovieEngineSolidBlendChain } from "../../geometry/AutoMovieEngineSolidBlendChain";
-import { AutoMovieEngineSolidChain } from "../../geometry/AutoMovieEngineSolidChain";
+import { solidChainSurface } from "../solid-join/solidChainSurface";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonOf";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { correspondenceConstructionPortCurve } from "../construction-port/correspondenceConstructionPortCurve";
@@ -249,16 +249,21 @@ export function stripConstructionSplitBand(
   );
   const flat = profiles.length === 0 || plain === null
     ? null
-    : AutoMovieEngineSolidChain.surface(plain.chain);
+    : solidChainSurface(plain.chain);
   if (flat?.success === false) return flat;
+  const sections: ReturnType<typeof constructionSplitBandSections> | null =
+    plain === null || flat === null
+      ? null
+      : constructionSplitBandSections(flat.value, plain.length, n, profiles);
+  if (sections?.success === false) return sections;
   const published: IConstructionSplitBandStripPublished | null =
-    profiles.length === 0 || plain === null || flat === null
+    sections === null
       ? plain
       : AutoMovieEngineSolidBlendChain.strip(
           name,
           scaled,
           outward,
-          constructionSplitBandSections(flat.value, plain.length, n, profiles),
+          sections.value,
         );
   if (published === null) {
     const reason: string =
@@ -272,7 +277,7 @@ export function stripConstructionSplitBand(
       });
     return refuseGeometry("construction", reason);
   }
-  const preparedSurface = AutoMovieEngineSolidChain.surface(published.chain);
+  const preparedSurface = solidChainSurface(published.chain);
   if (!preparedSurface.success) {
     const reason: string = "the strip chain carries no surface";
     if (trace !== undefined)

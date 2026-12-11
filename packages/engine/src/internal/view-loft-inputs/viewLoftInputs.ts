@@ -16,7 +16,7 @@ import { AutoMovieEngineViewOutlineRead } from "../../geometry/AutoMovieEngineVi
 export function viewLoftInputs(
   part: IAutoMovieViewPart,
   source: IAutoMovieLoftViewSource.ISource | null,
-  report: (contract: string, detail: string) => void,
+  report: (contract: string, detail: string, findings?: readonly IAutoMovieGeometryError[]) => void,
 ): IAutoMovieViewLoftInputsInputs | null {
   const reused: Partial<Record<string, IAutoMovieViewOutline.IOutline>> = {};
   if (source !== null) {
@@ -60,7 +60,8 @@ export function viewLoftInputs(
       const result: IAutoMovieViewOutline.IResult =
         AutoMovieEngineViewOutline.create(outline, closing ? ends : {});
       if (!result.success) {
-        for (const error of result.errors) report(error.contract, `${name}: ${error.reason}`);
+        for (const error of result.errors)
+          report(error.contract, `${name}: ${error.reason}`, [error]);
         return null;
       }
       prepared = result.value;
@@ -72,7 +73,7 @@ export function viewLoftInputs(
         station,
       );
       if (!value.success) {
-        report("outline", `${name}: ${readGeometryFailureReason(value)}`);
+        report("outline", `${name}: ${readGeometryFailureReason(value)}`, value.errors);
         return null;
       }
       return value.value;

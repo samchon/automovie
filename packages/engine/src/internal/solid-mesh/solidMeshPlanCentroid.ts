@@ -5,7 +5,7 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
+import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
 
 /**
  * Read a triangle's centroid, refusing one not strictly inside as rounded.
@@ -21,7 +21,7 @@ export function solidMeshPlanCentroid(
   ];
   return points.every(
     (corner: Readonly<AutoMovieVector2Tuple>, index: number): boolean =>
-      AutoMovieEngineConstruction.orientSolidChart(corner, points[(index + 1) % 3]!, point) > 0,
+      orientSolidChart(corner, points[(index + 1) % 3]!, point) > 0,
   )
     ? { success: true, value: point }
     : refuseGeometry("mesh", "visibility triangle has no represented strict centroid");

@@ -6,7 +6,7 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
+import { witnessSolidChartTriangle } from "../solid-chart-mesh/witnessSolidChartTriangle";
 import { isOnSolidChartSegment } from "../solid-construction/isOnSolidChartSegment";
 import type { ISolidMeshPlanComponent } from "./ISolidMeshPlanComponent";
 import { solidMeshConstraintsMidpoint } from "./solidMeshConstraintsMidpoint";
@@ -133,7 +133,7 @@ export function solidMeshPlanBridge(
       )
         continue;
       if (!isOnSolidChartSegment(first, end, middle)) {
-        const witness: IAutoMovieResult<boolean, IAutoMovieGeometryError, null> = AutoMovieEngineConstruction.witnessSolidChartTriangle(
+        const witness: IAutoMovieResult<boolean, IAutoMovieGeometryError, null> = witnessSolidChartTriangle(
           vertices,
           edges,
           candidate,

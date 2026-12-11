@@ -10,13 +10,16 @@ const cylinder = (domain: [number, number]): IAutoMovieSolidSurface => ({
   orientation: 1,
   domain,
   period: 2 * Math.PI,
-  jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => ({
-    p: [2 * Math.cos(v), 2 * Math.sin(v), u],
-    u: [0, 0, 1],
-    v: [-2 * Math.sin(v), 2 * Math.cos(v), 0],
-    uu: [0, 0, 0],
-    uv: [0, 0, 0],
-    vv: [-2 * Math.cos(v), -2 * Math.sin(v), 0],
+  jet: (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> => ({
+    success: true,
+    value: {
+      p: [2 * Math.cos(v), 2 * Math.sin(v), u],
+      u: [0, 0, 1],
+      v: [-2 * Math.sin(v), 2 * Math.cos(v), 0],
+      uu: [0, 0, 0],
+      uv: [0, 0, 0],
+      vv: [-2 * Math.cos(v), -2 * Math.sin(v), 0],
+    },
   }),
 });
 
@@ -37,7 +40,7 @@ describe("solidFootOf", () => {
   test("refuses a guess off the domain, a foot beyond it and a degenerate chart", () => {
     assert.equal(solidFootOf(cylinder([-1, 1]), [5, 0, 0], [3, 0], 1e-12), null);
     assert.equal(solidFootOf(cylinder([-1, 1]), [5, 0, 3], [0, 0], 1e-12), null);
-    const pinched: IAutoMovieSolidSurface = { ...cylinder([-10, 10]), jet: (u: number): IAutoMovieSolidSurface.IJet => ({ p: [0, 0, u], u: [0, 0, 1], v: [0, 0, 0], uu: [0, 0, 0], uv: [0, 0, 0], vv: [0, 0, 0] }) };
+    const pinched: IAutoMovieSolidSurface = { ...cylinder([-10, 10]), jet: (u: number): ReturnType<IAutoMovieSolidSurface["jet"]> => ({ success: true, value: { p: [0, 0, u], u: [0, 0, 1], v: [0, 0, 0], uu: [0, 0, 0], uv: [0, 0, 0], vv: [0, 0, 0] } }) };
     assert.equal(solidFootOf(pinched, [1, 0, 0], [0, 0], 1e-12), null);
   });
 });

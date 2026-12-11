@@ -376,10 +376,7 @@ export function constructionPortRealize(
         // Its station-L line is already exact; a point past it maps to the part's rail at the band's correspondence of its clock.
         exact: {
           count: n,
-          across: (_, v) => {
-            const [u, phase] = exact.rail(v);
-            return { success: true, value: { u, v: phase } };
-          },
+          across: (_, v) => exact.rail(v),
         },
       },
     );

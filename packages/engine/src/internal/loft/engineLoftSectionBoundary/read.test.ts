@@ -33,7 +33,7 @@ describe("read", () => {
       const out: IAutoMovieResult<
         IAutoMovieLoftViewRead.IJets,
         IAutoMovieGeometryError,
-        null,
+        null
       > = read(bridge(0, 10), s);
       assert.ok(out.success);
       if (!out.success) continue;

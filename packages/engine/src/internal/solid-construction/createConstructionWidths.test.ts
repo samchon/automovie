@@ -14,17 +14,17 @@ function cylinderTrace(radius: number): IAutoMovieConstructionWidths.ITraced {
   const part: IAutoMovieSolidSurface = {
     name: "cylinder",
     orientation: 1,
-    jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => {
+    jet: (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> => {
       const c: number = Math.cos(v);
       const s: number = Math.sin(v);
-      return {
+      return { success: true, value: {
         p: [radius * c, radius * s, u],
         u: [0, 0, 1],
         v: [-radius * s, radius * c, 0],
         uu: [0, 0, 0],
         uv: [0, 0, 0],
         vv: [-radius * c, -radius * s, 0],
-      };
+      } };
     },
   };
   const points: IAutoMovieSolidIntersection.IPoint[] = Array.from(
@@ -47,7 +47,7 @@ function cylinderTrace(radius: number): IAutoMovieConstructionWidths.ITraced {
   return {
     part,
     diff: false,
-    host: { name: "host", faces: [part], kept: () => true, across: () => null },
+    host: { name: "host", faces: [part], kept: () => ({ success: true, value: true }), across: () => ({ success: true, value: null }) },
     curve: {
       part: part.name,
       host: "host",
@@ -55,7 +55,7 @@ function cylinderTrace(radius: number): IAutoMovieConstructionWidths.ITraced {
       points,
       winding: 0,
       partWinding: 0,
-      at: () => null,
+      at: () => ({ success: true, value: null }),
     },
   };
 }

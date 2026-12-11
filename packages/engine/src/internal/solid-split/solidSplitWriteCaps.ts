@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
+import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
 import { AutoMovieEnginePlanarArea } from "../../geometry/AutoMovieEnginePlanarArea";
-import { AutoMovieEnginePlanarRegion } from "../../geometry/AutoMovieEnginePlanarRegion";
+import { triangulateRegion } from "../planar-region/triangulateRegion";
 import { MOTION_KEY_ZERO } from "../exact-polynomials/motionKeyFraction";
 import type { ISolidSplitBoundaryEdge } from "./ISolidSplitBoundaryEdge";
 import type { ISolidSplitContour } from "./ISolidSplitContour";
@@ -60,7 +60,7 @@ export function solidSplitWriteCaps(
         Math.abs(candidate.area) > Math.abs(contour.area) &&
         (contour.parent === undefined ||
           Math.abs(candidate.area) < Math.abs(contour.parent.area)) &&
-        AutoMovieEngineGeometry.pointInPlanarRing(
+        pointInPlanarRing(
           contour.points[0]!,
           candidate.points,
         )
@@ -78,13 +78,11 @@ export function solidSplitWriteCaps(
       (candidate: ISolidSplitContour): boolean => candidate.parent === outer,
     );
     const plan: IAutoMovieRegionTriangulation =
-      AutoMovieEnginePlanarRegion.triangulate(
-        {
-          outer: outer.points,
-          holes: holes.map(
-            (hole: ISolidSplitContour): readonly IAutoMoviePlanarPoint[] => hole.points,
-          ),
-        },
+      triangulateRegion(
+        outer.points,
+        holes.map(
+          (hole: ISolidSplitContour): readonly IAutoMoviePlanarPoint[] => hole.points,
+        ),
         "solid split cap",
       );
     const source: ISolidSplitVertex[] = [

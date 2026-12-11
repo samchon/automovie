@@ -25,7 +25,7 @@ export function solidDomainJet(
     copied.push([row[0], row[1], row[2]]);
   }
   return {
-    success: true,
+    ...sampled,
     value: {
       p: copied[0]!,
       u: copied[1]!,

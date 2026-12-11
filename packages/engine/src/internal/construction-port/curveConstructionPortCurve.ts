@@ -7,7 +7,7 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSolidCycle } from "../../geometry/AutoMovieEngineSolidCycle";
+import { solidCycleShift } from "../solid-cycle/solidCycleShift";
 import type { ICurveConstructionPortCurveAtResult } from "./ICurveConstructionPortCurveAtResult";
 import type { ICurveConstructionPortCurveColumns } from "./ICurveConstructionPortCurveColumns";
 import type { ICurveConstructionPortCurveDirectionResult } from "./ICurveConstructionPortCurveDirectionResult";
@@ -41,7 +41,7 @@ export function curveConstructionPortCurve(
   function normal(u: number, v: number): [number, number] {
     return [
       (u - y0) / a,
-      (AutoMovieEngineSolidCycle.shift(v, p0, period) - p0) / (s * b),
+      (solidCycleShift(v, p0, period) - p0) / (s * b),
     ];
   }
   const value: IAutoMovieConstructionPortCurve.ICurve = {

@@ -237,7 +237,10 @@ export function createConstructionPortBand(
   };
   const value: IAutoMovieConstructionBandEdge = {
     surface,
-    rail: (c: number): ConstructionPortBandV2 => rail(c).p,
+    rail: (c: number): ReturnType<IAutoMovieConstructionBandEdge["rail"]> => {
+      const [u, v]: ConstructionPortBandV2 = rail(c).p;
+      return { success: true, value: { u, v } };
+    },
     clock: (target: number): number =>
       invertConstructionRailPhase((clock) => phase(clock)[0], sense, turn, target),
   };

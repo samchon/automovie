@@ -12,13 +12,16 @@ const tube = (z0: number): IAutoMovieSolidSurface => ({
   name: "child",
   orientation: 1,
   period: 2 * Math.PI,
-  jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => ({
-    p: [2 * Math.cos(v), 2 * Math.sin(v), z0 - u],
-    u: [0, 0, -1],
-    v: [-2 * Math.sin(v), 2 * Math.cos(v), 0],
-    uu: [0, 0, 0],
-    uv: [0, 0, 0],
-    vv: [-2 * Math.cos(v), -2 * Math.sin(v), 0],
+  jet: (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> => ({
+    success: true,
+    value: {
+      p: [2 * Math.cos(v), 2 * Math.sin(v), z0 - u],
+      u: [0, 0, -1],
+      v: [-2 * Math.sin(v), 2 * Math.cos(v), 0],
+      uu: [0, 0, 0],
+      uv: [0, 0, 0],
+      vv: [-2 * Math.cos(v), -2 * Math.sin(v), 0],
+    },
   }),
 });
 const N: number = 16;

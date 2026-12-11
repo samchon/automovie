@@ -6,7 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
+import { rootsViewSinPolynomial } from "../../exact-polynomials/rootsViewSinPolynomial";
+import { rootsViewPolynomial } from "../../exact-polynomials/rootsViewPolynomial";
 import { at as atViewParameter } from "../engineViewParameter/at";
 import { station as stationViewParameter } from "../engineViewParameter/station";
 
@@ -73,8 +74,8 @@ export function supportStations(
       const found: IAutoMovieResult<
         number[],
         IAutoMovieGeometryError,
-        null,
-      > = AutoMovieEngineConstruction.rootsViewSinPolynomial(
+        null
+      > = rootsViewSinPolynomial(
         polynomial,
         x0,
         h,
@@ -85,7 +86,7 @@ export function supportStations(
         return mapGeometryFailureReason(found, (reason) => `affine source support interval ${i}: ${reason}`);
       roots = found.value;
     } else
-      roots = AutoMovieEngineConstruction.rootsViewPolynomial(polynomial).filter(
+      roots = rootsViewPolynomial(polynomial).filter(
         (t: number): boolean => t > interval[0] && t < interval[1],
       );
     for (const t of roots) {

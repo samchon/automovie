@@ -11,7 +11,7 @@ const start: number = 0.25;
 const plane: IAutoMovieSolidSurface = {
   name: "plane",
   orientation: 1,
-  jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => ({ p: [u, v, 0], u: [1, 0, 0], v: [0, 1, 0], uu: [0, 0, 0], uv: [0, 0, 0], vv: [0, 0, 0] }),
+  jet: (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> => ({ success: true, value: { p: [u, v, 0], u: [1, 0, 0], v: [0, 1, 0], uu: [0, 0, 0], uv: [0, 0, 0], vv: [0, 0, 0] } }),
 };
 const point = (t: number): IAutoMovieSolidIntersection.IPoint => ({
   t, s: 0, phi: t, face: 0, y: 0, theta: 0,

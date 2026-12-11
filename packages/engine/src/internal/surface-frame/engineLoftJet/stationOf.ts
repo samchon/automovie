@@ -8,11 +8,12 @@ import type {
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
-import { AutoMovieEngineLoftCapRead } from "../../../geometry/AutoMovieEngineLoftCapRead";
-import { AutoMovieEngineLoftChain } from "../../../geometry/AutoMovieEngineLoftChain";
-import { AutoMovieEngineLoftCoefficientSource } from "../../../geometry/AutoMovieEngineLoftCoefficientSource";
-import { AutoMovieEngineLoftFrameSource } from "../../../geometry/AutoMovieEngineLoftFrameSource";
-import { AutoMovieEngineLoftSection } from "../../../geometry/AutoMovieEngineLoftSection";
+import { jet as readCapJet } from "../../loft/engineLoftCapRead/jet";
+import { bracket } from "../../loft/engineLoftChain/bracket";
+import { controls } from "../../loft/engineLoftCoefficientSource/controls";
+import { weights as readCoefficientWeights } from "../../loft/engineLoftCoefficientSource/weights";
+import { actual as readActualFrame } from "../engineLoftFrameSource/actual";
+import { jet as prepareSectionJet } from "../../loft/engineLoftSection/jet";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
 import type { IStation } from "./IStation";
@@ -23,16 +24,16 @@ export function stationOf(
   chain: IAutoMovieLoftChain,
   s: number,
 ): IAutoMovieResult<IStation, IAutoMovieGeometryError, null> {
-  const cap = AutoMovieEngineLoftCapRead.jet(chain, s);
+  const cap = readCapJet(chain, s);
   if (!cap.success) return cap;
   if (cap.value !== null)
     return { success: true, value: { controls: null, ...cap.value } };
-  const [lo, hi] = AutoMovieEngineLoftChain.bracket(chain, s);
+  const [lo, hi] = bracket(chain, s);
   const a: IAutoMovieLoftChain.ILayer = chain.layers[lo]!;
   const b: IAutoMovieLoftChain.ILayer = chain.layers[hi]!;
   const H: number = b.y - a.y;
   const u: number = Math.min(1, Math.max(0, (s - a.y) / H));
-  const prepared = AutoMovieEngineLoftSection.jet(chain, s);
+  const prepared = prepareSectionJet(chain, s);
   if (!prepared.success) return prepared;
   const native = prepared.value;
   const w: number[][] = [0, 1, 2].map((order: number): number[] =>
@@ -42,7 +43,7 @@ export function stationOf(
   // Section coefficients and plane, each with its two station derivatives.
   const source: IAutoMovieLoftCoefficientSource.IControls | null =
     native === null
-      ? AutoMovieEngineLoftCoefficientSource.controls(chain, s)
+      ? controls(chain, s)
       : null;
   const coefficientWeights: number[][] =
     native !== null
@@ -50,7 +51,7 @@ export function stationOf(
       : source === null
         ? w
         : [0, 1, 2].map((order: number): number[] =>
-            AutoMovieEngineLoftCoefficientSource.weights(
+            readCoefficientWeights(
               source,
               order as 0 | 1 | 2,
             ),
@@ -79,7 +80,7 @@ export function stationOf(
       ? new Array<number>(2 * n)
       : AutoMovieEngineStationHermite.combine(ca, cb, x),
   );
-  const frame = AutoMovieEngineLoftFrameSource.actual(a, b, s);
+  const frame = readActualFrame(a, b, s);
   if (!frame.success) return frame;
   const actual = frame.value;
   let f: number[][];

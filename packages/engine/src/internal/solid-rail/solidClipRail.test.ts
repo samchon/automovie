@@ -1,6 +1,7 @@
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import type { IAutoMovieSolidBody, IAutoMovieSolidClip, IAutoMovieSolidCycle, IAutoMovieSolidSurface, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { ConstructionBlendFixture as Fixture } from "../test/engine/construction/ConstructionBlendFixture";
@@ -24,8 +25,11 @@ function sheet(name: string, orientation: 1 | -1): IAutoMovieSolidSurface {
     name,
     orientation,
     domain: [6, 12],
-    jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => ({
-      p: [u, v, 0], u: [1, 0, 0], v: [0, 1, 0], uu: [0, 0, 0], uv: [0, 0, 0], vv: [0, 0, 0],
+    jet: (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> => ({
+      success: true,
+      value: {
+        p: [u, v, 0], u: [1, 0, 0], v: [0, 1, 0], uu: [0, 0, 0], uv: [0, 0, 0], vv: [0, 0, 0],
+      },
     }),
   };
 }
@@ -62,12 +66,12 @@ describe("solidClipRail", (): void => {
       assert.deepEqual(point.faces, [0], `faces ${k}`);
       assert.ok(near(point.phase, (2 * Math.PI * k) / 48, 1e-12), `phase ${k}`);
       const chart: [number, number] = point.chart.get(0)!;
-      const at: number[] = fixture.body.faces[0]!.surface.jet(chart[0], chart[1]).p;
+      const at: number[] = requireGeometryValue(fixture.body.faces[0]!.surface.jet(chart[0], chart[1])).p;
       assert.deepEqual(at, fixture.body.mesh.positions.slice(3 * point.vertex, 3 * point.vertex + 3), `vertex ${k}`);
       assert.ok(near(Math.hypot(at[1]!, at[2]!), 30, 0.05), `on the beam ${k}`);
     });
     // 6 mm beyond the post's radius 15 along the beam, on its top line.
-    const first: number[] = fixture.body.faces[0]!.surface.jet(rail[0]!.chart.get(0)![0], rail[0]!.chart.get(0)![1]).p;
+    const first: number[] = requireGeometryValue(fixture.body.faces[0]!.surface.jet(rail[0]!.chart.get(0)![0], rail[0]!.chart.get(0)![1])).p;
     assert.ok(near(first[0]!, 21, 1e-6) && near(first[1]!, 0, 1e-6) && near(first[2]!, 30, 1e-6), JSON.stringify(first));
   });
 
@@ -81,7 +85,9 @@ describe("solidClipRail", (): void => {
     assert.ok(near(forks[1]!.phase, (3 * Math.PI) / 2, 1e-9));
     for (const fork of forks) {
       assert.deepEqual([...fork.chart.keys()].sort((a: number, b: number): number => a - b), [0, 1]);
-      const where: number[][] = [...fork.chart.entries()].map(([face, chart]: [number, [number, number]]): number[] => across.body.faces[face]!.surface.jet(chart[0], chart[1]).p);
+      const where: number[][] = [...fork.chart.entries()].map(([face, chart]: [number, [number, number]]): number[] =>
+        requireGeometryValue(across.body.faces[face]!.surface.jet(chart[0], chart[1])).p,
+      );
       assert.ok(where[0]!.every((x: number, k: number): boolean => near(x, where[1]![k]!, 1e-6)), "same point from both faces");
       assert.ok(near(where[0]![0]!, 0, 1e-6), "on the junction");
       assert.ok(near(Math.hypot(where[0]![1]!, where[0]![2]!), 30, 0.05), "on the beam");

@@ -23,7 +23,10 @@ export function constructionContinuationRealize(
   body: IAutoMovieSolidBody.IBody,
   state: IAutoMovieConstructionState.IState,
   walk: (node: IAutoMovieConstructionNode) => void,
-  report: (node: string, contract: string, detail: string) => void,
+  report: (
+    node: string, contract: string, detail: string,
+    findings?: readonly IAutoMovieGeometryError[],
+  ) => void,
 ): void {
   // Two ends whose sections cannot share one ring are joined by a band (`IAutoMovieConstructionContinuation.band`).
   if (node.band !== undefined)
@@ -68,6 +71,7 @@ export function constructionContinuationRealize(
           previous.apply(chain);
         if (!result.success) {
           previous.error = readGeometryFailureReason(result);
+          previous.findings = result.errors;
           return result;
         }
         previous.applied = true;
@@ -87,8 +91,8 @@ export function constructionContinuationRealize(
   /*
    * Keep the diagnostic while discarding every post-checkpoint part effect.
    */
-  function fail(detail: string): void {
-    report(node.name, "shared end", detail);
+  function fail(detail: string, findings?: readonly IAutoMovieGeometryError[]): void {
+    report(node.name, "shared end", detail, findings);
     restoreConstructionState(body, state, snapshot);
   }
   state.overrides.set(node.partFace, override);
@@ -98,6 +102,7 @@ export function constructionContinuationRealize(
     if (!override.applied || partIndex === undefined)
       return fail(
         override.error ?? `the part face ${node.partFace} was not realized`,
+        override.findings,
       );
     const partKind: "start" | "end" =
       node.partEnd === "bottom" ? "start" : "end";
@@ -118,7 +123,7 @@ export function constructionContinuationRealize(
       count: hostChain.samples,
       sign: signConstructionContinuation(node.hostEnd, node.partEnd),
     });
-    if (!ring.success) return fail(readGeometryFailureReason(ring));
+    if (!ring.success) return fail(readGeometryFailureReason(ring), ring.errors);
   } catch (error: unknown) {
     restoreConstructionState(body, state, snapshot);
     throw error;

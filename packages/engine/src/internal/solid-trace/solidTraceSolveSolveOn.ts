@@ -7,7 +7,7 @@ import type {
   IAutoMovieSolidTraceTrialTrial,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
+import { solidTraceTrial } from "../solid-construction/solidTraceTrial";
 import type { AutoMovieEngineSolidTraceSolve } from "../../geometry/AutoMovieEngineSolidTraceSolve";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
@@ -59,7 +59,7 @@ export function solidTraceSolveSolveOn(
       ...(partStart.success ? {} : { errors: partStart.errors }),
     });
   const initialA: IAutoMovieSolidSurface.IJet = partStart.value;
-  const initialB: IAutoMovieSolidTraceTrialTrial | null = AutoMovieEngineConstruction.solidTraceTrial(
+  const initialB: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
     host,
     face,
     x[2],
@@ -136,7 +136,7 @@ export function solidTraceSolveSolveOn(
         continue;
       }
       const ay: IAutoMovieSolidSurface.IJet = partTrial.value;
-      const by: IAutoMovieSolidTraceTrialTrial | null = AutoMovieEngineConstruction.solidTraceTrial(
+      const by: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
         host,
         currentFace,
         y[2],
@@ -199,7 +199,7 @@ export function solidTraceSolveSolveOn(
       y[1],
     ).value;
     if (ay !== null) {
-      const by: IAutoMovieSolidTraceTrialTrial | null = AutoMovieEngineConstruction.solidTraceTrial(
+      const by: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
         host,
         currentFace,
         y[2],

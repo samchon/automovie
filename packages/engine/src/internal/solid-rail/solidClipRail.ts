@@ -113,20 +113,21 @@ export function solidClipRail(
           high!.hostPoint[1] - low!.hostPoint[1],
           high!.hostPoint[2] - low!.hostPoint[2],
         );
-        const off: [number, number] = solidClipSeam(
+        const adjacent: boolean =
+          index[low!.hostFace] === faces[k] &&
+          index[high!.hostFace] === next;
+        if (adjacent && gap <= SOLID_CLIP_CROSSING) break;
+        const off: ReturnType<typeof solidClipSeam> = solidClipSeam(
           body,
           faces[k]!,
           next,
           low!,
           high!,
         );
-        if (
-          index[low!.hostFace] === faces[k] &&
-          index[high!.hostFace] === next &&
-          (gap <= SOLID_CLIP_CROSSING || off[0] <= off[1] + SOLID_CLIP_CROSSING)
-        )
-          break;
-        return refuseGeometry("construction", `no rail at t ${m}, between the columns at t ${lo} and ${hi} where the rail leaves face ${faces[k]} for face ${next} (its two ends stand ${gap} mm apart and ${off[0]} mm off the seam, which stands ${off[1]} mm off its chord)`);
+        if (!off.success) return off;
+        const { ends, seam } = off.value;
+        if (adjacent && ends <= seam + SOLID_CLIP_CROSSING) break;
+        return refuseGeometry("construction", `no rail at t ${m}, between the columns at t ${lo} and ${hi} where the rail leaves face ${faces[k]} for face ${next} (its two ends stand ${gap} mm apart and ${ends} mm off the seam, which stands ${seam} mm off its chord)`);
       }
       if (index[r.hostFace] === faces[k]) {
         lo = m;

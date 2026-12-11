@@ -326,6 +326,7 @@ export function solidJoinCompose(
                 : [k],
           )
         : [],
+      normalCheck.findings,
     );
 
   /** Read the chord laws; only a sampled part has a varying part chord. */

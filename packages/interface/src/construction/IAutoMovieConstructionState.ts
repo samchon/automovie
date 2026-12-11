@@ -85,6 +85,9 @@ export namespace IAutoMovieConstructionState {
 
     /** The premise it broke, or null. */
     error: string | null;
+
+    /** Findings from a rejected endpoint replacement. */
+    findings?: readonly IAutoMovieGeometryError[];
   }
 
   /**

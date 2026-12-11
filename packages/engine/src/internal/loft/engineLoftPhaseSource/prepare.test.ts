@@ -24,7 +24,7 @@ describe("prepare", () => {
     const result: IAutoMovieResult<
       IAutoMovieLoftPhaseSource.ISource,
       IAutoMovieGeometryError,
-      null,
+      null
     > = prepare([0, 1], curves);
     assert.deepEqual(result, {
       success: true,

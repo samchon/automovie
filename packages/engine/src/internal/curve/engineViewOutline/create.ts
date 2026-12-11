@@ -86,7 +86,7 @@ export function create(
   const prepared: IAutoMovieResult<
     IAutoMovieConstructionOutlineParameter | undefined,
     IAutoMovieGeometryError,
-    null,
+    null
   > = prepareViewParameter(outline.parameter ?? inferred);
   if (!prepared.success)
     return prefix(prepared);

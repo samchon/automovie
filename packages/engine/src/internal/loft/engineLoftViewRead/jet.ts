@@ -1,4 +1,5 @@
-import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
+import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieViewOutline,
   IAutoMovieViewSectionField,
@@ -13,16 +14,19 @@ export function jet(
   outline: IAutoMovieViewOutline.IOutline,
   station: number,
   name: string,
-): IAutoMovieViewSectionField.IStationJet {
+): IAutoMovieResult<IAutoMovieViewSectionField.IStationJet, IAutoMovieGeometryError, null> {
   const result: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError, null> = at(
     outline,
     station,
   );
-  if (!result.success) throw new Error(`${name}: ${readGeometryFailureReason(result)}`);
+  if (!result.success)
+    return mapGeometryFailureReason(result, (reason: string): string => `${name}: ${reason}`);
   const reading: IAutoMovieViewOutline.IReading = result.value;
   if (reading.stationJet === null)
-    throw new Error(
+    return refuseGeometry(
+      "measurement",
       `${name}: physical source2 is unavailable (${reading.stationJetStatus}).`,
+      { path: "$input.station", value: station },
     );
-  return [reading.value, reading.stationJet[0], reading.stationJet[1]];
+  return { ...result, value: [reading.value, reading.stationJet[0], reading.stationJet[1]] };
 }

@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { solidCyclePiece } from "../solid-cycle/solidCyclePiece";
-import { solidCycleRead } from "../solid-cycle/solidCycleRead";
+import { keepsSolidClipSide } from "./keepsSolidClipSide";
 import { solidCycleShift } from "../solid-cycle/solidCycleShift";
 import { SOLID_CLIP_SIDE } from "./SOLID_CLIP_SIDE";
 import { solidClipCarried } from "./solidClipCarried";
@@ -215,25 +215,12 @@ export function solidClipClipPair(
       Math.min(gap(probe, first[index - 1]!), gap(probe, first[index + 1]!));
     const c: [number, number] = probe.chart.get(face)!;
     const e: [number, number] = probe.across;
-    /** Whether a cycle keeps the probe's side past the rail. */
-    function keeps(k: IAutoMovieSolidCycle.ICycle): boolean {
-      return (
-        solidCycleRead(
-          k,
-          c[0] + side * e[0],
-          c[1] + side * e[1],
-          period,
-        ) &&
-        !solidCycleRead(
-          k,
-          c[0] - side * e[0],
-          c[1] - side * e[1],
-          period,
-        )
-      );
-    }
-    if (keeps(two) && !keeps(one)) chosen = two;
-    else if (!keeps(one))
+    const secondHeld: ReturnType<typeof keepsSolidClipSide> = keepsSolidClipSide(two, c, e, side, period);
+    if (!secondHeld.success) return secondHeld;
+    const firstHeld: ReturnType<typeof keepsSolidClipSide> = keepsSolidClipSide(one, c, e, side, period);
+    if (!firstHeld.success) return firstHeld;
+    if (secondHeld.value && !firstHeld.value) chosen = two;
+    else if (!firstHeld.value)
       return refuseGeometry("construction", `neither side of the rail's two runs across face ${f.surface.name} keeps the face past the rail`);
   }
   f.cycles.splice(f.cycles.indexOf(a), 1, chosen);

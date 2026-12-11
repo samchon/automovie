@@ -168,16 +168,22 @@ export function solidBodyMergeMerge(
     if (carriedResult !== null && !carriedResult.success) return carriedResult;
     const carried: IPreparedSolidBodyBand["carried"] = carriedResult?.value ?? null;
     const registered = carried?.surface ?? blendSurface;
-    const guidedSurface =
+    const guide =
       input.interiorGuide === undefined
-        ? registered
+        ? null
         : raiseSolidBlendGuide(registered, blend, input.interiorGuide);
-    if (guidedSurface === null)
+    if (guide !== null && !guide.success) return guide;
+    if (guide?.value === null)
       return refuseGeometry("construction", "the interior guide has no regular rail chord", {
         path: "interiorGuide", value: input.interiorGuide,
       });
+    const guidedSurface: IAutoMovieSolidSurface = guide?.value ?? registered;
     const rows: number = Math.max(input.rows, carried?.minimumRows ?? 0);
-    return { success: true, value: { blend, blendSurface, carried, guidedSurface, rows } };
+    return {
+      success: true,
+      value: { blend, blendSurface, carried, guidedSurface, rows },
+      ...(guide?.warnings === undefined ? {} : { warnings: guide.warnings }),
+    };
   }
   const prepared = prepareBand(join);
   if (!prepared.success) return fail("blend surface", readGeometryFailureReason(prepared), prepared);

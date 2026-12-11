@@ -12,13 +12,16 @@ function plane(name: string, along: AutoMovieVector3Tuple, across: AutoMovieVect
     name,
     orientation: 1,
     domain: [-100, 100],
-    jet: (s: number, t: number): IAutoMovieSolidSurface.IJet => ({
-      p: [s * along[0] + t * across[0], s * along[1] + t * across[1], s * along[2] + t * across[2]],
-      u: along,
-      v: across,
-      uu: zero,
-      uv: zero,
-      vv: zero,
+    jet: (s: number, t: number): ReturnType<IAutoMovieSolidSurface["jet"]> => ({
+      success: true,
+      value: {
+        p: [s * along[0] + t * across[0], s * along[1] + t * across[1], s * along[2] + t * across[2]],
+        u: along,
+        v: across,
+        uu: zero,
+        uv: zero,
+        vv: zero,
+      },
     }),
   };
 }
@@ -26,8 +29,8 @@ function plane(name: string, along: AutoMovieVector3Tuple, across: AutoMovieVect
 const host: IAutoMovieSolidAtlas = {
   name: "host",
   faces: [plane("host", [1, 0, 0], [0, 1, 0])],
-  kept: (): boolean => true,
-  across: (): null => null,
+  kept: () => ({ success: true, value: true }),
+  across: () => ({ success: true, value: null }),
 };
 /* The curve point at the origin, running along +x, with the given chart rates. */
 const at = (rate: [number, number, number, number]): IAutoMovieSolidIntersection.IPoint => ({

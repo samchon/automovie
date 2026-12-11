@@ -10,13 +10,16 @@ const cylinder = (name: string, r: number, cy: number, z0: number, dir: 1 | -1, 
   name,
   orientation,
   period: 2 * Math.PI,
-  jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => ({
-    p: [r * Math.cos(v), cy + r * Math.sin(v), z0 + dir * u],
-    u: [0, 0, dir],
-    v: [-r * Math.sin(v), r * Math.cos(v), 0],
-    uu: [0, 0, 0],
-    uv: [0, 0, 0],
-    vv: [-r * Math.cos(v), -r * Math.sin(v), 0],
+  jet: (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> => ({
+    success: true,
+    value: {
+      p: [r * Math.cos(v), cy + r * Math.sin(v), z0 + dir * u],
+      u: [0, 0, dir],
+      v: [-r * Math.sin(v), r * Math.cos(v), 0],
+      uu: [0, 0, 0],
+      uv: [0, 0, 0],
+      vv: [-r * Math.cos(v), -r * Math.sin(v), 0],
+    },
   }),
 });
 const input: IAutoMovieConstructionSplitBand.IInput = {

@@ -12,7 +12,8 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSolidCycle } from "../../geometry/AutoMovieEngineSolidCycle";
+import { solidCycleCopy } from "../solid-cycle/solidCycleCopy";
+import { solidCycleHeld } from "../solid-cycle/solidCycleHeld";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { createConstructionSkinCut } from "../construction-skin/createConstructionSkinCut";
 import { planeConstructionSplitCompose } from "../construction-split/planeConstructionSplitCompose";
@@ -92,7 +93,7 @@ export function createConstructionSplitBoundary(
     };
   }
   const cycles: IAutoMovieSolidCycle.ICycle[] = face.cycles.map(
-    AutoMovieEngineSolidCycle.copy,
+    solidCycleCopy,
   );
   const source: IAutoMovieSolidBody.IFace["sourceAtlas"] = face.sourceAtlas;
 
@@ -120,7 +121,7 @@ export function createConstructionSplitBoundary(
       if (!kept.value) return outside();
     }
     for (const cycle of cycles) {
-      const kept = AutoMovieEngineSolidCycle.held(cycle, s, phase, host.period);
+      const kept = solidCycleHeld(cycle, s, phase, host.period);
       if (!kept.success) return kept;
       if (!kept.value) return outside();
     }

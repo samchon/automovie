@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftChain } from "../../geometry/AutoMovieEngineLoftChain";
-import { AutoMovieEngineLoftCoefficientSource } from "../../geometry/AutoMovieEngineLoftCoefficientSource";
-import { AutoMovieEngineLoftFrameSource } from "../../geometry/AutoMovieEngineLoftFrameSource";
+import { controls } from "../loft/engineLoftCoefficientSource/controls";
+import { validate } from "../surface-frame/engineLoftFrameSource/validate";
 import { AutoMovieEngineLoftSection } from "../../geometry/AutoMovieEngineLoftSection";
 import { AutoMovieEngineLoftSectionConnect } from "../../geometry/AutoMovieEngineLoftSectionConnect";
 import { AutoMovieEngineLoftSectionSource } from "../../geometry/AutoMovieEngineLoftSectionSource";
@@ -45,8 +45,8 @@ export function applyConstructionContinuation(
     hostEnd === "bottom"
       ? host.layers[0]!
       : host.layers[host.layers.length - 1]!;
-  AutoMovieEngineLoftFrameSource.validate(source);
-  AutoMovieEngineLoftCoefficientSource.controls(host, source.y);
+  validate(source);
+  controls(host, source.y);
   const index: number = partEnd === "bottom" ? 0 : part.layers.length - 1;
   const layer: IAutoMovieLoftChain.ILayer = applyConstructionContinuationTransform(
     source,

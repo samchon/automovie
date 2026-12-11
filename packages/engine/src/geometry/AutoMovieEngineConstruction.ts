@@ -143,7 +143,7 @@ export namespace AutoMovieEngineConstruction {
     part: IAutoMovieLoftChain,
     partEnd: "bottom" | "top",
     sign: 1 | -1,
-  ): string | null {
+  ): IAutoMovieResult<null, IAutoMovieGeometryError> {
     return constructionBoundaryImplementation(
       host,
       hostEnd,

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import type { IAutoMovieViewSectionField } from "@automovie/interface";
 
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
@@ -23,7 +24,7 @@ function prepared(): IAutoMovieViewSectionField.IPrepared {
 // The numeric section radius with the first extent at 3 + s.
 function R(s: number, phi: number): number {
   const local: number[] = [3 + s, ...extents.slice(1)];
-  return value(create(local, shoulders, curvatures(NUMBER, local, shoulders)), phi);
+  return requireGeometryValue(value(create(local, shoulders, curvatures(NUMBER, local, shoulders)), phi));
 }
 // Central differences of R over station and phase.
 function differences(phi: number): number[] {

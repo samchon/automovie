@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
+import { rootsViewPolynomial } from "../../exact-polynomials/rootsViewPolynomial";
 import { at as atViewParameter } from "../engineViewParameter/at";
 import { station as stationViewParameter } from "../engineViewParameter/station";
 
@@ -98,7 +98,7 @@ export function distanceStations(
         }
     const lower: number = Math.max(0, (start - x0) / h);
     const upper: number = Math.min(1, (end - x0) / h);
-    for (const t of AutoMovieEngineConstruction.rootsViewPolynomial(
+    for (const t of rootsViewPolynomial(
       polynomial,
     )) {
       if (t <= lower || t >= upper) continue;

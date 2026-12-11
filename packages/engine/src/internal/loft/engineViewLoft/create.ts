@@ -16,17 +16,17 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
+import { viewLoftInputs } from "../../view-loft-inputs/viewLoftInputs";
 import { AutoMovieEngineLoftCapSource } from "../../../geometry/AutoMovieEngineLoftCapSource";
 import { AutoMovieEngineLoftCoefficientSource } from "../../../geometry/AutoMovieEngineLoftCoefficientSource";
 import { AutoMovieEngineLoftContract } from "../../../geometry/AutoMovieEngineLoftContract";
-import { AutoMovieEngineLoftFrameSource } from "../../../geometry/AutoMovieEngineLoftFrameSource";
+import { retain } from "../../surface-frame/engineLoftFrameSource/retain";
 import { AutoMovieEngineLoftSectionNative } from "../../../geometry/AutoMovieEngineLoftSectionNative";
 import { AutoMovieEngineLoftSectionSource } from "../../../geometry/AutoMovieEngineLoftSectionSource";
 import { AutoMovieEngineLoftViewRead } from "../../../geometry/AutoMovieEngineLoftViewRead";
 import { AutoMovieEngineLoftViewSource } from "../../../geometry/AutoMovieEngineLoftViewSource";
 import { AutoMovieEngineSeamStation } from "../../../geometry/AutoMovieEngineSeamStation";
-import { AutoMovieEngineSolidChain } from "../../../geometry/AutoMovieEngineSolidChain";
+import { solidChainSurface } from "../../solid-join/solidChainSurface";
 import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSplineCurve";
 import { AutoMovieEngineViewChain } from "../../../geometry/AutoMovieEngineViewChain";
 import { AutoMovieEngineViewSection } from "../../../geometry/AutoMovieEngineViewSection";
@@ -42,8 +42,15 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
   const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [];
   const producer: string = `view.${part.name}`;
   /** Record a failed input premise under the view producer that met it. */
-  function report(contract: string, detail: string): void {
-    diagnostics.push({ producer, level: 2, contract, detail });
+  function report(
+    contract: string,
+    detail: string,
+    findings?: readonly IAutoMovieGeometryError[],
+  ): void {
+    diagnostics.push({
+      producer, level: 2, contract, detail,
+      ...(findings === undefined ? {} : { findings }),
+    });
   }
   /** Return a failed admission: diagnostics without partial geometry. */
   function empty(): IAutoMovieViewLoft.IResult {
@@ -102,12 +109,12 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
     AutoMovieEngineLoftViewSource.create(part);
   if (admitted !== null && !admitted.success) {
     for (const fault of admitted.errors)
-      report(fault.contract, fault.reason);
+      report(fault.contract, fault.reason, [fault]);
     return empty();
   }
   const direct: IAutoMovieLoftViewSource.ISource | null =
     admitted?.value ?? null;
-  const inputs: IAutoMovieViewLoftInputsInputs | null = AutoMovieEngineConstruction.viewLoftInputs(
+  const inputs: IAutoMovieViewLoftInputsInputs | null = viewLoftInputs(
     part,
     direct,
     report,
@@ -273,7 +280,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
     // Without a direct source there is no reading, and the generic readers
     // below take its place.
     if (reading !== null && !reading.success) {
-      report("outline", readGeometryFailureReason(reading));
+      report("outline", readGeometryFailureReason(reading), reading.errors);
       continue;
     }
     const actual: IAutoMovieLoftViewRead.IValues | null =
@@ -329,7 +336,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
       const prepared: IAutoMovieResult<IAutoMovieViewChain.ISection, IAutoMovieGeometryError, null> =
         AutoMovieEngineLoftSectionNative.chain(actual);
       if (!prepared.success) {
-        report("view chain", `${at}: ${readGeometryFailureReason(prepared)}`);
+        report("view chain", `${at}: ${readGeometryFailureReason(prepared)}`, prepared.errors);
         continue;
       }
       chains.push({
@@ -490,16 +497,22 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
     const coefficients: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> =
       AutoMovieEngineLoftCoefficientSource.prepare(chain, parameter);
     if (!coefficients.success) {
-      report("coefficient parameter", readGeometryFailureReason(coefficients));
+      report("coefficient parameter", readGeometryFailureReason(coefficients), coefficients.errors);
       return { ...empty(), sections, chains };
     }
     chain = coefficients.value;
   }
-  const source: IAutoMovieLoftChain = AutoMovieEngineLoftFrameSource.retain(
+  const source: IAutoMovieLoftChain = retain(
     chain,
     part.axis,
   );
-  chain = AutoMovieEngineSeamStation.continuous(source);
+  const continued: ReturnType<typeof AutoMovieEngineSeamStation.continuous> =
+    AutoMovieEngineSeamStation.continuous(source);
+  if (!continued.success) {
+    report("section continuation", readGeometryFailureReason(continued), continued.errors);
+    return { ...empty(), sections, chains };
+  }
+  chain = continued.value;
   if (direct !== null)
     chain = AutoMovieEngineLoftSectionSource.retain(chain, direct);
   chain = AutoMovieEngineLoftCapSource.retain(chain, part.axis);
@@ -526,10 +539,10 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
     chain = { ...chain, phases: [...phases] };
   }
   const solid: IAutoMovieResult<IAutoMovieSolidSurface, IAutoMovieGeometryError, null> =
-    AutoMovieEngineSolidChain.surface(chain);
+    solidChainSurface(chain);
   if (!solid.success)
     for (const error of solid.errors)
-      report("solid surface", error.reason);
+      report("solid surface", error.reason, [error]);
   return {
     chain,
     surface: solid.value,

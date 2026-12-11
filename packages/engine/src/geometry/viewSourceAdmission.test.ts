@@ -42,7 +42,7 @@ describe("view source admission", () => {
     const identity: IAutoMovieResult<
       IAutoMovieConstructionOutlineParameter | undefined,
       IAutoMovieGeometryError,
-      null,
+      null
     > = AutoMovieEngineViewParameter.prepare(undefined);
     check(
       "identity map at finite station",
@@ -54,7 +54,7 @@ describe("view source admission", () => {
     const copied: IAutoMovieResult<
       IAutoMovieConstructionOutlineParameter | undefined,
       IAutoMovieGeometryError,
-      null,
+      null
     > = AutoMovieEngineViewParameter.prepare(root);
     check(
       "copied root map and 9mm roundtrip",

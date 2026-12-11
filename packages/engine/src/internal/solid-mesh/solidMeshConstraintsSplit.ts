@@ -6,7 +6,7 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
+import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
 import { isOnSolidChartSegment } from "../solid-construction/isOnSolidChartSegment";
 import type { ISolidMeshConstraintsCut } from "./ISolidMeshConstraintsCut";
 import type { ISolidMeshConstraintsPreparedSubconstraint } from "./ISolidMeshConstraintsPreparedSubconstraint";
@@ -200,8 +200,8 @@ export function solidMeshConstraintsSplit(
         const c: Readonly<AutoMovieVector2Tuple> = [other.a[0], cy];
         const d: Readonly<AutoMovieVector2Tuple> = [other.target[0], dy];
         const crosses: boolean =
-          AutoMovieEngineConstruction.orientSolidChart(a, b, c) * AutoMovieEngineConstruction.orientSolidChart(a, b, d) < 0 &&
-          AutoMovieEngineConstruction.orientSolidChart(c, d, a) * AutoMovieEngineConstruction.orientSolidChart(c, d, b) < 0;
+          orientSolidChart(a, b, c) * orientSolidChart(a, b, d) < 0 &&
+          orientSolidChart(c, d, a) * orientSolidChart(c, d, b) < 0;
         if (crosses)
           return refuseGeometry("mesh", `subconstraints ${i} and ${j} cross without a supplied shared vertex`);
       }

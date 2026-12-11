@@ -32,7 +32,7 @@ import type {
 import { AutoMovieEngineLoftStations } from "../../geometry/AutoMovieEngineLoftStations";
 import { AutoMovieEngineSolidBody } from "../../geometry/AutoMovieEngineSolidBody";
 import { AutoMovieEngineSolidBodyMerge } from "../../geometry/AutoMovieEngineSolidBodyMerge";
-import { AutoMovieEngineSolidChain } from "../../geometry/AutoMovieEngineSolidChain";
+import { solidChainSurface } from "../solid-join/solidChainSurface";
 import { AutoMovieEngineSolidIntersection } from "../../geometry/AutoMovieEngineSolidIntersection";
 import { AutoMovieEngineSolidMeshWrite } from "../../geometry/AutoMovieEngineSolidMeshWrite";
 import { AutoMovieEngineSolidTrim } from "../../geometry/AutoMovieEngineSolidTrim";
@@ -169,7 +169,7 @@ export function realizeConstruction(
   ): void {
     for (let i: number = 0; i < list.length; ++i) {
       const d: IAutoMovieLoftContract.IDiagnostic = list[i]!;
-      report(node, d.contract, d.detail, i === 0 ? findings : undefined);
+      report(node, d.contract, d.detail, i === 0 ? findings ?? d.findings : d.findings);
     }
     if (list.length === 0 && findings !== undefined)
       report(node, "construction", findings.map((finding) => finding.reason).join("\n"), findings);
@@ -190,6 +190,7 @@ export function realizeConstruction(
           node.name,
           node.type === "source" ? "source" : "axis",
           readGeometryFailureReason(part),
+          part.errors,
         );
       const loft: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(
         part.value,
@@ -202,17 +203,20 @@ export function realizeConstruction(
       if (override !== undefined) {
         const replaced: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> =
           override.apply(chain);
-        if (!replaced.success) override.error = readGeometryFailureReason(replaced);
+        if (!replaced.success) {
+          override.error = readGeometryFailureReason(replaced);
+          override.findings = replaced.errors;
+        }
         else {
           chain = replaced.value;
           override.applied = true;
         }
       }
       const resealed = override?.applied === true
-        ? AutoMovieEngineSolidChain.surface(chain)
+        ? solidChainSurface(chain)
         : null;
       if (resealed?.success === false)
-        return report(node.name, "surface", readGeometryFailureReason(resealed));
+        return report(node.name, "surface", readGeometryFailureReason(resealed), resealed.errors);
       const surface: IAutoMovieSolidSurface | null = resealed?.value ?? loft.surface;
       if (surface === null)
         return report(
@@ -230,7 +234,7 @@ export function realizeConstruction(
       );
       const stations = AutoMovieEngineLoftStations.bisect(chain, first, last, chord);
       if (!stations.success)
-        return report(node.name, "surface", readGeometryFailureReason(stations));
+        return report(node.name, "surface", readGeometryFailureReason(stations), stations.errors);
       const index: number =
         body.faces.push({
           surface,
@@ -272,8 +276,12 @@ export function realizeConstruction(
     /**
      * Restore the same host checkpoint when this join cannot be retained.
      */
-    function fail(contract: string, detail: string): void {
-      report(node.name, contract, detail);
+    function fail(
+      contract: string,
+      detail: string,
+      findings?: readonly IAutoMovieGeometryError[],
+    ): void {
+      report(node.name, contract, detail, findings);
       restoreConstructionState(body, state, snapshot);
     }
     const partIndex: number | undefined = state.faces.get(node.seed.partFace);
@@ -300,7 +308,7 @@ export function realizeConstruction(
         createConstructionSharedLoop(node, partSurface, atlas, face);
       if (!prepared.success) {
         for (const error of prepared.errors)
-          report(node.name, error.contract, error.reason);
+          report(node.name, error.contract, error.reason, [error]);
         return restoreConstructionState(body, state, snapshot);
       }
       input = prepared.value.join;
@@ -316,7 +324,8 @@ export function realizeConstruction(
         face,
         tolerance,
       );
-      if (!seedResult.success) return fail("seed", readGeometryFailureReason(seedResult));
+      if (!seedResult.success)
+        return fail("seed", readGeometryFailureReason(seedResult), seedResult.errors);
       const seed: IAutoMovieSolidIntersection.IInput["seed"] = seedResult.value;
       const parameter: IAutoMovieSolidIntersection.IParameter =
         parameterConstructionViews(node.parameter);
@@ -357,7 +366,7 @@ export function realizeConstruction(
           parameter.kind === "phase",
           traced,
         );
-      if (!width.success) return fail("width", readGeometryFailureReason(width));
+      if (!width.success) return fail("width", readGeometryFailureReason(width), width.errors);
       input = {
         seed,
         parameter,
@@ -474,10 +483,6 @@ export function realizeConstruction(
     const t: IAutoMovieSolidTrim.ITrim = result.trim;
     const count: number =
       AutoMovieEngineSolidTrim.DENSITY * node.landmarks.length;
-    const owner: number = AutoMovieEngineSolidMeshWrite.owner(
-      body.mesh,
-      surface,
-    );
     const chart: [number, number][] = Array.from(
       { length: count },
       (_: unknown, m: number): [number, number] => {
@@ -487,13 +492,21 @@ export function realizeConstruction(
         return [at[0], at[1]];
       },
     );
-    const vertices: number[] = chart.map((c: [number, number]): number =>
+    const points: AutoMovieVector3Tuple[] = [];
+    for (const [u, v] of chart) {
+      const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(u, v);
+      if (!sampled.success)
+        return report(node.name, "trim", readGeometryFailureReason(sampled), sampled.errors);
+      points.push(sampled.value.p);
+    }
+    const owner: number = AutoMovieEngineSolidMeshWrite.owner(body.mesh, surface);
+    const vertices: number[] = points.map((point: AutoMovieVector3Tuple, m: number): number =>
       AutoMovieEngineSolidMeshWrite.vertex(
         body.mesh,
-        surface.jet(c[0], c[1]).p,
+        point,
         owner,
-        c[0],
-        c[1],
+        chart[m]![0],
+        chart[m]![1],
       ),
     );
     body.faces[index]!.cycles.push({
@@ -547,7 +560,13 @@ export function realizeConstruction(
       for (const error of drawn.errors)
         report(error.face, "face triangulation", error.reason, [error]);
     const open: IAutoMovieSolidMesh.IOpen[][] = drawn.value;
-    closeConstructionSkin(body, state, open);
+    const skin: ReturnType<typeof closeConstructionSkin> =
+      closeConstructionSkin(body, state, open);
+    if (!skin.success)
+      report(construction.name, "skin", readGeometryFailureReason(skin), skin.errors);
+    if (skin.warnings !== undefined)
+      for (const warning of skin.warnings)
+        report(construction.name, "skin", warning.reason, [warning]);
     constructionProfileSkin(body, state.profileEnds ?? [], open, report);
 
     // The fills a split or a merge declares, and the construction's own fills about its datum points (`IAutoMovieConstruction.fills`), once
@@ -612,7 +631,22 @@ export function realizeConstruction(
         const [start, end]: [number, number] = surface.domain;
         const station: number =
           stationShare === 1 ? end : start + stationShare * (end - start);
-        point = surface.point?.(station, phase) ?? surface.jet(station, phase).p;
+        if (surface.point !== undefined) {
+          const sampled: ReturnType<NonNullable<IAutoMovieSolidSurface["point"]>> =
+            surface.point(station, phase);
+          if (!sampled.success) {
+            report(construction.name, "fill", readGeometryFailureReason(sampled), sampled.errors);
+            continue;
+          }
+          point = sampled.value;
+        } else {
+          const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(station, phase);
+          if (!sampled.success) {
+            report(construction.name, "fill", readGeometryFailureReason(sampled), sampled.errors);
+            continue;
+          }
+          point = sampled.value.p;
+        }
       }
       const positions: number[] = body.mesh.positions;
       let nearest: number = -1;

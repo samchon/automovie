@@ -9,7 +9,7 @@ import type {
   IAutoMovieSolidTraceTrialTrial,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
+import { solidTraceTrial } from "../solid-construction/solidTraceTrial";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { solidDomainContains } from "../solid-trace/solidDomainContains";
@@ -56,7 +56,7 @@ export function solidRailSolveAtlas(
   if (width <= 0 || AutoMovieEngineSolidVector.norm(m) <= 0)
     return fail("no positive chord or no section plane");
   let left: number = switches;
-  let current: IAutoMovieSolidTraceTrialTrial | null = AutoMovieEngineConstruction.solidTraceTrial(
+  let current: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
     host,
     face,
     start[0],
@@ -125,7 +125,7 @@ export function solidRailSolveAtlas(
         if (!inside.success) return inside;
         if (!inside.value) continue;
       }
-      const next: IAutoMovieSolidTraceTrialTrial | null = AutoMovieEngineConstruction.solidTraceTrial(
+      const next: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
         host,
         foot.face,
         u1,
@@ -204,7 +204,7 @@ export function solidRailSolveAtlas(
           "solved on a trimmed-away part of a face with no neighbour across",
           here,
         );
-      current = AutoMovieEngineConstruction.solidTraceTrial(host, next.face, next.u, next.v, false);
+      current = solidTraceTrial(host, next.face, next.u, next.v, false);
       if (current === null)
         return fail("the neighbour's foot lies on no face", {
           ...here,
@@ -272,7 +272,7 @@ export function solidRailSolveAtlas(
         }
         if (lo > 0) {
           const clipped: IAutoMovieSolidTraceTrialTrial | null =
-            AutoMovieEngineConstruction.solidTraceTrial(
+            solidTraceTrial(
               host,
               face0,
               current.u + lo * dx[0],
@@ -298,7 +298,7 @@ export function solidRailSolveAtlas(
         const reached: IAutoMovieSolidTraceTrialTrial | null =
           beyond === null
             ? null
-            : AutoMovieEngineConstruction.solidTraceTrial(
+            : solidTraceTrial(
                 host,
                 beyond.face,
                 beyond.u,
@@ -308,7 +308,7 @@ export function solidRailSolveAtlas(
         const crossed: IAutoMovieSolidTraceTrialTrial | null =
           reached !== null
             ? { ...reached, crossed: true }
-            : AutoMovieEngineConstruction.solidTraceTrial(
+            : solidTraceTrial(
                 host,
                 face0,
                 u1,
@@ -338,7 +338,7 @@ export function solidRailSolveAtlas(
         }
         continue;
       }
-      const next: IAutoMovieSolidTraceTrialTrial | null = AutoMovieEngineConstruction.solidTraceTrial(
+      const next: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
         host,
         face0,
         u1,

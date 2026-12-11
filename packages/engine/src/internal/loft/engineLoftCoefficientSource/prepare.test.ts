@@ -23,7 +23,7 @@ describe("prepare", () => {
     const result: IAutoMovieResult<
       IAutoMovieLoftChain,
       IAutoMovieGeometryError,
-      null,
+      null
     > = prepare(chain, { type: "root", pole: -1, end: "bottom" });
     assert.ok(result.success);
     if (!result.success) return;

@@ -10,7 +10,8 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
+import { gridSolidMesh } from "../solid-chart-mesh/gridSolidMesh";
+import { openSolidMesh } from "../solid-chart-mesh/openSolidMesh";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidMeshIncidence } from "./solidMeshIncidence";
 import { solidMeshMembership } from "./solidMeshMembership";
@@ -25,7 +26,7 @@ export function solidMeshFace(
 ): IAutoMovieResult<IAutoMovieSolidMesh.IOpen[], IAutoMovieGeometryError | IAutoMovieSolidMeshPlan.IError, IAutoMovieSolidMesh.IOpen[] | null> {
   const path: string = `surfaces.${input.surface.name}`;
   const grid: IAutoMovieResult<IAutoMovieGridSolidMeshGrid | null, IAutoMovieGeometryError, null> =
-    AutoMovieEngineConstruction.gridSolidMesh(mesh, input);
+    gridSolidMesh(mesh, input);
   if (!grid.success) return grid;
   if (grid.value === null) return { success: true, value: [] };
   // Bound after the empty-face return, so the hoisted readers below see a
@@ -108,7 +109,7 @@ export function solidMeshFace(
     }
   }
   const opening: IAutoMovieResult<IAutoMovieOpenSolidMeshResult, IAutoMovieGeometryError, null> =
-    AutoMovieEngineConstruction.openSolidMesh(
+    openSolidMesh(
       prepared.chart,
       triangles,
       plan.constraints,

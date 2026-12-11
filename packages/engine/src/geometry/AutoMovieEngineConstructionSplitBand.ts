@@ -64,12 +64,12 @@ export namespace AutoMovieEngineConstructionSplitBand {
    *
    * @param side The side.
    * @param psi The side's phase, radians.
-   * @returns The station, mm.
+   * @returns The station in millimetres or the rail's finding.
    */
   export function railAt(
     side: IAutoMovieConstructionSplitBand.ISide,
     psi: number,
-  ): number {
+  ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
     return railAtConstructionSplitBand(side, psi);
   }
 

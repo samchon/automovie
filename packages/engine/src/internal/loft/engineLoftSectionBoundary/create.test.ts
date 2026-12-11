@@ -23,7 +23,7 @@ describe("create", () => {
     const out: IAutoMovieResult<
       IAutoMovieLoftSectionBoundary.IBridge,
       IAutoMovieGeometryError,
-      null,
+      null
     > = create(first, last);
     assert.ok(out.success);
     if (!out.success) return;

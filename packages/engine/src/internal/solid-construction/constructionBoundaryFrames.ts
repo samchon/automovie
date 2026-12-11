@@ -5,7 +5,7 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import { AutoMovieEngineLoftFrameSource } from "../../geometry/AutoMovieEngineLoftFrameSource";
+import { validate } from "../surface-frame/engineLoftFrameSource/validate";
 import type { ConstructionBoundaryFrameJets } from "./ConstructionBoundaryFrameJets";
 import { constructionBoundaryClose } from "./constructionBoundaryClose";
 
@@ -14,7 +14,7 @@ import { constructionBoundaryClose } from "./constructionBoundaryClose";
  * snapshot.
  */
 export function constructionBoundaryFrames(layer: IAutoMovieLoftChain.ILayer): IAutoMovieResult<ConstructionBoundaryFrameJets, IAutoMovieGeometryError, null> {
-  AutoMovieEngineLoftFrameSource.validate(layer);
+  validate(layer);
   if (
     layer.frame === undefined ||
     layer.frameSlopes === undefined ||

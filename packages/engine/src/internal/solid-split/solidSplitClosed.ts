@@ -3,13 +3,13 @@ import type {
   IAutoMovieMeshTopology,
 } from "@automovie/interface";
 
-import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
+import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 
 /** Refuse a rounded result that does not form a nonempty oriented solid. */
 export function solidSplitClosed(mesh: IAutoMovieMesh): IAutoMovieMesh | null {
   if (mesh.indices!.length === 0) return null;
   const topology: IAutoMovieMeshTopology =
-    AutoMovieEngineGeometry.inspectMeshTopology(mesh);
+    inspectMeshTopology(mesh);
   if (
     !topology.watertight ||
     topology.degenerate !== 0 ||

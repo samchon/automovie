@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../geometry/AutoMovieEngineBernsteinAlgebra64";
-import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
+import { createSupportSectionQuery } from "../support-section/createSupportSectionQuery";
 import { rootsCubicBernstein64 } from "../curve/engineCurve/rootsCubicBernstein64";
 import { determinantMatrix3 } from "../matrix/matrixDifferentials/determinantMatrix3";
 import type {
@@ -43,7 +43,7 @@ export function planSupportLoft64(
     tolerance,
   };
   const query: IAutoMovieCreateSupportSectionQuery.IResult =
-    AutoMovieEngineGeometry.createSupportSectionQuery({
+    createSupportSectionQuery({
       normals,
       minimumDirectionSine,
     });

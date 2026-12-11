@@ -1,6 +1,7 @@
 import { readGeometryFailureReason } from "../internal/geometry-result/readGeometryFailureReason";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
+import { requireGeometryValue } from "../internal/test/engine/geometry/requireGeometryValue";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieResult,
@@ -22,13 +23,16 @@ function sheet(name: string, orientation: 1 | -1): IAutoMovieSolidSurface {
     name,
     orientation,
     domain: [6, 12],
-    jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => ({
-      p: [u, v, 0],
-      u: [1, 0, 0],
-      v: [0, 1, 0],
-      uu: [0, 0, 0],
-      uv: [0, 0, 0],
-      vv: [0, 0, 0],
+    jet: (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> => ({
+      success: true,
+      value: {
+        p: [u, v, 0],
+        u: [1, 0, 0],
+        v: [0, 1, 0],
+        uu: [0, 0, 0],
+        uv: [0, 0, 0],
+        vv: [0, 0, 0],
+      },
     }),
   };
 }
@@ -168,10 +172,10 @@ describe("AutoMovieEngineSolidClip", (): void => {
       assert.deepEqual(point.faces, [0], `faces ${k}`);
       assert.ok(nclose(point.phase, (2 * Math.PI * k) / 48, 1e-12), `phase ${k}`);
       const chart: [number, number] = point.chart.get(0)!;
-      const at: number[] = fixture.body.faces[0]!.surface.jet(
+      const at: number[] = requireGeometryValue(fixture.body.faces[0]!.surface.jet(
         chart[0],
         chart[1],
-      ).p;
+      )).p;
       const vertex: number[] = fixture.body.mesh.positions.slice(
         3 * point.vertex,
         3 * point.vertex + 3,
@@ -179,10 +183,10 @@ describe("AutoMovieEngineSolidClip", (): void => {
       assert.deepEqual(at, vertex, `vertex ${k}`);
       assert.ok(nclose(Math.hypot(at[1]!, at[2]!), 30, 0.05), `on the beam ${k}`);
     });
-    const first: number[] = fixture.body.faces[0]!.surface.jet(
+    const first: number[] = requireGeometryValue(fixture.body.faces[0]!.surface.jet(
       rail[0]!.chart.get(0)![0],
       rail[0]!.chart.get(0)![1],
-    ).p;
+    )).p;
     assert.ok(nclose(first[0]!, 21, 1e-6), "first x");
     assert.ok(nclose(first[1]!, 0, 1e-6), "first y");
     assert.ok(nclose(first[2]!, 30, 1e-6), "first z");
@@ -234,7 +238,7 @@ describe("AutoMovieEngineSolidClip", (): void => {
     for (const fork of forks) {
       const where: number[][] = [...fork.chart.entries()].map(
         ([face, chart]: [number, [number, number]]): number[] =>
-          across.body.faces[face]!.surface.jet(chart[0], chart[1]).p,
+          requireGeometryValue(across.body.faces[face]!.surface.jet(chart[0], chart[1])).p,
       );
       assert.deepEqual([...fork.chart.keys()].sort(
           (left: number, right: number): number => left - right,
