@@ -3,7 +3,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
+  IAutoMovieResult,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSkill,
@@ -165,14 +167,24 @@ function build(name: string, who: string): IMotionCaptureCase {
   const verdicts: IMotionCaptureCase.IVerdict[] = [];
   const targets: IBuildTargetsItem[] = [];
   const metrics: Record<string, unknown> = { partner };
+  const diagnostics: IAutoMovieMotionError[] = [];
   let drawn: IAutoMovieMotionHumanPerformance.IView | undefined;
   const times: IMotionCaptureCase.ITime[] = [];
 
   for (const kind of ["wave", "stopPalm"] as const) {
-    const novice = gestures(body, kind, 0, 1);
-    const expert = gestures(body, kind, 1, 1);
-    const stillNovice = gestures(body, kind, 0, 0);
-    const stillExpert = gestures(body, kind, 1, 0);
+    const tried = [
+      gestures(body, kind, 0, 1), gestures(body, kind, 1, 1),
+      gestures(body, kind, 0, 0), gestures(body, kind, 1, 0),
+    ] as const;
+    for (const result of tried)
+      diagnostics.push(...(result.success ? [] : result.errors), ...(result.warnings ?? []));
+    const [{ value: novice }, { value: expert }, { value: stillNovice }, { value: stillExpert }] = tried;
+    if (kind === "wave") {
+      drawn = novice.performance;
+      for (const [index, time] of novice.middles.slice(0, 4).entries())
+        times.push({ time, label: `wave ${index + 1}` });
+    }
+    if (tried.some(({ success }) => !success)) continue;
     for (const [label, run] of [
       ["0", novice],
       ["1", expert],
@@ -237,11 +249,6 @@ function build(name: string, who: string): IMotionCaptureCase {
       if (kind === "wave")
         for (const r of run.repeats)
           targets.push({ at: r.hand, radius: 0.008, color });
-    if (kind === "wave") {
-      drawn = novice.performance;
-      for (let i: number = 0; i < 4; i++)
-        times.push({ time: novice.middles[i]!, label: `wave ${i + 1}` });
-    }
   }
 
   // A reach to `ahead`, read from the owner on this body.
@@ -274,8 +281,11 @@ function build(name: string, who: string): IMotionCaptureCase {
 
   // The strike point of a body punch.
   const strike = VariationStrikes.read(body, struck);
-  verdicts.push(...strike.verdicts);
-  metrics.strike = strike.metrics;
+  diagnostics.push(...(strike.success ? [] : strike.errors), ...(strike.warnings ?? []));
+  if (strike.value !== null) {
+    verdicts.push(...strike.value.verdicts);
+    metrics.strike = strike.value.metrics;
+  }
 
   if (drawn === undefined) throw new Error("The wave was not performed");
   const performance: IAutoMovieMotionHumanPerformance.IView = drawn;
@@ -292,6 +302,7 @@ function build(name: string, who: string): IMotionCaptureCase {
     targets,
     verdicts,
     metrics,
+    ...(diagnostics.length === 0 ? {} : { diagnostics }),
   };
 }
 /*
@@ -316,7 +327,7 @@ function gestures(
   kind: GesturesKind,
   proficiency: 0 | 1,
   variation: 0 | 1,
-): IGesturesResult {
+): IAutoMovieResult<IGesturesResult, IAutoMovieMotionError> {
   let chain: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject("a");
   for (let i: number = 0; i < VariationSeries.REPEATS; i++)
     chain = chain.play({
@@ -324,38 +335,32 @@ function gestures(
       template: AutoMovieMotionHumanEveryday.gesture,
       params: { kind, manner: { variation } },
     });
-  let performance: IAutoMovieMotionHumanPerformance.IView;
-  try {
-    performance = VariationSeries.perform(body, chain, undefined, {
-      type: "continuous",
-      p: proficiency,
-    });
-  } catch (cause: unknown) {
-    throw new Error(
-      `${kind} at proficiency ${proficiency}, variation ${variation}: ${String(cause)}`,
-      { cause },
-    );
-  }
+  const planned = VariationSeries.perform(body, chain, undefined, { type: "continuous", p: proficiency });
+  const performance = planned.value;
   const middles: number[] = [];
   const poseOf: ReturnType<typeof performance.pose> = performance.pose("a");
   const bonesOf: ReturnType<typeof performance.bones> = performance.bones("a");
   const palmOf: ReturnType<typeof humanHandPrepareFrame> =
     humanHandPrepareFrame(body, "right", "palm");
   const strokes: readonly IAutoMovieMotionHumanSegment[] = performance.segments("a");
-  if (strokes.length !== VariationSeries.REPEATS)
+  if (planned.success && strokes.length !== VariationSeries.REPEATS)
     throw new Error(
       `${kind} at proficiency ${proficiency}, variation ${variation} played ${strokes.length} of ${VariationSeries.REPEATS} repeats`,
     );
-  const repeats: IRepeat[] = strokes.map(
-    (g: IAutoMovieMotionHumanSegment): IRepeat => {
-      const from: number = g.motion.events.find(({ name }) => name === "strokeStart")!.time;
-      const to: number = g.motion.events.find(({ name }) => name === "strokeEnd")!.time;
+  const repeats: IRepeat[] = [];
+  for (const g of strokes) {
+      const from: number | undefined = g.motion.events.find(({ name }) => name === "strokeStart")?.time;
+      const to: number | undefined = g.motion.events.find(({ name }) => name === "strokeEnd")?.time;
+      if (from === undefined || to === undefined) {
+        if (!planned.success) break;
+        throw new Error("A completed gesture records the start and end of its stroke");
+      }
       const mid: number = g.offset + (from + to) / 2;
       middles.push(mid);
       const root = poseOf(mid).root;
       if (root === null) throw new Error("A performed pose has a root");
       const palm: IAutoMovieVector3 = palmOf(bonesOf(mid)).point;
-      return {
+      repeats.push({
         hand: {
           x: palm.x - root.translation.x,
           y: palm.y,
@@ -371,10 +376,9 @@ function gestures(
         ),
         prepare: from,
         stroke: to - from,
-      };
-    },
-  );
-  return { performance, repeats, middles };
+      });
+  }
+  return { ...planned, value: { performance, repeats, middles } };
 }
 
 /*

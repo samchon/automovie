@@ -1,14 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieProficiency,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { requireCapturePerformance } from "./internal/requireCapturePerformance";
+import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 
 /*
  * What the variation capture's series of repeats share: the repeat count, the
@@ -35,7 +34,7 @@ export namespace VariationSeries {
     chain: AutoMovieMotionHumanChain,
     partner?: IPerformPartner,
     proficiency: IAutoMovieProficiency = { type: "level", level: "trained" },
-  ): IAutoMovieMotionHumanPerformance.IView {
+  ): ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> {
     const performers: IAutoMovieMotionHumanPerformer[] = [
       {
         subject: "a",
@@ -53,7 +52,7 @@ export namespace VariationSeries {
         yaw: 180,
         proficiency: { type: "level", level: "trained" },
       });
-    return requireCapturePerformance({
+    return AutoMovieMotionHumanPerformance.prepare({
       seed: "variation",
       performers,
       composition: chain.node,

@@ -131,6 +131,7 @@ export async function motionCapture(): Promise<void> {
   try {
     for (const [capture, built] of timed(cases)) {
       failed += report(capture, built);
+      if (capture.times.length === 0) continue;
       const drawing: number = performance.now();
       try {
         const props: IMotionCaptureProps = planMotionCaptureProps(
@@ -303,8 +304,12 @@ function report(capture: IMotionCaptureCase, built: string): number {
   );
   for (const v of verdicts)
     console.log(`  ${v.passed ? "pass" : "FAIL"} ${v.name}: ${v.detail}`);
-  return verdicts.filter((v: IMotionCaptureCase.IVerdict): boolean => !v.passed)
-    .length;
+  let errors: number = 0;
+  for (const diagnostic of capture.diagnostics ?? []) {
+    if (diagnostic.severity === "error") ++errors;
+    console.log(`  ${diagnostic.severity === "error" ? "FAIL" : "warning"}`, diagnostic);
+  }
+  return errors + verdicts.filter((v: IMotionCaptureCase.IVerdict): boolean => !v.passed).length;
 }
 
 void motionCapture().catch((error: unknown): void => {

@@ -9,9 +9,11 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -26,7 +28,7 @@ export function stretchSelfContactVerdicts(
   kind: "crossBody" | "quadriceps" | "tree",
   from: number,
   to: number,
-): IMotionCaptureCase.IVerdict[] {
+): IAutoMovieResult<IMotionCaptureCase.IVerdict[], IAutoMovieMotionError, null> {
   const place = (frame: IAutoMovieHumanoidSurfaces.IFrame) => {
     const resolve = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(frame);
     return (bones: IAutoMovieResolvedBones) => resolve(bones[AutoMovieEngineBoneIndex[frame.bone]]!);
@@ -37,8 +39,7 @@ export function stretchSelfContactVerdicts(
     people: [{ subject: "a", bones: "all" }],
     instants: times,
   });
-  if (!displayed.success) throw new Error(JSON.stringify(displayed.errors));
-  if (displayed.value === null) throw new Error("Expected the displayed stretch.");
+  if (!displayed.success) return { ...displayed, value: null };
   const { regions, sockets } = body.surfaces;
   const elbow = place(regions.elbowRight);
   const sole = place(sockets.soleRight);
@@ -91,22 +92,22 @@ export function stretchSelfContactVerdicts(
     outward = Math.min(outward, position("rightUpperLeg").x - position("rightLowerLeg").x);
   }
   const site: number = AutoMovieEngineFilmTolerance.SITE;
-  if (kind === "crossBody") return [
+  if (kind === "crossBody") return { ...displayed, value: [
     everydayVerdicts.within("opposite palm against the stretched elbow", separation, site, "mm"),
     minimum("stretched wrist beyond the opposite shoulder", reach),
-  ];
-  if (kind === "quadriceps") return [
+  ] };
+  if (kind === "quadriceps") return { ...displayed, value: [
     everydayVerdicts.within("same-side palm against the shank at its ankle", separation, site, "mm"),
     everydayVerdicts.within("hand at distal shank", ankleDistance, body.measure.shankRadius + site, "mm"),
     { name: "raised knee bends at least 130 degrees", passed: reach >= 130, detail: `${reach.toFixed(1)} degrees (minimum 130)` },
-  ];
-  return [
+  ] };
+  return { ...displayed, value: [
     everydayVerdicts.within("lifted sole against the medial calf", separation, site, "mm"),
     everydayVerdicts.within("sole faces into the calf", angle, AutoMovieEngineFilmTolerance.SITE_ATTITUDE, "deg"),
     everydayVerdicts.within("palms together", palms, site, "mm"),
     minimum("joined palms in front of the sternum", reach),
     minimum("raised knee opens to its side", outward),
-  ];
+  ] };
 }
 
 /** A signed world distance proves the part lies on the named side. */

@@ -171,10 +171,10 @@ export function motionActionContext<P extends object>(
 
   /** Bind a partner when its subject is requested. */
   function performer(name: string): IAutoMovieMotionHumanPerformerReader {
-    return (
-      partners.find((other: IPartnerReader): boolean => other.subject === name)
-        ?.reader ?? refuse(`performer ${name}`)
-    );
+    const partner = partners.find((other: IPartnerReader): boolean => other.subject === name);
+    if (partner === undefined)
+      throw refuseHumanMissing("performer", name, partners.map(({ subject }) => subject));
+    return partner.reader;
   }
 
   // The aiming performer as a performance's action context binds them

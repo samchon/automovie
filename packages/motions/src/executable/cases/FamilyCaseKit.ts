@@ -3,6 +3,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieResult,
   AutoMovieHumanoidBone,
   IAutoMovieComposition,
   IAutoMovieJointPose,
@@ -17,6 +18,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { prepareHumanColliderMinima } from "../../internal/collider-placement/bounds/prepareHumanColliderMinima";
+import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -85,7 +87,26 @@ export namespace FamilyCaseKit {
     composition: IAutoMovieComposition,
     props: readonly IAutoMovieMotionHumanProp[] = [],
   ): IAutoMovieMotionHumanPerformance.IView {
-    return requireCapturePerformance({
+    return requireCapturePerformance(input(seed, performers, composition, props));
+  }
+
+  /** Prepare a capture's choreography with its original outcomes. */
+  export function prepare(
+    seed: string,
+    performers: readonly IPerformPerformersItem[],
+    composition: IAutoMovieComposition,
+    props: readonly IAutoMovieMotionHumanProp[] = [],
+  ): ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> {
+    return AutoMovieMotionHumanPerformance.prepare(input(seed, performers, composition, props));
+  }
+
+  function input(
+    seed: string,
+    performers: readonly IPerformPerformersItem[],
+    composition: IAutoMovieComposition,
+    props: readonly IAutoMovieMotionHumanProp[],
+  ): IAutoMovieMotionHumanPerformance.IInput {
+    return {
       seed,
       performers: performers.map((p) => ({
         subject: p.subject,
@@ -96,7 +117,7 @@ export namespace FamilyCaseKit {
       })),
       props: [...props],
       composition,
-    });
+    };
   }
 
   /*
@@ -235,6 +256,30 @@ export namespace FamilyCaseKit {
           detail: error instanceof Error ? error.message : String(error),
         },
       ],
+    };
+  }
+
+  /** Keep the exact findings when a case cannot produce a display. */
+  export function declined(
+    name: string,
+    result: Pick<IAutoMovieResult.IFailure<unknown>, "errors" | "warnings">,
+  ): IMotionCaptureCase {
+    return { name, times: [], performers: [], diagnostics: [...result.errors, ...(result.warnings ?? [])] };
+  }
+
+  /** Keep the performed figure and its duration when a later action refuses. */
+  export function partial(
+    name: string,
+    result: Extract<ReturnType<typeof AutoMovieMotionHumanPerformance.prepare>, { success: false }>,
+    man: humanPolygonMan.IPolygonMan,
+  ): IMotionCaptureCase {
+    const capture = declined(name, result);
+    const end = result.value.segments("a").at(-1)?.end;
+    if (end === undefined || end <= 0) return capture;
+    return {
+      ...capture,
+      times: [{ time: 0, label: "entry" }, { time: end, label: "prepared end" }],
+      performers: [figure(result.value, man)],
     };
   }
 

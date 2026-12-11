@@ -991,7 +991,12 @@ describe("meeting link", () => {
       assert.equal(result.success, false, name);
       assert.ok(result.errors.some((error): boolean => error.kind === kind && error.axis === axis), name);
     }
-    refused("missing partner", "participant", "partner", { partner: "absent" });
+    refused("missing partner", "participant", "performer", { partner: "absent" });
+    const corruptReader = new Error("broken placement reader");
+    assert.throws(() => AutoMovieMotionHumanMeeting.link({
+      ...bear.context,
+      performer: () => { throw corruptReader; },
+    }, bear.props), (error: unknown) => error === corruptReader);
     refused("self partner", "participant", "partner", {
       partner: bear.context.subject,
     });

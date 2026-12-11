@@ -5,6 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieArchetypeError,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanRacketPosition,
   AutoMovieMotionHumanRacketStroke,
@@ -13,6 +14,7 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
+  IAutoMovieResult,
   IAutoMovieMotionHumanRacket,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -23,7 +25,7 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import { prepareHumanCollidersLowest } from "../../internal/collider-placement/bounds/prepareHumanCollidersLowest";
 import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { requireCapturePerformance } from "./internal/requireCapturePerformance";
+import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { AutoMovieMotionHumanSport } from "../../sport/AutoMovieMotionHumanSport";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -88,8 +90,12 @@ export function* racketCases(
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {
         const setup = racketCaseSetup(body, kind);
-        props = setup.props;
-        performance = requireCapturePerformance({
+        if (!setup.success) {
+          out.push(FamilyCaseKit.declined(name, setup));
+          continue;
+        }
+        props = setup.value.props;
+        const planned = AutoMovieMotionHumanPerformance.prepare({
           seed: "racket",
           props,
           performers: [
@@ -104,9 +110,14 @@ export function* racketCases(
           composition: AutoMovieMotionHumanChain.subject("a").play({
             name: "racket",
             template: AutoMovieMotionHumanSport.racket,
-            params: setup.params,
+            params: setup.value.params,
           }).node,
         });
+        if (!planned.success) {
+          out.push(FamilyCaseKit.partial(name, planned, man));
+          continue;
+        }
+        performance = planned.value;
       } catch (error) {
         out.push(FamilyCaseKit.refused(name, error));
         continue;
@@ -319,7 +330,7 @@ const POSITION_CUES: Record<AutoMovieMotionHumanRacketPosition, typeof STROKE_CU
 function racketCaseSetup(
   body: IAutoMovieMotionHumanBody,
   kind: IAutoMovieMotionHumanRacket.Kind,
-): { params: IAutoMovieMotionHumanRacket.IParams; props: IAutoMovieMotionHumanProp[] } {
+): IAutoMovieResult<IRacketCaseSetup, IAutoMovieArchetypeError, null> {
   const m = body.measure;
   const rotation = AutoMovieEngineQuaternion.identity();
   const position = (x: number, y: number, z: number): IAutoMovieMotionFrameTarget => ({
@@ -339,16 +350,17 @@ function racketCaseSetup(
         leftFoot: [30, 0, 0], rightFoot: [30, 0, 0],
       },
     };
-    return { props: [], params: { kind, split: {
+    return { success: true, value: { props: [], params: { kind, split: {
       feet: { left: position(left.x + stance, 0, left.z), right: position(right.x - stance, 0, right.z) },
       dip: { seconds: 0.3, posture: yieldPose },
       takeoff: { seconds: 0.2, posture: standing },
       flight: { seconds: 0.18, posture: standing },
       absorb: { seconds: 0.2, posture: yieldPose },
       settle: { seconds: 0.3, posture: standing },
-    } } };
+    } } } };
   }
-  if (kind !== "readyPosition" && kind !== "golfAddress") return { params: { kind }, props: [] };
+  if (kind !== "readyPosition" && kind !== "golfAddress")
+    return { success: true, value: { params: { kind }, props: [] } };
   const half = m.shoulderHalfWidth * (kind === "readyPosition" ? 1.55 : 1.05);
   const stance: IAutoMovieMotionHumanRacket.IStance = {
     feet: { left: position(half, 0, 0), right: position(-half, 0, 0) },
@@ -357,16 +369,16 @@ function racketCaseSetup(
   };
   if (kind === "readyPosition") {
     const reach = m.upperArm + m.forearm;
-    return { props: [], params: { kind, hold: 0.5, address: {
+    return { success: true, value: { props: [], params: { kind, hold: 0.5, address: {
       ...stance,
       hands: {
         left: position(0.4 * m.hand, m.stature * 0.59, reach * 0.68),
         right: position(-0.4 * m.hand, m.stature * 0.59, reach * 0.68),
       },
-    } } };
+    } } } };
   }
   const putter = AutoMovieArchetypeGolfClub.create({ kind: "putter" });
-  if (!putter.success) throw Object.assign(new Error("The authored putter was refused"), { errors: putter.errors });
+  if (!putter.success) return { ...putter, value: null };
   const model = putter.value;
   const tilt = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-22);
   const localGrip = model.affordance("primaryGrip").frame.translation;
@@ -378,7 +390,7 @@ function racketCaseSetup(
     ...AutoMovieMotionHumanObject.prop("club", model, address),
     held: { subject: "a", side: "right", site: "primaryGrip" },
   };
-  return { props: [prop], params: { kind, implement: "club", hold: 0.5, address: {
+  const value: IRacketCaseSetup = { props: [prop], params: { kind, implement: "club", hold: 0.5, address: {
     ...stance,
     lean: 35,
     tool: {
@@ -387,6 +399,12 @@ function racketCaseSetup(
       waggle: { pose: { ...address, position: { ...address.position, z: address.position.z + 0.03 } }, seconds: 0.15 },
     },
   } } };
+  return { ...putter, value };
+}
+
+interface IRacketCaseSetup {
+  params: IAutoMovieMotionHumanRacket.IParams;
+  props: IAutoMovieMotionHumanProp[];
 }
 
 /*

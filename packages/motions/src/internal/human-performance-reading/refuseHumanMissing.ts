@@ -1,5 +1,7 @@
 import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
+const MISSING_SUBJECT = Symbol("missing performance subject");
+
 /**
  * The missing-performer or missing-prop refusal, listing the performance's own
  * performers or props as its alternatives. The caller throws it.
@@ -15,7 +17,7 @@ export function refuseHumanMissing(
   known: readonly string[],
   axis: string = what,
 ): HumanMotionAbort {
-  return createHumanMotionAbort({
+  return Object.assign(createHumanMotionAbort({
     structural: true,
     kind: what === "prop" ? "affordance" : "participant",
     axis,
@@ -23,5 +25,15 @@ export function refuseHumanMissing(
     feasible: { kind: "alternatives", values: known },
     reason: `the performance has no ${what} named ${subject}`,
     fix: `name one of the performance's ${what}s, or add ${subject} to them`,
-  });
+  }), { [MISSING_SUBJECT]: what });
+}
+
+/** Recognize a missing authored reference from the performance lookup. */
+export function isHumanMissing(
+  error: unknown,
+  what: "performer" | "prop",
+  subject: string,
+): error is HumanMotionAbort {
+  return typeof error === "object" && error !== null && MISSING_SUBJECT in error &&
+    error[MISSING_SUBJECT] === what && "value" in error && error.value === subject;
 }

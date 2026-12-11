@@ -4,9 +4,8 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-
+import { isHumanMissing } from "../human-performance-reading/refuseHumanMissing";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Resolve a named partner before planning the holds. */
 export function readHumanMeetingLinkPartner(
@@ -16,15 +15,11 @@ export function readHumanMeetingLinkPartner(
   try {
     return { success: true, value: context.performer(partner) };
   } catch (error: unknown) {
-    if (isHumanMotionAbort(error))
-      return refuseHumanMotion(error, error.location?.filmTime, error.location?.point);
-    if (!(error instanceof Error)) throw error;
-    return refuseHumanMotion({
-      kind: "participant",
-      axis: "partner",
-      value: partner,
-      reason: error.message,
-      fix: "place the named partner before preparing the link",
-    });
+    if (!isHumanMissing(error, "performer", partner)) throw error;
+    const diagnostic = toHumanMotionError(error, error.location?.filmTime ?? context.offset, error.location?.point);
+    return { success: false, value: null, errors: [{
+      ...diagnostic,
+      location: { subject: partner, ...diagnostic.location, ...error.location },
+    }] };
   }
 }

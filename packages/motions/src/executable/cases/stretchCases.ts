@@ -65,6 +65,9 @@ export function stretchCases(
       if (performance === null) continue;
       const reachEnd: number = FamilyCaseKit.event(performance, "reachEnd", "a");
       const release: number = FamilyCaseKit.event(performance, "release", "a");
+      const contact = kind === "crossBody" || kind === "quadriceps" || kind === "tree"
+        ? stretchSelfContactVerdicts(performance, body, kind, reachEnd, release)
+        : undefined;
       const stable = FamilyCaseKit.stability(
         performance,
         "a",
@@ -94,10 +97,11 @@ export function stretchCases(
               ]
             : kind === "warriorOne" || kind === "warriorTwo" || kind === "triangle"
               ? [heelDown(performance, "leftFoot", reachEnd, release)]
-              : kind === "crossBody" || kind === "quadriceps" || kind === "tree"
-                ? stretchSelfContactVerdicts(performance, body, kind, reachEnd, release)
-                : []),
+              : (contact?.value ?? [])),
         ],
+        ...(contact === undefined ? {} : { diagnostics: [
+          ...(contact.success ? [] : contact.errors), ...(contact.warnings ?? []),
+        ] }),
       });
     }
     return out;

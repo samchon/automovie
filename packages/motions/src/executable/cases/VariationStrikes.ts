@@ -7,12 +7,14 @@ import {
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionHumanStrikingRecord,
   IAutoMovieMotionTarget,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -60,11 +62,14 @@ export namespace VariationStrikes {
   export function read(
     body: IAutoMovieMotionHumanBody,
     struck: IAutoMovieMotionHumanBody,
-  ): IReadResult {
+  ): IAutoMovieResult<IReadResult, IAutoMovieMotionError, IReadResult | null> {
     const verdicts: IMotionCaptureCase.IVerdict[] = [];
     const radius: number = readStrikingRegionRadius(struck, "abdomen");
-    const novice = strikes(body, struck, 0);
-    const expert = strikes(body, struck, 1);
+    const prepared = VariationSeries.perform(body, ready().with(waits(0.8)), { body: struck, gap: range(body) });
+    if (!prepared.success) return { ...prepared, value: null };
+    const read = prepareStrikes(struck, prepared.value);
+    const novice = read(0);
+    const expert = read(1);
     for (const [label, run] of [
       ["0", novice],
       ["1", expert],
@@ -110,8 +115,11 @@ export namespace VariationStrikes {
       passed: wide > 0 && wide >= VariationSeries.RATIO * narrow,
       detail: `${(1000 * wide).toFixed(1)} mm at proficiency 0, ${(1000 * narrow).toFixed(1)} mm at 1, ratio ${(wide / narrow).toFixed(2)}; bound ${VariationSeries.RATIO}`,
     });
-    verdicts.push(...defended(body, struck));
-    return { verdicts, metrics: { radius, wide, narrow } };
+    const defence = defended(body, struck);
+    verdicts.push(...(defence.value ?? []));
+    const value = { verdicts, metrics: { radius, wide, narrow } };
+    const warnings = [...(prepared.warnings ?? []), ...(defence.warnings ?? [])];
+    return { ...defence, value, ...(warnings.length === 0 ? {} : { warnings }) };
   }
 }
 
@@ -237,16 +245,10 @@ function aimed(
  * whole contact search, so the repeats are read from the owner and one
  * performed punch is checked against it in `defended`.
  */
-function strikes(
-  body: IAutoMovieMotionHumanBody,
+function prepareStrikes(
   struck: IAutoMovieMotionHumanBody,
-  proficiency: number,
-): IStruck[] {
-  const performance: IAutoMovieMotionHumanPerformance.IView =
-    VariationSeries.perform(body, ready().with(waits(0.8)), {
-      body: struck,
-      gap: range(body),
-    });
+  performance: IAutoMovieMotionHumanPerformance.IView,
+): (proficiency: number) => IStruck[] {
   const bones = performance.bones("b")(0.4);
   const placed = prepareHumanColliderPlacement(struck)(bones);
   // Each placed collider's distance reader to a world point, prepared once.
@@ -278,8 +280,9 @@ function strikes(
       frame.point,
     );
   }
-  const out: IStruck[] = [];
-  for (let i: number = 0; i < VariationSeries.REPEATS; i++) {
+  return (proficiency: number): IStruck[] => {
+    const out: IStruck[] = [];
+    for (let i: number = 0; i < VariationSeries.REPEATS; i++) {
     const tangent: IAutoMovieHumanoidSurfaces.ITangent = aimed(
       struck,
       "punch",
@@ -312,9 +315,10 @@ function strikes(
         nearest = region;
       }
     }
-    out.push({ point, centre, gap, nearest });
-  }
-  return out;
+      out.push({ point, centre, gap, nearest });
+    }
+    return out;
+  };
 }
 /*
  * The record of `IDefendedReadResult`'s site.
@@ -339,15 +343,14 @@ type IDefendedReadResult = {
 function defended(
   body: IAutoMovieMotionHumanBody,
   struck: IAutoMovieMotionHumanBody,
-): IMotionCaptureCase.IVerdict[] {
+): IAutoMovieResult<IMotionCaptureCase.IVerdict[], IAutoMovieMotionError, IMotionCaptureCase.IVerdict[] | null> {
   const varied = {
     technique: "straight",
     at: ABDOMEN,
     manner: { variation: 1, aimSkill: 0 },
   } as const;
-  function read(manner: boolean): IDefendedReadResult {
-    const standing: IAutoMovieMotionHumanPerformance.IView =
-      VariationSeries.perform(
+  function read(manner: boolean): IAutoMovieResult<IDefendedReadResult, IAutoMovieMotionError, null> {
+    const planned = VariationSeries.perform(
         body,
         ready(2)
           .play({
@@ -359,6 +362,8 @@ function defended(
           .with(waits(4)),
         { body: struck, gap: range(body) },
       );
+    if (!planned.success) return { ...planned, value: null };
+    const standing = planned.value;
     const punch: IAutoMovieMotionHumanSegment = standing
       .segments("a")
       .find((g: IAutoMovieMotionHumanSegment): boolean => g.name === "punch")!;
@@ -370,7 +375,7 @@ function defended(
       contact: punch.motion.decisive,
       events: punch.motion.events,
     })!;
-    return {
+    const value: IDefendedReadResult = {
       carried: punch.motion.aimed,
       audit: AutoMovieEngineVector3.subtract(record.planned, record.offset),
       point: prepareStrikingRegion(
@@ -379,9 +384,14 @@ function defended(
         punch.motion.aimed,
       )(standing.bones("b")(punch.offset + landing)).point,
     };
+    return { ...planned, value };
   }
-  const plain = read(false);
-  const moved = read(true);
+  const baseline = read(false);
+  if (!baseline.success) return baseline;
+  const variedAim = read(true);
+  if (!variedAim.success) return variedAim;
+  const plain = baseline.value;
+  const moved = variedAim.value;
   const expected: IAutoMovieHumanoidSurfaces.ITangent = aimed(
     struck,
     "punch",
@@ -396,7 +406,7 @@ function defended(
       AutoMovieEngineVector3.subtract(moved.point, plain.point),
     ),
   );
-  const covered: IAutoMovieMotionHumanPerformance.IView = VariationSeries.perform(
+  const covered = VariationSeries.perform(
     body,
     ready()
       .play({
@@ -415,7 +425,7 @@ function defended(
       ),
     { body: struck, gap: range(body) },
   );
-  return [
+  const value: IMotionCaptureCase.IVerdict[] = [
     {
       name: "the performed punch carries the owner's strike offset",
       passed:
@@ -430,11 +440,10 @@ function defended(
       passed: apart <= VariationStrikes.ON,
       detail: `${(1000 * apart).toFixed(3)} mm between the record's move and the varied point's move; bound ${1000 * VariationStrikes.ON} mm`,
     },
-    StrikingEventVerdicts.defence(
-      "b",
-      covered
-        .segments("b")
-        .find((g: IAutoMovieMotionHumanSegment): boolean => g.name === "defend")!,
-    ),
   ];
+  if (covered.success)
+    value.push(StrikingEventVerdicts.defence("b", covered.value.segments("b")
+      .find((g: IAutoMovieMotionHumanSegment): boolean => g.name === "defend")!));
+  const warnings = [...(baseline.warnings ?? []), ...(variedAim.warnings ?? []), ...(covered.warnings ?? [])];
+  return { ...covered, value, ...(warnings.length === 0 ? {} : { warnings }) };
 }

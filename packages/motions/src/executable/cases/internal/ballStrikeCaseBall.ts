@@ -1,7 +1,9 @@
 import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieArchetypeError,
   IAutoMovieMotionHumanProp,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -15,22 +17,18 @@ import type {
 export function ballStrikeCaseBall(
   place: (radius: number) => IAutoMovieVector3,
   kind: AutoMovieArchetypeSphericalBall.Kind = "football",
-): {
-  prop: IAutoMovieMotionHumanProp;
-  radius: number;
-  centre: IAutoMovieVector3;
-} {
+): IAutoMovieResult<IBallCaseProp, IAutoMovieArchetypeError, null> {
   const authored = AutoMovieArchetypeSphericalBall.create({
     id: "ball",
     kind,
   });
-  if (!authored.success) throw Object.assign(new Error(`The ${kind} was refused`), { errors: authored.errors });
+  if (!authored.success) return { ...authored, value: null };
   const model = authored.value;
   const shapes = model.shapes();
   const [shape] = shapes;
   if (shape?.kind !== "sphere") throw new Error(`Expected a ${kind} sphere`);
   const centre: IAutoMovieVector3 = place(shape.radius);
-  return {
+  const value: IBallCaseProp = {
     radius: shape.radius,
     centre,
     prop: {
@@ -48,4 +46,11 @@ export function ballStrikeCaseBall(
       body: model.body,
     },
   };
+  return { ...authored, value };
+}
+
+interface IBallCaseProp {
+  prop: IAutoMovieMotionHumanProp;
+  radius: number;
+  centre: IAutoMovieVector3;
 }

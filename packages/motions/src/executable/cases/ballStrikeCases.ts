@@ -78,13 +78,18 @@ export function* ballStrikeCases(
       who.body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
     const toe: number =
       foot.z + prepareHumanFootOffset(who.body, "right", "toe")().z;
-    const ball: ReturnType<typeof ballStrikeCaseBall> = ballStrikeCaseBall(
+    const preparedBall = ballStrikeCaseBall(
       (radius: number): IAutoMovieVector3 => ({
         x: foot.x,
         y: radius,
         z: toe + 0.15 + radius,
       }),
     );
+    if (!preparedBall.success) {
+      out.push(FamilyCaseKit.declined(name, preparedBall));
+      continue;
+    }
+    const ball = preparedBall.value;
     const { centre, radius } = ball;
     const params: IAutoMovieMotionHumanKickBall.IParams = {
       ball: "ball",
@@ -93,8 +98,7 @@ export function* ballStrikeCases(
       recovery: 0.45,
       speed: 20,
     };
-    const performance: IAutoMovieMotionHumanPerformance.IView =
-      FamilyCaseKit.perform(
+    const planned = FamilyCaseKit.prepare(
         "ball",
         [{ subject: "a", body: who.body }],
         AutoMovieMotionHumanChain.subject("a").play({
@@ -104,6 +108,12 @@ export function* ballStrikeCases(
         }).node,
         [ball.prop],
       );
+    if (!planned.success) {
+      out.push(FamilyCaseKit.partial(name, planned, who.man));
+      yield* out.splice(0);
+      continue;
+    }
+    const performance = planned.value;
     const contact: number = FamilyCaseKit.event(performance, "stroke");
     const bonesOf: ReturnType<typeof performance.bones> =
       performance.bones("a");
@@ -157,9 +167,11 @@ function ballHeaderCase(id: string, suffix: string): IMotionCaptureCase {
   const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
   const head: IAutoMovieVector3 =
     who.body.rest[AutoMovieEngineBoneIndex.head]!;
-  const ball: ReturnType<typeof ballStrikeCaseBall> = ballStrikeCaseBall(
+  const preparedBall = ballStrikeCaseBall(
     (): IAutoMovieVector3 => ({ x: head.x, y: head.y, z: head.z + 0.25 }),
   );
+  if (!preparedBall.success) return FamilyCaseKit.declined(name, preparedBall);
+  const ball = preparedBall.value;
   const { centre, radius } = ball;
   const goal: IAutoMovieVector3 = { x: head.x, y: 0, z: head.z + 8 };
   const params: IAutoMovieMotionHumanHeader.IParams = {
@@ -172,7 +184,7 @@ function ballHeaderCase(id: string, suffix: string): IMotionCaptureCase {
   let performance: IAutoMovieMotionHumanPerformance.IView;
   // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
   try {
-    performance = FamilyCaseKit.perform(
+    const planned = FamilyCaseKit.prepare(
       "ball",
       [{ subject: "a", body: who.body }],
       AutoMovieMotionHumanChain.subject("a").play({
@@ -182,6 +194,8 @@ function ballHeaderCase(id: string, suffix: string): IMotionCaptureCase {
       }).node,
       [ball.prop],
     );
+    if (!planned.success) return FamilyCaseKit.partial(name, planned, who.man);
+    performance = planned.value;
   } catch (error) {
     return FamilyCaseKit.refused(name, error);
   }
@@ -228,16 +242,18 @@ function ballForehandCase(id: string, suffix: string): IMotionCaptureCase {
   const name: string = `ball-forehand${suffix}`;
   const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
   // The gallery's receiver meets the feed here (`tennis-rally`'s throw `at`).
-  const ball: ReturnType<typeof ballStrikeCaseBall> = ballStrikeCaseBall(
+  const preparedBall = ballStrikeCaseBall(
     (): IAutoMovieVector3 => ({ x: -0.81, y: 1.28, z: 0.55 }),
     "tennis",
   );
+  if (!preparedBall.success) return FamilyCaseKit.declined(name, preparedBall);
+  const ball = preparedBall.value;
   const { centre, radius } = ball;
   const built = AutoMovieArchetypeRacket.create({
     id: "racket",
     kind: "tennis",
   });
-  if (!built.success) throw new Error(built.errors.map(({ reason }) => reason).join("\n"));
+  if (!built.success) return FamilyCaseKit.declined(name, built);
   const model = built.value;
   // Laid as the gallery's `ana-racket` lies on its bench, the head ahead and
   // the grip taken from above.
@@ -268,7 +284,7 @@ function ballForehandCase(id: string, suffix: string): IMotionCaptureCase {
   let performance: IAutoMovieMotionHumanPerformance.IView;
   // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
   try {
-    performance = FamilyCaseKit.perform(
+    const planned = FamilyCaseKit.prepare(
       "ball",
       [{ subject: "a", body: who.body }],
       AutoMovieMotionHumanChain.subject("a")
@@ -294,6 +310,8 @@ function ballForehandCase(id: string, suffix: string): IMotionCaptureCase {
         }).node,
       [ball.prop, racket],
     );
+    if (!planned.success) return FamilyCaseKit.partial(name, planned, who.man);
+    performance = planned.value;
   } catch (error) {
     return FamilyCaseKit.refused(name, error);
   }
@@ -379,7 +397,7 @@ function ballForehandCase(id: string, suffix: string): IMotionCaptureCase {
  */
 function launchVerdict(
   performance: IAutoMovieMotionHumanPerformance.IView,
-  ball: ReturnType<typeof ballStrikeCaseBall>,
+  ball: Extract<ReturnType<typeof ballStrikeCaseBall>, { success: true }>["value"],
   line: IAutoMovieVector3,
   speed: number,
   contact: number,
