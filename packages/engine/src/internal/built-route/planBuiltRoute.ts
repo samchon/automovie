@@ -151,7 +151,7 @@ export function planBuiltRoute(
     if (node === last)
       return {
         success: true,
-        value: realizeRoute(first, node, back, props.tolerance, radius),
+        value: { type: "complete", route: realizeRoute(first, node, back, props.tolerance, radius) },
       };
     for (const next of byFloor[node.floorGroup]!) {
       if (next === node || settled[next.place]) continue;

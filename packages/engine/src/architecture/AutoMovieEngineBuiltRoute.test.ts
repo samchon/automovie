@@ -363,7 +363,8 @@ describe("AutoMovieEngineBuiltRoute.plan", (): void => {
   ): IAutoMovieBuiltRoute.IRoute {
     if (result.success === false)
       throw new Error(`expected a route, got ${JSON.stringify(result)}`);
-    return result.value;
+    assert.ok(result.value.type === "complete");
+    return result.value.route;
   }
 
   /*
@@ -386,7 +387,8 @@ describe("AutoMovieEngineBuiltRoute.plan", (): void => {
    */
   function legKinds(result: IAutoMovieBuiltRoute.IResult): string[] {
     if (result.success === false) return result.errors.map(({ kind }) => kind);
-    return result.value.legs.map((leg: IAutoMovieBuiltRoute.ILeg): string =>
+    assert.ok(result.value.type === "complete");
+    return result.value.route.legs.map((leg: IAutoMovieBuiltRoute.ILeg): string =>
       leg.type === "floor"
         ? `floor:${leg.space}`
         : `${leg.kind}:${leg.connector}`,
@@ -403,8 +405,10 @@ describe("AutoMovieEngineBuiltRoute.plan", (): void => {
     return (
       a.success === true &&
       b.success === true &&
+      a.value.type === "complete" &&
+      b.value.type === "complete" &&
       sameList(legKinds(a), legKinds(b)) &&
-      samePolyline(a.value.waypoints, b.value.waypoints)
+      samePolyline(a.value.route.waypoints, b.value.route.waypoints)
     );
   }
 
@@ -502,11 +506,11 @@ describe("AutoMovieEngineBuiltRoute.plan", (): void => {
 
     const zeroHeight: IAutoMovieBuiltRoute.IResult =
       AutoMovieEngineBuiltRoute.plan(environment, { ...props, height: 0 });
-    assert.equal(zeroHeight.success, true);
-    assert.equal(zeroHeight.value.legs.length, 0);
-    assert.equal(zeroHeight.value.waypoints.length, 1);
-    assert.ok(vclose(zeroHeight.value.waypoints[0]!, point));
-    assert.ok(nclose(zeroHeight.value.length, 0));
+    assert.ok(zeroHeight.success && zeroHeight.value.type === "complete");
+    assert.equal(zeroHeight.value.route.legs.length, 0);
+    assert.equal(zeroHeight.value.route.waypoints.length, 1);
+    assert.ok(vclose(zeroHeight.value.route.waypoints[0]!, point));
+    assert.ok(nclose(zeroHeight.value.route.length, 0));
   });
 
   /**
@@ -1107,7 +1111,8 @@ describe("AutoMovieEngineBuiltRoute.plan large rooms", (): void => {
     );
     if (result.success === false)
       throw new Error(`expected a route, got ${JSON.stringify(result)}`);
-    const waypoints: IAutoMovieVector3[] = result.value.waypoints;
+    assert.ok(result.value.type === "complete");
+    const waypoints: IAutoMovieVector3[] = result.value.route.waypoints;
     assert.ok(vclose(waypoints[0]!, { x: 0.5, y: 0, z: 0.5 }) &&
         vclose(waypoints[waypoints.length - 1]!, { x: 39.5, y: 0, z: 39.3 }), "the route joins the two corners");
     assert.ok(waypoints.every(
@@ -1268,7 +1273,8 @@ describe("AutoMovieEngineBuiltRoute.plan stock buildings", (): void => {
     );
     if (result.success === false)
       throw new Error(`expected a route, got ${JSON.stringify(result)}`);
-    const tour: IAutoMovieBuiltRoute.IRoute = result.value;
+    assert.ok(result.value.type === "complete");
+    const tour: IAutoMovieBuiltRoute.IRoute = result.value.route;
     assert.deepEqual(tour.legs.map((leg: IAutoMovieBuiltRoute.ILeg): string =>
         leg.type === "floor"
           ? `floor:${leg.space}`

@@ -96,11 +96,9 @@ export namespace IAutoMovieBuiltRoute {
   }
 
   /** A complete route or findings with the available preview progress. */
-  export type IResult =
-    | IAutoMovieResult.ISuccess<IRoute, IError>
-    | IAutoMovieResult.IFailure<IRouteAttempt, IError>;
+  export type IResult = IAutoMovieResult<IRouteAttempt, IError>;
 
-  /** The route prefix or position available to preview on failure. */
+  /** The complete route, prefix or position available to preview. */
   export type IRouteAttempt = IAutoMovieRouteAttempt<IRoute>;
 
   /** A dimension constraint, endpoint placement error or blocked route. */

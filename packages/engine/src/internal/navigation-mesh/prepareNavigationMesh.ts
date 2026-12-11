@@ -514,9 +514,8 @@ function prepareRoute(
       return {
         success: true,
         value: {
-          waypoints: [{ ...from }, { ...to }],
-          links: [],
-          length: directLength,
+          type: "complete",
+          route: { waypoints: [{ ...from }, { ...to }], links: [], length: directLength },
         },
       };
     if (corridor !== null) {
@@ -529,7 +528,7 @@ function prepareRoute(
       for (let i: number = 1; i < waypoints.length; ++i)
         length += distance(waypoints[i - 1]!, waypoints[i]!);
       const value: AutoMovieEngineNavigationMesh.IRoute = { waypoints, length, links: [] };
-      return toOnMesh ? { success: true, value } : refused(value);
+      return toOnMesh ? { success: true, value: { type: "complete", route: value } } : refused(value);
     }
     const queue: IBinaryMinHeap<IQueueEntry> = createBinaryMinHeap(
       (a: IQueueEntry, b: IQueueEntry): boolean =>
@@ -581,7 +580,7 @@ function prepareRoute(
       if (node === goal)
         return {
           success: true,
-          value: buildRoute(nodes, previous, from, to, goal),
+          value: { type: "complete", route: buildRoute(nodes, previous, from, to, goal) },
         };
       for (const edge of graph[node]!) relax(node, edge);
       if (toOnMesh) walk(node, goal, nodes[node]!, to);

@@ -1,16 +1,16 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
-/** A route's preview value when the requested destination cannot be reached. */
+/** A planned route and the progress available to preview. */
 export type IAutoMovieRouteAttempt<Route> =
-  | IAutoMovieRouteAttempt.IPartial<Route>
+  | IAutoMovieRouteAttempt.ITraversable<Route>
   | IAutoMovieRouteAttempt.IUnavailable;
 
-/** Preview progress retained when a route could not be completed. */
+/** Traversable routes and requests without sampled progress. */
 export namespace IAutoMovieRouteAttempt {
-  /** A positive-length route to a reachable endpoint. */
-  export interface IPartial<Route> {
-    /** Preview can follow the sampled portion. */
-    readonly type: "partial";
+  /** A complete route or a traversable prefix to a reachable endpoint. */
+  export interface ITraversable<Route> {
+    /** Whether the route reaches the requested destination. */
+    readonly type: "complete" | "partial";
     /** The planner's ordinary route, including travel metadata. */
     readonly route: Route;
   }

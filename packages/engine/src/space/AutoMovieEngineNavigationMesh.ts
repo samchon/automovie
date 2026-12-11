@@ -80,18 +80,14 @@ export namespace AutoMovieEngineNavigationMesh {
     length: number;
   }
 
-  /** The reachable route prefix or origin available to preview on failure. */
+  /** The complete route, prefix or origin available to preview. */
   export type IRouteAttempt = IAutoMovieRouteAttempt<IRoute>;
 
   /** A complete route or its preview attempt with findings. */
-  export type IRouteResult =
-    | IAutoMovieResult.ISuccess<IRoute, IAutoMovieRouteError>
-    | IAutoMovieResult.IFailure<IRouteAttempt, IAutoMovieRouteError>;
+  export type IRouteResult = IAutoMovieResult<IRouteAttempt, IAutoMovieRouteError>;
 
   /** Prepared queries or the findings that prevent construction. */
-  export type IPreparationResult =
-    | IAutoMovieResult.ISuccess<IPrepared, IAutoMovieConstraintError>
-    | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>;
+  export type IPreparationResult = IAutoMovieResult<IPrepared | null, IAutoMovieConstraintError>;
 
   /** An authored crossing along one route segment. */
   export interface IRouteLink {
