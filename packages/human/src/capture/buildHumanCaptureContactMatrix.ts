@@ -424,7 +424,9 @@ export function buildHumanCaptureContactMatrix(input: {
         },
         speech,
       );
-      projection = regions = moved = 0;
+      projection = 0;
+      regions = 0;
+      moved = 0;
       instance.applyPose(
         placed.pose,
         (elapsed: number, selected: number, vertices: number): void => {
