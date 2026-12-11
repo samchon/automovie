@@ -182,18 +182,31 @@ export namespace ScenePlayer {
       record.composition?.objects ?? [];
     const waterSubjects: ReadonlySet<string> = new Set(take.water?.map(({ subject }) => subject));
     const cloth = take.cloth;
-    const clothDrape = cloth === undefined ? undefined : AutoMovieRenderSceneLayout.buildSoftProps(scene);
+    const textiles = take.textiles ?? [];
+    const softTracks: (ITake.ICloth & Pick<ITake.ITextile, "cordRadius">)[] =
+      cloth === undefined ? textiles : [cloth, ...textiles];
+    const hiddenParts = new Map<string, string>();
+    for (const textile of textiles) {
+      hiddenParts.set(textile.subject, textile.part);
+      if (textile.staff !== undefined) hiddenParts.set(textile.staff, "panel");
+    }
+    const clothDrape = softTracks.length === 0
+      ? undefined
+      : AutoMovieRenderSceneLayout.buildSoftProps(scene);
     let drawnCloth: number = 0;
-    function clothFrame(track: ITake.ICloth, index: number): IAutoMovieRenderSoftPropFrame {
-      const frame: ITake.ICloth["frames"][number] = track.frames[index]!;
-      return {
-        subject: track.subject,
-        status: track.status,
-        surface: { ...frame, mesh: { ...track.topology, ...frame.mesh, skin: null } },
-      };
+    function softFrame(index: number): IAutoMovieRenderSoftPropFrame[] {
+      return softTracks.flatMap(({ subject, status, topology, frames, cordRadius }) => {
+        const frame = frames[index];
+        return frame === undefined ? [] : [{
+          subject,
+          status,
+          surface: { ...frame, mesh: { ...topology, ...frame.mesh, skin: null } },
+          ...(cordRadius === undefined ? {} : { cordRadius }),
+        }];
+      });
     }
     if (clothDrape !== undefined) {
-      clothDrape.update([clothFrame(cloth!, 0)]);
+      clothDrape.update(softFrame(0));
       disposers.push(clothDrape.dispose);
     }
     const drawWater: ((frame: number) => void) | undefined =
@@ -217,6 +230,11 @@ export namespace ScenePlayer {
           );
           const model: IAutoMovieRenderModelObject =
             AutoMovieRenderSceneLayout.buildModel(archetype);
+          const hidden = hiddenParts.get(subject);
+          if (hidden !== undefined) {
+            const rest = model.parts.get(hidden);
+            if (rest !== undefined) rest.visible = false;
+          }
           group.add(model.object);
           bindings = bindScenePropTargets(order, offset, group, model.parts);
           for (const light of record.practicalLights ?? [])
@@ -250,7 +268,7 @@ export namespace ScenePlayer {
         );
         drawWater?.(frame);
         if (clothDrape !== undefined && frame !== drawnCloth) {
-          clothDrape.update([clothFrame(cloth!, frame)]);
+          clothDrape.update(softFrame(frame));
           drawnCloth = frame;
         }
       }

@@ -1,4 +1,4 @@
-import type { IAutoMovieModelPart, IAutoMovieRenderSoftPropFrame, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieModelPart, IAutoMovieMotionError, IAutoMovieRenderSoftPropFrame, IAutoMovieResult, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import { playgroundClothExchange } from "../../playground/package/playgroundClothExchange";
@@ -17,8 +17,10 @@ export function takeEntityMotion(
   motion: IPlaygroundComposition.IEntityMotion,
   fps: number,
   rootId: string,
+  preview: boolean,
   observe?: (prepared: number, sampled: number, packed: number) => void,
-): ITake {
+): IAutoMovieResult.ISuccess<ITake, IAutoMovieMotionError>
+  | IAutoMovieResult.IFailure<ITake | null, IAutoMovieMotionError> {
   const started: number = observe === undefined ? 0 : performance.now();
   if (composition.performers.length > 0 || composition.mutuals.length > 0)
     throw new Error("An entity study cannot contain a human chain");
@@ -89,6 +91,10 @@ export function takeEntityMotion(
       throw new Error(`${law.name} did not prepare one plan per subject`);
     group.forEach((plan, index): void => register(law.name, law.subjects[index]!, plan));
   }
+  const errors = [...plans.values()].flatMap((plan) => plan.errors ?? []);
+  const warnings = [...plans.values()].flatMap((plan) => plan.warnings ?? []);
+  if (errors.length > 0 && !preview)
+    return { success: false, value: null, errors, warnings };
   const cloth: ReturnType<typeof playgroundClothExchange> | undefined =
     motion.cloth === undefined ? undefined : playgroundClothExchange(
       objectFor(motion.cloth.subject),
@@ -198,7 +204,9 @@ export function takeEntityMotion(
     timeline: { duration: motion.end, tracks },
   };
   observe?.(prepared - started, sampled - prepared, performance.now() - sampled);
-  return take;
+  return errors.length === 0
+    ? { success: true, value: take, warnings }
+    : { success: false, value: take, errors, warnings };
 }
 
 const IDENTITY: IAutoMovieRigidTransform = {

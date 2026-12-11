@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type { AutoMovieMotionHumanObject } from "@automovie/motions";
 import type { IPlaygroundEntityGroupLaw } from "./IPlaygroundEntityGroupLaw";
 import type { IPlaygroundEntityLaw } from "./IPlaygroundEntityLaw";
 import type { IPlaygroundOcean, IPlaygroundWaterLaw } from "./IPlaygroundWaterLaw";
@@ -211,6 +212,9 @@ export namespace IPlaygroundComposition {
 
     /** The initial rigid mount on another prop's posed affordance. */
     mounted?: IAutoMovieMotionHumanProp.IMounted;
+
+    /** Native textile material setup and its authored anchors. */
+    soft?: AutoMovieMotionHumanObject.ITextile;
   }
 
   /** Plain values for producer dimensions and nested equipment fittings. */

@@ -57,6 +57,9 @@ export namespace FigureProjection {
 
     /** World-space triples of the projected cloth, when one was baked. */
     cloth?: readonly number[];
+
+    /** World-space triples of the soft props placed by a human performance. */
+    textiles: readonly (readonly number[])[];
   }
 
   /** One capsule ready to draw. */
@@ -187,7 +190,7 @@ export namespace FigureProjection {
     );
     const props: SceneTrack.IPlacement[][] = groups.slice(take.figures.length);
     const surfaces: ITake.IWater[] = take.water ?? [];
-    const frame: number = surfaces.length === 0 && take.cloth === undefined ? 0 : AutoMovieRenderFrameGrid.nearest(
+    const frame: number = surfaces.length === 0 && take.cloth === undefined && take.textiles === undefined ? 0 : AutoMovieRenderFrameGrid.nearest(
       seconds, take.duration, take.track.fps, take.track.frames - 1,
     );
     return {
@@ -196,6 +199,10 @@ export namespace FigureProjection {
         water.surfaces[water.surfaces.length === 1 ? 0 : frame]!.mesh.positions),
       spray: surfaces.flatMap((water) => water.spray?.[frame]?.particles ?? []),
       cloth: take.cloth?.frames[frame]?.mesh.positions,
+      textiles: (take.textiles ?? []).flatMap(({ frames }) => {
+        const positions = frames[frame]?.mesh.positions;
+        return positions === undefined ? [] : [positions];
+      }),
     };
   }
 

@@ -94,6 +94,22 @@ export namespace PlaygroundObjects {
     // draws it, as `IAutoMovieMotionHumanProp.worn` says.
     const made: IAutoMovieMotionHumanProp[] = staged.map(
       ({ object, fitting, rest }): IAutoMovieMotionHumanProp => {
+        if (object.soft !== undefined) {
+          if (
+            object.worn !== undefined || object.fixed === true ||
+            object.mounted !== undefined || object.sheath !== undefined ||
+            object.trajectory !== undefined || object.tow !== undefined ||
+            object.joints !== undefined || object.aidWalk !== undefined
+          )
+            throw new Error(`Textile ${object.subject} moves through its material anchors and grips.`);
+          if (object.soft.staff !== undefined) {
+            const staff = indexed.get(object.soft.staff);
+            if (staff === undefined || staff.object.soft !== undefined ||
+                staff.object.producer !== object.producer || staff.object.kind !== object.kind)
+              throw new Error(`Textile ${object.subject} needs its placed rigid flag staff.`);
+          }
+          return human.textile(object.subject, rest, placement(object), object.soft);
+        }
         const travel: playgroundVehicleTrajectory.ITrajectory | undefined = travelOf(object.subject);
         if (travel !== undefined && travel.gaits.length > 0)
           gaits[`${object.subject}:gaits`] = travel.gaits;

@@ -293,6 +293,8 @@ export namespace FigurePoster {
     if (frame.cloth !== undefined) surfaces.push({
       positions: frame.cloth, colour: "#855b3e", opacity: 1,
     });
+    for (const positions of frame.textiles)
+      surfaces.push({ positions, colour: "#855b3e", opacity: 1 });
     for (const { positions, colour, opacity } of surfaces) {
       const projected: FigureProjection.IPoint[] = [];
       for (let i: number = 0; i < positions.length; i += 3)

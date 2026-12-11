@@ -41,6 +41,9 @@ export namespace PlaygroundPerformance {
 
     /** Each performer's body, in the composition's order. */
     figures: IFigure[];
+
+    /** The native soft domains admitted with the placed props. */
+    textiles?: NonNullable<IAutoMovieMotionHumanPerformance.IInput["props"]>;
   }
 
   /** A gallery performance and the located errors of any fallback. */
@@ -154,7 +157,12 @@ export namespace PlaygroundPerformance {
     };
     const result: ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> =
       AutoMovieMotionHumanPerformance.prepare(full);
-    const value: IBuilt = { performance: result.value, figures };
+    const textiles = props?.filter((prop) => prop.soft !== undefined) ?? [];
+    const value: IBuilt = {
+      performance: result.value,
+      figures,
+      ...(textiles.length === 0 ? {} : { textiles }),
+    };
     return { ...result, value };
   }
 }

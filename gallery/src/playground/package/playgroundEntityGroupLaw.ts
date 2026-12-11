@@ -54,7 +54,8 @@ export function playgroundEntityGroupLaw(
     case "AutoMovieMotionFlock.birds": {
       const { guide, ...params } = law.params;
       const course = AutoMovieEngineMotionFlight.prepare(guide);
-      if (!course.success) throw new Error(`${course.axis}: ${course.fix}`);
+      if (!course.success)
+        throw new PlaygroundConstraintRefusal(law.subjects[0] ?? "flock", course.errors);
       const result = AutoMovieMotionFlock.birds({ ...params, guide: course.value });
       if (!result.success) throw new Error(`${result.axis}: ${result.fix}`);
       return result.value.agents.map((plan) => fromFrame(plan));

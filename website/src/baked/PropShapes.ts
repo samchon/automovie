@@ -55,6 +55,11 @@ export namespace PropShapes {
       objects.map((object) => [object.subject, object]),
     );
     const water: ReadonlySet<string> = new Set(take.water?.map(({ subject }) => subject));
+    const hiddenParts = new Map<string, string>();
+    for (const textile of take.textiles ?? []) {
+      hiddenParts.set(textile.subject, textile.part);
+      if (textile.staff !== undefined) hiddenParts.set(textile.staff, "panel");
+    }
     return take.props.map((subject: string, index: number): IShape => {
       const parts: IPart[] = [];
       const placed: IPlaygroundComposition.IObject | undefined = bySubject.get(subject);
@@ -68,6 +73,9 @@ export namespace PropShapes {
       } catch {
         return { subject, parts };
       }
+      const hidden = hiddenParts.get(subject);
+      if (hidden !== undefined)
+        model.parts.get(hidden)?.traverse((node) => { node.visible = false; });
       const driven: Map<THREE.Object3D, number> = new Map();
       const order: readonly string[] = take.track.orders[take.figures.length + index]!;
       for (let i: number = 1; i < order.length; i++) {

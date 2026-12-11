@@ -277,10 +277,13 @@ function takeCost(take: ITake): number {
     for (const spray of track.spray ?? [])
       bytes += (spray?.particles.length ?? 0) * 96;
   }
-  if (take.cloth !== undefined) {
-    add(take.cloth.topology.uvs);
-    add(take.cloth.topology.indices);
-    for (const { mesh } of take.cloth.frames) {
+  const softTracks = take.cloth === undefined
+    ? take.textiles ?? []
+    : [take.cloth, ...(take.textiles ?? [])];
+  for (const { topology, frames } of softTracks) {
+    add(topology.uvs);
+    add(topology.indices);
+    for (const { mesh } of frames) {
       add(mesh.positions);
       add(mesh.normals);
     }

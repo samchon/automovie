@@ -34,6 +34,7 @@ import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { ITake } from "../structures/ITake";
 import type { ITakeRequest } from "../structures/ITakeRequest";
 import type { ITakeResponse } from "../structures/ITakeResponse";
+import { prepareTakeTextiles } from "./prepareTakeTextiles";
 import { takeEntityMotion } from "./takeEntityMotion";
 
 /**
@@ -181,15 +182,25 @@ export namespace TakeCompute {
       try {
         if (composition.water !== undefined)
           throw new Error("An entity study declares its water with its entity laws");
-        return takeEntityMotion(
+        const entity = takeEntityMotion(
           composition,
           composition.entityMotion,
           fps,
           PROP,
+          preview,
           observe === undefined
             ? undefined
             : (prepared, sampled, packed): void => observe(undefined, prepared, sampled, packed),
         );
+        if (!entity.success)
+          return {
+            refusal: {
+              ...motionRefusals(entity.errors),
+              ...(entity.warnings === undefined ? {} : { warnings: entity.warnings }),
+            },
+            value: entity.value,
+          };
+        return entity.value;
       } catch (error: unknown) {
         return { refusal: refusal(error, "preparing or sampling the entity take"), value: null };
       }
@@ -222,6 +233,9 @@ export namespace TakeCompute {
       const built = result.value;
       if (observe !== undefined) prepared = performance.now();
       const duration: number = built.performance.end;
+      const textiles = built.textiles === undefined
+        ? undefined
+        : prepareTakeTextiles(built, objects);
       const readers: ((seconds: number) => SceneTrack.IPlacement[])[] =
         objects.map(propReader(built.performance, composition.performers));
       const lastFrame: number = AutoMovieRenderFrameGrid.last(duration, fps);
@@ -241,6 +255,7 @@ export namespace TakeCompute {
       sampling = true;
       for (let k: number = 0; k <= lastFrame; k++) {
         const seconds: number = AutoMovieRenderFrameGrid.time(k, duration, fps);
+        textiles?.sample(seconds);
         if (oceans.size > 0) waterTimes.push(seconds);
         frames.push([
           ...built.figures.map(
@@ -302,6 +317,7 @@ export namespace TakeCompute {
         figures,
         props,
         ...(water.length === 0 ? {} : { water }),
+        ...(textiles === undefined ? {} : { textiles: textiles.tracks }),
         timeline: timeline(built.performance, composition),
       };
       if (refused !== undefined) return { refusal: refused, value: take };

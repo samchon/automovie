@@ -553,8 +553,58 @@ export namespace PlaygroundAddress {
           record(value.mounted.offset) &&
           vector(value.mounted.offset.position) &&
           quaternion(value.mounted.offset.rotation))) &&
+      (value.soft === undefined ||
+        (value.worn === undefined && value.fixed !== true &&
+          value.mounted === undefined && value.sheath === undefined &&
+          value.trajectory === undefined && value.tow === undefined &&
+          value.joints === undefined && value.aidWalk === undefined &&
+          textile(value.soft))) &&
       typeof value.yaw === "number"
     );
+  }
+
+  /** Check the saved shape and let the native solver admit the numbers. */
+  function textile(value: unknown): boolean {
+    const material = (row: unknown): row is Record<string, unknown> =>
+      record(row) && ["structural", "shear", "bend"].every((name) => numeric(row[name]));
+    return record(value) &&
+      numeric(value.columns) && numeric(value.rows) && numeric(value.friction) &&
+      (value.staff === undefined || token(value.staff)) &&
+      record(value.solver) && vector(value.solver.gravity) &&
+      ["fixedStepDuration", "drag", "iterations", "referenceSpeed", "maxSteps"].every(
+        (name) => numeric((value.solver as Record<string, unknown>)[name]),
+      ) &&
+      material(value.solver.stiffness) &&
+      (value.solver.compliance === undefined || value.solver.compliance === null ||
+        (material(value.solver.compliance) &&
+          (value.solver.compliance.dihedral === undefined ||
+            value.solver.compliance.dihedral === null ||
+            numeric(value.solver.compliance.dihedral)))) &&
+      (value.anchors === undefined ||
+        (Array.isArray(value.anchors) && value.anchors.every((anchor: unknown) =>
+          record(anchor) && token(anchor.id) && numeric(anchor.particle) &&
+          (anchor.position === null || vector(anchor.position)) &&
+          (anchor.binding === undefined || (record(anchor.binding) &&
+            vector(anchor.binding.offset) &&
+            (anchor.binding.kind === "node" && token(anchor.binding.node) ||
+              anchor.binding.kind === "actor-bone" && token(anchor.binding.actor) && token(anchor.binding.bone)))),
+        ))) &&
+      (value.colliders === undefined ||
+        (Array.isArray(value.colliders) && value.colliders.every(textileCollider)));
+  }
+
+  /** Validate the JSON shape of the solver's static and actor-bound colliders. */
+  function textileCollider(value: unknown): boolean {
+    if (!record(value) || !token(value.id)) return false;
+    switch (value.kind) {
+      case "plane": return vector(value.normal) && numeric(value.offset);
+      case "sphere": return vector(value.center) && numeric(value.radius);
+      case "box": return vector(value.min) && vector(value.max);
+      case "body-capsule":
+        return token(value.actor) && record(value.capsule) &&
+          token(value.capsule.from) && token(value.capsule.to) && numeric(value.capsule.radius);
+      default: return false;
+    }
   }
 
   /** Whether a value has the members the editor reads of a performer. */

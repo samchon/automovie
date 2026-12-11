@@ -247,6 +247,8 @@ ${parts.map(({ subject, act }) =>
       "const props = [",
       ...objects.map((o: IPlaygroundComposition.IObject): string => {
         const name: string = identifier(o.subject);
+        if (o.soft !== undefined)
+          return `  AutoMovieMotionHumanObject.textile(${JSON.stringify(o.subject)}, ${name}, ${name}At, ${indent(literal(o.soft, imports), "  ")}),`;
         const state =
           o.joints === undefined
             ? `${name}Ride.at(seconds).archetype.state`

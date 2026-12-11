@@ -47,6 +47,9 @@ export interface ITake {
   /** World-space cloth projection on each recorded frame, when the scene has one. */
   cloth?: ITake.ICloth;
 
+  /** Native human-performed textiles on the same frame grid. */
+  textiles?: ITake.ITextile[];
+
   /** Each performer's placed actions and their named instants on the film clock. */
   timeline: IPlaygroundTimeline;
 }
@@ -71,6 +74,13 @@ export namespace ITake {
     topology: IMeshTopology;
     status: IAutoMovieRenderSoftPropFrame["status"];
     frames: (Omit<IAutoMovieSoftBodySurface, "mesh"> & { mesh: IMeshSample })[];
+  }
+
+  /** One soft object replacing a rigid model part, and its separate staff if any. */
+  export interface ITextile extends ICloth {
+    part: "panel" | "line";
+    staff?: string;
+    cordRadius?: number;
   }
 
   /** One figure of a take. */
