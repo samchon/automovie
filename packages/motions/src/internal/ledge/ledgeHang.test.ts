@@ -8,9 +8,9 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { AutoMovieMotionHumanHandFrame } from "../../authoring/AutoMovieMotionHumanHandFrame";
 import { ledgeHang } from "./ledgeHang";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -44,10 +44,10 @@ describe("ledgeHang", async () => {
   };
 
   test("maintains bilateral rim grips for the authored hold and declares ledge continuation cuts", () => {
-    const prepared = ledgeHang({
+    const prepared = requireMotionValue(ledgeHang({
       ...hangEntry,
       params: { grips, hold: 1.4 },
-    });
+    }));
     assert.ok(nclose(prepared.end, 1.4, 1e-12));
     assert.deepEqual(prepared.ends, { kind: "hanging" });
     assert.equal(prepared.family, "ledgeHang");
@@ -59,14 +59,16 @@ describe("ledgeHang", async () => {
   });
 
   test("refuses a non-hanging entry or non-positive hold duration", () => {
-    assert.throws(
-      () => ledgeHang(motionActionContext(body, { grips, hold: 1 })),
-      (err: unknown): boolean =>
-        isHumanMotionAbort(err) && err.axis === "base",
-    );
-    assert.throws(
-      () => ledgeHang({ ...hangEntry, params: { grips, hold: 0 } }),
-      (err: unknown): boolean => isHumanMotionAbort(err),
-    );
+    const standing = ledgeHang(motionActionContext(body, { grips, hold: 1 }));
+    assert.ok(!standing.success);
+    assert.equal(standing.value, null);
+    assert.deepEqual(standing.errors.map(({ kind, path, value }) => [kind, path, value]), [["base", "base", "standing"]]);
+
+    const empty = ledgeHang({ ...hangEntry, params: { grips, hold: 0 } });
+    assert.ok(!empty.success);
+    assert.equal(empty.value, null);
+    assert.deepEqual(empty.errors.map(({ kind, path, reason }) => [kind, path, reason]), [
+      ["parameter", "phases", "the phases have no length at all"],
+    ]);
   });
 });

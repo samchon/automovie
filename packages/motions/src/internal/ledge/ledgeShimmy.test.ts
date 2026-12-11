@@ -9,9 +9,9 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { AutoMovieMotionHumanHandFrame } from "../../authoring/AutoMovieMotionHumanHandFrame";
 import { ledgeShimmy } from "./ledgeShimmy";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -45,7 +45,7 @@ describe("ledgeShimmy", async () => {
   ).point;
 
   test("sequences staggered lead and follow grip releases and arrivals on the authored clock", () => {
-    const prepared = ledgeShimmy({
+    const prepared = requireMotionValue(ledgeShimmy({
       ...hangEntry,
       params: {
         grips: { left: worldGrip(leftPalm), right: worldGrip(rightPalm) },
@@ -60,7 +60,7 @@ describe("ledgeShimmy", async () => {
         followReach: 0.3,
         hold: 0.25,
       },
-    });
+    }));
 
     assert.ok(nclose(prepared.end, 1.25, 1e-12));
     assert.deepEqual(prepared.ends, { kind: "hanging" });
@@ -75,23 +75,28 @@ describe("ledgeShimmy", async () => {
     assert.equal(prepared.contacts.length, 4);
   });
 
-  test("refuses non-hanging entries", () => {
-    assert.throws(
-      () =>
-        ledgeShimmy(
-          motionActionContext(body, {
-            grips: { left: worldGrip(leftPalm), right: worldGrip(rightPalm) },
-            next: { left: worldGrip(leftPalm), right: worldGrip(rightPalm) },
-            lead: "left",
-            shift: 0.2,
-            leadReach: 0.3,
-            transfer: 0.2,
-            followReach: 0.3,
-            hold: 0.2,
-          }),
-        ),
-      (err: unknown): boolean =>
-        isHumanMotionAbort(err) && err.axis === "base",
-    );
+  test("reports the original entry and support-window findings", () => {
+    const grips = { left: worldGrip(leftPalm), right: worldGrip(rightPalm) };
+    const params = {
+      grips,
+      next: grips,
+      lead: "left" as const,
+      shift: 0.2,
+      leadReach: 0.3,
+      transfer: 0.2,
+      followReach: 0.3,
+      hold: 0.2,
+    };
+    const standing = ledgeShimmy(motionActionContext(body, params));
+    assert.ok(!standing.success);
+    assert.equal(standing.value, null);
+    assert.deepEqual(standing.errors.map(({ kind, path, value }) => [kind, path, value]), [["base", "base", "standing"]]);
+
+    const collapsed = ledgeShimmy({ ...hangEntry, params: { ...params, shift: 0 } });
+    assert.ok(!collapsed.success);
+    assert.equal(collapsed.value, null);
+    assert.deepEqual(collapsed.errors.map(({ kind, path, value }) => [kind, path, value]), [
+      ["parameter", "contacts[0].end", 0],
+    ]);
   });
 });

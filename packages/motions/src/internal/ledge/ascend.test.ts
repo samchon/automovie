@@ -11,8 +11,8 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { ascend } from "./ascend";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -101,7 +101,7 @@ describe("ledge ascend", async () => {
   };
 
   test("authors pressed, leadFootDown, bothFeetDown, and handsFree instants with the requested ending base", () => {
-    const crouched = ascend({ ...hangEntry, params }, "mantle", "crouched");
+    const crouched = requireMotionValue(ascend({ ...hangEntry, params }, "mantle", "crouched"));
     assert.ok(nclose(crouched.end, 1.65, 1e-12));
     assert.equal(crouched.family, "mantle");
     assert.equal(crouched.decisive, "bothFeetDown");
@@ -115,10 +115,11 @@ describe("ledge ascend", async () => {
     assert.ok(nclose(timeOf("handsFree")!, 1.35, 1e-12));
     assert.equal(crouched.contacts.length, 4);
 
-    assert.throws(
-      () => ascend(motionActionContext(body, params), "climbUp", "standing"),
-      (err: unknown): boolean =>
-        isHumanMotionAbort(err) && err.axis === "base",
-    );
+    const refused = ascend(motionActionContext(body, params), "climbUp", "standing");
+    assert.ok(!refused.success);
+    assert.equal(refused.value, null);
+    assert.deepEqual(refused.errors.map(({ kind, path, value, feasible }) => [kind, path, value, feasible]), [
+      ["base", "base", "standing", { kind: "alternatives", values: ["hanging"] }],
+    ]);
   });
 });
