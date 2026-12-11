@@ -98,14 +98,13 @@ export namespace AutoMovieMotionHumanLook {
    *
    * @param context The performer, entry and variation streams.
    * @param props The target, field, cue, recruitment and timing.
-   * @returns The phases and the variation reads used to time them.
-   * @throws {Error} `parameter` on `yaw` outside the
+   * @returns The phases and their variation reads, or a `parameter` finding on `yaw` outside the
    *   uncued field, or on `duration` for a nonpositive authored duration.
    */
   export function orienting(
     context: IAutoMovieMotionHumanActionContext,
     props: IOrienting,
-  ): IOriented {
+  ): ReturnType<typeof prepareHumanOrientingResponse> {
     return prepareHumanOrientingResponse(context, props);
   }
 

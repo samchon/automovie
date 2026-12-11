@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLook,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -9,6 +11,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { LOOK_HOLD } from "./LOOK_HOLD";
 
 /** Hear the cue, turn the eyes and head, then hold the speaker's face. */
@@ -17,11 +20,14 @@ export function sceneResponseLook(
     Pick<IAutoMovieMotionHumanLook.IParams, "target">
   >,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
+  const focus: IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> = readHumanValidation(context,
+    (): IAutoMovieMotionFrameTarget => AutoMovieMotionHumanFrame.of(
     context,
     context.params,
-  );
-  const { phases, timing }: AutoMovieMotionHumanLook.IOriented = AutoMovieMotionHumanLook.orienting(
+  ));
+  if (!focus.success) return focus;
+  const target: IAutoMovieMotionFrameTarget = focus.value;
+  const oriented: ReturnType<typeof AutoMovieMotionHumanLook.orienting> = AutoMovieMotionHumanLook.orienting(
     context,
     {
       target,
@@ -30,7 +36,9 @@ export function sceneResponseLook(
       hold: LOOK_HOLD,
     },
   );
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  if (!oriented.success) return oriented;
+  const { phases, timing }: AutoMovieMotionHumanLook.IOriented = oriented.value;
+  const action: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, {
       phases,
@@ -63,4 +71,7 @@ export function sceneResponseLook(
     },
     overlay: true,
   });
+  return oriented.warnings === undefined ? action : {
+    ...action, warnings: [...oriented.warnings, ...(action.warnings ?? [])],
+  };
 }

@@ -1,8 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLook,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -10,6 +12,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { LOOK_HOLD } from "./LOOK_HOLD";
 
 /**
@@ -25,11 +28,14 @@ export function everydayLook(
     context.params.recruit ?? "auto";
   const standing: boolean =
     context.carrier === undefined && context.entry.base.kind === "standing";
-  const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
+  const focus: IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> = readHumanValidation(context,
+    (): IAutoMovieMotionFrameTarget => AutoMovieMotionHumanFrame.of(
     context,
     { target: context.params.target },
-  );
-  const { phases, timing }: AutoMovieMotionHumanLook.IOriented =
+  ));
+  if (!focus.success) return focus;
+  const target: IAutoMovieMotionFrameTarget = focus.value;
+  const oriented: ReturnType<typeof AutoMovieMotionHumanLook.orienting> =
     AutoMovieMotionHumanLook.orienting(context, {
       target,
       recruit,
@@ -40,7 +46,9 @@ export function everydayLook(
         ? {}
         : { duration: context.params.duration }),
     });
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  if (!oriented.success) return oriented;
+  const { phases, timing }: AutoMovieMotionHumanLook.IOriented = oriented.value;
+  const action: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     // A look holds no contact beyond the stand, so it can be cut anywhere.
     interrupts: {
       any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
@@ -90,4 +98,7 @@ export function everydayLook(
       timing,
     ],
   });
+  return oriented.warnings === undefined ? action : {
+    ...action, warnings: [...oriented.warnings, ...(action.warnings ?? [])],
+  };
 }
