@@ -118,11 +118,7 @@ export namespace MotionInventory {
       [
         "blowNose",
         [
-          [
-            "head",
-            (value): boolean =>
-              typeof value === "number" && Number.isFinite(value) && value > 0,
-          ],
+          ["head", (value): boolean => typeof value === "number"],
         ],
       ],
       ["pour", [["timing", pourTiming]]],
