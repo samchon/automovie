@@ -44,8 +44,8 @@ export function continuationCompile(
     return failure(refuse("retainedParts", retainedParts,
       "choose complete leading groups of a source sequence with an existing tail",
       "give a count that keeps at least one group and leaves at least one in the original tail"));
-  if (!(0 <= sourceTime && Number.isFinite(sourceTime)))
-    return failure(refuse("sourceTime", sourceTime, "the source second must be nonnegative", "give a finite film second at or after zero"));
+  if (sourceTime < 0)
+    return failure(refuse("sourceTime", sourceTime, "the source second must be nonnegative", "give a film second at or after zero"));
   const soft = input.props?.find((prop) => prop.soft !== undefined);
   if (soft !== undefined)
     return failure(refuse("props", soft.subject,

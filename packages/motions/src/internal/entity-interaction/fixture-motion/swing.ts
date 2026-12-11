@@ -62,17 +62,15 @@ export function swing<Link extends string>(
   const cycle = props.halves === 0 ? undefined : AutoMovieEngineMotionCycle.prepareFromTime({
     name: "swing", start: props.epoch, end, frequency: 1 / (2 * half),
   });
-  if (cycle?.success === false) {
-    const source = cycle.errors[0]!;
-    return refuseFixture(props, "swing", props.epoch, {
+  if (cycle?.success === false)
+    return refuseFixture(props, "swing", props.epoch, cycle.errors.map((source) => ({
       axis: source.axis,
       value: { epoch: props.epoch, length: props.length, halves: props.halves, observed: source.value },
       feasible: source.feasible,
       reason: source.reason,
       fix: source.fix,
       source,
-    });
-  }
+    })));
   const turns: number[] = [props.start];
   for (let k: number = 0; k < props.halves; ++k) {
     const amplitude: number = Math.min(

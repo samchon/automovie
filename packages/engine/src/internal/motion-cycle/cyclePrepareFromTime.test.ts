@@ -40,5 +40,8 @@ describe("cyclePrepareFromTime", () => {
     const end = cyclePrepareFromTime({ name: "z", frequency: 1, start: 2, end: 2 });
     assert.ok(!end.success && end.value === null);
     assert.deepEqual(end.errors[0]?.feasible, { kind: "range", minimum: 2, maximum: null, open: "minimum", unit: "s" });
+    const both = cyclePrepareFromTime({ name: "z", frequency: 0, start: 2, end: 2 });
+    assert.ok(!both.success && both.value === null);
+    assert.deepEqual(both.errors.map(({ axis }) => axis), ["frequency", "end"]);
   });
 });

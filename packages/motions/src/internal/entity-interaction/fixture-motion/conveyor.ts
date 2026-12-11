@@ -46,17 +46,15 @@ export function conveyor<Link extends string>(
   const clock = AutoMovieEngineMotionCycle.prepareFromTime({
     name: "tread", start: props.epoch, frequency: props.speed / props.pitch,
   });
-  if (!clock.success) {
-    const source = clock.errors[0]!;
-    return reject({
+  if (!clock.success)
+    return reject(clock.errors.map((source) => ({
       axis: source.axis,
       value: { epoch: props.epoch, speed: props.speed, pitch: props.pitch, observed: source.value },
       feasible: source.feasible,
       reason: source.reason,
       fix: source.fix,
       source,
-    });
-  }
+    })));
   const velocity: number = props.direction * props.speed;
   function travel(t: number): number {
     return velocity * (t - props.epoch);
@@ -124,7 +122,7 @@ export function conveyor<Link extends string>(
   return { ...band, value };
 
   function reject(
-    finding: IFixtureFinding,
+    finding: IFixtureFinding | readonly IFixtureFinding[],
   ): IAutoMovieResult.IFailure<IAutoMovieMotionFixture.IConveyor<Link>, IAutoMovieMotionError> {
     const result = refuseFixture(props, "conveyor", props.epoch, finding);
     return { ...result, value: { plan: result.value, band: null } };

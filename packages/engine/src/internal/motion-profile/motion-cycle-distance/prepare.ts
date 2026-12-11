@@ -42,12 +42,12 @@ export function prepare(
     return refuseCycle("stride-table", "strides", 0, "the stride table is empty", "give at least one speed and stride length",
       { kind: "range", minimum: 1, maximum: null, whole: true, unit: "rows" });
   for (const [index, row] of strides.entries()) {
-    if (!(0 < row.length && Number.isFinite(row.length)))
+    if (row.length <= 0)
       return refuseCycle("stride-length", `strides[${index}].length`, row.length, `stride row ${index} needs a positive length`,
-        "give a finite positive stride length", { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m" });
-    if (!(0 <= row.speed && Number.isFinite(row.speed)))
+        "give a positive stride length", { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m" });
+    if (row.speed < 0)
       return refuseCycle("stride-speed", `strides[${index}].speed`, row.speed, `stride row ${index} needs a speed of at least 0`,
-        "give a finite nonnegative speed", { kind: "range", minimum: 0, maximum: null, unit: "m/s" });
+        "give a nonnegative speed", { kind: "range", minimum: 0, maximum: null, unit: "m/s" });
     const previous = strides[index - 1];
     if (previous !== undefined && row.speed <= previous.speed)
       return refuseCycle("stride-speed", `strides[${index}].speed`, row.speed, `stride row ${index}'s speed does not increase`,
