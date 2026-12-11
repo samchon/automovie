@@ -1,14 +1,19 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanKneel,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPutDownWorld,
   IAutoMovieMotionHumanTracePolyline,
+  IAutoMovieMotionHumanWalkParams,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChain } from "../chain/AutoMovieMotionHumanChain";
 import {
   prepareHumanBottleOpening,
 } from "../internal/container-opening/prepareHumanBottleOpening";
@@ -27,12 +32,185 @@ import {
 import { prepareHumanSnip } from "../internal/utensil-actions/prepareHumanSnip";
 import { prepareHumanScoop } from "../internal/utensil-actions/prepareHumanScoop";
 import { prepareHumanDrill } from "../internal/workshop-actions/prepareHumanDrill";
+import { playHumanWheelService } from "../internal/workshop-actions/playHumanWheelService";
+import { prepareHumanCrankJack } from "../internal/workshop-actions/prepareHumanCrankJack";
+import { prepareHumanFastenerTurn } from "../internal/workshop-actions/prepareHumanFastenerTurn";
+import { prepareHumanWheelReseat } from "../internal/workshop-actions/prepareHumanWheelReseat";
 import {
   prepareHumanWrenchTurn,
 } from "../internal/workshop-actions/prepareHumanWrenchTurn";
 
 /** Action templates for utensils, cleaning implements and workshop tools. */
 export namespace AutoMovieMotionHumanUtensilTasks {
+  /**
+   * Mate a held wrench to a driven fastener, turn it and withdraw.
+   *
+   * At `engaged` the wrench's working frame coincides with the fastener's.
+   * The fastener reaches its new angle at `turned`. The hand keeps the
+   * wrench through `returned`.
+   *
+   * @param context The mating sites, entered hand and authored turn.
+   * @returns The prepared turn, decisive at `turned`.
+   * @throws {AutoMovieMotionHumanRefusal} If custody, travel, timing or reach refuses.
+   * @mechanics delegated
+   */
+  export function turnFastener(
+    context: IAutoMovieMotionHumanActionContext<IFastenerTurn>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareHumanFastenerTurn(context);
+  }
+
+  /**
+   * Take a jack's handle, move it through a stroke, then open the hand.
+   *
+   * The handle drives its hinge from `engaged` to `turned`. Any follower
+   * lift and attached load move with the jack's own declared mechanism.
+   *
+   * @param context The jack handle, free hand, timing and signed travel.
+   * @returns The prepared crank stroke, decisive at `turned`.
+   * @throws {AutoMovieMotionHumanRefusal} If the hand, hinge, travel, timing or reach refuses.
+   * @mechanics delegated
+   */
+  export function crankJack(
+    context: IAutoMovieMotionHumanActionContext<IJackCrank>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareHumanCrankJack(context);
+  }
+
+  /**
+   * Withdraw and refit a wheel with both hands at its opposed grip sites.
+   *
+   * Enter with the lead hand on the seated wheel. The other hand takes its
+   * site at `supported`. The wheel moves out along the hub's axle to `removed`
+   * and stays between the hands until they return it. At `mounted` the hub
+   * takes custody and both hands open.
+   *
+   * @param context The two mating sockets, support site, axial clearance and timing.
+   * @returns The prepared removal and installation, decisive at `mounted`.
+   * @throws {AutoMovieMotionHumanRefusal} If custody, layout, reach or timing refuses.
+   * @mechanics delegated
+   */
+  export function reseatWheel(
+    context: IAutoMovieMotionHumanActionContext<IWheelReseat>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareHumanWheelReseat(context);
+  }
+
+  /**
+   * Append a kneeling wheel-service sequence to a performer's action chain.
+   *
+   * Stage the seated wheel and fastener on the hub and the wrench at its
+   * set-down location. The sequence loosens the fastener, raises the jack,
+   * withdraws and reseats the same wheel, lowers the jack and tightens the
+   * fastener. Give both arrivals when the jack needs a different kneeling
+   * position. The composition supplies the placements and stroke lengths.
+   *
+   * @param chain The mechanic's chain, entered beside the service assembly.
+   * @param props The staged components, hand, kneel and authored courses.
+   * @returns The chain with the service actions appended in order.
+   * @mechanics delegated
+   */
+  export function serviceWheel(
+    chain: AutoMovieMotionHumanChain,
+    props: IWheelService,
+  ): AutoMovieMotionHumanChain {
+    return playHumanWheelService(chain, props);
+  }
+
+  /** One authored reach, rotation and return for the tool or crank. */
+  export interface IWheelStroke {
+    /** Signed degrees about the mechanism's positive hinge axis. */
+    angle: number;
+    /** Seconds to reach it, positive. */
+    approachSeconds: number;
+    /** Seconds of the turn, positive. */
+    strokeSeconds: number;
+    /** Seconds to open or withdraw and return, positive. */
+    returnSeconds: number;
+  }
+
+  /** A held wrench driving another prop's hinge. */
+  export interface IFastenerTurn extends IWheelStroke {
+    /** The held tool and its mating site. */
+    wrench: Required<IAutoMovieMotionFrameTargetSite>;
+    /** The driven fastener's contact. */
+    fastener: Required<IAutoMovieMotionFrameTargetSite>;
+    /** The hand holding the wrench. */
+    side: AutoMovieHumanSide;
+    /** Straight clearance outside the fastener's contact, metres. */
+    clearance: number;
+  }
+
+  /** A free hand moving the jack's live handle. */
+  export interface IJackCrank extends IWheelStroke {
+    /** The handle that rides the jack's hinge. */
+    handle: Required<IAutoMovieMotionFrameTargetSite>;
+    /** The free hand. */
+    side: AutoMovieHumanSide;
+  }
+
+  /** One bilateral withdrawal and installation of a wheel. */
+  export interface IWheelReseat {
+    /** The hub's receiving site, with +Y along the outward axle. */
+    hub: Required<IAutoMovieMotionFrameTargetSite>;
+    /** The wheel's mating site, held by the lead hand as the act begins. */
+    wheel: Required<IAutoMovieMotionFrameTargetSite>;
+    /** The hand that keeps custody while the wheel travels. */
+    lead: AutoMovieHumanSide;
+    /** The wheel's site held by the other hand. */
+    support: string;
+    /** Axial withdrawal in metres, positive and clear of the hub. */
+    clearance: number;
+    /** Seconds to take the supporting grip, positive. */
+    braceSeconds: number;
+    /** Seconds to withdraw the wheel, positive. */
+    extractSeconds: number;
+    /** Seconds to hold the wheel clear, zero or more. */
+    holdSeconds: number;
+    /** Seconds to reinstall the wheel, positive. */
+    installSeconds: number;
+    /** Seconds to withdraw the hands after installation, positive. */
+    releaseSeconds: number;
+  }
+
+  /** Props and courses for a complete wheel-service chain. */
+  export interface IWheelService {
+    /** The wrench's mating site and pickup grip. */
+    wrench: {
+      site: Required<IAutoMovieMotionFrameTargetSite>;
+      grip: string;
+      rest: Omit<IAutoMovieMotionHumanPutDownWorld, "type" | "prop" | "hand">;
+    };
+    /** The fastener's hinge-mounted contact. */
+    fastener: Required<IAutoMovieMotionFrameTargetSite>;
+    /** The handle that works the jack. */
+    jack: Required<IAutoMovieMotionFrameTargetSite>;
+    /** Staged kneeling base, retained for the work. */
+    kneel: Omit<IAutoMovieMotionHumanKneel.IParams, "rise">;
+    /** Authored arrivals when the jack and wheel need separate kneeling stations. */
+    stations?: {
+      /** Walk and kneel where the placed jack handle is reachable. */
+      jack: {
+        walk: IAutoMovieMotionHumanWalkParams;
+        kneel: Omit<IAutoMovieMotionHumanKneel.IParams, "rise">;
+      };
+      /** The walk back to the wheel station, where the entry kneel is repeated. */
+      wheel: IAutoMovieMotionHumanWalkParams;
+    };
+    /** The work hand for the wrench and jack. */
+    hand: AutoMovieHumanSide;
+    /** The lead wheel handle and the two-handed reseating course. */
+    wheel: IWheelReseat & { grip: string };
+    /** The loosening turn and wrench clearance. */
+    loosen: IWheelStroke & { clearance: number };
+    /** The jack's raising turn. */
+    raise: IWheelStroke;
+    /** The jack's lowering turn. */
+    lower: IWheelStroke;
+    /** The tightening turn and wrench clearance. */
+    tighten: IWheelStroke & { clearance: number };
+  }
+
   /**
    * Open and close scissors already held with the blades closed.
    *

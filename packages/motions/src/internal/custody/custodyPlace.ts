@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -99,6 +100,19 @@ export function custodyPlace<Instant extends string>(
   };
   const release: Instant = props.holdEnd ?? props.time;
   const end: number = props.phases.time(release);
+  const support = props.support;
+  const supportRelease: Instant = support?.end ?? release;
+  if (
+    support !== undefined &&
+    (support.side === props.side || props.phases.time(supportRelease) > end)
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "support",
+      value: support,
+      reason: "placement needs a different supporting hand that releases by the transfer",
+      fix: "give the free hand and have it open by the placement's release",
+    });
   const motionEnd: number = props.phases.end;
   const rest: boolean = props.target.type === "rest";
   if (rest && props.attitude !== undefined && props.attitude < 0)
@@ -134,6 +148,20 @@ export function custodyPlace<Instant extends string>(
     );
   return joinHumanParts([
     reach,
+    ...(support === undefined
+      ? []
+      : [AutoMovieMotionHumanGrip.on(
+          AutoMovieMotionHumanAuthoring.over(context, [reach]),
+          {
+            phases: props.phases,
+            side: support.side,
+            target: { type: "site", entity: props.prop, site: support.site },
+            freedom: support.freedom,
+            time: support.start ?? props.time,
+            release: supportRelease,
+            back: props.end,
+          },
+        )]),
     AutoMovieMotionHumanHand.shape(context, {
       phases: props.phases,
       side: props.side,

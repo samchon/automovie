@@ -395,6 +395,30 @@ export namespace IAutoMovieMotionHumanGrip {
     end?: Instant;
   }
 
+  /** Seat a held tool in an articulated contact and turn its joint. */
+  export interface IToolDrive<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** The contact riding the driven angular joint. */
+    target: Required<IAutoMovieMotionFrameTargetSite>;
+    /** The entered tool and the material site that mates with the contact. */
+    tool: { prop: string; site: string };
+    /** The holding hand. */
+    side: AutoMovieHumanSide;
+    /** The instant the two sites meet and the turn starts. */
+    time: Instant;
+    /** The instant the turn ends and the tool starts leaving. */
+    holdEnd: Instant;
+    /** The instant the holding arm returns to entry. */
+    end: Instant;
+    /** Signed travel in degrees about the joint's positive axis. */
+    angle: number;
+    /** Straight approach and withdrawal distance along the contact's +Y, metres. */
+    clearance: number;
+  }
+
   /** A mechanism whose drive time is asked. */
   export interface IDuration {
     /** The mechanism. */

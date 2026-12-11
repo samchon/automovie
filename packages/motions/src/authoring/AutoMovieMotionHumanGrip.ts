@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { gripDrive } from "../internal/grip/gripDrive";
+import { gripDriveTool } from "../internal/grip/gripDriveTool";
 import { gripDuration } from "../internal/grip/gripDuration";
 import { gripFreedom } from "../internal/grip/gripFreedom";
 import { gripHandBack } from "../internal/grip/gripHandBack";
@@ -576,6 +577,26 @@ export namespace AutoMovieMotionHumanGrip {
     props: IAutoMovieMotionHumanGrip.IDrive<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     return gripDrive<Instant>(context, props);
+  }
+
+  /**
+   * Turn an angular joint with the mating site of a tool already in the hand.
+   *
+   * The matching material frames coincide while seated. A single angular
+   * profile drives the receiver and supplies the live wrench goal. The same
+   * entered hand carries the tool from approach through withdrawal.
+   *
+   * @param context The held tool and receiving mechanism.
+   * @param props The mating sites, phases, signed angle and axial clearance.
+   * @returns The fitted arm, continued tool custody and receiving drive.
+   * @throws {AutoMovieMotionHumanRefusal} For an absent grip or joint, an
+   *   out-of-range turn, an invalid window or an unreachable mating frame.
+   */
+  export function driveTool<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanGrip.IToolDrive<Instant>,
+  ): IAutoMovieMotionHumanPreparedPart {
+    return gripDriveTool(context, props);
   }
 
   /**
