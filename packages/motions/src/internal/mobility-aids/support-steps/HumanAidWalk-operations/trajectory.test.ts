@@ -47,6 +47,24 @@ describe("trajectory", () => {
     });
     assert.ok(!zero.success);
     assert.equal(zero.value, null);
-    assert.equal(zero.errors[0]?.path, "stations[0].duration");
+    assert.deepEqual(
+      zero.errors.map(({ kind, path, value }) => [kind, path, value]),
+      [["parameter", "stations[0].duration", 0]],
+    );
+    const incomplete = trajectory(start, {
+      prop: "cane",
+      kind: "cane",
+      stations: [
+        { x: 0, z: 0.2, duration: 1.8 },
+        { x: 0, z: 0.5, duration: 0 },
+      ],
+    });
+    assert.ok(!incomplete.success && incomplete.value !== null);
+    assert.deepEqual(
+      incomplete.errors.map(({ kind, path }) => [kind, path]),
+      [["parameter", "stations[1].duration"]],
+    );
+    assert.equal(incomplete.value.moves.length, 1);
+    assert.equal(incomplete.value.moves[0]?.to.position.z, 0.2);
   });
 });

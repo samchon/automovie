@@ -38,8 +38,10 @@ export function trajectory(
     AutoMovieEngineQuaternion.prepareAxisAngle(UP);
   for (const [index, station] of props.stations.entries()) {
     const heading: number = station.turn ?? 0;
-    if (station.duration <= 0)
-      return partial(refuse(`stations[${index}].duration`, station.duration, "the station time must be positive"));
+    const allotted = admitHumanNumericRange(`stations[${index}].duration`, station.duration, {
+      kind: "range", minimum: 0, maximum: Number.MAX_VALUE, unit: "s", open: "minimum",
+    });
+    if (!allotted.success) return partial(allotted);
     const duration: number = station.duration / (walker ? 3 : 2);
     // The aid moves rigidly with the walker: displaced by the station and
     // turned about the entry station (`origin`), or about its own staged
