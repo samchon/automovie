@@ -98,6 +98,7 @@ describe("locomotion template plan", () => {
         height: 2,
       });
     if (!mesh.success) assert.fail(JSON.stringify(mesh.errors));
+    assert.ok(mesh.value);
     const params: AutoMovieMotionHumanLocomotion.INavigate = {
       mesh: mesh.value,
       from: { x: 0, y: 0, z: 0 },

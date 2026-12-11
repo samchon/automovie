@@ -34,7 +34,7 @@ function flatFloor(): AutoMovieEngineNavigationMesh.IProps {
 
 function flatFloorMesh(): AutoMovieEngineNavigationMesh.IPrepared {
   const result = AutoMovieEngineNavigationMesh.prepare(flatFloor());
-  if (!result.success) throw new Error("expected valid flat floor mesh");
+  if (!result.success || result.value === null) throw new Error("expected valid flat floor mesh");
   return result.value;
 }
 
@@ -44,9 +44,9 @@ describe("readHumanWalkPath", () => {
     const from: IAutoMovieVector3 = { x: 1, y: 0, z: 1 };
     const to: IAutoMovieVector3 = { x: 7, y: 0, z: 8 };
     const path = readHumanWalkPath({ mesh, from, to });
-    assert.ok(path.success);
-    assert.deepEqual(path.value.origin, from);
-    assert.ok(vclose(path.value.waypoints.at(-1)!, to, 1e-6));
+    assert.ok(path.success && path.value.type === "complete");
+    assert.deepEqual(path.value.route.origin, from);
+    assert.ok(vclose(path.value.route.waypoints.at(-1)!, to, 1e-6));
   });
 
   test("keeps a real route prefix when the requested destination is off the mesh", () => {
@@ -59,7 +59,7 @@ describe("readHumanWalkPath", () => {
     const attempted = readHumanWalkPath({ mesh, from, to });
     assert.ok(!attempted.success && attempted.value.type === "partial");
     assert.deepEqual(attempted.errors[0]?.location?.point, to);
-    const waypoints = [attempted.value.path.origin, ...attempted.value.path.waypoints];
+    const waypoints = [attempted.value.route.origin, ...attempted.value.route.waypoints];
     for (let index = 1; index < waypoints.length; ++index)
       assert.equal(mesh.clear(waypoints[index - 1]!, waypoints[index]!), true);
     assert.ok(waypoints.at(-1)!.x > from.x && waypoints.at(-1)!.x < 10);

@@ -1,5 +1,5 @@
 import type { AutoMovieEngineNavigationMesh } from "@automovie/engine";
-import type { IAutoMovieConstraintError, IAutoMovieResult, IAutoMovieRouteError, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieConstraintError, IAutoMovieResult, IAutoMovieRouteAttempt, IAutoMovieRouteError, IAutoMovieVector3 } from "@automovie/interface";
 
 import { readHumanWalkPath } from "../internal/floor-navigation/readHumanWalkPath";
 
@@ -23,15 +23,8 @@ export namespace AutoMovieMotionHumanNavigation {
     waypoints: readonly [IAutoMovieVector3, ...IAutoMovieVector3[]];
   }
 
-  /** A usable attempted prefix, or the origin at which preparation stopped. */
-  export type IAttempt =
-    | { readonly type: "partial"; readonly path: IPath }
-    | { readonly type: "unavailable"; readonly origin: IAutoMovieVector3 | null };
-
   /** The requested walk or the failure's real retained attempt. */
-  export type IWalkPathResult =
-    | IAutoMovieResult.ISuccess<IPath, PathError>
-    | IAutoMovieResult.IFailure<IAttempt, PathError>;
+  export type IWalkPathResult = IAutoMovieResult<IAutoMovieRouteAttempt<IPath>, PathError>;
 
   /** An authored floor constraint or route that refused the requested walk. */
   export type PathError = IAutoMovieConstraintError | IAutoMovieRouteError;

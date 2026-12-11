@@ -37,7 +37,7 @@ export function prepareHumanNavigatedTravel(
     ...context.entry.posture.root,
     y: AutoMovieMotionHumanMeasure.prepareFloor(context.body)(context.entry.feet),
   };
-  const path = read.success ? read.value : read.value.type === "partial" ? read.value.path : undefined;
+  const path = read.value.type === "unavailable" ? undefined : read.value.route;
   function report(error: AutoMovieMotionHumanNavigation.PathError): void {
     const axis = error.path.replace(/^\$input\./, "");
     context.notice?.({

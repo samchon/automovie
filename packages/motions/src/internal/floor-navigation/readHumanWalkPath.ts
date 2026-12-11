@@ -12,16 +12,17 @@ export function readHumanWalkPath(
     : AutoMovieEngineNavigationMesh.prepare(props.mesh);
   if (!prepared.success)
     return { ...prepared, value: { type: "unavailable", origin: props.from } };
+  if (prepared.value === null)
+    throw new Error("An admitted navigation mesh must provide its route reader.");
   const routed = prepared.value.route(props.from, props.to);
   const warnings = [...(prepared.warnings ?? []), ...(routed.warnings ?? [])];
   const notices = warnings.length === 0 ? {} : { warnings };
-  let route: AutoMovieEngineNavigationMesh.IRoute;
-  if (routed.success) route = routed.value;
-  else {
-    const attempted = routed.value;
-    if (attempted.type === "unavailable") return { ...routed, ...notices };
-    route = attempted.route;
+  if (routed.value.type === "unavailable") {
+    if (routed.success)
+      throw new Error("An admitted route must provide a traversable path.");
+    return { success: false, value: routed.value, errors: routed.errors, ...notices };
   }
+  const route: AutoMovieEngineNavigationMesh.IRoute = routed.value.route;
   const origin: IAutoMovieVector3 | undefined = route.waypoints[0];
   if (origin === undefined)
     throw new Error("A prepared navigation route has no starting waypoint");
@@ -64,6 +65,6 @@ export function readHumanWalkPath(
   }
   const value: AutoMovieMotionHumanNavigation.IPath = { origin, waypoints: [first, ...rest] };
   return errors.length === 0
-    ? { success: true, value, ...notices }
-    : { success: false, value: { type: "partial", path: value }, errors, ...notices };
+    ? { success: true, value: { type: "complete", route: value }, ...notices }
+    : { success: false, value: { type: "partial", route: value }, errors, ...notices };
 }
