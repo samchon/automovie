@@ -32,7 +32,7 @@ export const DQ_SKINNING_PARS_GLSL: string = /* glsl */ `
 
 	mat4 automovieStretch( const in float slot, const in mat4 bone ) {
 		if ( bone[ 0 ][ 3 ] == 0.0 ) return mat4( 1.0 );
-		return bindMatrixInverse * getBoneMatrix( slot + bone[ 0 ][ 3 ] ) * bindMatrix;
+		return getBoneMatrix( slot + bone[ 0 ][ 3 ] );
 	}
 
 	void automovieJointDualQuaternion( const in mat4 bone, out vec4 rotation, out vec4 dual ) {

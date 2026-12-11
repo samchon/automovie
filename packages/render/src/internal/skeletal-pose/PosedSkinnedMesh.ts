@@ -8,6 +8,7 @@ import type { ISkinPose } from "./ISkinPose";
 import type { ISkinnedVertexRead } from "./ISkinnedVertexRead";
 import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
 import { SKIN_QUERY_INDEX } from "./SKIN_QUERY_INDEX";
+import { SKIN_QUERY_INVERSE_BIND } from "./SKIN_QUERY_INVERSE_BIND";
 import { SKIN_QUERY_JOINTS } from "./SKIN_QUERY_JOINTS";
 import { SKIN_QUERY_RESULT } from "./SKIN_QUERY_RESULT";
 import { SKIN_QUERY_SPHERE } from "./SKIN_QUERY_SPHERE";
@@ -208,6 +209,7 @@ export class PosedSkinnedMesh<
       index,
     );
     const stretched: boolean = isHelperStretchSkeleton(this.skeleton);
+    if (stretched) SKIN_QUERY_INVERSE_BIND.copy(this.bindMatrix).invert();
     for (let k: number = 0; k < 4; ++k) {
       writeSkinJoint(
         this,
@@ -218,6 +220,7 @@ export class PosedSkinnedMesh<
       if (stretched)
         writeSkinStretch(
           this,
+          SKIN_QUERY_INVERSE_BIND,
           SKIN_QUERY_INDEX.getComponent(k),
           SKIN_QUERY_STRETCH,
           k * SKIN_STRETCH_STRIDE,
