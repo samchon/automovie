@@ -1,7 +1,10 @@
-import type { IAutoMovieNearSurfaceError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieNearSurfaceError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import {
   AutoMovieRenderFilm,
   AutoMovieRenderInspectionCamera,

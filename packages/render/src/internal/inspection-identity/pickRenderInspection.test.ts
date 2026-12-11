@@ -1,12 +1,13 @@
-import type { IAutoMovieNearSurfaceError, IAutoMovieResult } from "@automovie/interface";
-import assert from "node:assert/strict";
-import { describe, test } from "vitest";
 import type {
   IAutoMovieInspectionPick,
   IAutoMovieInspectionPickHit,
   IAutoMovieInspectionRequest,
+  IAutoMovieNearSurfaceError,
+  IAutoMovieResult,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import * as THREE from "three";
+import { describe, test } from "vitest";
 
 import {
   AutoMovieRenderInspection,
