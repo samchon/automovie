@@ -264,8 +264,7 @@ describe("legged move", () => {
       });
     if (!planned.success) throw new Error(planned.errors[0]!.reason);
     const trajectory: IAutoMovieMotionTrajectory.IPlan = planned.value;
-    let firstSample: number | null = null;
-    let offSampleReads: number = 0;
+    let sampledTimes: number[] | undefined;
     const props: IAutoMovieMotionLegged.IMove<
       AutoMovieArchetypeQuadrupedGait.Gait,
       string,
@@ -276,7 +275,7 @@ describe("legged move", () => {
       trajectory: {
         ...trajectory,
         at: (seconds: number): IAutoMovieMotionTrajectory.IState => {
-          if (firstSample !== null && seconds !== firstSample) ++offSampleReads;
+          sampledTimes?.push(seconds);
           return trajectory.at(seconds);
         },
       },
@@ -291,15 +290,15 @@ describe("legged move", () => {
     > = move(props);
     const plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> = moved.plan;
     const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
-    firstSample = plan.start;
+    sampledTimes = [];
     const standing: IAutoMovieMotionPose<AutoMovieQuadrupedLink> =
-      plan.pose(firstSample);
-    firstSample = null;
+      plan.pose(plan.start);
     equals(
-      "the first pose reads the trajectory only at its own second",
-      offSampleReads,
-      0,
+      "the body and tail share one trajectory read at the displayed second",
+      sampledTimes,
+      [plan.start],
     );
+    sampledTimes = undefined;
     // The reach stops within its own tolerance of the target; ten of them bound
     // what the attitude kept and the plant's ground read add.
     const reach: number = 10 * AutoMovieEngineMotionChain.REACH_TOLERANCE;

@@ -1132,21 +1132,22 @@ export function planLeggedPose<
             radius: 0,
           }),
         ),
-        anchor: (t: number): IAutoMovieTransform => {
-          const frame: IAutoMovieRigidTransform =
-            carried(t).body.links[tail.parent]!;
-          return {
-            translation: frame.position,
-            rotation: frame.rotation,
-            scale: { x: 1, y: 1, z: 1 },
-          };
-        },
+        anchor: (t: number): IAutoMovieTransform =>
+          tailAnchor(carried(t).body.links[tail.parent]!),
         start: from,
         end: last,
       });
     return chained.success ? chained.value : null;
   }
   const secondary: IAutoMovieSecondaryChain.IPrepared | null = prepareTail();
+
+  function tailAnchor(frame: IAutoMovieRigidTransform): IAutoMovieTransform {
+    return {
+      translation: frame.position,
+      rotation: frame.rotation,
+      scale: { x: 1, y: 1, z: 1 },
+    };
+  }
 
   function pose(requested: number): IAutoMovieMotionPose<Link> {
     const t: number = Math.min(last, Math.max(from, requested));
@@ -1183,7 +1184,7 @@ export function planLeggedPose<
       // carried frame.
       const root: IAutoMovieQuaternion = body.links[tail.links[0]!]!.rotation;
       const segments: readonly IAutoMovieSecondaryChain.ISegment[] =
-        secondary.sample(t).segments;
+        secondary.sample(t, tailAnchor(body.links[tail.parent]!)).segments;
       let shown: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
       tail.links.forEach((link: Link, i: number): void => {
         const carriage: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
