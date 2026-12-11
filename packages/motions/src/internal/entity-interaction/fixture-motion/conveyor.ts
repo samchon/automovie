@@ -4,8 +4,10 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionConveyor,
+  IAutoMovieMotionError,
   IAutoMovieMotionFixture,
   IAutoMovieMotionPose,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -25,14 +27,14 @@ export function conveyor<Link extends string>(
   const refused: IFixtureFinding | null =
     admitFixturePrismaticJoint(props.entity, props.band, "band") ??
     admitFixtureRating(props);
-  if (refused !== null) return refuseFixture(props, "conveyor", props.epoch, refused);
+  if (refused !== null) return reject(refused);
   const names: string[] = [];
   for (const rail of props.rails ?? []) {
     if (!names.includes(rail.name)) {
       names.push(rail.name);
       continue;
     }
-    return refuseFixture(props, "conveyor", props.epoch, {
+    return reject({
       axis: "rails",
       value: rail.name,
       feasible: null,
@@ -53,16 +55,18 @@ export function conveyor<Link extends string>(
   if (!band.success)
     return {
       ...band,
-      value: holdEntityPlan(props.entity, props.placement, props.epoch),
+      value: { plan: holdEntityPlan(props.entity, props.placement, props.epoch), band: null },
       errors: band.errors.map((error) => ({
         ...error, location: {
           subject: props.entity.id, filmTime: props.epoch, point: props.placement.position, ...error.location,
         },
       })),
     };
-  const prepared: IAutoMovieMotionConveyor.IPrepared = band.value;
+  const prepared = band.value;
+  if (prepared === null)
+    return { ...band, value: { plan: holdEntityPlan(props.entity, props.placement, props.epoch), band: null } };
   const root: IAutoMovieRigidTransform = props.placement;
-  const tread: IAutoMovieMotionFixture.IConveyor["tread"] = prepareTread(
+  const tread: IAutoMovieMotionFixture.IConveyorBand["tread"] = prepareTread(
     props.placement,
     prepared,
   );
@@ -92,17 +96,26 @@ export function conveyor<Link extends string>(
       ],
       instants: [],
     },
-    tread,
-    rail: (name: string): IAutoMovieMotionFixture.IConveyor["tread"] => {
-      const rail: IRailReader | undefined = readers.find(
-        (one: IRailReader): boolean => one.name === name,
-      );
-      if (rail === undefined)
-        throw new Error(
-          `AutoMovieMotionFixture: the conveyor has no rail ${name}`,
+    band: {
+      tread,
+      rail: (name: string): IAutoMovieMotionFixture.IConveyorBand["tread"] => {
+        const rail: IRailReader | undefined = readers.find(
+          (one: IRailReader): boolean => one.name === name,
         );
-      return rail.read;
+        if (rail === undefined)
+          throw new Error(
+            `AutoMovieMotionFixture: the conveyor has no rail ${name}`,
+          );
+        return rail.read;
+      },
     },
   };
   return { ...band, value };
+
+  function reject(
+    finding: IFixtureFinding,
+  ): IAutoMovieResult.IFailure<IAutoMovieMotionFixture.IConveyor<Link>, IAutoMovieMotionError> {
+    const result = refuseFixture(props, "conveyor", props.epoch, finding);
+    return { ...result, value: { plan: result.value, band: null } };
+  }
 }

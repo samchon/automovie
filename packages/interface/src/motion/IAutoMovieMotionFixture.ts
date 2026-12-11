@@ -86,11 +86,17 @@ export namespace IAutoMovieMotionFixture {
     height: number;
   }
 
-  /** A running conveyor. */
+  /** The installed conveyor and any prepared band. */
   export interface IConveyor<Link extends string = string> {
-    /** The fixture's plan: the band link's travel and the `tread` cycle. */
+    /** The band plan with its tread cycle, or the held installed fixture. */
     plan: IAutoMovieMotionEntityPlan<Link>;
 
+    /** Tread and rail access when the conveyor could run. */
+    band: IConveyorBand | null;
+  }
+
+  /** Time readers for an admitted conveyor band. */
+  export interface IConveyorBand {
     /**
      * The level tread that holds a station at the epoch, at a film second.
      *
@@ -296,7 +302,8 @@ export namespace IAutoMovieMotionFixture {
   export type IResult<Link extends string = string> = IAutoMovieResult<IAutoMovieMotionEntityPlan<Link>, IAutoMovieMotionError>;
 
   /** A running band, or the known fixture pose with the originating findings. */
-  export type IConveyorResult<Link extends string = string> =
-    | IAutoMovieResult.ISuccess<IConveyor<Link>, IAutoMovieMotionError | IAutoMovieConstraintError>
-    | IAutoMovieResult.IFailure<IAutoMovieMotionEntityPlan<Link>, IAutoMovieMotionError | IAutoMovieConstraintError>;
+  export type IConveyorResult<Link extends string = string> = IAutoMovieResult<
+    IConveyor<Link>,
+    IAutoMovieMotionError | IAutoMovieConstraintError
+  >;
 }

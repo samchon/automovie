@@ -144,5 +144,6 @@ function props(ground: { reads: number } = { reads: 0 }): AutoMovieMotionFixture
 /** The plan of an admitted pogo. */
 function success(result: AutoMovieMotionFixture.IPogoResult<Link>): IAutoMovieMotionEntityPlan<Link> {
   if (!result.success) assert.fail(result.errors.map(({ reason }) => reason).join("\n"));
+  assert.ok(result.value !== null);
   return result.value;
 }

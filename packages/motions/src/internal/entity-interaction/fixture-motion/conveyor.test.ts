@@ -12,7 +12,8 @@ import { conveyor } from "./conveyor";
 describe("conveyor", () => {
   test("carries a tread on the incline at the rated speed, level, with the band at speed 횞 (t ??epoch)", () => {
     const up = run(props());
-    const tread = up.tread(STATION);
+    assert.ok(up.band !== null);
+    const tread = up.band.tread(STATION);
     const a: IAutoMovieRigidTransform = tread(3);
     const b: IAutoMovieRigidTransform = tread(4);
     const along: number = b.position.z - a.position.z;
@@ -25,9 +26,10 @@ describe("conveyor", () => {
 
   test("moves each handrail point with the tread under it, offset across and raised above it", () => {
     const up = run(props());
-    const tread = up.tread(STATION);
+    assert.ok(up.band !== null);
+    const tread = up.band.tread(STATION);
     for (const rail of RAILS) {
-      const point = up.rail(rail.name)(STATION);
+      const point = up.band.rail(rail.name)(STATION);
       for (const t of [2, 3.3, 7]) {
         const under: IAutoMovieVector3 = tread(t).position;
         const on: IAutoMovieVector3 = point(t).position;
@@ -58,6 +60,8 @@ describe("conveyor", () => {
       assert.ok(issue?.domain === "motion" && issue.feasible?.kind === "range");
       assert.equal(issue.path, `$input.${axis}`);
       assert.equal(issue.feasible.maximum, bound);
+      assert.equal(refused.value.band, null);
+      assert.deepEqual(refused.value.plan.pose(5).root, props().placement);
     }
   });
 });

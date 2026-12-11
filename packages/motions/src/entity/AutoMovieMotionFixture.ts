@@ -78,8 +78,7 @@ export namespace AutoMovieMotionFixture {
 
   /** The spring motion or its available entry with fixture or hop findings. */
   export type IPogoResult<Link extends string> =
-    | IAutoMovieResult.ISuccess<IAutoMovieMotionEntityPlan<Link>, IPogoError>
-    | IAutoMovieResult.IFailure<IAutoMovieMotionEntityPlan<Link> | null, IPogoError>;
+    IAutoMovieResult<IAutoMovieMotionEntityPlan<Link> | null, IPogoError>;
 
   /** Binding and placement findings or the original spring kernel constraint. */
   export type IPogoError = IAutoMovieMotionError | IAutoMovieEngineKernelError<AutoMovieEngineMotionHop.RefusalKind>;
