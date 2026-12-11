@@ -170,7 +170,7 @@ function legReader(
         HUMAN_GLUTEAL_PARENT_TOLERANCE,
         100,
       );
-      if (!found.success && found.type === "evaluation")
+      if (!found.success && found.value.type === "evaluation")
         return humanResultFailure(
           `${field.part.name}: AP contact has no admitted source residual.`,
           "$input.z",

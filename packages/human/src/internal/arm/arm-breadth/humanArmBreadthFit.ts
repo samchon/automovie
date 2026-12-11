@@ -88,7 +88,7 @@ export function humanArmBreadthFit(
     1e-10,
     100,
   );
-  if (!found.success && found.type === "evaluation") return refused();
+  if (!found.success && found.value.type === "evaluation") return refused();
   if (!found.success || found.value <= 0)
     return humanResultFailure(
       "Bideltoid fixed source family has no positive multiplier",

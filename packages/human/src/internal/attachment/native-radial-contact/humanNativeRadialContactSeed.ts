@@ -69,7 +69,7 @@ export function humanNativeRadialContactSeed(line: (s: number) => readonly numbe
       );
     if (!found.success)
       throw new Error(
-        `radial contact: the seed line leaves the host's station domain at ${found.at} mm while its crossing is refined`,
+        `radial contact: the seed line's crossing could not be refined. ${found.errors[0]!.reason}`,
       );
     return found.value;
   }
