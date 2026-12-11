@@ -120,9 +120,9 @@ export namespace AutoMovieMotionBird {
     readonly feasible: IAutoMovieErrorRange | null;
   }
 
-  /** A named hinge or wing-stroke finding. */
+  /** A named hinge, wing stroke or wingbeat clock finding. */
   export type IBindingError =
-    | IAutoMovieEngineKernelError<AutoMovieEngineMotionWing.RefusalKind>
+    | IAutoMovieEngineKernelError<AutoMovieEngineMotionWing.RefusalKind | "end">
     | IJointError;
 
   /** An admitted wing plan or an attempted course with the wings at rest. */

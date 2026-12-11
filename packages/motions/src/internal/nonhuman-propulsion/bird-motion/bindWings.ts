@@ -2,9 +2,9 @@ import {
   AutoMovieEngineMotionCycle,
   AutoMovieEngineMotionFlight,
   AutoMovieEngineMotionWing,
+  type IAutoMovieEngineKernelError,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
 } from "@automovie/interface";
@@ -59,6 +59,24 @@ export function bindWings<Link extends string>(
     return { ...bindEntityRootMotion(entity, course), ...advice };
   const stroke = wing.value;
   const write = joints.value;
+  const cycle: ReturnType<typeof AutoMovieEngineMotionCycle.prepareFromTime> | undefined =
+    wings.mode === "flap"
+      ? AutoMovieEngineMotionCycle.prepareFromTime({
+          name: "wingbeat",
+          start,
+          end,
+          frequency: stroke.frequency,
+        })
+      : undefined;
+  for (const warning of cycle?.warnings ?? []) warnings.push(locateClockFinding(warning));
+  const advisory = warnings.length === 0 ? {} : { warnings };
+  if (cycle?.success === false)
+    return {
+      success: false,
+      value: bindEntityRootMotion(entity, course).value,
+      errors: cycle.errors.map(locateClockFinding),
+      ...advisory,
+    };
   const travels: (t: number) => IAutoMovieMotionPose<Link>["travels"] =
     stroke.frequency === 0
       ? (): IAutoMovieMotionPose<Link>["travels"] => ({})
@@ -66,37 +84,19 @@ export function bindWings<Link extends string>(
           write(
             stroke.at(Math.max(start, Math.min(t, end)) - start),
           );
-  const cycles: IAutoMovieMotionCycle[] =
-    wings.mode === "flap"
-      ? [
-          AutoMovieEngineMotionCycle.prepareFromTime({
-            name: "wingbeat",
-            start,
-            end,
-            frequency: stroke.frequency,
-          }),
-        ]
-      : [];
+  const plan: IAutoMovieMotionEntityPlan<Link> = bindEntityRootMotion(entity, course, travels).value;
   return {
     success: true,
-    value: {
-      entity,
-      start,
-      end,
-      pose: (t: number): IAutoMovieMotionPose<Link> => ({
-        root: course.at(t).transform,
-        links: {},
-        travels: travels(t),
-      }),
-      rate: course.at,
-      cycles,
-      instants: course.instants.map(
-        ({ label, time }): IAutoMovieMotionEntityPlan.IInstant => ({
-          name: label,
-          time,
-        }),
-      ),
-    },
-    ...advice,
+    value: cycle === undefined ? plan : { ...plan, cycles: [cycle.value] },
+    ...advisory,
   };
+
+  function locateClockFinding(
+    finding: IAutoMovieEngineKernelError<"frequency" | "end">,
+  ): AutoMovieMotionBird.IBindingError {
+    return {
+      ...finding,
+      path: finding.cause === "frequency" ? "$input.wings.frequency" : "$input.course.end",
+    };
+  }
 }
