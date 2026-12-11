@@ -12,6 +12,7 @@ export interface IHumanKeyedSelfSupport {
   end: number;
   limb: AutoMovieHumanLimb;
   on: AutoMovieHumanoidBone;
+  owner?: AutoMovieHumanLimb;
   target: IAutoMovieMotionHumanBodyFitTypes.ITarget;
   window?: IAutoMovieMotionHumanPreparedContact;
 }

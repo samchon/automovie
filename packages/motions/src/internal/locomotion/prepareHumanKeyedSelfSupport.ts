@@ -6,7 +6,8 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
 } from "@automovie/interface";
 
-import { motionHumanChannel } from "../action-channels/motionHumanChannel";
+import { HUMAN_LIMB_ORDER_OWNERS } from "../limb-chain-placement/HUMAN_LIMB_ORDER_OWNERS";
+import { humanLimbOrderOwner } from "../limb-chain-placement/humanLimbOrderOwner";
 import { ZERO } from "../reference-frames/ZERO";
 import type { IHumanKeyedSelfSupport } from "./IHumanKeyedSelfSupport";
 import { prepareHumanKeyedSupportContactParameter as parameter } from "./prepareHumanKeyedSupportContactParameter";
@@ -29,8 +30,8 @@ export function prepareHumanKeyedSelfSupport<Instant extends string>(
     ? `${effector.side}Arm`
     : `${effector.side}Leg`;
   const bone = context.body.chains[limb]!.chain.effector;
-  const targetChannel = motionHumanChannel(on.bone);
-  if (targetChannel === limb || (effector.type === "hand" && targetChannel === `${effector.side}Hand`))
+  const owner = HUMAN_LIMB_ORDER_OWNERS[humanLimbOrderOwner(on.bone)]?.limb;
+  if (owner === limb)
     throw parameter(`${axis}.on.bone`, on.bone, "the limb cannot follow its own driven bones", "choose a bone outside this limb");
   const wrist = effector.type === "hand" && "point" in effector && effector.point === "wrist";
   const surface = wrist
@@ -62,6 +63,7 @@ export function prepareHumanKeyedSelfSupport<Instant extends string>(
     end,
     limb,
     on: on.bone,
+    ...(owner === undefined ? {} : { owner }),
     target: {
       bone,
       point,

@@ -22,7 +22,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -30,6 +29,8 @@ import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHum
 import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
 import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
 import { prepareHumanLegGoalAt } from "../leg-placement/prepareHumanLegGoalAt";
+import { HUMAN_LIMB_ORDER_OWNERS } from "../limb-chain-placement/HUMAN_LIMB_ORDER_OWNERS";
+import { humanLimbOrderOwner } from "../limb-chain-placement/humanLimbOrderOwner";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { DOWN as INWARD } from "../reference-frames/DOWN";
@@ -43,6 +44,7 @@ import type { IPrepareHumanKeyedSupportKey as IKey } from "./IPrepareHumanKeyedS
 import type { IPrepareHumanKeyedSupportPreferred as IPreferred } from "./IPrepareHumanKeyedSupportPreferred";
 import type { IPrepareHumanKeyedSupportSwing as ISwing } from "./IPrepareHumanKeyedSupportSwing";
 import { PREPARE_HUMAN_KEYED_SUPPORT_SITE_MM as SITE_MM } from "./PREPARE_HUMAN_KEYED_SUPPORT_SITE_MM";
+import { orderHumanKeyedSelfSupports } from "./orderHumanKeyedSelfSupports";
 import { prepareHumanKeyedSelfSupport } from "./prepareHumanKeyedSelfSupport";
 import { prepareHumanKeyedSelfSupportTrack } from "./prepareHumanKeyedSelfSupportTrack";
 import { prepareHumanKeyedSupportContact } from "./prepareHumanKeyedSupportContact";
@@ -96,25 +98,17 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     (contact: IAutoMovieMotionHumanBase.ISupportContact<Instant>, index: number): IHumanKeyedSupportContact =>
       prepareHumanKeyedSupportContact(context, props.phases, contact, index),
   );
-  const selfContacts = (props.selfContacts ?? []).map(
+  const selfContacts = orderHumanKeyedSelfSupports((props.selfContacts ?? []).map(
     (contact, index): IHumanKeyedSelfSupport =>
       prepareHumanKeyedSelfSupport(context, props.phases, contact, index),
-  );
+  ));
   for (const contact of selfContacts) {
     const axis = `selfContacts[${contact.index}]`;
     if (contacts.some((external: IHumanKeyedSupportContact): boolean =>
       external.start <= contact.end && contact.start <= external.end &&
-      motionHumanChannel(external.frame.bone) === contact.limb,
+      HUMAN_LIMB_ORDER_OWNERS[humanLimbOrderOwner(external.frame.bone)]?.limb === contact.limb,
     ))
       throw parameter(axis, contact.limb, "the same limb already has an external contact in this window", "give this limb separate times for the two goals");
-    const supporting = motionHumanChannel(contact.on);
-    if (selfContacts.some((other: IHumanKeyedSelfSupport): boolean =>
-      other !== contact && other.start <= contact.end && contact.start <= other.end &&
-      (other.limb === contact.limb || other.limb === supporting ||
-        (supporting === "leftHand" && other.limb === "leftArm") ||
-        (supporting === "rightHand" && other.limb === "rightArm")),
-    ))
-      throw parameter(axis, contact.limb, "these relative goals would drive the same limb or its target frame", "use one relative goal per moving limb and keep its target independent");
   }
   const boundaries: Set<number> = new Set([0, end]);
   for (const contact of contacts) {
