@@ -4,6 +4,7 @@ import { nclose, qclose, vclose } from "@automovie/config";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -13,6 +14,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHandToFace,
   IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanProp,
@@ -420,17 +422,75 @@ describe("everyday hand to face", () => {
     assert.equal(AutoMovieMotionHumanFace.checkPhone(context).decisive, "atSheet");
     assert.equal(AutoMovieMotionHumanFace.selfie(context).decisive, "atCamera");
     assert.equal(AutoMovieMotionHumanFace.applyLipstick(context).decisive, "atMouth");
-    assert.equal(AutoMovieMotionHumanFace.blowNose(context).decisive, "atNose");
+    assert.equal(
+      AutoMovieMotionHumanFace.blowNose({ ...context, params: { head: 12 } }).decisive,
+      "atNose",
+    );
     const lighter: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFace.lightCigarette(context);
     assert.equal(lighter.decisive, "atFlame");
     assert.ok(lighter.contacts.every(({ support }) => support.kind !== "person"));
     assert.throws(
       () => AutoMovieMotionHumanFace.photograph({
         ...context,
-        params: { prop: "camera" },
+        params: {
+          prop: "camera",
+          target: {
+            type: "world",
+            transform: {
+              position: { x: 0.5, y: body.measure.shoulderHeight, z: 2 },
+              rotation: IDENTITY.rotation,
+            },
+          },
+        },
       }),
       (error: unknown): boolean =>
         error instanceof AutoMovieMotionHumanRefusal && error.axis === "prop",
     );
+  });
+
+  /**
+   * A selfie reaches farther than reading and a bowed head moves into the tissue.
+   *
+   * @evidence contracts/development/testing.md#independent-expectations An arm's extension and the authored bow distinguish the shown poses from reading and from a stationary head.
+   */
+  test("A selfie extends the acting arm and a nose wipe bows and returns", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+    const display: ReturnType<typeof motionActionContext.prepareDisplay> =
+      motionActionContext.prepareDisplay(body);
+    function extension(plan: IAutoMovieMotionHumanPrepared): number {
+      const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+        AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+      const { bones } = display(
+        read(instant(plan, "ready"), [], undefined, context.entry.posture),
+      );
+      return AutoMovieEngineVector3.distance(
+        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+        bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+      );
+    }
+    assert.ok(
+      extension(AutoMovieMotionHumanFace.selfie(context)) >
+        extension(AutoMovieMotionHumanFace.checkPhone(context)),
+      "the selfie extends the acting arm beyond the reading pose",
+    );
+
+    const bow: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFace.blowNose({
+      ...context,
+      params: { head: 12 },
+    });
+    const readBow: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+      AutoMovieMotionHumanEvaluator.prepareRead(body, bow);
+    function flexion(t: number): number {
+      const { joints }: IAutoMovieMotionHumanPosture = readBow(
+        t,
+        [],
+        undefined,
+        context.entry.posture,
+      );
+      return (joints.head?.[0] ?? 0) + (joints.neck?.[0] ?? 0);
+    }
+    assert.ok(nclose(flexion(instant(bow, "atNose")) - flexion(0), 12));
+    assert.ok(nclose(flexion(bow.end), flexion(0)));
   });
 });

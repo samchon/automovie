@@ -1,4 +1,5 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanHandToFaceHold } from "./IAutoMovieMotionHumanHandToFaceHold";
 import type { IAutoMovieMotionHumanHandToFaceRows } from "./IAutoMovieMotionHumanHandToFaceRows";
 import type { IAutoMovieMotionHumanHandToFaceTask } from "./IAutoMovieMotionHumanHandToFaceTask";
@@ -65,6 +66,15 @@ export namespace IAutoMovieMotionHumanHandToFace {
   /** Fixed seconds or a tagged hold. */
   export type HoldInput = IAutoMovieMotionHumanHandToFaceHold | number;
 
+  /** Aim a kept prop about its point at the face. */
+  export interface IAim {
+    /** The outward-facing affordance that points at the target. */
+    site: string;
+
+    /** The framing target, read at the start of the occurrence. */
+    target: IAutoMovieMotionFrameTarget;
+  }
+
   /** Parameters. */
   export interface IParams {
     /** The task: one of the table's by name, or a row of the production's own. */
@@ -110,6 +120,9 @@ export namespace IAutoMovieMotionHumanHandToFace {
      * place of the row's other region. The row's other hand when absent.
      */
     other?: string;
+
+    /** With a kept grasp, aim a second prop affordance beyond the face. */
+    aim?: IAim;
 
     /** How it is performed. */
     manner?: IAutoMovieMotionManner;

@@ -68,6 +68,7 @@ import type { ITooled } from "./ITooled";
 import { ROWS as HAND_TO_FACE_ROWS } from "./ROWS";
 import { admitHold } from "./admitHold";
 import { admitTask } from "./admitTask";
+import { prepareAimedFaceGrip } from "./prepareAimedFaceGrip";
 import { turnResolution as handToFaceTurnResolution } from "./turnResolution";
 
 /*
@@ -240,15 +241,41 @@ export function plan(
     row.upright === true ? entry : turned;
 
   // A tool held as the grasp it was taken up by keeps that grasp's turn.
-  const kept: IAutoMovieMotionHumanGrasp.IKey | null = prepareKeptHeldUse(
+  const point: string | undefined = p.point ?? row.point;
+  const grip: IAutoMovieMotionHumanGrasp.IKey | null = prepareKeptHeldUse(
     context,
     first,
     {
       ...p,
-      ...(row.point === undefined ? {} : { point: p.point ?? row.point }),
+      ...(point === undefined ? {} : { point }),
     },
     firstName,
   );
+  let kept: IAutoMovieMotionHumanGrasp.IKey | null = grip;
+  if (p.aim !== undefined) {
+    if (
+      grip === null ||
+      p.prop === undefined ||
+      point === undefined ||
+      p.aim.target === undefined ||
+      row.upright === true
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "aim",
+        value: p.aim,
+        reason: "aiming needs a framing target and a non-drinking grasp that sets a held prop's pivot at the face",
+        fix: "name the framing target and the held prop's grasp and face point",
+      });
+    kept = prepareAimedFaceGrip(
+      context,
+      first,
+      p.prop,
+      { site: point, place: firstPlace(atFace, 0) },
+      p.aim,
+      grip,
+    );
+  }
 
   // A kept vessel presents the named rim point captured at pickup. Other
   // vessels may present any rim side admitted with the drinking lean

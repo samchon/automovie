@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanGesture } from "./IAutoMovieMotionHumanGesture";
 import type { IAutoMovieMotionHumanHandToFace } from "./IAutoMovieMotionHumanHandToFace";
 import type { IAutoMovieMotionHumanSeatedHeelBounce } from "./IAutoMovieMotionHumanSeatedHeelBounce";
@@ -35,16 +36,16 @@ export interface IAutoMovieMotionHumanLexiconHabitParams {
    * right hand took it up by its `grip` for this use (`pickUp` with
    * `use: { tip: "screen", line: "across", at: { region: "noseBridge" } }`),
    * brings its back to the bridge of the nose as that grasp presents it, and
-   * the left hand takes its `support` end, the device archetype's compact
-   * camera (`AutoMovieArchetypeDevice.create({ kind: "camera" })`) declaring
-   * all three. Without the camera in hand the row is refused: no hand holds the
-   * attitude an implied camera would ask at the eye. The camera's own points
-   * replace the task's implied effector.
+   * the opposite hand takes its `support` end. The `lens` points at the
+   * framing target sampled on entry. The compact camera declares those sites.
    */
   photograph: Omit<
     IAutoMovieMotionHumanHandToFace.IParams,
-    "point" | "grasp" | "other" | "kind" | "prop"
-  > & Required<Pick<IAutoMovieMotionHumanHandToFace.IParams, "prop">>;
+    "point" | "grasp" | "other" | "kind" | "prop" | "aim"
+  > & {
+    prop: string;
+    target: IAutoMovieMotionFrameTarget;
+  };
 
   /** A look at a held screen, as a phone read at the reading distance. */
   checkPhone: Omit<IAutoMovieMotionHumanHandToFace.IParams, "kind">;
@@ -82,9 +83,12 @@ export interface IAutoMovieMotionHumanLexiconHabitParams {
 
   /**
    * Blowing the nose: the hand, as with a tissue, held over the nose with the
-   * head bowed a little (first pass; hold and bow provisional).
+   * head bowed by the authored angle as the hand arrives.
    */
-  blowNose: Omit<IAutoMovieMotionHumanHandToFace.IParams, "kind">;
+  blowNose: Omit<IAutoMovieMotionHumanHandToFace.IParams, "kind"> & {
+    /** Positive degrees of forward head flexion. */
+    head: number;
+  };
 
   /** Cream rubbed on the face with both palms, twice up the cheeks. */
   applyCream: Omit<

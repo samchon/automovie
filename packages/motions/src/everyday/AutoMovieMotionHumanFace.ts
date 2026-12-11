@@ -93,23 +93,25 @@ export namespace AutoMovieMotionHumanFace {
    * Bring a held camera to the viewfinder and steady its second handle.
    *
    * Take the camera by `grip`, with `screen` presented across the nose bridge.
-   * The performer faces the photographed subject before entering the act.
+   * The camera turns its lens to the authored framing target on entry.
    *
-   * @param context The occurrence with the held camera and optional dwell.
+   * @param context The held camera, framing target and optional dwell.
    * @returns The viewfinder task with `atViewfinder` at first arrival and `stroke` after the support hand arrives.
    * @mechanics delegated
    */
   export function photograph(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["photograph"]>,
   ): IAutoMovieMotionHumanPrepared {
+    const { target, ...params } = context.params;
     return handToFace({
       ...context,
       params: {
-        ...context.params,
+        ...params,
         kind: { type: "row", row: HABIT_ROWS.photograph },
         point: "screen",
         grasp: { handle: "grip", line: "across" },
         other: "support",
+        aim: { site: "lens", target },
       },
     });
   }
@@ -117,12 +119,11 @@ export namespace AutoMovieMotionHumanFace {
   /**
    * Present a held or implied phone at eye level for a selfie.
    *
-   * The screen faces the performer on the level heading at the reading
-   * distance. `atCamera` marks arrival.
+   * The screen faces the performer at the acting arm's length.
+   * `atCamera` marks arrival.
    *
    * @param context The occurrence with the phone, acting hand and optional dwell.
    * @returns The prepared camera presentation and return.
-   * @see https://pubmed.ncbi.nlm.nih.gov/21499163/
    * @mechanics delegated
    */
   export function selfie(
@@ -226,20 +227,27 @@ export namespace AutoMovieMotionHumanFace {
   }
 
   /**
-   * Hold a tissue or a miming palm at the nose and then lower it.
+   * Bow the head to meet a tissue or a miming palm, then lower the hand.
    *
-   * @param context The occurrence with the acting hand and optional tissue.
+   * @param context The acting hand, authored bow and optional held tissue.
    * @returns The task with `atNose` marking arrival.
    * @mechanics delegated
    */
   export function blowNose(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["blowNose"]>,
   ): IAutoMovieMotionHumanPrepared {
+    const { head, ...params } = context.params;
     return handToFace({
       ...context,
       params: {
-        ...context.params,
-        kind: { type: "row", row: HABIT_ROWS.blowNose },
+        ...params,
+        kind: {
+          type: "row",
+          row: {
+            ...HABIT_ROWS.blowNose,
+            head: AutoMovieMotionHumanRefusal.Bound.above("head", head, 0, "deg"),
+          },
+        },
       },
     });
   }

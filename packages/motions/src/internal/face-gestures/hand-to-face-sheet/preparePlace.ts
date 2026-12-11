@@ -11,12 +11,12 @@ import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFrame
 import type { ISight } from "./ISight";
 import type { OfContext } from "./OfContext";
 import type { OfResult } from "./OfResult";
-import { READING } from "./READING";
+import { UPPER_ARM } from "./UPPER_ARM";
 import { prepareLay } from "./prepareLay";
 import { prepareSight } from "./prepareSight";
 
 /**
- * Place a near display on the reading line or a level camera at the same distance.
+ * Place a near display on the reading line or a camera at eye level at arm's length.
  *
  * @param context The body.
  * @param side The hand.
@@ -32,20 +32,27 @@ export function preparePlace(
   posture: IAutoMovieMotionHumanPosture,
 ) => Pick<IAutoMovieMotionHumanTarget.IPlace, OfResult> {
   const sight: ReturnType<typeof prepareSight> = prepareSight(context, side);
-  if (level)
+  if (level) {
+    const { upperArm, forearm } = context.body.measure;
+    const reach: number = upperArm + forearm;
     return (posture: IAutoMovieMotionHumanPosture): Pick<IAutoMovieMotionHumanTarget.IPlace, OfResult> => {
-      const { eyes }: ISight = sight(posture);
+      const { bones, eyes }: ISight = sight(posture);
+      const shoulder: IAutoMovieVector3 = bones[UPPER_ARM[side]]!.worldPosition;
+      // Intersect the shoulder's reach sphere with the eyes' height
+      // in the forward plane through the acting shoulder.
+      const rise: number = Math.max(-reach, Math.min(reach, eyes.y - shoulder.y));
       const point: IAutoMovieVector3 = prepareHumanFramePoint({
-        origin: eyes,
+        origin: shoulder,
         yaw: posture.yaw,
-      })({ x: 0, y: 0, z: READING });
+      })({ x: 0, y: rise, z: Math.sqrt(reach ** 2 - rise ** 2) });
       return {
         point,
         normal: AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(eyes, point),
+          AutoMovieEngineVector3.subtract(point, eyes),
         ),
       };
     };
+  }
   const lay: ReturnType<typeof prepareLay> = prepareLay(context, side);
   return (
     posture: IAutoMovieMotionHumanPosture,

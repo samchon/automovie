@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Each habit lists the inputs the occurrence supplies. A photograph supplies the camera in custody. The cream action uses both free hands, and fanning admits a free hand or the held fan's site and clearance.
+Each habit lists the inputs the occurrence supplies. A photograph supplies the camera in custody and its framing target. Blowing the nose specifies the bow in degrees. The cream action uses both free hands, and fanning admits a free hand or the held fan's site and clearance.
 
 ## @evidence contracts/development/design.md#principled-representation
 

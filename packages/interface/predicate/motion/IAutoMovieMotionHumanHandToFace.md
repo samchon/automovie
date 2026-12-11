@@ -26,6 +26,20 @@ The number or tagged variant distinguishes fixed duration from a bounded draw. P
 
 The literal seconds used by occurrences and the range form use one shared duration owner. The tag carries the two bounds only for a draw.
 
+# src/motion/IAutoMovieMotionHumanHandToFace.ts#IAutoMovieMotionHumanHandToFace.IAim
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Name the held prop's facing affordance and the framing target. Preparation samples that framing target on entry.
+
+## @evidence contracts/development/design.md#principled-representation
+
+This aim turns the held prop about its working point at the face without moving that point.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+Use the existing frame target vocabulary. The grip, face point and secondary handle remain part of the face task.
+
 # src/motion/IAutoMovieMotionHumanHandToFace.ts#IAutoMovieMotionHumanHandToFace.IParams
 
 ## @evidence contracts/development/common.md#meaningful-documentation

@@ -58,11 +58,11 @@ The common read task prepares the viewing pose and hand transport once.
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The camera must be held by `grip` for its viewfinder use. The second hand takes `support` after first arrival.
+Give the held camera and the framing target. The camera must be held by `grip` for its viewfinder use. The second hand takes `support` after first arrival.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The action retains the entered grasp, presents its `screen` at the nose bridge and fits the support hand to the camera's own frame.
+The action keeps the entered grasp, places its `screen` at the nose bridge, aims the `lens` at the framing target and fits the support hand to the aimed camera.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
@@ -76,7 +76,7 @@ A held or implied screen is presented at eye level, facing the performer. `atCam
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The level view selects the existing reading distance in the performer's heading, and uses the entered grip for a held phone.
+The level view places the screen at arm's length from the acting shoulder, and uses the entered grip for a held phone.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
@@ -142,11 +142,11 @@ Both goal readers and their paths prepare once. The template delegates their syn
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-A held tissue uses its `face` point. Without a prop the palm presents the tissue's pose.
+Give the head's forward angle in degrees. A held tissue uses its `face` point. Without a prop the palm presents the tissue's pose.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The nose row fixes the cue to the named anatomical region and delegates placement and the return.
+The nose row bows the head to meet the hand at the named anatomical region and returns it as the hand lowers.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
