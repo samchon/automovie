@@ -1,12 +1,12 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import type { IQuadrupedStridePlanMoved } from "../quadruped-gait/IQuadrupedStridePlanMoved";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { EQUINE_JUMP_ROUNDS } from "./EQUINE_JUMP_ROUNDS";
 import { EQUINE_JUMP_SETTLE } from "./EQUINE_JUMP_SETTLE";
 import type { IEquineJumpFlight } from "./IEquineJumpFlight";
 import type { IEquineJumpRequest } from "./IEquineJumpRequest";
 import type { IEquineJumpTrial } from "./IEquineJumpTrial";
+import type { PrepareEquineJumpTrial } from "./PrepareEquineJumpTrial";
 import { planEquineJump } from "./planEquineJump";
 import { shortfallEquineObstacle } from "./shortfallEquineObstacle";
 
@@ -27,10 +27,7 @@ export function planEquineFlight(
   archetype: string,
   request: IEquineJumpRequest,
   plan: AutoMovieArchetypeTrajectory.IPlan,
-  trial: (
-    moved: readonly IQuadrupedStridePlanMoved[],
-    flight: IEquineJumpFlight | undefined,
-  ) => IEquineJumpTrial,
+  trial: PrepareEquineJumpTrial,
 ): AutoMovieArchetype.IAdmission<IEquineJumpFlight> {
   const proposed: AutoMovieArchetype.IAdmission<IEquineJumpFlight> = planEquineJump(
     archetype,
@@ -41,15 +38,17 @@ export function planEquineFlight(
   if (!proposed.success) return proposed;
   let flight: IEquineJumpFlight = proposed.value;
   for (let round: number = 0; ; round++) {
-    const flown: IEquineJumpTrial = trial(flight.moved, flight);
+    const flown: AutoMovieArchetype.IAdmission<IEquineJumpTrial> = trial(flight.moved, flight);
+    if (!flown.success) return flown;
+    const { strides, sample }: IEquineJumpTrial = flown.value;
     const extra: number = shortfallEquineObstacle(
       plan,
       request.start,
       request.obstacles,
       request.clearance,
-      flown.strides.secondsAt(flight.takeoff),
-      flown.strides.secondsAt(flight.landing),
-      flown.sample,
+      strides.secondsAt(flight.takeoff),
+      strides.secondsAt(flight.landing),
+      sample,
     );
     if (extra <= 0 && extra > -EQUINE_JUMP_SETTLE) return { success: true, value: flight };
     if (round === EQUINE_JUMP_ROUNDS) {

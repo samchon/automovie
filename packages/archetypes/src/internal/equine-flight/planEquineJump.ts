@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import type { IQuadrupedStridePlanMoved } from "../quadruped-gait/IQuadrupedStridePlanMoved";
 import type { IQuadrupedStridePlanPreparedStride } from "../quadruped-gait/IQuadrupedStridePlanPreparedStride";
 import type { IQuadrupedStridePlanStride } from "../quadruped-gait/IQuadrupedStridePlanStride";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
@@ -10,6 +9,7 @@ import type { IEquineJumpFlight } from "./IEquineJumpFlight";
 import type { IEquineJumpRequest } from "./IEquineJumpRequest";
 import type { IEquineJumpSpot } from "./IEquineJumpSpot";
 import type { IEquineJumpTrial } from "./IEquineJumpTrial";
+import type { PrepareEquineJumpTrial } from "./PrepareEquineJumpTrial";
 import { spotEquineTakeoff } from "./spotEquineTakeoff";
 import { takeoffEquineJump } from "./takeoffEquineJump";
 
@@ -28,12 +28,11 @@ export function planEquineJump(
   archetype: string,
   request: IEquineJumpRequest,
   plan: AutoMovieArchetypeTrajectory.IPlan,
-  trial: (
-    moved: readonly IQuadrupedStridePlanMoved[],
-    flight: IEquineJumpFlight | undefined,
-  ) => IEquineJumpTrial,
+  trial: PrepareEquineJumpTrial,
 ): AutoMovieArchetype.IAdmission<IEquineJumpFlight> {
-  const first: IEquineJumpTrial = trial([], undefined);
+  const prepared: AutoMovieArchetype.IAdmission<IEquineJumpTrial> = trial([], undefined);
+  if (!prepared.success) return prepared;
+  const first: IEquineJumpTrial = prepared.value;
   let best: IEquineJumpSpot | undefined;
   for (
     let n: number = 1;
@@ -63,13 +62,15 @@ export function planEquineJump(
         request.start
     )
       continue;
-    const spot: IEquineJumpSpot | undefined = spotEquineTakeoff(
+    const placed: AutoMovieArchetype.IAdmission<IEquineJumpSpot | undefined> = spotEquineTakeoff(
       request,
       plan,
       trial,
       candidate,
       stride.gait,
     );
+    if (!placed.success) return placed;
+    const spot: IEquineJumpSpot | undefined = placed.value;
     if (
       spot !== undefined &&
       (best === undefined || spot.seconds < best.seconds)

@@ -395,7 +395,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     moved: readonly IQuadrupedStridePlanMoved[],
     flight?: IEquineJumpFlight,
     trial: boolean = false,
-  ): IAssembly {
+  ): AutoMovieArchetype.IAdmission<IAssembly> {
     const clock: IQuadrupedRideClockClock = createQuadrupedRideClock(
       species,
       trajectory,
@@ -404,13 +404,15 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       withers,
       flight === undefined ? holds : [...holds, ...holdsEquineJump(flight)],
     );
-    const strides: IQuadrupedStridePlanPlan = buildQuadrupedStridePlan(
+    const preparedStrides: AutoMovieArchetype.IAdmission<IQuadrupedStridePlanPlan> = buildQuadrupedStridePlan(
       species,
       clock,
       decide,
       initial,
       moved,
     );
+    if (!preparedStrides.success) return preparedStrides;
+    const strides: IQuadrupedStridePlanPlan = preparedStrides.value;
     const trunkGaits: Map<AutoMovieArchetypeQuadrupedGait.Gait, ITrunkGait> = new Map();
     const trunks: readonly ITrunkGait[] = Array.from(
       { length: Math.floor(strides.total) + 1 },
@@ -832,7 +834,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
           return result;
       }
     };
-    return { clock, strides, posed, instants };
+    return { success: true, value: { clock, strides, posed, instants } };
   }
 
   function prepareJump(jump: IEquineJumpRequest): AutoMovieArchetype.IAdmission<IEquineJumpFlight> {
@@ -843,15 +845,14 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       (
         moved: readonly IQuadrupedStridePlanMoved[],
         trying: IEquineJumpFlight | undefined,
-      ): IEquineJumpTrial => {
-        const trial: IAssembly = assemble(moved, trying, true);
-        return trialEquineFlight(
-          trial.strides,
-          trial.clock,
-          trial.posed,
-          plan,
-          animal.properties.centerOfMass,
-        );
+      ): AutoMovieArchetype.IAdmission<IEquineJumpTrial> => {
+        const trial: AutoMovieArchetype.IAdmission<IAssembly> = assemble(moved, trying, true);
+        if (!trial.success) return trial;
+        const { strides, clock, posed }: IAssembly = trial.value;
+        return {
+          success: true,
+          value: trialEquineFlight(strides, clock, posed, plan, animal.properties.centerOfMass),
+        };
       },
     );
   }
@@ -859,8 +860,11 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     footwork.jump === undefined ? undefined : prepareJump(footwork.jump);
   warnings.push(...(flight?.warnings ?? []));
   if (flight?.success === false) return { ...flight, warnings };
-  const assembly: IAssembly =
+  const assembled: AutoMovieArchetype.IAdmission<IAssembly> =
     flight === undefined ? assemble([]) : assemble(flight.value.moved, flight.value);
+  warnings.push(...(assembled.warnings ?? []));
+  if (!assembled.success) return { ...assembled, warnings };
+  const assembly: IAssembly = assembled.value;
   return {
     success: true,
     value: alongRideArchetype(animal, plan, assembly.posed, assembly.instants),

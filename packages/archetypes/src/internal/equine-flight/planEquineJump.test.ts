@@ -9,14 +9,13 @@ import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefuse
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IQuadrupedRideClockClock } from "../quadruped-placement/IQuadrupedRideClockClock";
 import type { QuadrupedRideClockTimingReader } from "../quadruped-placement/QuadrupedRideClockTimingReader";
-import type { IQuadrupedStridePlanMoved } from "../quadruped-gait/IQuadrupedStridePlanMoved";
 import type { IQuadrupedStridePlanPlan } from "../quadruped-gait/IQuadrupedStridePlanPlan";
 import type { IQuadrupedStridePlanPreparedStride } from "../quadruped-gait/IQuadrupedStridePlanPreparedStride";
 import { archetypeTrajectoryPlan } from "../test/archetypes/archetypeTrajectoryPlan";
 import type { IEquineJumpCandidate } from "./IEquineJumpCandidate";
 import type { IEquineJumpFlight } from "./IEquineJumpFlight";
 import type { IEquineJumpRequest } from "./IEquineJumpRequest";
-import type { IEquineJumpTrial } from "./IEquineJumpTrial";
+import type { PrepareEquineJumpTrial } from "./PrepareEquineJumpTrial";
 import { planEquineJump } from "./planEquineJump";
 import { takeoffEquineJump } from "./takeoffEquineJump";
 
@@ -82,12 +81,15 @@ const BALL: IAutoMovieModelPart = {
   transform: { translation: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
 };
 
-function trial(plan: IQuadrupedStridePlanPlan): (moved: readonly IQuadrupedStridePlanMoved[], flight: IEquineJumpFlight | undefined) => IEquineJumpTrial {
-  return (): IEquineJumpTrial => ({
-    strides: plan,
-    clock: CLOCK,
-    centre: { x: 0, y: 0.9, z: 0 },
-    sample: (seconds: number) => ({ parts: [BALL], placement: PLAN.at(seconds).placement }),
+function trial(plan: IQuadrupedStridePlanPlan): PrepareEquineJumpTrial {
+  return (): ReturnType<PrepareEquineJumpTrial> => ({
+    success: true,
+    value: {
+      strides: plan,
+      clock: CLOCK,
+      centre: { x: 0, y: 0.9, z: 0 },
+      sample: (seconds: number) => ({ parts: [BALL], placement: PLAN.at(seconds).placement }),
+    },
   });
 }
 

@@ -6,6 +6,7 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
+import type { IQuadrupedStridePlanPlan } from "../quadruped-gait/IQuadrupedStridePlanPlan";
 import type { IQuadrupedStridePlanStride } from "../quadruped-gait/IQuadrupedStridePlanStride";
 import { buildQuadrupedStridePlan } from "../quadruped-gait/buildQuadrupedStridePlan";
 import { createQuadrupedRideClock } from "../quadruped-placement/createQuadrupedRideClock";
@@ -38,12 +39,12 @@ describe("trialEquineFlight", (): void => {
       withersHeight,
     );
     const canter: IQuadrupedStridePlanStride = { gait: "canter", lead: "left" };
-    const strides = buildQuadrupedStridePlan(
+    const strides: IQuadrupedStridePlanPlan = requireArchetypeFixture(buildQuadrupedStridePlan(
       species,
       clock,
       (): IQuadrupedStridePlanStride => canter,
       canter,
-    );
+    ));
     const centre = AutoMovieEngineVector3.create(0, 1.1, 0);
     const seen: number[] = [];
     const trial = trialEquineFlight(
