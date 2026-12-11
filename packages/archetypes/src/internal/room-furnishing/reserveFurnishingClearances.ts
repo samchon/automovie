@@ -1,6 +1,6 @@
-import type { IAutoMoviePropBox } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMoviePropBox, IAutoMovieResult } from "@automovie/interface";
 
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { IFurnishingRectPlacement } from "./IFurnishingRectPlacement";
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
@@ -24,8 +24,7 @@ import { withinFurnishingRect } from "./withinFurnishingRect";
  * @param room The useful room.
  * @param blocked The rectangles already blocked, extended with each clearance.
  * @param clearances The labels that are clearances, extended likewise.
- * @throws {IAutoMovieArchetypeError} When a clearance is named twice, is malformed, leaves the
- *   room or is entered by a blocked rectangle.
+ * @returns The reservations' admission or the first invalid clearance.
  */
 export function reserveFurnishingClearances(
   id: string,
@@ -36,16 +35,17 @@ export function reserveFurnishingClearances(
   room: IFurnishingRectRect,
   blocked: Map<string, IFurnishingRectRect>,
   clearances: Set<string>,
-): void {
+): IAutoMovieResult<null, IAutoMovieArchetypeError> {
   const { min, max }: IAutoMoviePropBox = piece.bounds;
   const names: Set<string> = new Set();
+  const reserved: Map<string, IFurnishingRectRect> = new Map();
   for (const clear of piece.clear ?? []) {
     const side: "front" | "left" | "right" = clear.side ?? "front";
     const name: string = clear.name ?? side;
     const label: string = `${role}/clear/${name}`;
     const axis: string = `${role}.clear.${name}`;
     if (names.has(name))
-      throw createArchetypeError({
+      return refuseArchetypeOperation({
         kind: "parameter",
         archetype: id,
         axis,
@@ -58,7 +58,7 @@ export function reserveFurnishingClearances(
     const face: number = front ? max.x - min.x : max.z - min.z;
     const span: number = clear.width ?? Math.max(face, aisle);
     if (clear.depth <= 0 || span <= 0)
-      throw createArchetypeError({
+      return refuseArchetypeOperation({
         kind: "parameter",
         archetype: id,
         axis,
@@ -86,7 +86,7 @@ export function reserveFurnishingClearances(
       placement.z,
     );
     if (!withinFurnishingRect(rect, room))
-      throw createArchetypeError({
+      return refuseArchetypeOperation({
         kind: "site",
         archetype: id,
         axis,
@@ -103,7 +103,7 @@ export function reserveFurnishingClearances(
         !clearances.has(other) &&
         overlapsFurnishingRect(rect, box)
       )
-        throw createArchetypeError({
+        return refuseArchetypeOperation({
           kind: "site",
           archetype: id,
           axis,
@@ -111,7 +111,11 @@ export function reserveFurnishingClearances(
           reason: `${id} ${other} blocks ${role} ${name} clearance`,
           fix: "Move the piece or the obstruction to clear the required floor.",
         });
+    reserved.set(label, rect);
+  }
+  for (const [label, rect] of reserved) {
     blocked.set(label, rect);
     clearances.add(label);
   }
+  return { success: true, value: null };
 }

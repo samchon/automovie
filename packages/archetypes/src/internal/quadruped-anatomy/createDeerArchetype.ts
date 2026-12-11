@@ -1,10 +1,12 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieArchetypeError,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeDeer } from "../../animals/AutoMovieArchetypeDeer";
 import { type AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { CreateCohortQuadrupedAddition } from "../quadruped-placement/CreateCohortQuadrupedAddition";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";

@@ -1,10 +1,5 @@
-import type { IAutoMovieEnvironmentItem } from "@automovie/interface";
-import {
-  AutoMovieEngineMath,
-  AutoMovieEngineProductionValidation,
-  AutoMovieEngineSpace,
-} from "@automovie/engine";
 import type {
+  IAutoMovieEnvironmentItem,
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
   IAutoMovieFootprint,
@@ -19,6 +14,11 @@ import type {
   IAutoMovieWorldRoute,
   IAutoMovieWorldSurface,
 } from "@automovie/interface";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineProductionValidation,
+  AutoMovieEngineSpace,
+} from "@automovie/engine";
 
 import type { ITerrainBase } from "./ITerrainBase";
 import type { ITerrainGradePath } from "./ITerrainGradePath";

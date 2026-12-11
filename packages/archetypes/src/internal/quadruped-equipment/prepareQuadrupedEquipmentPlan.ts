@@ -2,13 +2,13 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieVector3,
+  IAutoMovieArchetypeError,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { reportArchetypeDrawError } from "../seeded-parameters/reportArchetypeDrawError";
 import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";

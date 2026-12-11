@@ -1,11 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieArchetypeError,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeBellFrame } from "../../architecture/AutoMovieArchetypeBellFrame";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { BELL_FRAME_BANDS } from "./BELL_FRAME_BANDS";
 import { BELL_FRAME_UNITS } from "./BELL_FRAME_UNITS";

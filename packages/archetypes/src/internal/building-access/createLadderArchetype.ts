@@ -1,12 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieArchetypeError,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeLadder } from "../../architecture/AutoMovieArchetypeLadder";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { LADDER_BANDS } from "./LADDER_BANDS";

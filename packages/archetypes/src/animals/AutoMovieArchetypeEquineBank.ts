@@ -1,6 +1,5 @@
 import type {
   IAutoMovieModelPart,
-  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

@@ -1,5 +1,5 @@
-import type { IAutoMovieEnvironmentItem } from "@automovie/interface";
 import type {
+  IAutoMovieEnvironmentItem,
   IAutoMovieEnvironmentModel,
   IAutoMovieEnvironmentModule,
   IAutoMovieError,

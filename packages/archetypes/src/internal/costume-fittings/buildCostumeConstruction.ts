@@ -1,5 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieBodyMeasure } from "@automovie/interface";
+import type {
+  IAutoMovieBodyMeasure,
+  IAutoMovieArchetypeError,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -7,7 +10,6 @@ import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConve
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_BANDS } from "./ARMOUR_BANDS";

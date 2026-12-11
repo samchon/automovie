@@ -1,6 +1,8 @@
-import type { IAutoMovieBodyMeasure } from "@automovie/interface";
+import type {
+  IAutoMovieBodyMeasure,
+  IAutoMovieArchetypeError,
+} from "@automovie/interface";
 
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_MEASURE_FIELDS } from "./ARMOUR_MEASURE_FIELDS";

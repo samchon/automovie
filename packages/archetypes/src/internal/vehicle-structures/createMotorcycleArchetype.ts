@@ -1,5 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieArchetypeError,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -13,7 +16,6 @@ import { MOTORCYCLE_MODELS } from "./MOTORCYCLE_MODELS";
 import { MOTORCYCLE_PEG } from "./MOTORCYCLE_PEG";
 import { MOTORCYCLE_SEAT } from "./MOTORCYCLE_SEAT";
 import { MOTORCYCLE_UNITS } from "./MOTORCYCLE_UNITS";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 

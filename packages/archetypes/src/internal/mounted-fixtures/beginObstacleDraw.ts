@@ -1,11 +1,13 @@
-import type { AutoMovieAcousticMaterial } from "@automovie/interface";
+import type {
+  AutoMovieAcousticMaterial,
+  IAutoMovieArchetypeError,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import type { AutoMovieArchetypeObstacle } from "../../architecture/AutoMovieArchetypeObstacle";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
 import { TIE_SIZES } from "../track-construction/TIE_SIZES";

@@ -39,7 +39,7 @@ export class AutoMovieEnginePhysicalPlayback {
    */
   public static admitMetadata(
     header: IAutoMoviePhysicalPlayback.IHeader,
-  ): IAutoMovieResult<void, IAutoMoviePhysicalPlaybackError, null> {
+  ): IAutoMovieResult<null, IAutoMoviePhysicalPlaybackError> {
     return admitPhysicalPlaybackMetadata(header);
   }
 

@@ -785,7 +785,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
             const current = new Set([...warnings, ...errors].map(findingKey));
             tail.readFindings(seconds, current, notice);
           }
-          if (supportedPose == null || archetype === undefined) {
+          if (supportedPose === null || archetype === undefined) {
             result = {
               success: false,
               value: null,
@@ -795,7 +795,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
             return result;
           }
           const follow: IQuadrupedTailFollow<Affordance, Dimension> | null | undefined = tail?.follow;
-          if (follow != null && seconds <= follow.end)
+          if (follow !== null && follow !== undefined && seconds <= follow.end)
             archetype = follow.sample(
               archetype,
               placement,

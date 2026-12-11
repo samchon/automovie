@@ -219,10 +219,10 @@ export function createEnvironment(
       const invalid: IAutoMovieError[] = [];
       for (const [name, value] of Object.entries(contribution.value.anchors ?? {})) {
         const anchorPath: string = `${path}.anchors[${JSON.stringify(name)}]`;
-        const error: string | undefined = environmentPathError(name, anchorPath) ??
-          environmentFrameError(value, anchorPath);
+        const invalidName: string | undefined = environmentPathError(name, anchorPath);
+        const error: string | undefined = invalidName ?? environmentFrameError(value, anchorPath);
         if (error === undefined) anchors[name] = value;
-        else invalid.push(...refuse(anchorPath, value, error).errors);
+        else invalid.push(...refuse(anchorPath, invalidName === undefined ? value : name, error).errors);
       }
       return invalid.length === 0 ? contribution : {
         success: false,

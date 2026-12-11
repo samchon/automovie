@@ -268,7 +268,7 @@ export namespace AutoMovieArchetypeRide {
     ) => IPose<Id, D>,
     instants: readonly IAlongInstant[] | undefined = undefined,
   ): AutoMovieArchetype.IAdmission<IRide<Id, D>> {
-    return prepareAlongRideArchetype(archetype, trajectory, pose, instants);
+    return prepareAlongRideArchetype(archetype, trajectory, pose, instants ?? []);
   }
 
   /**

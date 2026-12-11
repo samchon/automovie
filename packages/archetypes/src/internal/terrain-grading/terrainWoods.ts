@@ -18,9 +18,9 @@ import type {
   IAutoMovieRandom,
   IAutoMovieTerrainRecipe,
   IAutoMovieVector3,
+  IAutoMovieArchetypeError,
 } from "@automovie/interface";
 
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
@@ -288,10 +288,7 @@ export function terrainWoods(
       id,
       model: prototypes[0]!.id,
       prototypes: weights.map(
-        ([kind, weight]: [
-          AutoMovieArchetypeTree.Kind,
-          number,
-        ]): IAutoMovieInstancePrototypeDesign => ({
+        ({ kind, weight }: ITerrainWoodSpeciesWeight): IAutoMovieInstancePrototypeDesign => ({
           id: kind,
           model: `${id}/${kind}`,
           weight,

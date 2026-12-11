@@ -21,7 +21,7 @@ import { refusePhysicalPlayback } from "./refusePhysicalPlayback";
  */
 export function admitPhysicalPlaybackMetadata(
   header: IAutoMoviePhysicalPlayback.IHeader,
-): IAutoMovieResult<void, IAutoMoviePhysicalPlaybackError, null> {
+): IAutoMovieResult<null, IAutoMoviePhysicalPlaybackError> {
   if (
     header.end <= 0 ||
     !Number.isSafeInteger(header.rate) ||
@@ -221,7 +221,7 @@ export function admitPhysicalPlaybackMetadata(
       if (state.handoffs![index]!.time < state.handoffs![index - 1]!.time)
         return refuse("recovery", body, "Nonchronological physical playback recovery handoffs");
   }
-  return { success: true, value: undefined };
+  return { success: true, value: null };
 }
 
 function refuse(

@@ -1,11 +1,13 @@
-import type { AutoMovieAcousticMaterial } from "@automovie/interface";
+import type {
+  AutoMovieAcousticMaterial,
+  IAutoMovieArchetypeError,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import type { AutoMovieArchetypeStreetFixture } from "../../architecture/AutoMovieArchetypeStreetFixture";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 import { fixtureDrawStreetFixture } from "../mounted-fixtures/fixtureDrawStreetFixture";
 import type { IStreetFixtureDrawFixture } from "./IStreetFixtureDrawFixture";

@@ -1,11 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieArchetypeError,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeSnake } from "../../animals/AutoMovieArchetypeSnake";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IChainJoint } from "../chain-body/IChainJoint";
 import { addChainHinges } from "../chain-body/addChainHinges";
@@ -30,7 +32,7 @@ export function createSnake(
       params,
       errors,
     );
-  const d: Readonly<Record<AutoMovieArchetypeSnake.Dimension, number>> =
+  const d: Readonly<Record<"length", number>> =
     draw.dimensions(SNAKE_BANDS);
   if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const length: number = d.length;

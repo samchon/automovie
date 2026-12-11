@@ -4,20 +4,20 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieFurnishingWall,
+  IAutoMovieArchetypeError,
   IAutoMovieEnvironmentModule,
   IAutoMovieError,
   IAutoMovieModel,
   IAutoMoviePropSpec,
+  IAutoMovieResult,
   IAutoMovieStageSetPiece,
   IAutoMovieTransform,
   IAutoMovieWallMount,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
-import { prepareArchetypeOperation } from "../seeded-parameters/prepareArchetypeOperation";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { FURNISH_ROOM_WALL_FACES } from "./FURNISH_ROOM_WALL_FACES";
-import type { IFurnishRoomGrid } from "./IFurnishRoomGrid";
 import type { IFurnishRoomGroupPart } from "./IFurnishRoomGroupPart";
 import type { IFurnishRoomItem } from "./IFurnishRoomItem";
 import type { IFurnishRoomParams } from "./IFurnishRoomParams";
@@ -25,7 +25,6 @@ import type { IFurnishRoomPlan } from "./IFurnishRoomPlan";
 import type { IFurnishingRectPlacement } from "./IFurnishingRectPlacement";
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
-import type { IResolveFurnishingPiecesResult } from "./IResolveFurnishingPiecesResult";
 import { claimFurnishingRect } from "./claimFurnishingRect";
 import { createEnvironmentProp } from "./createEnvironmentProp";
 import { furnishRoomRole } from "./furnishRoomRole";
@@ -63,7 +62,7 @@ export function furnishRoom(
 ): IAutoMovieEnvironmentModule.IResult {
   const layout = params.layout;
   const { width, depth } = layout;
-  const planned = prepareArchetypeOperation(() => planRoom(context.id, params));
+  const planned = planRoom(context.id, params);
   if (!planned.success) return planned;
   const { related, gridPlaced } = planned.value;
 
@@ -136,11 +135,11 @@ export function furnishRoom(
 }
 
 /** Fit the complete room before any room props are realized. */
-function planRoom(id: string, params: IFurnishRoomParams): IFurnishRoomPlan {
+function planRoom(id: string, params: IFurnishRoomParams): IAutoMovieResult<IFurnishRoomPlan, IAutoMovieArchetypeError, null> {
   const { layout, grid } = params;
   const { aisle, room } = layout;
   if (layout.invalidDimensions)
-    throw createArchetypeError({
+    return refuseArchetypeOperation({
       kind: "parameter",
       archetype: id,
       axis: "room",
@@ -149,7 +148,7 @@ function planRoom(id: string, params: IFurnishRoomParams): IFurnishRoomPlan {
       fix: "Give the room and its aisle positive dimensions.",
     });
   if (grid !== undefined && grid.count < 1)
-    throw createArchetypeError({
+    return refuseArchetypeOperation({
       kind: "parameter",
       archetype: id,
       axis: grid.capacity,
@@ -160,7 +159,7 @@ function planRoom(id: string, params: IFurnishRoomParams): IFurnishRoomPlan {
     });
   if (layout.invalidArea !== undefined) {
     const { name, area } = layout.invalidArea;
-    throw createArchetypeError({
+    return refuseArchetypeOperation({
       kind: "parameter",
       archetype: id,
       axis: `keepClear.${name}`,
@@ -186,7 +185,7 @@ function planRoom(id: string, params: IFurnishRoomParams): IFurnishRoomPlan {
     if (Object.hasOwn(pieces, role)) continue;
     const original: IFurnishRoomGroupPart | undefined = groupPart(role);
     if (original === undefined)
-      throw createArchetypeError({
+      return refuseArchetypeOperation({
         kind: "parameter",
         archetype: id,
         axis: `overrides.${role}`,
@@ -207,11 +206,12 @@ function planRoom(id: string, params: IFurnishRoomParams): IFurnishRoomPlan {
       override.at.z,
       override.heading ?? 0,
     );
-    claimFurnishingRect(id, `overrides.${role}`, `overrides.${role}`, candidate, room, blocked);
+    const claimed = claimFurnishingRect(id, `overrides.${role}`, `overrides.${role}`, candidate, room, blocked);
+    if (!claimed.success) return claimed;
     overrides.set(role, candidate);
   }
 
-  const related: IResolveFurnishingPiecesResult = resolveFurnishingPieces({
+  const related = resolveFurnishingPieces({
     id,
     room,
     aisle,
@@ -219,10 +219,12 @@ function planRoom(id: string, params: IFurnishRoomParams): IFurnishRoomPlan {
     pieces,
     blocked,
   });
-  const gridPlaced = grid === undefined
-    ? overrides
-    : placeFurnishRoomGrid(id, grid, prototype, room, aisle, blocked, overrides);
-  return { related, gridPlaced };
+  if (!related.success) return related;
+  if (grid === undefined) return { success: true, value: { related: related.value, gridPlaced: overrides } };
+  const gridPlaced = placeFurnishRoomGrid(id, grid, prototype, room, aisle, blocked, overrides);
+  return gridPlaced.success
+    ? { success: true, value: { related: related.value, gridPlaced: gridPlaced.value } }
+    : gridPlaced;
 
   function groupPart(role: string): IFurnishRoomGroupPart | undefined {
     if (grid === undefined || !role.startsWith(`${grid.prefix}-`)) return undefined;

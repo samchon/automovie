@@ -23,7 +23,7 @@ export function emitBuildingStair(
   root: string,
   buildingFrame: IAutoMovieTransform,
   stair: IBuildingPlansStair,
-): IAutoMovieResult<void, IAutoMovieError, null> {
+): IAutoMovieResult<null, IAutoMovieError> {
   const key: string = `stairs/${stair.id}`;
   const makeStair = createPassage({
     kind: "stairs",
@@ -97,5 +97,5 @@ export function emitBuildingStair(
     },
     elements,
   });
-  return { success: true, value: undefined, warnings: result.warnings };
+  return { success: true, value: null, warnings: result.warnings };
 }

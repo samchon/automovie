@@ -1,6 +1,5 @@
-import type { IAutoMovieEnvironmentItem } from "@automovie/interface";
-import { AutoMovieEngineMotionClip } from "@automovie/engine";
 import type {
+  IAutoMovieEnvironmentItem,
   IAutoMovieAffordance,
   IAutoMovieClip,
   IAutoMovieEnvironmentContribution,
@@ -13,6 +12,7 @@ import type {
   IAutoMovieTrackedRide,
   IAutoMovieTransform,
 } from "@automovie/interface";
+import { AutoMovieEngineMotionClip } from "@automovie/engine";
 
 import { composeContactFramesRigidContactFrames } from "../articulated-placement/composeContactFramesRigidContactFrames";
 import { TRACKED_RIDE_LEVEL_TOLERANCE } from "./TRACKED_RIDE_LEVEL_TOLERANCE";

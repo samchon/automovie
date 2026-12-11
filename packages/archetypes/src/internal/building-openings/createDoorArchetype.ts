@@ -1,5 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieArchetypeError,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -16,7 +19,6 @@ import { DOOR_BAR as BAR } from "./DOOR_BAR";
 import { DOOR_LEAF } from "./DOOR_LEAF";
 import { DOOR_SIZES } from "./DOOR_SIZES";
 import { DOOR_UNITS } from "./DOOR_UNITS";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 

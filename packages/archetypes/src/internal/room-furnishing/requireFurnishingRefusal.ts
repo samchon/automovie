@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieArchetypeError, IAutoMovieEnvironmentModule } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 
 import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 
 /** Read the sole authored failure of an unfurnished fixture. */
-export function requireFurnishingRefusal(
-  result: IAutoMovieEnvironmentModule.IResult,
+export function requireFurnishingRefusal<Value>(
+  result: IAutoMovieResult<Value, IAutoMovieError, unknown>,
 ): IAutoMovieArchetypeError {
   assert.ok(!result.success);
   assert.equal(result.value, null);

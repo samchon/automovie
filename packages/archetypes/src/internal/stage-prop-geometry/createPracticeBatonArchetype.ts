@@ -33,6 +33,6 @@ export function createPracticeBatonArchetype(
     AutoMovieEngineVector3.create(0, length, 0),
     { color: "#2c2f33" },
   );
-  contactsClubBuild(builder, length, thick, thick, 0.08, 0.12, "power");
+  contactsClubBuild(builder.affordance.bind(builder), length, thick, thick, 0.08, 0.12, "power");
   return { success: true, value: builder.build(d.mass!) };
 }

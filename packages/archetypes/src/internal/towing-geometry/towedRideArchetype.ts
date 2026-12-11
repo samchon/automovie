@@ -74,7 +74,7 @@ export function towedRideArchetype<
       start: 0,
       end,
     });
-  if (!integrated.success && integrated.value === null) return { ...integrated, value: null };
+  if (integrated.value === null) return { ...integrated, value: null };
   const heading: IAutoMovieIntegrateMotionTrajectory.ITrajectory = integrated.value;
   const duration: number = Math.min(heading.end, leader.duration);
 

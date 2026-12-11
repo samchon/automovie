@@ -7,12 +7,12 @@ import type {
   IAutoMovieMesh,
   IAutoMoviePhysicalHullFaces,
   IAutoMovieVector3,
+  IAutoMovieArchetypeError,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { AutoMovieArchetypeShrub } from "../../nature/AutoMovieArchetypeShrub";
 import { SHRUB_BANDS } from "./SHRUB_BANDS";

@@ -1,6 +1,8 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieArchetypeError,
+} from "@automovie/interface";
 
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refuseCostumeArmour } from "./refuseCostumeArmour";
 
 /**

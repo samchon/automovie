@@ -275,7 +275,7 @@ export function createEquineDraggedLoadArchetype(
     const findings: IAutoMovieArchetypeError[] = [];
     for (const [side] of EQUINE_HARNESS_SIDES) {
       const bit: IAutoMovieTransform | null | undefined = sample.archetype.parts[bitAt[side]]?.transform;
-      if (bit == null) {
+      if (bit === null || bit === undefined) {
         findings.push(createArchetypeError({
           kind: "affordance", archetype: horse.archetype, axis: `lines.${side}`,
           value: side, feasible: null,

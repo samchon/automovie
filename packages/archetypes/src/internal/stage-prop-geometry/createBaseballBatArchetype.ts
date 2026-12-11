@@ -65,7 +65,7 @@ export function createBaseballBatArchetype(
     handle - CLUB_BUILD_KNOB_LENGTH,
   );
   const middle: number = CLUB_BUILD_KNOB_LENGTH + span / 2;
-  contactsClubBuild(builder, length, thick, slim, middle, span, "two-hand");
+  contactsClubBuild(builder.affordance.bind(builder), length, thick, slim, middle, span, "two-hand");
   for (const grip of splitTwoHandGrip(middle, span, 2 * slim, true))
     builder.affordance(grip);
   return { success: true, value: builder.build(d.mass!) };
