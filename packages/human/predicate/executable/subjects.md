@@ -10,7 +10,7 @@ The catalog and the resolver read the same ordered person and pose declarations.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
-Whole-body framing accounts for the farthest posed joints as well as the neutral mesh. A single camera distance covers every full-body view, including the raised hands. Regional closeups use their declared bone and distance. Both framing paths leave the posed model unchanged.
+Whole-body framing uses the neutral box centre in skeleton space. The pose sweep can extend the bounding radius beyond half the box diagonal. At a distance of 3.6 times this radius, the sphere subtends a half angle of 16.13 degrees, inside the square camera's 17.5 degree half field. All views share the resulting distance. Regional closeups use their declared bone and distance. Both framing paths leave the posed model unchanged.
 
 The input builder returns only a pending skin and the oral anatomy used for speech. The temporary construction, its chains and its surface records leave scope before the draw scene awaits the skin and allocates render geometry. Both cache paths use the same inputs and retain the same scene data.
 
