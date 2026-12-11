@@ -1,3 +1,5 @@
+import type { IAutoMovieError } from "../errors/IAutoMovieError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieScheduleError } from "../errors/IAutoMovieScheduleError";
 import type { IAutoMovieIntent } from "./IAutoMovieIntent";
 import type { IAutoMovieIntentTiming } from "./IAutoMovieIntentTiming";
@@ -53,11 +55,20 @@ export interface IAutoMovieScheduleLaws {
    */
   realizedEnd?(entry: IAutoMovieScheduleEntry): number | undefined;
 
-  /** Duration and contact of an intent. */
+  /**
+   * Prepare an intent's timing and report any unrealized motion.
+   *
+   * A failed value can advance the playback clock without publishing the
+   * intent's anchor, contact or events.
+   */
   timing(
     intent: IAutoMovieIntent,
     context: IAutoMovieScheduleContext,
-  ): IAutoMovieIntentTiming;
+  ): IAutoMovieResult<
+    IAutoMovieIntentTiming,
+    IAutoMovieError.Mapper["schedule" | "motion"],
+    IAutoMovieIntentTiming | null
+  >;
 
   /**
    * Observe an unresolved alignment or duplicate anchor before placement.

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieIntent, IAutoMovieIntentTiming, IAutoMovieSchedule, IAutoMovieScheduleEntry, IAutoMovieScheduleError, IAutoMovieScheduleLaws } from "@automovie/interface";
+import type { IAutoMovieIntent, IAutoMovieSchedule, IAutoMovieScheduleEntry, IAutoMovieScheduleError, IAutoMovieScheduleLaws } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { AutoMovieEngineComposition } from "./AutoMovieEngineComposition";
 import { AutoMovieEngineSchedule } from "./AutoMovieEngineSchedule";
@@ -16,7 +16,7 @@ function refused(
 ): IAutoMovieScheduleError {
   assert.ok(!result.success);
   const finding = result.errors[0]!;
-  assert.ok(finding.kind !== "callback");
+  assert.ok(finding.domain === "schedule" && finding.kind !== "callback");
   assert.equal(finding.kind, code);
   return finding;
 }
@@ -74,25 +74,29 @@ describe("AutoMovieEngineScheduleCut.normalize", (): void => {
    */
   test("an intent cut at a share or a named event ends there, and the next part of its sequence starts there and is recorded as the interrupter", (): void => {
     const laws: IAutoMovieScheduleLaws = {
-      timing: (intent: IAutoMovieIntent): IAutoMovieIntentTiming =>
-        intent.capability === "kick"
-          ? {
-              duration: 2,
-              contact: "impact",
-              events: [
-                { name: "chamber", time: 0.6 },
-                { name: "impact", time: 1 },
-              ],
-            }
-          : intent.capability === "sit"
-            ? {
-                duration: SIT,
-                contact: "seatContact",
-                events: [{ name: "seatContact", time: SEATED }],
-              }
-            : intent.capability === "guard"
-              ? { duration: 2 }
-              : { duration: 1 },
+      timing: (intent: IAutoMovieIntent): ReturnType<IAutoMovieScheduleLaws["timing"]> =>
+        ({
+          success: true,
+          value:
+            intent.capability === "kick"
+              ? {
+                  duration: 2,
+                  contact: "impact",
+                  events: [
+                    { name: "chamber", time: 0.6 },
+                    { name: "impact", time: 1 },
+                  ],
+                }
+              : intent.capability === "sit"
+                ? {
+                    duration: SIT,
+                    contact: "seatContact",
+                    events: [{ name: "seatContact", time: SEATED }],
+                  }
+                : intent.capability === "guard"
+                  ? { duration: 2 }
+                  : { duration: 1 },
+        }),
     };
     function kick(until?: IAutoMovieIntent["until"]): IAutoMovieIntent {
       return {
@@ -152,17 +156,33 @@ describe("AutoMovieEngineScheduleCut.normalize", (): void => {
     const reviewed = AutoMovieEngineSchedule.resolveResult(
       AutoMovieEngineComposition.sequence(missing, step),
       {
-        timing(intent, context): IAutoMovieIntentTiming {
-          const timing = laws.timing(intent, context);
-          const check = context.checkCut!(timing);
+        timing(intent, context): ReturnType<IAutoMovieScheduleLaws["timing"]> {
+          const timing: ReturnType<IAutoMovieScheduleLaws["timing"]> = laws.timing(intent, context);
+          if (!timing.success || context.checkCut === undefined) return timing;
+          const check: ReturnType<NonNullable<typeof context.checkCut>> = context.checkCut(timing.value);
           assert.ok(!check.success);
           assert.equal(check.value, null);
           assert.deepEqual(check.errors, [event]);
-          return { ...timing, refused: true };
+          return check;
         },
       },
     );
     assert.deepEqual(refused(reviewed, "event"), event);
+    const preview = AutoMovieEngineSchedule.resolveResult(
+      AutoMovieEngineComposition.sequence(missing, step),
+      {
+        timing(intent, context): ReturnType<IAutoMovieScheduleLaws["timing"]> {
+          const timing: ReturnType<IAutoMovieScheduleLaws["timing"]> = laws.timing(intent, context);
+          if (!timing.success || intent.capability !== missing.capability) return timing;
+          return { success: false, value: timing.value, errors: [event] };
+        },
+      },
+    );
+    assert.ok(!preview.success);
+    assert.deepEqual(preview.errors, [event]);
+    assert.deepEqual(preview.value?.entries.map(({ intent, start }) => ({ intent, start })),
+      [{ intent: step, start: 2 }]);
+    assert.equal(preview.value?.end, 3);
     const plain: IAutoMovieSchedule = run(kick(), step);
     const last: IAutoMovieSchedule = run(
       step,
@@ -307,7 +327,7 @@ describe("AutoMovieEngineScheduleCut.normalize", (): void => {
         stand,
       ),
       {
-        timing: (intent, context): IAutoMovieIntentTiming => {
+        timing: (intent, context): ReturnType<IAutoMovieScheduleLaws["timing"]> => {
           record(intent);
           return laws.timing(intent, context);
         },

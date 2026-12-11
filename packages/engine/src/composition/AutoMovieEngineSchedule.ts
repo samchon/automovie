@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCheckLegality,
   IAutoMovieComposition,
+  IAutoMovieError,
   IAutoMovieEvaluateSchedule,
   IAutoMovieIntent,
   IAutoMovieMeasureSchedule,
@@ -9,7 +10,6 @@ import type {
   IAutoMovieScheduleCallbackError,
   IAutoMovieScheduleContext,
   IAutoMovieScheduleEntry,
-  IAutoMovieScheduleError,
   IAutoMovieScheduleLaws,
   IAutoMovieScheduleSite,
 } from "@automovie/interface";
@@ -285,10 +285,8 @@ export namespace AutoMovieEngineSchedule {
     subject: number;
   }
 
-  /** A placement's own constraint or its authored callback failure. */
-  export type PlacementError =
-    | IAutoMovieScheduleError
-    | IAutoMovieScheduleCallbackError;
+  /** Findings from schedule placement and the motion it prepares. */
+  export type PlacementError = IAutoMovieError.Mapper["schedule" | "motion"];
 
   function place(
     composition: IAutoMovieComposition,
@@ -341,6 +339,9 @@ export namespace AutoMovieEngineSchedule {
       read,
       slot: 0,
       site: undefined,
+      errors: [],
+      warnings: [],
+      previewEnd: 0,
       reserveIndex: (): number => nextIndex++,
       waiting: [],
       placing: [],
@@ -355,13 +356,23 @@ export namespace AutoMovieEngineSchedule {
     walk.demand = (subject: string, through?: number): ReturnType<typeof demand> =>
       readDemand(() => demand(walk, subject, through));
     const placed: IAutoMovieResult<number, PlacementError, null> = preparePlace(walk, composition)(0);
-    return placed.success
-      ? { success: true, value: readSchedule(walk, placed.value) }
-      : {
-          success: false,
-          value: walk.entries.length === 0 ? null : readSchedule(walk, 0),
-          errors: placed.errors,
-        };
+    const errors: readonly PlacementError[] = placed.success
+      ? walk.errors
+      : [...walk.errors, ...placed.errors];
+    const warnings: readonly PlacementError[] = walk.warnings;
+    const end: number = Math.max(placed.value ?? 0, walk.previewEnd);
+    if (errors.length === 0)
+      return {
+        success: true,
+        value: readSchedule(walk, end),
+        ...(warnings.length === 0 ? {} : { warnings }),
+      };
+    return {
+      success: false,
+      value: end === 0 && walk.entries.length === 0 ? null : readSchedule(walk, end),
+      errors,
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   }
 
   /** Materialize only entries whose schedule callbacks finished. */
@@ -767,7 +778,7 @@ export namespace AutoMovieEngineSchedule {
         const result: ReturnType<typeof place> = place(start);
         if (result.success) return result;
         const finding: PlacementError | undefined = result.errors[0];
-        if (finding === undefined || finding.site.placement !== node ||
+        if (finding === undefined || finding.domain !== "schedule" || finding.site.placement !== node ||
             finding.site.slot !== slot || finding.kind === "callback")
           return result;
         const skippable: boolean =

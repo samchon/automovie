@@ -24,7 +24,7 @@ export interface IAutoMovieScheduleContext {
    */
   checkCut?: (
     timing: IAutoMovieIntentTiming,
-  ) => IAutoMovieResult<number, IAutoMovieError.Mapper["schedule"], null>;
+  ) => IAutoMovieResult<number, IAutoMovieError.Mapper["schedule" | "motion"], null>;
 
   /**
    * Place a subject's actions that a parallel group declares but has not placed
@@ -39,7 +39,7 @@ export interface IAutoMovieScheduleContext {
   demand?: (
     subject: string,
     through?: number,
-  ) => IAutoMovieResult<IAutoMovieScheduleContext.Demand, IAutoMovieError.Mapper["schedule"], null>;
+  ) => IAutoMovieResult<IAutoMovieScheduleContext.Demand, IAutoMovieError.Mapper["schedule" | "motion"], null>;
 
   /**
    * The next unplaced instant of the parallel part holding the subject's
@@ -70,7 +70,7 @@ export interface IAutoMovieScheduleContext {
    */
   demandAnchor?: (
     anchor: string,
-  ) => IAutoMovieResult<IAutoMovieScheduleContext.Demand, IAutoMovieError.Mapper["schedule"], null>;
+  ) => IAutoMovieResult<IAutoMovieScheduleContext.Demand, IAutoMovieError.Mapper["schedule" | "motion"], null>;
 }
 
 /** Companion types of `IAutoMovieScheduleContext`. */

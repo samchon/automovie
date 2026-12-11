@@ -51,7 +51,7 @@ export namespace AutoMovieEngineScheduleWalk {
   export function instants(
     walk: ISchedulePlacementWalk,
     of: string,
-  ): IAutoMovieResult<readonly IAutoMovieScheduleCue[] | undefined, IAutoMovieError.Mapper["schedule"], null> {
+  ): IAutoMovieResult<readonly IAutoMovieScheduleCue[] | undefined, IAutoMovieError.Mapper["schedule" | "motion"], null> {
     const anchor: ReturnType<typeof readAnchor> = readAnchor(walk, of);
     return anchor.success ? { success: true, value: anchor.value?.events } : anchor;
   }
@@ -70,12 +70,12 @@ export namespace AutoMovieEngineScheduleWalk {
   export function readAnchor(
     walk: ISchedulePlacementWalk,
     of: string,
-  ): IAutoMovieResult<IAutoMovieScheduleWalk.IAnchorReading | undefined, IAutoMovieError.Mapper["schedule"], null> {
+  ): IAutoMovieResult<IAutoMovieScheduleWalk.IAnchorReading | undefined, IAutoMovieError.Mapper["schedule" | "motion"], null> {
     const entry: IAutoMovieScheduleEntry | undefined = anchored(walk, of);
     if (entry === undefined) {
       const declared: readonly IAutoMovieScheduleCue[] | undefined = track(walk, of);
       if (declared !== undefined) return { success: true, value: { events: declared } };
-      const computed: IAutoMovieResult<readonly IAutoMovieScheduleCue[] | undefined, IAutoMovieError.Mapper["schedule"], null> =
+      const computed: IAutoMovieResult<readonly IAutoMovieScheduleCue[] | undefined, IAutoMovieError.Mapper["schedule" | "motion"], null> =
         walk.read("instants", () => walk.laws.instants?.(of, walk.entries));
       if (!computed.success) return computed;
       return {
@@ -83,7 +83,7 @@ export namespace AutoMovieEngineScheduleWalk {
         value: computed.value === undefined ? undefined : { events: computed.value },
       };
     }
-    const realized: IAutoMovieResult<number | undefined, IAutoMovieError.Mapper["schedule"], null> =
+    const realized: IAutoMovieResult<number | undefined, IAutoMovieError.Mapper["schedule" | "motion"], null> =
       walk.read("realizedEnd", () => walk.laws.realizedEnd?.(entry));
     if (!realized.success) return realized;
     const end: number = realized.value ?? entry.end;

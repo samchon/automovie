@@ -11,6 +11,7 @@ import type {
   IAutoMovieScheduleCut,
   IAutoMovieScheduleEntry,
   IAutoMovieScheduleError,
+  IAutoMovieScheduleLaws,
   IAutoMovieScheduleWalk,
 } from "@automovie/interface";
 
@@ -41,7 +42,7 @@ export namespace AutoMovieEngineSchedulePlace {
     walk: ISchedulePlacementWalk,
     intent: IAutoMovieIntent,
     reserveIndex: () => number,
-  ): (start: number) => IAutoMovieResult<number, IAutoMovieError.Mapper["schedule"], null> {
+  ): (start: number) => IAutoMovieResult<number, IAutoMovieError.Mapper["schedule" | "motion"], null> {
     const who: Pick<IAutoMovieScheduleError, "subject" | "capability"> =
       {
         subject: intent.subject,
@@ -68,7 +69,7 @@ export namespace AutoMovieEngineSchedulePlace {
         },
       );
     }
-    return (start: number): IAutoMovieResult<number, IAutoMovieError.Mapper["schedule"], null> => {
+    return (start: number): IAutoMovieResult<number, IAutoMovieError.Mapper["schedule" | "motion"], null> => {
       const occupied: ReturnType<typeof checkAvailableAnchor> = checkAvailableAnchor();
       if (occupied !== undefined) return occupied;
       let checked: ReturnType<typeof cutOf> | undefined;
@@ -80,7 +81,7 @@ export namespace AutoMovieEngineSchedulePlace {
           : {
               checkCut: (
                 timing: IAutoMovieIntentTiming,
-              ): IAutoMovieResult<number, IAutoMovieError.Mapper["schedule"], null> => {
+              ): IAutoMovieResult<number, IAutoMovieError.Mapper["schedule" | "motion"], null> => {
                 checked = cutOf(timing, start, context);
                 return checked.success
                   ? { success: true, value: checked.value?.time ?? timing.duration }
@@ -94,13 +95,25 @@ export namespace AutoMovieEngineSchedulePlace {
           ? {}
           : { demandAnchor: walk.demandAnchor }),
       };
-      const timed: IAutoMovieResult<IAutoMovieIntentTiming, IAutoMovieError.Mapper["schedule"], null> =
-        walk.read("timing", () => walk.laws.timing(intent, context));
+      const timed: IAutoMovieResult<
+        ReturnType<IAutoMovieScheduleLaws["timing"]>,
+        IAutoMovieError.Mapper["schedule" | "motion"],
+        null
+      > = walk.read("timing", () => walk.laws.timing(intent, context));
       if (!timed.success) return timed;
+      const prepared: ReturnType<IAutoMovieScheduleLaws["timing"]> = timed.value;
+      if (prepared.warnings !== undefined) walk.warnings.push(...prepared.warnings);
+      if (!prepared.success) {
+        walk.errors.push(...prepared.errors);
+        if (prepared.value === null || prepared.value.duration < 0)
+          return { success: true, value: start };
+        const end: number = start + prepared.value.duration;
+        walk.previewEnd = Math.max(walk.previewEnd, end);
+        return { success: true, value: end };
+      }
       const checkedCut: ReturnType<typeof cutOf> | undefined = checked;
       if (checkedCut?.success === false) return checkedCut;
-      const timing: IAutoMovieIntentTiming = timed.value;
-      if (timing.refused === true) return { success: true, value: start };
+      const timing: IAutoMovieIntentTiming = prepared.value;
       if (timing.duration < 0)
         return refuseSchedulePlacement(
           walk.site!(),
@@ -150,23 +163,21 @@ export namespace AutoMovieEngineSchedulePlace {
               ),
             }),
       };
-      const outcome: IAutoMovieResult<string | undefined, IAutoMovieError.Mapper["schedule"], null> =
+      const outcome: IAutoMovieResult<string | undefined, IAutoMovieError.Mapper["schedule" | "motion"], null> =
         walk.read("outcome", () => walk.laws.outcome?.(draft, context));
       if (!outcome.success) return outcome;
-      const state: IAutoMovieResult<unknown, IAutoMovieError.Mapper["schedule"], null> =
+      const state: IAutoMovieResult<unknown, IAutoMovieError.Mapper["schedule" | "motion"], null> =
         walk.read("state", () => walk.laws.state?.(draft, context));
       if (!state.success) return state;
+      const taken: ReturnType<typeof checkAvailableAnchor> = checkAvailableAnchor();
+      if (taken !== undefined) return taken;
       walk.entries.push({
         ...draft,
         ...(outcome.value === undefined ? {} : { outcome: outcome.value }),
         ...(state.value === undefined ? {} : { state: state.value }),
       });
       walk.last = draft.index;
-      if (intent.anchor !== undefined) {
-        const occupied: ReturnType<typeof checkAvailableAnchor> = checkAvailableAnchor();
-        if (occupied !== undefined) return occupied;
-        walk.anchored.push(draft);
-      }
+      if (intent.anchor !== undefined) walk.anchored.push(draft);
       return { success: true, value: draft.end };
     };
   }
@@ -189,13 +200,13 @@ export namespace AutoMovieEngineSchedulePlace {
   export function prepareAt(
     walk: ISchedulePlacementWalk,
     node: IAutoMovieCompositionAt,
-    place: (part: IAutoMovieComposition) => (start: number) => IAutoMovieResult<number, IAutoMovieError.Mapper["schedule"], null>,
-  ): (start: number) => IAutoMovieResult<number, IAutoMovieError.Mapper["schedule"], null> {
+    place: (part: IAutoMovieComposition) => (start: number) => IAutoMovieResult<number, IAutoMovieError.Mapper["schedule" | "motion"], null>,
+  ): (start: number) => IAutoMovieResult<number, IAutoMovieError.Mapper["schedule" | "motion"], null> {
     const first: IAutoMovieIntent | undefined =
       AutoMovieEngineScheduleWalk.leading(node.part);
     const placePart: ReturnType<typeof place> = place(node.part);
     const resume: IResume = prepareResume(walk, first);
-    return (start: number): IAutoMovieResult<number, IAutoMovieError.Mapper["schedule"], null> => {
+    return (start: number): IAutoMovieResult<number, IAutoMovieError.Mapper["schedule" | "motion"], null> => {
       if (node.event === undefined && node.index !== undefined)
         return refuseSchedulePlacement(
           walk.site!(),
@@ -282,7 +293,7 @@ export namespace AutoMovieEngineSchedulePlace {
             value: "align",
           },
         );
-      const aligned: IAutoMovieResult<number | undefined, IAutoMovieError.Mapper["schedule"], null> =
+      const aligned: IAutoMovieResult<number | undefined, IAutoMovieError.Mapper["schedule" | "motion"], null> =
         walk.read("align", () => align.call(walk.laws, first, instant, target, {
           start: target,
           entries: walk.entries,

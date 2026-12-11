@@ -170,10 +170,10 @@ export namespace ScheduleCutPreparation {
     timing: IAutoMovieIntentTiming,
     start: number,
     context: IAutoMovieScheduleContext,
-  ) => IAutoMovieResult<IAutoMovieScheduleCut.ICut | undefined, IAutoMovieError.Mapper["schedule"], null> {
+  ) => IAutoMovieResult<IAutoMovieScheduleCut.ICut | undefined, IAutoMovieError.Mapper["schedule" | "motion"], null> {
     const until: IAutoMovieIntent.IUntil | undefined = intent.until;
     if (until === undefined)
-      return (): IAutoMovieResult.ISuccess<undefined, IAutoMovieError.Mapper["schedule"]> => ({
+      return (): IAutoMovieResult.ISuccess<undefined, IAutoMovieError.Mapper["schedule" | "motion"]> => ({
         success: true,
         value: undefined,
       });
@@ -185,7 +185,7 @@ export namespace ScheduleCutPreparation {
       timing: IAutoMovieIntentTiming,
       start: number,
       context: IAutoMovieScheduleContext,
-    ): IAutoMovieResult<IAutoMovieScheduleCut.ICut | undefined, IAutoMovieError.Mapper["schedule"], null> => {
+    ): IAutoMovieResult<IAutoMovieScheduleCut.ICut | undefined, IAutoMovieError.Mapper["schedule" | "motion"], null> => {
       let cut: IAutoMovieScheduleCut.ICut | undefined;
       switch (until.type) {
         case "proximity": {
@@ -196,7 +196,7 @@ export namespace ScheduleCutPreparation {
               `${intent.subject}.${intent.capability} cuts on proximity, which these laws cannot resolve`,
               { ...who, kind: "law", value: "until" },
             );
-          const ratio: IAutoMovieResult<number | undefined, IAutoMovieError.Mapper["schedule"], null> = walk.read(
+          const ratio: IAutoMovieResult<number | undefined, IAutoMovieError.Mapper["schedule" | "motion"], null> = walk.read(
             "until",
             () => untilLaw.call(walk.laws, intent, { start, duration: timing.duration }, context),
           );
