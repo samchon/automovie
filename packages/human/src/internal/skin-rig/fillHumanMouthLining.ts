@@ -1,13 +1,13 @@
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
-import { humanMouthLiningBinding } from "./humanMouthLiningBinding";
+import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding";
 
 /**
  * Fill the mouth's free lining with the harmonic field of its bounds
  * (generalization.md, Mouth).
  *
- * The lining between the fornices (`humanMouthLiningBinding`) takes, joint by
+ * The lining between the fornices (`prepareHumanMouthLiningBinding`) takes, joint by
  * joint, the discrete harmonic function on the skin whose values on the
  * neighbouring vertices, the lips' rims and the mucosa bound to the bone, are
  * their own: the Laplace equation with cotangent edge weights, each clamped at
@@ -45,6 +45,7 @@ export function fillHumanMouthLining(input: {
   });
 
   // A node is free when every copy on it is free lining.
+  const binding = prepareHumanMouthLiningBinding(mouth);
   const free: Uint8Array = new Uint8Array(vertexCount);
   for (let v: number = 0; v < vertexCount; ++v)
     if (coincident[v] === v) free[v] = 1;
@@ -53,7 +54,7 @@ export function fillHumanMouthLining(input: {
     if (free[node] === 0) continue;
     if (
       lining[coordinates[3 * v]!] === 0 ||
-      humanMouthLiningBinding(mouth, [
+      binding([
         positions[3 * v]! * 1000,
         positions[3 * v + 1]! * 1000,
         positions[3 * v + 2]! * 1000,

@@ -85,6 +85,8 @@ function buildPoseMatrix(
   const method: "linear" | "dual-quaternion" =
     pose === "pose-matrix-lbs" ? "linear" : "dual-quaternion";
   const correctives: boolean = pose !== "pose-matrix-nocorrective";
+  if (declared.mouth === undefined)
+    throw new Error(`${person} declares no mouth to prepare its skin with`);
   const prepared: IAutoMovieHumanPreparedSkin =
     AutoMovieHumanPreparedSkin.prepare(real.mesh, placed.frames, {
       revision: `${person}.${pose}`,
@@ -92,7 +94,7 @@ function buildPoseMatrix(
       correctives,
       eyePieces: eyes,
       mouthPieces: AutoMovieHumanF1.mouthPieces(declared),
-      mouth: declared.mouth?.mouth,
+      mouth: declared.mouth.mouth,
       faceLandmarks: AutoMovieHumanF1.faceLandmarks(declared),
     });
   const template: IAutoMovieRenderPreparedModel =

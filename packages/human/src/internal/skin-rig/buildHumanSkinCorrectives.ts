@@ -19,16 +19,10 @@ import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
  * size. One pass over the vertices evaluates every target's support, and each
  * target lists, in increasing index order, the vertices whose position delta
  * exceeds {@link SIGNIFICANT_SHIFT_METRES}.
- *
- * @param fissure Whether the skin opens along the lips' contact line onto
- *   the mouth's lining; a closed-lip skin instead tucks its stretched band.
  */
 export function buildHumanSkinCorrectives(
   positions: readonly number[],
-  normals: readonly number[],
   rig: IHumanDerivedSkinRig,
-  mouthOriginMetres: AutoMovieVector3Tuple | undefined,
-  fissure: boolean,
   skin: {
     joints: readonly AutoMovieSkinJoint[];
     boneIndices: readonly number[];
@@ -279,80 +273,11 @@ export function buildHumanSkinCorrectives(
     });
   }
 
-  // 6. Jaw-open oral-recess corrective: uniformly tucks the entire stretched
-  // inter-lip band inward (-X) and tilts its normal downward into shadow when
-  // the jaw opens on a continuous closed-lip mesh, leaving the outer upper lip
-  // vermilion at 0.000 mm displacement. A skin opened along the contact line
-  // shows the lining's own cavity instead; tucking its lips 18 mm back folded
-  // them over the teeth.
-  if (!fissure) {
-    const headPos = pos("head");
-    const neckPos = pos("neck");
-    const headScale: number = Math.max(0.5, (headPos[1] - neckPos[1]) / 0.148);
-    const stomionY: number =
-      mouthOriginMetres !== undefined
-        ? mouthOriginMetres[1]
-        : headPos[1] - 0.041 * headScale;
-    const mouthX: number =
-      mouthOriginMetres !== undefined
-        ? mouthOriginMetres[0]
-        : headPos[0] + 0.079 * headScale;
-    const recessCenterY: number = stomionY - 0.0028 * headScale;
-    const rx: number = 0.032 * headScale;
-    const ry: number = 0.0052 * headScale;
-    const rz: number = 0.025 * headScale;
-    const recessAmp: number = 0.018 * headScale;
-    rules.push({
-      name: "jaw_open_oral_recess_corrective",
-      bumps: [],
-      field: (v: number, out: number[], normal: number[]): boolean => {
-        const px: number = positions[3 * v]!;
-        const py: number = positions[3 * v + 1]!;
-        const pz: number = positions[3 * v + 2]!;
-        const dy: number = Math.abs(py - recessCenterY) / ry;
-        if (dy >= 1) return false;
-        const dz: number = Math.abs(pz) / rz;
-        if (dz >= 1) return false;
-        const dx: number = Math.abs(px - (mouthX + 0.014 * headScale)) / rx;
-        if (dx >= 1) return false;
-        const r: number = Math.min(1, Math.hypot(dx * 0.45, dy, dz));
-        if (r >= 1) return false;
-        // Flat-topped C2 plateau across the inner oral strip so both upper and lower
-        // halves of the stretched mouth opening recede and shade cohesively.
-        const bump: number = r <= 0.4 ? 1 : compactBump((r - 0.4) / 0.6);
-        out[0] = 0 - bump * recessAmp;
-        out[1] = 0;
-        out[2] = 0;
-        normal[0] = (-0.25 - normals[3 * v]!) * bump;
-        normal[1] = (-0.97 - normals[3 * v + 1]!) * bump;
-        normal[2] = (0 - normals[3 * v + 2]!) * bump;
-        return true;
-      },
-      withNormals: true,
-      driver: {
-        bone: "jaw",
-        axis: "flexion",
-        curve: {
-          points: [
-            { source: 0, output: 0 },
-            { source: 4, output: 0.25 },
-            { source: 20, output: 1 },
-          ],
-        },
-      },
-    });
-  }
-
   // One pass: each rule tests each vertex against its bumps' bounding boxes
   // or its own field, and appends the vertex when it moves.
   const indices: number[][] = rules.map((): number[] => []);
   const deltas: number[][] = rules.map((): number[] => []);
-  const normalDeltas: (number[] | null)[] = rules.map(
-    (rule: ICorrectiveRule): number[] | null =>
-      rule.withNormals === true ? [] : null,
-  );
   const sum: number[] = [0, 0, 0];
-  const normal: number[] = [0, 0, 0];
   for (let v: number = 0; v < vertCount; ++v) {
     const px: number = positions[3 * v]!;
     const py: number = positions[3 * v + 1]!;
@@ -360,7 +285,7 @@ export function buildHumanSkinCorrectives(
     for (let t: number = 0; t < rules.length; ++t) {
       const rule: ICorrectiveRule = rules[t]!;
       let moved: boolean = false;
-      if (rule.field !== undefined) moved = rule.field(v, sum, normal);
+      if (rule.field !== undefined) moved = rule.field(v, sum);
       else {
         sum[0] = 0;
         sum[1] = 0;
@@ -389,7 +314,6 @@ export function buildHumanSkinCorrectives(
         continue;
       indices[t]!.push(v);
       deltas[t]!.push(sum[0]!, sum[1]!, sum[2]!);
-      normalDeltas[t]?.push(normal[0]!, normal[1]!, normal[2]!);
     }
   }
   return rules.map(
@@ -397,7 +321,7 @@ export function buildHumanSkinCorrectives(
       name: rule.name,
       indices: indices[t]!,
       positions: deltas[t]!,
-      normals: normalDeltas[t] ?? null,
+      normals: null,
       driver: rule.driver,
     }),
   );
@@ -414,8 +338,7 @@ const SIGNIFICANT_SHIFT_METRES: number = 1e-5;
 interface ICorrectiveRule {
   name: string;
   bumps: ICorrectiveBump[];
-  field?: (v: number, out: number[], normal: number[]) => boolean;
-  withNormals?: boolean;
+  field?: (v: number, out: number[]) => boolean;
   driver: IAutoMovieMorphTargetDriver;
 }
 

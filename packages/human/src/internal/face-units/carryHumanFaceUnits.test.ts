@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { prepareHumanSkinTargetShape } from "../skin-rig/prepareHumanSkinTargetShape";
 import { prepareHumanThinPlateSpline } from "../thin-plate-spline/prepareHumanThinPlateSpline";
 import { bindHumanFaceUnits } from "./bindHumanFaceUnits";
 import { carryHumanFaceUnits } from "./carryHumanFaceUnits";
@@ -101,7 +102,8 @@ describe("carryHumanFaceUnits", (): void => {
       binding,
       NO_FOLLOWERS,
       prepareHumanThinPlateSpline(LANDMARKS, LANDMARKS),
-      mesh,
+      mesh.coincident,
+      prepareHumanSkinTargetShape(mesh),
     );
     const carried = new Map(targets.map((t) => [t.name, t]));
     for (const source of UNITS.targets) {
@@ -296,7 +298,8 @@ describe("carryHumanFaceUnits", (): void => {
         binding,
         NO_FOLLOWERS,
         spline,
-        mesh,
+        mesh.coincident,
+        prepareHumanSkinTargetShape(mesh),
       ).map((t) => [t.name, t]),
     );
     const shift = (name: string, v: number): number[] => {

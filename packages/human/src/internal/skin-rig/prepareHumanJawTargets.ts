@@ -1,0 +1,355 @@
+import type {
+  AutoMovieQuaternionTuple,
+  IAutoMovieMeshMorphTarget,
+} from "@automovie/interface";
+
+import type { IHumanFaceUnitsFollowers } from "../face-units/IHumanFaceUnitsFollowers";
+import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
+import type { IHumanJawRig } from "./IHumanJawRig";
+
+/**
+ * The skin targets of the ARKit jaw channels: what the jaw's turn about its
+ * joint leaves of each channel's motion on the face.
+ *
+ * A channel turns the jaw joint (`IAutoMovieModel.expressionJoints`), and the
+ * skin blends that turn by each vertex's jaw weight `w`. The face should move
+ * instead as MetaHuman's jaw moves, the turn and its slide blended the same
+ * way, plus the soft tissue `S`, what MakeHuman's target of the channel moves
+ * beyond its own jaw's motion:
+ *
+ * `P(v) = B(M, w)(v) + S(v)`, `S(v) = T(v) - (B(H, w)(v) - v)`
+ *
+ * for MetaHuman's motion `M`, MakeHuman's jaw motion `H` fitted on HM08's
+ * lower teeth (`fitHumanFaceUnitJaw`), the shift `T` carried from HM08
+ * (`faceunits01`, `carryHumanFaceUnits`) and the skin's blend `B` of a motion
+ * with the identity: the dual quaternion blend, or the linear one.
+ *
+ * The lining has no HM08 shift of its own, so `S` is read on the carried skin
+ * only. The free lining follows its lips' rims' soft tissue by the weights
+ * it follows their shifts with (`followHumanMouthRims`). The mucosa bound to
+ * the bone has none, so it rides the jaw as the lower teeth do: the gums and
+ * the floor's lining on the mandible, the palate's on the maxilla (Gray 1918,
+ * XI.2a; `prepareHumanMouthLiningBinding`).
+ *
+ * A target shift `d` added before the skin turns by the blend's linear part
+ * `L`, so the target stores `d = L^-1 (P(v) - B(J, w)(v))` for the joint's
+ * turn `J`, which reproduces `P` at the channel's full weight. Pose space
+ * deformation stores a corrective so, in the rest pose, by the inverse of the
+ * skinning (Lewis, Cordner and Fong 2000).
+ *
+ * `jawOpen` slides nothing past its turn about the joint, and its target is
+ * the corrective `jaw_open_corrective`, driven linearly by the jaw's flexion
+ * through the channel's flexion to the flexion limit, so a pose's jaw and the
+ * channel's open the same face. `jawLeft`, `jawRight` and `jawForward` keep
+ * their channel's name.
+ *
+ * References: J. P. Lewis, M. Cordner and N. Fong, "Pose space deformation: a
+ * unified approach to shape interpolation and skeleton-driven deformation",
+ * SIGGRAPH 2000, doi:10.1145/344779.344862; L. Kavan et al., "Geometric
+ * skinning with approximate dual quaternion blending", ACM TOG 27(4), 2008.
+ *
+ * @param input The jaw, the skin's blend, rest positions and jaw weights, the
+ *   carried targets, HM08's jaw motions by channel, the lining's vertices and
+ *   its followers of the rims, and the target storer
+ *   (`prepareHumanSkinTargetShape`).
+ * @returns The jaw's targets that move a vertex.
+ */
+export function prepareHumanJawTargets(input: {
+  jaw: IHumanJawRig;
+  method: "linear" | "dual-quaternion";
+  positions: ArrayLike<number>;
+  jawWeights: Float64Array;
+  carried: readonly IAutoMovieMeshMorphTarget[];
+  motions: ReadonlyMap<string, IHumanRigidMotion>;
+  lining: readonly number[];
+  followers: IHumanFaceUnitsFollowers;
+  shape: (
+    shift: Float64Array,
+    moved: readonly number[],
+  ) => { indices: number[]; positions: number[]; normals: number[] };
+}): IAutoMovieMeshMorphTarget[] {
+  const { jaw, positions, jawWeights, followers } = input;
+  const vertexCount: number = positions.length / 3;
+  const shift: Float64Array = new Float64Array(3 * vertexCount);
+  const carried: Float64Array = new Float64Array(3 * vertexCount);
+  const soft: Float64Array = new Float64Array(3 * vertexCount);
+  const lining: Uint8Array = new Uint8Array(vertexCount);
+  for (const v of input.lining) lining[v] = 1;
+
+  // The vertices a channel may move: those the jaw weighs, the lining's
+  // followers, and those a carried target moves.
+  const weighed: number[] = [];
+  const support: Uint8Array = new Uint8Array(vertexCount);
+  for (let v: number = 0; v < vertexCount; ++v)
+    if (jawWeights[v]! > 0) {
+      support[v] = 1;
+      weighed.push(v);
+    }
+  for (const v of followers.vertices)
+    if (support[v] === 0) {
+      support[v] = 1;
+      weighed.push(v);
+    }
+
+  const pivot: readonly number[] = jaw.pivot;
+  const open: IHumanJawRig.IChannel | undefined = jaw.channels.find(
+    (c: IHumanJawRig.IChannel): boolean => c.channel === "jawOpen",
+  );
+  const targets: IAutoMovieMeshMorphTarget[] = [];
+  const point: number[] = [0, 0, 0];
+  const target: number[] = [0, 0, 0];
+  const joint: number[] = [0, 0, 0];
+  const mh: number[] = [0, 0, 0];
+  const hm: number[] = [0, 0, 0];
+  for (const channel of jaw.channels) {
+    const turn: IHumanRigidMotion = about(channel.rotation, pivot, [0, 0, 0]);
+    const metaHuman: IHumanRigidMotion = about(
+      channel.rotation,
+      pivot,
+      channel.residual,
+    );
+    const makeHuman: IHumanRigidMotion = input.motions.get(
+      channel.channel,
+    ) ?? { rotation: [0, 0, 0, 1], translation: [0, 0, 0] };
+    const source: IAutoMovieMeshMorphTarget | undefined = input.carried.find(
+      (t: IAutoMovieMeshMorphTarget): boolean => t.name === channel.channel,
+    );
+    const vertices: number[] = [...weighed];
+    if (source !== undefined)
+      (source.indices ?? []).forEach((v: number, r: number): void => {
+        carried[3 * v] = source.positions[3 * r]!;
+        carried[3 * v + 1] = source.positions[3 * r + 1]!;
+        carried[3 * v + 2] = source.positions[3 * r + 2]!;
+        if (support[v] === 0) vertices.push(v);
+      });
+
+    // The soft tissue on the carried skin; the leaders are rim vertices.
+    for (const v of vertices) {
+      if (lining[v] === 1) continue;
+      read(positions, v, point);
+      blend(makeHuman, jawWeights[v]!, input.method).apply(point, hm);
+      for (let a: number = 0; a < 3; ++a)
+        soft[3 * v + a] = carried[3 * v + a]! - (hm[a]! - point[a]!);
+    }
+    for (let n: number = 0; n < followers.vertices.length; ++n) {
+      const v: number = followers.vertices[n]!;
+      for (let k: number = followers.starts[n]!; k < followers.starts[n + 1]!; ++k) {
+        const leader: number = followers.leaders[k]!;
+        const w: number = followers.weights[k]!;
+        soft[3 * v] = soft[3 * v]! + w * soft[3 * leader]!;
+        soft[3 * v + 1] = soft[3 * v + 1]! + w * soft[3 * leader + 1]!;
+        soft[3 * v + 2] = soft[3 * v + 2]! + w * soft[3 * leader + 2]!;
+      }
+    }
+
+    const moved: number[] = [];
+    for (const v of vertices) {
+      const w: number = jawWeights[v]!;
+      read(positions, v, point);
+      const blendTurn = blend(turn, w, input.method);
+      blendTurn.apply(point, joint);
+      blend(metaHuman, w, input.method).apply(point, mh);
+      for (let a: number = 0; a < 3; ++a)
+        target[a] = mh[a]! + soft[3 * v + a]! - joint[a]!;
+      blendTurn.solve(target, joint);
+      if (Math.hypot(joint[0]!, joint[1]!, joint[2]!) <= SIGNIFICANT_SHIFT)
+        continue;
+      shift[3 * v] = joint[0]!;
+      shift[3 * v + 1] = joint[1]!;
+      shift[3 * v + 2] = joint[2]!;
+      moved.push(v);
+    }
+    for (const v of vertices) {
+      carried.fill(0, 3 * v, 3 * v + 3);
+      soft.fill(0, 3 * v, 3 * v + 3);
+    }
+    if (moved.length === 0) continue;
+    moved.sort((a: number, b: number): number => a - b);
+    const stored = input.shape(shift, moved);
+    for (const v of moved) shift.fill(0, 3 * v, 3 * v + 3);
+    if (channel.channel !== "jawOpen") {
+      targets.push({ name: channel.channel, ...stored });
+      continue;
+    }
+    const full: number = open!.flexion;
+    targets.push({
+      name: "jaw_open_corrective",
+      ...stored,
+      driver: {
+        bone: "jaw",
+        axis: "flexion",
+        curve: {
+          points:
+            jaw.flexionLimit > full
+              ? [
+                  { source: 0, output: 0 },
+                  { source: full, output: 1 },
+                  { source: jaw.flexionLimit, output: jaw.flexionLimit / full },
+                ]
+              : [
+                  { source: 0, output: 0 },
+                  { source: full, output: 1 },
+                ],
+        },
+      },
+    });
+  }
+  return targets;
+}
+
+/** Read vertex `v` of `positions` into `out`. */
+function read(positions: ArrayLike<number>, v: number, out: number[]): void {
+  out[0] = positions[3 * v]!;
+  out[1] = positions[3 * v + 1]!;
+  out[2] = positions[3 * v + 2]!;
+}
+
+/**
+ * MPFB2 drops shifts below `SIGNIFICANT_SHIFT_MINIMUM`, 0.0001 HM08 units,
+ * 1e-5 m (mpfb2 d9648f3, `src/mpfb/services/faceservice.py`).
+ */
+const SIGNIFICANT_SHIFT: number = 1e-5;
+
+/** The motion turning by `q` about `pivot`, then sliding by `slide`. */
+function about(
+  q: AutoMovieQuaternionTuple,
+  pivot: readonly number[],
+  slide: readonly number[],
+): IHumanRigidMotion {
+  const turned: number[] = rotate(q, pivot);
+  return {
+    rotation: q,
+    translation: [
+      pivot[0]! - turned[0]! + slide[0]!,
+      pivot[1]! - turned[1]! + slide[1]!,
+      pivot[2]! - turned[2]! + slide[2]!,
+    ],
+  };
+}
+
+/**
+ * A motion blended with the identity at weight `w`, as the engine skins a
+ * vertex whose other joints stay still: the dual quaternion linear blend
+ * normalized by its real part, or the linear blend of the two maps. `solve`
+ * applies the inverse of the blend's linear part.
+ */
+function blend(
+  motion: IHumanRigidMotion,
+  w: number,
+  method: "linear" | "dual-quaternion",
+): {
+  apply: (point: readonly number[], out: number[]) => void;
+  solve: (vector: readonly number[], out: number[]) => void;
+} {
+  // The engine aligns each joint's quaternion with the vertex's heaviest
+  // joint's; the identity's is (0, 0, 0, 1).
+  const sign: number = motion.rotation[3] < 0 ? -1 : 1;
+  const [qx, qy, qz, qw] = motion.rotation.map((c: number): number => sign * c) as [
+    number,
+    number,
+    number,
+    number,
+  ];
+  const [tx, ty, tz] = motion.translation;
+  if (method === "dual-quaternion") {
+    // The dual part of x -> R x + t is (t, 0) q / 2.
+    const dx: number = 0.5 * (tx * qw + ty * qz - tz * qy);
+    const dy: number = 0.5 * (-tx * qz + ty * qw + tz * qx);
+    const dz: number = 0.5 * (tx * qy - ty * qx + tz * qw);
+    const dw: number = 0.5 * (-tx * qx - ty * qy - tz * qz);
+    const rx0: number = w * qx;
+    const ry0: number = w * qy;
+    const rz0: number = w * qz;
+    const rw0: number = 1 - w + w * qw;
+    const length: number = Math.hypot(rx0, ry0, rz0, rw0);
+    const r: AutoMovieQuaternionTuple = [
+      rx0 / length,
+      ry0 / length,
+      rz0 / length,
+      rw0 / length,
+    ];
+    const [ex, ey, ez, ew] = [dx, dy, dz, dw].map(
+      (c: number): number => (w * c) / length,
+    ) as [number, number, number, number];
+    // translation = 2 (rw d - dw r + r x d), as the engine's blend reads it.
+    const slide: number[] = [
+      2 * (r[3] * ex - ew * r[0] + (r[1] * ez - r[2] * ey)),
+      2 * (r[3] * ey - ew * r[1] + (r[2] * ex - r[0] * ez)),
+      2 * (r[3] * ez - ew * r[2] + (r[0] * ey - r[1] * ex)),
+    ];
+    const inverse: AutoMovieQuaternionTuple = [-r[0], -r[1], -r[2], r[3]];
+    return {
+      apply: (point: readonly number[], out: number[]): void => {
+        const turned: number[] = rotate(r, point);
+        out[0] = turned[0]! + slide[0]!;
+        out[1] = turned[1]! + slide[1]!;
+        out[2] = turned[2]! + slide[2]!;
+      },
+      solve: (vector: readonly number[], out: number[]): void => {
+        const back: number[] = rotate(inverse, vector);
+        out[0] = back[0]!;
+        out[1] = back[1]!;
+        out[2] = back[2]!;
+      },
+    };
+  }
+  // (1 - w) x + w (R x + t), whose linear part is (1 - w) I + w R.
+  const m: number[] = [
+    1 - 2 * (qy * qy + qz * qz),
+    2 * (qx * qy - qz * qw),
+    2 * (qx * qz + qy * qw),
+    2 * (qx * qy + qz * qw),
+    1 - 2 * (qx * qx + qz * qz),
+    2 * (qy * qz - qx * qw),
+    2 * (qx * qz - qy * qw),
+    2 * (qy * qz + qx * qw),
+    1 - 2 * (qx * qx + qy * qy),
+  ].map((c: number, k: number): number => w * c + (k % 4 === 0 ? 1 - w : 0));
+  const det: number =
+    m[0]! * (m[4]! * m[8]! - m[5]! * m[7]!) -
+    m[1]! * (m[3]! * m[8]! - m[5]! * m[6]!) +
+    m[2]! * (m[3]! * m[7]! - m[4]! * m[6]!);
+  const inverse: number[] = [
+    m[4]! * m[8]! - m[5]! * m[7]!,
+    m[2]! * m[7]! - m[1]! * m[8]!,
+    m[1]! * m[5]! - m[2]! * m[4]!,
+    m[5]! * m[6]! - m[3]! * m[8]!,
+    m[0]! * m[8]! - m[2]! * m[6]!,
+    m[2]! * m[3]! - m[0]! * m[5]!,
+    m[3]! * m[7]! - m[4]! * m[6]!,
+    m[1]! * m[6]! - m[0]! * m[7]!,
+    m[0]! * m[4]! - m[1]! * m[3]!,
+  ].map((c: number): number => c / det);
+  return {
+    apply: (point: readonly number[], out: number[]): void => {
+      for (let a: number = 0; a < 3; ++a)
+        out[a] =
+          m[3 * a]! * point[0]! +
+          m[3 * a + 1]! * point[1]! +
+          m[3 * a + 2]! * point[2]! +
+          w * motion.translation[a]!;
+    },
+    solve: (vector: readonly number[], out: number[]): void => {
+      const [x, y, z] = [vector[0]!, vector[1]!, vector[2]!];
+      for (let a: number = 0; a < 3; ++a)
+        out[a] =
+          inverse[3 * a]! * x + inverse[3 * a + 1]! * y + inverse[3 * a + 2]! * z;
+    },
+  };
+}
+
+/** Turn a vector by a unit quaternion `[x, y, z, w]`. */
+function rotate(
+  q: AutoMovieQuaternionTuple,
+  p: readonly number[],
+): number[] {
+  const [x, y, z, w] = q;
+  const tx: number = 2 * (y * p[2]! - z * p[1]!);
+  const ty: number = 2 * (z * p[0]! - x * p[2]!);
+  const tz: number = 2 * (x * p[1]! - y * p[0]!);
+  return [
+    p[0]! + w * tx + (y * tz - z * ty),
+    p[1]! + w * ty + (z * tx - x * tz),
+    p[2]! + w * tz + (x * ty - y * tx),
+  ];
+}

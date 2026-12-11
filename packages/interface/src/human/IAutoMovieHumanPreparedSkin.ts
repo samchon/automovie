@@ -7,6 +7,7 @@ import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieHumanMaterialCoordinate } from "./IAutoMovieHumanMaterialCoordinate";
 import type { IAutoMovieHumanPreparedSkinEye } from "./IAutoMovieHumanPreparedSkinEye";
+import type { IAutoMovieHumanPreparedSkinJaw } from "./IAutoMovieHumanPreparedSkinJaw";
 import type { IAutoMovieHumanPreparedSkinMouthPart } from "./IAutoMovieHumanPreparedSkinMouthPart";
 import type { IAutoMovieHumanSkinDiscardSummary } from "./IAutoMovieHumanSkinDiscardSummary";
 import type { IAutoMovieHumanSkinInstance } from "./IAutoMovieHumanSkinInstance";
@@ -71,6 +72,9 @@ export interface IAutoMovieHumanPreparedSkin {
 
   /** Surface owner names by owner index, as the realization emits them. */
   readonly owners: readonly string[];
+
+  /** The jaw, as a jaw pose turns and moves it. */
+  readonly jaw: IAutoMovieHumanPreparedSkinJaw;
 
   /**
    * Each tongue pose field's motions on the skeleton's tongue helpers, as the

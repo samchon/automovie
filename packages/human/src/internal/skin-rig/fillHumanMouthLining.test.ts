@@ -4,7 +4,7 @@ import type { IAutoMovieHumanMouthConstruction, IAutoMovieHumanOralAnatomy } fro
 
 import { humanMouthCreate } from "../head/mouth/humanMouthCreate";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
-import { humanMouthLiningBinding } from "./humanMouthLiningBinding";
+import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding";
 
 /** A generic adult head's mouth inputs, millimetres, the stomion at height 0 and the face's front near x = 90. */
 const INPUTS: IAutoMovieHumanMouthConstruction.IInputs = {
@@ -51,7 +51,7 @@ describe("fillHumanMouthLining", (): void => {
   test("the grid's lining lies between the fornices", (): void => {
     for (let v: number = columns; v < count - columns; ++v)
       assert.equal(
-        humanMouthLiningBinding(mouth, [positions[3 * v]! * 1000, positions[3 * v + 1]! * 1000, positions[3 * v + 2]! * 1000]).bound,
+        prepareHumanMouthLiningBinding(mouth)([positions[3 * v]! * 1000, positions[3 * v + 1]! * 1000, positions[3 * v + 2]! * 1000]).bound,
         false,
       );
   });

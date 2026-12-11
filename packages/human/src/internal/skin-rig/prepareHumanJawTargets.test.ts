@@ -1,0 +1,306 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import type {
+  AutoMovieQuaternionTuple,
+  IAutoMovieMeshMorphTarget,
+} from "@automovie/interface";
+
+import type { IHumanFaceUnitsFollowers } from "../face-units/IHumanFaceUnitsFollowers";
+import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
+import type { IHumanJawRig } from "./IHumanJawRig";
+import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
+
+const NO_FOLLOWERS: IHumanFaceUnitsFollowers = {
+  vertices: new Int32Array(0),
+  starts: Int32Array.of(0),
+  leaders: new Int32Array(0),
+  weights: new Float64Array(0),
+};
+
+/** A turn by `degrees` about the unit `axis`. */
+const turn = (
+  axis: readonly [number, number, number],
+  degrees: number,
+): AutoMovieQuaternionTuple => {
+  const half: number = (degrees * Math.PI) / 360;
+  return [
+    axis[0] * Math.sin(half),
+    axis[1] * Math.sin(half),
+    axis[2] * Math.sin(half),
+    Math.cos(half),
+  ];
+};
+
+/** The rotation matrix of a unit quaternion, row-major. */
+const matrix = (q: AutoMovieQuaternionTuple): number[] => {
+  const [x, y, z, w] = q;
+  return [
+    1 - 2 * (y * y + z * z),
+    2 * (x * y - z * w),
+    2 * (x * z + y * w),
+    2 * (x * y + z * w),
+    1 - 2 * (x * x + z * z),
+    2 * (y * z - x * w),
+    2 * (x * z - y * w),
+    2 * (y * z + x * w),
+    1 - 2 * (x * x + y * y),
+  ];
+};
+
+const apply = (m: readonly number[], p: readonly number[]): number[] =>
+  [0, 1, 2].map(
+    (a: number): number =>
+      m[3 * a]! * p[0]! + m[3 * a + 1]! * p[1]! + m[3 * a + 2]! * p[2]!,
+  );
+
+/** The target's shift at a vertex, zero where it lists none. */
+const shiftOf = (target: IAutoMovieMeshMorphTarget, v: number): number[] => {
+  const r: number = target.indices!.indexOf(v);
+  return r === -1
+    ? [0, 0, 0]
+    : [0, 1, 2].map((a: number): number => target.positions[3 * r + a]!);
+};
+
+/** Store a shift as a sparse target, without normals. */
+const shape = (
+  shift: Float64Array,
+  moved: readonly number[],
+): { indices: number[]; positions: number[]; normals: number[] } => ({
+  indices: [...moved],
+  positions: moved.flatMap((v: number): number[] => [
+    shift[3 * v]!,
+    shift[3 * v + 1]!,
+    shift[3 * v + 2]!,
+  ]),
+  normals: moved.flatMap((): number[] => [0, 0, 0]),
+});
+
+const PIVOT: [number, number, number] = [0.01, 1.52, 0];
+const SIDE: AutoMovieQuaternionTuple = turn([0.6, 0.8, 0], 6);
+const OPEN: AutoMovieQuaternionTuple = turn([0, 0, -1], 20);
+const JAW: IHumanJawRig = {
+  pivot: PIVOT,
+  incisor: [0.1, 1.49, 0],
+  facialJaw: [0.02, 1.5, 0],
+  reach: 0.095,
+  flexionLimit: 32,
+  channels: [
+    {
+      channel: "jawOpen",
+      flexion: 20,
+      abduction: 0,
+      twist: 0,
+      rotation: OPEN,
+      residual: [0, 0, 0],
+      incisorShift: [-0.01, -0.03, 0],
+    },
+    {
+      channel: "jawLeft",
+      flexion: 0,
+      abduction: 6,
+      twist: 0,
+      rotation: SIDE,
+      residual: [0.004, -0.001, -0.002],
+      incisorShift: [0.004, 0, -0.008],
+    },
+  ],
+};
+
+/** Three vertices about the chin, rest metres, and their jaw weights. */
+const POSITIONS: number[] = [0.09, 1.47, 0.01, 0.1, 1.5, -0.02, 0.08, 1.46, 0];
+const WEIGHTS: Float64Array = Float64Array.of(1, 0.5, 0);
+
+/** The jaw's turn about the pivot, then `slide`, applied to `p`. */
+const about = (
+  q: AutoMovieQuaternionTuple,
+  slide: readonly number[],
+  p: readonly number[],
+): number[] => {
+  const turned: number[] = apply(
+    matrix(q),
+    [0, 1, 2].map((a: number): number => p[a]! - PIVOT[a]!),
+  );
+  return [0, 1, 2].map(
+    (a: number): number => turned[a]! + PIVOT[a]! + slide[a]!,
+  );
+};
+
+describe("prepareHumanJawTargets", (): void => {
+  test("a fully jaw-weighted vertex reaches MetaHuman's motion, turn and slide, under the joint's turn", (): void => {
+    const left = prepareHumanJawTargets({
+      jaw: JAW,
+      method: "dual-quaternion",
+      positions: POSITIONS,
+      jawWeights: WEIGHTS,
+      carried: [],
+      motions: new Map(),
+      lining: [],
+      followers: NO_FOLLOWERS,
+      shape,
+    }).find((t) => t.name === "jawLeft");
+    const rest: number[] = POSITIONS.slice(0, 3);
+    const d: number[] = shiftOf(left!, 0);
+    const skinned: number[] = about(SIDE, [0, 0, 0], [
+      rest[0]! + d[0]!,
+      rest[1]! + d[1]!,
+      rest[2]! + d[2]!,
+    ]);
+    const wanted: number[] = about(SIDE, JAW.channels[1]!.residual, rest);
+    for (let a: number = 0; a < 3; ++a)
+      assert.ok(Math.abs(skinned[a]! - wanted[a]!) < 1e-12, `axis ${a}`);
+  });
+
+  test("a vertex without jaw weight keeps the carried target's shift", (): void => {
+    const carried: IAutoMovieMeshMorphTarget = {
+      name: "jawLeft",
+      indices: [2],
+      positions: [0.001, -0.002, 0.003],
+      normals: null,
+    };
+    const left = prepareHumanJawTargets({
+      jaw: JAW,
+      method: "dual-quaternion",
+      positions: POSITIONS,
+      jawWeights: WEIGHTS,
+      carried: [carried],
+      motions: new Map(),
+      lining: [],
+      followers: NO_FOLLOWERS,
+      shape,
+    }).find((t) => t.name === "jawLeft");
+    assert.deepEqual(
+      shiftOf(left!, 2).map((x: number): number => Math.round(x * 1e12) / 1e12),
+      [0.001, -0.002, 0.003],
+    );
+  });
+
+  test("the linear blend at half weight reaches the blend of MetaHuman's motion", (): void => {
+    const left = prepareHumanJawTargets({
+      jaw: JAW,
+      method: "linear",
+      positions: POSITIONS,
+      jawWeights: WEIGHTS,
+      carried: [],
+      motions: new Map(),
+      lining: [],
+      followers: NO_FOLLOWERS,
+      shape,
+    }).find((t) => t.name === "jawLeft");
+    const rest: number[] = POSITIONS.slice(3, 6);
+    const d: number[] = shiftOf(left!, 1);
+    const moved: number[] = [0, 1, 2].map((a: number): number => rest[a]! + d[a]!);
+    const joint: number[] = about(SIDE, [0, 0, 0], moved);
+    const metaHuman: number[] = about(SIDE, JAW.channels[1]!.residual, rest);
+    for (let a: number = 0; a < 3; ++a)
+      assert.ok(
+        Math.abs(0.5 * moved[a]! + 0.5 * joint[a]! - (0.5 * rest[a]! + 0.5 * metaHuman[a]!)) < 1e-12,
+        `axis ${a}`,
+      );
+  });
+
+  test("the opening's target is a corrective driven by the jaw's flexion through the flexion limit", (): void => {
+    const carried: IAutoMovieMeshMorphTarget = {
+      name: "jawOpen",
+      indices: [2],
+      positions: [0, -0.004, 0],
+      normals: null,
+    };
+    const [open] = prepareHumanJawTargets({
+      jaw: JAW,
+      method: "dual-quaternion",
+      positions: POSITIONS,
+      jawWeights: WEIGHTS,
+      carried: [carried],
+      motions: new Map(),
+      lining: [],
+      followers: NO_FOLLOWERS,
+      shape,
+    });
+    assert.equal(open!.name, "jaw_open_corrective");
+    assert.deepEqual(open!.driver, {
+      bone: "jaw",
+      axis: "flexion",
+      curve: {
+        points: [
+          { source: 0, output: 0 },
+          { source: 20, output: 1 },
+          { source: 32, output: 32 / 20 },
+        ],
+      },
+    });
+    // The turn about the pivot leaves the opening nothing to slide.
+    assert.deepEqual(shiftOf(open!, 0), [0, 0, 0]);
+  });
+
+  test("the lining bound to the jaw rides its turn, while the skin keeps only what MakeHuman's target moves past its own jaw", (): void => {
+    // MakeHuman's jaw turns 15 degrees about a point of its own.
+    const q: AutoMovieQuaternionTuple = turn([0, 0, -1], 15);
+    const centre: number[] = [0, 1.5, 0];
+    const turned: number[] = apply(matrix(q), centre);
+    const makeHuman: IHumanRigidMotion = {
+      rotation: q,
+      translation: [
+        centre[0]! - turned[0]!,
+        centre[1]! - turned[1]!,
+        centre[2]! - turned[2]!,
+      ],
+    };
+    const open = (lining: number[]): IAutoMovieMeshMorphTarget =>
+      prepareHumanJawTargets({
+        jaw: JAW,
+        method: "dual-quaternion",
+        positions: POSITIONS,
+        jawWeights: WEIGHTS,
+        carried: [],
+        motions: new Map([["jawOpen", makeHuman]]),
+        lining,
+        followers: NO_FOLLOWERS,
+        shape,
+      }).find((t) => t.name === "jaw_open_corrective")!;
+    assert.deepEqual(shiftOf(open([0]), 0), [0, 0, 0]);
+    // On the skin, MakeHuman's jaw motion with no carried shift is undone.
+    assert.ok(Math.hypot(...shiftOf(open([]), 0)) > 1e-3);
+  });
+
+  test("the free lining follows its rims' soft tissue, not its own carried shift", (): void => {
+    const carried: IAutoMovieMeshMorphTarget = {
+      name: "jawLeft",
+      indices: [1, 2],
+      positions: [0.009, 0, 0, 0.002, 0, 0],
+      normals: null,
+    };
+    // Vertex 1, half on the jaw, follows rim vertex 2 by half its shift.
+    const followers: IHumanFaceUnitsFollowers = {
+      vertices: Int32Array.of(1),
+      starts: Int32Array.of(0, 1),
+      leaders: Int32Array.of(2),
+      weights: Float64Array.of(0.5),
+    };
+    const left = prepareHumanJawTargets({
+      jaw: JAW,
+      method: "linear",
+      positions: POSITIONS,
+      jawWeights: WEIGHTS,
+      carried: [carried],
+      motions: new Map(),
+      lining: [1],
+      followers,
+      shape,
+    }).find((t) => t.name === "jawLeft");
+    const rest: number[] = POSITIONS.slice(3, 6);
+    const d: number[] = shiftOf(left!, 1);
+    const moved: number[] = [0, 1, 2].map((a: number): number => rest[a]! + d[a]!);
+    const joint: number[] = about(SIDE, [0, 0, 0], moved);
+    const metaHuman: number[] = about(SIDE, JAW.channels[1]!.residual, rest);
+    const soft: number[] = [0.001, 0, 0];
+    for (let a: number = 0; a < 3; ++a)
+      assert.ok(
+        Math.abs(
+          0.5 * moved[a]! +
+            0.5 * joint[a]! -
+            (0.5 * rest[a]! + 0.5 * metaHuman[a]! + soft[a]!),
+        ) < 1e-12,
+        `axis ${a}`,
+      );
+  });
+});

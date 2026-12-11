@@ -23,9 +23,8 @@ import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
  * moves as one point. A follower then takes the weighted sum of its leaders'
  * shifts. Shifts below 1e-5 m are dropped, MPFB2's
  * `SIGNIFICANT_SHIFT_MINIMUM` of 0.0001 HM08 units, and each target stores
- * only its moved vertices (#5086). A normal delta is the moved surface's
- * area-weighted normal, the rest normals' rule, minus the rest normal, on
- * every vertex of a triangle with a moved corner.
+ * only its moved vertices (#5086), with the normal deltas of the moved
+ * surface (`prepareHumanSkinTargetShape`).
  *
  * Reference: MakeHuman community, MPFB2 d9648f3,
  * `src/mpfb/services/faceservice.py` (GPL-3, read as an algorithm only):
@@ -36,8 +35,9 @@ import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
  * @param binding The skin's face vertices bound to the warped region.
  * @param followers The skin vertices that follow bound ones.
  * @param spline The thin-plate spline from HM08's landmarks to the skin's.
- * @param mesh The skin's rest positions, area-weighted normals and triangles,
- *   and the first coincident vertex of each vertex.
+ * @param coincident The first coincident vertex of each skin vertex.
+ * @param shape Stores a target of the skin from its shifts
+ *   (`prepareHumanSkinTargetShape`).
  * @param keep Which targets to carry, by name; all when omitted.
  * @returns One skin target per carried source target, in the source's order,
  *   named by it; a target that moves no vertex is omitted.
@@ -48,23 +48,22 @@ export function carryHumanFaceUnits(
   binding: IHumanFaceUnitsBinding,
   followers: IHumanFaceUnitsFollowers,
   spline: IHumanThinPlateSpline,
-  mesh: {
-    positions: ArrayLike<number>;
-    normals: ArrayLike<number>;
-    indices: ArrayLike<number>;
-    coincident: Int32Array;
-  },
+  coincident: Int32Array,
+  shape: (
+    shift: Float64Array,
+    moved: readonly number[],
+  ) => { indices: number[]; positions: number[]; normals: number[] },
   keep?: (name: string) => boolean,
 ): IAutoMovieMeshMorphTarget[] {
   const count: number = binding.vertices.length;
-  const vertexCount: number = mesh.coincident.length;
+  const vertexCount: number = coincident.length;
   const linear: readonly number[] = spline.linear;
 
   // Coincident groups among the bound vertices.
   const groupOf: Int32Array = new Int32Array(count);
   const firsts: Map<number, number> = new Map();
   for (let n: number = 0; n < count; ++n) {
-    const first: number = mesh.coincident[binding.vertices[n]!]!;
+    const first: number = coincident[binding.vertices[n]!]!;
     const g: number | undefined = firsts.get(first);
     if (g === undefined) firsts.set(first, (groupOf[n] = firsts.size));
     else groupOf[n] = g;
@@ -117,33 +116,6 @@ export function carryHumanFaceUnits(
       bySourceWeight[at] = binding.weights[k]!;
     }
 
-  // The triangles around each vertex that can turn, a corner of a triangle
-  // around a bound vertex, so each such vertex keeps its whole fan.
-  const triangleCount: number = mesh.indices.length / 3;
-  const touches: Uint8Array = new Uint8Array(vertexCount);
-  for (const v of binding.vertices) touches[v] = 1;
-  for (const v of followers.vertices) touches[v] = 1;
-  const ring: Uint8Array = new Uint8Array(vertexCount);
-  for (let t: number = 0; t < triangleCount; ++t) {
-    const ia: number = mesh.indices[3 * t]!;
-    const ib: number = mesh.indices[3 * t + 1]!;
-    const ic: number = mesh.indices[3 * t + 2]!;
-    if (touches[ia]! + touches[ib]! + touches[ic]! === 0) continue;
-    ring[ia] = 1;
-    ring[ib] = 1;
-    ring[ic] = 1;
-  }
-  const fanStarts: Int32Array = new Int32Array(vertexCount + 1);
-  for (let k: number = 0; k < 3 * triangleCount; ++k)
-    if (ring[mesh.indices[k]!] === 1) ++fanStarts[mesh.indices[k]! + 1]!;
-  for (let v: number = 0; v < vertexCount; ++v)
-    fanStarts[v + 1]! += fanStarts[v]!;
-  const fans: Int32Array = new Int32Array(fanStarts[vertexCount]!);
-  const next: Int32Array = fanStarts.slice(0, vertexCount);
-  for (let k: number = 0; k < 3 * triangleCount; ++k)
-    if (ring[mesh.indices[k]!] === 1)
-      fans[next[mesh.indices[k]!]!++] = Math.floor(k / 3);
-
   const spread: Float64Array = new Float64Array(3 * sourceCount);
   const spreadMarks: Uint8Array = new Uint8Array(sourceCount);
   const spreadVertices: number[] = [];
@@ -154,10 +126,6 @@ export function carryHumanFaceUnits(
   const grouped: Uint8Array = new Uint8Array(groupCount);
   const groups: number[] = [];
   const shift: Float64Array = new Float64Array(3 * vertexCount);
-  const turned: Uint8Array = new Uint8Array(vertexCount);
-  const stamps: Int32Array = new Int32Array(triangleCount);
-  let stamp: number = 0;
-  const accumulated: Float64Array = new Float64Array(3 * vertexCount);
   const targets: IAutoMovieMeshMorphTarget[] = [];
   for (const target of units.targets) {
     if (keep !== undefined && !keep(target.name)) continue;
@@ -260,82 +228,10 @@ export function carryHumanFaceUnits(
     });
     if (movedVertices.length === 0) continue;
 
-    // Normals of the moved surface on every corner of a moved triangle.
-    const turnedVertices: number[] = [];
-    for (const v of movedVertices)
-      for (let q: number = fanStarts[v]!; q < fanStarts[v + 1]!; ++q)
-        for (let k: number = 3 * fans[q]!; k < 3 * fans[q]! + 3; ++k) {
-          const u: number = mesh.indices[k]!;
-          if (turned[u] === 1) continue;
-          turned[u] = 1;
-          turnedVertices.push(u);
-        }
-    ++stamp;
-    for (const u of turnedVertices)
-      for (let q: number = fanStarts[u]!; q < fanStarts[u + 1]!; ++q) {
-        const t: number = fans[q]!;
-        if (stamps[t] === stamp) continue;
-        stamps[t] = stamp;
-        const ia: number = mesh.indices[3 * t]!;
-        const ib: number = mesh.indices[3 * t + 1]!;
-        const ic: number = mesh.indices[3 * t + 2]!;
-        const ax: number = mesh.positions[3 * ia]! + shift[3 * ia]!;
-        const ay: number = mesh.positions[3 * ia + 1]! + shift[3 * ia + 1]!;
-        const az: number = mesh.positions[3 * ia + 2]! + shift[3 * ia + 2]!;
-        const abx: number = mesh.positions[3 * ib]! + shift[3 * ib]! - ax;
-        const aby: number =
-          mesh.positions[3 * ib + 1]! + shift[3 * ib + 1]! - ay;
-        const abz: number =
-          mesh.positions[3 * ib + 2]! + shift[3 * ib + 2]! - az;
-        const acx: number = mesh.positions[3 * ic]! + shift[3 * ic]! - ax;
-        const acy: number =
-          mesh.positions[3 * ic + 1]! + shift[3 * ic + 1]! - ay;
-        const acz: number =
-          mesh.positions[3 * ic + 2]! + shift[3 * ic + 2]! - az;
-        const nx: number = aby * acz - abz * acy;
-        const ny: number = abz * acx - abx * acz;
-        const nz: number = abx * acy - aby * acx;
-        for (let k: number = 3 * t; k < 3 * t + 3; ++k) {
-          const v: number = mesh.indices[k]!;
-          if (turned[v] === 0) continue;
-          accumulated[3 * v]! += nx;
-          accumulated[3 * v + 1]! += ny;
-          accumulated[3 * v + 2]! += nz;
-        }
-      }
+    targets.push({ name: target.name, ...shape(shift, movedVertices) });
 
-    // The target lists every turned vertex, a moved one with its shift; a
-    // moved vertex is a corner of its own triangles.
-    turnedVertices.sort((a: number, b: number): number => a - b);
-    const positions: number[] = new Array<number>(3 * turnedVertices.length);
-    const normals: number[] = new Array<number>(3 * turnedVertices.length);
-    turnedVertices.forEach((v: number, r: number): void => {
-      const x: number = accumulated[3 * v]!;
-      const y: number = accumulated[3 * v + 1]!;
-      const z: number = accumulated[3 * v + 2]!;
-      const length: number = Math.hypot(x, y, z);
-      const scale: number = length > 1e-12 ? 1 / length : 0;
-      for (let a: number = 0; a < 3; ++a)
-        positions[3 * r + a] = shift[3 * v + a]!;
-      normals[3 * r] = length > 1e-12 ? x * scale - mesh.normals[3 * v]! : 0;
-      normals[3 * r + 1] =
-        length > 1e-12 ? y * scale - mesh.normals[3 * v + 1]! : 0;
-      normals[3 * r + 2] =
-        length > 1e-12 ? z * scale - mesh.normals[3 * v + 2]! : 0;
-    });
-    targets.push({
-      name: target.name,
-      indices: turnedVertices,
-      positions,
-      normals,
-    });
-
-    // Clear the per-target marks.
+    // Clear the target's shifts.
     for (const v of movedVertices) shift.fill(0, 3 * v, 3 * v + 3);
-    for (const v of turnedVertices) {
-      turned[v] = 0;
-      accumulated.fill(0, 3 * v, 3 * v + 3);
-    }
   }
   return targets;
 }

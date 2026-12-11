@@ -1,8 +1,8 @@
 import type { IAutoMovieMesh } from "../model/IAutoMovieMesh";
 
 /**
- * One rigid part of the mouth behind the lining in a prepared realistic
- * Human, bound to the bone that carries it.
+ * One part of the mouth behind the lining in a prepared realistic Human,
+ * skinned wholly to the bone that carries it.
  */
 export interface IAutoMovieHumanPreparedSkinMouthPart {
   /**
@@ -20,6 +20,10 @@ export interface IAutoMovieHumanPreparedSkinMouthPart {
   /** Material id: `human.enamel`, `human.gingiva` or `human.tongue`. */
   material: string;
 
-  /** Triangle mesh in rest metres about the bone's rest origin. */
+  /**
+   * Triangle mesh in rest metres, skinned wholly to `bone`. A lower part
+   * carries a target per jaw channel that slides the jaw beyond its turn,
+   * named by the channel.
+   */
   mesh: IAutoMovieMesh;
 }

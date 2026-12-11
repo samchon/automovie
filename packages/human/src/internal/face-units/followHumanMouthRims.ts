@@ -1,13 +1,13 @@
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
-import { humanMouthLiningBinding } from "../skin-rig/humanMouthLiningBinding";
+import { prepareHumanMouthLiningBinding } from "../skin-rig/prepareHumanMouthLiningBinding";
 import type { IHumanFaceUnitsFollowers } from "./IHumanFaceUnitsFollowers";
 
 /**
  * Let the mouth's free lining follow its lips' rims in every face target.
  *
  * The lining past a fornix is the alveolar mucosa bound to the bone
- * (`humanMouthLiningBinding`): the jaw and the head move it, and no face target
+ * (`prepareHumanMouthLiningBinding`): the jaw and the head move it, and no face target
  * does. Between the fornices it is free, and the lips' rims pull it. Distances
  * run along the lining, the shortest paths over its edges, which leave a rim
  * only into its own lip and pass from one lip to the other only round the
@@ -48,12 +48,13 @@ export function followHumanMouthRims(input: {
   const BOUND: number = 2;
   const RIM: number = 3;
   const kinds: Map<number, number> = new Map();
+  const binding = prepareHumanMouthLiningBinding(mouth);
   for (const v of input.lining) {
     const node: number = coincident[v]!;
     if (kinds.get(node) === BOUND) continue;
     kinds.set(
       node,
-      humanMouthLiningBinding(mouth, [
+      binding([
         positions[3 * v]! * 1000,
         positions[3 * v + 1]! * 1000,
         positions[3 * v + 2]! * 1000,

@@ -12,7 +12,7 @@ import { prepareHumanSkin } from "../internal/skin-rig/prepareHumanSkin";
  * posing across independent runtime instances.
  */
 export namespace AutoMovieHumanPreparedSkin {
-  /** Optional configuration when preparing a realistic Human skin. */
+  /** Configuration when preparing a realistic Human skin. */
   export type IPrepareOptions = IPrepareHumanSkinOptions;
 
   /**
@@ -31,7 +31,7 @@ export namespace AutoMovieHumanPreparedSkin {
       "positions" | "indices" | "coordinates" | "owners"
     >,
     frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
-    options: IPrepareOptions = {},
+    options: IPrepareOptions,
   ): IAutoMovieHumanPreparedSkin {
     return prepareHumanSkin(mesh, frames, options);
   }

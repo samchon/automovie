@@ -4,6 +4,7 @@ export * from "./AutoMovieHumanCanonicalBody";
 export * from "./AutoMovieHumanCanonicalProfile";
 export * from "./AutoMovieHumanCanonicalSolids";
 export * from "./AutoMovieHumanCrotchBinding";
+export * from "./AutoMovieHumanJawPose";
 export * from "./AutoMovieHumanJointCentres";
 export * from "./AutoMovieHumanJointTransition";
 export * from "./AutoMovieHumanJointTurn";

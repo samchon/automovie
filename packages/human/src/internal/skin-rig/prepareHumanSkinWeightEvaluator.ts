@@ -5,12 +5,9 @@ import type {
   IAutoMovieHumanSkinWeightBinding,
 } from "@automovie/interface";
 
-import { HUMAN_MOUTH_PRIOR_JAW_SHARE } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_JAW_SHARE";
-import { humanMouthContactAt } from "../head/mouth/humanMouthContactAt";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
-import { humanMouthJawShare } from "./humanMouthJawShare";
-import { humanMouthLiningBinding } from "./humanMouthLiningBinding";
+import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding";
 import { smoothstep5 } from "./smoothstep5";
 import { swapSkinJointSide } from "./swapSkinJointSide";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
@@ -24,26 +21,24 @@ import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
  * (anatomical right) and swapping `right* <-> left*` on `-Z` / `.mirror`
  * guarantees exact bilateral mirror symmetry.
  *
- * With a mouth, the jaw's share of the face follows MetaHuman's law about the
- * slit between the lips (`HUMAN_MOUTH_PRIOR_JAW_SHARE`), and the lining takes
- * its bone's past the fornices (`humanMouthLiningBinding`; generalization.md,
- * Mouth). A rim vertex lies within the closed slit's width of the contact
- * line, so its caller names the side it lies on.
+ * The head's subtree takes the skin above the neck's ramp whole, on `head`;
+ * the skin's preparation divides the face between the head and the jaw by
+ * MPFB2's weights carried through the face's binding (`splitHumanFaceUnitJaw`).
+ * The mouth's lining takes its bone's past the fornices
+ * (`prepareHumanMouthLiningBinding`; generalization.md, Mouth), which bounds the
+ * harmonic fill of the rest (`fillHumanMouthLining`).
  */
 export function prepareHumanSkinWeightEvaluator(
   rig: IHumanDerivedSkinRig,
-  mouthOriginMetres?: AutoMovieVector3Tuple,
-  mouth?: IAutoMovieHumanOralAnatomy,
+  mouth: IAutoMovieHumanOralAnatomy,
 ): (
   owner: string,
   pointMetres: AutoMovieVector3Tuple,
-  side?: 1 | -1,
 ) => IAutoMovieHumanSkinWeightBinding {
-  const ctx: ICanonicalContext = buildContext(rig, mouthOriginMetres, mouth);
+  const ctx: ICanonicalContext = buildContext(rig, mouth);
   return (
     owner: string,
     pointMetres: AutoMovieVector3Tuple,
-    side?: 1 | -1,
   ): IAutoMovieHumanSkinWeightBinding => {
     const isMirrorOwner: boolean = owner.endsWith(".mirror");
     const baseOwner: string = isMirrorOwner ? owner.slice(0, -7) : owner;
@@ -58,7 +53,6 @@ export function prepareHumanSkinWeightEvaluator(
       ctx,
       baseOwner,
       canonicalPoint,
-      side,
     );
 
     if (midline) {
@@ -139,12 +133,9 @@ interface ICanonicalContext {
   upperChest: AutoMovieVector3Tuple;
   neck: AutoMovieVector3Tuple;
   head: AutoMovieVector3Tuple;
-  jaw: AutoMovieVector3Tuple;
   eye: AutoMovieVector3Tuple;
-  mouthY: number;
-  mouthX: number;
-  /** The mouth's frame for the jaw's share; null without a mouth. */
-  mouth: IMouthContext | null;
+  /** Where a lining point, millimetres, is bound and to which bone. */
+  lining: ReturnType<typeof prepareHumanMouthLiningBinding>;
   shoulder: AutoMovieVector3Tuple;
   upperArm: AutoMovieVector3Tuple;
   lowerArm: AutoMovieVector3Tuple;
@@ -163,26 +154,9 @@ interface ICanonicalContext {
   armRadius: number;
 }
 
-/** The mouth's frame for the jaw's share, metres. */
-interface IMouthContext {
-  /** The mouth, millimetres. */
-  anatomy: IAutoMovieHumanOralAnatomy;
-  /** The contact line's height at a lateral place. */
-  line: (z: number) => number;
-  /** Half width, the midline to the cheilion. */
-  width: number;
-  /** Height from the menton to the stomion. */
-  face: number;
-  /** The menton, `[x, y]` in the midsagittal plane. */
-  menton: [number, number];
-  /** The cervical point, `[x, y]` in the midsagittal plane. */
-  cervical: [number, number];
-}
-
 function buildContext(
   rig: IHumanDerivedSkinRig,
-  mouthOriginMetres?: AutoMovieVector3Tuple,
-  mouth?: IAutoMovieHumanOralAnatomy,
+  mouth: IAutoMovieHumanOralAnatomy,
 ): ICanonicalContext {
   const pos = (j: AutoMovieSkinJoint): AutoMovieVector3Tuple =>
     rig.jointPositions.get(j)!;
@@ -193,7 +167,6 @@ function buildContext(
   const upperChest = pos("upperChest");
   const neck = pos("neck");
   const head = pos("head");
-  const jaw = pos("jaw");
   const eye = pos("rightEye");
   const shoulder = pos("rightShoulder");
   const upperArm = pos("rightUpperArm");
@@ -245,28 +218,8 @@ function buildContext(
     upperChest,
     neck,
     head,
-    jaw,
     eye,
-    mouthY:
-      mouthOriginMetres !== undefined
-        ? mouthOriginMetres[1]
-        : head[1] - 0.041 * (neckSpan / 0.148),
-    mouthX:
-      mouthOriginMetres !== undefined
-        ? mouthOriginMetres[0]
-        : head[0] + 0.079 * (neckSpan / 0.148),
-    mouth:
-      mouth === undefined
-        ? null
-        : {
-            anatomy: mouth,
-            line: (z: number): number =>
-              humanMouthContactAt(mouth, z * 1000) / 1000,
-            width: mouth.width / 1000,
-            face: (mouth.stomion - mouth.menton[1]) / 1000,
-            menton: [mouth.menton[0] / 1000, mouth.menton[1] / 1000],
-            cervical: [mouth.cervical[0] / 1000, mouth.cervical[1] / 1000],
-          },
+    lining: prepareHumanMouthLiningBinding(mouth),
     shoulder,
     upperArm,
     lowerArm,
@@ -297,9 +250,7 @@ function buildContext(
  * - chest -> upperChest at u = 0.66 (half 0.18)
  * - upperChest -> neck at u = 0.96 (half 0.12)
  * - neck -> head at 0.30 of neckSpan above neck base (half 0.22)
- * - jaw: with a mouth, MetaHuman's law about the slit between its lips
- *   (`mouthJawShare`); without one, a U-shaped mandibular arch
- *   (`archJawShare`), both in front of the jaw's joint.
+ * - the lining past the fornices: its bone's (`prepareHumanMouthLiningBinding`)
  */
 function addAxialWeights(
   ctx: ICanonicalContext,
@@ -307,7 +258,6 @@ function addAxialWeights(
   scale: number,
   out: Map<AutoMovieSkinJoint, number>,
   lining: boolean,
-  side?: 1 | -1,
 ): void {
   if (scale <= 1e-9) return;
   const u: number = (p[1] - ctx.pelvis[1]) / ctx.trunkSpan;
@@ -331,119 +281,13 @@ function addAxialWeights(
   addWeight(out, "upperChest", scale * wUpperChest);
   addWeight(out, "neck", scale * wNeck);
 
-  if (wHeadTotal > 1e-9) {
-    const headScale: number = Math.max(0.5, ctx.neckSpan / 0.148);
-    const anteriorToTmj: number = ramp(
-      p[0] - ctx.jaw[0],
-      0.014 * headScale,
-      0.02 * headScale,
-    );
-    if (ctx.mouth === null) {
-      const wJawShare: number =
-        anteriorToTmj * archJawShare(ctx, p, headScale);
-      addWeight(out, "head", scale * wHeadTotal * (1 - wJawShare));
-      addWeight(out, "jaw", scale * wHeadTotal * wJawShare);
-    } else {
-      // MetaHuman's law is the jaw's share of the whole skin, as its throat
-      // moves under `jawOpen`: the head's ramp down the neck bounds it rather
-      // than scaling it.
-      const wJaw: number = Math.min(
-        wHeadTotal,
-        anteriorToTmj * mouthJawShare(ctx.mouth, p, lining, side),
-      );
-      addWeight(out, "head", scale * (wHeadTotal - wJaw));
-      addWeight(out, "jaw", scale * wJaw);
-    }
-  }
-}
-
-/**
- * The jaw's share with a mouth.
- *
- * On the face it is MetaHuman's law about the slit between the lips
- * (`HUMAN_MOUTH_PRIOR_JAW_SHARE`): across in shares of the mouth's half width;
- * up from the contact line, down from the floor under the jaw (the chord from
- * the menton to the cervical point) and forward of the cervical point in
- * shares of the stomion-to-menton height; on the named side of the slit or
- * else the side of the contact line the point lies on. On the lining it is
- * the bone's on the point's side of the occlusal plane
- * (`humanMouthLiningBinding`), which holds past the fornices; the skin's
- * preparation fills the lining between them.
- */
-function mouthJawShare(
-  mouth: IMouthContext,
-  p: AutoMovieVector3Tuple,
-  lining: boolean,
-  side?: 1 | -1,
-): number {
-  if (lining)
-    return humanMouthLiningBinding(mouth.anatomy, [
-      p[0] * 1000,
-      p[1] * 1000,
-      p[2] * 1000,
-    ]).share;
-  const absZ: number = Math.abs(p[2]);
-  const v: number = (p[1] - mouth.line(absZ)) / mouth.face;
-  const [mx, my] = mouth.menton;
-  const [cx, cy] = mouth.cervical;
-  const floor: number = my + ((cy - my) * (p[0] - mx)) / (cx - mx);
-  return humanMouthJawShare(
-    HUMAN_MOUTH_PRIOR_JAW_SHARE,
-    {
-      u: absZ / mouth.width,
-      v,
-      below: (floor - p[1]) / mouth.face,
-      ahead: (p[0] - cx) / mouth.face,
-    },
-    mouth.face / mouth.width,
-    side ?? (v < 0 ? -1 : 1),
-  );
-}
-
-/**
- * The jaw's share without a mouth: a head-scale normalized mandibular arch
- * calibrated to MPFB2 CC0 jaw/oris support.
- *
- * - Across the mouth (|z| <= 26 mm), a sharp 4 mm cutoff keeps the upper lip
- *   on the head.
- * - Outside the mouth's corners (|z| > 26 mm), the cheek-to-jawline boundary
- *   widens smoothly and rises toward the jaw's joint, so the cheek stretches
- *   with no box step.
- * - The mandible's width tapers from the gonial angle (~64 mm) to the chin
- *   (~32 mm), and the share fades under the chin.
- */
-function archJawShare(
-  ctx: ICanonicalContext,
-  p: AutoMovieVector3Tuple,
-  headScale: number,
-): number {
-  const absZ: number = Math.abs(p[2]);
-  const cheekBlend: number = ramp(absZ, 0.024 * headScale, 0.012 * headScale);
-  const backFrac: number = clamp(
-    (ctx.mouthX - p[0]) / Math.max(0.03, ctx.mouthX - ctx.jaw[0]),
-    0,
-    1,
-  );
-  const fissureY: number =
-    ctx.mouthY + cheekBlend * backFrac * (ctx.jaw[1] - ctx.mouthY) * 0.45;
-  const fissureHalf: number = (0.0032 + cheekBlend * 0.022) * headScale;
-  const belowBoundary: number = ramp(
-    fissureY - p[1],
-    0.0018 * headScale,
-    fissureHalf,
-  );
-  const dropBelowMouth: number = Math.max(0, ctx.mouthY - p[1]);
-  const jawHalfWidth: number = Math.max(
-    0.028 * headScale,
-    0.064 * headScale - 0.35 * dropBelowMouth,
-  );
-  const insideArch: number = 1 - ramp(absZ, jawHalfWidth, 0.018 * headScale);
-  const aboveSubmental: number = ramp(
-    p[1] - (ctx.mouthY - 0.08 * headScale),
-    0.0,
-    0.028 * headScale,
-  );
-  return belowBoundary * insideArch * aboveSubmental;
+  if (wHeadTotal <= 1e-9) return;
+  const share: number = lining
+    ? ctx.lining([p[0] * 1000, p[1] * 1000, p[2] * 1000])
+        .share
+    : 0;
+  addWeight(out, "head", scale * wHeadTotal * (1 - share));
+  addWeight(out, "jaw", scale * wHeadTotal * share);
 }
 
 /**
@@ -720,14 +564,12 @@ function addDigitWeights(
 
 /**
  * Evaluate the canonical `+Z`-side (anatomical right) four-influence skin
- * weights for one surface point and its anatomical owner name, on the named
- * side of the mouth's slit when the point is a rim vertex.
+ * weights for one surface point and its anatomical owner name.
  */
 function evaluateCanonicalRight(
   ctx: ICanonicalContext,
   owner: string,
   p: AutoMovieVector3Tuple,
-  side: (1 | -1) | undefined,
 ): Map<AutoMovieSkinJoint, number> {
   const out: Map<AutoMovieSkinJoint, number> = new Map();
   const low: string = owner.toLowerCase();
@@ -898,7 +740,6 @@ function evaluateCanonicalRight(
     trunkRem - girdle,
     out,
     HUMAN_MOUTH_LINING_OWNERS.has(owner),
-    side,
   );
   addWeight(out, "rightShoulder", girdle);
   addArmWeights(ctx, p, armW, out);

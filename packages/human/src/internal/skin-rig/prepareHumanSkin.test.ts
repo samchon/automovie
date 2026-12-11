@@ -8,6 +8,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
 import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVertices";
@@ -144,6 +145,7 @@ function syntheticMesh(
 describe("prepareHumanSkin universal anatomical invariants", (): void => {
   test("derives all 55 humanoid bones + 6 roll helpers and passes model admission", (): void => {
     const prepared = prepareHumanSkin(syntheticMesh(1), createHumanSkinTubeFrames(1), {
+      ...createHumanSkinTubeFace(1),
       revision: "synth-v1",
       eyePieces: [
         {
@@ -186,13 +188,25 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         ["mouth.tongue", "jaw", "human.tongue"],
       ],
     );
+    // Each part keeps its rest place, skinned wholly to its bone; a lower
+    // part slides by each jaw channel's target beyond the joint's turn.
     for (const part of prepared.mouthMeshes) {
-      const bone = prepared.restBones.find((b) => b.bone === part.bone)!;
-      assert.ok(
-        Math.abs(part.mesh.positions[0]! + bone.worldPosition.x - 0.09) < 1e-12,
-        `${part.name} lies about its bone's rest origin`,
-      );
+      assert.equal(part.mesh.positions[0], 0.09);
+      assert.deepEqual(part.mesh.skin!.joints, [part.bone]);
+      assert.ok(part.mesh.skin!.weights.every((w, k) => w === (k % 4 === 0 ? 1 : 0)));
+      assert.equal((part.mesh.targets?.length ?? 0) > 0, part.bone === "jaw");
     }
+    // Every ARKit jaw channel turns the jaw joint.
+    assert.deepEqual(
+      prepared.model.expressionJoints!.map((j) => [j.channel, j.joint]).sort(),
+      [
+        ["jawForward", "jaw"],
+        ["jawLeft", "jaw"],
+        ["jawOpen", "jaw"],
+        ["jawRight", "jaw"],
+      ],
+    );
+    assert.ok(prepared.jaw.reach > 0 && prepared.jaw.protrusion > 0 && prepared.jaw.lateral > 0);
 
     // Passes full engine model validation (including skin weights, roll helpers, and driven targets).
     const validation = AutoMovieEngineModelValidation.validateModel({
@@ -206,7 +220,11 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   test("zero pose reproduces exact rest mesh and mirrored poses preserve exact bilateral symmetry", (): void => {
-    const prepared = prepareHumanSkin(syntheticMesh(1), createHumanSkinTubeFrames(1));
+    const prepared = prepareHumanSkin(
+      syntheticMesh(1),
+      createHumanSkinTubeFrames(1),
+      createHumanSkinTubeFace(1),
+    );
     const inst = prepared.instantiate();
     const restOut = inst.positions();
     for (let i: number = 0; i < restOut.length; ++i) {
@@ -296,7 +314,11 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   test("upper lip and lower lip keep distinct weights and separate when jaw opens", (): void => {
-    const prepared = prepareHumanSkin(syntheticMesh(1), createHumanSkinTubeFrames(1));
+    const prepared = prepareHumanSkin(
+      syntheticMesh(1),
+      createHumanSkinTubeFrames(1),
+      createHumanSkinTubeFace(1),
+    );
     const inst = prepared.instantiate();
     // vertex 28 = upperLip, vertex 29 = lowerLip, vertex 30 = chin
     const restPos = Float64Array.from(inst.positions());
@@ -307,18 +329,27 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     });
     assert.equal(res.success, true);
     const openPos = inst.positions();
-    const upperMove = Math.hypot(
-      openPos[28 * 3]! - restPos[28 * 3]!,
-      openPos[28 * 3 + 1]! - restPos[28 * 3 + 1]!,
-      openPos[28 * 3 + 2]! - restPos[28 * 3 + 2]!,
-    );
+    // The jaw's weight at each lip, which MPFB2's weights carry onto the face.
+    const skin = prepared.bodyMesh.skin!;
+    const jawWeight = (v: number): number =>
+      [0, 1, 2, 3].reduce(
+        (sum: number, k: number): number =>
+          skin.joints[skin.boneIndices[4 * v + k]!] === "jaw"
+            ? sum + skin.weights[4 * v + k]!
+            : sum,
+        0,
+      );
     const lowerDrop = restPos[29 * 3 + 1]! - openPos[29 * 3 + 1]!;
-    assert.ok(upperMove < 1e-6, `upper lip must stay on head, moved ${upperMove} m`);
+    assert.equal(jawWeight(28), 0, "the upper lip rides the head");
     assert.ok(lowerDrop > 0.015, `lower lip must drop with jaw, dropped ${lowerDrop} m`);
   });
 
   test("two interleaved instances pose independently with atomic rollback, disposal and zero warm regen", (): void => {
-    const prepared = prepareHumanSkin(syntheticMesh(1.12), createHumanSkinTubeFrames(1.12));
+    const prepared = prepareHumanSkin(
+      syntheticMesh(1.12),
+      createHumanSkinTubeFrames(1.12),
+      createHumanSkinTubeFace(1.12),
+    );
     const a = prepared.instantiate();
     const b = prepared.instantiate();
 
@@ -484,10 +515,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       jointCount: 4,
       boneIndices,
       weights,
-      mouthOriginMetres: [0.09, 1.51, 0],
-      jawOriginMetres: [0.01, 1.53, 0],
       pelvisOriginMetres: [0, 0.9, 0],
-      neckSpan: 0.15,
       targetSigmaMetres: 0.0085,
     });
 
@@ -521,29 +549,27 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     }
   });
 
-  test("PSD overhead axilla and jaw oral-recess correctives activate only on intended anatomical zones", (): void => {
+  test("PSD overhead axilla corrective activates only on its anatomical zone", (): void => {
     const base = syntheticMesh(1);
     const owners: string[] = [...base.owners, "root.arm", "root.arm.mirror"];
     const positions: number[] = [...base.positions];
     const coordinates: number[] = [...base.coordinates];
     const indices: number[] = [...base.indices];
 
-    // Add a blended right axillary vertex right on the 50/50 arm/trunk crossover below GH (y = 1.29, z = 0.188),
-    // a pure-trunk ribcage vertex, and a stomion vertex right at mouthY - 2.5 mm.
+    // Add a blended right axillary vertex right on the 50/50 arm/trunk crossover below GH (y = 1.29, z = 0.188)
+    // and a pure-trunk ribcage vertex.
     const axVert: number = positions.length / 3;
     positions.push(0.0, 1.29, 0.188);
     coordinates.push(owners.indexOf("root.arm"), 0, 0);
     const trunkVert: number = positions.length / 3;
     positions.push(0.0, 1.15, 0.08);
     coordinates.push(owners.indexOf("trunk"), 0, 0);
-    const stomionVert: number = positions.length / 3;
-    positions.push(0.095, 1.5065, 0.0);
-    coordinates.push(owners.indexOf("trunk"), 0, 0);
-    indices.push(axVert, trunkVert, stomionVert);
+    indices.push(axVert, trunkVert, 30);
 
     const prepared = prepareHumanSkin(
       { positions, indices, coordinates, owners },
       createHumanSkinTubeFrames(1),
+      createHumanSkinTubeFace(1),
     );
     const axTarget = prepared.bodyMesh.targets!.find(
       (t) => t.name === "right_shoulder_overhead_axilla_corrective",
@@ -555,29 +581,20 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       targetDelta(axTarget, axVert)[1] > 0.005,
       `expected superior axilla lift, got ${targetDelta(axTarget, axVert)[1]}`,
     );
-
-    const jawTarget = prepared.bodyMesh.targets!.find(
-      (t) => t.name === "jaw_open_oral_recess_corrective",
-    );
-    assert.ok(jawTarget !== undefined, "missing jaw oral recess corrective");
-    assert.ok(jawTarget.normals !== null, "jaw oral recess must carry normal deltas");
-    // Stomion recedes inward (-X) while outer upper lip (vertex 28, y=1.515) stays untouched.
-    assert.ok(
-      targetDelta(jawTarget, stomionVert)[0] < -0.01,
-      `expected inward stomion recess, got ${targetDelta(jawTarget, stomionVert)[0]}`,
-    );
-    assert.equal(targetDelta(jawTarget, 28)[0], 0);
   });
 
-  test("dense tube preparation reproduces the outputs pinned at a784225a94", (): void => {
-    // Digests recorded by running this preparation at a784225a94, before #5085
-    // replaced its object code with typed arrays. Integers and copied positions
-    // hash exactly; computed floats hash after rounding to 1e-9 (1e-7 for
-    // weights), inside the 1e-6 equality #5085 admits. The target digest was
-    // taken from the dense form of those outputs with the filter below.
+  test("dense tube preparation reproduces its pinned outputs", (): void => {
+    // Positions, normals and physical vertices were pinned at a784225a94,
+    // before #5085 replaced its object code with typed arrays. The bone
+    // indices, weights and targets were re-pinned when #5090 carried MPFB2's
+    // head and jaw weights onto the face, dropped the oral recess corrective
+    // and added the jaw's targets. Integers and copied positions hash exactly;
+    // computed floats hash after rounding to 1e-9 (1e-7 for weights). The
+    // target digest is taken from the dense form with the filter below.
     const prepared = prepareHumanSkin(
       createHumanSkinTubeMesh(),
       createHumanSkinTubeFrames(),
+      createHumanSkinTubeFace(),
     );
     const mesh = prepared.bodyMesh;
     const rounded = (values: readonly number[], step: number): number[] =>
@@ -617,13 +634,13 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         normals:
           "08ff8bb2869d814926bff466792c0b7d4c1e0b2445565c79524c64b26ffcf9d4",
         boneIndices:
-          "a95e8141cc8514b31b31df8717d81ac0fa4ff04802b25fa21fcf71c18fb82980",
+          "4e7ec87c8d12b4c1c3a99ccaeb0862ac2ee51c5b80ff9e4aa4bab05dabd4aaf5",
         weights:
-          "3792fe006b91fdf9e06dc405032be77a2ab5c92d10b6db8a35da96ec5250dba1",
+          "ffd02ec35e37e9707d45518e62e4766683e59c56a33cbd2630f958e6d5679bfe",
         physical:
           "678b0d265c8a7bfdb5c30fee45e046289917306f3966c12998dd77fa12cb4632",
         targets:
-          "2f9f5db104858cd168bafe30abf8e58dc201ac34713dd4666ed75c3d400f87b1",
+          "e5b24bb2e4b3e8b51bcf23f01c76714af106154998a7e47d9d76aa9d7913f708",
       },
     );
   });

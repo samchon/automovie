@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
+import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IHumanSkinBoneSegment } from "./IHumanSkinBoneSegment";
 import { mirrorSegmentFrame } from "./mirrorSegmentFrame";
 import { segmentFrameToQuaternion } from "./segmentFrameToQuaternion";
@@ -44,14 +45,13 @@ const UNIT_SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
  * sternal notch.
  *
  * @param frames The segment frames, millimetres.
+ * @param jaw The jaw's joint and channels.
  * @param skeletonId The skeleton's id.
- * @param jawCentreMm The mouth's jaw centre of rotation, `[x, y]` in the
- *   midsagittal plane, millimetres; absent without a mouth.
  */
 export function deriveHumanSkinSkeleton(
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
+  jaw: IHumanJawRig,
   skeletonId: string = "human-realistic",
-  jawCentreMm?: readonly [number, number],
 ): IHumanDerivedSkinRig {
   const pelvis: IAutoMovieHumanSegmentFrame = requireFrame(frames, "pelvis");
   const thorax: IAutoMovieHumanSegmentFrame = requireFrame(frames, "thorax");
@@ -130,16 +130,17 @@ export function deriveHumanSkinSkeleton(
     origin: [...head.origin],
     axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
-  // The jaw turns about the mouth's centre of rotation when there is one
-  // (IAutoMovieHumanOralAnatomy.jaw, MetaHuman's); without one, just anterior
-  // (+15 mm) and slightly inferior (-10 mm) to the tragion's level.
+  // The jaw turns about the centre of rotation of MetaHuman's opening.
   const jawFrame: IAutoMovieHumanSegmentFrame = {
-    origin:
-      jawCentreMm === undefined
-        ? [head.origin[0] + 0.015, head.origin[1] - 0.01, 0]
-        : [jawCentreMm[0] / 1000, jawCentreMm[1] / 1000, 0],
+    origin: [...jaw.pivot],
     axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
+  const jawReach = (key: "abduction" | "twist"): number =>
+    Math.max(
+      ...jaw.channels.map((c: IHumanJawRig.IChannel): number =>
+        Math.abs(c[key]),
+      ),
+    );
   // Sternoclavicular pivot on upperChest toward glenohumeral joint (MPFB2 clavicle proportions).
   const clavicleRight: IAutoMovieHumanSegmentFrame = {
     origin: [
@@ -335,11 +336,12 @@ export function deriveHumanSkinSkeleton(
       axes: jawAxes,
       // The jaw closes no further than rest, where the lips touch and the
       // teeth stand in occlusion: past it the lower crowns and lip would pass
-      // through the upper ones.
+      // through the upper ones. It opens to the maximal opening and turns
+      // aside as far as its channels turn it.
       constraint: {
-        flexion: range(0, 40),
-        abduction: range(-10, 10),
-        twist: range(-5, 5),
+        flexion: range(0, jaw.flexionLimit),
+        abduction: range(-jawReach("abduction"), jawReach("abduction")),
+        twist: range(-jawReach("twist"), jawReach("twist")),
       },
     },
     {
@@ -722,7 +724,7 @@ export function deriveHumanSkinSkeleton(
     {
       joint: "jaw",
       head: originOf("jaw"),
-      tail: [head.origin[0] + 0.085, head.origin[1] - 0.085, 0],
+      tail: [...jaw.incisor],
       radius: 0.045,
     },
     {
