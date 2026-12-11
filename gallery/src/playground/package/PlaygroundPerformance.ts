@@ -55,7 +55,7 @@ export namespace PlaygroundPerformance {
     composition: IPlaygroundComposition,
     oceans?: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
     observe?: PlaygroundConstraintRefusal.ObserveSample,
-  ): IAutoMovieResult<IBuilt, IAutoMovieError, IBuilt | null> {
+  ): IAutoMovieResult<IBuilt, IAutoMovieError> {
     if (oceans !== undefined) return prepareWithWater(composition, oceans, observe);
     const prepared = playgroundWaterLaw.oceans(composition);
     const performance = prepareWithWater(composition, prepared.value, observe);
@@ -74,7 +74,7 @@ export namespace PlaygroundPerformance {
     composition: IPlaygroundComposition,
     oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
     observe: PlaygroundConstraintRefusal.ObserveSample | undefined,
-  ): IAutoMovieResult<IBuilt, IAutoMovieError, IBuilt | null> {
+  ): IAutoMovieResult<IBuilt, IAutoMovieError> {
     if (!playgroundObjectInstants.waiting(composition)) return once(composition, oceans, observe);
     const checked = playgroundObjectInstants.check(composition);
     let scene: IPlaygroundComposition = composition;
@@ -84,8 +84,6 @@ export namespace PlaygroundPerformance {
       const probe = playgroundObjectInstants.held(scene, checked);
       if (probe === null) break;
       const held = once(probe, oceans, undefined, true);
-      if (held.value === null)
-        return { ...held, errors: [...errors, ...held.errors], warnings: [...warnings, ...(held.warnings ?? [])] };
       const placed = playgroundObjectInstants.placed(scene, held.value.performance, checked.blocked);
       scene = placed.value.composition;
       warnings.push(...(placed.warnings ?? []));
@@ -114,7 +112,7 @@ export namespace PlaygroundPerformance {
     oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
     observe?: PlaygroundConstraintRefusal.ObserveSample,
     hold?: true,
-  ): IAutoMovieResult<IBuilt, IAutoMovieError, IBuilt | null> {
+  ): IAutoMovieResult<IBuilt, IAutoMovieError> {
     const gaits: Record<string, IPlaygroundComposition.ICue[]> = {};
     const staged = PlaygroundObjects.props(
       composition.objects ?? [],
@@ -123,7 +121,6 @@ export namespace PlaygroundPerformance {
       oceans,
       observe,
     );
-    if (staged.value === null) return { ...staged, value: null };
     const { props, models } = staged.value;
     const node = PlaygroundChain.build(composition, models, hold);
     const figures: IFigure[] = [];

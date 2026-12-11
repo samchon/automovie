@@ -230,7 +230,7 @@ export namespace TakeCompute {
       warnings.push(...(result.warnings ?? []));
       if (!result.success) {
         errors.push(...result.errors);
-        if (!preview || result.value === null) return refuse();
+        if (!preview) return refuse();
       }
       const built = result.value;
       if (observe !== undefined) prepared = performance.now();

@@ -96,6 +96,16 @@ test("preview sampling retains the admitted prop track after an unrelated model 
   assert.equal(response.value.duration, 1);
   assert(response.refusal.errors?.some((error) =>
     error.domain === "archetype" && error.location?.subject === "unknown-seat"));
+
+  const alone = TakeCompute.answer({
+    kind: "take", id: 46, fps: 12, preview: true,
+    composition: { ...composition, objects: [composition.objects![0]!] },
+  }).response;
+  assert(alone.kind === "refusal" && alone.value !== null);
+  assert.deepEqual(alone.value.props, []);
+  assert.equal(alone.value.track.orders.length, 1);
+  assert.equal(alone.value.duration, 1);
+  assert.deepEqual(alone.refusal.errors, response.refusal.errors);
 });
 
 test("an admitted take keeps its warning witness through baking", (): void => {

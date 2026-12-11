@@ -52,6 +52,10 @@ export namespace PlaygroundObjects {
     rest: SceneArchetype.Model;
   }
 
+  interface IFittedObject extends IPlaygroundComposition.IObject {
+    worn: IPlaygroundComposition.IWornFitted;
+  }
+
   /**
    * The props of a composition's objects.
    *
@@ -70,7 +74,7 @@ export namespace PlaygroundObjects {
     gaits: Record<string, IPlaygroundComposition.ICue[]> = {},
     oceans?: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
     observe?: PlaygroundConstraintRefusal.ObserveSample,
-  ): IAutoMovieResult<IPrepared, IAutoMovieError, IPrepared | null> {
+  ): IAutoMovieResult<IPrepared, IAutoMovieError> {
     const models = new Map<string, SceneArchetype.Model>();
     if (objects.length === 0) return { success: true, value: { props: undefined, models } };
     const errors: IAutoMovieError[] = [];
@@ -81,11 +85,12 @@ export namespace PlaygroundObjects {
     // wearer's whole fitting binds it, read once for all of that wearer's
     // pieces.
     const fitted = fit(objects, performers);
-    if (!fitted.success) return fitted;
+    if (!fitted.success) errors.push(...fitted.errors);
     warnings.push(...(fitted.warnings ?? []));
     const staged: IStaged[] = [];
     for (const object of objects) {
       const fitting = fitted.value.get(object.subject);
+      if (fitting === undefined && SceneArchetype.fits(object)) continue;
       const built = fitting === undefined
         ? PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object), object.subject)
         : { success: true as const, value: fitting.model };
@@ -98,7 +103,6 @@ export namespace PlaygroundObjects {
       models.set(object.subject, built.value);
       staged.push({ object, fitting, rest: built.value });
     }
-    if (staged.length === 0) return { success: false, value: null, errors, warnings };
     const indexed = new Map(staged.map((entry) => [entry.object.subject, entry]));
     const trajectories = new Map<string, playgroundVehicleTrajectory.ITrajectory | undefined>();
     const visiting = new Set<string>();
@@ -291,6 +295,14 @@ export namespace PlaygroundObjects {
       }
       let rest = models?.get(subject);
       if (rest === undefined) {
+        if (models !== undefined) {
+          errors.push(PlaygroundConstraintRefusal.finding(
+            subject, path, subject,
+            `The placed object ${subject} did not produce a usable ${kind}.`,
+            `Fix the construction finding on ${subject} or name a different ${kind} provider.`,
+          ));
+          return undefined;
+        }
         const built = PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object), subject);
         warnings.push(...(built.warnings ?? []));
         if (!built.success) {
@@ -367,62 +379,83 @@ export namespace PlaygroundObjects {
   function fit(
     objects: readonly IPlaygroundComposition.IObject[],
     performers: readonly IPlaygroundComposition.IPerformer[],
-  ): IAutoMovieResult<Map<string, AutoMovieArchetypeArmour.IAssemblyPiece>, IAutoMovieError, null> {
+  ): IAutoMovieResult<ReadonlyMap<string, AutoMovieArchetypeArmour.IAssemblyPiece>, IAutoMovieError> {
     const fitted: Map<string, AutoMovieArchetypeArmour.IAssemblyPiece> =
       new Map();
+    const errors: IAutoMovieError[] = [];
     const warnings: IAutoMovieError[] = [];
-    const wearers: Set<string> = new Set(
-      objects
-        .filter(SceneArchetype.fits)
-        .map((object: IPlaygroundComposition.IObject): string => object.worn!.subject),
-    );
-    for (const subject of wearers) {
-      const body: IAutoMovieMotionHumanBody = PlaygroundBodies.get(
-        wearer(subject, performers).body,
-      ).body;
+    const wearers: Map<string, IFittedObject[]> = new Map();
+    for (const object of objects) {
+      if (!SceneArchetype.fits(object)) continue;
+      const group: IFittedObject[] | undefined = wearers.get(object.worn.subject);
+      if (group === undefined) wearers.set(object.worn.subject, [object]);
+      else group.push(object);
+    }
+    for (const [subject, group] of wearers) {
+      const person: IPlaygroundComposition.IPerformer | undefined = performers.find(
+        (candidate: IPlaygroundComposition.IPerformer): boolean => candidate.subject === subject,
+      );
+      if (person === undefined) {
+        for (const object of group)
+          errors.push(PlaygroundConstraintRefusal.finding(
+            object.subject, "worn.subject", subject,
+            `No performer named ${subject} can wear ${object.subject}.`,
+            "Name a placed performer as the wearer.",
+          ));
+        continue;
+      }
+      const body: IAutoMovieMotionHumanBody = PlaygroundBodies.get(person.body).body;
       const pieces: Partial<
         Record<
           AutoMovieArchetypeArmour.IAssemblySlot,
           AutoMovieArchetypeArmour.IAssemblyModel
         >
       > = {};
-      for (const object of objects) {
-        if (!SceneArchetype.fits(object) || object.worn.subject !== subject)
+      const before: number = errors.length;
+      const occupied: Set<AutoMovieArchetypeArmour.IAssemblySlot> = new Set();
+      for (const object of group) {
+        if (occupied.has(object.worn.slot)) {
+          errors.push(PlaygroundConstraintRefusal.finding(
+            object.subject, "worn.slot", object.worn.slot,
+            `${subject} wears two fitted pieces on ${object.worn.slot}; a fitting takes one a slot.`,
+            "Give this wearer one fitted piece per slot.",
+          ));
           continue;
-        if (pieces[object.worn.slot] !== undefined)
-          return {
-            success: false,
-            value: null,
-            warnings,
-            errors: [PlaygroundConstraintRefusal.finding(
-              object.subject, "worn.slot", object.worn.slot,
-              `${subject} wears two fitted pieces on ${object.worn.slot}; a fitting takes one a slot.`,
-              "Give this wearer one fitted piece per slot.",
-            )],
-          };
+        }
+        occupied.add(object.worn.slot);
         const built = PlaygroundConstraintRefusal.located(
           SceneArchetype.prepare(object, body.measure), object.subject,
         );
         warnings.push(...(built.warnings ?? []));
-        if (!built.success) return { ...built, warnings };
-        pieces[object.worn.slot] = built.value as AutoMovieArchetypeArmour.IAssemblyModel;
+        if (!built.success) errors.push(...built.errors);
+        else pieces[object.worn.slot] = built.value as AutoMovieArchetypeArmour.IAssemblyModel;
       }
+      if (errors.length !== before) continue;
       const assembled = PlaygroundConstraintRefusal.located(
         AutoMovieArchetypeArmour.assembleCostumeArmour({ subject, body, pieces }),
         subject,
       );
       warnings.push(...(assembled.warnings ?? []));
-      if (!assembled.success) return { ...assembled, warnings };
+      if (!assembled.success) {
+        errors.push(...assembled.errors);
+        continue;
+      }
+      const source: ReadonlySet<AutoMovieArchetypeArmour.IAssemblyModel | undefined> = new Set(Object.values(pieces));
       for (const piece of assembled.value) {
         // A piece split by bones comes back as segment models, not itself.
-        if (!Object.values(pieces).includes(piece.model))
-          throw new Error(
-            `The fitted piece ${piece.model.id} is split over several bones, which one placed object cannot ride`,
-          );
-        fitted.set(piece.model.id, piece);
+        if (!source.has(piece.model))
+          errors.push(PlaygroundConstraintRefusal.finding(
+            subject, "worn.slot", piece.model.id,
+            `The fitted piece ${piece.model.id} is split over several bones, which one placed object cannot ride.`,
+            "Place the fitting as separate bone pieces.",
+          ));
       }
+      if (errors.length === before)
+        for (const piece of assembled.value) fitted.set(piece.model.id, piece);
     }
-    return { success: true, value: fitted, warnings };
+    return errors.length === 0
+      ? { success: true, value: fitted, warnings }
+      : { success: false, value: fitted, errors, warnings };
   }
 
   /** The performer a worn object names. */

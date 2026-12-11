@@ -101,7 +101,9 @@ describe("PlaygroundObjects", (): void => {
       [...objects, SceneBuild.fitted("ser-mail", "mail", "ser", "chest")],
       performers,
     );
-    assert(!duplicate.success && duplicate.value === null);
+    assert(!duplicate.success);
+    assert.deepEqual(duplicate.value.props?.map(({ subject }) => subject), ["ada-cuirass"]);
+    assert.deepEqual([...duplicate.value.models.keys()], ["ada-cuirass"]);
     const [finding] = duplicate.errors;
     assert(finding);
     assert.equal(finding.path, "worn.slot");
