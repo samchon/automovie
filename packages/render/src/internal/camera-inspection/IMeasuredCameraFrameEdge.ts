@@ -2,7 +2,6 @@ export interface IMeasuredCameraFrameEdge {
   /**
    * Some drawn surface beyond the near plane lies outside a side plane.
    */
-  success: true;
   type: "cut";
   /**
    * Drawn triangles examined.

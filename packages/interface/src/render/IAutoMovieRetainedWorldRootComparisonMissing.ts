@@ -3,9 +3,6 @@ import type { IAutoMovieRetainedWorldRootComparison } from "./IAutoMovieRetained
 /** A required input is absent. */
 export interface IAutoMovieRetainedWorldRootComparisonMissing
   extends IAutoMovieRetainedWorldRootComparison.ISided {
-  /** Some input could not be read. */
-  readonly success: false;
-
   /** Discriminant: a required input is absent. */
   readonly type: "missing";
 

@@ -126,14 +126,15 @@ export function observeSweptCollision(
         maxPenetration: allowance,
         maxIntervals: Math.min(interval.props.maxIntervals, budget.sweptCells),
       });
-    budget.sweptCells -= sweep.compared;
+    budget.sweptCells -= sweep.value.compared;
     if (!sweep.success) {
-      report(identity, "deferred", sweep.reason, undefined, location);
+      report(identity, "deferred", sweep.value.reason, undefined, location);
       continue;
     }
+    const measured = sweep.value;
     const proxy: boolean =
-      sweep.type === "proxy" ||
-      (sweep.type === "clear" && sweep.basis === "proxy");
+      measured.type === "proxy" ||
+      (measured.type === "clear" && measured.basis === "proxy");
     report(
       identity,
       proxy ? "deferred" : "checked",
@@ -141,26 +142,26 @@ export function observeSweptCollision(
       undefined,
       location,
     );
-    if (sweep.type === "clear") continue;
+    if (measured.type === "clear") continue;
     findings.push(
       createCollisionFinding(
         identity,
         paths,
         "sweep",
         !proxy,
-        sweep.separation,
+        measured.separation,
         allowance,
-        sweep.point,
+        measured.point,
         {
           time: {
-            filmTime: sweep.seconds + interval.filmOffset,
+            filmTime: measured.seconds + interval.filmOffset,
             ...(props.shotPath === undefined
               ? {}
-              : { shot: { path: props.shotPath, time: sweep.seconds } }),
+              : { shot: { path: props.shotPath, time: measured.seconds } }),
           },
           interval: {
-            start: sweep.startSeconds + interval.filmOffset,
-            end: sweep.endSeconds + interval.filmOffset,
+            start: measured.startSeconds + interval.filmOffset,
+            end: measured.endSeconds + interval.filmOffset,
           },
         },
       ),

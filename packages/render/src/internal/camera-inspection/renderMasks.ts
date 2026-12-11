@@ -4,6 +4,7 @@ import { captureFramebufferRestore } from "../raster-processing/captureFramebuff
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { ICameraOcclusionMasks } from "./ICameraOcclusionMasks";
 import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMeasurement";
+import { refuseCameraMeasurement } from "./refuseCameraMeasurement";
 import type { ICameraOcclusionScratch } from "./ICameraOcclusionScratch";
 import type { IRenderCameraOcclusionMasksProps } from "./IRenderCameraOcclusionMasksProps";
 import { countCameraOcclusionPixels } from "./countCameraOcclusionPixels";
@@ -69,10 +70,7 @@ export function renderMasks(
         context.FRAMEBUFFER_COMPLETE ||
       context.getParameter(context.DEPTH_BITS) !== depthBits
     )
-      return {
-        success: false,
-        reason: "delivery scratch depth precision mismatch",
-      };
+      return unavailable("delivery scratch depth precision mismatch");
     const bytes: Uint8Array = scratch.readback(region.width, region.height);
     function read(
       pack: boolean,
@@ -106,15 +104,11 @@ export function renderMasks(
       passes === 2,
     );
     if (isolated === undefined)
-      return {
-        success: false,
-        reason: "invalid isolated delivery pixels",
-      };
+      return unavailable("invalid isolated delivery pixels");
     if (passes === 1 || isolated.count === 0)
       return {
         success: true,
-        passes: 1,
-        pixels: { isolated: isolated.count, visible: isolated.count },
+        value: { passes: 1, pixels: { isolated: isolated.count, visible: isolated.count } },
       };
     for (const drawable of drawables)
       drawable.mesh.layers.mask = drawable.layers;
@@ -123,14 +117,17 @@ export function renderMasks(
       isolated.occupancy,
     );
     if (composite === undefined)
-      return {
-        success: false,
-        reason: "composite pixels fall outside the isolated subject",
-      };
+      return unavailable("composite pixels fall outside the isolated subject");
     return {
       success: true,
-      passes,
-      pixels: { isolated: isolated.count, visible: composite.count },
+      value: { passes, pixels: { isolated: isolated.count, visible: composite.count } },
     };
+  }
+
+  function unavailable(reason: string): ICameraOcclusionPixelMeasurement {
+    return refuseCameraMeasurement(
+      "placed-pixels", "unmeasured", "$input.auditRaster", { width: region.width, height: region.height },
+      reason, "Use a delivery raster whose isolated and composite masks share the same depth and coverage.",
+    );
   }
 }

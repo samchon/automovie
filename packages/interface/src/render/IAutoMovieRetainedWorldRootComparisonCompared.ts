@@ -3,9 +3,6 @@ import type { IAutoMovieRetainedWorldRootComparison } from "./IAutoMovieRetained
 
 /** The world-metre displacement between two admitted root samples. */
 export interface IAutoMovieRetainedWorldRootComparisonCompared {
-  /** Both sides were admitted and compared. */
-  readonly success: true;
-
   /** The correspondence that paired the cells. */
   readonly match: IAutoMovieRetainedWorldRootComparison.IMatch["type"];
 

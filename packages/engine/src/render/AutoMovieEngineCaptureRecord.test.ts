@@ -5,10 +5,9 @@ import { AutoMovieEngineCaptureRecord } from "../index";
 test("checks capture time against its cell address and retained clock", (): void => {
   function refuse(value: unknown): void {
     assert.equal(AutoMovieEngineCaptureRecord.comparison(value), null);
-    assert.deepEqual(AutoMovieEngineCaptureRecord.observe(value), {
-      success: false,
-      reason: "malformed",
-    });
+    const result = AutoMovieEngineCaptureRecord.observe(value);
+    assert.ok(!result.success && result.value === null);
+    assert.equal(result.errors[0]?.cause, "malformed");
   }
 
   function capture(legacy: boolean) {
@@ -144,10 +143,10 @@ test("checks capture time against its cell address and retained clock", (): void
   const currentObservation = AutoMovieEngineCaptureRecord.observe(current);
   const legacyObservation = AutoMovieEngineCaptureRecord.observe(legacy);
   assert(currentObservation.success && legacyObservation.success);
-  assert.equal(currentObservation.episodes, current.diagnostics.episodes);
-  assert.equal(currentObservation.coverage, current.diagnostics.coverage);
+  assert.equal(currentObservation.value.episodes, current.diagnostics.episodes);
+  assert.equal(currentObservation.value.coverage, current.diagnostics.coverage);
   assert.deepEqual(legacyObservation, currentObservation);
-  assert.deepEqual(legacyObservation.unmatched[0]?.uncovered, [
+  assert.deepEqual(legacyObservation.value.unmatched[0]?.uncovered, [
     { start: 1, end: 1.5 },
   ]);
   assert.equal(JSON.stringify(legacy), oldBytes);

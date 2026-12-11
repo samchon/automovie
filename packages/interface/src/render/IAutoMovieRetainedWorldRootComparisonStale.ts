@@ -3,9 +3,6 @@ import type { IAutoMovieRetainedWorldRootComparison } from "./IAutoMovieRetained
 /** An input no longer matches its sealed digest. */
 export interface IAutoMovieRetainedWorldRootComparisonStale
   extends IAutoMovieRetainedWorldRootComparison.ISided {
-  /** Some input changed since capture. */
-  readonly success: false;
-
   /** Discriminant: an input no longer matches its sealed digest. */
   readonly type: "stale";
 

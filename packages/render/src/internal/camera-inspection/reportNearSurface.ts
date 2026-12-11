@@ -62,7 +62,7 @@ export function reportNearSurface(
       ...row,
       success: false,
       type: "deferred",
-      reason: measured.reason,
+      reason: measured.errors[0]!.reason,
     };
   const {
     fraction,

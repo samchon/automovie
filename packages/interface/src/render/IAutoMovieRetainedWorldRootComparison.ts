@@ -1,5 +1,7 @@
 import type { IAutoMovieInteractionEvent } from "../cinematics/IAutoMovieInteractionEvent";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieInspectionError } from "../validation/IAutoMovieInspectionError";
 import type { IAutoMovieCaptureCellRecord } from "./IAutoMovieCaptureCellRecord";
 import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
 import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiagnostics";
@@ -166,7 +168,17 @@ export namespace IAutoMovieRetainedWorldRootComparison {
 
   /** A comparison, or the first reason it could not be made. */
   export type IResult =
-    | IAutoMovieRetainedWorldRootComparisonCompared
+    | IAutoMovieResult.ISuccess<IAutoMovieRetainedWorldRootComparisonCompared, IError>
+    | IAutoMovieResult.IFailure<null, IError>;
+
+  /** The object or correspondence that prevented comparison. */
+  export interface IError extends IAutoMovieInspectionError<"retained-root"> {
+    /** The exact side and cause when the comparison could identify them. */
+    readonly detail: IRefusal;
+  }
+
+  /** Specific reason the recorded witnesses could not be compared. */
+  export type IRefusal =
     | IAutoMovieRetainedWorldRootComparisonMissing
     | IAutoMovieRetainedWorldRootComparisonStale
     | IAutoMovieRetainedWorldRootComparisonUnsupported

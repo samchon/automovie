@@ -17,6 +17,7 @@ import type { ICameraOcclusionDrawRange } from "./ICameraOcclusionDrawRange";
 import type { ICameraOcclusionDrawable } from "./ICameraOcclusionDrawable";
 import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
 import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMeasurement";
+import { refuseCameraMeasurement } from "./refuseCameraMeasurement";
 import type { ICameraOcclusionRegion } from "./ICameraOcclusionRegion";
 import type { IMeasureCameraOcclusionPixelsProps } from "./IMeasureCameraOcclusionPixelsProps";
 import { nativeOpaqueMaterial } from "./nativeOpaqueMaterial";
@@ -50,10 +51,10 @@ export function measureCameraOcclusionPixels(
   const sampleWidth: number = width * factor;
   const sampleHeight: number = height * factor;
   function unsupported(reason: string): ICameraOcclusionPixelMeasurement {
-    return {
-      success: false,
-      reason,
-    };
+    return refuseCameraMeasurement(
+      "placed-pixels", "unmeasured", "$input", { width, height, target: target.name },
+      reason, "Use a supported delivery renderer and an unambiguous placed target.",
+    );
   }
   if (
     (factor !== 1 && factor !== 2) ||
@@ -207,8 +208,7 @@ export function measureCameraOcclusionPixels(
   if (region === undefined)
     return {
       success: true,
-      passes: 0,
-      pixels: { isolated: 0, visible: 0 },
+      value: { passes: 0, pixels: { isolated: 0, visible: 0 } },
     };
   if (region.width > maximum || region.height > maximum)
     return unsupported("unsupported delivery framebuffer");

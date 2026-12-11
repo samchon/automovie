@@ -3,9 +3,6 @@ import type { IAutoMovieRetainedWorldRootComparison } from "./IAutoMovieRetained
 /** An input lacks a form the comparison can admit. */
 export interface IAutoMovieRetainedWorldRootComparisonUnsupported
   extends IAutoMovieRetainedWorldRootComparison.ISided {
-  /** Some input cannot support this comparison. */
-  readonly success: false;
-
   /** Discriminant: an input lacks an admissible form. */
   readonly type: "unsupported";
 

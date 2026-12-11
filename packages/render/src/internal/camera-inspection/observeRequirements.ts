@@ -191,45 +191,40 @@ export function observeRequirements(
         },
         shareVertices,
       );
-    coverage.push(
-      !clip.success && clip.type === "over-budget"
-        ? {
-            ...nearClip,
-            success: false,
-            type: "deferred",
-            reason: clip.reason,
-          }
-        : !clip.success && clip.type === "unmeasured"
-          ? {
-              ...nearClip,
-              success: false,
-              type: "unsupported",
-              reason: clip.reason,
-            }
-          : { ...nearClip, success: true },
+    const clipError = clip.success ? undefined : clip.errors[0]!;
+    coverage.push(clipError === undefined
+      ? { ...nearClip, success: true }
+      : {
+          ...nearClip,
+          success: false,
+          type: clipError.cause === "over-budget" ? "deferred" : "unsupported",
+          reason: clipError.reason,
+        },
     );
-    if (clip.success && clip.type === "clipped")
+    if (clip.success && clip.value.type === "clipped") {
+      const clipped = clip.value;
       findings.push({
         check: nearClip.check,
         key: path,
         code: "camera-subject-clipped-near",
         paths: [path],
         category: "error",
-        confidence: clip.opaque ? "confirmed" : "candidate",
-        message: `The delivery near plane cuts ${clip.depth.toFixed(3)} m into required subject ${path}.`,
+        confidence: clipped.opaque ? "confirmed" : "candidate",
+        message: `The delivery near plane cuts ${clipped.depth.toFixed(3)} m into required subject ${path}.`,
         witness: {
-          point: clip.cut,
-          rank: clip.depth,
+          point: clipped.cut,
+          rank: clipped.depth,
           measurements: [
-            { name: "near-plane-intrusion", value: clip.depth, unit: "metres" },
+            { name: "near-plane-intrusion", value: clipped.depth, unit: "metres" },
             {
               name: "near-clip-triangles",
-              value: clip.triangles,
+              value: clipped.triangles,
               unit: "triangles",
             },
           ],
         },
       });
+    }
 
     // A frame side may cut a subject still in frame; the surface work shares
     // the near clip's triangle allowance, so one budget bounds both checks.
@@ -242,7 +237,7 @@ export function observeRequirements(
     else {
       const edgeBounds: IAutoMovieSubjectBox | undefined =
         targetBounds ??
-        (clip.success && clip.type === "clear" && clip.triangles === 0
+        (clip.success && clip.value.type === "clear" && clip.value.triangles === 0
           ? prepared?.bounds
           : undefined);
       coverage.push(
@@ -255,11 +250,9 @@ export function observeRequirements(
               meshes,
               ...(edgeBounds === undefined ? {} : { bounds: edgeBounds }),
               triangleBudget:
-                !clip.success && clip.type === "over-budget"
-                  ? 0
-                  : !clip.success && clip.type === "unmeasured"
-                    ? clipTriangles
-                    : clipTriangles - clip.triangles,
+                clip.success
+                  ? clipTriangles - clip.value.triangles
+                  : clip.errors[0]!.cause === "over-budget" ? 0 : clipTriangles,
             },
             shareVertices,
           ),
@@ -301,10 +294,10 @@ export function observeRequirements(
         );
       if (attempt.success) {
         coverage.push({ ...occlusion, success: true });
-        reportPixels(findings, path, attempt, maxOcclusionRatio, grade);
+        reportPixels(findings, path, attempt.value, maxOcclusionRatio, grade);
         continue;
       }
-      audit = attempt.reason;
+      audit = attempt.errors[0]!.reason;
     }
 
     const observation: IAutoMovieCameraInspection.IOcclusion =

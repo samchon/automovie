@@ -4,8 +4,6 @@ import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiag
 /** The already recorded facts used to verify one diagnostic selection. */
 export interface IAutoMovieCaptureRecordObserved
   extends IAutoMovieInspectionDiagnostics.IObservations {
-  /** The record has the required observation fields. */
-  readonly success: true;
   /** Name of the captured subject. */
   readonly subject: string;
   /** Cell identity, clock and still information in capture order. */

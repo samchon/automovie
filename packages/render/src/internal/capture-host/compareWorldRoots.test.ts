@@ -36,7 +36,7 @@ interface ICapture {
   readonly movedDuringCapture?: boolean;
 }
 
-type ICase = readonly [Root.IInput, Root.IResult];
+type ICase = readonly [Root.IInput, Root.IRefusal];
 
 function near(actual: number | undefined, expected: number): boolean {
   return actual !== undefined && Math.abs(actual - expected) <= 1e-12;
@@ -206,8 +206,9 @@ async function nativeRounds(): Promise<Root.IProps> {
 
 describe("compareWorldRoots", (): void => {
   test("keeps the world displacement of two native rounds whose camera crops differ", async (): Promise<void> => {
-    const compared: Root.IResult = await compareWorldRoots(await nativeRounds());
-    assert.ok(compared.success);
+    const result: Root.IResult = await compareWorldRoots(await nativeRounds());
+    assert.ok(result.success);
+    const compared = result.value;
     assert.deepEqual(
       [compared.basis, compared.projection, compared.earlier.time.frame, compared.current.time.frame],
       ["world-metres", "different", 24, 24],
@@ -231,8 +232,9 @@ describe("compareWorldRoots", (): void => {
       current: await capture({ name: "next-cue", second: nextCue.globalTime, position: 4, cue: nextCue }),
       match: { type: "played-cue", earlier: firstCue, current: nextCue },
     };
-    const changed: Root.IResult = await compareWorldRoots(named);
-    assert.ok(changed.success);
+    const result: Root.IResult = await compareWorldRoots(named);
+    assert.ok(result.success);
+    const changed = result.value;
     assert.deepEqual([changed.earlier.cue?.entry, changed.current.cue?.entry, changed.current.time.frame], [1, 2, null]);
     assert.ok(
       near(changed.earlier.cue?.shotTime, 0.375) &&
@@ -240,12 +242,12 @@ describe("compareWorldRoots", (): void => {
         near(changed.current.time.seconds, 1.517) &&
         near(changed.distance, 2),
     );
-    assert.deepEqual(
+    refused(
       await compareWorldRoots({
         ...named,
         match: { type: "played-cue", earlier: firstCue, current: { ...nextCue, entry: 0 } },
       }),
-      { success: false, type: "incomparable", side: "current", reason: "cue" },
+      { type: "incomparable", side: "current", reason: "cue" },
     );
   });
 
@@ -254,56 +256,56 @@ describe("compareWorldRoots", (): void => {
     const { current } = native;
     const changedBytes: Uint8Array = text("changed");
     const cases: ICase[] = [
-      [{ ...current, record: null }, { success: false, type: "missing", side: "current", reason: "record" }],
-      [{ ...current, record: changedBytes }, { success: false, type: "stale", side: "current", reason: "record" }],
-      [{ ...current, manifest: null }, { success: false, type: "missing", side: "current", reason: "manifest" }],
-      [{ ...current, manifest: changedBytes }, { success: false, type: "stale", side: "current", reason: "manifest" }],
+      [{ ...current, record: null }, { type: "missing", side: "current", reason: "record" }],
+      [{ ...current, record: changedBytes }, { type: "stale", side: "current", reason: "record" }],
+      [{ ...current, manifest: null }, { type: "missing", side: "current", reason: "manifest" }],
+      [{ ...current, manifest: changedBytes }, { type: "stale", side: "current", reason: "manifest" }],
       [
         { ...current, readStill: async (): Promise<null> => null },
-        { success: false, type: "missing", side: "current", reason: "still" },
+        { type: "missing", side: "current", reason: "still" },
       ],
       [
         { ...current, readStill: async (): Promise<Uint8Array> => changedBytes },
-        { success: false, type: "stale", side: "current", reason: "still" },
+        { type: "stale", side: "current", reason: "still" },
       ],
       [
         { ...current, readSource: async (): Promise<null> => null },
-        { success: false, type: "missing", side: "current", reason: "source" },
+        { type: "missing", side: "current", reason: "source" },
       ],
       [
         { ...current, readSource: async (): Promise<Uint8Array> => changedBytes },
-        { success: false, type: "stale", side: "current", reason: "source" },
+        { type: "stale", side: "current", reason: "source" },
       ],
       [
         await capture({ name: "source-moved", second: 1, position: 5, movedDuringCapture: true }),
-        { success: false, type: "stale", side: "current", reason: "source" },
+        { type: "stale", side: "current", reason: "source" },
       ],
       [
         await capture({ name: "wrong-role", second: 1, position: 5, role: "observer" }),
-        { success: false, type: "incomparable", reason: "role" },
+        { type: "incomparable", reason: "role" },
       ],
       [
         await capture({ name: "wrong-frame", second: 1, position: 5, frame: "separate-world" }),
-        { success: false, type: "incomparable", reason: "world-frame" },
+        { type: "incomparable", reason: "world-frame" },
       ],
       [
         await capture({ name: "off-grid", second: 1.0000004, position: 5 }),
-        { success: false, type: "incomparable", side: "current", reason: "clock" },
+        { type: "incomparable", side: "current", reason: "clock" },
       ],
       [
         await capture({ name: "absent", second: 1, position: 5, samples: 0 }),
-        { success: false, type: "missing", side: "current", reason: "sample" },
+        { type: "missing", side: "current", reason: "sample" },
       ],
       [
         await capture({ name: "ambiguous", second: 1, position: 5, samples: 2 }),
-        { success: false, type: "incomparable", side: "current", reason: "sample" },
+        { type: "incomparable", side: "current", reason: "sample" },
       ],
       [
         await capture({ name: "unsealed", second: 1, position: 5, withoutSeal: true }),
-        { success: false, type: "unsupported", side: "current", reason: "source" },
+        { type: "unsupported", side: "current", reason: "source" },
       ],
     ];
-    for (const [input, expected] of cases) assert.deepEqual(await compareWorldRoots({ ...native, current: input }), expected);
+    for (const [input, expected] of cases) refused(await compareWorldRoots({ ...native, current: input }), expected);
   });
 
   test("pairs a phase of two intervals and refuses another phase or an empty interval", async (): Promise<void> => {
@@ -314,14 +316,21 @@ describe("compareWorldRoots", (): void => {
       match: { type: "phase", earlier: { from: 0, to: 2 }, current: { from: 0.5, to: 1.5 } },
     });
     assert.ok(phased.success);
-    assert.ok(near(phased.phase?.earlier, 0.5) && near(phased.phase?.current, 0.5));
+    assert.ok(near(phased.value.phase?.earlier, 0.5) && near(phased.value.phase?.current, 0.5));
     for (const current of [
       { from: 0, to: 4 },
       { from: 1, to: 1 },
     ])
-      assert.deepEqual(
+      refused(
         await compareWorldRoots({ ...native, match: { type: "phase", earlier: { from: 0, to: 2 }, current } }),
-        { success: false, type: "incomparable", reason: "phase" },
+        { type: "incomparable", reason: "phase" },
       );
   });
 });
+
+/** Check the exact comparison refusal with its canonical envelope. */
+function refused(result: Root.IResult, detail: Root.IRefusal): void {
+  assert.ok(!result.success && result.value === null);
+  assert.equal(result.errors[0]?.kind, "retained-root");
+  assert.deepEqual(result.errors[0]?.detail, detail);
+}

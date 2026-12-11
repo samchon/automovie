@@ -100,18 +100,19 @@ export namespace AutoMovieRenderInspectionCamera {
 
   /** Clear, clipped with its deepest witness, or unmeasured with a reason. */
   export type INearClipResult =
-    | INearClipClear
-    | INearClipClipped
-    | INearClipOverBudget
-    | INearClipUnmeasured;
+    | IAutoMovieResult.ISuccess<INearClipClear | INearClipClipped, IMeasurementError<"near-clip">>
+    | IAutoMovieResult.IFailure<null, IMeasurementError<"near-clip">>;
+
+  /** Why the requested camera measurement could not be completed. */
+  export type IMeasurementError<
+    Kind extends "near-clip" | "near-surface" | "frame-edge" | "placed-pixels",
+  > = IAutoMovieInspectionError<Kind> & {
+    /** A budget stop can be retried with a larger allowance. */
+    readonly cause: "over-budget" | "unmeasured";
+  };
 
   /** A near-clip check that found no surface in front of the near plane. */
   export interface INearClipClear {
-    /**
-     * Every examined triangle stays on or beyond the near plane inside the
-     * frame.
-     */
-    success: true;
     /** Discriminator of a clear check. */
     type: "clear";
     /** Drawn triangles examined. */
@@ -120,8 +121,6 @@ export namespace AutoMovieRenderInspectionCamera {
 
   /** A near-clip check that found a clipped surface, with its witness. */
   export interface INearClipClipped {
-    /** Some drawn surface inside the frame lies in front of the near plane. */
-    success: true;
     /** Discriminator of a clipped check. */
     type: "clipped";
     /** Drawn triangles examined. */
@@ -140,32 +139,6 @@ export namespace AutoMovieRenderInspectionCamera {
      * means the cut part may be invisible anyway.
      */
     opaque: boolean;
-  }
-
-  /** A near-clip check stopped by the caller's triangle budget. */
-  export interface INearClipOverBudget {
-    /**
-     * The drawn triangles in front of the near plane exceed the caller's
-     * budget; a larger budget completes the check.
-     */
-    success: false;
-    /** Discriminator of a check over its budget. */
-    type: "over-budget";
-    /** How far the budget fell short. */
-    reason: string;
-  }
-
-  /** A near-clip check that cannot run. */
-  export interface INearClipUnmeasured {
-    /**
-     * The surface cannot be checked: an unreadable drawable or an invalid
-     * budget.
-     */
-    success: false;
-    /** Discriminator of an unmeasured check. */
-    type: "unmeasured";
-    /** Why the check cannot run. */
-    reason: string;
   }
 
   /** Named public input and result contracts for original-camera observation. */
@@ -255,23 +228,9 @@ export namespace AutoMovieRenderInspectionCamera {
   }
 
   /** The near-surface measure, or why it stopped. */
-  export type INearSurfaceResult = INearSurfaceMeasured | INearSurfaceStopped;
-
-  /** A near-surface measure that cast every ray. */
-  export interface INearSurfaceMeasured {
-    /** Every ray was cast. */
-    success: true;
-    /** The covered fraction and its nodes. */
-    value: INearSurface;
-  }
-
-  /** A near-surface measure stopped by its triangle budget. */
-  export interface INearSurfaceStopped {
-    /** The near triangles exceed the budget; a larger budget completes it. */
-    success: false;
-    /** How far the budget fell short. */
-    reason: string;
-  }
+  export type INearSurfaceResult =
+    | IAutoMovieResult.ISuccess<INearSurface, IMeasurementError<"near-surface">>
+    | IAutoMovieResult.IFailure<null, IMeasurementError<"near-surface">>;
 
   /** How much of a frame near non-subject surfaces cover, and which. */
   export interface INearSurface {
@@ -330,31 +289,16 @@ export namespace AutoMovieRenderInspectionCamera {
    * refusal.
    */
   export type PlacedPixelMeasurement =
-    | IMeasuredPlacedPixels
-    | IUnavailablePlacedPixels;
+    | IAutoMovieResult.ISuccess<IMeasuredPlacedPixels, IMeasurementError<"placed-pixels">>
+    | IAutoMovieResult.IFailure<null, IMeasurementError<"placed-pixels">>;
 
   /** Isolated and visible pixel counts in one native sharp observation. */
   export interface IMeasuredPlacedPixels {
-    /** The native mask finished counting. */
-    readonly success: true;
-
     /** Whole delivery pixels occupied by the target alone and behind occluders. */
     readonly pixels: IAutoMovieCameraInspection.IPixels;
 
     /** Number of masks drawn. A box outside the raster needs none. */
     readonly passes: 0 | 1 | 2;
-  }
-
-  /** Why native masks could not establish pixel coverage. */
-  export interface IUnavailablePlacedPixels {
-    /** The current sample could supply no exact count. */
-    readonly success: false;
-
-    /**
-     * The renderer, semantic, geometry or depth condition that prevented
-     * measurement.
-     */
-    readonly reason: string;
   }
 
   /** Observes required-subject framing from the original delivered projection. */
@@ -510,36 +454,23 @@ export namespace AutoMovieRenderInspectionCamera {
 
   /** Inside every side, crossing some side, or unmeasured. */
   export type IFrameEdgeResult =
-    | IFrameEdgeInside
-    | IFrameEdgeCrossed
-    | IFrameEdgeUnmeasured;
+    | IAutoMovieResult.ISuccess<IFrameEdgeInside | IFrameEdgeCrossed, IMeasurementError<"frame-edge">>
+    | IAutoMovieResult.IFailure<null, IMeasurementError<"frame-edge">>;
 
   /** A frame-edge check whose bounds lie inside every side. */
   export interface IFrameEdgeInside {
-    /** The bounds lie inside all four side planes. */
-    success: true;
     /** Discriminator of bounds inside the frame. */
     type: "inside";
   }
 
   /** A frame-edge check whose bounds cross some side. */
   export interface IFrameEdgeCrossed {
-    /** The bounds cross at least one side plane. */
-    success: true;
     /** Discriminator of bounds crossing the frame. */
     type: "crossed";
     /** Crossed sides in right, left, bottom, top order. */
     crossings: IFrameEdgeCrossing[];
     /** The surface check of the cut, or clear when no crossing has extent. */
     surface: IFrameEdgeSurfaceResult;
-  }
-
-  /** A frame-edge check that cannot run. */
-  export interface IFrameEdgeUnmeasured {
-    /** The bounds or projection cannot be read. */
-    success: false;
-    /** Why the check cannot run. */
-    reason: string;
   }
 
   /** Inputs for one required subject's camera frame-edge surface check. */

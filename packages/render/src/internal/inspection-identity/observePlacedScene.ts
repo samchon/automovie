@@ -57,13 +57,13 @@ export function observePlacedScene(
               },
             },
           });
-        if (result.success)
+        if (result.success && result.value.type === "checked")
           appendViolations(
             findings,
             NATIVE_CHECK,
             "scene",
             [],
-            result.violations,
+            result.value.violations,
             {},
           );
       }

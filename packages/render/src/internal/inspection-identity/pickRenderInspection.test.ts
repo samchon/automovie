@@ -312,13 +312,13 @@ describe("sparse draw ranges", (): void => {
       });
     }
     mesh.reads.length = 0;
-    assert.deepEqual(measure(1), {
-      success: false,
-      reason: "Reading the posed surfaces needs more than 1 triangles.",
-    });
+    const stopped = measure(1);
+    assert.ok(!stopped.success && stopped.value === null);
+    assert.equal(stopped.errors[0]?.cause, "over-budget");
+    assert.equal(stopped.errors[0]?.reason, "Reading the posed surfaces needs more than 1 triangles.");
     assert.deepEqual(mesh.reads, []);
     const near: AutoMovieRenderInspectionCamera.INearSurfaceResult = measure(2);
-    if (!near.success) throw new Error(near.reason);
+    if (!near.success) throw new Error(near.errors[0]!.reason);
     assert.deepEqual([near.value.triangles, near.value.fraction],
       [2, 1],
     );

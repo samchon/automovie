@@ -1,10 +1,11 @@
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieCaptureCellRecord } from "./IAutoMovieCaptureCellRecord";
 import type { IAutoMovieCaptureCompleteRecord } from "./IAutoMovieCaptureCompleteRecord";
 import type { IAutoMovieCaptureRecordDrawnCell } from "./IAutoMovieCaptureRecordDrawnCell";
 import type { IAutoMovieCaptureRecordFailedCell } from "./IAutoMovieCaptureRecordFailedCell";
 import type { IAutoMovieCaptureRecordObserved } from "./IAutoMovieCaptureRecordObserved";
 import type { IAutoMovieCaptureRecordRunning } from "./IAutoMovieCaptureRecordRunning";
-import type { IAutoMovieCaptureRecordUnobserved } from "./IAutoMovieCaptureRecordUnobserved";
+import type { IAutoMovieCaptureRecordObservationError } from "./IAutoMovieCaptureRecordObservationError";
 import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
 import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiagnostics";
 
@@ -40,8 +41,8 @@ export namespace IAutoMovieCaptureRecord {
 
   /** A usable diagnostic record, or why the stored value supplies none. */
   export type IObservation =
-    | IAutoMovieCaptureRecordObserved
-    | IAutoMovieCaptureRecordUnobserved;
+    | IAutoMovieResult.ISuccess<IAutoMovieCaptureRecordObserved, IAutoMovieCaptureRecordObservationError>
+    | IAutoMovieResult.IFailure<null, IAutoMovieCaptureRecordObservationError>;
 
   /** One recorded cell and its draw outcome. */
   export type IObservationCell =

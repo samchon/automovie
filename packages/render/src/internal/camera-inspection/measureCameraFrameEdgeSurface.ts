@@ -13,6 +13,7 @@ import { leaves } from "./leaves";
 import { prepareCameraWorldVertices } from "./prepareCameraWorldVertices";
 import { projectedArea } from "./projectedArea";
 import { readDrawnRanges } from "./readDrawnRanges";
+import { refuseCameraMeasurement } from "./refuseCameraMeasurement";
 
 /**
  * Check a required subject's drawn surface against the sides of the delivered
@@ -40,11 +41,10 @@ export function measureCameraFrameEdgeSurface(
 ): CameraFrameEdgeSurface {
   const { meshes, sides, near, projection, triangleBudget }: IMeasureCameraFrameEdgeSurfaceProps = props;
   if (triangleBudget < 0)
-    return {
-      success: false,
-      type: "unmeasured",
-      reason: "Invalid frame-edge triangle budget.",
-    };
+    return refuseCameraMeasurement(
+      "frame-edge", "unmeasured", "$input.triangleBudget", triangleBudget,
+      "Invalid frame-edge triangle budget.", "Give a nonnegative triangle budget.",
+    );
 
   // 1. Keep meshes that reach beyond the near plane and count their triangles.
   const selected: IMeasureCameraFrameEdgeSurfaceSelectedItem[] = [];
@@ -64,11 +64,11 @@ export function measureCameraFrameEdgeSurface(
     for (const range of ranges)
       triangles += Math.floor((range.end - range.start) / 3);
     if (triangles > triangleBudget)
-      return {
-        success: false,
-        type: "over-budget",
-        reason: `Frame-edge check needs more than ${triangleBudget} triangles.`,
-      };
+      return refuseCameraMeasurement(
+        "frame-edge", "over-budget", "$input.triangleBudget", triangleBudget,
+        `Frame-edge check needs more than ${triangleBudget} triangles.`,
+        "Increase the triangle budget for the frame-edge surface measurement.",
+      );
 
     // The owned skin's GPU result may differ by its rounding bound, in mesh units.
     const e: readonly number[] = mesh.matrixWorld.elements;
@@ -129,12 +129,14 @@ export function measureCameraFrameEdgeSurface(
       }
     }
   }
-  if (cut === undefined) return { success: true, type: "clear", triangles };
+  if (cut === undefined) return { success: true, value: { type: "clear", triangles } };
   return {
     success: true,
-    type: "cut",
-    triangles,
-    opaque: cut.opaque,
-    ...(total > 0 ? { fraction: Math.min(1, inside / total) } : {}),
+    value: {
+      type: "cut",
+      triangles,
+      opaque: cut.opaque,
+      ...(total > 0 ? { fraction: Math.min(1, inside / total) } : {}),
+    },
   };
 }
