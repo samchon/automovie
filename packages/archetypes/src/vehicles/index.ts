@@ -28,5 +28,6 @@ export * from "./AutoMovieArchetypeSpacecraft";
 export * from "./AutoMovieArchetypeTowedCartDriver";
 export * from "./AutoMovieArchetypeTransitBus";
 export * from "./AutoMovieArchetypeWagon";
+export * from "./AutoMovieArchetypeWheelService";
 export * from "./AutoMovieArchetypeWheelbarrow";
 export * from "./AutoMovieArchetypeWheelchair";
