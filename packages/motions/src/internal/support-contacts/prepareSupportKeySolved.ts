@@ -1,9 +1,12 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_BODY_FIT_PRICE } from "../body-fit/HUMAN_BODY_FIT_PRICE";
@@ -17,6 +20,7 @@ import { HUMAN_FIT_VARIABLES_BODY } from "../body-fit/variables/HUMAN_FIT_VARIAB
 import { prepareHumanFitVariablesVector } from "../body-fit/variables/prepareHumanFitVariablesVector";
 import { prepareSupportKeyHeels } from "../body-kinematics/prepareSupportKeyHeels";
 import { prepareSupportSeed } from "../body-kinematics/prepareSupportSeed";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { type ISupportKeyHeelsPlaced } from "../locomotion/ISupportKeyHeelsPlaced";
 import { SUPPORT_KEY_BRACED } from "../locomotion/SUPPORT_KEY_BRACED";
 import { admittedSupportPosture } from "../locomotion/admittedSupportPosture";
@@ -29,7 +33,6 @@ import type { SupportKeySolve } from "./SupportKeySolve";
 import { prepareBilateralSupport } from "./prepareBilateralSupport";
 import { preparePairedFloorSupport } from "./preparePairedFloorSupport";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
-import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The key posture on a set of contacts, refused where a contact misses.
@@ -48,6 +51,7 @@ export function prepareSupportKeySolved(
   form: SupportContactForm = prepareSupportContactForm(body),
   braced: boolean = false,
   fixedStation?: (contact: ISupportContactPlaced) => boolean,
+  occurrence?: Pick<IAutoMovieMotionHumanActionContext, "subject" | "offset">,
 ): SupportKeySolve {
   const heels: ReturnType<typeof prepareSupportKeyHeels> =
     prepareSupportKeyHeels(body, miss);
@@ -81,7 +85,8 @@ export function prepareSupportKeySolved(
     held: boolean = false,
     stancePrefer: boolean = false,
     earlier: readonly IAutoMovieMotionHumanPosture[] = [],
-  ): IAutoMovieMotionHumanPosture => {
+    second?: number,
+  ): ReturnType<SupportKeySolve> => {
     const points: ContactPoint[] = contacts.map(at);
     const forms: ISupportContactForm[] = contacts.map(
       (c: ISupportContactPlaced, k: number): ISupportContactForm =>
@@ -92,23 +97,25 @@ export function prepareSupportKeySolved(
         f.bearing === undefined ? [] : [f.bearing],
     );
     let floorIndex: number = 0;
-    const floors: readonly (number | undefined)[] = forms.map(
-      ({ bearing }: ISupportContactForm, k: number): number | undefined => {
-        if (bearing === undefined) return undefined;
-        if (!body.colliders.segments.some(({ bone, shapes }): boolean =>
-          bearing.test(bone) && shapes.length > 0))
-          throw missing(contacts[k]!);
-        return floorIndex++;
-      },
-    );
-    function missing(contact: ISupportContactPlaced): HumanMotionAbort {
-      return createHumanMotionAbort({
+    const floors: (number | undefined)[] = [];
+    const film: number | undefined =
+      second === undefined || occurrence === undefined ? undefined : occurrence.offset + second;
+    for (const [k, form] of forms.entries()) {
+      const bearing: RegExp | undefined = form.bearing;
+      if (bearing !== undefined && !body.colliders.segments.some(({ bone, shapes }): boolean =>
+        bearing.test(bone) && shapes.length > 0))
+        return missing(contacts[k]!, points[k]!);
+      floors.push(bearing === undefined ? undefined : floorIndex++);
+    }
+    function missing(contact: ISupportContactPlaced, point: ContactPoint): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+      return refuseHumanMotion({
         kind: "base",
         axis: "stances",
+        performer: occurrence?.subject ?? "",
         value: { contact: contact.part, key: label },
         reason: `the body has no displayed bearing geometry for ${contact.part} at ${label}`,
         fix: "give the body a collider for that bearing region or author another support",
-      });
+      }, film, point ?? undefined);
     }
     const holding: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [
       ...forms.map(
@@ -149,7 +156,7 @@ export function prepareSupportKeySolved(
       vector(preferred),
     );
     if (merit.holds(stated.misses))
-      return admittedSupportPosture(preferred, stated.r.written);
+      return { success: true, value: admittedSupportPosture(preferred, stated.r.written) };
     if (swings.length === 0) {
       const paired: ReturnType<typeof pairedFloor> = pairedFloor(
         preferred,
@@ -159,12 +166,12 @@ export function prepareSupportKeySolved(
         bearing,
         merit,
       );
-      if (paired !== undefined) return paired;
+      if (paired !== undefined) return { success: true, value: paired };
     }
     const previous: IHumanBodyFitMeritEvaluation =
       preferred === from ? stated : merit.evaluate(vector(from));
     if (held && merit.holds(previous.misses))
-      return admittedSupportPosture(from, previous.r.written);
+      return { success: true, value: admittedSupportPosture(from, previous.r.written) };
     let start: IAutoMovieMotionHumanPosture =
       stated.violation < previous.violation ? preferred : from;
     let least: number = Math.min(stated.violation, previous.violation);
@@ -190,7 +197,7 @@ export function prepareSupportKeySolved(
           bearing,
           merit,
         );
-        if (closed !== undefined) return closed;
+    if (closed !== undefined) return { success: true, value: closed };
       }
       const aligned: ReturnType<typeof seedOf> = seedOf(
         preferred,
@@ -202,7 +209,7 @@ export function prepareSupportKeySolved(
           vector(aligned),
         );
         if (merit.holds(corrected.misses))
-          return admittedSupportPosture(aligned, corrected.r.written);
+      return { success: true, value: admittedSupportPosture(aligned, corrected.r.written) };
         if (corrected.violation < least) start = aligned;
       }
     }
@@ -287,19 +294,20 @@ export function prepareSupportKeySolved(
       );
       result = fitted([...locked, ...angles], result.posture);
     }
-    contacts.forEach((contact: ISupportContactPlaced, k: number): void => {
+    for (const [k, contact] of contacts.entries()) {
       const limit: number = stations?.[k] === true ? stationMiss : miss;
       const gap: number | null = measured(result, k);
-      if (gap === null) throw missing(contact);
+      if (gap === null) return missing(contact, points[k]!);
       if (gap > limit)
-        throw createHumanMotionAbort({
+        return refuseHumanMotion({
           kind: "reach",
+          performer: occurrence?.subject ?? "",
           axis: "stances",
           value: gap,
           reason: `the ${contact.part} misses its target by ${gap.toFixed(1)} mm at ${label}, past the ${limit} mm a contact may miss by`,
           fix: "move the target nearer the stance's other contacts, or add a stance between",
-        });
-    });
-    return result.posture;
+        }, film, points[k] ?? undefined);
+    }
+    return { success: true, value: result.posture };
   };
 }

@@ -69,9 +69,9 @@ export function preparePlanNamedVault(
     ref: IAutoMovieMotionHumanCrossing.ISurface,
     hand: AutoMovieHumanSide,
   ): ReturnType<typeof planSupport> => {
-    const read: ReturnType<typeof surface> = surface(ref);
-    if (!read.success) return read;
-    const deck: ICrossingSurfaceExtent = read.value;
+    const measured: ReturnType<typeof surface> = surface(ref);
+    if (!measured.success) return measured;
+    const deck: ICrossingSurfaceExtent = measured.value;
 
     // The top must start ahead, within a leg length, and stay below the hip by
     // half its height, the range a step vault's stepping foot reaches.

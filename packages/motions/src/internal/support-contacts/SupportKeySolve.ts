@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
@@ -39,4 +41,5 @@ export type SupportKeySolve = (
   held?: boolean,
   stancePrefer?: boolean,
   earlier?: readonly IAutoMovieMotionHumanPosture[],
-) => IAutoMovieMotionHumanPosture;
+  second?: number,
+) => IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null>;
