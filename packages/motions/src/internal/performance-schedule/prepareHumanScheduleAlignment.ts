@@ -17,7 +17,7 @@ import { prepareLead } from "./prepare-human-schedule-alignment/prepareLead";
 
 /**
  * Find a start whose planned event reaches the target clock. A bracket only
- * qualifies when its recomputed event meets the schedule tolerance.
+ * qualifies when its measured event meets the schedule tolerance.
  */
 export function prepareHumanScheduleAlignment(
   self: IHumanPerformanceState,
@@ -41,11 +41,28 @@ export function prepareHumanScheduleAlignment(
     prefixes,
   );
   return (target: number): number => {
+    // A real on-demand placement may extend the prefix during a lead trial.
+    // Share repeated measurements only while the committed entries agree.
+    const leads: Map<number, number> = new Map();
+    let placed: number = context.entries.length;
+    function measured(start: number): number {
+      const before: number = context.entries.length;
+      if (placed !== before) {
+        leads.clear();
+        placed = before;
+      }
+      const saved: number | undefined = leads.get(start);
+      if (saved !== undefined) return saved;
+      const lead: number = leadAt(start);
+      if (context.entries.length === before) leads.set(start, lead);
+      return lead;
+    }
     let start: number = target;
     let planned: number = target;
     let lead: number = 0;
     let early: number | undefined;
     let late: number | undefined;
+    let attempted: { early: number; late: number } | undefined;
 
     // Start with the fixed point: try the target minus the lead the previous
     // plan gave. Keep a measured bracket within the legal starts.
@@ -54,7 +71,7 @@ export function prepareHumanScheduleAlignment(
     let moved: number = Infinity;
     for (let round: number = 0; round < rounds; ++round) {
       planned = Math.max(floor, start);
-      lead = leadAt(planned);
+      lead = measured(planned);
       start = target - lead;
       moved = Math.abs(Math.max(floor, start) - planned);
       if (moved <= HUMAN_SCHEDULE_CUT_TOLERANCE) break;
@@ -62,10 +79,31 @@ export function prepareHumanScheduleAlignment(
         early = Math.max(early ?? planned, planned);
       if (planned > start && (early === undefined || planned > early))
         late = Math.min(late ?? planned, planned);
+      // Once two measured starts straddle the event, use the existing
+      // safeguarded interpolation. A failed first bracket leaves the
+      // remaining fixed-point trials to improve its endpoints.
+      if (
+        early !== undefined &&
+        late !== undefined &&
+        attempted === undefined
+      ) {
+        attempted = { early, late };
+        const aligned: number | undefined = align(early, late);
+        if (aligned !== undefined) return aligned;
+      }
     }
-    if (moved > HUMAN_SCHEDULE_CUT_TOLERANCE && early !== undefined && late !== undefined) {
+    if (
+      moved > HUMAN_SCHEDULE_CUT_TOLERANCE &&
+      early !== undefined &&
+      late !== undefined &&
+      (attempted?.early !== early || attempted?.late !== late)
+    ) {
+      const aligned: number | undefined = align(early, late);
+      if (aligned !== undefined) return aligned;
+    }
+    function align(early: number, late: number): number | undefined {
       function errorAt(t: number): number {
-        return t + leadAt(t) - target;
+        return t + measured(t) - target;
       }
       const before: number = errorAt(early);
       if (Math.abs(before) <= HUMAN_SCHEDULE_CUT_TOLERANCE) return early;
@@ -83,11 +121,12 @@ export function prepareHumanScheduleAlignment(
           rounds,
         );
         // A narrow sign bracket can enclose a discontinuity. Keep only the
-        // exact trial whose recomputed event reaches the named instant.
+        // exact trial whose measured event reaches the named instant.
         if (candidate.success &&
             Math.abs(errorAt(candidate.value)) <= HUMAN_SCHEDULE_CUT_TOLERANCE)
           return candidate.value;
       }
+      return undefined;
     }
     if (moved > HUMAN_SCHEDULE_CUT_TOLERANCE)
       throw new AutoMovieMotionHumanRefusal({

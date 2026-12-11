@@ -145,20 +145,14 @@ export function motionHumanArmPlannedSolve(
       // the arm is already on its site as it enters, so its hold starts
       // from the rest it enters in, not from a cold fit of another branch
       // that no path of no time could join.
-      const guesses: readonly IAutoMovieMotionHumanArmAngles.IAngles[] =
-        carries.map(
-          (
-            c: IAutoMovieMotionHumanArmPlanned.IPlanned,
-            a: number,
-          ): IAutoMovieMotionHumanArmAngles.IAngles =>
-            span.ready <= span.start ? c.rest : fitted(a)(span.ready),
-        );
-      const times: number[] = waypoints();
       // A refusal for time hands on the path it was reached at: the replan
       // at the slower time the refusal names starts from it (`warm`).
       const told: IHumanArmTrajectoryMirrorTold = { flip: false };
       let result: IHumanArmTrajectorySolved;
       try {
+        const guesses: readonly IAutoMovieMotionHumanArmAngles.IAngles[] =
+          carries.map((c, a) => span.ready <= span.start ? c.rest : fitted(a)(span.ready));
+        const times: number[] = waypoints();
         result = humanArmTrajectorySolve(
           (knots: readonly number[]): IHumanArmTrajectoryProblem =>
             problem(knots, guesses),

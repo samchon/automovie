@@ -102,6 +102,21 @@ describe("preparePaceHumanMotion", () => {
     );
   });
 
+  test("does not send a nearly fixed cue span to an unrepresentable arm frame grid", async () => {
+    const had = (tempo: number): number => 0.4 + 2 ** -42 * (tempo - 1);
+    const second: number = 0.6 / had(1);
+    const extrapolated: number =
+      second + (0.6 - had(second)) * (second - 1) / (had(second) - had(1));
+    // A standard frame grid for the extrapolated clock would exceed the
+    // JavaScript array limit even at only one point per second.
+    assert.ok(extrapolated > 2 ** 32 - 1);
+    const { tempos, outcome } = await pace(had);
+    const third: number = second * (0.6 / had(second));
+    assert.ok(stepped(tempos, [1, second, third]));
+    assert.ok(outcome instanceof AutoMovieMotionHumanRefusal && outcome.axis === "duration");
+    assert.equal(outcome.feasible, null);
+  });
+
   test("preserves a refusal from a group that cannot move its clock", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const error: AutoMovieMotionHumanRefusal = new AutoMovieMotionHumanRefusal({
