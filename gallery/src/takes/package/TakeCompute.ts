@@ -27,7 +27,7 @@ import type { IPlaygroundRefusal } from "../../playground/structures/IPlayground
 import type { IPlaygroundTimeline } from "../../playground/structures/IPlaygroundTimeline";
 import type { IPlaygroundVerdicts } from "../../playground/structures/IPlaygroundVerdicts";
 import { SceneTrack } from "../../scenes/SceneTrack";
-import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
+import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { ITake } from "../structures/ITake";
 import type { ITakeRequest } from "../structures/ITakeRequest";
 import type { ITakeResponse } from "../structures/ITakeResponse";
@@ -86,9 +86,11 @@ export namespace TakeCompute {
       if (request.kind === "verdicts") {
         const report = verdicts(request.composition);
         return {
-          response: !report.success && report.value === null
-            ? { kind: "refusal", id: request.id, value: null, refusal: playgroundRefusal(report.errors, report.warnings) }
-            : { kind: "verdicts", id: request.id, verdicts: report.value },
+          response: report.success
+            ? { kind: "verdicts", id: request.id, verdicts: report.value }
+            : report.value === null
+              ? { kind: "refusal", id: request.id, value: null, refusal: playgroundRefusal(report.errors, report.warnings) }
+              : { kind: "verdicts", id: request.id, verdicts: report.value },
           transfer: [],
         };
       }
@@ -282,6 +284,22 @@ export namespace TakeCompute {
           ),
         ]);
       }
+      const props = objects.map(({ subject }) => subject);
+      const orders: string[][] = [
+        ...built.figures.map((figure) => rest(figure).order),
+        ...frames[0]!.slice(built.figures.length).map((group) => group.map(({ bone }) => bone)),
+      ];
+      const packStarted = observe === undefined ? 0 : performance.now();
+      const packed = SceneTrack.encode(frames, orders, {
+        subjects: [...built.figures.map(({ subject }) => subject), ...props],
+        time: (frame) => AutoMovieRenderFrameGrid.time(frame, duration, fps),
+      });
+      const packedMs = observe === undefined ? 0 : performance.now() - packStarted;
+      if (!packed.success) errors.push(...packed.errors);
+      if (packed.value === null || (!preview && !packed.success)) return refuse();
+      const { frames: count, values } = packed.value;
+      const end = AutoMovieRenderFrameGrid.time(count - 1, duration, fps);
+      const times = packed.success ? waterTimes : waterTimes.slice(0, count);
       const water: ITake.IWater[] = [];
       for (const { law, object, surface } of oceans.values()) {
         const model = built.models.get(object.subject);
@@ -293,7 +311,7 @@ export namespace TakeCompute {
           if (!preview) return refuse();
         }
         if (preparedWater.value === null) continue;
-        const sampledWater = preparedWater.value(waterTimes);
+        const sampledWater = preparedWater.value(times);
         warnings.push(...(sampledWater.warnings ?? []));
         if (!sampledWater.success) {
           errors.push(...sampledWater.errors);
@@ -317,32 +335,22 @@ export namespace TakeCompute {
             : {}),
         }),
       );
-      const orders: string[][] = [
-        ...built.figures.map(
-          (figure: PlaygroundPerformance.IFigure): string[] => rest(figure).order,
-        ),
-        ...frames[0]!
-          .slice(figures.length)
-          .map((group: SceneTrack.IPlacement[]): string[] =>
-            group.map((entry: SceneTrack.IPlacement): string => entry.bone),
-          ),
-      ];
-      const values: SceneTrack.Values = SceneTrack.encode(frames, orders);
       observe?.(
         built.performance,
         prepared - started,
-        sampled - prepared,
-        performance.now() - sampled,
+        sampled - prepared - packedMs,
+        performance.now() - sampled + packedMs,
       );
       const take: ITake = {
-        duration,
-        track: { fps, frames: frames.length, duration, orders, values },
+        duration: end,
+        track: { fps, frames: count, duration: end, orders, values },
         reflection: [...AutoMovieHumanCanonicalBody.REFLECTION],
         figures,
-        props: objects.map((object: IPlaygroundComposition.IObject): string => object.subject),
+        props,
         ...(water.length === 0 ? {} : { water }),
-        ...(textiles === undefined ? {} : { textiles: textiles.tracks }),
-        timeline: timeline(built.performance, composition),
+        ...(textiles === undefined ? {} : { textiles: packed.success ? textiles.tracks
+          : textiles.tracks.map((track) => ({ ...track, frames: track.frames.slice(0, count) })) }),
+        timeline: timeline(built.performance, built.figures, packed.success ? undefined : end),
         ...(warnings.length === 0 && sampleWarnings.length === 0
           ? {} : { warnings: [...warnings, ...sampleWarnings] }),
       };
@@ -523,7 +531,8 @@ export namespace TakeCompute {
    */
   function timeline(
     performance: AutoMovieMotionHumanPerformance,
-    composition: IPlaygroundComposition,
+    figures: readonly PlaygroundPerformance.IFigure[],
+    end?: number,
   ): IPlaygroundTimeline {
     function span(
       segment: IAutoMovieMotionHumanSegment,
@@ -533,7 +542,7 @@ export namespace TakeCompute {
         name: segment.name,
         id: segment.id,
         from: segment.entryTime,
-        to: segment.end,
+        to: end === undefined ? segment.end : Math.min(segment.end, end),
         overlay,
         events: segment.motion.events
           .map(
@@ -545,7 +554,8 @@ export namespace TakeCompute {
           .filter(
             (event: IPlaygroundTimeline.IEvent): boolean =>
               event.seconds >= segment.entryTime - 1e-9 &&
-              event.seconds <= segment.end + 1e-9,
+              event.seconds <= segment.end + 1e-9 &&
+              (end === undefined || event.seconds <= end),
           ),
       };
     }
@@ -557,10 +567,10 @@ export namespace TakeCompute {
       performance as unknown as IOverlayReader
     ).overlays;
     return {
-      duration: performance.end,
-      tracks: composition.performers.map(
+      duration: end ?? performance.end,
+      tracks: figures.map(
         (
-          performer: IPlaygroundComposition.IPerformer,
+          performer: PlaygroundPerformance.IFigure,
         ): IPlaygroundTimeline.ITrack => ({
           subject: performer.subject,
           spans: [
@@ -579,7 +589,7 @@ export namespace TakeCompute {
                       s: IAutoMovieMotionHumanSegment,
                     ): IPlaygroundTimeline.ISpan => span(s, true),
                   )),
-          ],
+          ].filter(({ from }) => end === undefined || from <= end),
         }),
       ),
     };

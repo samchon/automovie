@@ -214,6 +214,53 @@ test("a refused aircraft course plays its reachable prefix only in preview", ():
   assert.deepEqual(transfer, [track.values.buffer]);
 });
 
+test("a position beyond the track's storage range trims the displayed take", (): void => {
+  const composition = SCENES_ENTITY.find(({ id }) => id === "entity-aircraft-climb")?.composition;
+  const law = composition?.entityMotion?.laws[0];
+  assert(composition && law?.name === "AutoMovieMotionAircraft.flight");
+  const startZ = 2_147_483;
+  const request: IComputeTakeRequest = {
+    kind: "take",
+    id: 42,
+    fps: 12,
+    composition: {
+      ...composition,
+      entityMotion: {
+        end: 2,
+        laws: [{
+          ...law,
+          params: {
+            ...law.params,
+            course: {
+              start: { time: 0, position: { x: 0, y: 2, z: startZ }, heading: 0, climb: 0, speed: 4 },
+              legs: [{ type: "climb", length: 8, angle: 0, speed: 4 }],
+              acceleration: 2,
+              deceleration: 2,
+            },
+          },
+        }],
+      },
+    },
+  };
+  const strict = TakeCompute.answer(request).response;
+  const { response: preview, transfer } = TakeCompute.answer({ ...request, preview: true });
+  assert(strict.kind === "refusal" && strict.value === null);
+  assert(preview.kind === "refusal" && preview.value !== null);
+  assert.deepEqual(preview.refusal, strict.refusal);
+  const [finding] = preview.refusal.errors ?? [];
+  assert.equal(finding?.path, "track.frames[2].groups[0].frame.position.z");
+  assert.equal(finding?.location?.subject, law.subject);
+  assert.equal(finding?.location?.filmTime, 2 / 12);
+  const { duration, track, timeline } = preview.value;
+  assert.equal(duration, 1 / 12);
+  assert.equal(timeline.duration, duration);
+  assert.equal(timeline.tracks[0]?.spans[0]?.to, duration);
+  assert.equal(track.duration, duration);
+  assert.equal(track.frames, 2);
+  assert.equal(SceneTrack.sample(track, duration)[0]?.[0]?.position.z, startZ + 0.333);
+  assert.deepEqual(transfer, [track.values.buffer]);
+});
+
 /** Each prepared composition can be sampled through the actual take entry point. */
 test("the stock entity studies produce moving prop tracks", (): void => {
   const failures: string[] = [];

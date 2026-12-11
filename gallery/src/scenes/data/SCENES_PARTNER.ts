@@ -139,10 +139,10 @@ const SAW_A: Pick<IAutoMovieVector3, "x" | "z"> = { x: -1.03, z: 0.42 };
 const HAMMER_B: Pick<IAutoMovieVector3, "x" | "z"> = { x: -0.23, z: 0.42 };
 
 /** The residential rise and tread of `createKerb`'s step, in metres. */
-const GOODNIGHT_STEP: IBenchSize = {
+const GOODNIGHT_STEP = {
   height: 0.196,
   depth: 0.254,
-};
+} satisfies IBenchSize;
 
 /** The partner, riding and work scenes of #3392. */
 export const SCENES_PARTNER: readonly IScene[] = [

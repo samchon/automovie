@@ -184,14 +184,16 @@ describe("SceneTrack.encode", () => {
   test("widens to 32-bit values past ±32.767 m and decodes the stored millimetre", () => {
     function track(x: number): SceneTrack.ITrack {
       const orders: string[][] = [["frame"]];
+      const encoded = SceneTrack.encode(
+        [[[{ bone: "frame", position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: -1 } }]]],
+        orders,
+      );
+      assert(encoded.success);
       return {
         fps: 1,
         frames: 1,
         orders,
-        values: SceneTrack.encode(
-          [[[{ bone: "frame", position: { x: x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: -1 } }]]],
-          orders,
-        ),
+        values: encoded.value.values,
       };
     }
     const compact: SceneTrack.ITrack = track(32.767);
@@ -203,6 +205,25 @@ describe("SceneTrack.encode", () => {
     assert.deepEqual(decode(SceneTrack.prepare(wide), 0).position, { x: -32.768, y: 0, z: 0 });
     // q and -q are one rotation; the stored one has w ≥ 0.
     assert.deepEqual(decode(SceneTrack.prepare(wide), 0).rotation, { x: 0, y: 0, z: 0, w: 1 });
+  });
+
+  test("returns only complete frames when a later coordinate cannot be packed", () => {
+    const frame = (x: number): SceneTrack.IPlacement[][] => [[{
+      bone: "frame", position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+    }]];
+    const outcome = SceneTrack.encode([frame(1), frame(2), frame(3_000_000)], [["frame"]], {
+      subjects: ["object"], time: (index) => index / 2,
+    });
+    assert(!outcome.success && outcome.value !== null);
+    assert.equal(outcome.value.frames, 2);
+    assert.equal(outcome.value.values.length, 2 * SceneTrack.STRIDE);
+    assert.equal(outcome.value.values[SceneTrack.STRIDE], 2 * SceneTrack.POSITION_SCALE);
+    assert.equal(outcome.errors[0]?.path, "track.frames[2].groups[0].frame.position.x");
+    assert.deepEqual(outcome.errors[0]?.location, {
+      subject: "object", filmTime: 1, point: { x: 3_000_000, y: 0, z: 0 },
+    });
+    const refused = SceneTrack.encode([frame(NaN)], [["frame"]]);
+    assert(!refused.success && refused.value === null);
   });
 
   test("refuses a frame whose entries differ from the group's order", () => {

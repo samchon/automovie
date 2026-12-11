@@ -263,14 +263,25 @@ export function takeEntityMotion(
   const frames: SceneTrack.IPlacement[][][] = seconds.map((time) =>
     readers.map((read) => read(time)),
   );
+  const props = objects.map(({ subject }) => subject);
+  const orders: string[][] = frames[0]!.map((group) => group.map(({ bone }) => bone));
+  const packStarted = observe === undefined ? 0 : performance.now();
+  const packed = SceneTrack.encode(frames, orders, { subjects: props, time: (frame) => seconds[frame]! });
+  const packedMs = observe === undefined ? 0 : performance.now() - packStarted;
+  if (!packed.success) errors.push(...packed.errors);
+  if (packed.value === null || (!preview && !packed.success))
+    return { success: false, value: null, errors, warnings };
+  const end = seconds[packed.value.frames - 1]!;
+  const visibleTimes = packed.success ? seconds : seconds.slice(0, packed.value.frames);
+  const visibleFrames = packed.success ? frames : frames.slice(0, packed.value.frames);
   const water: ITake.IWater[] = [];
   for (const { read, name, hull } of waterReaders) {
     const sampled = read(
-      seconds,
-      hull === undefined ? undefined : frames.map((frame): IAutoMovieVector3 => frame[hull]![0]!.position),
+      visibleTimes,
+      hull === undefined ? undefined : visibleFrames.map((frame): IAutoMovieVector3 => frame[hull]![0]!.position),
     );
     warnings.push(...(sampled.warnings ?? []));
-    if (sampled.success) addTrack(name, sampled.value.subject, 0, motion.end);
+    if (sampled.success) addTrack(name, sampled.value.subject, 0, end);
     else errors.push(...sampled.errors);
     water.push(sampled.value);
   }
@@ -278,39 +289,49 @@ export function takeEntityMotion(
     return { success: false, value: null, errors, warnings };
   let fabric: ITake.ICloth | undefined;
   if (cloth !== undefined) {
-    const first: IAutoMovieRenderSoftPropFrame = cloth.at(seconds[0]!);
+    const first: IAutoMovieRenderSoftPropFrame = cloth.at(visibleTimes[0]!);
     const { indices, uvs } = first.surface.mesh;
     fabric = {
       subject: first.subject,
       status: first.status,
       topology: { indices, uvs },
-      frames: seconds.map((time, frame) => {
+      frames: visibleTimes.map((time, frame) => {
         const { mesh, ...surface } = frame === 0 ? first.surface : cloth.at(time).surface;
         return { ...surface, mesh: { positions: mesh.positions, normals: mesh.normals } };
       }),
     };
   }
   const sampled: number = observe === undefined ? 0 : performance.now();
-  const orders: string[][] = frames[0]!.map((group) => group.map(({ bone }): string => bone));
+  const displayedFractures = fractures.filter((fracture) =>
+    ("impact" in fracture ? fracture.impact : fracture.from) <= end,
+  );
+  const displayedTracks = packed.success ? tracks : tracks.flatMap((track) => {
+    const spans = track.spans.filter(({ from }) => from <= end).map((span) => ({
+      ...span,
+      to: Math.min(span.to, end),
+      events: span.events.filter(({ seconds }) => seconds <= end),
+    }));
+    return spans.length === 0 ? [] : [{ ...track, spans }];
+  });
   const take: ITake = {
-    duration: motion.end,
+    duration: end,
     track: {
       fps,
-      frames: count,
-      duration: motion.end,
+      frames: packed.value.frames,
+      duration: end,
       orders,
-      values: SceneTrack.encode(frames, orders),
+      values: packed.value.values,
     },
     reflection: [...AutoMovieHumanCanonicalBody.REFLECTION],
     figures: [],
-    props: objects.map(({ subject }): string => subject),
+    props,
     ...(water.length === 0 ? {} : { water }),
     ...(fabric === undefined ? {} : { cloth: fabric }),
-    ...(fractures.length === 0 ? {} : { fractures }),
-    timeline: { duration: motion.end, tracks },
+    ...(displayedFractures.length === 0 ? {} : { fractures: displayedFractures }),
+    timeline: { duration: end, tracks: displayedTracks },
     ...(warnings.length === 0 ? {} : { warnings }),
   };
-  observe?.(prepared - started, sampled - prepared, performance.now() - sampled);
+  observe?.(prepared - started, sampled - prepared - packedMs, performance.now() - sampled + packedMs);
   return errors.length === 0
     ? { success: true, value: take, warnings }
     : { success: false, value: take, errors, warnings };

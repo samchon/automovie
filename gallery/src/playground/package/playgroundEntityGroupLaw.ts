@@ -65,7 +65,7 @@ export function playgroundEntityGroupLaw(
       warnings.push(...(result.warnings ?? []));
       if (!result.success) return {
         ...result, warnings,
-        value: [leader, result.value === null ? null : playgroundEntityLaw.bind(cart, result.value)],
+        value: [leader, null],
       };
       return { ...result, warnings, value: [leader, playgroundEntityLaw.bind(cart, result.value)] };
     }
