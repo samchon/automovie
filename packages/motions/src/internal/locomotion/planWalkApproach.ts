@@ -38,7 +38,7 @@ export function planWalkApproach(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanApproach.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   const target: IAutoMovieMotionTarget = context.params.target;
-  const tracking = context.params.track ?? false;
+  const tracking: NonNullable<IAutoMovieMotionHumanApproach.IParams["track"]> = context.params.track ?? false;
   if (tracking && target.kind !== "person")
     return humanValidationFailure(context, [{
       kind: "parameter",
@@ -50,18 +50,19 @@ export function planWalkApproach(
   const aimed: IAutoMovieMotionHumanApproach.IAim = context.prepareAim(
     target,
   )(context.offset);
-  const leader: IAutoMovieMotionHumanPerformerReader | undefined =
+  const participant: IAutoMovieMotionHumanPerformerReader | undefined =
     target.kind === "person" ? context.performer(target.subject) : undefined;
-  const measured = humanGap(
+  const measured: ReturnType<typeof humanGap> = humanGap(
     context.params.at ?? "personal",
     context.body.measure,
-    leader?.body.measure,
+    participant?.body.measure,
     context,
   );
   if (!measured.success) return measured;
   const gap: number = measured.value;
-  if (tracking === false || leader === undefined)
+  if (tracking === false || participant === undefined)
     return to(context, gap, aimed);
+  const leader: IAutoMovieMotionHumanPerformerReader = participant;
   // Where and when the person comes to rest: their placed root is read ahead every `REST_STEP` over the horizon, and the last instant it moved or turned is kept.
   const began: IAutoMovieMotionHumanActionContext.IRoot = leader.root(
     context.offset,
@@ -138,23 +139,23 @@ export function planWalkApproach(
         .map((p: IAutoMovieVector3): IAutoMovieVector3 => ({ ...p, y: 0 }));
 
   // The walk there, begun late enough to arrive `LAG` after the person has stopped, so it never gets ahead of them on their own line.
-  const walked = to(
+  const walked: ReturnType<typeof to> = to(
     context,
     gap,
     there,
     path,
   );
   if (!walked.success) return walked;
-  const walk = walked.value;
+  const walk: IAutoMovieMotionHumanActionPlan = walked.value;
   if (tracking === "pace") {
-    const paced = prepareWalkStation(
+    const paced: ReturnType<typeof prepareWalkStation> = prepareWalkStation(
       context,
       walk,
       leaderPoint,
       context.offset,
       rests,
     );
-    const warnings = [...new Set([...(walked.warnings ?? []), ...(paced.warnings ?? [])])];
+    const warnings: IAutoMovieMotionError[] = [...new Set([...(walked.warnings ?? []), ...(paced.warnings ?? [])])];
     return { ...paced, ...(warnings.length === 0 ? {} : { warnings }) };
   }
   const wait: number = Math.max(

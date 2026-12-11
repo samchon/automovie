@@ -82,6 +82,7 @@ describe("readHumanWalkPath", () => {
           kind: "unreachable",
           severity: "error",
           path: "$input.to",
+          end: "to",
           expected: "a walkable approach",
           reason: "The adjacent staged destination is beyond the same floor boundary.",
           value: second,

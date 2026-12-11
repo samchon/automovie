@@ -6,6 +6,7 @@ import {
 import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -199,7 +200,7 @@ function step(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
 
 /** The reachable stance and authored obstacle of the step-over case. */
 interface IStepOverCasePlacement {
-  standOff: ReturnType<typeof AutoMovieMotionHumanStep.measureOver>["standOff"];
+  standOff: IAutoMovieMotionHumanStep.IOverMeasure["standOff"];
   at: IAutoMovieVector3;
   distance: number;
   obstacle: ReturnType<ReturnType<typeof prepareHumanObstacle>>;
