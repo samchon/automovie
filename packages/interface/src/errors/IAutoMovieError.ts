@@ -9,7 +9,10 @@ import type { IAutoMovieInspectionError } from "./IAutoMovieInspectionError";
 import type { IAutoMovieMotionError } from "./IAutoMovieMotionError";
 import type { IAutoMovieRecoveryError } from "./IAutoMovieRecoveryError";
 import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
+import type { IAutoMovieScheduleCallbackError } from "./IAutoMovieScheduleCallbackError";
+import type { IAutoMovieScheduleError } from "./IAutoMovieScheduleError";
 import type { IAutoMovieSemanticMaskError } from "./IAutoMovieSemanticMaskError";
+import type { IAutoMovieTrajectoryIntegrationError } from "./IAutoMovieTrajectoryIntegrationError";
 
 /** SDK findings, discriminated by the producer's domain. */
 export type IAutoMovieError =
@@ -24,7 +27,10 @@ export type IAutoMovieError =
   | IAutoMovieMotionError
   | IAutoMovieRecoveryError
   | IAutoMovieRouteError
-  | IAutoMovieSemanticMaskError;
+  | IAutoMovieScheduleCallbackError
+  | IAutoMovieScheduleError
+  | IAutoMovieSemanticMaskError
+  | IAutoMovieTrajectoryIntegrationError;
 
 export namespace IAutoMovieError {
   /** SDK findings keyed by their domain. */

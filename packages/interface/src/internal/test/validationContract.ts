@@ -23,10 +23,13 @@ import type {
   IAutoMovieRecoveryError,
   IAutoMovieRouteAttempt,
   IAutoMovieRouteError,
+  IAutoMovieScheduleCallbackError,
+  IAutoMovieScheduleError,
   IAutoMovieSemanticMaskError,
   IAutoMovieSolidMeshPlan,
   IAutoMovieSolidMeshPlanPartitionError,
   IAutoMovieSweptCapsuleCollision,
+  IAutoMovieTrajectoryIntegrationError,
   IAutoMovieResult,
   IAutoMovieViewOutline,
 } from "../../index";
@@ -54,14 +57,19 @@ type DomainError =
   | IAutoMovieMotionError
   | IAutoMovieRecoveryError
   | IAutoMovieRouteError
-  | IAutoMovieSemanticMaskError;
+  | IAutoMovieScheduleCallbackError
+  | IAutoMovieScheduleError
+  | IAutoMovieSemanticMaskError
+  | IAutoMovieTrajectoryIntegrationError;
 
 /** Verify the public result branches and finding discriminants. */
 export type ValidationContract = readonly [
   Assert<Equal<IAutoMovieError, DomainError>>,
   Assert<Equal<keyof IAutoMovieError.Mapper, IAutoMovieError["domain"]>>,
   Assert<Equal<IAutoMovieError.Mapper["authoring"], IAutoMovieAuthoringDiagnostic>>,
+  Assert<Equal<IAutoMovieError.Mapper["schedule"], IAutoMovieScheduleError | IAutoMovieScheduleCallbackError>>,
   Assert<Equal<IAutoMovieError.Mapper["semantic-mask"], IAutoMovieSemanticMaskError>>,
+  Assert<Equal<IAutoMovieError.Mapper["trajectory-integration"], IAutoMovieTrajectoryIntegrationError>>,
   Assert<Equal<IAutoMovieSemanticMaskError["kind"], "unsupported" | "invalid" | "digest-mismatch">>,
   Assert<Equal<IAutoMovieErrorBase<"outside", "arbitrary"> extends IAutoMovieError ? true : false, false>>,
   Assert<Equal<IAutoMovieErrorBase<"motion", "parameter"> extends IAutoMovieError ? true : false, false>>,

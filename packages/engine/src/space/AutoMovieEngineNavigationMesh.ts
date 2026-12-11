@@ -2,7 +2,8 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieFootprint,
   IAutoMovieRouteAttempt,
-  IAutoMovieRouteError,
+  IAutoMovieNavigationRouteOffFloor,
+  IAutoMovieNavigationRouteUnreachable,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -86,7 +87,7 @@ export namespace AutoMovieEngineNavigationMesh {
   /** A complete route or its preview attempt with findings. */
   export type IRouteResult = IAutoMovieResult<
     IAutoMovieRouteAttempt.IComplete<IRoute>,
-    IAutoMovieRouteError.INavigationOffFloor | IAutoMovieRouteError.INavigationUnreachable,
+    IAutoMovieNavigationRouteOffFloor | IAutoMovieNavigationRouteUnreachable,
     IAutoMovieRouteAttempt.IFallback<IRoute>
   >;
 

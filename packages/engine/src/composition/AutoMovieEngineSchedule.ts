@@ -1,12 +1,12 @@
 import type {
   IAutoMovieCheckLegality,
   IAutoMovieComposition,
-  IAutoMovieConstraintError,
   IAutoMovieEvaluateSchedule,
   IAutoMovieIntent,
   IAutoMovieMeasureSchedule,
   IAutoMovieResult,
   IAutoMovieSchedule,
+  IAutoMovieScheduleCallbackError,
   IAutoMovieScheduleContext,
   IAutoMovieScheduleEntry,
   IAutoMovieScheduleError,
@@ -286,14 +286,7 @@ export namespace AutoMovieEngineSchedule {
   /** A placement's own constraint or its authored callback failure. */
   export type PlacementError =
     | IAutoMovieScheduleError
-    | IPlacementCallbackError;
-
-  /** A production operation failed while placing the indicated node. */
-  export interface IPlacementCallbackError extends IAutoMovieConstraintError {
-    cause: "callback";
-    axis: Exclude<keyof IAutoMovieScheduleLaws, "cues">;
-    site: IAutoMovieScheduleSite;
-  }
+    | IAutoMovieScheduleCallbackError;
 
   class Failure {
     constructor(readonly finding: PlacementError) {}
@@ -304,7 +297,7 @@ export namespace AutoMovieEngineSchedule {
     laws: IAutoMovieScheduleLaws,
   ): PlacementResult {
     function callback<A extends unknown[], R>(
-      axis: IPlacementCallbackError["axis"],
+      axis: IAutoMovieScheduleCallbackError["axis"],
       law: (...args: A) => R,
     ): (...args: A) => R {
       return (...args: A): R => {
@@ -314,10 +307,9 @@ export namespace AutoMovieEngineSchedule {
           if (error instanceof Failure) throw error;
           const site: IAutoMovieScheduleSite = walk.site!();
           throw new Failure({
-            domain: "constraint",
-            kind: "temporal",
+            domain: "schedule",
+            kind: "callback",
             severity: "error",
-            cause: "callback",
             path: `callbacks.${axis}`,
             axis,
             value: error,
@@ -341,7 +333,9 @@ export namespace AutoMovieEngineSchedule {
         ...(laws.realizedEnd && {
           realizedEnd: callback("realizedEnd", laws.realizedEnd),
         }),
-        ...(laws.skipUnplaced && { skipUnplaced: laws.skipUnplaced }),
+        ...(laws.skipUnplaced && {
+          skipUnplaced: callback("skipUnplaced", laws.skipUnplaced),
+        }),
         ...(laws.outcome && { outcome: callback("outcome", laws.outcome) }),
         ...(laws.state && { state: callback("state", laws.state) }),
       }),

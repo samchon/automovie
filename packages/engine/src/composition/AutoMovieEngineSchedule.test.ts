@@ -379,8 +379,7 @@ describe("AutoMovieEngineSchedule played cues", (): void => {
     assert.ok(!absent.success, "cut abandons the planned contact");
     const error = absent.errors[0]!;
     assert.equal(Object.getPrototypeOf(error), Object.prototype);
-    assert.ok(error.cause === "schedule" &&
-      error.code === "event" &&
+    assert.ok(error.kind === "event" &&
       error.of === "seat" &&
       !error.alternatives.includes("contact"));
 
@@ -443,8 +442,7 @@ describe("AutoMovieEngineSchedule.resolveResult index events", (): void => {
     );
     assert.ok(!refused.success);
     const finding = refused.errors[0]!;
-    assert.ok(finding.cause === "schedule" &&
-        finding.code === "index" &&
+    assert.ok(finding.kind === "index" &&
         finding.value === 1 &&
         finding.of === "k", "an index with no event is refused on code index");
 
@@ -485,7 +483,7 @@ describe("AutoMovieEngineSchedule.resolveResult index events", (): void => {
     assert.equal(diagnosis.value?.end, 2);
     assert.deepEqual(diagnosis.value?.entries.map(({ intent }) => intent), [kick]);
     const placement = diagnosis.errors[0]!;
-    assert.ok(placement.cause === "schedule" && placement.code === "index" &&
+    assert.ok(placement.kind === "index" &&
       placement.site.placement === alignment && placement.site.slot === 2 &&
       placement.site.start === 2 && placement.site.ordinal === 3, "demand retains the failing alignment");
     const payload = new Error("track unavailable");
@@ -589,8 +587,7 @@ describe("AutoMovieEngineSchedule realized anchors", (): void => {
     assert.equal(missing.value?.end, 4);
     assert.deepEqual(missing.value?.entries.map(({ intent }) => intent), [lead]);
     const placement = missing.errors[0]!;
-    assert.ok(placement.cause === "schedule");
-    assert.equal(placement.code, "index");
+    assert.equal(placement.kind, "index");
     assert.equal(placement.site.ordinal, 1);
     assert.equal(placement.site.placement, alignment);
 
@@ -604,7 +601,7 @@ describe("AutoMovieEngineSchedule realized anchors", (): void => {
     const failed = AutoMovieEngineSchedule.resolveResult(composition, throwing);
     assert.ok(!failed.success);
     const callback = failed.errors[0]!;
-    assert.ok(callback.cause === "callback");
+    assert.ok(callback.kind === "callback");
     assert.equal(callback.axis, "realizedEnd");
     assert.equal(callback.value, payload);
     assert.equal(callback.site.placement, alignment);

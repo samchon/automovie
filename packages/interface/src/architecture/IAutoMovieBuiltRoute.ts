@@ -1,7 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRouteAttempt } from "../validation/IAutoMovieRouteAttempt";
-import type { IAutoMovieErrorBase } from "../errors/IAutoMovieErrorBase";
 import type { IAutoMovieBuiltRouteClosedConnector } from "./IAutoMovieBuiltRouteClosedConnector";
 import type { IAutoMovieBuiltRouteConnectorLeg } from "./IAutoMovieBuiltRouteConnectorLeg";
 import type { IAutoMovieBuiltRouteCramped } from "../errors/IAutoMovieBuiltRouteCramped";
@@ -15,6 +14,7 @@ import type { IAutoMovieBuiltRouteLowHeadroom } from "../errors/IAutoMovieBuiltR
 import type { IAutoMovieBuiltRouteLowLanding } from "./IAutoMovieBuiltRouteLowLanding";
 import type { IAutoMovieBuiltRouteNarrowConnector } from "./IAutoMovieBuiltRouteNarrowConnector";
 import type { IAutoMovieBuiltRouteOffFloor } from "../errors/IAutoMovieBuiltRouteOffFloor";
+import type { IAutoMovieBuiltRouteUnavailableEndpoint } from "../errors/IAutoMovieBuiltRouteUnavailableEndpoint";
 import type { IAutoMovieBuiltRouteOneWayConnector } from "./IAutoMovieBuiltRouteOneWayConnector";
 import type { IAutoMovieBuiltRouteOpeningWithoutConnector } from "./IAutoMovieBuiltRouteOpeningWithoutConnector";
 import type { IAutoMovieBuiltRouteUnavailableLanding } from "./IAutoMovieBuiltRouteUnavailableLanding";
@@ -111,20 +111,8 @@ export namespace IAutoMovieBuiltRoute {
   export type IEndpointError =
     | IAutoMovieBuiltRouteOffFloor
     | IAutoMovieBuiltRouteCramped
-    | IUnavailableEndpoint
+    | IAutoMovieBuiltRouteUnavailableEndpoint
     | IAutoMovieBuiltRouteLowHeadroom;
-
-  /** An endpoint lies on a surface that has not become available. */
-  export interface IUnavailableEndpoint extends IAutoMovieErrorBase<"route", "unavailable"> {
-    /** Affected endpoint. */
-    end: "from" | "to";
-    /** Space in which the endpoint was given. */
-    space: string;
-    /** Earliest available surface holding the endpoint. */
-    surface: string;
-    /** Shot-local second at which the surface becomes available. */
-    availableFrom: number;
-  }
 
   /** A clear route from one end to the other. */
   export interface IRoute {

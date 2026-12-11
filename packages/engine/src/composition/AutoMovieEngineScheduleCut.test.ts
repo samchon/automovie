@@ -16,8 +16,8 @@ function refused(
 ): IAutoMovieScheduleError {
   assert.ok(!result.success);
   const finding = result.errors[0]!;
-  assert.ok(finding.cause === "schedule");
-  assert.equal(finding.code, code);
+  assert.ok(finding.kind !== "callback");
+  assert.equal(finding.kind, code);
   return finding;
 }
 

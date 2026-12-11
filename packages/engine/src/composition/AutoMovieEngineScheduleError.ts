@@ -3,8 +3,11 @@ import type {
   IAutoMovieScheduleSite,
 } from "@automovie/interface";
 
-type Props = Pick<IAutoMovieScheduleError, "code" | "value"> &
-  Partial<Pick<IAutoMovieScheduleError, "subject" | "capability" | "of" | "alternatives">>;
+interface Props extends
+  Pick<IAutoMovieScheduleError, "value">,
+  Partial<Pick<IAutoMovieScheduleError, "subject" | "capability" | "of" | "alternatives">> {
+  code: IAutoMovieScheduleError.Code;
+}
 
 /** Unwind an unfinished placement to the nearest schedule boundary. */
 export class AutoMovieEngineScheduleError {
@@ -57,12 +60,10 @@ export class AutoMovieEngineScheduleError {
   public describe(site: IAutoMovieScheduleSite): IAutoMovieScheduleError {
     const choices: string = this.alternatives.join(", ");
     return {
-      domain: "constraint",
-      kind: this.code === "index" ? "range" : "temporal",
+      domain: "schedule",
+      kind: this.code,
       severity: "error",
-      cause: "schedule",
       path: `placements[${site.slot}].${this.code}`,
-      code: this.code,
       value: this.value,
       expected: choices === "" ? "an admissible reference or placement value" : choices,
       reason: this.reason,

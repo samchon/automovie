@@ -1,11 +1,15 @@
-import type { IAutoMovieRouteError, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieNavigationRouteOffFloor,
+  IAutoMovieNavigationRouteUnreachable,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** Describe the failed endpoint or the destination the mesh cannot connect. */
 export function navigationRouteError(
   kind: "offFloor" | "unreachable",
   end: "from" | "to",
   point: IAutoMovieVector3,
-): IAutoMovieRouteError.INavigationOffFloor | IAutoMovieRouteError.INavigationUnreachable {
+): IAutoMovieNavigationRouteOffFloor | IAutoMovieNavigationRouteUnreachable {
   const offFloor: boolean = kind === "offFloor";
   const name: string = end === "from" ? "start" : "goal";
   return {
