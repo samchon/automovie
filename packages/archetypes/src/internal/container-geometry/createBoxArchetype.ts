@@ -10,25 +10,28 @@ import type { AutoMovieArchetypeBox } from "../../props/AutoMovieArchetypeBox";
 import { BOX_BANDS } from "./BOX_BANDS";
 import { BOX_LOAD } from "./BOX_LOAD";
 import { BOX_UNITS } from "./BOX_UNITS";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** Build a cardboard carton with two side contacts and a stacking face. */
 export function createBoxArchetype(
   params: AutoMovieArchetypeBox.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeBox.Affordance,
   AutoMovieArchetypeBox.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBox.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBox.Dimension>(
       "box",
       BOX_UNITS,
       seed,
       params,
+      errors,
     );
   const load: number = params.load ?? 0;
-  if (load < 0 || load > BOX_LOAD)
-    throw new AutoMovieArchetypeRefusal({
+  if (!Number.isFinite(load) || load < 0 || load > BOX_LOAD)
+    errors.push(new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: "box",
       axis: "load",
@@ -41,9 +44,10 @@ export function createBoxArchetype(
       },
       reason: `${load} kg is more than a person lifts close to the body`,
       fix: "give a load of at most 25 kg, or split it over several boxes",
-    });
+    }));
   const d: Record<AutoMovieArchetypeBox.Dimension, number> =
     draw.dimensions(BOX_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const width: number = d.width;
   const height: number = d.height;
   const depth: number = d.depth;
@@ -147,5 +151,5 @@ export function createBoxArchetype(
     width,
     depth: height,
   });
-  return builder.build(d.mass + load);
+  return { success: true, value: builder.build(d.mass + load) };
 }

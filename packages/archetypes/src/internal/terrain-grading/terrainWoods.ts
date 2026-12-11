@@ -24,6 +24,7 @@ import type { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { TREE_KINDS } from "../vegetation-geometry/TREE_KINDS";
 import { createTreeArchetype } from "../vegetation-geometry/createTreeArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 
 /**
  * Plant each named wood of a terrain recipe as one explicit instance set.
@@ -161,19 +162,19 @@ export function terrainWoods(
       ): number => sum + weight,
       0,
     );
-    const prototypes: ReturnType<typeof createTreeArchetype>[] =
+    const prototypes: Extract<ReturnType<typeof createTreeArchetype>, { success: true }>["value"][] =
       weights.map(
-        ([kind]: [AutoMovieArchetypeTree.Kind, number]): ReturnType<
+        ([kind]: [AutoMovieArchetypeTree.Kind, number]): Extract<ReturnType<
           typeof createTreeArchetype
-        > =>
-          createTreeArchetype(
+        >, { success: true }>["value"] =>
+          requireStockArchetype(createTreeArchetype(
             { id: `${id}/${kind}`, kind },
             deriveArchetypeSeed(context.seed ?? 0, "woods", name, kind),
-          ),
+          )),
       );
     const trunk: number = Math.max(
       ...prototypes.map(
-        (tree: ReturnType<typeof createTreeArchetype>): number =>
+        (tree: Extract<ReturnType<typeof createTreeArchetype>, { success: true }>["value"]): number =>
           (tree.dimensions.dbh! * scale) / 2,
       ),
     );

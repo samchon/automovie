@@ -73,15 +73,17 @@ export async function test_integration_prop_exchange_ordinary_prop_exchange(): P
     canonical.profile,
     canonical.anthropometry,
   );
+  const box = AutoMovieArchetypeBox.create({
+    id: "carton",
+    width: 0.43,
+    height: 0.33,
+    depth: 0.36,
+    sideHandles: true,
+  });
+  assert(box.success);
   const carton = AutoMovieMotionHumanObject.prop(
     "carton",
-    AutoMovieArchetypeBox.create({
-      id: "carton",
-      width: 0.43,
-      height: 0.33,
-      depth: 0.36,
-      sideHandles: true,
-    }),
+    box.value,
     { at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0 },
   );
   const bounded = prepareExchange({ body, carton, widen: false });

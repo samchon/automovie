@@ -13,6 +13,7 @@ import type {
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { createTreeArchetype } from "../vegetation-geometry/createTreeArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 
 /**
  * Create compact vegetation disks with a shared grounded model prototype.
@@ -68,11 +69,11 @@ export function terrainTrees(
       name,
     );
     const modelId: string = `${id}/prototype`;
-    const prototype: ReturnType<typeof createTreeArchetype> =
-      createTreeArchetype(
+    const prototype: Extract<ReturnType<typeof createTreeArchetype>, { success: true }>["value"] =
+      requireStockArchetype(createTreeArchetype(
         { id: modelId, kind: "whiteOak" },
         deriveArchetypeSeed(context.seed ?? 0, "trees", name),
-      );
+      ));
     const radius: number =
       trees.radius + (prototype.dimensions.dbh! * scale) / 2;
     if (

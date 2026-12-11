@@ -281,7 +281,7 @@ describe("createEnvironment support report", (): void => {
           use: AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
             room: { width: 4, depth: 3.2 },
             pieces: {
-              sofa: { model: AutoMovieArchetypeSeat.create({ kind: "sofa" }, 1022), place: { kind: "wall", wall: "-z", offset: 0.4 } },
+              sofa: { model: requireArchetypeFixture(AutoMovieArchetypeSeat.create({ kind: "sofa" }, 1022)), place: { kind: "wall", wall: "-z", offset: 0.4 } },
               coffee: { model: requireArchetypeFixture(AutoMovieArchetypeTable.create({ kind: "coffee" }, 1016)), place: { kind: "facing", target: "sofa", distance: 0.45 } },
               mirror: { model: mirror, place: { kind: "wall", wall: "+x", offset: 1 } },
             },
@@ -303,7 +303,7 @@ describe("createEnvironment support report", (): void => {
           }),
         },
         rock: { at: { anchor: "land/amenities/rock" }, use: AutoMovieArchetypeEnvironmentFurnishing.prop({ model: requireArchetypeFixture(AutoMovieArchetypeRock.create({ kind: "boulder" }, 1023)) }) },
-        bench: { at: { anchor: "land/amenities/bench" }, use: AutoMovieArchetypeEnvironmentFurnishing.prop({ model: AutoMovieArchetypeSeat.create({ kind: "bench" }, 1024) }) },
+        bench: { at: { anchor: "land/amenities/bench" }, use: AutoMovieArchetypeEnvironmentFurnishing.prop({ model: requireArchetypeFixture(AutoMovieArchetypeSeat.create({ kind: "bench" }, 1024)) }) },
       },
     });
     for (const environment of [interior, outdoor])

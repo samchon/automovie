@@ -41,15 +41,12 @@ export namespace AutoMovieArchetypeEscalator {
    *
    * @param params Fixed dimensions, the inclination and the rated speed.
    * @param seed The seed for any unfixed dimension.
-   * @returns The escalator with its landings and handrail contacts.
-   * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band, an
-   *   inclination or speed EN 115-1 does not admit at the rise, or a rise too
-   *   low for both transition curves.
+   * @returns The admitted model or findings about the authored inputs.
    */
   export function create(
     params: AutoMovieArchetypeEscalator.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeEscalator.Affordance,
     AutoMovieArchetypeEscalator.Dimension
   > {

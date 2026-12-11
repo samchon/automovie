@@ -19,21 +19,20 @@ export namespace AutoMovieArchetypeSeat {
    *
    * @example
    *   const chair = AutoMovieArchetypeSeat.create({ kind: "dining" }, 31);
-   *   const seat = chair.affordance("seat");
+   *   if (chair.success) {
+   *     const seat = chair.value.affordance("seat");
+   *   }
    *
    * @param params The required kind, optional scene ID and places, and fixed
    *   dimensions in their band units.
    * @param seed Finite numeric seed for omitted dimension draws. Omit it to use
    *   each applicable band's midpoint.
-   * @returns A generated seat with its local contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For an invalid place count, a fixed
-   *   dimension unsupported by the kind or band, or a fracture calibration that
-   *   is not positive or given to a kind with no legs.
+   * @returns The admitted model or findings about the authored inputs.
    */
   export function create(
     params: AutoMovieArchetypeSeat.IParams,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeSeat.Affordance,
     AutoMovieArchetypeSeat.Dimension
   > {

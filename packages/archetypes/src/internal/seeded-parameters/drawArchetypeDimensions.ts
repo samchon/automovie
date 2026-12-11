@@ -46,7 +46,7 @@ export function drawArchetypeDimensions<Dimension extends string, Drawn extends 
       );
     const fixed: number | undefined = state.fixed[name];
     if (fixed !== undefined) {
-      if (fixed < band.minimum || fixed > band.maximum) {
+      if (!Number.isFinite(fixed) || fixed < band.minimum || fixed > band.maximum) {
         reportArchetypeDrawError(
           state.errors,
           new AutoMovieArchetypeRefusal({

@@ -21,8 +21,8 @@ for (const [name, create] of Object.entries(archetypeCaptureCatalog()))
   });
 
 test("stock seats sound as their struck surfaces and homogeneous bins as their materials", (): void => {
-  assert.equal(AutoMovieArchetypeSeat.create({ kind: "dining" }).acoustic, "wood");
-  assert.equal(AutoMovieArchetypeSeat.create({ kind: "sofa" }).acoustic, "soft");
+  assert.equal(requireArchetypeFixture(AutoMovieArchetypeSeat.create({ kind: "dining" })).acoustic, "wood");
+  assert.equal(requireArchetypeFixture(AutoMovieArchetypeSeat.create({ kind: "sofa" })).acoustic, "soft");
   assert.equal(requireArchetypeFixture(AutoMovieArchetypeBin.create({ kind: "wheelieBin" })).acoustic, "plastic");
   assert.equal(requireArchetypeFixture(AutoMovieArchetypeBin.create({ kind: "dumpster" })).acoustic, "metal");
 });

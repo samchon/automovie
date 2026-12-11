@@ -13,6 +13,9 @@ import { MOTORCYCLE_MODELS } from "./MOTORCYCLE_MODELS";
 import { MOTORCYCLE_PEG } from "./MOTORCYCLE_PEG";
 import { MOTORCYCLE_SEAT } from "./MOTORCYCLE_SEAT";
 import { MOTORCYCLE_UNITS } from "./MOTORCYCLE_UNITS";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * A motorcycle or a step-through scooter.
@@ -25,19 +28,23 @@ import { MOTORCYCLE_UNITS } from "./MOTORCYCLE_UNITS";
 export function createMotorcycleArchetype(
   params: AutoMovieArchetypeMotorcycle.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeMotorcycle.Affordance,
   AutoMovieArchetypeMotorcycle.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMotorcycle.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMotorcycle.Dimension>(
       "motorcycle",
       MOTORCYCLE_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeMotorcycle.Kind = params.kind;
   // One read machine of the kind, its figures laid over the dimensions no maker states.
+  if (!Object.hasOwn(MOTORCYCLE_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, MOTORCYCLE_BANDS);
   const model: IMotorcycleModel =draw.model<AutoMovieArchetypeMotorcycle.Model>(
     "model",
     params.model,
@@ -52,6 +59,7 @@ export function createMotorcycleArchetype(
     ),
     ...model.figures,
   };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   function need(name: AutoMovieArchetypeMotorcycle.Dimension): number {
     const value: number | undefined = drawn[name];
     if (value === undefined)
@@ -272,5 +280,5 @@ export function createMotorcycleArchetype(
         depth: 0.03,
       });
     }
-  return builder.build(d.mass, { rests: "rubber", ground: "asphalt" });
+  return { success: true, value: builder.build(d.mass, { rests: "rubber", ground: "asphalt" }) };
 }

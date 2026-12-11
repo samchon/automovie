@@ -10,6 +10,9 @@ import { THROWING_CIRCLE_BANDS } from "./THROWING_CIRCLE_BANDS";
 import { THROWING_CIRCLE_LINE } from "./THROWING_CIRCLE_LINE";
 import { THROWING_CIRCLE_SIDES } from "./THROWING_CIRCLE_SIDES";
 import { THROWING_CIRCLE_UNITS } from "./THROWING_CIRCLE_UNITS";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * A field event's throwing place: a throwing circle for the shot, the discus or
@@ -18,21 +21,26 @@ import { THROWING_CIRCLE_UNITS } from "./THROWING_CIRCLE_UNITS";
 export function createThrowingCircleArchetype(
   params: AutoMovieArchetypeThrowingCircle.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeThrowingCircle.Affordance,
   AutoMovieArchetypeThrowingCircle.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeThrowingCircle.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeThrowingCircle.Dimension>(
       "throwingCircle",
       THROWING_CIRCLE_UNITS,
       seed,
       params,
+      errors,
     );
   const event: AutoMovieArchetypeThrowingCircle.Event = params.event;
+  if (!Object.hasOwn(THROWING_CIRCLE_BANDS, event))
+    return refuseArchetypeVariant(draw.archetype, "event", event, THROWING_CIRCLE_BANDS);
   const d: Partial<
     Record<AutoMovieArchetypeThrowingCircle.Dimension, number>
   > = draw.dimensions(THROWING_CIRCLE_BANDS[event], THROWING_CIRCLE_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeThrowingCircle.Affordance,
     AutoMovieArchetypeThrowingCircle.Dimension
@@ -62,7 +70,7 @@ export function createThrowingCircleArchetype(
       width,
       depth: radius,
     });
-    return builder.build(d.mass!);
+    return { success: true, value: builder.build(d.mass!) };
   }
   const diameter: number = d.diameter!;
   const disc: IAutoMovieVector3[] = [];
@@ -86,5 +94,5 @@ export function createThrowingCircleArchetype(
     width: diameter,
     depth: diameter,
   });
-  return builder.build(d.mass!);
+  return { success: true, value: builder.build(d.mass!) };
 }

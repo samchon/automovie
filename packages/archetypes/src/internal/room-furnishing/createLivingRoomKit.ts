@@ -51,15 +51,15 @@ export function createLivingRoomKit(
       throw new Error(
         `${context.id} tableGap needs a nonnegative distance: ${gap}`,
       );
-    const sofa: IAutoMovieModel = createSeat({ kind: "sofa" }, draw("sofa"));
+    const sofa: IAutoMovieModel = requireStockArchetype(createSeat({ kind: "sofa" }, draw("sofa")));
     const coffee: IAutoMovieModel = requireStockArchetype(createTableArchetype(
       { kind: "coffee" },
       draw("coffee"),
     ));
-    const armchair: IAutoMovieModel = createSeat(
+    const armchair: IAutoMovieModel = requireStockArchetype(createSeat(
       { kind: "armchair" },
       draw("armchair"),
-    );
+    ));
     const bookcase: IAutoMovieModel = requireStockArchetype(createBookcaseArchetype(
       {},
       draw("bookcase"),

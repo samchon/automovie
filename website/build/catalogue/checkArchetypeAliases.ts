@@ -463,9 +463,11 @@ export function checkArchetypeAliases(): void {
   const bicycle = AutoMovieArchetypeBicycle.create({}, 3);
   assert(bicycle.success);
   assert.deepEqual(SceneArchetype.model(savedVehicles.objects![0]!), bicycle.value);
+  const motorcycle = AutoMovieArchetypeMotorcycle.create({ kind: "motorcycle" }, 5);
+  assert(motorcycle.success);
   assert.deepEqual(
     SceneArchetype.model(savedVehicles.objects![1]!),
-    AutoMovieArchetypeMotorcycle.create({ kind: "motorcycle" }, 5),
+    motorcycle.value,
   );
   for (const [index, result] of [
     [2, AutoMovieArchetypeBoat.create({ kind: "rowboat" }, 7)],

@@ -25,15 +25,12 @@ export namespace AutoMovieArchetypeWall {
    * @param params The kind, any dimension the author fixes, and an optional
    *   breach with its fracture calibration.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The wall.
-   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band,
-   *   a fracture calibration that is not finite and positive, a breach without
-   *   one or one without a breach, or a breach not inside the wall's face.
+   * @returns The admitted model or findings about the authored inputs.
    */
   export function create(
     params: AutoMovieArchetypeWall.IParams,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeWall.Affordance,
     AutoMovieArchetypeWall.Dimension
   > {

@@ -40,15 +40,12 @@ export namespace AutoMovieArchetypeDoor {
    * @param seed The seed that draws each size and style not given and every
    *   dimension left free inside its band; absent, the first of each list and
    *   the middle of each band.
-   * @returns The door.
-   * @throws {AutoMovieArchetypeRefusal} For a size or style the standard or the
-   *   maker does not list, a backset or lever named for hardware without one, a
-   *   fixed dimension outside its band or one the door's hardware lacks.
+   * @returns The admitted model or findings about the authored inputs.
    */
   export function create(
     params: AutoMovieArchetypeDoor.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeDoor.Affordance,
     AutoMovieArchetypeDoor.Dimension
   > {

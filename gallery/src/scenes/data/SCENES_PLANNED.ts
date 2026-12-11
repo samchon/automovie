@@ -1,7 +1,6 @@
 import {
   AutoMovieArchetypeCar,
   type AutoMovieArchetypeDoubleScull,
-  AutoMovieArchetypePoolEdge,
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineQuaternion,
@@ -182,7 +181,7 @@ const DIVE_BLOCK: Readonly<Record<string, number>> = {
 };
 
 /** The platform's top, in the pool edge's frame (lip at the origin, +Z in). */
-const DIVE_TOP: IAutoMovieVector3 = AutoMovieArchetypePoolEdge.create({
+const DIVE_TOP: IAutoMovieVector3 = ArchetypeRegistry.build("createPoolEdge", {
   kind: "startingPlatform",
   ...DIVE_BLOCK,
 }).affordance("platform").frame.translation;

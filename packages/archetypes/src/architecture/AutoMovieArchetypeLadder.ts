@@ -20,14 +20,12 @@ export namespace AutoMovieArchetypeLadder {
    *   Omitting the count gives ten rungs.
    * @param seed Draws omitted dimensions within the chosen kind. Without a seed
    *   each takes its band midpoint.
-   * @returns The ladder with body mass equal to `mass` times `rungs`.
-   * @throws {AutoMovieArchetypeRefusal} If the kind is unknown, the rung count is
-   *   not an integer from 2 to 30, or a fixed dimension is invalid.
+   * @returns The admitted model or findings about the authored inputs.
    */
   export function create(
     params: AutoMovieArchetypeLadder.IParams,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeLadder.Affordance,
     AutoMovieArchetypeLadder.Dimension
   > {

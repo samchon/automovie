@@ -6,13 +6,15 @@ import type { IAutoMovieModelPart } from "@automovie/interface";
 import type { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWall";
 import { WALL_MASONRY_MODULE } from "./WALL_MASONRY_MODULE";
 import { createWallArchetype } from "./createWallArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 test("puts the front surface halfway up, half a thickness out and facing +Z", (): void => {
   for (const [height, length, thickness] of [
     [0.8, 2, 0.3],
     [1, 2, 0.3],
   ] satisfies [number, number, number][]) {
-    const face = createWallArchetype({ kind: "low", height, length, thickness }).affordance("face");
+    const face = requireArchetypeFixture(createWallArchetype({ kind: "low", height, length, thickness })).affordance("face");
     assert.equal(face.kind, "surface");
     assert.equal(face.width, length);
     assert.equal(face.depth, height);
@@ -41,7 +43,7 @@ const rectangle = (part: IAutoMovieModelPart): { left: number; right: number; lo
 };
 
 test("lays a breaking wall in half-bond courses that tile its face, each breached block a fragment", (): void => {
-  const wall = createWallArchetype(BREACHING);
+  const wall = requireArchetypeFixture(createWallArchetype(BREACHING));
   const { length, height, thickness } = BREACHING;
   const faces = wall.parts.map(rectangle);
   for (const box of faces) {
@@ -85,7 +87,7 @@ test("lays a breaking wall in half-bond courses that tile its face, each breache
 });
 
 test("keeps a wall without a breach one slab that does not break", (): void => {
-  const wall = createWallArchetype({ kind: "low" }, 5);
+  const wall = requireArchetypeFixture(createWallArchetype({ kind: "low" }, 5));
   assert.deepEqual(wall.parts.map((part): string => part.id), ["wall"]);
   assert.equal(wall.broken({ energy: 1e6, momentum: { x: 0, y: 0, z: -400 } }), null);
 });
@@ -93,18 +95,9 @@ test("keeps a wall without a breach one slab that does not break", (): void => {
 test("refuses a breach without its calibration, a calibration that is not positive, and a breach off the face or holding no block", (): void => {
   const { breach, fractureEnergy, ...whole } = BREACHING;
   for (const energy of [0, -1, Infinity, NaN])
-    assert.throws((): unknown => createWallArchetype({ ...BREACHING, fractureEnergy: energy }), {
-      name: "AutoMovieArchetypeRefusal",
-      axis: "fractureEnergy",
-    });
-  assert.throws((): unknown => createWallArchetype({ ...whole, breach }), {
-    name: "AutoMovieArchetypeRefusal",
-    axis: "fractureEnergy",
-  });
-  assert.throws((): unknown => createWallArchetype({ ...whole, fractureEnergy }), {
-    name: "AutoMovieArchetypeRefusal",
-    axis: "breach",
-  });
+    assertArchetypeRefused(createWallArchetype({ ...BREACHING, fractureEnergy: energy }), { axis: "fractureEnergy" });
+  assertArchetypeRefused(createWallArchetype({ ...whole, breach }), { axis: "fractureEnergy" });
+  assertArchetypeRefused(createWallArchetype({ ...whole, fractureEnergy }), { axis: "breach" });
   for (const off of [
     { ...breach, bottom: -0.1 },
     { ...breach, bottom: 2, height: 0.6 },
@@ -114,8 +107,5 @@ test("refuses a breach without its calibration, a calibration that is not positi
     // Below the first course's middle, so no block's centre lies inside.
     { ...breach, bottom: 0, height: 0.05 },
   ])
-    assert.throws((): unknown => createWallArchetype({ ...BREACHING, breach: off }), {
-      name: "AutoMovieArchetypeRefusal",
-      axis: "breach",
-    });
+    assertArchetypeRefused(createWallArchetype({ ...BREACHING, breach: off }), { axis: "breach" });
 });

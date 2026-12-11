@@ -9,21 +9,24 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 import type { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
 import { CREATE_SEAT_UNITS } from "./CREATE_SEAT_UNITS";
 import { SEAT_BANDS } from "./SEAT_BANDS";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /** Build the selected seat and expose its measured contact frames. */
 export function createSeat(
   params: AutoMovieArchetypeSeat.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeSeat.Affordance,
   AutoMovieArchetypeSeat.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const fracture: number | undefined = params.fractureEnergy;
   if (
     fracture !== undefined &&
     !(Number.isFinite(fracture) && fracture > 0)
   )
-    throw new AutoMovieArchetypeRefusal({
+    errors.push(new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: "seat",
       axis: "fractureEnergy",
@@ -31,12 +34,12 @@ export function createSeat(
       feasible: null,
       reason: "a breakaway seat's authored fracture calibration must be finite and positive",
       fix: "supply a measured or explicitly authored positive energy in joules, or leave it unknown",
-    });
-  if (
+    }));
+  else if (
     fracture !== undefined &&
     (params.kind === "office" || params.kind === "sofa")
   )
-    throw new AutoMovieArchetypeRefusal({
+    errors.push(new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: "seat",
       axis: "fractureEnergy",
@@ -44,24 +47,27 @@ export function createSeat(
       feasible: null,
       reason: `a ${NAMES[params.kind]} stands on no legs that break away`,
       fix: "break a seat that stands on legs, or leave the calibration out",
-    });
+    }));
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSeat.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSeat.Dimension>(
       "seat",
       CREATE_SEAT_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeSeat.Kind = params.kind;
+  if (!Object.hasOwn(SEAT_BANDS, kind)) {
+    const variant = refuseArchetypeVariant(draw.archetype, "kind", kind, SEAT_BANDS);
+    return { ...variant, errors: [...variant.errors, ...refusedArchetypeConstruction(errors).errors] };
+  }
   const shared: boolean =
     kind === "bench" || kind === "backlessBench" || kind === "sofa";
   const layouts: readonly number[] = shared ? [1, 2, 3, 4] : [1];
   const requested: number = params.places ?? (shared ? 2 : 1);
-  const places: number | undefined = layouts.find(
-    (count: number): boolean => count === requested,
-  );
-  if (places === undefined)
-    throw new AutoMovieArchetypeRefusal({
+  const places: number = requested;
+  if (!layouts.includes(places))
+    errors.push(new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: "seat",
       axis: "places",
@@ -74,9 +80,10 @@ export function createSeat(
       },
       reason: `a ${kind} seats ${shared ? "one to four" : "one"}`,
       fix: "give a whole number of places the kind has",
-    });
+    }));
   const d: Partial<Record<AutoMovieArchetypeSeat.Dimension, number>> =
     draw.dimensions(SEAT_BANDS[kind], SEAT_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const height: number = d.seatHeight!;
   const round: boolean = kind === "stool" || kind === "barStool";
   const width: number = d.seatWidth! * places;
@@ -307,7 +314,7 @@ export function createSeat(
       width,
       depth,
     });
-  if (fracture === undefined) return builder.build(d.mass! * places);
+  if (fracture === undefined) return { success: true, value: builder.build(d.mass! * places) };
 
   // A breakaway seat: each leg, the back with its contacts, each arm with its
   // pad and a bar stool's footrest with its halves leave as their own
@@ -341,7 +348,7 @@ export function createSeat(
         ]
       : []),
   ]);
-  return builder.build(d.mass! * places, { outcome: { fracture } });
+  return { success: true, value: builder.build(d.mass! * places, { outcome: { fracture } }) };
 }
 
 /**

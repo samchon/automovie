@@ -6,6 +6,8 @@ import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interfac
 
 import { AutoMovieArchetypeWindow } from "../../architecture/AutoMovieArchetypeWindow";
 import { createWindowArchetype } from "./createWindowArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 const STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const SIZES: readonly (readonly [number, number])[] = [
@@ -17,7 +19,7 @@ const SIDES: readonly number[] = [-1, 1];
 test("frames a 1/8 in pane in four 80 mm rails at both size ends of every kind", (): void => {
   for (const kind of AutoMovieArchetypeWindow.KINDS)
     for (const [width, height] of SIZES) {
-      const window = createWindowArchetype({ kind, width, height, fractureEnergy: 50 });
+      const window = requireArchetypeFixture(createWindowArchetype({ kind, width, height, fractureEnergy: 50 }));
       const middle: number = defined(window.dimensions.sillHeight, "sillHeight") + height / 2;
       assert.equal(window.parts.length, 10);
       box(window.parts, "pane", [width - 0.16, height - 0.16, 0.003175], { x: 0, y: middle, z: 0 });
@@ -39,7 +41,7 @@ test("frames a 1/8 in pane in four 80 mm rails at both size ends of every kind",
 test("breaks only the pane at its authored 50 J, keeping every part and kilogram once", (): void => {
   for (const kind of AutoMovieArchetypeWindow.KINDS)
     for (const [width, height] of SIZES) {
-      const window = createWindowArchetype({ kind, width, height, fractureEnergy: 50 });
+      const window = requireArchetypeFixture(createWindowArchetype({ kind, width, height, fractureEnergy: 50 }));
       assert.equal(window.body.contact?.fracture, 50);
       assert.equal(window.broken({ energy: 49, momentum: STILL }), null);
       const broken = window.broken({ energy: 50, momentum: STILL });
@@ -61,7 +63,7 @@ test("breaks only the pane at its authored 50 J, keeping every part and kilogram
 test("opens the sash with its pane and handle, and the remaining frame by the same motion after the break", (): void => {
   for (const kind of AutoMovieArchetypeWindow.KINDS)
     for (const [width, height] of SIZES) {
-      const window = createWindowArchetype({ kind, width, height, fractureEnergy: 50 });
+      const window = requireArchetypeFixture(createWindowArchetype({ kind, width, height, fractureEnergy: 50 }));
       const broken = window.broken({ energy: 50, momentum: STILL });
       assert.ok(broken !== null && broken.remainder !== null);
       const { remainder, fragments } = broken;
@@ -87,14 +89,11 @@ test("opens the sash with its pane and handle, and the remaining frame by the sa
 
 test("keeps an uncalibrated pane whole and refuses a nonpositive calibration", (): void => {
   for (const kind of AutoMovieArchetypeWindow.KINDS) {
-    const unknown = createWindowArchetype({ kind });
+    const unknown = requireArchetypeFixture(createWindowArchetype({ kind }));
     assert.equal(unknown.body.contact?.fracture, undefined);
     assert.equal(unknown.broken({ energy: 1e6, momentum: STILL }), null);
     for (const fractureEnergy of [0, -1])
-      assert.throws(() => createWindowArchetype({ kind, fractureEnergy }), {
-        name: "AutoMovieArchetypeRefusal",
-        axis: "fractureEnergy",
-      });
+      assertArchetypeRefused(createWindowArchetype({ kind, fractureEnergy }), { axis: "fractureEnergy" });
   }
 });
 

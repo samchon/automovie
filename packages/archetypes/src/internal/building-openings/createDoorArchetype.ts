@@ -13,30 +13,63 @@ import { CREATE_DOOR_MEASURES_PULL } from "./CREATE_DOOR_MEASURES_PULL";
 import { CREATE_DOOR_MEASURES_PULL_HEIGHT } from "./CREATE_DOOR_MEASURES_PULL_HEIGHT";
 import { DOOR_BANDS } from "./DOOR_BANDS";
 import { DOOR_BAR as BAR } from "./DOOR_BAR";
+import { DOOR_LEAF } from "./DOOR_LEAF";
 import { DOOR_SIZES } from "./DOOR_SIZES";
 import { DOOR_UNITS } from "./DOOR_UNITS";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** Creates a framed door with a moving leaf and matching hand contacts. */
 export function createDoorArchetype(
   params: AutoMovieArchetypeDoor.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeDoor.Affordance,
   AutoMovieArchetypeDoor.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDoor.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDoor.Dimension>(
       "door",
       DOOR_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeDoor.Kind = params.kind ?? "hinged";
+  const hinge = params.hinge ?? "right";
   const hardware: AutoMovieArchetypeDoor.Hardware =
     kind === "sliding" ? "plate" : (params.hardware ?? "lever");
-  const s: number = (params.hinge ?? "right") === "right" ? 1 : -1;
+  const s: number = hinge === "right" ? 1 : -1;
   const variant: AutoMovieArchetypeDoor.Hardware | "sliding" =
     kind === "sliding" ? "sliding" : hardware;
+  const usableKind: boolean = kind === "sliding" || kind === "hinged";
+  const usableHardware: boolean = hardware === "lever" || hardware === "knob" || hardware === "plate";
+  if (!usableKind) choice("kind", kind, ["hinged", "sliding"]);
+  if (hinge !== "right" && hinge !== "left") choice("hinge", hinge, ["right", "left"]);
+  if (!usableHardware) choice("hardware", hardware, ["lever", "knob", "plate"]);
+  if (kind === "sliding" && params.hardware !== undefined)
+    errors.push(new AutoMovieArchetypeRefusal({
+      kind: "parameter",
+      archetype: "door",
+      axis: "hardware",
+      value: params.hardware,
+      feasible: null,
+      reason: "a sliding leaf has its own pull bars",
+      fix: "omit hinged hardware on a sliding leaf",
+    }));
+  function choice(name: string, value: string, values: string[]): void {
+    errors.push(new AutoMovieArchetypeRefusal({
+      kind: "parameter",
+      archetype: "door",
+      axis: name,
+      value,
+      feasible: { kind: "alternatives", values },
+      reason: `the door has no supported ${name} with this value`,
+      fix: `choose one of the listed ${name} values`,
+    }));
+  }
+  const usableVariant: boolean = usableKind && usableHardware;
   /**
    * One axis of the door's read sizes, given or picked whole.
    */
@@ -60,8 +93,8 @@ export function createDoorArchetype(
   }
   const d: Partial<Record<AutoMovieArchetypeDoor.Dimension, number>> = {
     ...draw.dimensions(
-      DOOR_BANDS[variant],
-      DOOR_BANDS,
+      usableVariant ? DOOR_BANDS[variant] : DOOR_LEAF,
+      usableVariant ? DOOR_BANDS : undefined,
     ),
     ...axis("nominalWidth", params.nominalWidth, DOOR_SIZES.width),
     ...axis("nominalHeight", params.nominalHeight, DOOR_SIZES.height),
@@ -70,9 +103,14 @@ export function createDoorArchetype(
       params.nominalThickness,
       DOOR_SIZES.thickness,
     ),
-    ...axis("latchBackset", params.latchBackset, DOOR_SIZES.backset[variant]),
-    ...axis("lever", params.lever, DOOR_SIZES.lever[variant]),
+    ...(usableVariant
+      ? {
+          ...axis("latchBackset", params.latchBackset, DOOR_SIZES.backset[variant]),
+          ...axis("lever", params.lever, DOOR_SIZES.lever[variant]),
+        }
+      : {}),
   };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const width: number = d.width!;
   const height: number = d.height!;
   const thick: number = d.thickness!;
@@ -311,9 +349,12 @@ export function createDoorArchetype(
   // A hinged leaf leaves its frame whole, with its hardware, at the energy a ram breaks an unreinforced softwood frame (`AutoMovieArchetypeDoor.BREAKING`); the frame stays.
   if (kind === "hinged") {
     builder.fracture([{ id: "leaf", parts: [...moving, ...latched] }]);
-    return builder.build(d.mass!, {
-      outcome: { fracture: CREATE_DOOR_MEASURES_BREAKING },
-    });
+    return {
+    success: true,
+    value: builder.build(d.mass!, {
+        outcome: { fracture: CREATE_DOOR_MEASURES_BREAKING },
+      }),
+  };
   }
-  return builder.build(d.mass!);
+  return { success: true, value: builder.build(d.mass!) };
 }

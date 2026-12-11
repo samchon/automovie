@@ -14,6 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionVehicle } from "./AutoMovieMotionVehicle";
 
 /**
@@ -21,7 +22,7 @@ import { AutoMovieMotionVehicle } from "./AutoMovieMotionVehicle";
  * @evidence contracts/development/testing.md#independent-expectations The two wheel roles are separate authored input paths and there is no usable motion plan without them.
  */
 test("reports each unavailable driving link on the public vehicle result", () => {
-  const chair = AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled" });
+  const chair = requireArchetypeFixture(AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled" }));
   const vehicle = AutoMovieArchetypeWheelchair.vehicle(chair);
   const entity = AutoMovieEngineEntity.fromModel(chair);
   const trajectory = AutoMovieEngineMotionTrajectoryPlanner.timed([
@@ -37,7 +38,8 @@ test("reports each unavailable driving link on the public vehicle result", () =>
       wheels: vehicle.wheels.map((wheel, index) => ({ ...wheel, spin: `absent-${index}` })),
     },
   });
-  assert.ok(!result.success && !("data" in result));
+  assert.equal(result.success, false);
+  assert.equal(result.value, null);
   assert.deepEqual(result.errors.map(({ path }) => path), [
     "$input.vehicle.wheels[0].spin",
     "$input.vehicle.wheels[1].spin",
@@ -53,7 +55,7 @@ test("reports each unavailable driving link on the public vehicle result", () =>
  * @evidence contracts/development/testing.md#independent-expectations `rightSpin − leftSpin` equals `w · Δψ · 360 / (π D)` degrees, wrapped into one turn, from the drawn track `w`, wheel diameter `D` and the heading swept since the start.
  */
 test("rolls a wheelchair's rear wheels apart by its track times the swept heading", () => {
-  const chair = AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled" });
+  const chair = requireArchetypeFixture(AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled" }));
   const planned: IAutoMovieMotionTrajectory.IResult =
     AutoMovieEngineMotionTrajectoryPlanner.timed([
       { time: 0, x: 0, z: 0 },

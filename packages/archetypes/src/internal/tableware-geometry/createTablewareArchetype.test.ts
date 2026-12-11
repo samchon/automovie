@@ -87,7 +87,7 @@ describe("createTablewareArchetype stacking", (): void => {
   });
 
   test("rests each food on a platter's top", (): void => {
-    for (const kind of AutoMovieArchetypeFood.KINDS) assertStack(`${kind} on a platter`, [requireArchetypeFixture(createTablewareArchetype({ kind: "platter" }, 5)), createFoodArchetype({ kind }, 5)]);
+    for (const kind of AutoMovieArchetypeFood.KINDS) assertStack(`${kind} on a platter`, [requireArchetypeFixture(createTablewareArchetype({ kind: "platter" }, 5)), requireArchetypeFixture(createFoodArchetype({ kind }, 5))]);
   });
 
   test("sees a plate set a millimetre below the top it should stand on enter the plate beneath", (): void => {

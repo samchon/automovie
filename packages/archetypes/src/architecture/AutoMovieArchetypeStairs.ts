@@ -28,15 +28,12 @@ export namespace AutoMovieArchetypeStairs {
    *   The default has 12 risers and rails on both sides.
    * @param seed Draws the omitted occupancy and free dimensions. Omit the seed
    *   for `under50` and the midpoint of each free band.
-   * @returns The composite flight with body mass equal to `mass` times `steps`.
-   * @throws {AutoMovieArchetypeRefusal} If steps is not an integer from 2 to
-   *   20, a rail or occupancy is unknown, or a fixed free dimension is
-   *   invalid.
+   * @returns The admitted model or findings about the authored inputs.
    */
   export function create(
     params: AutoMovieArchetypeStairs.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeStairs.Affordance,
     AutoMovieArchetypeStairs.Dimension
   > {

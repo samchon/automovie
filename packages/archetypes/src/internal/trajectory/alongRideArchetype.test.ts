@@ -94,7 +94,7 @@ test("merges the given instants with the plan's in time order", (): void => {
 });
 
 test("reads a narrow contact frame equal to the full posed model's at shuffled, repeated and clamped seconds", (): void => {
-  const chair = AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled" });
+  const chair = requireArchetypeFixture(AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled" }));
   const ride = alongRideArchetype(chair, TURN);
   for (const seconds of [1.7, 0.12, 2.61, -1, 0.12, ride.duration + 1]) {
     const full = ride.at(seconds);

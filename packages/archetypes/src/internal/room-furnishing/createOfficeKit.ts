@@ -51,10 +51,10 @@ export function createOfficeKit(
       { kind: "desk" },
       draw("desk"),
     ));
-    const chair: IAutoMovieModel = createSeat(
+    const chair: IAutoMovieModel = requireStockArchetype(createSeat(
       { kind: "office" },
       draw("chair"),
-    );
+    ));
     const filing: IAutoMovieModel = requireStockArchetype(createDrawerUnitArchetype(
       { kind: "filingCabinet" },
       draw("filing"),

@@ -46,10 +46,10 @@ export function createCafeKit(
       { kind: "dining" },
       seed === undefined ? undefined : deriveArchetypeSeed(seed, "table"),
     ));
-    const chair: IAutoMovieModel = createSeat(
+    const chair: IAutoMovieModel = requireStockArchetype(createSeat(
       { kind: "dining" },
       seed === undefined ? undefined : deriveArchetypeSeed(seed, "chair"),
-    );
+    ));
     const counterBox: IAutoMoviePropBox = measureFurnishRoom(counter);
     const tableBox: IAutoMoviePropBox = measureFurnishRoom(table);
     const chairBox: IAutoMoviePropBox = measureFurnishRoom(chair);

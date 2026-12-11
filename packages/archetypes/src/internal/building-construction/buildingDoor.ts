@@ -23,6 +23,7 @@ import { createDoorArchetype } from "../building-openings/createDoorArchetype";
 import { prepareArchetypeShapes } from "../path-clearance/prepareArchetypeShapes";
 import type { IBuildingDoorDoor } from "./IBuildingDoorDoor";
 import { relativeToBuildingDoorFrame as relativeToFrame } from "./relativeToBuildingDoorFrame";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 
 /**
  * Divide the standard door into a fixed frame and a portable hinge-root leaf.
@@ -47,7 +48,7 @@ export function buildingDoor(
   const door: AutoMovieArchetype<
     AutoMovieArchetypeDoor.Affordance,
     AutoMovieArchetypeDoor.Dimension
-  > = createDoorArchetype({ ...opening.door, kind: "hinged", id }, seed);
+  > = requireStockArchetype(createDoorArchetype({ ...opening.door, kind: "hinged", id }, seed));
   const hinge: IAutoMovieAffordance = door.affordance("hinge");
   const hingeParts: string[] | undefined = hinge.parts;
   if (hingeParts === undefined)

@@ -4,9 +4,10 @@ import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createTreeArchetype } from "./createTreeArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 type Kind = "whiteOak" | "douglasFir";
-type Tree = ReturnType<typeof createTreeArchetype>;
+type Tree = Extract<ReturnType<typeof createTreeArchetype>, { success: true }>["value"];
 
 const SOURCE: string = "USDA silvics, Spiecker 2021, Ishii and Wilson 2001, Hummel 2009";
 
@@ -40,7 +41,7 @@ const ALLOMETRY: Readonly<
 };
 
 function tree(kind: Kind, seed: number): Tree {
-  return createTreeArchetype({ kind }, seed);
+  return requireArchetypeFixture(createTreeArchetype({ kind }, seed));
 }
 
 /** The crown base as a share of the whole height: the trunk part's top. */

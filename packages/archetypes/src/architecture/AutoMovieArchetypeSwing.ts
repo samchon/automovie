@@ -24,14 +24,12 @@ export namespace AutoMovieArchetypeSwing {
    *
    * @param params Fixed dimensions.
    * @param seed The seed for any unfixed dimension.
-   * @returns The swing frame.
-   * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band, or a
-   *   seat that would hang at or above the beam.
+   * @returns The admitted model or findings about the authored inputs.
    */
   export function create(
     params: AutoMovieArchetypeSwing.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeSwing.Affordance,
     AutoMovieArchetypeSwing.Dimension
   > {

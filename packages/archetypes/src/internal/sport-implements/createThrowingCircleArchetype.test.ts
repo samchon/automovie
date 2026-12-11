@@ -5,13 +5,14 @@ import { AutoMovieEnginePhysics } from "@automovie/engine";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createThrowingCircleArchetype } from "./createThrowingCircleArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 /** World Athletics: the circles' inside diameters and the javelin runway's width and arc radius, metres. */
 const CIRCLE = { shot: [2.13, 2.14], hammer: [2.13, 2.14], discus: [2.495, 2.505] } satisfies Record<string, [number, number]>;
 const RUNWAY = { width: 4, radius: 8 };
 
 /** The marking's span through its centre along the horizontal direction at `angle`, measured on its colliders. */
-function span(place: ReturnType<typeof createThrowingCircleArchetype>, angle: number): number {
+function span(place: Extract<ReturnType<typeof createThrowingCircleArchetype>, { success: true }>["value"], angle: number): number {
   const direction = { x: Math.cos(angle), y: 0, z: Math.sin(angle) };
   const origin = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   let low: number = Infinity;
@@ -33,7 +34,7 @@ describe("createThrowingCircleArchetype", (): void => {
           minimum: CIRCLE[event][0],
           maximum: CIRCLE[event][1],
           source: "World Athletics throwing circles",
-          measure: (s: number): number => archetypeExtent(createThrowingCircleArchetype({ event }, s), "x").size,
+          measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createThrowingCircleArchetype({ event }, s)), "x").size,
         })),
       ),
       [],
@@ -42,7 +43,7 @@ describe("createThrowingCircleArchetype", (): void => {
 
   test("marks a round circle: the same diameter across every direction", (): void => {
     for (const event of ["shot", "discus"] satisfies ("shot" | "discus")[]) {
-      const place = createThrowingCircleArchetype({ event }, 2);
+      const place = requireArchetypeFixture(createThrowingCircleArchetype({ event }, 2));
       const across: number = archetypeExtent(place, "x").size;
       for (let k: number = 0; k < 16; ++k) {
         const measured: number = span(place, (Math.PI * k) / 16);
@@ -53,7 +54,7 @@ describe("createThrowingCircleArchetype", (): void => {
   });
 
   test("lays the marking flat on the floor, centred on the origin, the surface over it", (): void => {
-    const place = createThrowingCircleArchetype({ event: "hammer" }, 2);
+    const place = requireArchetypeFixture(createThrowingCircleArchetype({ event: "hammer" }, 2));
     const y = archetypeExtent(place, "y");
     assert.equal(y.low, 0);
     assert(y.size > 0 && y.size <= 0.01);
@@ -65,7 +66,7 @@ describe("createThrowingCircleArchetype", (): void => {
   });
 
   test("ends the javelin runway at the arc, the runway at the rule's width behind it", (): void => {
-    const place = createThrowingCircleArchetype({ event: "javelin" }, 2);
+    const place = requireArchetypeFixture(createThrowingCircleArchetype({ event: "javelin" }, 2));
     assert.equal(archetypeExtent(place, "x").size, RUNWAY.width);
     assert(Math.abs(archetypeExtent(place, "z").high) <= 1e-12);
     const arc = place.affordance("arc");
