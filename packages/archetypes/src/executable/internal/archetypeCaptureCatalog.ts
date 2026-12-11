@@ -391,7 +391,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "cloth",
           AutoMovieArchetypeCloth.MODELS,
           (model: AutoMovieArchetypeCloth.Model): AutoMovieArchetype =>
-            AutoMovieArchetypeCloth.create({ model }),
+            requireArchetypeFixture(AutoMovieArchetypeCloth.create({ model })),
         ),
         ...archetypeCaptureKinds(
           "cord",

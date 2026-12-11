@@ -5,6 +5,7 @@ import { test } from "vitest";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCloth } from "../../props/AutoMovieArchetypeCloth";
 import { createCloth } from "./createCloth";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 function near(actual: number | undefined, expected: number, label: string): void {
   assert.ok(actual !== undefined && Math.abs(actual - expected) < 1e-12, `${label}: ${actual} is not ${expected}`);
@@ -17,14 +18,14 @@ function nearVector(actual: IAutoMovieVector3, expected: readonly [number, numbe
 }
 
 /** A cloth's published record. */
-function record(cloth: ReturnType<typeof createCloth>): AutoMovieArchetypeCloth.IRecord {
+function record(cloth: Extract<ReturnType<typeof createCloth>, { success: true }>["value"]): AutoMovieArchetypeCloth.IRecord {
   const published = cloth.record;
   assert.ok(published?.kind === "cloth", "the cloth publishes its record");
   return published;
 }
 
 test("lays a towel flat on the floor at its bands' middles, a pinch grip on each corner of its top face", (): void => {
-  const towel = createCloth({ model: "towel" });
+  const towel = requireArchetypeFixture(createCloth({ model: "towel" }));
   // Middles: 0.7 by 1.35 m, 4.5 mm thick, 0.55 kg a square metre.
   const published = record(towel);
   near(published.width, 0.7, "width");
@@ -54,7 +55,7 @@ test("lays a towel flat on the floor at its bands' middles, a pinch grip on each
 });
 
 test("hangs a flag's panel from its staff's top, the hoist down the staff and the fly out along +X, the clear staff below it a power grip", (): void => {
-  const flag = createCloth({ model: "flag" });
+  const flag = requireArchetypeFixture(createCloth({ model: "flag" }));
   // Middles: a 0.755 m hoist, a 1.215 m fly, a 1.95 m staff 27.5 mm across.
   const published = record(flag);
   const radius: number = 0.0275 / 2;
@@ -73,6 +74,8 @@ test("hangs a flag's panel from its staff's top, the hoist down the staff and th
 });
 
 test("refuses a dimension outside its model's band and a staff on a loose cloth", (): void => {
-  assert.throws(() => createCloth({ model: "towel", width: 2 }), { name: "AutoMovieArchetypeRefusal", axis: "width" });
-  assert.throws(() => createCloth({ model: "sheet", staffLength: 2 }), { name: "AutoMovieArchetypeRefusal" });
+  const result = createCloth({ model: "towel", width: 2, staffLength: 2 });
+  assert.equal(result.success, false);
+  assert.equal(result.value, null);
+  assert.deepEqual(result.errors.map(({ path }) => path).sort(), ["$input.staffLength", "$input.width"]);
 });

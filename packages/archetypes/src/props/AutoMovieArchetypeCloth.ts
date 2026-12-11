@@ -24,14 +24,12 @@ export namespace AutoMovieArchetypeCloth {
    *
    * @param params The model, and any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The cloth.
-   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band,
-   *   or a staff dimension fixed on a towel or a sheet.
+   * @returns The cloth or independent findings on its model and fixed dimensions.
    */
   export function create(
     params: AutoMovieArchetypeCloth.IParams,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeCloth.Affordance,
     AutoMovieArchetypeCloth.Dimension
   > {
