@@ -340,6 +340,7 @@ export async function computePhysicalSimulation(
         (blows[impulse.step] ??= []).push({
           struck:
             bound.segments[at]![bound.bones[at]!.indexOf(impulse.bone)]!,
+          subject: body.id,
           point: impulse.point,
           impulse: scale(
             impulse.impulse,
@@ -477,7 +478,16 @@ export async function computePhysicalSimulation(
           for (const blow of blowsAtStep) {
             // The blow acts through the struck body's whole articulation
             // (`AutoMovieEngineXpbdArticulation.prepareImpulse`).
-            strike(blow.struck, blow.point, blow.impulse);
+            const struck = strike(blow.struck, blow.point, blow.impulse);
+            if (!struck.success)
+              return {
+                ...struck,
+                value: completedPrefix(),
+                errors: struck.errors.map((error): IAutoMoviePhysicalSimulationError => ({
+                  ...error,
+                  location: { ...error.location, subject: blow.subject, filmTime: t },
+                })),
+              };
             if (blow.softens) blow.struck.softened = t + blow.complianceSeconds;
           }
         // Settled bodies the predicted poses reach wake before detection.

@@ -11,7 +11,6 @@ import { AutoMovieEngineQuaternion as Quaternion } from "../../math/AutoMovieEng
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { IAutoMovieEngineKernelError } from "../../motion/IAutoMovieEngineKernelError";
-import type { IAutoMovieEngineMotionPlan } from "../../motion/IAutoMovieEngineMotionPlan";
 import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
 import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
 import { integrateMotionTrajectoryStepImplementation } from "../motion-trajectory/integrateMotionTrajectoryStepImplementation";
@@ -37,7 +36,7 @@ export function preparePhysicalPropFlutter(
   const { chord, thickness, density, start, ground, wind } = props;
   function refuse(
     refusal: IKernelRefusal<AutoMovieEnginePhysicalProp.RefusalKind>,
-  ): IAutoMovieResult.IFailure<IAutoMovieEngineMotionPlan, IAutoMovieEngineKernelError<AutoMovieEnginePhysicalProp.RefusalKind>> {
+  ): IAutoMovieResult.IFailure<AutoMovieEnginePhysicalProp.IFlutterPreview, IAutoMovieEngineKernelError<AutoMovieEnginePhysicalProp.RefusalKind>> {
     const position: IAutoMovieVector3 = { ...props.from.position };
     const rotation: IAutoMovieQuaternion = { ...props.from.rotation };
     return {

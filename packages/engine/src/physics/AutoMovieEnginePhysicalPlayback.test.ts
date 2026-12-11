@@ -1,11 +1,11 @@
 import { requirePhysicalSimulationFixture } from "../internal/test/engine/requirePhysicalSimulationFixture";
+import { requirePhysicalPlaybackFixture as archiveValue } from "../internal/test/engine/requirePhysicalPlaybackFixture";
 import { nclose, qclose, throwsError, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieContactReceipt,
   IAutoMoviePhysicalPlayback,
-  IAutoMoviePhysicalPlaybackError,
   IAutoMoviePhysicalProfile as P,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalSegmentState,
@@ -13,7 +13,6 @@ import type {
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePhysicalSupportWrench,
   IAutoMovieQuaternion,
-  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -92,10 +91,6 @@ interface IWrenchVerdict {
   expected: string | null;
 }
 
-function archiveValue<T>(result: IAutoMovieResult<T, IAutoMoviePhysicalPlaybackError, null>): T {
-  assert.ok(result.success, result.success ? undefined : result.errors[0]?.reason);
-  return result.value;
-}
 
 /**
  * The same prediction with its vertical force residual moved by `delta`
@@ -862,10 +857,12 @@ describe("AutoMovieEnginePhysicalPlayback", (): void => {
           JSON.stringify(fresh.cache.ownership),
         resumed.recomputedSteps,
       ], [true, true, 36], "a resumed run is the uninterrupted one");
-    const playback: IAutoMoviePhysicalPlayback = await Playback.decode(
-      await Playback.encode(fresh.cache, 1_000_000),
-      fresh.cache.identity,
-      { maximumBytes: 1_000_000, maximumFrames: 121, maximumSegments: 2 },
+    const playback: IAutoMoviePhysicalPlayback = archiveValue(
+      await Playback.decode(
+        archiveValue(await Playback.encode(fresh.cache, 1_000_000)),
+        fresh.cache.identity,
+        { maximumBytes: 1_000_000, maximumFrames: 121, maximumSegments: 2 },
+      ),
     );
     assert.deepEqual([0, 0.174, 0.4, 0.471, 0.8, 1].map(
         (seconds: number): boolean =>
@@ -931,11 +928,13 @@ describe("AutoMovieEnginePhysicalPlayback.ownershipAt", (): void => {
       }
       assert.equal(run.cache.ownershipAt(ball.id, "root", 0), "dynamic", "first-interval activation begins at zero");
       assert.equal(run.cache.ownershipAt(ball.id, "root", 0.4), "dynamic", "reactivation owns the exact completion boundary");
-      const encoded: Uint8Array = await Playback.encode(run.cache, 1_000_000);
-      const replay: IAutoMoviePhysicalPlayback = await Playback.decode(
-        encoded,
-        run.cache.identity,
-        { maximumBytes: 1_000_000, maximumFrames: 73, maximumSegments: 1 },
+      const encoded: Uint8Array = archiveValue(await Playback.encode(run.cache, 1_000_000));
+      const replay: IAutoMoviePhysicalPlayback = archiveValue(
+        await Playback.decode(
+          encoded,
+          run.cache.identity,
+          { maximumBytes: 1_000_000, maximumFrames: 73, maximumSegments: 1 },
+        ),
       );
       assert.deepEqual(JSON.stringify(replay.ownership), JSON.stringify(run.cache.ownership), "rational boundary metadata round trip");
     }

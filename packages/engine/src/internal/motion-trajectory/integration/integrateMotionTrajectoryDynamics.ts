@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieError,
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieQuaternion,
   IAutoMovieResult,
@@ -22,9 +23,15 @@ export function integrateMotionTrajectoryDynamics(
 export function integrateMotionTrajectoryDynamics(
   props: IAutoMovieIntegrateMotionTrajectory.IProps,
 ): IAutoMovieResult<IAutoMovieIntegrateMotionTrajectory.ITrajectory, IAutoMovieTrajectoryIntegrationError>;
-export function integrateMotionTrajectoryDynamics(
-  props: IAutoMovieIntegrateMotionTrajectory.IProps,
-): IAutoMovieResult<IAutoMovieIntegrateMotionTrajectory.ITrajectory, IAutoMovieTrajectoryIntegrationError> {
+export function integrateMotionTrajectoryDynamics<Finding extends IAutoMovieError>(
+  props: IAutoMovieIntegrateMotionTrajectory.IFixedReadProps<Finding>,
+): IAutoMovieResult<IAutoMovieIntegrateMotionTrajectory.ITrajectory, Finding, IAutoMovieIntegrateMotionTrajectory.ITrajectory | null>;
+export function integrateMotionTrajectoryDynamics<Finding extends IAutoMovieError>(
+  props: IAutoMovieIntegrateMotionTrajectory.IProps | IAutoMovieIntegrateMotionTrajectory.IFixedReadProps<Finding>,
+): IAutoMovieResult<IAutoMovieIntegrateMotionTrajectory.ITrajectory, IAutoMovieTrajectoryIntegrationError | Finding, IAutoMovieIntegrateMotionTrajectory.ITrajectory | null>;
+export function integrateMotionTrajectoryDynamics<Finding extends IAutoMovieError>(
+  props: IAutoMovieIntegrateMotionTrajectory.IProps | IAutoMovieIntegrateMotionTrajectory.IFixedReadProps<Finding>,
+): IAutoMovieResult<IAutoMovieIntegrateMotionTrajectory.ITrajectory, IAutoMovieTrajectoryIntegrationError | Finding, IAutoMovieIntegrateMotionTrajectory.ITrajectory | null> {
   const h: number = props.h ?? MOTION_TRAJECTORY_INTEGRATION_STEP;
   admitMotionTrajectoryInterval(props.start, props.end, h);
   const n: number = props.x0.length;
@@ -38,12 +45,7 @@ export function integrateMotionTrajectoryDynamics(
     );
   if (n === 0 && !oriented)
     throw new Error("integrateMotionTrajectory: the state is empty");
-  const rate: IAutoMovieIntegrateMotionTrajectory.IProps["f"] = (
-    t: number,
-    x: readonly number[],
-    q: IAutoMovieQuaternion | null,
-  ): IAutoMovieIntegrateMotionTrajectory.IRate => {
-    const r: IAutoMovieIntegrateMotionTrajectory.IRate = props.f(t, x, q);
+  function validate(r: IAutoMovieIntegrateMotionTrajectory.IRate): IAutoMovieIntegrateMotionTrajectory.IRate {
     if (r.dx.length !== n)
       throw new Error(
         `integrateMotionTrajectory: f returned ${r.dx.length} rates for ${n} states`,
@@ -53,7 +55,17 @@ export function integrateMotionTrajectoryDynamics(
         "integrateMotionTrajectory: f returned no angular velocity for the orientation",
       );
     return r;
-  };
+  }
+  if ("rate" in props)
+    return integrateFixedMotionTrajectory(props, (t, x, q) => {
+      const result = props.rate(t, x, q);
+      return result.success ? { ...result, value: validate(result.value) } : result;
+    }, h);
+  const rate: IAutoMovieIntegrateMotionTrajectory.IProps["f"] = (
+    t: number,
+    x: readonly number[],
+    q: IAutoMovieQuaternion | null,
+  ): IAutoMovieIntegrateMotionTrajectory.IRate => validate(props.f(t, x, q));
   if (props.tolerance !== undefined) {
     const { relative, absolute } = props.tolerance;
     if (relative < 0 || absolute < 0 || relative + absolute <= 0)
@@ -78,5 +90,5 @@ export function integrateMotionTrajectoryDynamics(
     }
     return prepareDormandPrinceTrajectory(props, rate, h);
   }
-  return { success: true, value: integrateFixedMotionTrajectory(props, rate, h) };
+  return integrateFixedMotionTrajectory(props, rate, h);
 }

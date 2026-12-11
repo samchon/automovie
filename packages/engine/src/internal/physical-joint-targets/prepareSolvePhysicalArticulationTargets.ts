@@ -37,7 +37,7 @@ export function prepareSolvePhysicalArticulationTargets(
     });
     if (!result.success)
       return { ...result, value: result.value === null ? null : measured(result.value) };
-    return { success: true, value: measured(result.value) };
+    return { ...result, value: measured(result.value) };
   };
 
   function measured(

@@ -1,3 +1,5 @@
+import type { IAutoMovieError } from "../errors/IAutoMovieError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionTrajectoryInterval } from "./IAutoMovieMotionTrajectoryInterval";
@@ -90,6 +92,14 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
   export interface IFixedProps extends Omit<IProps, "tolerance" | "rotationDefect"> {
     tolerance?: undefined;
     rotationDefect?: undefined;
+  }
+
+  /** Fixed-step integration that can lose an admitted rate during a step. */
+  export interface IFixedReadProps<Finding extends IAutoMovieError> extends Omit<IFixedProps, "f"> {
+    /** The rate or findings at the attempted time and state. */
+    rate: (
+      ...args: Parameters<IProps["f"]>
+    ) => IAutoMovieResult<IRate, Finding, null>;
   }
 
   /** An event that ends an integration where its function crosses zero. */

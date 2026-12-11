@@ -58,6 +58,7 @@ export function preparePhysicalSpanPose(
     };
     const out: Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
       Object.create(null);
+    const warnings: IAutoMoviePhysicalSimulationError[] = [];
     for (const [bone, goal] of Object.entries(goals))
       out[bone] = {
         pose: {
@@ -110,6 +111,7 @@ export function preparePhysicalSpanPose(
         },
         rotation: goals[limb.bone]!.pose.rotation,
       });
+      warnings.push(...(fitted.warnings ?? []));
       for (const [bone, pose] of Object.entries(fitted.value?.targets ?? {}))
         out[bone] = {
           pose,
@@ -120,8 +122,8 @@ export function preparePhysicalSpanPose(
             z: 0,
           },
         };
-      if (!fitted.success) return { ...fitted, value: out };
+      if (!fitted.success) return { ...fitted, value: out, warnings };
     }
-    return { success: true, value: out };
+    return { success: true, value: out, ...(warnings.length === 0 ? {} : { warnings }) };
   };
 }

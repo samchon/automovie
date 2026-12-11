@@ -164,7 +164,7 @@ export class AutoMovieEnginePhysicalPlayback {
       );
     if (!decoded.success) return decoded;
     return {
-      success: true,
+      ...decoded,
       value: new AutoMovieEnginePhysicalPlayback(
         decoded.value.bytes,
         decoded.value.header,

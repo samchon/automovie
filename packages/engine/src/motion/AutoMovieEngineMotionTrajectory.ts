@@ -8,6 +8,7 @@ import type {
   IAutoMoviePathLocomotion,
   IAutoMovieQuaternion,
   IAutoMovieResult,
+  IAutoMovieError,
   IAutoMovieSpeedProfile,
   IAutoMovieSuperposeMinimumJerk,
   IAutoMovieTrajectoryIntegrationError,
@@ -167,9 +168,12 @@ export namespace AutoMovieEngineMotionTrajectory {
   export function integrateMotionTrajectory(
     props: IAutoMovieIntegrateMotionTrajectory.IProps,
   ): IAutoMovieResult<IAutoMovieIntegrateMotionTrajectory.ITrajectory, IAutoMovieTrajectoryIntegrationError>;
-  export function integrateMotionTrajectory(
-    props: IAutoMovieIntegrateMotionTrajectory.IProps,
-  ): IAutoMovieResult<IAutoMovieIntegrateMotionTrajectory.ITrajectory, IAutoMovieTrajectoryIntegrationError> {
+  export function integrateMotionTrajectory<Finding extends IAutoMovieError>(
+    props: IAutoMovieIntegrateMotionTrajectory.IFixedReadProps<Finding>,
+  ): IAutoMovieResult<IAutoMovieIntegrateMotionTrajectory.ITrajectory, Finding, IAutoMovieIntegrateMotionTrajectory.ITrajectory | null>;
+  export function integrateMotionTrajectory<Finding extends IAutoMovieError>(
+    props: IAutoMovieIntegrateMotionTrajectory.IProps | IAutoMovieIntegrateMotionTrajectory.IFixedReadProps<Finding>,
+  ): IAutoMovieResult<IAutoMovieIntegrateMotionTrajectory.ITrajectory, IAutoMovieTrajectoryIntegrationError | Finding, IAutoMovieIntegrateMotionTrajectory.ITrajectory | null> {
     return integrateMotionTrajectoryDynamics(props);
   }
 

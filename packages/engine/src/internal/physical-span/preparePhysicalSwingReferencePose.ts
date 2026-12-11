@@ -140,7 +140,7 @@ export function preparePhysicalSwingReferencePose(
       iterations,
       tolerance,
     });
-    if (solved.value === null) return { ...solved, value: null };
+    if (!solved.success && solved.value === null) return { ...solved, value: null };
     let out: Record<string, IAutoMovieRigidTransform> = {
       ...solved.value.targets,
     };
@@ -245,6 +245,6 @@ export function preparePhysicalSwingReferencePose(
         reached.z - moment.goal.z,
       ),
     };
-    return solved.success ? { success: true, value } : { ...solved, value };
+    return { ...solved, value };
   };
 }

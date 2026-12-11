@@ -1,4 +1,5 @@
 import { requirePhysicalSimulationFixture } from "../internal/test/engine/requirePhysicalSimulationFixture";
+import { requirePhysicalPlaybackFixture } from "../internal/test/engine/requirePhysicalPlaybackFixture";
 import { nclose, throwsError, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, it, test } from "vitest";
@@ -16,6 +17,7 @@ import type {
   IAutoMoviePhysicalJointAxis,
   IAutoMoviePhysicalJointMotorCommand,
   IAutoMoviePhysicalPlayback,
+  IAutoMoviePhysicalPlaybackError,
   IAutoMoviePhysicalPointBound as Bound,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalProfile as P,
@@ -33,6 +35,7 @@ import type {
   IAutoMoviePhysicsCache,
   IAutoMoviePreparePhysicalGeometry,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSamplePhysicalRecoveryGoal,
   IAutoMovieSkeleton,
@@ -2908,16 +2911,20 @@ describe("AutoMovieEnginePhysics.prepareSamplePhysicalRecoverySupport", (): void
     input.gravity.y = -9.81;
     const simulation: IAutoMoviePhysicalSimulation =
       requirePhysicalSimulationFixture(await Simulation.compute(input));
-    const bytes: Uint8Array = await Playback.encode(simulation.cache, 1_000_000);
+    const bytes: Uint8Array = requirePhysicalPlaybackFixture(
+      await Playback.encode(simulation.cache, 1_000_000),
+    );
     const budget: {
       maximumBytes: number;
       maximumFrames: number;
       maximumSegments: number;
     } = { maximumBytes: 1_000_000, maximumFrames: 241, maximumSegments: 1 };
-    const playback: IAutoMoviePhysicalPlayback = await Playback.decode(
-      bytes,
-      requirePhysicalSimulationFixture(Simulation.identity(input)),
-      budget,
+    const playback: IAutoMoviePhysicalPlayback = requirePhysicalPlaybackFixture(
+      await Playback.decode(
+        bytes,
+        requirePhysicalSimulationFixture(Simulation.identity(input)),
+        budget,
+      ),
     );
     for (const seconds of [1.72, 0, 2, 0.001, 1 / 120, 0.75])
       assert.deepEqual(
@@ -2936,40 +2943,43 @@ describe("AutoMovieEnginePhysics.prepareSamplePhysicalRecoverySupport", (): void
       JSON.stringify(simulation.cache.at(1.72)),
       "decoded bytes are independently owned",
     );
-    const valid: Uint8Array = await Playback.encode(simulation.cache, 1_000_000);
-    const cases: (() => Promise<unknown>)[] = [
-      (): Promise<unknown> =>
+    const valid: Uint8Array = requirePhysicalPlaybackFixture(
+      await Playback.encode(simulation.cache, 1_000_000),
+    );
+    type Attempt = Promise<IAutoMovieResult<unknown, IAutoMoviePhysicalPlaybackError, null>>;
+    const cases: (() => Attempt)[] = [
+      (): Attempt =>
         Playback.decode(valid, `sha256:${"0".repeat(64)}`, budget),
-      (): Promise<unknown> =>
+      (): Attempt =>
         Playback.decode(bytes, simulation.cache.identity, budget),
-      (): Promise<unknown> =>
+      (): Attempt =>
         Playback.decode(
           valid.subarray(0, valid.length - 1),
           simulation.cache.identity,
           budget,
         ),
-      (): Promise<unknown> =>
+      (): Attempt =>
         Playback.decode(valid, simulation.cache.identity, {
           ...budget,
           maximumBytes: valid.length - 1,
         }),
-      (): Promise<unknown> =>
+      (): Attempt =>
         Playback.decode(valid, simulation.cache.identity, {
           ...budget,
           maximumFrames: 240,
         }),
-      (): Promise<unknown> => Playback.encode(simulation.cache, valid.length - 1),
+      (): Attempt => Playback.encode(simulation.cache, valid.length - 1),
     ];
-    /** The refusal's type and message, or "accepted" when the attempt resolves. */
-    async function refusal(attempt: () => Promise<unknown>): Promise<string> {
-      try {
-        await attempt();
-      } catch (error: unknown) {
-        return error instanceof Error
-          ? `${error.name}: ${error.message}`
-          : `thrown ${String(error)}`;
-      }
-      return "accepted";
+    async function refusal(attempt: () => Attempt): Promise<string> {
+      const result: Awaited<Attempt> = await attempt();
+      assert.equal(result.success, false);
+      assert.equal(result.value, null);
+      assert.equal(result.errors.length, 1);
+      const error: IAutoMoviePhysicalPlaybackError = result.errors[0]!;
+      assert.equal(error.domain, "physical-playback");
+      assert.equal(error.severity, "error");
+      assert.notEqual(error.path, "");
+      return `${error.kind}: ${error.reason}`;
     }
     const refusals: string[] = [];
     for (const attempt of cases) refusals.push(await refusal(attempt));
@@ -3070,10 +3080,12 @@ describe("AutoMovieEnginePhysics.prepareSamplePhysicalRecoverySupport", (): void
       cache.recovery.ball = structuredClone(recovery);
       return cache;
     }
-    const ordered: IAutoMoviePhysicalPlayback = await Playback.decode(
-      await Playback.encode(copy(), 1_000_000),
-      simulation.cache.identity,
-      budget,
+    const ordered: IAutoMoviePhysicalPlayback = requirePhysicalPlaybackFixture(
+      await Playback.decode(
+        requirePhysicalPlaybackFixture(await Playback.encode(copy(), 1_000_000)),
+        simulation.cache.identity,
+        budget,
+      ),
     );
     assert.ok(
       nclose(
@@ -3093,10 +3105,12 @@ describe("AutoMovieEnginePhysics.prepareSamplePhysicalRecoverySupport", (): void
     };
     cancelled.recovery.ball!.landings!.shift();
     cancelled.recovery.ball!.handoffs!.shift();
-    await Playback.decode(
-      await Playback.encode(cancelled, 1_000_000),
-      simulation.cache.identity,
-      budget,
+    requirePhysicalPlaybackFixture(
+      await Playback.decode(
+        requirePhysicalPlaybackFixture(await Playback.encode(cancelled, 1_000_000)),
+        simulation.cache.identity,
+        budget,
+      ),
     );
     for (const kind of [
       "steps",
@@ -3116,9 +3130,9 @@ describe("AutoMovieEnginePhysics.prepareSamplePhysicalRecoverySupport", (): void
         };
       refusals.push(
         await refusal(
-          async (): Promise<unknown> =>
+          async (): Attempt =>
             Playback.decode(
-              await Playback.encode(cache, 1_000_000),
+              requirePhysicalPlaybackFixture(await Playback.encode(cache, 1_000_000)),
               simulation.cache.identity,
               budget,
             ),
@@ -3138,10 +3152,12 @@ describe("AutoMovieEnginePhysics.prepareSamplePhysicalRecoverySupport", (): void
         ...structuredClone(simulation.cache.supportWrenches),
       );
       mutate(malformed);
-      const encoded: Uint8Array = await Playback.encode(malformed, 1_000_000);
+      const encoded: Uint8Array = requirePhysicalPlaybackFixture(
+        await Playback.encode(malformed, 1_000_000),
+      );
       refusals.push(
         await refusal(
-          (): Promise<unknown> =>
+          (): Attempt =>
             Playback.decode(encoded, simulation.cache.identity, budget),
         ),
       );
@@ -3150,28 +3166,28 @@ describe("AutoMovieEnginePhysics.prepareSamplePhysicalRecoverySupport", (): void
       refusals,
       [
         // Stale identity, flipped byte, truncation, byte and frame budgets, export budget.
-        "Error: Incompatible or malformed physical playback metadata",
-        "Error: Damaged physical playback archive",
-        "Error: Damaged physical playback archive",
-        "Error: Invalid physical playback archive or allocation budget",
-        "Error: Incompatible or malformed physical playback metadata",
-        "Error: Physical playback export byte budget exceeded",
+        "identity: Incompatible or malformed physical playback metadata",
+        "integrity: Damaged physical playback archive",
+        "integrity: Damaged physical playback archive",
+        "budget: Invalid physical playback archive or allocation budget",
+        "budget: Incompatible or malformed physical playback metadata",
+        "budget: Physical playback export byte budget exceeded",
         // Reversed steps, landings and handoffs; early landing and failure.
-        "Error: Nonchronological physical playback recovery steps",
-        "Error: Malformed physical playback measured landing",
-        "Error: Nonchronological physical playback recovery handoffs",
-        "Error: Malformed physical playback recovery resolution",
-        "Error: Malformed physical playback recovery resolution",
+        "metadata: Nonchronological physical playback recovery steps",
+        "metadata: Malformed physical playback measured landing",
+        "metadata: Nonchronological physical playback recovery handoffs",
+        "metadata: Malformed physical playback recovery resolution",
+        "metadata: Malformed physical playback recovery resolution",
         // Integrity-valid malformed metadata, in the mutations' order.
-        "Error: Malformed physical playback contact sample",
-        "Error: Malformed physical playback contact episode",
-        "Error: Malformed physical playback contact episode",
-        "Error: Malformed physical playback contact episode",
-        "Error: Malformed physical playback contact episode",
-        "Error: Malformed physical playback contact sample",
-        "Error: Geometric contact cannot assert solved samples",
-        "Error: Malformed physical playback contact episode",
-        "Error: Malformed physical playback recovery state",
+        "metadata: Malformed physical playback contact sample",
+        "metadata: Malformed physical playback contact episode",
+        "metadata: Malformed physical playback contact episode",
+        "metadata: Malformed physical playback contact episode",
+        "metadata: Malformed physical playback contact episode",
+        "metadata: Malformed physical playback contact sample",
+        "metadata: Geometric contact cannot assert solved samples",
+        "metadata: Malformed physical playback contact episode",
+        "metadata: Malformed physical playback recovery state",
       ],
       "each malformed archive is refused by its own archive check",
     );

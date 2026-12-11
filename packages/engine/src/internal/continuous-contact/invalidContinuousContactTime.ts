@@ -23,7 +23,6 @@ export function invalidContinuousContactTime(
         severity: "error",
         path: `$input.${axis}`,
         value: typeof value === "number" ? value : { ...value },
-        feasible: null,
         expected,
         reason: "The contact query's time or bracket width is invalid.",
         fix: `Supply ${expected.toLowerCase()}.`,

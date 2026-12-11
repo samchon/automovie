@@ -90,7 +90,7 @@ export function prepareFitPhysicalWholeBodyTarget(
       channel: `${pivot}.turn`,
     },
   ];
-  return ({ targets: authored, goal, support }) => {
+  return ({ targets: authored, goal, support }: IFitPhysicalWholeBodyTargetMoment) => {
     const held: IAutoMovieRigidTransform | undefined = authored[input.support.bone];
     if (held === undefined || authored[goal.bone] === undefined)
       return invalid(held === undefined ? input.support.bone : goal.bone,
@@ -168,7 +168,7 @@ export function prepareFitPhysicalWholeBodyTarget(
         iterations: input.iterations,
         tolerance: input.tolerance,
       });
-    if (solved.value === null) return { ...solved, value: null };
+    if (!solved.success && solved.value === null) return { ...solved, value: null };
     const rows: number[] = measure(solved.value.targets);
     const { [pivot]: _pivot, ...targets } = solved.value.targets;
     const value: IAutoMovieFitPhysicalWholeBodyTarget.IResult = {
@@ -177,7 +177,7 @@ export function prepareFitPhysicalWholeBodyTarget(
       position: Math.hypot(rows[0]!, rows[1]!, rows[2]!),
       approach: Math.hypot(rows[3]!, rows[4]!, rows[5]!),
     };
-    return solved.success ? { success: true, value } : { ...solved, value };
+    return { ...solved, value };
   };
 
   function invalid(value: string, expected: string): ReturnType<typeof refusePhysicalSimulation> {

@@ -1,5 +1,4 @@
 import type {
-  IAutoMoviePhysicalContactBinding,
   IAutoMoviePhysicalContactBindingRows,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeSurfaceAnchor,
