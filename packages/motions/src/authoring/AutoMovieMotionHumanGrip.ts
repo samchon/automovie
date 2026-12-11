@@ -700,8 +700,7 @@ export namespace AutoMovieMotionHumanGrip {
    *
    * @param context The occurrence's context.
    * @param props The phases, the hand, the prop and the window.
-   * @returns The part.
-   * @throws {Error} `parameter` on `until` when it does
+     * @returns The part or `parameter` on `until` when it does
    *   not come after `at`, and on `at` when `from` comes after it: name the
    *   instants in order. A material grip requires a soft prop. Performance
    *   preparation refuses an unavailable particle or one outside the contact bound.
@@ -709,7 +708,7 @@ export namespace AutoMovieMotionHumanGrip {
   export function soft<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.ISoft<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof gripSoft> {
     return gripSoft<Instant>(context, props);
   }
 }

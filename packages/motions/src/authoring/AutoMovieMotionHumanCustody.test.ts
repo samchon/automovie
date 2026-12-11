@@ -3879,17 +3879,10 @@ describe("custody tool", () => {
     title: string,
     kind: HumanMotionAbort["kind"],
     axis: string,
-    call: () => void,
+    result: ReturnType<typeof AutoMovieMotionHumanCustody.tool>,
   ): void {
-    try {
-      call();
-    } catch (error) {
-      assert.ok(isHumanMotionAbort(error) &&
-          error.kind === kind &&
-          error.axis === axis, `${title}: ${kind} on ${axis}`);
-      return;
-    }
-    throw new Error(`${title}: no refusal`);
+    assert.ok(!result.success, title);
+    assert.deepEqual([result.errors[0]?.kind, result.errors[0]?.path], [kind, axis], title);
   }
 
   /*
@@ -3929,11 +3922,11 @@ describe("custody tool", () => {
       },
     );
     const part: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanCustody.tool(context, {
+      requireMotionValue(AutoMovieMotionHumanCustody.tool(context, {
         prop: "hammer",
         tip: "face",
         from: "grip",
-      });
+      }));
     assert.deepEqual(part.wields, {
       prop: "hammer",
       side: "left",
@@ -3942,19 +3935,19 @@ describe("custody tool", () => {
     }, "the held tool record");
     assert.deepEqual(part.tracks.length, 0, "no motion tracks");
 
-    refused("unknown tip", "affordance", "point", (): void => {
-      AutoMovieMotionHumanCustody.tool(context, { prop: "hammer", tip: "claw" });
-    });
-    refused("empty right hand", "affordance", "prop", (): void => {
+    refused("unknown tip", "affordance", "point",
+      AutoMovieMotionHumanCustody.tool(context, { prop: "hammer", tip: "claw" }),
+    );
+    refused("empty right hand", "affordance", "prop",
       AutoMovieMotionHumanCustody.tool(context, {
         prop: "hammer",
         side: "right",
         tip: "face",
-      });
-    });
-    refused("unheld prop", "affordance", "prop", (): void => {
-      AutoMovieMotionHumanCustody.tool(context, { prop: "saw", tip: "teeth" });
-    });
+      }),
+    );
+    refused("unheld prop", "affordance", "prop",
+      AutoMovieMotionHumanCustody.tool(context, { prop: "saw", tip: "teeth" }),
+    );
   });
 });
 

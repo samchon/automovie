@@ -1188,7 +1188,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function tool(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ITool,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof custodyTool> {
     return custodyTool(context, props);
   }
 

@@ -1,20 +1,6 @@
 import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
 
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
-
-/**
- * Refuses an instant that does not come after the one before it (strictly where
- * the move between them takes time).
- */
-export function ordered(
-  axis: string,
-  before: number,
-  after: number,
-  strict: boolean,
-): void {
-  requireHumanValidation(admitDriveOrder(axis, before, after, strict));
-}
 
 /** Admit adjacent drive instants and retain the original authored bound. */
 export function admitDriveOrder(
