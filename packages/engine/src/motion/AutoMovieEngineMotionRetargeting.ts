@@ -46,8 +46,8 @@ export namespace AutoMovieEngineMotionRetargeting {
    * Retarget an admitted clinical clip from one normalized rig to another,
    * scaling root translation by positive explicit scale or target/source rest
    * height and preserving root rotation. Source, rig/mapping and enabled
-   * static-contact failures return null motion/characterization with located
-   * validation; target-ROM failure also returns null. Dynamic ground callback
+   * static-contact or target-ROM failures return null with located findings.
+   * Dynamic ground callback
    * failures propagate, and contact residual warnings may accompany a
    * successful motion.
    */

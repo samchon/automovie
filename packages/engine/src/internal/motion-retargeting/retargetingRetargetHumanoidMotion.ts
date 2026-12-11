@@ -32,8 +32,7 @@ import { validateSkeleton } from "./validateSkeleton";
  * Retarget an admitted clinical clip from one normalized rig to another,
  * scaling root translation by positive explicit scale or target/source rest
  * height and preserving root rotation. Source, rig/mapping and enabled
- * static-contact failures return null motion/characterization with located
- * validation; target-ROM failure also returns null. Dynamic ground callback
+ * static-contact or target-ROM failures return null with located findings. Dynamic ground callback
  * failures propagate, and contact residual warnings may accompany a
  * successful motion.
  */
@@ -149,16 +148,10 @@ export function retargetingRetargetHumanoidMotion(
       props.rootScale ?? rootScale,
     );
 
-  if (
-    collector.items.some(({ severity }): boolean => severity === "error") ||
-    sourceHeight === null ||
-    targetHeight === null
-  )
-    return {
-      validation: collector.toValidation(),
-      motion: null,
-      characterization: null,
-    };
+  const admitted: IAutoMovieConstraintValidation = collector.toValidation();
+  if (!admitted.success) return admitted;
+  if (sourceHeight === null || targetHeight === null)
+    throw new Error("An admitted retarget rig must have a prepared rest height");
 
   const sourceRestFrames: Partial<
     Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>
@@ -210,27 +203,24 @@ export function retargetingRetargetHumanoidMotion(
       skeleton: props.target,
     });
   appendNested(collector, targetValidation, (path: string): string => path);
-  if (!targetValidation.success) {
-    return {
-      validation: collector.toValidation(),
-      motion: null,
-      characterization: null,
-    };
-  }
+  const result: IAutoMovieConstraintValidation = collector.toValidation();
+  if (!result.success) return result;
 
   return {
-    validation: collector.toValidation(),
-    motion,
-    characterization: {
-      source,
-      target,
-      rootScale,
-      facing: "preserve-authored",
-      romPolicy: "target-override-then-default-humanoid",
-      contactPolicy: contactsEnabled
-        ? "pin-source-contacts"
-        : "carry-joint-angles",
-      requiredBones,
+    ...result,
+    value: {
+      motion,
+      characterization: {
+        source,
+        target,
+        rootScale,
+        facing: "preserve-authored",
+        romPolicy: "target-override-then-default-humanoid",
+        contactPolicy: contactsEnabled
+          ? "pin-source-contacts"
+          : "carry-joint-angles",
+        requiredBones,
+      },
     },
   };
 }

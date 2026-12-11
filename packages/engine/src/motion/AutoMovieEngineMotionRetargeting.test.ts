@@ -138,10 +138,8 @@ describe("AutoMovieEngineMotionRetargeting.retargetHumanoidMotion", (): void => 
       target,
       contacts: { enabled: false },
     });
-    assert.deepEqual({
-        validation: accepted.validation,
-        target: accepted.motion?.skeleton,
-      }, { validation: { success: true, value: null }, target: "target-rig" }, "source-valid motion reaches target conversion");
+    assert.ok(accepted.success);
+    assert.equal(accepted.value.motion.skeleton, "target-rig", "source-valid motion reaches target conversion");
 
     const sourceRomFailure: ReturnType<
       typeof AutoMovieEngineMotionRetargeting.retargetHumanoidMotion
@@ -152,9 +150,9 @@ describe("AutoMovieEngineMotionRetargeting.retargetHumanoidMotion", (): void => 
       contacts: { enabled: false },
     });
     assert.deepEqual({
-        refused: sourceRomFailure.motion === null,
+        refused: !sourceRomFailure.success && sourceRomFailure.value === null,
         located: hasViolation(
-          sourceRomFailure.validation,
+          sourceRomFailure,
           "rom",
           "$input.motion.keyframes[0].pose.joints[0].flexion",
         ),
@@ -169,9 +167,9 @@ describe("AutoMovieEngineMotionRetargeting.retargetHumanoidMotion", (): void => 
       contacts: { enabled: false },
     });
     assert.deepEqual({
-        refused: sourceClockFailure.motion === null,
+        refused: !sourceClockFailure.success && sourceClockFailure.value === null,
         located: hasViolation(
-          sourceClockFailure.validation,
+          sourceClockFailure,
           "temporal",
           "$input.motion.keyframes[1].time",
         ),
@@ -219,8 +217,8 @@ describe("AutoMovieEngineMotionRetargeting.retargetHumanoidMotion", (): void => 
         contacts: entry.contacts,
       });
       assert.deepEqual({
-          nullMotion: result.motion === null,
-          located: hasViolation(result.validation, entry.kind, entry.path),
+          nullMotion: !result.success && result.value === null,
+          located: hasViolation(result, entry.kind, entry.path),
         }, { nullMotion: true, located: true }, `contact policy refuses ${entry.path}`);
     }
     for (const contacts of [
@@ -232,7 +230,7 @@ describe("AutoMovieEngineMotionRetargeting.retargetHumanoidMotion", (): void => 
             source,
             target,
             contacts,
-          }).motion !== null, "unused disabled policy and inclusive zero-tolerance boundary remain valid");
+          }).success, "unused disabled policy and inclusive zero-tolerance boundary remain valid");
   });
 
   /**
@@ -284,9 +282,9 @@ describe("AutoMovieEngineMotionRetargeting.retargetHumanoidMotion", (): void => 
       requiredBones: ["rightHand", "head", "rightHand"],
       contacts: { enabled: false },
     });
-    if (refused.validation.success)
+    if (refused.success)
       throw new Error("Expected missing target joints.");
-    assert.deepEqual(refused.validation.errors
+    assert.deepEqual(refused.errors
         .map((violation): string => violation.path)
         .filter((path: string): boolean => path.startsWith("$input.target.bones[")), [
         '$input.target.bones["head"]',
@@ -304,6 +302,7 @@ describe("AutoMovieEngineMotionRetargeting.retargetHumanoidMotion", (): void => 
       target,
       contacts: { enabled: false },
     });
-    assert.deepEqual({ validation: accepted.validation, skeleton: accepted.motion?.skeleton }, { validation: { success: true, value: null }, skeleton: "target-rig" }, "a new call has no leftover bone requirements");
+    assert.ok(accepted.success);
+    assert.equal(accepted.value.motion.skeleton, "target-rig", "a new call has no leftover bone requirements");
   });
 });

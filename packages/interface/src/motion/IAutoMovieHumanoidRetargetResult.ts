@@ -1,21 +1,25 @@
-import type { IAutoMovieConstraintValidation } from "../validation/IAutoMovieConstraintValidation";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
 import type { IAutoMovieHumanoidRetargetCharacterization } from "./IAutoMovieHumanoidRetargetCharacterization";
 import type { IAutoMovieMotion } from "./IAutoMovieMotion";
 
 /**
- * Result of retargeting. `motion` and `characterization` are present only when
- * every structural, scale, and target-ROM check passed. Contact residual
- * warnings preserve both outputs and remain in validation; errors return both
- * payloads as null. The output clip borrows unchanged pose and expression data
+ * Result of retargeting. The clip and its characterization are available
+ * after structural, scale, and target-ROM admission. Contact residual warnings
+ * retain the admitted clip. The output clip borrows unchanged pose and expression data
  * from the source, so consumers treat it as immutable.
  */
-export interface IAutoMovieHumanoidRetargetResult {
-  /** Validation envelope containing field-located failures. */
-  validation: IAutoMovieConstraintValidation;
+export type IAutoMovieHumanoidRetargetResult =
+  | IAutoMovieResult.ISuccess<IAutoMovieHumanoidRetargetResult.IValue, IAutoMovieConstraintError>
+  | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>;
 
-  /** Retargeted clip, or `null` when validation failed. */
-  motion: IAutoMovieMotion | null;
+export namespace IAutoMovieHumanoidRetargetResult {
+  /** An admitted clip and the binding needed to play it. */
+  export interface IValue {
+    /** Retargeted clip. */
+    motion: IAutoMovieMotion;
 
-  /** The rig characterization required to play the clip on the target. */
-  characterization: IAutoMovieHumanoidRetargetCharacterization | null;
+    /** The rig characterization required to play the clip on the target. */
+    characterization: IAutoMovieHumanoidRetargetCharacterization;
+  }
 }
