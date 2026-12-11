@@ -86,7 +86,7 @@ export namespace IAutoMovieMotionHumanAidWalk {
     brace?: IBrace;
 
     /**
-     * Finite, nonnegative film seconds after both feet reach this station. The
+     * Nonnegative film seconds after both feet reach this station. The
      * aid and both feet stay planted and the chosen hands keep their grips. A
      * positive hold emits `aidPauseN` and `aidResumeN`, where `N` is the
      * station number starting at one. The default is zero.

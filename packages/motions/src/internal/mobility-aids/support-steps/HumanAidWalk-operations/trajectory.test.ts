@@ -51,7 +51,10 @@ describe("trajectory", () => {
       zero.errors.map(({ kind, path, value }) => [kind, path, value]),
       [["parameter", "stations[0].duration", 0]],
     );
-    const incomplete = trajectory(start, {
+    assert.deepEqual(zero.errors[0]?.feasible, {
+      kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+    });
+    const incomplete: ReturnType<typeof trajectory> = trajectory(start, {
       prop: "cane",
       kind: "cane",
       stations: [

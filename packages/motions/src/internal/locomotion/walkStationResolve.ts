@@ -9,7 +9,6 @@ import type {
 
 import { SAMPLE as HUMAN_FORMATION_SAMPLE } from "../ensemble/human-formation/SAMPLE";
 import { prepare as humanFormationPrepare } from "../ensemble/human-formation/prepare";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type { IResolvedWalkStation } from "./IResolvedWalkStation";
 import { WALK_STATION_SPACING } from "./WALK_STATION_SPACING";
@@ -34,20 +33,12 @@ export function walkStationResolve<
   const station: IAutoMovieMotionHumanFormation.IStation | undefined =
     context.params.station;
   if (station === undefined) return { success: true, value: { context } };
-  if (typeof station.formation !== "object" || station.formation === null ||
-      station.formation.frame === undefined)
-    return humanValidationFailure(context, [{
-      kind: "parameter",
-      axis: "station.formation",
-      value: station.formation,
-      reason: "the station has no authored formation frame",
-      fix: "give the station its formation, including its frame",
-    }]);
   const { offset: start }: IAutoMovieMotionHumanActionContext<P> = context;
-  const prepared = readHumanValidation(context, () => humanFormationPrepare(station.formation));
+  const prepared: IAutoMovieResult<ReturnType<typeof humanFormationPrepare>, IAutoMovieMotionError, null> =
+    readHumanValidation(context, () => humanFormationPrepare(station.formation));
   if (!prepared.success) return prepared;
-  const formation = prepared.value;
-  const rested = walkStationRests(context, station, formation.end);
+  const formation: ReturnType<typeof humanFormationPrepare> = prepared.value;
+  const rested: ReturnType<typeof walkStationRests> = walkStationRests(context, station, formation.end);
   if (!rested.success) return rested;
   return readHumanValidation(context, () => resolve(station, rested.value));
 
