@@ -17,11 +17,4 @@ export function validateClipDuration(duration: number, path: string): void {
       fault.value,
       `sampleClip clip ${fault.message}`,
     );
-  if (!Number.isFinite(duration))
-    throw new ClipPlaybackInputError(
-      "range",
-      `${path}.duration`,
-      duration,
-      `sampleClip clip duration must be finite, but was ${duration}`,
-    );
 }

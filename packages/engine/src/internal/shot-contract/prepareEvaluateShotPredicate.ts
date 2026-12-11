@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareMeasure } from "./prepareMeasure";
-import { shotContractDiagnostic } from "./shotContractDiagnostic";
 
 /**
  * Measure one typed shot-contract predicate in the compiled artifacts at a
@@ -26,13 +25,11 @@ import { shotContractDiagnostic } from "./shotContractDiagnostic";
  *
  * @param reader The subject reader of the grading call.
  * @param predicate The contract predicate to measure.
- * @param timePath The source field of the second at which it will be graded.
  * @returns The reader of the predicate at a shot-local second.
  */
 export function prepareEvaluateShotPredicate(
   reader: Parameters<typeof prepareMeasure>[0],
   predicate: IAutoMovieShotPredicate,
-  timePath: string,
 ): (t: number) => IAutoMovieResult<
   IAutoMovieCompiledPredicateResult,
   IAutoMovieAuthoringDiagnostic
@@ -51,19 +48,6 @@ export function prepareEvaluateShotPredicate(
   };
   if (!measurement.success) return () => ({ ...measurement, value: unresolved });
   return (t) => {
-    if (!Number.isFinite(t))
-      return {
-        success: false,
-        value: unresolved,
-        errors: [shotContractDiagnostic({
-          kind: "range",
-          path: timePath,
-          value: t,
-          expected: "A finite shot-local second.",
-          reason: `The sample time ${t} is not finite.`,
-          fix: "Correct the shot clock or source event sample time.",
-        })],
-      };
     const actual: number = measurement.value(t);
     return {
       ...measurement,

@@ -63,7 +63,7 @@ export namespace AutoMovieEngineCompositionPose {
    * off its shoulder.
    *
    * @param input Both sides' reaches and the preferred height.
-   * @returns The admitted shoulder reader or the reach or height finding. The
+   * @returns The admitted shoulder reader or the reach finding. The
    *   reader returns the shared point and both distances or refuses the gap.
    */
   export function prepareMutualGoal(
@@ -72,7 +72,7 @@ export namespace AutoMovieEngineCompositionPose {
     const a: IMutualFixed["a"] = input.a;
     const b: IMutualFixed["b"] = input.b;
     for (const [name, side] of [["a", a], ["b", b]] as const)
-      if (!(0 < side.reach && side.reach <= side.limit && Number.isFinite(side.limit)))
+      if (side.reach <= 0 || side.limit < side.reach)
         return fail({
           kind: "range",
           path: `$input.${name}.reach`,
@@ -81,12 +81,6 @@ export namespace AutoMovieEngineCompositionPose {
           reason: `A mutual goal needs 0 < reach <= limit, but had reach ${side.reach} and limit ${side.limit}`,
           fix: "give the side a positive comfortable reach within its straight arm's reach",
         });
-    if (input.height !== undefined && !Number.isFinite(input.height))
-      return fail({
-        kind: "range", path: "$input.height", value: input.height,
-        expected: "a finite height in metres", reason: "the preferred contact height is not finite",
-        fix: "give a finite height or omit the preference",
-      });
     const reaches: number = a.reach + b.reach;
     const apartness: number = Math.abs(a.reach - b.reach);
     const most: number = Math.min(a.limit / a.reach, b.limit / b.reach);
@@ -100,10 +94,10 @@ export namespace AutoMovieEngineCompositionPose {
     ) => {
       const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
       const apart: number = AutoMovieEngineVector3.length(span);
-      if (apart <= 1e-9 || !Number.isFinite(apart))
+      if (apart <= 1e-9)
         return fail({
           kind: "range", path: "$input.shoulders", value: { from, to, apart },
-          expected: "two finite shoulder positions at different places",
+          expected: "two shoulder positions at different places",
           reason: "A mutual goal needs two shoulders at different places",
           fix: "place both shoulders at finite, distinct positions",
         });
@@ -449,10 +443,9 @@ export namespace AutoMovieEngineCompositionPose {
         reason: "The framing goal has no subjects.",
         fix: "List a subject the camera should frame.",
       }));
-    range("fill", goal.fill > 0 && goal.fill <= 1, "greater than 0 and at most 1");
-    range("fieldOfView", goal.fieldOfView > 0 && goal.fieldOfView < Math.PI, "between 0 and π radians");
-    range("elevation", Math.abs(goal.elevation) < Math.PI / 2, "between −π/2 and π/2 radians");
-    range("bearing", Number.isFinite(goal.bearing), "a finite angle in radians");
+    range("fill", goal.fill <= 0 || goal.fill > 1, "greater than 0 and at most 1");
+    range("fieldOfView", goal.fieldOfView <= 0 || goal.fieldOfView >= Math.PI, "between 0 and π radians");
+    range("elevation", Math.abs(goal.elevation) >= Math.PI / 2, "between −π/2 and π/2 radians");
     if (errors.length > 0) return { success: false, value: null, errors };
 
     const subjects: readonly string[] = [...goal.subjects];
@@ -521,11 +514,11 @@ export namespace AutoMovieEngineCompositionPose {
     };
 
     function range(
-      field: "fill" | "fieldOfView" | "elevation" | "bearing",
-      valid: boolean,
+      field: "fill" | "fieldOfView" | "elevation",
+      outside: boolean,
       condition: string,
     ): void {
-      if (!valid)
+      if (outside)
         errors.push(compositionError({
           kind: "range",
           path: `$framing.goal.${field}`,

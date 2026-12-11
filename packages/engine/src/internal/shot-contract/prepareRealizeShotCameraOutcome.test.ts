@@ -113,7 +113,7 @@ test("realizes a shot camera after its prerequisites are available", (): void =>
         ...input,
       },
       () => prepareSubjects(subjects),
-    )(time, "$shot.contract.reviewFrames[0].time");
+    )(time);
   }
 
   function grade(

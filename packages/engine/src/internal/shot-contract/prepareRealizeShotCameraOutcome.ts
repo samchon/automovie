@@ -32,7 +32,7 @@ import { shotContractDiagnostic } from "./shotContractDiagnostic";
 export function prepareRealizeShotCameraOutcome(
   input: IShotCameraOutcomeInput,
   prepareSubjects: () => ReturnType<IAutoMovieShotContractSubjectReader["prepareCameraSubjects"]>,
-): (t: number, timePath: string) => IAutoMovieResult<ICameraOutcome, IAutoMovieAuthoringDiagnostic> {
+): (t: number) => IAutoMovieResult<ICameraOutcome, IAutoMovieAuthoringDiagnostic> {
   const required: readonly string[] = input.requiredSubjects;
   const camera: IAutoMovieCamera | undefined = input.cameras.find(
     (candidate: IAutoMovieCamera): boolean => candidate.id === input.camera,
@@ -99,21 +99,7 @@ export function prepareRealizeShotCameraOutcome(
   const aspect: number = frameFormat.width / frameFormat.height;
   let crop: IAutoMovieResult<IAutoMovieDeliveryCropNdc, IAutoMovieAuthoringDiagnostic, null> | undefined;
   const sampleSubjects = prepareSubjects();
-  return (t, timePath) => {
-    if (!Number.isFinite(t))
-      return {
-        success: false,
-        value: unmeasured(t),
-        errors: [shotContractDiagnostic({
-          kind: "range",
-          path: timePath,
-          value: t,
-          location: { subject: camera.id },
-          expected: "A finite shot-local second.",
-          reason: `The camera sample time ${t} is not finite.`,
-          fix: "Correct the review frame time or shot duration.",
-        })],
-      };
+  return (t) => {
     const resolved: IAutoMovieResolvedCamera = resolveCamera.value(t);
     const errors: IAutoMovieAuthoringDiagnostic[] = [];
     const warnings: IAutoMovieAuthoringDiagnostic[] = [];

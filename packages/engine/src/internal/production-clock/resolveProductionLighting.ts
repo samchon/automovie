@@ -27,5 +27,5 @@ export function resolveProductionLighting(
     lights: props.lighting.lights,
     clips: props.lighting.motions,
     seconds: props.storySeconds,
-  }, "$production.lighting.motions", "$production.storySeconds");
+  }, "$production.lighting.motions");
 }

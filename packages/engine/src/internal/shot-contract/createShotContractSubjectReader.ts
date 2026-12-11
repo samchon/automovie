@@ -477,15 +477,6 @@ function prepareMotionValue<Value>(
       reason: `motion "${motion.id}" must have keyframes to sample`,
       fix: "Supply pose keyframes for the selected motion.",
     });
-  if (!Number.isFinite(motion.duration))
-    return refusal({
-      kind: "range",
-      path: `$shot.compiled.motions[${entry.index}].duration`,
-      value: motion.duration,
-      expected: "The selected motion has a finite duration.",
-      reason: `motion "${motion.id}" has duration ${motion.duration}`,
-      fix: "Supply a finite duration for the selected motion.",
-    });
   return { success: true, value: prepare() };
 }
 

@@ -340,10 +340,9 @@ export namespace AutoMovieEngineShotContract {
     function measurePredicates(
       predicates: readonly IAutoMovieShotPredicate[],
       time: number,
-      timePath: string,
     ): IAutoMovieCompiledPredicateResult[] {
       return predicates.map((predicate) => {
-        const result = prepareEvaluateShotPredicate(reader, predicate, timePath)(time);
+        const result = prepareEvaluateShotPredicate(reader, predicate)(time);
         warnings.push(...(result.warnings ?? []));
         if (!result.success) errors.push(...result.errors);
         return result.value;
@@ -353,12 +352,11 @@ export namespace AutoMovieEngineShotContract {
       state: IAutoMovieShotContract["opening"][number],
       time: number,
       path: string,
-      timePath: string,
       field: string,
       expectation: string,
     ): IStateOutcome {
       const predicates: IAutoMovieCompiledPredicateResult[] =
-        measurePredicates(state.predicates, time, timePath);
+        measurePredicates(state.predicates, time);
       const passed: boolean = predicates.every(
         (predicate: IAutoMovieCompiledPredicateResult): boolean =>
           predicate.passed,
@@ -373,7 +371,6 @@ export namespace AutoMovieEngineShotContract {
           state,
           0,
           `$shot.contract.opening[${index}]`,
-          "$shot.contract.opening",
           "opening state",
           "must satisfy every typed predicate at time 0",
         ),
@@ -384,17 +381,14 @@ export namespace AutoMovieEngineShotContract {
           state,
           props.contract.durationSeconds,
           `$shot.contract.closing[${index}]`,
-          "$shot.contract.durationSeconds",
           "closing state",
           `must satisfy every typed predicate at ${props.contract.durationSeconds}s`,
         ),
     );
 
     const samples: Map<string, INamedInstant> = new Map();
-    const samplePlaces: Map<string, number> = new Map();
-    props.compiled.eventSamples.forEach((sample, index) => {
+    props.compiled.eventSamples.forEach((sample) => {
       samples.set(sample.id, sample);
-      samplePlaces.set(sample.id, index);
     });
     if (
       samples.size !== props.compiled.eventSamples.length ||
@@ -418,13 +412,7 @@ export namespace AutoMovieEngineShotContract {
           const time: number = sample?.time ?? event.window.from;
           const path: string = `$shot.contract.events[${index}]`;
           const predicates: IAutoMovieCompiledPredicateResult[] =
-            measurePredicates(
-              event.predicates,
-              time,
-              sample === undefined
-                ? `${path}.window.from`
-                : `$shot.compiled.eventSamples[${samplePlaces.get(event.id)}].time`,
-            );
+            measurePredicates(event.predicates, time);
           const samplePassed: boolean =
             sample !== undefined &&
             event.subjects.every(
@@ -449,13 +437,13 @@ export namespace AutoMovieEngineShotContract {
         },
       );
 
-    const cameraTimes = new Map<number, string>([[0, "$shot.contract.opening"]]);
-    props.contract.reviewFrames.forEach((frame, index) => {
-      if (!cameraTimes.has(frame.time))
-        cameraTimes.set(frame.time, `$shot.contract.reviewFrames[${index}].time`);
-    });
-    if (!cameraTimes.has(props.contract.durationSeconds))
-      cameraTimes.set(props.contract.durationSeconds, "$shot.contract.durationSeconds");
+    const cameraTimes: number[] = [
+      ...new Set<number>([
+        0,
+        ...props.contract.reviewFrames.map((frame) => frame.time),
+        props.contract.durationSeconds,
+      ]),
+    ].sort((left, right) => left - right);
     const cameraInput: IShotCameraOutcomeInput = {
       requiredSubjects: props.contract.camera.requiredSubjects,
       cameras: props.compiled.scene.cameras,
@@ -468,9 +456,9 @@ export namespace AutoMovieEngineShotContract {
       () => reader.prepareCameraSubjects(cameraInput.requiredSubjects),
     );
     const camera: ICameraOutcome[] = [];
-    for (const [time, path] of [...cameraTimes].sort(([left], [right]) => left - right)) {
+    for (const time of cameraTimes) {
       const outcome: IAutoMovieResult<ICameraOutcome, IAutoMovieAuthoringDiagnostic> =
-        readCamera(time, path);
+        readCamera(time);
       camera.push(outcome.value);
       warnings.push(...(outcome.warnings ?? []));
       if (!outcome.success) errors.push(...outcome.errors);

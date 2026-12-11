@@ -25,21 +25,7 @@ import { applyLightOverride } from "./applyLightOverride";
 export function resolveShotLighting(
   input: IAutoMovieShotLightingInput,
   clipsPath: string = "$shot.lightMotions",
-  secondsPath: string = "$shot.seconds",
 ): IAutoMovieShotLightingInput.IResult {
-  if (!Number.isFinite(input.seconds))
-    return {
-      success: false,
-      value: [...input.lights],
-      errors: [lightError({
-        kind: "range",
-        path: secondsPath,
-        value: input.seconds,
-        expected: "A finite clock second.",
-        reason: `The lighting sample time ${input.seconds} is not finite.`,
-        fix: "Supply a finite time on the lighting clock.",
-      })],
-    };
   const staged: Map<string, IAutoMovieLight> = new Map(
     input.lights.map((light: IAutoMovieLight): [string, IAutoMovieLight] => [
       light.id,
