@@ -49,9 +49,8 @@ describe("playgroundVehicleTrajectory", (): void => {
           failures.push(`${at}: ${error instanceof Error ? error.message : String(error)}`);
         }
       }
-      }
-    assert.ok(ridden > 0, "the catalog rides at least one object");
     }
+    assert.ok(ridden > 0, "the catalog rides at least one object");
     assert.deepEqual(failures, []);
   });
 });

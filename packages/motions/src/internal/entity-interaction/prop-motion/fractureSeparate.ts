@@ -90,13 +90,13 @@ export function fractureSeparate(
           const {
             position,
             rotation,
-            velocity: t > stop ? ZERO : velocity,
+            velocity,
           }: AutoMovieEngineMotionBallistic.IFlightLegState =
             flight.at(elapsed);
           return {
             frame: { position, rotation: rotation! },
             shard: shards[index]!,
-            velocity,
+            velocity: t > stop ? ZERO : velocity,
           };
         },
       );
