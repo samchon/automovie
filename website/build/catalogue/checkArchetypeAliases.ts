@@ -663,6 +663,16 @@ export function checkArchetypeAliases(): void {
       AutoMovieArchetypeQuadruped.create,
     ),
   );
+  for (const subject of ["createQuadruped", "createFoal", ...Object.values(animals)])
+    assert.equal(GalleryCatalogue.producer(subject)?.validates, true, subject);
+  assert.throws(
+    () => ArchetypeRegistry.build("createQuadruped", { kind: "bird" }),
+    (error: unknown): boolean =>
+      error instanceof ArchetypeRegistry.ConstructionRefusal &&
+      error.errors.some(
+        (finding) => finding.path === "kind" && finding.value === "bird",
+      ),
+  );
 
   const ballAlias = aliases.find((alias) => alias.id === "createBall");
   assert(ballAlias, "createBall preserves its saved dispatcher route");

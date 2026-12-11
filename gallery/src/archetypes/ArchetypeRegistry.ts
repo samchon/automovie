@@ -717,12 +717,23 @@ export namespace ArchetypeRegistry {
   /** Installed factories that expose typed admission instead of a bare model. */
   const VALIDATING: ReadonlySet<unknown> = new Set([
     archetypes.AutoMovieArchetypeArmour.create,
+    archetypes.AutoMovieArchetypeCamel.create,
+    archetypes.AutoMovieArchetypeCat.create,
     archetypes.AutoMovieArchetypeCostumeCuirass.create,
     archetypes.AutoMovieArchetypeCostumeGauntlet.create,
     archetypes.AutoMovieArchetypeCostumeGreave.create,
     archetypes.AutoMovieArchetypeCostumeHelmet.create,
     archetypes.AutoMovieArchetypeCostumeMail.create,
     archetypes.AutoMovieArchetypeCostumeVambrace.create,
+    archetypes.AutoMovieArchetypeDeer.create,
+    archetypes.AutoMovieArchetypeDog.create,
+    archetypes.AutoMovieArchetypeDonkey.create,
+    archetypes.AutoMovieArchetypeFoal.create,
+    archetypes.AutoMovieArchetypeHorse.create,
+    archetypes.AutoMovieArchetypeMule.create,
+    archetypes.AutoMovieArchetypeOx.create,
+    archetypes.AutoMovieArchetypePony.create,
+    archetypes.AutoMovieArchetypeQuadruped.create,
   ]);
 
   /** Reads exact producer metadata and child factory references. */
