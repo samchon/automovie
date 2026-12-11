@@ -12,7 +12,6 @@ import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped"
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * An authored forelimb or hindlimb lameness at the walk or trot: the head and
@@ -119,13 +118,13 @@ export namespace AutoMovieArchetypeQuadrupedLameness {
       Record<AutoMovieArchetypeQuadrupedBody.Limb, readonly IAutoMovieVector3[]>
     >,
   ): AutoMovieArchetype.IAdmission<Offset | undefined> {
-    return prepareArchetypeOperation(() => prepareQuadrupedLamenessArchetype(
+    return prepareQuadrupedLamenessArchetype(
       archetype,
       lameness,
       legs,
       fallback,
       parts,
       limbs,
-    ));
+    );
   }
 }

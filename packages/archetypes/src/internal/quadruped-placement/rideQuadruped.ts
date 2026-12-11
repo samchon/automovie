@@ -372,7 +372,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     footwork.jump !== undefined ||
     trajectory.lean !== undefined ||
     trajectory.lameness !== undefined;
-  const limp: AutoMovieArchetypeQuadrupedLameness.Offset | undefined =
+  const lameness: AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadrupedLameness.Offset | undefined> =
     prepareQuadrupedLamenessArchetype(
       species.archetype,
       trajectory.lameness,
@@ -381,6 +381,9 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       animal.parts,
       rig.limbs,
     );
+  warnings.push(...(lameness.warnings ?? []));
+  if (!lameness.success) return { ...lameness, warnings };
+  const limp: AutoMovieArchetypeQuadrupedLameness.Offset | undefined = lameness.value;
   const tucks: IEquineTuckFores = foresEquineTuck(rig.limbs, withers);
 
   /**
