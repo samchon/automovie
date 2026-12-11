@@ -1,6 +1,7 @@
 import type {
   IAutoMovieRenderAndSeeRequest,
   IAutoMovieRenderAndSeeResult,
+  IAutoMovieRenderResult,
   IAutoMovieResult,
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
@@ -15,7 +16,7 @@ import { renderVideoSpec } from "./renderVideoSpec";
  */
 export async function renderVideoSpecAndSee(
   request: IAutoMovieRenderAndSeeRequest,
-): Promise<IAutoMovieResult<IAutoMovieRenderAndSeeResult, IAutoMovieVideoEncodingError, null>> {
+): Promise<IAutoMovieResult<IAutoMovieRenderAndSeeResult, IAutoMovieVideoEncodingError, IAutoMovieRenderResult.ICapture | null>> {
   const rendered = await renderVideoSpec(
     request.spec,
     request.durationSeconds,

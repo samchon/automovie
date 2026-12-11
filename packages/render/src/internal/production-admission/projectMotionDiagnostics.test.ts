@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieActingRhythmError, IAutoMovieInspectionDiagnostics, IAutoMovieMotionError } from "@automovie/interface";
+import type { IAutoMovieActingRhythmError, IAutoMovieConstraintError, IAutoMovieInspectionDiagnostics, IAutoMovieMotionError } from "@automovie/interface";
 import { test } from "vitest";
 
 import { isBlockingInspectionFinding } from "../delivery-verification/isBlockingInspectionFinding";
@@ -63,4 +63,26 @@ test("shows a recoverable refusal's timed witness on the nearest frame without b
   assert.deepEqual(endpoint(29 / 30).findings.map(({ witness }) => [witness.time?.filmTime, witness.point]), [
     [1, point], [1, point],
   ]);
+});
+
+test("keeps the source constraint's reason and witness on the refused frame", (): void => {
+  const constraint: IAutoMovieConstraintError = {
+    domain: "constraint",
+    kind: "physics",
+    severity: "error",
+    path: "$input.schedule.advance",
+    value: null,
+    expected: "Advance the prepared state to the next sample.",
+    reason: "The contact solve exceeded its work budget",
+    fix: "Increase the solver work budget.",
+    location: { subject: "actor", filmTime: 0.5, point: { x: 1, y: 0, z: -1 } },
+  };
+  const read: ReturnType<typeof projectMotionDiagnostics> = projectMotionDiagnostics([constraint], 24, 1);
+  assert.deepEqual(read(11 / 24).findings, []);
+  const projected: IAutoMovieInspectionDiagnostics.IFinding | undefined = read(0.5).findings[0];
+  assert.equal(projected?.check, "motion-refusal");
+  assert.equal(projected?.code, "physics");
+  assert.deepEqual(projected?.paths, ["actor"]);
+  assert.equal(projected?.message, "The contact solve exceeded its work budget. Increase the solver work budget.");
+  assert.deepEqual(projected?.witness, { time: { filmTime: 0.5 }, point: { x: 1, y: 0, z: -1 } });
 });

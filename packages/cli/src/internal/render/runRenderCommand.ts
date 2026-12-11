@@ -1,5 +1,4 @@
 import type {
-  AutoMovieGuidePass,
   IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureRequestSource,
 } from "@automovie/interface";
@@ -53,9 +52,7 @@ export async function runRenderCommand(
   }
   const request: IAutoMovieCapturePlanRequest =
     render.AutoMovieRenderCapture.parsePlanRequest(options.request);
-  const passes: string[] = options.request.has("passes")
-    ? render.AutoMovieRenderDraw.admitControlPasses(request.passes)
-    : [];
+  const passes: readonly string[] = options.request.has("passes") ? request.passes : [];
   assertRenderBackgroundPasses(options.background, passes);
   const data: unknown =
     options.props === null
@@ -138,11 +135,17 @@ export async function runRenderCommand(
         ...(checkpoint === undefined ? {} : { checkpoint }),
         observe,
       });
+    if (!written.success) {
+      for (const { reason } of written.errors) process.stderr.write(`${reason}\n`);
+      if (written.value !== null) process.stderr.write(`${written.value.report}\n`);
+      return 1;
+    }
+    const result: (typeof written)["value"] = written.value;
     process.stdout.write(
-      `render: ${formatCount(written.frames, "frame")} into ${written.video}\nbackend ${written.backend}\n${written.report}\n` +
-        (written.controls === null
+      `render: ${formatCount(result.frames, "frame")} into ${result.video}\nbackend ${result.backend}\n${result.report}\n` +
+        (result.controls === null
           ? ""
-          : `controls ${passes.join(",")} in ${written.controls}\n`),
+          : `controls ${passes.join(",")} in ${result.controls}\n`),
     );
     return 0;
   } finally {
@@ -152,7 +155,6 @@ export async function runRenderCommand(
 
 interface IProductionRender extends AutoMovieCliRender.IRenderVideoRenderer {
   readonly AutoMovieRenderCapture: IProductionRenderCapture;
-  readonly AutoMovieRenderDraw: IProductionRenderDraw;
   readonly AutoMovieRenderInspectionKeys: readonly string[];
   readonly AutoMovieRenderVideo: AutoMovieCliRender.IRenderVideoDraw &
     Pick<typeof AutoMovieRenderVideo, "renderPreview">;
@@ -163,12 +165,6 @@ interface IProductionRenderCapture {
   parsePlanRequest(
     source: IAutoMovieCaptureRequestSource,
   ): IAutoMovieCapturePlanRequest;
-}
-
-interface IProductionRenderDraw {
-  admitControlPasses(
-    passes: readonly string[],
-  ): Exclude<AutoMovieGuidePass, "beauty">[];
 }
 
 interface IProductionRenderOwner {

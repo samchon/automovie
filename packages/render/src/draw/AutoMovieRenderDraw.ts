@@ -1,5 +1,4 @@
 import type {
-  AutoMovieGuidePass,
   IAutoMovieCaptureCell,
   IAutoMovieCaptureLayout,
   IAutoMovieCaptureSubject,
@@ -55,7 +54,7 @@ export namespace AutoMovieRenderDraw {
   /** Admit control passes in requested order. */
   export function admitControlPasses(
     passes: readonly string[],
-  ): Exclude<AutoMovieGuidePass, "beauty">[] {
+  ): ReturnType<typeof admitDrawControlPasses> {
     return admitDrawControlPasses(passes);
   }
 

@@ -38,6 +38,7 @@ import { planVideoAlphaWrap } from "./planVideoAlphaWrap";
 import { planVideoEncoding } from "./planVideoEncoding";
 import { planVideoRawPipeEncoding } from "./planVideoRawPipeEncoding";
 import { refuseVideoEncoding } from "./refuseVideoEncoding";
+import { videoBackendFailure } from "./videoBackendFailure";
 
 /**
  * Draw and encode every native frame on the subject's clock.
@@ -55,7 +56,7 @@ import { refuseVideoEncoding } from "./refuseVideoEncoding";
  */
 export async function renderDrawnVideo(
   props: IAutoMovieRenderDrawnVideoProps,
-): Promise<IAutoMovieResult<IAutoMovieDrawnVideoResult, IAutoMovieVideoEncodingError, null>> {
+): Promise<IAutoMovieResult<IAutoMovieDrawnVideoResult, IAutoMovieVideoEncodingError, IAutoMovieDrawnVideoResult | null>> {
   const { subject } = props.session;
   const spec: IAutoMovieRenderSpec = {
     ...props.spec,
@@ -163,8 +164,9 @@ export async function renderDrawnVideo(
       : planDeliveredCut({ timeline: subject.cut, times });
 
   // Control channels are admitted before any frame is drawn.
-  const passes: Exclude<AutoMovieGuidePass, "beauty">[] =
-    admitDrawControlPasses(props.controls?.passes ?? []);
+  const admittedPasses: ReturnType<typeof admitDrawControlPasses> = admitDrawControlPasses(props.controls?.passes ?? []);
+  if (!admittedPasses.success) return admittedPasses;
+  const passes: Exclude<AutoMovieGuidePass, "beauty">[] = admittedPasses.value;
   const channels: IControlChannelWriter | undefined =
     props.controls === undefined || passes.length === 0
       ? undefined
@@ -180,31 +182,43 @@ export async function renderDrawnVideo(
             : { pose: props.controls.pose }),
         });
 
-  const args: string[] = transparent
-    ? streaming
-      ? planVideoAlphaPipeWrap({
+  let args: string[] = plan.args;
+  if (transparent) {
+    if (streaming)
+      args = planVideoAlphaPipeWrap({
           outputPath: props.outputPath,
           frameRate,
           frameCount: plan.frameCount,
-        })
-      : planVideoAlphaWrap({
+        });
+    else {
+      const alpha: ReturnType<typeof planVideoAlphaWrap> = planVideoAlphaWrap({
           frameDir: props.frameDir,
           outputPath: props.outputPath,
           frameRate,
           frameCount: plan.frameCount,
-        })
-    : plan.args;
-
-  const stream: IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession | undefined =
-    props.streamEncode === undefined
-      ? undefined
-      : await props.streamEncode.begin(args, {
-          width: subject.width,
-          height: subject.height,
-          frameCount: plan.frameCount,
-          frameRate: plan.frameRate,
-          transparent,
         });
+      if (!alpha.success) return alpha;
+      args = alpha.value;
+    }
+  }
+
+  let stream: IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession | undefined;
+  try {
+    if (props.streamEncode !== undefined)
+      stream = await props.streamEncode.begin(args, {
+        width: subject.width,
+        height: subject.height,
+        frameCount: plan.frameCount,
+        frameRate: plan.frameRate,
+        transparent,
+      });
+  } catch (cause: unknown) {
+    return {
+      success: false,
+      value: null,
+      errors: [videoBackendFailure("encode", "$input.streamEncode.begin", cause)],
+    };
+  }
 
   // Every frame of the clock, drawn and streamed (or written) in order.
   const frames: IRenderDrawnVideoFrame[] = [];
@@ -255,8 +269,12 @@ export async function renderDrawnVideo(
     .map((_: number, index: number): Promise<IAutoMovieDrawnPass[]> =>
       draw(index),
     );
+  let filmTime: number | undefined;
+  let path: string = "$input.session.frame";
   try {
     for (const [index, seconds] of times.entries()) {
+      filmTime = seconds;
+      path = "$input.session.frame";
       const clock: IFrameClock = {
         frame: index,
         seconds,
@@ -283,6 +301,7 @@ export async function renderDrawnVideo(
         });
       }
       const file: string = `${props.frameDir}/${frameName(index)}`;
+      path = stream === undefined ? "$input.write" : "$input.streamEncode.writeFrame";
       await observeDrawActivity(
         props.observe,
         { ...clock, stage: "write-frame" },
@@ -321,33 +340,44 @@ export async function renderDrawnVideo(
         hash: hashRasterImage(picture),
       };
       frames.push(receipt);
+      path = "$input.frameWritten";
       props.frameWritten?.(receipt);
     }
-  } catch (cause) {
+  } catch (cause: unknown) {
     // The frames still in flight settle first, so nothing draws after the
     // failure is reported; their own refusals are not the cause.
     await Promise.allSettled(drawing);
-    const cleanupErrors: unknown[] = [];
+    const errors: IAutoMovieVideoEncodingError[] = [
+      videoBackendFailure(path === "$input.streamEncode.writeFrame" ? "encode" : "draw", path, cause, filmTime),
+    ];
     if (stream !== undefined) {
       try {
         await stream.abort();
-      } catch (abortFailure) {
-        cleanupErrors.push(abortFailure);
+      } catch (abortFailure: unknown) {
+        errors.push(videoBackendFailure("cleanup", "$input.streamEncode.abort", abortFailure));
       }
     }
-    if (props.incompleteAudit !== undefined && packets.length !== 0) {
+    const diagnostics: IAutoMovieInspectionDiagnostics.IAudit | undefined =
+      packets.length === 0 ? undefined : reduceInspectionEpisodes(packets, times.length);
+    if (diagnostics !== undefined) {
       try {
-        props.incompleteAudit(reduceInspectionEpisodes(packets, times.length));
-      } catch (auditFailure) {
-        cleanupErrors.push(auditFailure);
+        props.incompleteAudit?.(diagnostics);
+      } catch (auditFailure: unknown) {
+        errors.push(videoBackendFailure("cleanup", "$input.incompleteAudit", auditFailure));
       }
     }
-    if (cleanupErrors.length !== 0)
-      throw new AggregateError(
-        [cause, ...cleanupErrors],
-        cause instanceof Error ? cause.message : String(cause),
-      );
-    throw cause;
+    return {
+      success: false,
+      value: stream !== undefined || frames.length === 0
+        ? null
+        : {
+            frames,
+            args,
+            frameRate,
+            ...(diagnostics === undefined ? {} : { diagnostics }),
+          },
+      errors,
+    };
   }
 
   const diagnostics: IAutoMovieInspectionDiagnostics.IAudit | undefined =
@@ -392,9 +422,22 @@ export async function renderDrawnVideo(
       ? {}
       : { controls: finishControlChannels(channels) }),
   };
-  if (stream !== undefined) await stream.end(drawn);
-  else await props.encode(args, drawn);
-  return { success: true, value: { ...drawn, args, frameRate } };
+  const value: IAutoMovieDrawnVideoResult = { ...drawn, args, frameRate };
+  try {
+    if (stream !== undefined) await stream.end(drawn);
+    else await props.encode(args, drawn);
+  } catch (cause: unknown) {
+    const errors: IAutoMovieVideoEncodingError[] = [
+      videoBackendFailure("encode", stream === undefined ? "$input.encode" : "$input.streamEncode.end", cause),
+    ];
+    try {
+      await stream?.abort();
+    } catch (abortFailure: unknown) {
+      errors.push(videoBackendFailure("cleanup", "$input.streamEncode.abort", abortFailure));
+    }
+    return { success: false, value: stream === undefined ? value : null, errors };
+  }
+  return { success: true, value };
 }
 
 interface IFrameClock {

@@ -1,6 +1,5 @@
 import type {
   IAutoMovieCapturePlanRequest,
-  IAutoMovieDrawnVideoResult,
 } from "@automovie/interface";
 import type {
   AutoMovieRenderDrawSession,
@@ -45,7 +44,7 @@ export async function runRenderDraft(props: IRunRenderDraftProps): Promise<numbe
       const outputPath: string = path.join(stage, filename);
       const { from, to, rate }: typeof request.sampling = request.sampling;
       const inspection: typeof request.inspection = request.inspection;
-      const result: IAutoMovieDrawnVideoResult = await props.render({
+      const rendered: Awaited<ReturnType<typeof props.render>> = await props.render({
         ...options.draft,
         session,
         spec: PRODUCTION_RENDER_SPEC,
@@ -78,6 +77,11 @@ export async function runRenderDraft(props: IRunRenderDraftProps): Promise<numbe
           },
         },
       });
+      if (!rendered.success) {
+        for (const { reason } of rendered.errors) process.stderr.write(`${reason}\n`);
+        return 1;
+      }
+      const result: (typeof rendered)["value"] = rendered.value;
       const output: string = path.join(folder, filename);
       await fs.rename(outputPath, output);
       process.stdout.write(

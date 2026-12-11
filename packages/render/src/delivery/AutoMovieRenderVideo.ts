@@ -66,7 +66,9 @@ export namespace AutoMovieRenderVideo {
    */
   export const renderPreview: typeof renderPreviewInternal = renderPreviewInternal;
   /** Plan a lossless, silent QuickTime wrapper for transparent PNG frames. */
-  export function planAlphaWrap(props: IAutoMoviePlanAlphaWrapProps): string[] {
+  export function planAlphaWrap(
+    props: IAutoMoviePlanAlphaWrapProps,
+  ): IAutoMovieResult<string[], IAutoMovieVideoEncodingError, null> {
     return planVideoAlphaWrap(props);
   }
 

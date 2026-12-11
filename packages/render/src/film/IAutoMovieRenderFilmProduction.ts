@@ -1,5 +1,6 @@
 import type {
   IAutoMovieActingRhythmError,
+  IAutoMovieConstraintError,
   IAutoMovieCompiledEffect,
   IAutoMovieContactReceipt,
   IAutoMovieDeliveryContentAudit,
@@ -325,7 +326,7 @@ export namespace IAutoMovieRenderFilmProduction {
   /** The whole-performance findings and coverage shared by inspection samples. */
   export interface IVerdicts extends Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
     /** Recoverable motion refusals and acting warnings on the film clock. */
-    motionDiagnostics?: readonly (IAutoMovieMotionError | IAutoMovieActingRhythmError)[];
+    motionDiagnostics?: readonly (IAutoMovieMotionError | IAutoMovieActingRhythmError | IAutoMovieConstraintError)[];
   }
 
   /** The camera requirements of one placed sample. */

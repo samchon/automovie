@@ -216,7 +216,7 @@ export async function runCaptureCommand(
         throw new Error(
           "Capture --resume needs the production in a git checkout, which proves the source each still was drawn from",
         );
-      record = await host.capture({
+      const captured: Awaited<ReturnType<typeof host.capture>> = await host.capture({
         request,
         ...(source === null
           ? {}
@@ -243,6 +243,11 @@ export async function runCaptureCommand(
           ? {}
           : { section: { worldRoot: seal.section.worldRoot } }),
       });
+      if (!captured.success) {
+        for (const { reason } of captured.errors) process.stderr.write(`${reason}\n`);
+        return 1;
+      }
+      record = captured.value;
     } finally {
       await host.close();
     }

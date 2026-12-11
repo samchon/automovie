@@ -1,11 +1,12 @@
-import type { IAutoMovieActingRhythmError, IAutoMovieInspectionDiagnostics, IAutoMovieMotionError } from "@automovie/interface";
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
+import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import { countEncodedFrames } from "../encoded-timing/countEncodedFrames";
 import type { IProjectedMotionInterval } from "./IProjectedMotionInterval";
 
 /** Prepare film-time findings once and expose the ones active at a sample. */
 export function projectMotionDiagnostics(
-  diagnostics: readonly (IAutoMovieMotionError | IAutoMovieActingRhythmError)[] | undefined,
+  diagnostics: IAutoMovieRenderFilmProduction.IVerdicts["motionDiagnostics"],
   fps: number,
   duration: number,
 ): (
@@ -28,7 +29,7 @@ export function projectMotionDiagnostics(
     const interval: IAutoMovieInspectionDiagnostics.IInterval | undefined =
       finding.domain === "rhythm" ? finding.span : undefined;
     const projected: IAutoMovieInspectionDiagnostics.IFinding = {
-      check: finding.domain === "motion" ? "motion-refusal" : "acting-rhythm",
+      check: finding.domain === "rhythm" ? "acting-rhythm" : "motion-refusal",
       key: JSON.stringify([finding.path, index]),
       code: finding.kind,
       paths: location?.subject === undefined ? [] : [location.subject],

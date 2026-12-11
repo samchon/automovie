@@ -1,7 +1,16 @@
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
-/** Video encoding inputs could not be admitted. */
+/** A video input, host operation or delivery was refused. */
 export type IAutoMovieVideoEncodingError = IAutoMovieErrorBase<
   "video-encoding",
-  "clock" | "frame-rate" | "raster" | "audio" | "controls" | "preview-range"
+  | "clock"
+  | "frame-rate"
+  | "raster"
+  | "audio"
+  | "controls"
+  | "preview-range"
+  | "draw"
+  | "encode"
+  | "delivery"
+  | "cleanup"
 >;

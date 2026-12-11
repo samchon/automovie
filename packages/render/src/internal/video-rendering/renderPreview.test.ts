@@ -5,6 +5,7 @@ import { test } from "vitest";
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import type { IAutoMovieRenderPreviewProps } from "../../draw/IAutoMovieRenderPreviewProps";
 import { AutoMovieRenderInspectionRequest } from "../../scene/AutoMovieRenderInspectionRequest";
+import { requireVideoValue } from "../test/requireVideoValue";
 import { renderPreview } from "./renderPreview";
 
 test("feeds exactly the source interval through the selected diagnostic view and retimes its samples", async (): Promise<void> => {
@@ -15,7 +16,7 @@ test("feeds exactly the source interval through the selected diagnostic view and
     AutoMovieRenderInspectionRequest.parseRequest((key: string): string | undefined =>
       key === "shade" ? "clay" : key === "grid" ? "-4,-4,4,4" : undefined,
     );
-  const video = await renderPreview({
+  const video = requireVideoValue(await renderPreview({
     session: {
       subject: { durationSeconds: 12 },
       draw: async (call: IAutoMovieDrawCall): Promise<Pick<IAutoMovieDrawnPicture, "picture">> => {
@@ -29,7 +30,7 @@ test("feeds exactly the source interval through the selected diagnostic view and
     view: "side@focus=actor", request, overlay, outputPath: "preview.mp4",
     streamEncode: {
       begin: async (args: readonly string[], format: IAutoMovieRenderDrawnVideoProps.IStreamFormat): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => {
-        assert.deepEqual(format.frameRate, [2, 1]);
+        assert.deepEqual(format.frameRate, { numerator: 2, denominator: 1 });
         assert.equal(format.frameCount, 20);
         assert.ok(args.includes("-an"));
         assert.equal(args[args.indexOf("-t") + 1], "10");
@@ -41,7 +42,7 @@ test("feeds exactly the source interval through the selected diagnostic view and
         };
       },
     },
-  });
+  }));
   assert.equal(calls[0]?.seconds, 2);
   assert.equal(calls[19]?.seconds, 3.9);
   assert.equal(calls[0]?.frame.length, 20);
@@ -50,4 +51,39 @@ test("feeds exactly the source interval through the selected diagnostic view and
   assert.ok(calls.every((call) => call.view === "side@focus=actor" && call.drawInspectionDiagnostics));
   assert.equal(new Set(video.frames.map((frame) => frame.hash)).size, 20);
   assert.deepEqual(encoded, Array.from({ length: 20 }, (_, index) => index + 1));
+});
+
+test("returns the encoder's original failure and releases an interrupted stream", async (): Promise<void> => {
+  const cause: Error = new Error("Encoder rejected the first frame");
+  const request: IAutoMovieRenderPreviewProps["request"] =
+    AutoMovieRenderInspectionRequest.parseRequest((): undefined => undefined);
+  let drawn: number = 0;
+  let aborted: number = 0;
+  const result: Awaited<ReturnType<typeof renderPreview>> = await renderPreview({
+    session: {
+      subject: { durationSeconds: 3 },
+      draw: async (): Promise<Pick<IAutoMovieDrawnPicture, "picture">> => {
+        ++drawn;
+        return { picture: { width: 2, height: 2, pixels: new Uint8ClampedArray(16) } };
+      },
+    },
+    spec: { target: "film", toneMapping: "none", codec: "h264", pixelFormat: "yuv420p", crf: 18 },
+    from: 1, to: 2, fps: 2, width: 2, height: 2, slowMotion: 1,
+    view: "side@focus=actor", request, overlay: false, outputPath: "preview.mp4",
+    streamEncode: {
+      begin: async (): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => ({
+        writeFrame: async (): Promise<never> => { throw cause; },
+        end: async (): Promise<never> => assert.fail("An interrupted stream cannot finish"),
+        abort: async (): Promise<void> => { ++aborted; },
+      }),
+    },
+  });
+  assert.equal(result.success, false);
+  assert.equal(result.value, null);
+  assert.equal(result.errors.length, 1);
+  assert.equal(result.errors[0]?.kind, "encode");
+  assert.equal(result.errors[0]?.value, cause);
+  assert.equal(result.errors[0]?.location?.filmTime, 1);
+  assert.equal(drawn, 1);
+  assert.equal(aborted, 1);
 });

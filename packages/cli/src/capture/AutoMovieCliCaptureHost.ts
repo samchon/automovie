@@ -7,7 +7,9 @@ import type {
   IAutoMovieDialogueSpeakerBinding,
   IAutoMovieMixFilmSound,
   IAutoMovieProductionFrameRate,
+  IAutoMovieResult,
   IAutoMovieRunCaptureProps,
+  IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 import type {
   AutoMovieRenderCaptureFolder,
@@ -74,7 +76,7 @@ export class AutoMovieCliCaptureHost {
    */
   public async capture(
     props: IAutoMovieCliCaptureHostInput,
-  ): Promise<IAutoMovieCaptureCompleteRecord> {
+  ): Promise<IAutoMovieResult<IAutoMovieCaptureCompleteRecord, IAutoMovieVideoEncodingError, null>> {
     const session: AutoMovieRenderDrawSession = await this.session({
       subject: props.request.subject,
       props: props.props,
@@ -269,6 +271,6 @@ export namespace AutoMovieCliCaptureHost {
      * @param fps The frame rate, frames per second.
      * @returns The rate as numerator and denominator.
      */
-    frameRate(fps: number): readonly [number, number];
+    frameRate(fps: number): IAutoMovieResult<IAutoMovieProductionFrameRate, IAutoMovieVideoEncodingError, null>;
   }
 }

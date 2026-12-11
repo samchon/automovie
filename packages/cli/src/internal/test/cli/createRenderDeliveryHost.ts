@@ -116,12 +116,14 @@ export function createRenderDeliveryHost(root: string) {
     video,
     report,
     reservation: path.join(root, "out", ".render-publish"),
-    render: (): Promise<unknown> => renderVideoImplementation(input, run),
+    render: (): ReturnType<typeof renderVideoImplementation> => renderVideoImplementation(input, run),
     readReport: async (): Promise<any> => JSON.parse(await fs.readFile(report, "utf8")),
     /** Render once and return the refusal's message; publishing fails the caller. */
     rejected: async (): Promise<string> => {
       try {
-        await renderVideoImplementation(input, run);
+        const result: Awaited<ReturnType<typeof renderVideoImplementation>> = await renderVideoImplementation(input, run);
+        if (!result.success)
+          return [...result.errors.map(({ reason }) => reason), result.value?.report].join("\n");
       } catch (error: unknown) {
         if (error instanceof Error) return error.message;
         throw error;

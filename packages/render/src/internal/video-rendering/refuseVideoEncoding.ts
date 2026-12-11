@@ -12,9 +12,17 @@ export function refuseVideoEncoding(
   return {
     success: false,
     value: null,
-    errors: [{
-      domain: "video-encoding", kind, severity: "error",
-      path, value, expected, reason, fix,
-    }],
+    errors: [
+      {
+        domain: "video-encoding",
+        kind,
+        severity: "error",
+        path,
+        value,
+        expected,
+        reason,
+        fix,
+      },
+    ],
   };
 }

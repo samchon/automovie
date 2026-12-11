@@ -15,6 +15,7 @@ import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import { MAXIMUM_FRAMES } from "./MAXIMUM_FRAMES";
 import { planVideoRawPipeEncoding } from "./planVideoRawPipeEncoding";
 import { refuseVideoEncoding } from "./refuseVideoEncoding";
+import { videoBackendFailure } from "./videoBackendFailure";
 
 /**
  * Stream a review view using an independent source and presentation clock.
@@ -72,17 +73,23 @@ export async function renderPreview(
   );
   const steadyFit: boolean = view.type === "named" && !view.follow;
   const clock: string = steadyFit ? `${from}/${fps}/${count}` : "";
-  const encoder: IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession =
-    await props.streamEncode.begin(plan.args, {
+  let encoder: IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession | undefined;
+  let kind: "draw" | "encode" = "encode";
+  let path: string = "$input.streamEncode.begin";
+  let filmTime: number | undefined;
+  const frames: IAutoMovieDrawnVideoResult["frames"] = [];
+  try {
+    encoder = await props.streamEncode.begin(plan.args, {
       width,
       height,
       frameCount: plan.frameCount,
       frameRate: plan.frameRate,
       transparent: false,
     });
-  const frames: IAutoMovieDrawnVideoResult["frames"] = [];
-  try {
     for (const [index, seconds] of times.entries()) {
+      kind = "draw";
+      path = "$input.session.draw";
+      filmTime = seconds;
       const { picture }: Pick<IAutoMovieDrawnPicture, "picture"> = await props.session.draw(
         {
           seconds,
@@ -104,6 +111,8 @@ export async function renderPreview(
         },
         `Preview frame ${index} at ${seconds} s`,
       );
+      kind = "encode";
+      path = "$input.streamEncode.writeFrame";
       await encoder.writeFrame({
         rgba: new Uint8Array(
           picture.pixels.buffer,
@@ -118,14 +127,19 @@ export async function renderPreview(
         hash: hashRasterImage(picture),
       });
     }
+    path = "$input.streamEncode.end";
+    filmTime = undefined;
     await encoder.end({ frames });
-  } catch (error: unknown) {
+  } catch (cause: unknown) {
+    const errors: IAutoMovieVideoEncodingError[] = [
+      videoBackendFailure(kind, path, cause, filmTime),
+    ];
     try {
-      await encoder.abort();
+      await encoder?.abort();
     } catch (abort: unknown) {
-      throw new AggregateError([error, abort], "Preview and encoder cleanup failed");
+      errors.push(videoBackendFailure("cleanup", "$input.streamEncode.abort", abort));
     }
-    throw error;
+    return { success: false, value: null, errors };
   }
   return { success: true, value: { frames, args: plan.args, frameRate: plan.frameRate } };
 }

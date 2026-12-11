@@ -11,6 +11,7 @@ import type {
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
 import { renderDrawnVideo } from "./renderDrawnVideo";
+import { requireVideoValue } from "../test/requireVideoValue";
 
 describe("renderDrawnVideo", (): void => {
   /** A 4 fps, half-second subject: two frames at exact binary seconds. */
@@ -118,7 +119,7 @@ describe("renderDrawnVideo", (): void => {
 
   test("draws, writes and reports every native frame in order, then encodes once", async (): Promise<void> => {
     const { events, files, props }: IHost = host(SUBJECT, {});
-    const result: IAutoMovieDrawnVideoResult = await renderDrawnVideo(props);
+    const result: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));
     // Both frames are asked for before the first is written.
     assert.deepEqual(events, [
       "frame 0 beauty delivery undefined beauty",
@@ -204,7 +205,11 @@ describe("renderDrawnVideo", (): void => {
         throw new Error("disk full");
       },
     };
-    await assert.rejects(renderDrawnVideo(failing), { message: "disk full" });
+    const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(failing);
+    assert.equal(result.success, false);
+    assert.equal(result.value, null);
+    assert.equal(result.errors[0]?.path, "$input.write");
+    assert.equal(result.errors[0]?.reason, "disk full");
     events.push("reported");
     assert.deepEqual(events.slice(-4), ["write frames/frame_00000.png", "settled 0.25", "settled 0.5", "reported"]);
   });
@@ -214,7 +219,7 @@ describe("renderDrawnVideo", (): void => {
       background: "transparent",
       outputPath: "out.mov",
     });
-    const result: IAutoMovieDrawnVideoResult = await renderDrawnVideo(props);
+    const result: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));
     assert.deepEqual(events, [
       "frame 0 beauty delivery transparent beauty",
       "frame 0.25 beauty delivery transparent beauty",
@@ -271,13 +276,13 @@ describe("renderDrawnVideo", (): void => {
         },
       },
     });
-    const result: IAutoMovieDrawnVideoResult = await renderDrawnVideo(props);
+    const result: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));
     assert.equal(files.size, 0);
     assert.deepEqual(begunFormat, {
       width: 2,
       height: 2,
       frameCount: 2,
-      frameRate: [4, 1],
+      frameRate: { numerator: 4, denominator: 1 },
       transparent: false,
     });
     assert.equal(streamed.length, 2);
@@ -314,7 +319,7 @@ describe("renderDrawnVideo", (): void => {
         }),
       },
     });
-    const result: IAutoMovieDrawnVideoResult = await renderDrawnVideo(props);
+    const result: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));
     assert.equal(files.size, 0);
     assert.equal(result.args[result.args.indexOf("-f") + 1], "image2pipe");
     assert.equal(result.args[result.args.indexOf("-i") + 1], "pipe:0");
@@ -336,9 +341,11 @@ describe("renderDrawnVideo", (): void => {
       },
       0.25,
     );
-    await assert.rejects(renderDrawnVideo(failing.props), {
-      message: "frame refused",
-    });
+    const interrupted: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(failing.props);
+    assert.equal(interrupted.success, false);
+    assert.equal(interrupted.value, null);
+    assert.equal(interrupted.errors[0]?.kind, "draw");
+    assert.equal(interrupted.errors[0]?.reason, "frame refused");
     assert.equal(aborted, true);
   });
 
@@ -383,15 +390,15 @@ describe("renderDrawnVideo", (): void => {
     const read = async (path: string): Promise<Uint8Array> => sources.get(path)!;
     const quiet: IHost = host({ ...SUBJECT, sound }, { read });
     const knocked: IHost = host({ ...SUBJECT, sound, soundEvents: { events: [knock] } }, { read });
-    const plain: IAutoMovieDrawnVideoResult = await renderDrawnVideo(quiet.props);
-    const struck: IAutoMovieDrawnVideoResult = await renderDrawnVideo(knocked.props);
+    const plain: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(quiet.props));
+    const struck: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(knocked.props));
     assert.notEqual(struck.sound?.sha256, plain.sound?.sha256);
     assert.notDeepEqual(knocked.files.get("frames/soundtrack.wav"), quiet.files.get("frames/soundtrack.wav"));
 
     // A film whose only sound is its events mixes them over an empty list
     // into the soundtrack it writes.
     const alone: IHost = host({ ...SUBJECT, soundEvents: { events: [knock] } }, {});
-    const evented: IAutoMovieDrawnVideoResult = await renderDrawnVideo(alone.props);
+    const evented: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(alone.props));
     assert.ok(alone.files.has("frames/soundtrack.wav"));
     assert.ok(alone.events.includes("write frames/soundtrack.wav"));
     assert.deepEqual(evented.sound?.receipts, []);
@@ -403,10 +410,13 @@ describe("renderDrawnVideo", (): void => {
       { ...SUBJECT, soundEvents: { events: [] } },
       { audio: "song.wav" },
     );
-    await assert.rejects(renderDrawnVideo(props), {
-      message:
+    const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(props);
+    assert.equal(result.success, false);
+    assert.equal(result.value, null);
+    assert.equal(result.errors[0]?.kind, "audio");
+    assert.equal(result.errors[0]?.reason,
         'Subject "clip" declares both sound events and the soundtrack "song.wav"; a film\'s sound comes from one of them.',
-    });
+    );
     assert.deepEqual(events, []);
   });
 
@@ -415,10 +425,13 @@ describe("renderDrawnVideo", (): void => {
       { ...SUBJECT, sound: { lines: [], cues: [], speakers: [] } },
       { audio: "song.wav" },
     );
-    await assert.rejects(renderDrawnVideo(props), {
-      message:
+    const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(props);
+    assert.equal(result.success, false);
+    assert.equal(result.value, null);
+    assert.equal(result.errors[0]?.kind, "audio");
+    assert.equal(result.errors[0]?.reason,
         'Subject "clip" declares both a sound list and the soundtrack "song.wav"; a film\'s sound comes from one of them.',
-    });
+    );
     assert.deepEqual(events, []);
   });
 
@@ -427,16 +440,23 @@ describe("renderDrawnVideo", (): void => {
       background: "transparent",
       controls: { passes: ["depth"], frameDir: "controls" },
     });
-    await assert.rejects(renderDrawnVideo(props), {
-      message:
+    const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(props);
+    assert.equal(result.success, false);
+    assert.equal(result.value, null);
+    assert.equal(result.errors[0]?.kind, "controls");
+    assert.equal(result.errors[0]?.reason,
         'Subject "clip" cannot draw control passes over a transparent background; guide passes keep their own black background',
-    });
+    );
     assert.deepEqual(events, []);
   });
 
   test("stops at a refused frame without a later write or an encode", async (): Promise<void> => {
     const { events, props }: IHost = host(SUBJECT, {}, 0.25);
-    await assert.rejects(renderDrawnVideo(props), { message: "frame refused" });
+    const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(props);
+    assert.equal(result.success, false);
+    assert.equal(result.errors[0]?.reason, "frame refused");
+    assert.equal(result.errors[0]?.location?.filmTime, 0.25);
+    assert.deepEqual(result.value?.frames.map(({ index }) => index), [0]);
     assert.deepEqual(events, [
       "frame 0 beauty delivery undefined beauty",
       "frame 0.25 beauty delivery undefined beauty",
@@ -447,7 +467,11 @@ describe("renderDrawnVideo", (): void => {
 
   test("asks for no frame after one it already knows is refused", async (): Promise<void> => {
     const { events, props }: IHost = host({ ...SUBJECT, durationSeconds: 1.25 }, {}, 0.5);
-    await assert.rejects(renderDrawnVideo(props), { message: "frame refused" });
+    const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(props);
+    assert.equal(result.success, false);
+    assert.equal(result.errors[0]?.reason, "frame refused");
+    assert.equal(result.errors[0]?.location?.filmTime, 0.5);
+    assert.deepEqual(result.value?.frames.map(({ index }) => index), [0, 1]);
     assert.deepEqual(
       events.map((event: string): string => event.split(" ").slice(0, 2).join(" ")),
       [

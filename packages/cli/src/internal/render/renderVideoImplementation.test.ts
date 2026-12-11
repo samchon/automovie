@@ -36,8 +36,8 @@ describe("render progress", () => {
       const published: Buffer = await fs.readFile(host.video);
       host.state.sceneError = true;
       const passes: [string, number | undefined, number | undefined][] = [];
-      await assert.rejects(
-        renderVideoImplementation(
+      const result: Awaited<ReturnType<typeof renderVideoImplementation>> =
+        await renderVideoImplementation(
           {
             ...host.input,
             observe(activity) {
@@ -62,9 +62,11 @@ describe("render progress", () => {
             },
           },
           host.run,
-        ),
-        /Fixture draw stopped/u,
-      );
+        );
+      assert.equal(result.success, false);
+      assert.equal(result.value?.report, host.report);
+      assert.equal(result.errors[0]?.kind, "draw");
+      assert.match(result.errors[0]?.reason ?? "", /Fixture draw stopped/u);
       const draw = await host.readReport();
       // Frames 0 and 1 are asked for together and frame 2 while frame 0 is
       // written. Frame 2 stops unacknowledged, frame 1 was the last one written
@@ -99,8 +101,8 @@ describe("render progress", () => {
     await withHost(async (host: Host): Promise<void> => {
       await host.render();
       const published: Buffer = await fs.readFile(host.video);
-      await assert.rejects(
-        renderVideoImplementation(
+      const result: Awaited<ReturnType<typeof renderVideoImplementation>> =
+        await renderVideoImplementation(
           {
             ...host.input,
             host: {
@@ -111,9 +113,11 @@ describe("render progress", () => {
             },
           },
           host.run,
-        ),
-        /Fixture mount stopped/u,
-      );
+        );
+      assert.equal(result.success, false);
+      assert.equal(result.value?.report, host.report);
+      assert.equal(result.errors[0]?.path, "delivery.mount");
+      assert.match(result.errors[0]?.reason ?? "", /Fixture mount stopped/u);
       const mount = await host.readReport();
       assert.deepEqual([mount.status, mount.failure.phase, mount.progress.requested.stage], ["failed", "mount", "mount"]);
       assert.equal(mount.progress.acknowledged, null);
@@ -128,7 +132,11 @@ describe("render progress", () => {
       await host.render();
       const published: Buffer = await fs.readFile(host.video);
       host.state.refuseEncode = true;
-      await assert.rejects(host.render(), /Fixture encoder refused input/u);
+      const result: Awaited<ReturnType<typeof renderVideoImplementation>> = await host.render();
+      assert.equal(result.success, false);
+      assert.equal(result.value?.report, host.report);
+      assert.equal(result.errors[0]?.kind, "encode");
+      assert.match(result.errors[0]?.reason ?? "", /Fixture encoder refused input/u);
       const encode = await host.readReport();
       assert.deepEqual([encode.status, encode.failure.phase, encode.progress.requested.stage], ["failed", "encode", "encode"]);
       assert.deepEqual([encode.progress.acknowledged.stage, encode.progress.acknowledged.frame], ["write-frame", 3]);
@@ -212,7 +220,10 @@ describe("render checkpoint resume", () => {
           },
         },
       };
-      await assert.rejects(renderVideoImplementation(input, host.run), /Fixture stopped/u);
+      const interrupted: Awaited<ReturnType<typeof renderVideoImplementation>> = await renderVideoImplementation(input, host.run);
+      assert.equal(interrupted.success, false);
+      assert.equal(interrupted.value?.report, host.report);
+      assert.match(interrupted.errors[0]?.reason ?? "", /Fixture stopped/u);
       const failed = await host.readReport();
       assert.deepEqual(attempted, [0, 0.25, 0.5]);
       assert.equal(failed.failure.phase, "draw");
@@ -279,12 +290,10 @@ describe("lip-sync release gate", () => {
   });
 
   async function rejectedWith(host: Host, lipSync: IAutoMovieDialogueLipSync[]): Promise<string> {
-    try {
-      await renderVideoImplementation(withLipSync(host, lipSync), host.run);
-    } catch (error: unknown) {
-      if (error instanceof Error) return error.message;
-    }
-    return assert.fail("the late line published");
+    const result: Awaited<ReturnType<typeof renderVideoImplementation>> = await renderVideoImplementation(withLipSync(host, lipSync), host.run);
+    assert.equal(result.success, false, "the late line published");
+    assert.equal(result.value?.report, host.report);
+    return result.errors.map(({ reason }) => reason).join("\n");
   }
 
   /** The host's own drawing, handing the encoder the mixed sound record a sound list would produce. */
@@ -666,7 +675,9 @@ describe("control channels", () => {
   test("publishes every guide's frames under out/controls with a record bound to the published film", async () => {
     await withChannels(async ({ root, state, render }) => {
       const out: string = path.join(root, "out");
-      const written = await render("out");
+      const result: Awaited<ReturnType<typeof render>> = await render("out");
+      assert.equal(result.success, true);
+      const written: AutoMovieCliRender.IRenderVideoResult = result.value;
       assert.deepEqual(state.requests, Array(4).fill(["delivery", "beauty"]));
       assert.equal(written.controls, path.join(out, "controls"));
       const report = JSON.parse(await fs.readFile(path.join(out, "render-report.json"), "utf8"));
@@ -704,7 +715,10 @@ describe("control channels", () => {
       const film: Buffer = await fs.readFile(path.join(out, "film.mp4"));
       const controls: Map<string, Buffer> = await readFolder(path.join(out, "controls"));
       state.encoded = header(false);
-      await assert.rejects(render("out"), /unsupported-video-profile\.color/u);
+      const result: Awaited<ReturnType<typeof render>> = await render("out");
+      assert.equal(result.success, false);
+      assert.equal(result.value?.candidate, path.join(out, "film.blocked.mp4"));
+      assert.match(result.errors.map(({ reason }) => reason).join("\n"), /unsupported-video-profile\.color/u);
       const blocked = JSON.parse(await fs.readFile(path.join(out, "render-report.json"), "utf8"));
       assert.equal(blocked.status, "blocked");
       assert.notEqual(blocked.source.sha256, sha256(film));
@@ -860,7 +874,9 @@ describe("transparent layer", () => {
   test("publishes a straight-alpha film.mov of the copied frames in its own folder without audio", async () => {
     await withLayer(async ({ folder, state, render }) => {
       const layer: string = path.join(folder, "transparent");
-      const written = await render();
+      const result: Awaited<ReturnType<typeof render>> = await render();
+      assert.equal(result.success, true);
+      const written: AutoMovieCliRender.IRenderVideoResult = result.value;
       const report = JSON.parse(await fs.readFile(path.join(layer, "render-report.json"), "utf8"));
       const film: Buffer = await fs.readFile(path.join(layer, "film.mov"));
       assert.deepEqual(
@@ -885,7 +901,9 @@ describe("transparent layer", () => {
       await render();
       const film: Buffer = await fs.readFile(path.join(layer, "film.mov"));
       state.corrupt = true;
-      await assert.rejects(render());
+      const result: Awaited<ReturnType<typeof render>> = await render();
+      assert.equal(result.success, false);
+      assert.equal(result.value?.candidate, path.join(layer, "film.blocked.mov"));
       const blocked = JSON.parse(await fs.readFile(path.join(layer, "render-report.json"), "utf8"));
       assert.deepEqual([blocked.status, blocked.profile[0].field], ["blocked", "sample[1].sha256"]);
       assert.notEqual(blocked.source.sha256, sha256(film));

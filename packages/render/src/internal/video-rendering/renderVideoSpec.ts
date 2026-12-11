@@ -9,6 +9,7 @@ import type {
 import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
 import { framePattern } from "../encoded-media/framePattern";
 import { refuseVideoEncoding } from "./refuseVideoEncoding";
+import { videoBackendFailure } from "./videoBackendFailure";
 
 /**
  * Render a clip of `durationSeconds` into a video, deterministically: compute
@@ -25,7 +26,7 @@ export async function renderVideoSpec(
   dir: string,
   outputPath: string,
   adapters: IAutoMovieRenderAdapters,
-): Promise<IAutoMovieResult<IAutoMovieRenderResult, IAutoMovieVideoEncodingError, null>> {
+): Promise<IAutoMovieResult<IAutoMovieRenderResult, IAutoMovieVideoEncodingError, IAutoMovieRenderResult.ICapture | null>> {
   const fps: number = spec.frameFormat.fps;
   const count: number = fps > 0 && durationSeconds > 0
     ? Math.round(durationSeconds * fps)
@@ -40,33 +41,39 @@ export async function renderVideoSpec(
       `renderVideo requires at least one frame; fps ${spec.frameFormat.fps} and duration ${durationSeconds} produced zero frames`,
       "Adjust the frame rate or clip duration.",
     );
-  const times: number[] = Array.from(
-    { length: count }, (_: unknown, index: number): number => index / fps,
-  );
-
-  const frames: string[] = [];
-  for (let i: number = 0; i < times.length; ++i)
-    frames.push(await adapters.captureFrame(times[i]!, i, dir));
   const inputPattern: string = `${dir}/${framePattern()}`;
   const args: string[] = ffmpegArgs(spec, inputPattern, outputPath);
-  const output: string = await adapters.encode(args, outputPath);
-  const value: IAutoMovieRenderResult = {
-    output,
-    frameCount: frames.length,
-    times,
-    frames: frames.map(
-      (
-        path: string,
-        index: number,
-      ): IAutoMovieRenderResult["frames"][number] => ({
-        index,
-        timeSeconds: times[index]!,
-        path,
-      }),
-    ),
+  const capture: IAutoMovieRenderResult.ICapture = {
+    frameCount: 0,
+    times: [],
+    frames: [],
     frameDir: dir,
     inputPattern,
     ffmpegArgs: args,
   };
-  return { success: true, value };
+  for (let index: number = 0; index < count; ++index) {
+    const timeSeconds: number = index / fps;
+    try {
+      const path: string = await adapters.captureFrame(timeSeconds, index, dir);
+      capture.frames.push({ index, timeSeconds, path });
+      capture.times.push(timeSeconds);
+      ++capture.frameCount;
+    } catch (cause: unknown) {
+      return {
+        success: false,
+        value: capture.frameCount === 0 ? null : capture,
+        errors: [videoBackendFailure("draw", "$input.adapters.captureFrame", cause, timeSeconds)],
+      };
+    }
+  }
+  try {
+    const output: string = await adapters.encode(args, outputPath);
+    return { success: true, value: { ...capture, output } };
+  } catch (cause: unknown) {
+    return {
+      success: false,
+      value: capture,
+      errors: [videoBackendFailure("encode", "$input.adapters.encode", cause)],
+    };
+  }
 }
