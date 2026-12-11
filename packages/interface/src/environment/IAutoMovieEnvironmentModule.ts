@@ -5,8 +5,12 @@ import type { IAutoMovieEnvironmentContribution } from "./IAutoMovieEnvironmentC
 
 /** The inputs and outcome of placing a module instance. */
 export namespace IAutoMovieEnvironmentModule {
-  /** The occurrence contribution or null when it cannot be constructed. */
-  export type IResult = IAutoMovieResult<IAutoMovieEnvironmentContribution, IAutoMovieError, null>;
+  /** The occurrence contribution, including independently usable records on failure. */
+  export type IResult = IAutoMovieResult<
+    IAutoMovieEnvironmentContribution,
+    IAutoMovieError,
+    IAutoMovieEnvironmentContribution | null
+  >;
 
   /** The assigned instance identity, placement and dependency access. */
   export interface IContext {
