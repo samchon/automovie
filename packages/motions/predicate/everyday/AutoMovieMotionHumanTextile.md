@@ -38,6 +38,10 @@ The author specifies two free cord particles, the draw's endpoints and timing. B
 
 Each hand drives the selected material contact through the draw. Material constraints carry the force along the remaining line.
 
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The tug-of-war rehearsal gives the two performers independent arm courses on one native cord. The scene orders the grasp before the draw, following [TWIF Rules Manual 2025, rule 27.3](https://tugofwar-twif.org/wp-content/uploads/2025/08/TWIF-Rules-Manual-2025-final-edition-II-1.pdf#page=34). The performance shares the cord's integration across the four grips, and the Gallery displays the retained material sample with the figures.
+
 # src/everyday/AutoMovieMotionHumanTextile.ts#AutoMovieMotionHumanTextile.tieShoelace
 
 ## @evidence contracts/development/common.md#meaningful-documentation
