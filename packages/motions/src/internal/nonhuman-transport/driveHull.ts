@@ -16,7 +16,7 @@ import {
 
 /**
  * A boat on a trajectory: floated on its surface by its bottom points, its oars
- * swept through the stroke.
+ * and any sliding seats sharing the stroke.
  */
 export function driveHull<Link extends string>(
   props: IAutoMovieMotionVehicleDrive.IProps<Link>,
@@ -35,10 +35,11 @@ export function driveHull<Link extends string>(
           "placement",
         );
   if (fit !== null && "success" in fit) return fit;
-  const oars: IPreparedVehicleOars<Link> | null =
+  const oars: IPreparedVehicleOars<Link> | IAutoMovieMotionVehicleDriveFailure | null =
     vehicle.oars === undefined
       ? null
-      : prepareVehicleOars(vehicle.oars, trajectory);
+      : prepareVehicleOars(vehicle.oars, trajectory, props.entity.rig);
+  if (oars !== null && "success" in oars) return oars;
   return {
     pose: (
       state: IAutoMovieMotionTrajectory.IState,

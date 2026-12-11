@@ -1,6 +1,7 @@
 import {
   AutoMovieArchetypeAircraft,
   AutoMovieArchetypeBird,
+  AutoMovieArchetypeDoubleScull,
   AutoMovieArchetypeFish,
   AutoMovieArchetypeFlower,
   AutoMovieArchetypeGrass,
@@ -21,6 +22,7 @@ import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
+  IAutoMovieVehicleHull,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -33,6 +35,57 @@ import { AutoMovieMotionFlock } from "../../entity/AutoMovieMotionFlock";
 import { AutoMovieMotionProp } from "../../entity/AutoMovieMotionProp";
 import { AutoMovieMotionRotorcraft } from "../../entity/AutoMovieMotionRotorcraft";
 import { AutoMovieMotionSnake } from "../../entity/AutoMovieMotionSnake";
+import { AutoMovieMotionVehicle } from "../../entity/AutoMovieMotionVehicle";
+
+/**
+ * @evidence contracts/development/testing.md#behavioral-verification Drives both stock scull seats on the oars' clock and reads their placed links and the fixed footplates.
+ * @evidence contracts/development/testing.md#independent-expectations The stock rail has 0.48 m of travel. The authored leg drive starts at the catch and the seats hold through the first quarter of recovery.
+ */
+test("the double scull moves both seats on its stroke while the footplates remain fixed", (): void => {
+  const model = AutoMovieArchetypeDoubleScull.create();
+  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(model);
+  const vehicle: IAutoMovieVehicleHull = {
+    type: "hull",
+    samples: [],
+    oars: {
+      sweep: ["bowLeftSweep", "bowRightSweep", "strokeLeftSweep", "strokeRightSweep"],
+      lift: ["bowLeftDip", "bowRightDip", "strokeLeftDip", "strokeRightDip"],
+      stroke: 2,
+      catch: 50,
+      finish: 30,
+      touch: 3,
+      clear: 12,
+      slip: { catch: 8, finish: 10 },
+      rhythm: { slope: 0, intercept: 0.5, minimum: 26, maximum: 36 },
+      slide: { links: ["bowSlide", "strokeSlide"], driveEnd: 0.7, recoveryStart: 0.25 },
+    },
+  };
+  const course = AutoMovieEngineMotionTrajectoryPlanner.plan({
+    start: { x: 0, z: 0, heading: 0 },
+    legs: [{ kind: "straight", length: 4 }],
+    cruise: 1,
+    startSpeed: 1,
+    endSpeed: 1,
+  });
+  if (!course.success) assert.fail(course.errors[0]!.reason);
+  const result = AutoMovieMotionVehicle.drive({ entity, vehicle, trajectory: course.data });
+  if (!result.success) assert.fail(result.reason);
+  const plan = result.plan;
+  assert.ok(plan.instants.some(({ name, time }) => name === "extract0" && time === 1));
+  assert.ok(plan.instants.some(({ name, time }) => name === "catch1" && time === 2));
+  const prepared = AutoMovieEngineEntity.prepare(entity);
+  const origin = prepared.pose(plan.pose(0));
+  for (const [time, extension] of [[0.35, 0.24], [0.7, 0.48], [1.25, 0.48], [1.625, 0.24], [2, 0]] as const) {
+    const sample = plan.pose(time);
+    const posed = prepared.pose(sample);
+    for (const station of ["bow", "stroke"] as const) {
+      const slide = `${station}Slide` as const;
+      assert.ok(Math.abs(posed.links[slide]!.position.z - origin.links[slide]!.position.z - time - extension) <= 1e-9);
+      const foot = `${station}LeftFoot` as const;
+      assert.ok(Math.abs(posed.sites[foot]!.position.z - origin.sites[foot]!.position.z - time) <= 1e-9);
+    }
+  }
+});
 
 /**
  * Pin that the bird flight law drives the stock bird archetype's own hinges.

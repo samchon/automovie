@@ -276,6 +276,9 @@ export namespace IAutoMovieVehicle {
     /** The drive's share of the cycle by stroke rate. */
     rhythm: IRhythm;
 
+    /** The synchronized seat stroke of a sliding-seat boat. */
+    slide?: IRowingSlide<Link>;
+
     /**
      * The links that turn each blade about its loom, 0 square to the water;
      * oars that do not feather when absent, as a pinned rowboat's.
@@ -287,6 +290,18 @@ export namespace IAutoMovieVehicle {
      * only with `feather`, 90 when absent.
      */
     feathered?: number;
+  }
+
+  /** Seat timing on the same clock as the oars. */
+  export interface IRowingSlide<Link extends string = string> {
+    /** Independent prismatic seats, each at zero travel at the catch. */
+    links: readonly Link[];
+
+    /** Fraction of the drive at which each seat reaches its rig's positive limit, in (0, 1]. */
+    driveEnd: number;
+
+    /** Fraction of the recovery at which the seats begin returning, in [0, 1). */
+    recoveryStart: number;
   }
 
   /** The sweep a blade travels entering and leaving the water. */
