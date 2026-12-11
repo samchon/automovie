@@ -48,9 +48,8 @@ export function prepareGroupReaction(
       effort: { weight: -0.4 + 0.8 * random.float(1) },
     },
   };
-  const gestureStroke: IAutoMovieResult<IAutoMovieMotionHumanGesture.IPreparedStroke, IAutoMovieMotionError, null> =
-    readHumanValidation(strokeContext, (): IAutoMovieMotionHumanGesture.IPreparedStroke =>
-      AutoMovieMotionHumanGesture.prepareStroke(strokeContext, strokeContext.params));
+  const gestureStroke: ReturnType<typeof AutoMovieMotionHumanGesture.prepareStroke> =
+    AutoMovieMotionHumanGesture.prepareStroke(strokeContext, strokeContext.params);
   if (!gestureStroke.success) return gestureStroke;
   const stroke: IAutoMovieMotionHumanGesture.IPreparedStroke = gestureStroke.value;
   type Name = "waiting" | "reaction" | "reactionSettled";
@@ -61,17 +60,18 @@ export function prepareGroupReaction(
         { name: "reactionSettled", length: 0.35, fixed: true },
       ],
     });
-  if (!clock.success) return clock;
+  const warnings: IAutoMovieMotionError[] = [...(gestureStroke.warnings ?? []), ...(clock.warnings ?? [])];
+  if (!clock.success) return warnings.length === 0 ? clock : { ...clock, warnings };
   const phases: IAutoMovieMotionHumanPhases<Name | "start" | "end"> = clock.value;
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
   const entered: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(strokeContext, { phases: stroke.phases });
-  const bound: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> =
-    readHumanValidation(strokeContext, (): IAutoMovieMotionHumanPreparedPart => stroke.bind(stroke.phases, [entered]).part);
+  const bound: ReturnType<typeof stroke.bind> = stroke.bind(stroke.phases, [entered]);
   if (!bound.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [bound], overlay: true });
-  const changed: IAutoMovieMotionHumanPreparedPart = bound.value;
+    return withTimingWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [bound], overlay: true }));
+  warnings.push(...(bound.warnings ?? []));
+  const changed: IAutoMovieMotionHumanPreparedPart = bound.value.part;
   const placed: IAutoMovieMotionHumanPreparedPart = retimeHumanPart({
     ...changed,
     // The enclosing action carries the entered support through all phases.
@@ -106,7 +106,11 @@ export function prepareGroupReaction(
       any: [{ window: { start: "reactionSettled", end: 1 }, kind: "inertialize", entry: 0 }],
     },
   });
-  return clock.warnings === undefined
-    ? prepared
-    : { ...prepared, warnings: [...clock.warnings, ...(prepared.warnings ?? [])] };
+  return withTimingWarnings(prepared);
+
+  function withTimingWarnings(
+    action: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult>,
+  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+    return warnings.length === 0 ? action : { ...action, warnings: [...warnings, ...(action.warnings ?? [])] };
+  }
 }
