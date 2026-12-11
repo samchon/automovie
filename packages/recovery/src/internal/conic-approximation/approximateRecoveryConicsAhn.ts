@@ -7,6 +7,7 @@ import type {
 
 import { crossRecoveryConicDirections } from "./crossRecoveryConicDirections";
 import { measureRecoveryConicDistance } from "./measureRecoveryConicDistance";
+import { recoveryConicResult } from "./recoveryConicResult";
 import { validateRecoveryConicApproximation } from "./validateRecoveryConicApproximation";
 
 /**
@@ -68,30 +69,7 @@ export function approximateRecoveryConicsAhn(
   function result(
     status: "complete" | "partial" | "refused",
   ): IAutoMovieConicApproximation.IResult {
-    if (status === "refused" || arcs === undefined)
-      return {
-        method,
-        success: false,
-        arcs: [],
-        diagnostics,
-        maximumSampleErrorMm: 0,
-        certified: false,
-        queries,
-      };
-    return {
-      method,
-      success: true,
-      type: status,
-      arcs,
-      diagnostics,
-      maximumSampleErrorMm: arcs.reduce(
-        (maximum: number, arc: IAutoMovieRegisteredConicArc): number =>
-          Math.max(maximum, arc.maximumSampleErrorMm),
-        0,
-      ),
-      certified: false,
-      queries,
-    };
+    return recoveryConicResult(method, status, arcs, queries, diagnostics);
   }
   if (diagnostics.length !== 0) return result("refused");
   diagnostics.push(

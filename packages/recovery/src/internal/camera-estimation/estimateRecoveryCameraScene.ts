@@ -8,6 +8,8 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { admitRecoveryCameraScene } from "./admitRecoveryCameraScene";
@@ -101,30 +103,23 @@ export function estimateRecoveryCameraScene(
         checkpoint,
       );
     checkpoint("camera-scene-ready", 1, 1);
-    return {
+    return completeRecovery(
       operator,
-      success: true,
-      type: "partial",
+      "partial",
       value,
-      diagnostics: [
+      [
         `Conditional sparse component: ${value.registeredViews.length}/${stable.views.length} images; ${value.stopReason}`,
         "Supplied intrinsics and rigidity remain assertions; physical scale, material/landmark truth, unseen geometry and an editable surface remain unobserved",
         "Global conflicts are withheld before seed geometry; failed camera/point/observation transactions preserve the last qualified checkpoint",
       ],
-    };
+    );
   } catch (error: unknown) {
     if (error === cancellation && !callback && !polling.callback)
-      return {
-        operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: [cancellation.message],
-      };
-    return {
+      return terminateRecovery(operator, "cancelled", [cancellation.message]);
+    return terminateRecovery(
       operator,
-      success: false,
-      type: admitted || callback || polling.callback ? "failed" : "refused",
-      diagnostics: [error instanceof Error ? error.message : String(error)],
-    };
+      admitted || callback || polling.callback ? "failed" : "refused",
+      [error instanceof Error ? error.message : String(error)],
+    );
   }
 }

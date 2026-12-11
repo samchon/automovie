@@ -18,6 +18,8 @@ import type {
   IAutoMovieRecoveryTerminalSeed,
 } from "@automovie/interface";
 
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import {
@@ -72,12 +74,7 @@ export function observeRecoverySections<
   };
   try {
     if (pollRecoveryCancellation(cancellation))
-      return {
-        operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: ["Cancelled before section observation"],
-      };
+      return terminateRecovery(operator, "cancelled", ["Cancelled before section observation"]);
     if (
       input.coordinatesMm.length === 0 ||
       new Set(input.coordinatesMm).size !== input.coordinatesMm.length ||
@@ -106,14 +103,13 @@ export function observeRecoverySections<
             input.coordinatesMm.includes(pair.afterMm),
         ))
     )
-      return {
+      return terminateRecovery(
         operator,
-        success: false,
-        type: "refused",
-        diagnostics: [
+        "refused",
+        [
           "Named distinct plane coordinates, registered triangles, physical frame, supported basis and valid fit policy are required",
         ],
-      };
+      );
 
     const frame: IAutoMoviePlaneFrame = createRecoveryPlaneFrame(
       [0, 0, 0],
@@ -341,12 +337,11 @@ export function observeRecoverySections<
       summary: { sections: sections.length, observations, spans },
       ...(terminals === undefined ? {} : { terminals }),
     };
-    return {
+    return completeRecovery(
       operator,
-      success: true,
-      type: partial ? "partial" : "complete",
-      value: convertRecoveryCurveBundle(value, options.curveFormat),
-      diagnostics: [
+      partial ? "partial" : "complete",
+      convertRecoveryCurveBundle(value, options.curveFormat),
+      [
         "Selected plane observations only; no intervening topology, source surface fidelity or anatomical correspondence is established",
         ...reports.flatMap(
           (report: IAutoMovieRecoverySections["reports"][number]): string[] =>
@@ -357,13 +352,12 @@ export function observeRecoverySections<
             terminal.diagnostics,
         ) ?? []),
       ],
-    };
+    );
   } catch (error: unknown) {
-    return {
+    return terminateRecovery(
       operator,
-      success: false,
-      type: cancellation.requested ? "cancelled" : "failed",
-      diagnostics: [error instanceof Error ? error.message : String(error)],
-    };
+      cancellation.requested ? "cancelled" : "failed",
+      [error instanceof Error ? error.message : String(error)],
+    );
   }
 }

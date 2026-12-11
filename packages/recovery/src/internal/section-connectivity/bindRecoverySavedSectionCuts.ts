@@ -2,8 +2,11 @@ import type {
   IAutoMovieRecoverySavedSectionCutsBinding,
   IAutoMovieRecoverySlabs,
   IAutoMovieRecoverySourceLineage,
+  IAutoMovieRecoveryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { collectRecoveryContourFaceSupport } from "./collectRecoveryContourFaceSupport";
 
 /**
@@ -13,10 +16,17 @@ import { collectRecoveryContourFaceSupport } from "./collectRecoveryContourFaceS
 export function bindRecoverySavedSectionCuts(
   input: IAutoMovieRecoverySavedSectionCutsBinding.IInput,
 ): IAutoMovieRecoverySavedSectionCutsBinding.IResult {
-  function refuse(reason: string): IBindRecoverySavedSectionCutsRefuseResult {
+  function refuse(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError> {
     return {
       success: false,
-      diagnostic: `Saved section ${input.saved.coordinateMm}: ${reason}`,
+      value: null,
+      errors: [
+        recoveryFinding(
+          "saved",
+          "saved-section-binding",
+          `Saved section ${input.saved.coordinateMm}: ${reason}`,
+        ),
+      ],
     };
   }
   if (input.saved.sourceLineage.length !== input.contours.length)
@@ -152,9 +162,4 @@ function sameSet(
     values.length === target.size &&
     values.every((value: number): boolean => target.has(value))
   );
-}
-
-interface IBindRecoverySavedSectionCutsRefuseResult {
-  success: false;
-  diagnostic: string;
 }

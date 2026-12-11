@@ -7,8 +7,11 @@ import type {
   IAutoMovieRecoveryObservationProvenance,
   IAutoMovieRecoveryObservationTangents,
   IAutoMovieRecoveryObservationTransport,
-  IAutoMovieRecoveryObservationTransportRefused,
+  IAutoMovieRecoveryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
+
+import { recoveryFinding } from "../operation-results/recoveryFinding";
 
 /**
  * Transport the phase of a closed observed contour through at least three
@@ -21,11 +24,14 @@ export function transportRecoveryChart(
 ): IAutoMovieRecoveryObservationTransport {
   function refuse(
     reason: string,
-  ): IAutoMovieRecoveryObservationTransportRefused {
+  ): IAutoMovieResult.IFailure<
+    IAutoMovieRecoveryObservationTransport.IUntransported,
+    IAutoMovieRecoveryError
+  > {
     return {
       success: false,
-      diagnostics: [reason],
-      originalPathRetainedByCaller: true,
+      value: { originalPathRetainedByCaller: true },
+      errors: [recoveryFinding("transportChart", "chart-transport", reason)],
     };
   }
   function sub(
@@ -291,8 +297,7 @@ export function transportRecoveryChart(
     (entry: IAutoMovieRecoveryObservationEntry): number => entry.phase,
   );
   phase.push(1);
-  return {
-    success: true,
+  const value: IAutoMovieRecoveryObservationTransport.ITransported = {
     row: {
       name: current.name,
       pointsMm: entries.map(
@@ -341,4 +346,5 @@ export function transportRecoveryChart(
     materialCorrespondenceQualified: false,
     sourceGuideQualified: false,
   };
+  return { success: true, value };
 }

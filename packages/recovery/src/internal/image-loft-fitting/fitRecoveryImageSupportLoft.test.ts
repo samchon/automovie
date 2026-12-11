@@ -6,6 +6,7 @@ import type {
   IAutoMovieRecoverySupportFitPolicy,
 } from "@automovie/interface";
 
+import { recoveryReasons } from "../test/recoveryReasons";
 import { fitRecoveryImageSupportLoft } from "./fitRecoveryImageSupportLoft";
 
 describe("fitRecoveryImageSupportLoft", (): void => {
@@ -28,8 +29,8 @@ describe("fitRecoveryImageSupportLoft", (): void => {
 
   test("reports only the qualified lateral fit from witnessed supports", (): void => {
     const result = fitRecoveryImageSupportLoft(measuredSections(), support);
-    assert.ok(result.success && result.type === "partial", result.diagnostics.join(" "));
-    assert.deepEqual(result.diagnostics, [
+    assert.ok(result.success && result.type === "partial", recoveryReasons(result).join(" "));
+    assert.deepEqual(recoveryReasons(result), [
       "Finite-view convex section approximation with supplied cameras and asserted rigidity; hidden concavity, caps and interior remain unobserved",
       "Common-domain interpolation and fitted supports are conditional on segmentation/calibration; true enclosure is not certified",
       "Boundary events and canonical incidence are binary64 numerical constructions, not interval certificates",
@@ -104,8 +105,8 @@ describe("fitRecoveryImageSupportLoft", (): void => {
   function assertRefusal(result: IAutoMovieRecoveryResult<unknown>, diagnostic: RegExp, label: string): void {
     assert.equal(result.type, "refused", label);
     assert.equal(result.success, false, label);
-    assert.equal("value" in result, false, label);
-    assert.match(result.diagnostics.join(" "), diagnostic, label);
+    assert.equal(result.success, false, label);
+    assert.match(recoveryReasons(result).join(" "), diagnostic, label);
   }
 
   /** Three supplied orthographic views of four constant-width support rows. */

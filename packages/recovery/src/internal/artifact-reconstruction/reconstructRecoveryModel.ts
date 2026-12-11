@@ -8,6 +8,8 @@ import type {
   IAutoMovieRecoveryTensorFamiliesInput,
 } from "@automovie/interface";
 
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import {
@@ -37,51 +39,30 @@ export function reconstructRecoveryModel(
   };
   try {
     if (pollRecoveryCancellation(cancellation))
-      return {
-        operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: ["Cancelled before reconstruction"],
-      };
+      return terminateRecovery(operator, "cancelled", ["Cancelled before reconstruction"]);
     if (input.loft.intervals === undefined)
-      return {
+      return terminateRecovery(
         operator,
-        success: false,
-        type: "refused",
-        diagnostics: [
+        "refused",
+        [
           "A saved cubic bundle with explicit interval incidence is required",
         ],
-      };
+      );
 
     const canonical: IAutoMovieRecoveryTensorFamiliesInput =
       convertRecoveryCurveBundle(input, "bezier");
     options.onProgress?.("reconstruction", 0, 1);
     if (pollRecoveryCancellation(cancellation))
-      return {
-        operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: ["Cancelled before reconstruction"],
-      };
+      return terminateRecovery(operator, "cancelled", ["Cancelled before reconstruction"]);
     const value: IAutoMovieRecoveryReconstruction = reconstructRecovery(
       canonical,
       { observeWork: options.observeWork },
     );
     if (pollRecoveryCancellation(cancellation))
-      return {
-        operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: ["Cancelled before publication"],
-      };
+      return terminateRecovery(operator, "cancelled", ["Cancelled before publication"]);
     options.onProgress?.("reconstruction", 1, 1);
     if (pollRecoveryCancellation(cancellation))
-      return {
-        operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: ["Cancelled before publication"],
-      };
+      return terminateRecovery(operator, "cancelled", ["Cancelled before publication"]);
     const membership: IAutoMovieRecoveryDomainLedger = describeRecoveryDomains(
       canonical,
       value,
@@ -119,21 +100,19 @@ export function reconstructRecoveryModel(
           !report.observationComplete ||
           report.unrepresentedDomains.length > 0,
       );
-    return {
+    return completeRecovery<IAutoMovieRecoveryReconstructedModel>(
       operator,
-      success: true,
-      type: partial ? "partial" : "complete",
-      value: { ...value, membership },
+      partial ? "partial" : "complete",
+      { ...value, membership },
       diagnostics,
-    };
+    );
   } catch (failure: unknown) {
-    return {
+    return terminateRecovery(
       operator,
-      success: false,
-      type: cancellation.requested ? "cancelled" : "failed",
-      diagnostics: [
+      cancellation.requested ? "cancelled" : "failed",
+      [
         failure instanceof Error ? failure.message : String(failure),
       ],
-    };
+    );
   }
 }

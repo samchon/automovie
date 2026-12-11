@@ -7,6 +7,8 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import {
@@ -38,63 +40,40 @@ export function observeRecoveryPolyline<
   };
   try {
     if (pollRecoveryCancellation(cancellation))
-      return {
-        operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: ["Cancelled before fitting"],
-      };
+      return terminateRecovery(operator, "cancelled", ["Cancelled before fitting"]);
     if (!input.name.trim())
-      return {
+      return terminateRecovery(
         operator,
-        success: false,
-        type: "refused",
-        diagnostics: [
+        "refused",
+        [
           "A named ordered physical polyline, declared closure/corners and supported coefficient basis are required",
         ],
-      };
+      );
 
     options.onProgress?.("polyline-fit", 0, 1);
     if (pollRecoveryCancellation(cancellation))
-      return {
-        operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: ["Cancelled before fitting"],
-      };
+      return terminateRecovery(operator, "cancelled", ["Cancelled before fitting"]);
     const fit: IAutoMoviePolylineFit = fitRecoveryBezierPolyline(input);
     const value: AutoMovieRecoveryCurveData<IAutoMoviePolylineFit, Format> =
       convertRecoveryCurveBundle(fit, options.curveFormat);
     if (pollRecoveryCancellation(cancellation))
-      return {
-        operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: ["Cancelled before coefficient return"],
-      };
+      return terminateRecovery(operator, "cancelled", ["Cancelled before coefficient return"]);
     options.onProgress?.("polyline-fit", 1, 1);
     if (pollRecoveryCancellation(cancellation))
-      return {
-        operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: ["Cancelled before coefficient return"],
-      };
-    return {
+      return terminateRecovery(operator, "cancelled", ["Cancelled before coefficient return"]);
+    return completeRecovery(
       operator,
-      success: true,
-      type: fit.toleranceMet ? "complete" : "partial",
+      fit.toleranceMet ? "complete" : "partial",
       value,
-      diagnostics: fit.toleranceMet
+      fit.toleranceMet
         ? []
         : ["The requested finite-polyline tolerance remains unresolved"],
-    };
+    );
   } catch (error) {
-    return {
+    return terminateRecovery(
       operator,
-      success: false,
-      type: cancellation.requested ? "cancelled" : "failed",
-      diagnostics: [error instanceof Error ? error.message : String(error)],
-    };
+      cancellation.requested ? "cancelled" : "failed",
+      [error instanceof Error ? error.message : String(error)],
+    );
   }
 }

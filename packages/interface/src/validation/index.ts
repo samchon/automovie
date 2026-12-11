@@ -56,6 +56,7 @@ export type * from "./IAutoMoviePlacedContinuityStepProps";
 export type * from "./IAutoMoviePlacedContinuityTransformObservationMissing";
 export type * from "./IAutoMoviePlacedContinuityTransformObservationPresent";
 export type * from "./IAutoMoviePlacedContinuityTransformProps";
+export type * from "./IAutoMovieRecoveryError";
 export type * from "./IAutoMovieRouteAttempt";
 export type * from "./IAutoMovieRouteAttemptPartial";
 export type * from "./IAutoMovieRouteAttemptUnavailable";

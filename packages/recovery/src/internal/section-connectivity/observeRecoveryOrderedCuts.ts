@@ -130,7 +130,8 @@ export function observeRecoveryOrderedCuts(
         prepared,
         checkpoint: (): void => {},
       });
-    if (!bound.success) throw new Error(bound.diagnostic);
+    if (!bound.success)
+      throw new Error(bound.errors.map(({ reason }): string => reason).join("; "));
     const contours: IAutoMovieRecoveryOrderedContour[] = raw.map(
       (
         c: (typeof raw)[number],

@@ -11,6 +11,7 @@ import {
 import {
   refineRecoveryChartBoundaryChords,
 } from "../chart-boundaries/refineRecoveryChartBoundaryChords";
+import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { fitRecoveryChartSurface } from "./fitRecoveryChartSurface";
 
 /**
@@ -55,14 +56,22 @@ export function* assembleRecoveryChartBatch(
       } catch (error: unknown) {
         yield {
           success: false,
-          type: "boundary-network-refused",
-          name: prepared.name,
-          chart: null,
-          fit: null,
-          reason: `boundary-network: ${error instanceof Error ? error.message : String(error)}`,
-          sharedBoundaryQualified: false,
-          networkMaximumPointChangeMm: 0,
-          diagnostics: network.diagnostics,
+          value: {
+            type: "boundary-network-refused",
+            name: prepared.name,
+            chart: null,
+            fit: null,
+            sharedBoundaryQualified: false,
+            networkMaximumPointChangeMm: 0,
+            diagnostics: network.diagnostics,
+          },
+          errors: [
+            recoveryFinding(
+              prepared.name,
+              "boundary-network-refused",
+              `boundary-network: ${error instanceof Error ? error.message : String(error)}`,
+            ),
+          ],
         };
       }
   }
@@ -87,30 +96,39 @@ export function* assembleRecoveryChartBatch(
       );
       yield {
         success: true,
-        name: chart.name,
-        chart: {
-          ...chart,
-          verticesMm: refined.verticesMm,
-          triangles: refined.triangles,
-          physicalKeys: refined.vertexKeys,
+        value: {
+          name: chart.name,
+          chart: {
+            ...chart,
+            verticesMm: refined.verticesMm,
+            triangles: refined.triangles,
+            physicalKeys: refined.vertexKeys,
+          },
+          fit,
+          sharedBoundaryQualified,
+          networkMaximumPointChangeMm: network.maximumPointChangeMm,
+          diagnostics: network.diagnostics,
         },
-        fit,
-        reason: null,
-        sharedBoundaryQualified,
-        networkMaximumPointChangeMm: network.maximumPointChangeMm,
-        diagnostics: network.diagnostics,
       };
     } catch (failure: unknown) {
       yield {
         success: false,
-        type: "chart-fit-refused",
-        name: chart.name,
-        chart,
-        fit: null,
-        reason: `chart-map-or-fit: ${failure instanceof Error ? failure.message : String(failure)}`,
-        sharedBoundaryQualified,
-        networkMaximumPointChangeMm: network.maximumPointChangeMm,
-        diagnostics: network.diagnostics,
+        value: {
+          type: "chart-fit-refused",
+          name: chart.name,
+          chart,
+          fit: null,
+          sharedBoundaryQualified,
+          networkMaximumPointChangeMm: network.maximumPointChangeMm,
+          diagnostics: network.diagnostics,
+        },
+        errors: [
+          recoveryFinding(
+            chart.name,
+            "chart-fit-refused",
+            `chart-map-or-fit: ${failure instanceof Error ? failure.message : String(failure)}`,
+          ),
+        ],
       };
     }
 }

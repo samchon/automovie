@@ -6,6 +6,8 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { assertRecoveryImageChart } from "./assertRecoveryImageChart";
@@ -33,12 +35,7 @@ export function observeRecoveryImages(
   let callback: boolean = false;
   try {
     if (pollRecoveryCancellation(cancellation))
-      return {
-        operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: ["Cancelled before image admission"],
-      };
+      return terminateRecovery(operator, "cancelled", ["Cancelled before image admission"]);
 
     if (!input.objectId.trim() || !input.frame.trim())
       throw new Error(
@@ -101,12 +98,7 @@ export function observeRecoveryImages(
     let retained: number = 0;
     for (const [index, view] of input.views.entries()) {
       if (pollRecoveryCancellation(cancellation))
-        return {
-          operator,
-          success: false,
-          type: "cancelled",
-          diagnostics: ["Cancelled between image scans"],
-        };
+        return terminateRecovery(operator, "cancelled", ["Cancelled between image scans"]);
       const rows: IAutoMovieRecoveryImageObservation["views"][number]["rows"] =
         [];
       const chart: IAutoMovieRecoveryImageChartAssert.IResult = charts[index]!;
@@ -181,37 +173,34 @@ export function observeRecoveryImages(
       callback = false;
     }
     if (pollRecoveryCancellation(cancellation))
-      return {
+      return terminateRecovery(
         operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: ["Cancelled before observation transfer"],
-      };
-    return {
+        "cancelled",
+        ["Cancelled before observation transfer"],
+      );
+    return completeRecovery<IAutoMovieRecoveryImageObservation>(
       operator,
-      success: true,
-      type: "complete",
-      diagnostics: [],
-      value: {
+      "complete",
+      {
         objectId: input.objectId,
         frame: input.frame,
         cohort: input.cohort,
         method: "fixed-background-channel-distance-v1",
         views,
       },
-    };
+      [],
+    );
   } catch (failure: unknown) {
-    return {
+    return terminateRecovery(
       operator,
-      success: false,
-      type: cancellation.requested
+      cancellation.requested
         ? "cancelled"
         : cancellation.callback || callback
           ? "failed"
           : "refused",
-      diagnostics: [
+      [
         failure instanceof Error ? failure.message : String(failure),
       ],
-    };
+    );
   }
 }

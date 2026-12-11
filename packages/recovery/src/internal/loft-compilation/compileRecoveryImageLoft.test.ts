@@ -5,6 +5,7 @@ import type {
   IAutoMovieRecoveryImageLoftBudget,
 } from "@automovie/interface";
 
+import { recoveryReasons } from "../test/recoveryReasons";
 import { compileRecoveryImageLoft } from "./compileRecoveryImageLoft";
 
 describe("compileRecoveryImageLoft", (): void => {
@@ -42,7 +43,7 @@ describe("compileRecoveryImageLoft", (): void => {
 
   test("retains the lower anchor and scales the ellipse interval", (): void => {
     const outcome = compileRecoveryImageLoft(imageLoft(), budget);
-    assert.ok("value" in outcome, outcome.diagnostics.join(" "));
+    assert.ok(outcome.success, recoveryReasons(outcome).join(" "));
     const heights: number[] = outcome.value.construction.flatMap((line) => line.points.map((point): number => point[1]));
     // A 1.5 height scale on [1, 3] keeps the lower metre and produces [1, 4].
     assert.ok(Math.abs(Math.min(...heights) - 1) <= 1e-12);
@@ -54,9 +55,9 @@ describe("compileRecoveryImageLoft", (): void => {
       const refusal = compileRecoveryImageLoft(imageLoft(), { ...budget, ...invalid });
       assert.equal(refusal.success, false);
       assert.equal(refusal.type, "refused");
-      assert.equal("value" in refusal, false);
+      assert.equal(refusal.success, false);
       assert.ok(
-        refusal.diagnostics.some((line: string): boolean => line.startsWith("invalid-image-loft-budget")),
+        recoveryReasons(refusal).some((line: string): boolean => line.startsWith("invalid-image-loft-budget")),
         JSON.stringify(invalid),
       );
     }
@@ -73,7 +74,7 @@ describe("compileRecoveryImageLoft", (): void => {
       },
     };
     const result = compileRecoveryImageLoft(recipe, conflicting);
-    assert.ok("value" in result, result.diagnostics.join(" "));
+    assert.ok(result.success, recoveryReasons(result).join(" "));
     assert.equal(result.type, "partial");
     const atlas = result.value.model.parts[0]?.geometry;
     assert.ok(atlas?.type === "bicubic-atlas");

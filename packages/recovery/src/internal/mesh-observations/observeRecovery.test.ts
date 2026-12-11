@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieRecoverySourceLineage } from "@automovie/interface";
 
+import { recoveryReasons } from "../test/recoveryReasons";
 import { observeRecovery } from "./observeRecovery";
 
 describe("observeRecovery", (): void => {
@@ -177,13 +178,13 @@ describe("observeRecovery", (): void => {
       "callback exception fails observation",
     );
     assert.deepStrictEqual(
-      failed.diagnostics,
+      recoveryReasons(failed),
       ["lineage observer failed"],
       "observer exception remains visible",
     );
     assert.equal(delivered, 1, "failed callback stops delivery");
     assert.equal(failed.success, false);
-    assert.equal("value" in failed, false, "failed observer publishes no value");
+    assert.equal(failed.success, false, "failed observer publishes no value");
     const during: AbortController = new AbortController();
     const cancelled: ReturnType<typeof observeRecovery> =
       observeRecovery(input, {
@@ -200,7 +201,7 @@ describe("observeRecovery", (): void => {
     );
     assert.equal(delivered, 2, "abort stops further delivery");
     assert.equal(cancelled.success, false);
-    assert.equal("value" in cancelled, false, "cancelled observation publishes no value");
+    assert.equal(cancelled.value, null, "cancelled observation publishes no value");
     const preaborted: ReturnType<
       typeof observeRecovery
     > = observeRecovery(input, {

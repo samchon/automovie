@@ -2,9 +2,10 @@ import type {
   IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoverySavedSection,
 } from "..";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieRecoveryError } from "../validation/IAutoMovieRecoveryError";
 import type { IAutoMovieMeshPlaneContour } from "./IAutoMovieMeshPlaneContour";
-import type { IAutoMovieRecoverySavedSectionCutsBindingResultBound } from "./IAutoMovieRecoverySavedSectionCutsBindingResultBound";
-import type { IAutoMovieRecoverySavedSectionCutsBindingResultRefused } from "./IAutoMovieRecoverySavedSectionCutsBindingResultRefused";
+import type { IAutoMovieRecoverySlabs } from "./IAutoMovieRecoverySlabs";
 
 /** Callable exact raw-cut binding for a caller-attested saved section. */
 
@@ -38,6 +39,6 @@ export namespace IAutoMovieRecoverySavedSectionCutsBinding {
    * one fresh raw section cut.
    */
   export type IResult =
-    | IAutoMovieRecoverySavedSectionCutsBindingResultBound
-    | IAutoMovieRecoverySavedSectionCutsBindingResultRefused;
+    | IAutoMovieResult.ISuccess<IAutoMovieRecoverySlabs["sections"][number], IAutoMovieRecoveryError>
+    | IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError>;
 }

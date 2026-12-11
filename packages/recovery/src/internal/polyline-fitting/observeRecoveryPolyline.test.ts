@@ -5,6 +5,7 @@ import type {
   IAutoMoviePolylineFitInput,
 } from "@automovie/interface";
 
+import { recoveryReasons } from "../test/recoveryReasons";
 import { observeRecoveryPolyline } from "./observeRecoveryPolyline";
 
 describe("observeRecoveryPolyline", (): void => {
@@ -40,7 +41,7 @@ describe("observeRecoveryPolyline", (): void => {
     assert.ok(bezier.success);
     assert.equal(bezier.type, "complete");
     assert.equal(bezier.operator, "ordered-polyline-v1");
-    assert.deepEqual(bezier.diagnostics, []);
+    assert.deepEqual(recoveryReasons(bezier), []);
     assert.equal(bezier.value.curve.type, "cubicBezier");
     assert.deepEqual(progress, [
       ["polyline-fit", 0, 1],
@@ -66,7 +67,7 @@ describe("observeRecoveryPolyline", (): void => {
     );
     assert.ok(result.success);
     assert.equal(result.type, "partial");
-    assert.deepEqual(result.diagnostics, [
+    assert.deepEqual(recoveryReasons(result), [
       "The requested finite-polyline tolerance remains unresolved",
     ]);
   });
@@ -107,7 +108,7 @@ describe("observeRecoveryPolyline", (): void => {
       });
       assert.equal(result.success, false);
       assert.equal(result.type, "cancelled");
-      stops.push(result.diagnostics);
+      stops.push(recoveryReasons(result));
     }
     assert.deepEqual(stops, [
       ["Cancelled before fitting"],

@@ -102,16 +102,16 @@ export function publishRecoveryAtlasObservation(
   const fitReports: IRecoveryAtlasObservationPublishFitReport[] = [];
   for (const result of batch) {
     const prepared: IAutoMovieRecoveryPendingChartObservation | undefined =
-      pendingByName.get(result.name);
+      pendingByName.get(result.value.name);
     if (!prepared)
       throw new Error("A common-network result lost its private source owner");
     if (!result.success) {
       prepared.outcomes.push({
         component: prepared.component,
         chart: null,
-        proposedChart: result.name,
+        proposedChart: result.value.name,
         sourceFaces: prepared.sourceFaces,
-        reason: result.reason,
+        reason: result.errors.map(({ reason }): string => reason).join("; "),
       });
       const key: string = `${prepared.interval}:${prepared.component}`;
       if (!failedSelectedComponents.has(key)) {
@@ -120,9 +120,9 @@ export function publishRecoveryAtlasObservation(
       }
       continue;
     }
-    const { fit, chart } = result;
+    const { fit, chart, name, sharedBoundaryQualified } = result.value;
     fittedCharts.push({
-      name: result.name,
+      name,
       controlsMm: fit.controlsMm,
       patches: fit.patches,
       partition: fit.partition,
@@ -142,7 +142,7 @@ export function publishRecoveryAtlasObservation(
         controlIds: patch.controlIds.map((id: number): number => offset + id),
       });
     charts.push({
-      id: result.name,
+      id: name,
       interval: prepared.interval,
       beforeMm: prepared.beforeMm,
       afterMm: prepared.afterMm,
@@ -182,14 +182,14 @@ export function publishRecoveryAtlasObservation(
       diskConstruction: prepared.diskConstruction,
       commonBoundaryNetwork: {
         scope: "entire-selected-chart-domain",
-        succeeded: result.sharedBoundaryQualified,
-        networkMeasuredPointChangeMm: result.networkMaximumPointChangeMm,
-        diagnostics: result.diagnostics,
+        succeeded: sharedBoundaryQualified,
+        networkMeasuredPointChangeMm: result.value.networkMaximumPointChangeMm,
+        diagnostics: result.value.diagnostics,
       },
       physicalGradientLengthMm: input.physicalGradientLengthMm ?? 0,
       externalBoundaryAuthorityQualified:
         prepared.externalBoundaryAuthorityQualified &&
-        result.sharedBoundaryQualified,
+        sharedBoundaryQualified,
       boundary: fit.boundary.map(
         (boundary: (typeof fit.boundary)[number], side: number): object => ({
           authorityId: chart.boundaries[side]!.id,
@@ -205,11 +205,11 @@ export function publishRecoveryAtlasObservation(
         "all-selected-families-share-declared-physical-subarcs; physical-gradient-fit-is-not-exact-G1; global-neighbor-and-cut-bank-qualification-remains-explicit",
     });
     fitReports.push({
-      id: result.name,
+      id: name,
       qualified: fit.qualified,
       externalBoundaryAuthorityQualified:
         prepared.externalBoundaryAuthorityQualified &&
-        result.sharedBoundaryQualified,
+        sharedBoundaryQualified,
       patches: fit.patches.map(
         (patch: (typeof fit.patches)[number]): string => patch.id,
       ),
@@ -219,7 +219,7 @@ export function publishRecoveryAtlasObservation(
     for (const face of prepared.sourceFaces) representedFaces.add(face);
     prepared.outcomes.push({
       component: prepared.component,
-      chart: result.name,
+      chart: name,
       sourceFaces: prepared.sourceFaces,
       qualified: fit.qualified,
       reason: null,

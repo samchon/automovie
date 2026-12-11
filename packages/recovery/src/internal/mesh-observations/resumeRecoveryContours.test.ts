@@ -8,6 +8,7 @@ import type {
   IAutoMovieRecoverySourceLineage,
 } from "@automovie/interface";
 
+import { recoveryReasons } from "../test/recoveryReasons";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
 import { resumeRecoveryContours } from "./resumeRecoveryContours";
 
@@ -87,7 +88,7 @@ describe("resumeRecoveryContours", (): void => {
 
   test("refuses unfailed targets, unbound or unused policies and cancels before work", (): void => {
     const diagnostics = (request: IAutoMovieRecoveryContourResumeInput): string[] =>
-      resumeRecoveryContours(request, { curveFormat: "bezier" }).diagnostics;
+      recoveryReasons(resumeRecoveryContours(request, { curveFormat: "bezier" }));
     const published: IAutoMovieRecoverySavedSection = {
       ...saved,
       sourceLineage: [{ ...failed, publication: { success: true, type: "closed", loopIndex: 0, curveName: "tet" } }],
@@ -99,6 +100,6 @@ describe("resumeRecoveryContours", (): void => {
     );
     assert.deepEqual(diagnostics({ ...input, targets: [] }), ["Unused original artifact policies are not admitted"]);
     const cancelled = resumeRecoveryContours(input, { curveFormat: "bezier", cancelled: (): boolean => true });
-    assert.deepEqual([cancelled.type, cancelled.diagnostics], ["cancelled", ["Cancelled before contour resume"]]);
+    assert.deepEqual([cancelled.type, recoveryReasons(cancelled)], ["cancelled", ["Cancelled before contour resume"]]);
   });
 });

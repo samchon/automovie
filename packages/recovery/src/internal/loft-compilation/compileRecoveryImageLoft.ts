@@ -10,6 +10,8 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { scaleRecoveryLoftIntervals } from "./scaleRecoveryLoftIntervals";
 
 /**
@@ -128,14 +130,10 @@ export function compileRecoveryImageLoft(
         points,
       });
     }
-    return {
+    return completeRecovery<IAutoMovieRecoveryImageRealization>(
       operator,
-      success: true,
-      type: "partial",
-      diagnostics: [
-        "Open lateral surface inferred under an aligned-ellipse prior; end caps and interior remain unobserved",
-      ],
-      value: {
+      "partial",
+      {
         model: {
           id: recipe.objectId,
           name: null,
@@ -158,16 +156,18 @@ export function compileRecoveryImageLoft(
         construction,
         arcDeviationBoundMeters: atlas.arcDeviationBound,
       },
-    };
+      [
+        "Open lateral surface inferred under an aligned-ellipse prior; end caps and interior remain unobserved",
+      ],
+    );
   } catch (failure: unknown) {
-    return {
+    return terminateRecovery(
       operator,
-      success: false,
-      type: "refused",
-      diagnostics: [
+      "refused",
+      [
         failure instanceof Error ? failure.message : String(failure),
       ],
-    };
+    );
   }
 }
 

@@ -53,7 +53,8 @@ describe("bindRecoverySavedSectionCuts", (): void => {
   function refusal(lineage: IAutoMovieRecoverySourceLineage[], raw?: IAutoMovieMeshPlaneContour[]): string {
     const result = bind(lineage, raw);
     assert.ok(!result.success);
-    return result.diagnostic;
+    assert.equal(result.value, null);
+    return result.errors[0]!.reason;
   }
 
   test("binds the saved closed loop to the fresh cut's face support", (): void => {

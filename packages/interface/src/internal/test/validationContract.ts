@@ -16,9 +16,11 @@ import type {
   IAutoMovieLoftViewSource,
   IAutoMovieMotionError,
   IAutoMovieProductionCheckValidation,
+  IAutoMovieRecoveryError,
   IAutoMovieRouteError,
   IAutoMovieSolidMeshPlan,
   IAutoMovieSolidMeshPlanPartitionError,
+  IAutoMovieSweptCapsuleCollision,
   IAutoMovieResult,
   IAutoMovieViewOutline,
 } from "../../index";
@@ -44,7 +46,9 @@ type DomainError =
   | IAutoMovieGeometryError
   | IAutoMovieInspectionError
   | IAutoMovieMotionError
-  | IAutoMovieRouteError;
+  | IAutoMovieRecoveryError
+  | IAutoMovieRouteError
+  | IAutoMovieSweptCapsuleCollision.IError;
 
 /** Verify the public result branches and finding discriminants. */
 export type ValidationContract = readonly [
@@ -76,6 +80,7 @@ export type ValidationContract = readonly [
   Assert<Equal<Extract<IAutoMovieError, { domain: "archetype" }>, IAutoMovieArchetypeError>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "constraint" }>, IAutoMovieConstraintError>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "geometry" }>, IAutoMovieGeometryError>>,
+  Assert<Equal<Extract<IAutoMovieError, { domain: "recovery" }>, IAutoMovieRecoveryError>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "route" }>, IAutoMovieRouteError>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "camera" }>, IAutoMovieCameraError>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "rhythm" }>, IAutoMovieActingRhythmError>>,
@@ -89,7 +94,17 @@ export type ValidationContract = readonly [
   Assert<Equal<Extract<IAutoMovieError, { domain: "camera" }>["shot"], string>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "rhythm" }>["span"], readonly [number, number]>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "route" }>["kind"], "cramped" | "lowHeadroom" | "offFloor" | "unavailable" | "unreachable">>,
-  Assert<Equal<Extract<IAutoMovieError, { domain: "inspection" }>["kind"], "camera-record" | "view-request">>,
+  Assert<Equal<Extract<IAutoMovieError, { domain: "inspection" }>["kind"],
+    | "camera-record"
+    | "view-request"
+    | "near-clip"
+    | "near-surface"
+    | "frame-edge"
+    | "placed-pixels"
+    | "capture-record"
+    | "retained-root"
+    | "retained-frame"
+    | "delivery-decode">>,
   Assert<Equal<IAutoMovieInspectionError<"camera-record">["kind"], "camera-record">>,
   Assert<Equal<Extract<IAutoMovieViewOutline.IResult, { success: false }>["errors"], readonly IAutoMovieViewOutline.IError[]>>,
   Assert<Equal<Extract<IAutoMovieLoftViewSource.IResult, { success: true }>["value"], IAutoMovieLoftViewSource.ISource>>,

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieRecoveryImageInput } from "@automovie/interface";
 
+import { recoveryReasons } from "../test/recoveryReasons";
 import { recoveryImageFixture } from "../test/recovery/recoveryImageFixture";
 import { observeRecoveryImages } from "./observeRecoveryImages";
 
@@ -239,12 +240,12 @@ describe("observeRecoveryImages", (): void => {
       if (
         refusal.success ||
         refusal.type !== "refused" ||
-        !refusal.diagnostics.some((message: string): boolean =>
+        !recoveryReasons(refusal).some((message: string): boolean =>
           message.includes(variant.reason),
         )
       )
         unrefused.push(
-          `${variant.name}: ${refusal.type} ${refusal.diagnostics.join(" ")}`,
+          `${variant.name}: ${refusal.type} ${recoveryReasons(refusal).join(" ")}`,
         );
     }
     assert.deepStrictEqual(

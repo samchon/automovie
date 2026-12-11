@@ -12,6 +12,8 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import {
   createRecoveryImageDirectionSolver,
 } from "../camera-calibration/createRecoveryImageDirectionSolver";
@@ -51,12 +53,7 @@ export function fitRecoveryImageLoft(
   let callback: boolean = false;
   try {
     if (pollRecoveryCancellation(cancellation))
-      return {
-        operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: ["Cancelled before image fitting"],
-      };
+      return terminateRecovery(operator, "cancelled", ["Cancelled before image fitting"]);
 
     if (
       !observation ||
@@ -221,12 +218,11 @@ export function fitRecoveryImageLoft(
       spans++
     ) {
       if (pollRecoveryCancellation(cancellation))
-        return {
+        return terminateRecovery(
           operator,
-          success: false,
-          type: "cancelled",
-          diagnostics: ["Cancelled between profile candidates"],
-        };
+          "cancelled",
+          ["Cancelled between profile candidates"],
+        );
       let candidate: IAutoMovieRecoveryImageProfilesFitting.IResult;
       try {
         candidate = fitRecoveryImageProfiles(
@@ -270,12 +266,7 @@ export function fitRecoveryImageLoft(
       options.onProgress?.("image-profile-candidate", spans, policy.maxSpans);
       callback = false;
       if (pollRecoveryCancellation(cancellation))
-        return {
-          operator,
-          success: false,
-          type: "cancelled",
-          diagnostics: ["Cancelled before fit transfer"],
-        };
+        return terminateRecovery(operator, "cancelled", ["Cancelled before fit transfer"]);
       if (residual > policy.maximumResidualPx) {
         last = `support residual ${residual} px`;
         continue;
@@ -286,12 +277,10 @@ export function fitRecoveryImageLoft(
         "Supplied cameras and asserted rigidity are inputs, not estimated or independently verified results",
         "Different row charts use within-domain linear support interpolation; reported residuals are conditional on segmentation and calibration",
       ];
-      return {
+      return completeRecovery<IAutoMovieRecoveryImageFit>(
         operator,
-        success: true,
-        type: "partial",
-        diagnostics,
-        value: {
+        "partial",
+        {
           recipe: {
             family: policy.family,
             objectId: observation.objectId,
@@ -329,23 +318,23 @@ export function fitRecoveryImageLoft(
           observedIntervalMm: [lower, upper],
           diagnostics,
         },
-      };
+        diagnostics,
+      );
     }
     throw new Error(
       `fit-budget-exhausted: ${last}; no candidate met every support constraint`,
     );
   } catch (failure: unknown) {
-    return {
+    return terminateRecovery(
       operator,
-      success: false,
-      type: cancellation.requested
+      cancellation.requested
         ? "cancelled"
         : cancellation.callback || callback
           ? "failed"
           : "refused",
-      diagnostics: [
+      [
         failure instanceof Error ? failure.message : String(failure),
       ],
-    };
+    );
   }
 }

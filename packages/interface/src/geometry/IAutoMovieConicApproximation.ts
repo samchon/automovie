@@ -1,5 +1,6 @@
-import type { IAutoMovieConicApproximationFitted } from "./IAutoMovieConicApproximationFitted";
-import type { IAutoMovieConicApproximationRefused } from "./IAutoMovieConicApproximationRefused";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieRecoveryError } from "../validation/IAutoMovieRecoveryError";
+import type { IAutoMovieRegisteredConicArc } from "./IAutoMovieRegisteredConicArc";
 
 /**
  * Work limits and results for planar conic fitting in millimetres. Each arc
@@ -25,16 +26,40 @@ export namespace IAutoMovieConicApproximation {
    * list.
    */
   export type IResult =
-    | IAutoMovieConicApproximationFitted
-    | IAutoMovieConicApproximationRefused;
+    | IAutoMovieResult.ISuccess<IFitted, IAutoMovieRecoveryError>
+    | IAutoMovieResult.IFailure<IUnfitted, IAutoMovieRecoveryError>;
+
+  /** Arcs fitted over all or part of the supplied source domain. */
+  export interface IFitted extends IObservation {
+    /** Whether warnings report any intervals omitted from the fit. */
+    type: "complete" | "partial";
+
+    /** Arc coefficients in source interval order. */
+    arcs: readonly [IAutoMovieRegisteredConicArc, ...IAutoMovieRegisteredConicArc[]];
+
+    /** Maximum sampled error of the admitted arcs in millimetres. */
+    maximumSampleErrorMm: number;
+
+    /** Whether the method proves a continuous error bound. */
+    certified: boolean;
+  }
+
+  /** Attempt metadata when the method admitted no arc coefficients. */
+  export interface IUnfitted extends IObservation {
+    /** No arcs were admitted. */
+    arcs: readonly [];
+
+    /** Sentinel value when no arc error was measured. */
+    maximumSampleErrorMm: 0;
+
+    /** There is no continuous fit certificate. */
+    certified: false;
+  }
 
   /** Observations retained for every outcome. */
   export interface IObservation {
     /** Algorithm or adaptation that performed the fit. */
     method: string;
-
-    /** Admission failures, unresolved intervals and method qualifications. */
-    diagnostics: readonly string[];
 
     /** Number of source evaluation and derivative calls. */
     queries: number;

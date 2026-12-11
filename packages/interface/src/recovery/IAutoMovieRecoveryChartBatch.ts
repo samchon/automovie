@@ -1,7 +1,9 @@
-import type { IAutoMovieRecoveryChartBoundaryNetwork } from "..";
-import type { IAutoMovieRecoveryChartBatchFitRefusal } from "./IAutoMovieRecoveryChartBatchFitRefusal";
-import type { IAutoMovieRecoveryChartBatchFitted } from "./IAutoMovieRecoveryChartBatchFitted";
-import type { IAutoMovieRecoveryChartBatchNetworkRefusal } from "./IAutoMovieRecoveryChartBatchNetworkRefusal";
+import type {
+  IAutoMovieRecoveryChartBoundaryNetwork,
+  IAutoMovieRecoveryChartSurface,
+} from "..";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieRecoveryError } from "../validation/IAutoMovieRecoveryError";
 
 /**
  * A selected chart batch shares one boundary-network pass before fitting.
@@ -56,9 +58,50 @@ export namespace IAutoMovieRecoveryChartBatch {
 
   /** The boundary and fit stage reached by one selected chart. */
   export type IResult =
-    | IAutoMovieRecoveryChartBatchNetworkRefusal
-    | IAutoMovieRecoveryChartBatchFitRefusal
-    | IAutoMovieRecoveryChartBatchFitted;
+    | IAutoMovieResult.ISuccess<IFitted, IAutoMovieRecoveryError>
+    | IAutoMovieResult.IFailure<
+        INetworkRefused | IFitRefused,
+        IAutoMovieRecoveryError
+      >;
+
+  /** Registered chart with its computed fit. */
+  export interface IFitted extends IBoundaryEvidence {
+    /** Chart with refined boundary chords and physical vertex keys. */
+    chart: IAutoMovieRecoveryChartBoundaryNetwork.IResult["charts"][number];
+
+    /** Fit with its own qualification, independent of the boundary network. */
+    fit: IAutoMovieRecoveryChartSurface.IFitResult;
+  }
+
+  /** Registered chart whose local map or fit refused. */
+  export interface IFitRefused extends IBoundaryEvidence {
+    /** The local map or fit stopped. */
+    type: "chart-fit-refused";
+
+    /** Network chart before local chord refinement. */
+    chart: IAutoMovieRecoveryChartBoundaryNetwork.IResult["charts"][number];
+
+    /** Fitting did not produce a value. */
+    fit: null;
+  }
+
+  /** Chart that could not bind to a boundary network. */
+  export interface INetworkRefused extends IBoundaryEvidence {
+    /** The boundary network stopped before a chart was admitted. */
+    type: "boundary-network-refused";
+
+    /** No chart was registered. */
+    chart: null;
+
+    /** Fitting did not start. */
+    fit: null;
+
+    /** The shared network failed. */
+    sharedBoundaryQualified: false;
+
+    /** No displacement was measured for the refused chart. */
+    networkMaximumPointChangeMm: 0;
+  }
 
   /** Boundary evidence retained alongside each chart outcome. */
   export interface IBoundaryEvidence {

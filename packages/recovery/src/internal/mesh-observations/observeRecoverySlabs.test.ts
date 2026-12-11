@@ -7,6 +7,7 @@ import type {
   IAutoMovieRecoverySourceLineage,
 } from "@automovie/interface";
 
+import { recoveryReasons } from "../test/recoveryReasons";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
 import { observeRecoverySlabs } from "./observeRecoverySlabs";
 
@@ -74,17 +75,17 @@ describe("observeRecoverySlabs", (): void => {
   test("refuses a foreign saved section and an unbound raw population", (): void => {
     const foreign = observeRecoverySlabs({ ...input, savedSections: [{ ...saved, sourceIdentity: "other" }] });
     assert.deepEqual(
-      [foreign.type, foreign.diagnostics],
+      [foreign.type, recoveryReasons(foreign)],
       ["refused", ["Saved section 1 has a different caller source, selection, exact-alias policy or physical frame"]],
     );
     const unbound = observeRecoverySlabs({ ...input, savedSections: [{ ...saved, sourceLineage: [] }] });
-    assert.deepEqual([unbound.type, unbound.diagnostics], ["refused", ["Saved section 1: saved and raw contour counts differ"]]);
+    assert.deepEqual([unbound.type, recoveryReasons(unbound)], ["refused", ["Saved section 1: saved and raw contour counts differ"]]);
   });
 
   test("stops before work when cancelled and fails on an unresolved plane", (): void => {
     const cancelled = observeRecoverySlabs(input, { cancelled: (): boolean => true });
-    assert.deepEqual([cancelled.type, cancelled.diagnostics], ["cancelled", ["Cancelled before source slab observation"]]);
+    assert.deepEqual([cancelled.type, recoveryReasons(cancelled)], ["cancelled", ["Cancelled before source slab observation"]]);
     const parallel = observeRecoverySlabs({ ...input, reference: [0, 0, 2] });
-    assert.deepEqual([parallel.type, parallel.diagnostics], ["failed", ["Plane reference is parallel to its normal"]]);
+    assert.deepEqual([parallel.type, recoveryReasons(parallel)], ["failed", ["Plane reference is parallel to its normal"]]);
   });
 });

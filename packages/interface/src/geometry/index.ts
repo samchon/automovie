@@ -34,8 +34,6 @@ export type * from "./IAutoMovieCompileSweepFeature";
 export type * from "./IAutoMovieCompileSweepFeatureOutput";
 export type * from "./IAutoMovieCompileSweepGuideOutput";
 export type * from "./IAutoMovieConicApproximation";
-export type * from "./IAutoMovieConicApproximationFitted";
-export type * from "./IAutoMovieConicApproximationRefused";
 export type * from "./IAutoMovieContourLoft64";
 export type * from "./IAutoMovieContourLoftCurves64";
 export type * from "./IAutoMovieContourLoftEmission64";

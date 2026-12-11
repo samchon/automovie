@@ -10,6 +10,8 @@ import type {
   IAutoMovieRecoverySourceLineage,
 } from "@automovie/interface";
 
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import {
@@ -65,12 +67,7 @@ export function observeRecovery(
   };
   try {
     if (pollRecoveryCancellation(cancellation))
-      return {
-        operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: ["Cancelled before observation"],
-      };
+      return terminateRecovery(operator, "cancelled", ["Cancelled before observation"]);
 
     const value: IAutoMovieRecoveryMeshSections =
       extractRecoveryMeshSections(
@@ -92,12 +89,7 @@ export function observeRecovery(
             },
       );
     if (pollRecoveryCancellation(cancellation))
-      return {
-        operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: ["Cancelled before publication"],
-      };
+      return terminateRecovery(operator, "cancelled", ["Cancelled before publication"]);
     const partial: boolean =
       value.coverage?.complete === false ||
       value.topologyGaps.length > 0 ||
@@ -108,24 +100,21 @@ export function observeRecovery(
           report.isolatedContactsMm.length > 0 ||
           report.diagnostics.length > 0,
       );
-    return {
+    return completeRecovery(
       operator,
-      success: true,
-      type: partial ? "partial" : "complete",
-      value:
-        options.curveFormat === undefined || options.curveFormat === "bezier"
+      partial ? "partial" : "complete",
+      options.curveFormat === undefined || options.curveFormat === "bezier"
           ? value
           : convertRecoveryCurveBundle(value, options.curveFormat),
-      diagnostics: value.diagnostics.slice(),
-    };
+      value.diagnostics.slice(),
+    );
   } catch (failure: unknown) {
-    return {
+    return terminateRecovery(
       operator,
-      success: false,
-      type: cancellation.requested ? "cancelled" : "failed",
-      diagnostics: [
+      cancellation.requested ? "cancelled" : "failed",
+      [
         failure instanceof Error ? failure.message : String(failure),
       ],
-    };
+    );
   }
 }

@@ -12,6 +12,8 @@ import type {
   IAutoMovieRecoverySlabsInput,
 } from "@automovie/interface";
 
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import {
@@ -61,12 +63,11 @@ export function observeRecoverySlabs(
   };
   try {
     if (pollRecoveryCancellation(cancellation))
-      return {
+      return terminateRecovery(
         operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: ["Cancelled before source slab observation"],
-      };
+        "cancelled",
+        ["Cancelled before source slab observation"],
+      );
 
     function checkpoint(): void {
       if (pollRecoveryCancellation(cancellation))
@@ -87,12 +88,7 @@ export function observeRecoverySlabs(
         (axis: [number, number, number]): boolean => Math.hypot(...axis) > 0,
       )
     )
-      return {
-        operator,
-        success: false,
-        type: "refused",
-        diagnostics: ["Source slab frame is unresolved"],
-      };
+      return terminateRecovery(operator, "refused", ["Source slab frame is unresolved"]);
     const physicalFrame: IAutoMovieRecoverySlabs["frame"] = {
       originMm: [...frame.origin],
       n: [...frame.n],
@@ -106,14 +102,13 @@ export function observeRecoverySlabs(
         saved.exactCoordinateAliases !== input.exactCoordinateAliases ||
         !sameFrame(saved.frame, physicalFrame)
       )
-        return {
+        return terminateRecovery(
           operator,
-          success: false,
-          type: "refused",
-          diagnostics: [
+          "refused",
+          [
             `Saved section ${saved.coordinateMm} has a different caller source, selection, exact-alias policy or physical frame`,
           ],
-        };
+        );
     progress("source-slab-cuts", 0, input.savedSections.length);
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(input, input.verticesMm);
@@ -154,12 +149,7 @@ export function observeRecoverySlabs(
           checkpoint,
         });
       if (!bound.success)
-        return {
-          operator,
-          success: false,
-          type: "refused",
-          diagnostics: [bound.diagnostic],
-        };
+        return { ...bound, operator, type: "refused" };
       sections.push(bound.value);
       progress(
         "source-slab-cuts",
@@ -217,11 +207,10 @@ export function observeRecoverySlabs(
         },
       });
     checkpoint();
-    return {
+    return completeRecovery<IAutoMovieRecoverySlabs>(
       operator,
-      success: true,
-      type: partial ? "partial" : "complete",
-      value: {
+      partial ? "partial" : "complete",
+      {
         name: input.name,
         sourceIdentity: input.sourceIdentity,
         sourceSelectionIdentity: input.sourceSelectionIdentity,
@@ -234,21 +223,20 @@ export function observeRecoverySlabs(
         sections,
         slabs,
       },
-      diagnostics: [
+      [
         "Caller source/selection/artifact identities were compared, not hashed; the caller owns byte and registration verification",
         "Raw contour ordinals, source face sets and admitted closure were verified; symbolic curve names do not verify coefficients, degree, phase, direction, fit error or transverse jets",
         "No coefficient was read or fitted; failed coefficient resume and generated-surface authorization remain unsupported",
       ],
-    };
+    );
   } catch (failure: unknown) {
-    return {
+    return terminateRecovery(
       operator,
-      success: false,
-      type: cancellation.requested ? "cancelled" : "failed",
-      diagnostics: [
+      cancellation.requested ? "cancelled" : "failed",
+      [
         failure instanceof Error ? failure.message : String(failure),
       ],
-    };
+    );
   }
 }
 

@@ -8,6 +8,8 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { admitRecoveryCameraMap } from "./admitRecoveryCameraMap";
@@ -90,32 +92,25 @@ export function estimateRecoveryCameraMap(
       checkpoint,
     );
     checkpoint("camera-map-ready", 1, 1);
-    return {
+    return completeRecovery(
       operator,
-      success: true,
-      type: "partial",
+      "partial",
       value,
-      diagnostics: [
+      [
         value.status === "accepted-sparse-map"
           ? "Conditional three-camera sparse map accepted"
           : `Map incomplete: ${value.refusalReasons.join(", ")}`,
         "Supplied intrinsics and rigidity remain assertions; metric scale, covariance, material correspondence truth, unseen geometry and an editable surface remain unobserved",
         "Only seed-supported tracks are triangulated in this version; conflicting and unsupported tracks remain explicit",
       ],
-    };
+    );
   } catch (error: unknown) {
     if (error === cancellation && !callback && !polling.callback)
-      return {
-        operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: [cancellation.message],
-      };
-    return {
+      return terminateRecovery(operator, "cancelled", [cancellation.message]);
+    return terminateRecovery(
       operator,
-      success: false,
-      type: admitted || callback || polling.callback ? "failed" : "refused",
-      diagnostics: [error instanceof Error ? error.message : String(error)],
-    };
+      admitted || callback || polling.callback ? "failed" : "refused",
+      [error instanceof Error ? error.message : String(error)],
+    );
   }
 }

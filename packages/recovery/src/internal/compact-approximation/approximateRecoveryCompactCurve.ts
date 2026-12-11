@@ -437,12 +437,12 @@ export function approximateRecoveryCompactCurve(
           );
         if (
           conic.success &&
-          conic.type === "complete" &&
-          conic.arcs.length === 1
+          conic.value.type === "complete" &&
+          conic.value.arcs.length === 1
         ) {
           const candidate: IAutoMovieRegisteredPlanarCurvePiece & {
             kind: "conic";
-          } = { ...conic.arcs[0]!, kind: "conic" };
+          } = { ...conic.value.arcs[0]!, kind: "conic" };
           candidate.maximumSampleErrorMm = Math.max(
             candidate.maximumSampleErrorMm,
             verifyConic(candidate, validation),

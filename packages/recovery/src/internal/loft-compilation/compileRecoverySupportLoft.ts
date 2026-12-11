@@ -9,6 +9,8 @@ import type {
   IAutoMovieRecoverySupportRealization,
 } from "@automovie/interface";
 
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { scaleRecoveryLoftIntervals } from "./scaleRecoveryLoftIntervals";
 
 /**
@@ -89,14 +91,10 @@ export function compileRecoverySupportLoft(
         loft,
         topologyDomain: `support-loft:${recipe.objectId}`,
       });
-    return {
+    return completeRecovery<IAutoMovieRecoverySupportRealization>(
       operator,
-      success: true,
-      type: "partial",
-      diagnostics: [
-        "Finite-view convex support approximation; physical concavity, end caps and interior remain unobserved, and enclosure is not certified",
-      ],
-      value: {
+      "partial",
+      {
         model: {
           id: recipe.objectId,
           name: null,
@@ -126,15 +124,17 @@ export function compileRecoverySupportLoft(
           eventQualification: generated.eventQualification,
         },
       },
-    };
+      [
+        "Finite-view convex support approximation; physical concavity, end caps and interior remain unobserved, and enclosure is not certified",
+      ],
+    );
   } catch (failure: unknown) {
-    return {
+    return terminateRecovery(
       operator,
-      success: false,
-      type: "refused",
-      diagnostics: [
+      "refused",
+      [
         failure instanceof Error ? failure.message : String(failure),
       ],
-    };
+    );
   }
 }

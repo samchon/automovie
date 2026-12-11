@@ -4,7 +4,6 @@ import type {
   IAutoMovieRecoveryObservationChart,
   IAutoMovieRecoveryObservationChartSeed,
   IAutoMovieRecoveryObservationTransport,
-  IAutoMovieRecoveryObservationTransported,
 } from "@automovie/interface";
 
 import { transportRecoveryChart } from "./transportRecoveryChart";
@@ -22,14 +21,16 @@ describe("transportRecoveryChart", (): void => {
   ): IAutoMovieRecoveryObservationChart {
     return { name: "loop", pointsMm, anchorIds, corners, schedule: [] };
   }
-  function transported(result: IAutoMovieRecoveryObservationTransport): IAutoMovieRecoveryObservationTransported {
-    assert.ok(result.success, result.success ? "" : result.diagnostics.join("; "));
-    return result;
+  function transported(
+    result: IAutoMovieRecoveryObservationTransport,
+  ): IAutoMovieRecoveryObservationTransport.ITransported {
+    assert.ok(result.success, result.success ? "" : result.errors.map(({ reason }) => reason).join("; "));
+    return result.value;
   }
   function refusal(result: IAutoMovieRecoveryObservationTransport): string {
     assert.ok(!result.success);
-    assert.equal(result.originalPathRetainedByCaller, true);
-    return result.diagnostics[0];
+    assert.equal(result.value.originalPathRetainedByCaller, true);
+    return result.errors[0]!.reason;
   }
 
   test("carries anchor phases onto an 8 mm square and interpolates a free point by arc length", (): void => {

@@ -18,6 +18,8 @@ import type {
   IAutoMovieSupportSectionVertex,
 } from "@automovie/interface";
 
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import {
@@ -49,12 +51,7 @@ export function fitRecoveryImageSupportLoft(
   let callback: boolean = false;
   try {
     if (pollRecoveryCancellation(cancellation))
-      return {
-        operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: ["Cancelled before support fitting"],
-      };
+      return terminateRecovery(operator, "cancelled", ["Cancelled before support fitting"]);
 
     if (
       policy.maxViews < 1 ||
@@ -120,12 +117,11 @@ export function fitRecoveryImageSupportLoft(
       count++
     ) {
       if (pollRecoveryCancellation(cancellation))
-        return {
+        return terminateRecovery(
           operator,
-          success: false,
-          type: "cancelled",
-          diagnostics: ["Cancelled between support candidates"],
-        };
+          "cancelled",
+          ["Cancelled between support candidates"],
+        );
       const fit: IAutoMovieRecoveryScalarProfilesFitting.IResult =
         fitRecoveryScalarProfiles(samples, count, policy.minimumSplineRatio);
       const loft: IAutoMovieConvexSupportLoft = {
@@ -216,22 +212,15 @@ export function fitRecoveryImageSupportLoft(
           topologyDomain: `support-fit:${observation.objectId}`,
         });
       if (pollRecoveryCancellation(cancellation))
-        return {
+        return terminateRecovery(
           operator,
-          success: false,
-          type: "cancelled",
-          diagnostics: ["Cancelled before support fit transfer"],
-        };
-      return {
+          "cancelled",
+          ["Cancelled before support fit transfer"],
+        );
+      return completeRecovery<IAutoMovieRecoverySupportFit>(
         operator,
-        success: true,
-        type: "partial",
-        diagnostics: [
-          "Finite-view convex section approximation with supplied cameras and asserted rigidity; hidden concavity, caps and interior remain unobserved",
-          "Common-domain interpolation and fitted supports are conditional on segmentation/calibration; true enclosure is not certified",
-          "Boundary events and canonical incidence are binary64 numerical constructions, not interval certificates",
-        ],
-        value: {
+        "partial",
+        {
           recipe: {
             family: policy.family,
             objectId: observation.objectId,
@@ -271,21 +260,25 @@ export function fitRecoveryImageSupportLoft(
             maximumBoundaryDefectMeters: generated.maximumBoundaryDefectMeters,
           },
         },
-      };
+        [
+          "Finite-view convex section approximation with supplied cameras and asserted rigidity; hidden concavity, caps and interior remain unobserved",
+          "Common-domain interpolation and fitted supports are conditional on segmentation/calibration; true enclosure is not certified",
+          "Boundary events and canonical incidence are binary64 numerical constructions, not interval certificates",
+        ],
+      );
     }
     throw new Error(`support-fit-budget-exhausted: ${last}`);
   } catch (failure: unknown) {
-    return {
+    return terminateRecovery(
       operator,
-      success: false,
-      type: cancellation.requested
+      cancellation.requested
         ? "cancelled"
         : cancellation.callback || callback
           ? "failed"
           : "refused",
-      diagnostics: [
+      [
         failure instanceof Error ? failure.message : String(failure),
       ],
-    };
+    );
   }
 }

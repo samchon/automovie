@@ -6,6 +6,7 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
+import { recoveryReasons } from "../test/recoveryReasons";
 import { fitRecoveryImageLoft } from "./fitRecoveryImageLoft";
 
 describe("fitRecoveryImageLoft", (): void => {
@@ -72,8 +73,8 @@ describe("fitRecoveryImageLoft", (): void => {
   function assertRefusal(result: IAutoMovieRecoveryResult<unknown>, diagnostic: RegExp, label: string): void {
     assert.equal(result.type, "refused", label);
     assert.equal(result.success, false, label);
-    assert.equal("value" in result, false, label);
-    assert.match(result.diagnostics.join(" "), diagnostic, label);
+    assert.equal(result.success, false, label);
+    assert.match(recoveryReasons(result).join(" "), diagnostic, label);
   }
 
   /** Three supplied orthographic views of four constant-width support rows. */

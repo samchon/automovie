@@ -9,6 +9,7 @@ import { balanceRecoveryGhoshApproximation } from "./balanceRecoveryGhoshApproxi
 import { crossRecoveryConicDirections } from "./crossRecoveryConicDirections";
 import { displaceRecoveryGhoshApproximation } from "./displaceRecoveryGhoshApproximation";
 import { measureRecoveryConicDistance } from "./measureRecoveryConicDistance";
+import { recoveryConicResult } from "./recoveryConicResult";
 import { validateRecoveryConicApproximation } from "./validateRecoveryConicApproximation";
 
 /**
@@ -380,30 +381,13 @@ export function approximateRecoveryConicsGhosh(
     const method: string =
       "ghosh-petitjean-vegter-2007-numerical-equioscillation-boundary-extension";
     const complete: boolean = omitted === 0 && errors.length === 0;
-    if (arcs === undefined)
-      return {
-        method,
-        success: false,
-        arcs: [],
-        diagnostics: [...diagnostics],
-        maximumSampleErrorMm: 0,
-        certified: false,
-        queries,
-      };
-    return {
+    return recoveryConicResult(
       method,
-      success: true,
-      type: complete ? "complete" : "partial",
+      complete ? "complete" : "partial",
       arcs,
-      diagnostics: [...diagnostics],
-      maximumSampleErrorMm: arcs.reduce(
-        (value: number, arc: IAutoMovieRegisteredConicArc): number =>
-          Math.max(value, arc.maximumSampleErrorMm),
-        0,
-      ),
-      certified: false,
       queries,
-    };
+      diagnostics,
+    );
   }
   if (errors.length !== 0) return result();
   diagnostics.add(

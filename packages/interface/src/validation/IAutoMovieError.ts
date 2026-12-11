@@ -8,6 +8,7 @@ import type { IAutoMovieErrorRange } from "./IAutoMovieErrorRange";
 import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
 import type { IAutoMovieInspectionError } from "./IAutoMovieInspectionError";
 import type { IAutoMovieMotionError } from "./IAutoMovieMotionError";
+import type { IAutoMovieRecoveryError } from "./IAutoMovieRecoveryError";
 import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
 import type { IAutoMovieSweptCapsuleCollision } from "./IAutoMovieSweptCapsuleCollision";
 
@@ -20,6 +21,7 @@ export type IAutoMovieError =
   | IAutoMovieGeometryError
   | IAutoMovieInspectionError
   | IAutoMovieMotionError
+  | IAutoMovieRecoveryError
   | IAutoMovieRouteError
   | IAutoMovieSweptCapsuleCollision.IError;
 

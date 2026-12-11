@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieRecoveryCameraPairInput } from "@automovie/interface";
+import { recoveryReasons } from "../test/recoveryReasons";
 import { createForeignRecoveryPixelBuffer } from "../test/recovery/createForeignRecoveryPixelBuffer";
 import { estimateRecoveryCameraPair } from "./estimateRecoveryCameraPair";
 
@@ -55,7 +56,7 @@ test("cancels at admission or a progress checkpoint without publishing evidence"
     },
   });
   assert.equal(before.type, "cancelled");
-  assert.equal("value" in before, false);
+  assert.equal(before.value, null);
   assert.equal(reported, false);
 
   let cancelled = false;
@@ -66,7 +67,7 @@ test("cancels at admission or a progress checkpoint without publishing evidence"
     },
   });
   assert.equal(during.type, "cancelled");
-  assert.equal("value" in during, false);
+  assert.equal(during.value, null);
 });
 
 test("returns a progress callback failure without partial observations", (): void => {
@@ -76,8 +77,8 @@ test("returns a progress callback failure without partial observations", (): voi
     },
   });
   assert.equal(outcome.type, "failed");
-  assert.equal("value" in outcome, false);
-  assert.ok(outcome.diagnostics.includes("Owned observer failure"));
+  assert.equal(outcome.value, null);
+  assert.ok(recoveryReasons(outcome).includes("Owned observer failure"));
 });
 
 test("fails admitted textured work when its candidate budget exhausts", (): void => {
@@ -102,8 +103,8 @@ test("fails admitted textured work when its candidate budget exhausts", (): void
   }
   const outcome = estimateRecoveryCameraPair(input);
   assert.equal(outcome.type, "failed");
-  assert.equal("value" in outcome, false);
-  assert.ok(outcome.diagnostics.some((message) => message.includes("candidate budget exhausted")));
+  assert.equal(outcome.value, null);
+  assert.ok(recoveryReasons(outcome).some((message) => message.includes("candidate budget exhausted")));
 });
 
 test("refuses malformed identity, rasters and numerical policy before emitting progress", (): void => {
@@ -132,7 +133,7 @@ test("refuses malformed identity, rasters and numerical policy before emitting p
       },
     });
     assert.equal(outcome.type, "refused", label);
-    assert.equal("value" in outcome, false, label);
+    assert.equal(outcome.value, null, label);
     assert.equal(reported, false, label);
   }
 });

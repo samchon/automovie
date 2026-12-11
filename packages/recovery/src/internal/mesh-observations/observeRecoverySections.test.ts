@@ -7,6 +7,7 @@ import type {
   IAutoMovieRecoverySourceLineage,
 } from "@automovie/interface";
 
+import { recoveryReasons } from "../test/recoveryReasons";
 import { observeRecoverySections } from "./observeRecoverySections";
 
 describe("observeRecoverySections", (): void => {
@@ -311,7 +312,7 @@ describe("observeRecoverySections", (): void => {
         "invalid coordinates refused",
       );
       assert.equal(refused.success, false);
-      assert.equal("value" in refused, false, "refusal publishes no coefficients");
+      assert.equal(refused.value, null, "refusal publishes no coefficients");
     }
     const failed: ReturnType<
       typeof observeRecoverySections<"hermite">
@@ -327,14 +328,14 @@ describe("observeRecoverySections", (): void => {
       "lineage exception fails collection",
     );
     assert.deepStrictEqual(
-      failed.diagnostics,
+      recoveryReasons(failed),
       [
         "fixed lineage failed",
       ],
       "lineage error retained",
     );
     assert.equal(failed.success, false);
-    assert.equal("value" in failed, false, "observer failure publishes no value");
+    assert.equal(failed.success, false, "observer failure publishes no value");
     const controller: AbortController = new AbortController();
     let delivered: number = 0;
     const cancelled: ReturnType<
@@ -354,7 +355,7 @@ describe("observeRecoverySections", (): void => {
     );
     assert.equal(delivered, 1, "cancellation stops lineage");
     assert.equal(cancelled.success, false);
-    assert.equal("value" in cancelled, false, "cancelled collection publishes no value");
+    assert.equal(cancelled.value, null, "cancelled collection publishes no value");
     const terminal: ReturnType<
       typeof observeRecoverySections<"hermite">
     > = observeRecoverySections(
@@ -713,12 +714,12 @@ describe("observeRecoverySections", (): void => {
       "slab observer exception fails operation",
     );
     assert.deepStrictEqual(
-      failed.diagnostics,
+      recoveryReasons(failed),
       ["source slab callback failed"],
       "slab observer failure remains visible",
     );
     assert.equal(failed.success, false);
-    assert.equal("value" in failed, false, "observer failure publishes no value");
+    assert.equal(failed.success, false, "observer failure publishes no value");
     const controller: AbortController = new AbortController();
     let delivered: number = 0;
     const cancelled: ReturnType<

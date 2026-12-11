@@ -15,6 +15,8 @@ import type {
   IAutoMovieRecoverySectionObservation,
 } from "@automovie/interface";
 
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import {
@@ -57,12 +59,7 @@ export function resumeRecoveryContours<
   };
   try {
     if (pollRecoveryCancellation(cancellation))
-      return {
-        operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: ["Cancelled before contour resume"],
-      };
+      return terminateRecovery(operator, "cancelled", ["Cancelled before contour resume"]);
 
     function checkpoint(): void {
       if (pollRecoveryCancellation(cancellation))
@@ -83,12 +80,7 @@ export function resumeRecoveryContours<
         (axis: [number, number, number]): boolean => Math.hypot(...axis) > 0,
       )
     )
-      return {
-        operator,
-        success: false,
-        type: "refused",
-        diagnostics: ["Contour resume frame is unresolved"],
-      };
+      return terminateRecovery(operator, "refused", ["Contour resume frame is unresolved"]);
     const physicalFrame: IAutoMovieRecoveryContourResume["frame"] = {
       originMm: [...frame.origin],
       n: [...frame.n],
@@ -102,14 +94,13 @@ export function resumeRecoveryContours<
         saved.exactCoordinateAliases !== input.exactCoordinateAliases ||
         !sameFrame(saved.frame, physicalFrame)
       )
-        return {
+        return terminateRecovery(
           operator,
-          success: false,
-          type: "refused",
-          diagnostics: [
+          "refused",
+          [
             `Saved section ${saved.coordinateMm} has a different caller source, selection, exact-alias policy or physical frame`,
           ],
-        };
+        );
     progress("contour-resume-cuts", 0, input.savedSections.length);
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(input, input.verticesMm);
@@ -151,12 +142,7 @@ export function resumeRecoveryContours<
           checkpoint,
         });
       if (!bound.success)
-        return {
-          operator,
-          success: false,
-          type: "refused",
-          diagnostics: [bound.diagnostic],
-        };
+        return { ...bound, operator, type: "refused" };
       cuts.set(saved.coordinateMm, contours);
       sections.push(bound.value);
       progress(
@@ -200,25 +186,23 @@ export function resumeRecoveryContours<
         lineage.publication.success ||
         lineage.publication.type !== "failed"
       )
-        return {
+        return terminateRecovery(
           operator,
-          success: false,
-          type: "refused",
-          diagnostics: [
+          "refused",
+          [
             `Target ${request.coordinateMm}/${request.contourIndex} is not an original failed raw contour`,
           ],
-        };
+        );
       const policy: IAutoMovieRecoveryContourResumePolicy | undefined =
         policies.get(section.observationIdentity);
       if (!policy)
-        return {
+        return terminateRecovery(
           operator,
-          success: false,
-          type: "refused",
-          diagnostics: [
+          "refused",
+          [
             `Target artifact ${section.observationIdentity} has no caller-bound actual original policy`,
           ],
-        };
+        );
       const raw: IAutoMovieMeshPlaneContour = cuts.get(request.coordinateMm)![
         request.contourIndex
       ]!;
@@ -253,12 +237,11 @@ export function resumeRecoveryContours<
       usedPolicies.add(policy.observationIdentity);
     }
     if (usedPolicies.size !== policies.size)
-      return {
+      return terminateRecovery(
         operator,
-        success: false,
-        type: "refused",
-        diagnostics: ["Unused original artifact policies are not admitted"],
-      };
+        "refused",
+        ["Unused original artifact policies are not admitted"],
+      );
     const preservedOriginals: IAutoMovieRecoveryContourResume["preservedOriginals"] =
       sections.flatMap(
         (
@@ -364,11 +347,10 @@ export function resumeRecoveryContours<
         !target.outcome.success ||
         !fits[target.outcome.patchCurveIndex]!.toleranceMet,
     );
-    return {
+    return completeRecovery<IAutoMovieRecoveryContourResume<Format>>(
       operator,
-      success: true,
-      type: partial ? "partial" : "complete",
-      value: {
+      partial ? "partial" : "complete",
+      {
         name: input.name,
         sourceIdentity: input.sourceIdentity,
         sourceSelectionIdentity: input.sourceSelectionIdentity,
@@ -383,22 +365,21 @@ export function resumeRecoveryContours<
         fits,
         targets,
       },
-      diagnostics: [
+      [
         "Caller source/selection/artifact identities were compared, not hashed; actual original policies remain caller-attested",
         "Original publication indices remain in original artifacts; patchCurveIndex addresses only the new fits array",
         "Only failed targets were fitted; original coefficient degrees, rational weights, actual phase widths, units and directions remain untouched external byte references",
         "Complete qualifies requested patch tolerance only; normal curve correctness, material correspondence, smooth surface error and transverse jets are not inferred",
       ],
-    };
+    );
   } catch (failure: unknown) {
-    return {
+    return terminateRecovery(
       operator,
-      success: false,
-      type: cancellation.requested ? "cancelled" : "failed",
-      diagnostics: [
+      cancellation.requested ? "cancelled" : "failed",
+      [
         failure instanceof Error ? failure.message : String(failure),
       ],
-    };
+    );
   }
 }
 

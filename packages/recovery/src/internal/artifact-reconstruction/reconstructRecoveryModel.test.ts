@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { recoveryReasons } from "../test/recoveryReasons";
 import { recoveryPrismOracle as prism } from "../test/recovery/recoveryPrismOracle";
 import { reconstructRecoveryModel } from "./reconstructRecoveryModel";
 
@@ -80,7 +81,7 @@ describe("reconstructRecoveryModel", (): void => {
         cancelled: (): boolean => ++polls >= at,
       });
       assert.equal(result.type, "cancelled");
-      stops.push(result.diagnostics);
+      stops.push(recoveryReasons(result));
     }
     assert.deepEqual(stops, [
       ["Cancelled before reconstruction"],
