@@ -208,8 +208,7 @@ export namespace AutoMovieMotionHumanReach {
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, site and contact.
-   * @returns The part.
-   * @throws {Error} `reach` (axis `site`) when an arm
+   * @returns The part, or a `reach` finding (axis `site`) when an arm
    *   cannot place its surface within the contact bound. `parameter` (axis
    *   `times`) for a release at or before contact. `affordance` (axis
    *   `contact`) when a hand already holds a prop.
@@ -217,7 +216,7 @@ export namespace AutoMovieMotionHumanReach {
   export function meet<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IMeet<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof reachMeet<Instant>> {
     return reachMeet<Instant>(context, props);
   }
 
@@ -475,8 +474,7 @@ export namespace AutoMovieMotionHumanReach {
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, arms, partner, side, height and hands.
-   * @returns The part.
-   * @throws {Error} `participant` (axis `partner`) for an
+   * @returns The part, or a `participant` finding (axis `partner`) for an
    *   absent or moving partner. `reach` (axis `partner`) for a trunk the arms
    *   cannot reach around. `parameter` for a front wrap, another height, a
    *   clasp, multiple arms or an unordered window.
@@ -484,7 +482,7 @@ export namespace AutoMovieMotionHumanReach {
   export function wrap<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IWrap<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof reachWrap<Instant>> {
     return reachWrap<Instant>(context, props);
   }
 
@@ -521,8 +519,7 @@ export namespace AutoMovieMotionHumanReach {
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, hand and target.
-   * @returns The part.
-   * @throws {Error} `reach` (axis `target`) for a target
+   * @returns The part, or a `reach` finding for a target
    *   behind the shoulder's frontal plane, or one on the line from the head
    *   through the shoulder, where the elbow has no natural pole: turn toward
    *   it first. `parameter` (axis `times`) for a relax not after the point: order
@@ -532,7 +529,7 @@ export namespace AutoMovieMotionHumanReach {
   export function point<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IPoint<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof reachPoint<Instant>> {
     return reachPoint<Instant>(context, props);
   }
 
@@ -656,12 +653,13 @@ export namespace AutoMovieMotionHumanReach {
    *
    * @param context The occurrence's context.
    * @param props The two arms.
-   * @returns The part, both arms' tracks and leans together.
+   * @returns Both arms' tracks and leans, or any arm already prepared and
+   *   the findings for the reach that refused.
    */
   export function both<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IBoth<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof reachBoth<Instant>> {
     return reachBoth<Instant>(context, props);
   }
 
@@ -680,12 +678,12 @@ export namespace AutoMovieMotionHumanReach {
    *
    * @param context The occurrence's context.
    * @param props The goal, an optional left-hand target, and the second.
-   * @returns The side.
+   * @returns The side, or the available hand and the findings that prevented a full comparison.
    */
   export function side(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.ISide,
-  ): AutoMovieHumanSide {
+  ): ReturnType<typeof reachSide> {
     return reachSide(context, props);
   }
 
@@ -727,24 +725,12 @@ export namespace AutoMovieMotionHumanReach {
    *
    * @param context The occurrence's context.
    * @param props The phases, the leg, the stages, the bend and the instants.
-   * @returns The part.
+   * @returns The prepared leg part or the finding at its declined stage.
    */
   export function leg<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanReach.ILeg<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart;
-  export function leg<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanReach.ILegAnkleCross<Instant>,
-  ): ReturnType<typeof prepareHumanReachAnkleCross<Instant>>;
-  export function leg<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.ILeg<Instant> | IAutoMovieMotionHumanReach.ILegAnkleCross<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart | ReturnType<typeof prepareHumanReachAnkleCross<Instant>>;
-  export function leg<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanReach.ILeg<Instant> | IAutoMovieMotionHumanReach.ILegAnkleCross<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart | ReturnType<typeof prepareHumanReachAnkleCross<Instant>> {
+  ): ReturnType<typeof reachLeg<Instant>> {
     return "type" in props ? prepareHumanReachAnkleCross(context, props) : reachLeg(context, props);
   }
 
@@ -843,7 +829,7 @@ export namespace AutoMovieMotionHumanReach {
   export function redirect<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IRedirect<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof reachRedirect<Instant>> {
     return reachRedirect<Instant>(context, props);
   }
 

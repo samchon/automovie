@@ -1,18 +1,20 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { humanReachTrajectoryOwn } from "../reach-placement/humanReachTrajectoryOwn";
 import { prefixed } from "./prefixed";
 import { armBone } from "./reach-both/armBone";
 import { ride } from "./reach-both/ride";
+import { reachPrepareArm } from "./reachPrepareArm";
 import { withParts } from "./withParts";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Both arms moved through their stages, each as `arm` moves it: an arm
@@ -23,31 +25,35 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function reachBoth<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IBoth<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   for (const { side, named } of [
     { side: "left", named: props.left.side },
     { side: "right", named: props.right.side },
   ] as const)
     if (named !== side)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
+        performer: context.subject,
         kind: "parameter",
         axis: `${side}.side`,
         value: named,
         feasible: { kind: "alternatives", values: [side] },
         reason: `the ${side} arm's props name the ${named} arm`,
         fix: `name the ${side} arm under ${side}`,
-      });
+      }, context.offset);
   const leftFollows: boolean = follows(props.left, "right");
   const rightFollows: boolean = follows(props.right, "left");
   if (leftFollows !== rightFollows) {
     const driver: AutoMovieHumanSide = leftFollows ? "right" : "left";
     const follower: AutoMovieHumanSide = leftFollows ? "left" : "right";
-    const movement: IAutoMovieMotionHumanPreparedPart = arm(driver, context);
-    const supported: IAutoMovieMotionHumanPreparedPart =
-      arm(follower, withParts(context, [movement]));
-    return joinHumanParts([movement, ride(supported, follower, driver)]);
+    const movement: ReturnType<typeof arm> = arm(driver, context);
+    if (!movement.success) return movement;
+    const driven: IAutoMovieMotionHumanPreparedPart = movement.value;
+    const supported: ReturnType<typeof arm> = arm(follower, withParts(context, [driven]));
+    return together(movement, supported.success
+      ? { ...supported, value: ride(supported.value, follower, driver) }
+      : supported);
   }
-  return joinHumanParts([arm("left", context), arm("right", context)]);
+  return together(arm("left", context), arm("right", context));
 
   function follows(
     armProps: IAutoMovieMotionHumanReach.IArm<Instant>,
@@ -64,9 +70,28 @@ export function reachBoth<Instant extends string>(
   function arm(
     side: AutoMovieHumanSide,
     base: IAutoMovieMotionHumanActionContext,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return prefixed(`${side}.`, (): IAutoMovieMotionHumanPreparedPart =>
-      AutoMovieMotionHumanReach.arm(base, props[side]),
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+    const prepared: ReturnType<typeof reachPrepareArm<Instant>> = prefixed(
+      `${side}.`, (): ReturnType<typeof reachPrepareArm<Instant>> => reachPrepareArm(base, props[side]),
     );
+    return prepared.success
+      ? { ...prepared, value: joinHumanParts([...prepared.value.base, prepared.value.part]) }
+      : prepared;
+  }
+
+  function together(
+    first: ReturnType<typeof arm>,
+    next: ReturnType<typeof arm>,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
+    const warnings: readonly IAutoMovieMotionError[] = [...(first.warnings ?? []), ...(next.warnings ?? [])];
+    const notes: Pick<ReturnType<typeof arm>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+    if (first.success && next.success)
+      return { success: true, value: joinHumanParts([first.value, next.value]), ...notes };
+    return {
+      success: false,
+      value: first.value ?? next.value,
+      errors: [...(first.success ? [] : first.errors), ...(next.success ? [] : next.errors)],
+      ...notes,
+    };
   }
 }

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
@@ -6,6 +7,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
@@ -15,8 +17,7 @@ import { prepareHumanReachTrajectoryLeg } from "../reach-placement/prepareHumanR
 import type { ITrajectory } from "./ITrajectory";
 import { keyedLimb } from "./keyedLimb";
 import { stages } from "./stages";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A leg moved through its stages (a kick, a step onto a rung, a knee to a
@@ -27,7 +28,7 @@ import { requireHumanValidation } from "../human-refusal-diagnostics/requireHuma
 export function reachLeg<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.ILeg<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const left: boolean = props.side === "left";
   const foot: string = left ? "leftFoot" : "rightFoot";
   if (
@@ -36,13 +37,14 @@ export function reachLeg<Instant extends string>(
       (support: { part: string }): boolean => support.part === foot,
     )
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
+      performer: context.subject,
       kind: "base",
       axis: "side",
       value: props.side,
       reason: `the ${props.side} leg bears the body's only support, so it cannot leave it to reach`,
       fix: "shift the weight onto another support first, or reach with the other leg",
-    });
+    }, context.offset);
   if (props.fold !== undefined) {
     const range: IAutoMovieMotionHumanLimits.IRange | undefined =
       AutoMovieMotionHumanLimits.of(context).joints[
@@ -51,14 +53,15 @@ export function reachLeg<Instant extends string>(
     const minimum: number = range?.minimum ?? 0;
     const maximum: number = range?.maximum ?? 0;
     if (!(props.fold >= minimum && props.fold <= maximum))
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
+        performer: context.subject,
         kind: "parameter",
         axis: "fold",
         value: props.fold,
         feasible: { kind: "range", minimum, maximum, unit: "degrees" },
         reason: `the knee flexes from ${minimum} to ${maximum} degrees, not ${props.fold}`,
         fix: "state a fold within the knee's flexion range",
-      });
+      }, context.offset);
     const folds: boolean = props.stages.some(
       (stage: IAutoMovieMotionHumanReach.IStage<Instant>): boolean => {
         const effector: IAutoMovieMotionHumanEffector | undefined =
@@ -67,17 +70,18 @@ export function reachLeg<Instant extends string>(
       },
     );
     if (!folds)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
+        performer: context.subject,
         kind: "parameter",
         axis: "fold",
         value: props.fold,
         reason: "the fold lays the shank from a knee or a shin goal, and no stage moves either",
         fix: "drop the fold, or reach the knee or the shin to a goal",
-      });
+      }, context.offset);
   }
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
   const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
-  const planned = stages(
+  const planned: ReturnType<typeof stages> = stages(
     context,
     props,
     props.side,
@@ -93,9 +97,9 @@ export function reachLeg<Instant extends string>(
         ...(props.fold === undefined ? {} : { fold: props.fold }),
       }),
   );
-  for (const warning of planned.warnings ?? []) context.notice?.(warning);
-  const trajectory: ITrajectory = requireHumanValidation(planned);
-  const shift: IAutoMovieMotionHumanPreparedPart | undefined =
+  if (!planned.success) return planned;
+  const trajectory: ITrajectory = planned.value;
+  const shifted: ReturnType<typeof prepareHumanReachLegShift> | undefined =
     props.shift === true
       ? prepareHumanReachLegShift(
           context,
@@ -104,21 +108,27 @@ export function reachLeg<Instant extends string>(
           props.phases.end,
         )
       : undefined;
+  const warnings: IAutoMovieMotionError[] = [...(planned.warnings ?? []), ...(shifted?.warnings ?? [])];
+  if (shifted !== undefined && !shifted.success)
+    return { ...shifted, ...(warnings.length === 0 ? {} : { warnings }) };
+  const shift: IAutoMovieMotionHumanPreparedPart | undefined = shifted?.value;
   const based: IAutoMovieMotionHumanActionContext = shift === undefined
     ? context
     : { ...context, beneath: [...(context.beneath ?? []), shift] };
-  const keyed = keyedLimb(based, {
+  const keyed: ReturnType<typeof keyedLimb> = keyedLimb(based, {
     limb: left ? "leftLeg" : "rightLeg",
     side: props.side,
     trajectory,
     end: props.phases.end,
     command: "AutoMovieMotionHumanReach.leg",
   });
-  for (const warning of keyed.warnings ?? []) context.notice?.(warning);
-  return prepareHumanPart({
+  warnings.push(...(keyed.warnings ?? []));
+  const notes: Pick<typeof keyed, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  if (!keyed.success) return { ...keyed, ...notes };
+  return { success: true, ...notes, value: prepareHumanPart({
     tracks: [
       ...(shift?.tracks ?? []),
-      requireHumanValidation(keyed).track,
+      keyed.value.track,
     ],
     events: trajectory.events ?? [],
     contacts: shift === undefined
@@ -126,5 +136,5 @@ export function reachLeg<Instant extends string>(
       : [...shift.contacts, ...(trajectory.contacts ?? [])],
     defaults: uses,
     variations,
-  });
+  }) };
 }

@@ -24,7 +24,7 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
-import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
+import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepareHumanReachTrajectoryArmResult";
 import { prepareHumanReachTrajectoryLeg } from "../reach-placement/prepareHumanReachTrajectoryLeg";
 import { readHumanReachMiddleBone as middleBone } from "../reach-placement/readHumanReachMiddleBone";
 import { ZERO } from "../reference-frames/ZERO";
@@ -85,8 +85,8 @@ export function reachStrike<Instant extends string>(
   const left: boolean = props.side === "left";
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
   const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
-  const read: HumanReachTrajectoryRead = (
-    arm ? prepareHumanReachTrajectoryArm : prepareHumanReachTrajectoryLeg
+  const read: HumanReachTrajectoryRead = requireHumanValidation((
+    arm ? prepareHumanReachTrajectoryArmResult : prepareHumanReachTrajectoryLeg
   )(context, {
     side: props.side,
     goal: props.goal,
@@ -105,7 +105,7 @@ export function reachStrike<Instant extends string>(
         link: middleBone(arm, left),
       },
     },
-  });
+  }));
   const frame: IAutoMovieRigidTransform = prepareHumanFrame(
     context,
     props.goal.target,
@@ -124,16 +124,16 @@ export function reachStrike<Instant extends string>(
   // middle joint's swivel and the end's attitude, each with its own onset
   // and share of its excursion; the contact's instant and speed unchanged.
   const coordinated: IAutoMovieMotionHumanVariation.ICoordinated =
-    AutoMovieMotionHumanVariation.coordination(context, {
+    requireHumanValidation(AutoMovieMotionHumanVariation.coordination(context, {
       segments: CHANNELS,
       duration: time - start,
-    });
+    }));
   variations.push(...coordinated.uses);
   const windupRead: HumanReachTrajectoryRead | undefined =
     props.windup?.bend === undefined
       ? undefined
-      : (arm
-          ? prepareHumanReachTrajectoryArm
+      : requireHumanValidation((arm
+          ? prepareHumanReachTrajectoryArmResult
           : prepareHumanReachTrajectoryLeg)(
           context,
           {
@@ -147,7 +147,7 @@ export function reachStrike<Instant extends string>(
             variations,
             bend: props.windup.bend,
           },
-        );
+        ));
   const swivelled: (t: number) => number = prepareStaged(
     start + (coordinated.delays[1] ?? 0),
     time,

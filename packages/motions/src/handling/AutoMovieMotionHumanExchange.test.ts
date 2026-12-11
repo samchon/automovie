@@ -377,7 +377,7 @@ describe("handling handshake offer entry", () => {
         phases,
         base: AutoMovieMotionHumanBase.entered(standing, { phases }),
         parts: [
-          AutoMovieMotionHumanReach.meet(standing, {
+          requireMotionValue(AutoMovieMotionHumanReach.meet(standing, {
             phases,
             site: {
               type: "world",
@@ -392,7 +392,7 @@ describe("handling handshake offer entry", () => {
             },
             contact: "palms",
             times: { contact: "touch" },
-          }),
+          })),
         ],
       },
     );

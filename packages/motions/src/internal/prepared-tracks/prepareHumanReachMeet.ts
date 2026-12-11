@@ -8,6 +8,7 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanHand,
@@ -20,6 +21,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -53,8 +55,9 @@ import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { radiansHumanCurve } from "./radiansHumanCurve";
-import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { FittedHumanLimbKey } from "./prepare-fit-human-limb-key/FittedHumanLimbKey";
 
 /**
@@ -69,30 +72,32 @@ export function prepareHumanReachMeet<Instant extends string>(
   props: IAutoMovieMotionHumanReach.IMeet<Instant>,
   maximum: number,
   margin: IAutoMovieMotionHumanDefault.IUse,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { body, subject } = context;
   const { phases, times, contact } = props;
   const ready: number = phases.time(times.contact);
   const release: number =
     times.release === undefined ? phases.end : phases.time(times.release);
   if (times.release !== undefined && release <= ready)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
+      performer: subject,
       kind: "parameter",
       axis: "times",
       value: { contact: ready, release },
       reason: "the hands must meet before they part",
       fix: "give a release instant after contact",
-    });
+    }, context.offset + ready);
   for (const side of HUMAN_HAND_SIDES) {
     const held: string | undefined = context.entry.holds[side];
     if (held !== undefined)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
+        performer: subject,
         kind: "affordance",
         axis: "contact",
         value: held,
         reason: `${subject}'s ${side} hand holds ${held}`,
         fix: "free both hands before bringing them together",
-      });
+      }, context.offset);
   }
   const retract: boolean = release < phases.end;
   const trackEnd: number = retract ? phases.end : Infinity;
@@ -138,20 +143,30 @@ export function prepareHumanReachMeet<Instant extends string>(
     return { ...base, time, resting: value === 0 };
   });
   const arrival: IMeetKey = keys[ready === 0 ? 0 : 1]!;
-  const site: IAutoMovieRigidTransform = prepareHumanFrame(context, props.site)(
-    () => arrival.posture,
-  ).at(ready);
+  const placed: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> = readHumanValidation(
+    context,
+    (): IAutoMovieRigidTransform => prepareHumanFrame(context, props.site)(
+      (): IAutoMovieMotionHumanPosture => arrival.posture,
+    ).at(ready),
+    ready,
+  );
+  if (!placed.success) return placed;
+  const site: IAutoMovieRigidTransform = placed.value;
   const touch: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "contact.touch" });
   const shape: IAutoMovieMotionHumanHand.Shape =
     contact === "fingertips" ? "point" : "flat";
   const tracks: IAutoMovieMotionHumanPreparedTrack[] = [];
+  const warnings: IAutoMovieMotionError[] = [...(placed.warnings ?? [])];
   for (const side of HUMAN_HAND_SIDES) {
     const fingers: ReturnType<typeof HumanHandShape> = HumanHandShape(
       side,
       shape,
     );
-    tracks.push(prepareArm(side, fingers));
+    const arm: ReturnType<typeof prepareArm> = prepareArm(side, fingers);
+    warnings.push(...(arm.warnings ?? []));
+    if (!arm.success) return { ...arm, ...(warnings.length === 0 ? {} : { warnings }) };
+    tracks.push(arm.value);
     for (const [bone, angles] of Object.entries(fingers))
       tracks.push({
         ...prepareHumanJointTrack({
@@ -171,7 +186,7 @@ export function prepareHumanReachMeet<Instant extends string>(
       });
   }
 
-  return prepareHumanPart({
+  return { success: true, ...(warnings.length === 0 ? {} : { warnings }), value: prepareHumanPart({
     tracks,
     events: [
       { name: "contact", time: ready },
@@ -196,12 +211,12 @@ export function prepareHumanReachMeet<Instant extends string>(
       },
     ],
     defaults: [touch.use, margin],
-  });
+  }) };
 
   function prepareArm(
     side: AutoMovieHumanSide,
     fingers: ReturnType<typeof HumanHandShape>,
-  ): IAutoMovieMotionHumanPreparedLimb {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> {
     const limb: `${AutoMovieHumanSide}Arm` = `${side}Arm`;
     const handSlot: number = AutoMovieEngineBoneIndex[`${side}Hand`];
     const elbowSlot: number = AutoMovieEngineBoneIndex[`${side}LowerArm`];
@@ -245,33 +260,45 @@ export function prepareHumanReachMeet<Instant extends string>(
       },
       [{}],
     );
-    type FittedKey = FittedHumanLimbKey;
+    type FittedKey = IAutoMovieResult.ISuccess<FittedHumanLimbKey, IAutoMovieMotionError>;
     const settled: Map<IAutoMoviePose, FittedKey> = new Map();
-    let refusal: HumanMotionAbort | undefined;
-    for (const turn of CONTACT_TURNS) {
+    let refusal: IAutoMovieMotionError | undefined;
+    candidate: for (const turn of CONTACT_TURNS) {
       const wrist: IAutoMovieMotionHumanHand.IWrist = place(
         site.position,
         turn === 0
           ? preferred
           : AutoMovieEngineQuaternion.multiply(preferred, roll(turn)),
       );
-      try {
-        const stops: readonly IHumanLimbKey[] = keys.map(
-          (key: IMeetKey): IHumanLimbKey => stop(key, wrist),
-        );
-        const meeting: Map<IAutoMoviePose, FittedKey> = new Map();
-        const seeds: readonly FittedKey[] = stops.map(
-          (key: IHumanLimbKey, index: number): FittedKey => {
-            const cache: Map<IAutoMoviePose, FittedKey> =
-              keys[index]!.resting ? settled : meeting;
-            let seed: FittedKey | undefined = cache.get(key.pose);
-            if (seed === undefined) {
-              seed = requireHumanValidation(fit(key, index));
-              cache.set(key.pose, seed);
-            }
-            return seed;
-          },
-        );
+      const stops: IHumanLimbKey[] = [];
+      for (const key of keys) {
+        const prepared: ReturnType<typeof stop> = stop(key, wrist);
+        if (!prepared.success) {
+          refusal ??= prepared.errors[0]!;
+          continue candidate;
+        }
+        stops.push(prepared.value);
+      }
+      const meeting: Map<IAutoMoviePose, FittedKey> = new Map();
+      const seeds: FittedHumanLimbKey[] = [];
+      const notices: IAutoMovieMotionError[] = [];
+      for (const [index, key] of stops.entries()) {
+        const cache: Map<IAutoMoviePose, FittedKey> = keys[index]!.resting ? settled : meeting;
+        let seed: FittedKey | undefined = cache.get(key.pose);
+        if (seed === undefined) {
+          const attempted: ReturnType<typeof fit> = fit(key, index);
+          if (!attempted.success) {
+            const finding: IAutoMovieMotionError = attempted.errors[0]!;
+            if (finding.kind !== "reach") return attempted;
+            refusal ??= finding;
+            continue candidate;
+          }
+          seed = attempted;
+          cache.set(key.pose, seed);
+        }
+        notices.push(...(seed.warnings ?? []));
+        seeds.push(seed.value);
+      }
         const arm: IAutoMovieMotionHumanPreparedLimb = {
           type: "limb",
           limb,
@@ -289,11 +316,11 @@ export function prepareHumanReachMeet<Instant extends string>(
               value: goal.rotation,
             })),
           }),
-          swivel: angle((seed: FittedKey): number => seed.swivel, true),
-          twist: angle((seed: FittedKey): number => seed.twist ?? 0, false),
+          swivel: angle((seed: FittedHumanLimbKey): number => seed.swivel, true),
+          twist: angle((seed: FittedHumanLimbKey): number => seed.twist ?? 0, false),
         };
         function angle(
-          value: (seed: FittedKey) => number,
+          value: (seed: FittedHumanLimbKey) => number,
           wrap: boolean,
         ): IAutoMovieMotionHumanPreparedCurve {
           return radiansHumanCurve(
@@ -323,38 +350,38 @@ export function prepareHumanReachMeet<Instant extends string>(
           );
           // Give each hand half the budget so their mutual gap also stays
           // within the contact bound.
-          if (gap > touch.value / 2)
-            throw createHumanMotionAbort({
+          if (gap > touch.value / 2) {
+            refusal ??= toHumanMotionError({
+              performer: subject,
               kind: "reach",
               axis: "site",
               value: gap,
               feasible: { kind: "range", minimum: 0, maximum: touch.value / 2, unit: "m" },
               reason: `the displayed surface misses the shared contact at ${time} s`,
               fix: "move or turn the site to where both hands can meet it",
-            });
+            }, context.offset + time, site.position);
+            continue candidate;
+          }
         }
-        return arm;
-      } catch (error: unknown) {
-        if (!(isHumanMotionAbort(error)) || error.kind !== "reach")
-          throw error;
-        refusal ??= error;
-      }
+        return { success: true, value: arm, ...(notices.length === 0 ? {} : { warnings: notices }) };
     }
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
+      performer: subject,
       kind: "reach",
       axis: "site",
       value: refusal!.value,
       feasible: refusal!.feasible,
       reason: `${subject}'s ${side} arm cannot meet the site: ${refusal!.reason}`,
       fix: "move or turn the site to where both hands can reach it",
-    });
+      source: refusal!,
+    }, refusal?.location?.filmTime ?? context.offset + ready, site.position);
 
-    function stop(key: IMeetKey, wrist: IAutoMovieMotionHumanHand.IWrist): IHumanLimbKey {
+    function stop(key: IMeetKey, wrist: IAutoMovieMotionHumanHand.IWrist): IAutoMovieResult<IHumanLimbKey, IAutoMovieMotionError, null> {
       const { pose, time, bones } = key;
       const elbow: IAutoMovieVector3 = bones[elbowSlot]!.worldPosition;
       if (key.resting) {
         const hand: IAutoMovieResolvedBone = bones[handSlot]!;
-        return {
+        return { success: true, value: {
           type: "stop",
           time,
           pose,
@@ -363,7 +390,7 @@ export function prepareHumanReachMeet<Instant extends string>(
             rotation: hand.worldRotation,
             bend: elbow,
           },
-        };
+        } };
       }
       const shoulder: IAutoMovieVector3 = bones[shoulderSlot]!.worldPosition;
       const distance: number = AutoMovieEngineVector3.distance(
@@ -371,20 +398,21 @@ export function prepareHumanReachMeet<Instant extends string>(
         wrist.point,
       );
       if (distance > maximum)
-        throw createHumanMotionAbort({
+        return refuseHumanMotion({
+          performer: subject,
           kind: "reach",
           axis: "site",
           value: distance,
           feasible: { kind: "range", minimum: null, maximum, unit: "m" },
           reason: `${subject}'s ${side} wrist exceeds its reach margin at ${time} s`,
           fix: "bring the site nearer the chest",
-        });
+        }, context.offset + time, wrist.point);
       const pole: IAutoMovieVector3 | null = AutoMovieEngineHingedArmSwivel.natural(
         shoulder,
         wrist.point,
         bones[AutoMovieEngineBoneIndex.head]!.worldPosition,
       );
-      return {
+      return { success: true, value: {
         type: "stop",
         time,
         pose,
@@ -395,7 +423,7 @@ export function prepareHumanReachMeet<Instant extends string>(
             : AutoMovieEngineVector3.add(shoulder, pole),
           reach: "exact",
         },
-      };
+      } };
     }
   }
 }

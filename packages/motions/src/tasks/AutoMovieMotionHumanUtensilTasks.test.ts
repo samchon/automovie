@@ -746,10 +746,10 @@ describe("tasks utensil template plan", () => {
     };
     const sites: IAutoMovieAffordance[] = sides.map((side): IAutoMovieAffordance => {
       const id: string = `${side}Grip`;
-      const staged = AutoMovieMotionHumanGrip.prepareAt(unheld, {
+      const staged = requireMotionValue(requireMotionValue(AutoMovieMotionHumanGrip.prepareAt(unheld, {
         side,
         target: { type: "site", entity: prop.subject, site: id },
-      })(0);
+      }))(0));
       return testAffordance(
         id,
         "bar",

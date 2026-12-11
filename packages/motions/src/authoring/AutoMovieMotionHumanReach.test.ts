@@ -636,9 +636,9 @@ describe("reach closed collar", () => {
       body,
       context.entry.pose,
     );
-    const grip = AutoMovieMotionHumanGrip.prepareAt(context, {
+    const grip = requireMotionValue(requireMotionValue(AutoMovieMotionHumanGrip.prepareAt(context, {
       side: "right", target: { type: "site", entity: collar.subject, site: "hold" },
-    })(0);
+    }))(0));
     const hold: IAutoMovieAffordance = collar.affordances!.find(
       ({ id }) => id === "hold",
     )!;
@@ -800,7 +800,7 @@ describe("reach elbow", () => {
     assert.ok(Math.abs(level.elbow.y - level.shoulder.y) < 1e-3, "level places the elbow at the shoulder's height");
     const forearm = atContact({ type: "forearmLevel" });
     assert.ok(Math.abs(forearm.elbow.y - forearm.wrist.y) < 1e-3, "forearmLevel places the elbow at the wrist's height");
-    const refused = captureRefusal(isHumanMotionAbort, () =>
+    const refused: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanReach.leg(context, {
         phases,
         side: "right",
@@ -823,7 +823,7 @@ describe("reach elbow", () => {
         ],
       }),
     );
-    assert.ok(refused?.kind === "parameter" && refused.axis === "knee", "a knee given an elbow rule is refused");
+    assert.ok(refused.kind === "parameter" && refused.axis === "knee", "a knee given an elbow rule is refused");
   });
 });
 
@@ -866,7 +866,7 @@ describe("reach leg fold", () => {
     const base = AutoMovieMotionHumanBase.entered(context, { phases });
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const knee: IAutoMovieVector3 = { ...hip, z: hip.z + body.measure.thigh };
-    const part = AutoMovieMotionHumanReach.leg(context, {
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanReach.leg(context, {
       phases,
       side: "right",
       fold: 90,
@@ -884,7 +884,7 @@ describe("reach leg fold", () => {
           },
         },
       ],
-    });
+    }));
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base,
@@ -909,7 +909,7 @@ describe("reach leg fold", () => {
 
     const flexion: number =
       AutoMovieMotionHumanLimits.of(context).joints.rightLowerLeg!.flexion!.maximum;
-    const past = captureRefusal(isHumanMotionAbort, () =>
+    const past: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanReach.leg(context, {
         phases,
         side: "right",
@@ -929,8 +929,8 @@ describe("reach leg fold", () => {
         ],
       }),
     );
-    assert.ok(past?.kind === "parameter" && past.axis === "fold", "a fold past the knee's range is refused");
-    const footOnly = captureRefusal(isHumanMotionAbort, () =>
+    assert.ok(past.kind === "parameter" && past.axis === "fold", "a fold past the knee's range is refused");
+    const footOnly: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanReach.leg(context, {
         phases,
         side: "right",
@@ -953,7 +953,7 @@ describe("reach leg fold", () => {
         ],
       }),
     );
-    assert.ok(footOnly?.kind === "parameter" && footOnly.axis === "fold", "a fold with no knee or shin stage is refused");
+    assert.ok(footOnly.kind === "parameter" && footOnly.axis === "fold", "a fold with no knee or shin stage is refused");
   });
 });
 
@@ -1633,7 +1633,7 @@ describe("reach leg shift", () => {
       context,
       { phases },
     );
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.leg(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanReach.leg(
       context,
       {
         phases,
@@ -1666,7 +1666,7 @@ describe("reach leg shift", () => {
         ],
         back: "end",
       },
-    );
+    ));
     const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
       context,
       { phases, base, parts: [part] },
@@ -1714,7 +1714,7 @@ describe("reach leg shift", () => {
       y: hip.y - body.measure.thigh * Math.cos(Math.PI / 6),
       z: hip.z + body.measure.thigh * Math.sin(Math.PI / 6),
     };
-    const folded = AutoMovieMotionHumanReach.leg(context, {
+    const folded: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanReach.leg(context, {
       phases,
       side: "right",
       stages: [
@@ -1736,7 +1736,7 @@ describe("reach leg shift", () => {
         },
       ],
       back: "end",
-    });
+    }));
     const foldedMotion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base,
@@ -2071,7 +2071,7 @@ describe("reach meet", () => {
       const last: number = release ? 1 : 1.5;
       const before: number = work.length;
       const part: IAutoMovieMotionHumanPreparedPart =
-        AutoMovieMotionHumanReach.meet(context, {
+        requireMotionValue(AutoMovieMotionHumanReach.meet(context, {
           phases,
           site,
           contact,
@@ -2079,7 +2079,7 @@ describe("reach meet", () => {
             contact: "arrive",
             ...(release ? { release: "separate" } : {}),
           },
-        });
+        }));
       const fitted: number = work.length - before;
       assert.ok(fitted >= 4, `${contact} fits both arms during preparation`);
       assert.deepEqual(part.defaults.map((use) => use.key), ["contact.touch", "reach.margin"], `${contact} reports both contact defaults`);
@@ -2146,13 +2146,13 @@ describe("reach meet", () => {
       contact: "palms",
       times: { contact: "arrive", release: "separate" },
     };
-    const same = captureRefusal(isHumanMotionAbort, () =>
+    const same: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanReach.meet(context, {
         ...request,
         times: { ...request.times, release: "arrive" },
       }),
     );
-    const far = captureRefusal(isHumanMotionAbort, () =>
+    const far: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanReach.meet(context, {
         ...request,
         site: {
@@ -2161,15 +2161,15 @@ describe("reach meet", () => {
         },
       }),
     );
-    const held = captureRefusal(isHumanMotionAbort, () =>
+    const held: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanReach.meet(
         { ...context, entry: { ...context.entry, holds: { left: "cup" } } },
         request,
       ),
     );
-    assert.deepEqual([same?.kind, same?.axis], ["parameter", "times"], "simultaneous release");
-    assert.deepEqual([far?.kind, far?.axis], ["reach", "site"], "unreachable site");
-    assert.deepEqual([held?.kind, held?.axis], ["affordance", "contact"], "occupied hand");
+    assert.deepEqual([same.kind, same.axis], ["parameter", "times"], "simultaneous release");
+    assert.deepEqual([far.kind, far.axis], ["reach", "site"], "unreachable site");
+    assert.deepEqual([held.kind, held.axis], ["affordance", "contact"], "occupied hand");
   });
 });
 
@@ -2660,9 +2660,9 @@ describe("reach over head", () => {
     const contacts = (["left", "right"] as const).map((side) => {
       const id: string = side === "left" ? "brace" : "hold";
       const site: IAutoMovieAffordance = helmet.affordances!.find((site) => site.id === id)!;
-      const grip = AutoMovieMotionHumanGrip.prepareAt(context, {
+      const grip = requireMotionValue(requireMotionValue(AutoMovieMotionHumanGrip.prepareAt(context, {
         side, target: { type: "site", entity: helmet.subject, site: id },
-      })(0);
+      }))(0));
       const local: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(
         helmet.frame,
       )({ position: grip.goal.point, rotation: grip.goal.rotation! });
@@ -2791,7 +2791,7 @@ describe("reach point", () => {
         rotation: AutoMovieEngineQuaternion.identity(),
       },
     };
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.point(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanReach.point(
       context,
       {
         phases,
@@ -2799,7 +2799,7 @@ describe("reach point", () => {
         side: "right",
         target,
       },
-    );
+    ));
     const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
       context,
       {
@@ -2840,7 +2840,7 @@ describe("reach point", () => {
         entered[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
         AutoMovieEngineFilmTolerance.REFINEMENT,
       ), "the hand returns to its displayed entry place");
-    const refused = captureRefusal(isHumanMotionAbort, () =>
+    const refused: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanReach.point(context, {
         phases,
         times: { point: "contact" },
@@ -2854,7 +2854,7 @@ describe("reach point", () => {
         },
       }),
     );
-    assert.ok(refused?.kind === "reach" && refused.axis === "target", "a point behind the shoulder is refused");
+    assert.ok(refused.kind === "reach" && refused.axis === "target", "a point behind the shoulder is refused");
   });
 });
 
@@ -3093,7 +3093,7 @@ describe("reach redirect", () => {
     });
     const owner = AutoMovieMotionHumanAuthoring.over(context, [held]);
     function redirect(duration?: number) {
-      const part = AutoMovieMotionHumanReach.redirect(owner, {
+      const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanReach.redirect(owner, {
         phases,
         limb: "rightArm",
         side: "right",
@@ -3106,7 +3106,7 @@ describe("reach redirect", () => {
           },
         },
         ...(duration === undefined ? {} : { duration }),
-      });
+      }));
       const track = part.tracks[0];
       if (part.tracks.length !== 1 || track?.type !== "limb" || track.limb !== "rightArm")
         throw new Error("Redirect must move only the right arm");
@@ -6052,7 +6052,7 @@ describe("reach thread sock", () => {
                 helper.at,
                 neutral.bones(wearer.subject)(0)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
               );
-              const raised = AutoMovieMotionHumanReach.point(context, {
+              const raised: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanReach.point(context, {
                 phases,
                 times: { point: "point" },
                 side: "right",
@@ -6063,7 +6063,7 @@ describe("reach thread sock", () => {
                     rotation: identity,
                   },
                 },
-              });
+              }));
               return AutoMovieMotionHumanAuthoring.prepare(context, {
                 phases,
                 base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -7104,10 +7104,10 @@ describe("reach wrap", () => {
       sides: ["right"],
       partner: partner.subject,
     } as const satisfies IAutoMovieMotionHumanReach.IWrap<string>;
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.wrap(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanReach.wrap(
       measured,
       props,
-    );
+    ));
     assert.deepEqual(work.filter(({ command }) => command === "AutoMovieMotionHumanReach.wrap").length, 3, "entry, flank and contact are each fitted once");
     assert.deepEqual(part.events, [
       { name: "embrace", time: 1 },
@@ -7173,14 +7173,14 @@ describe("reach wrap", () => {
     assert.deepEqual([work.length, samples.length], [previousFitCount, previousReadCount], "replay repeats no fits or partner reads");
     assert.ok(samples.includes(4) && samples.every((time) => time >= 3), "the independently placed partner is read in film seconds");
 
-    const missing = captureRefusal(isHumanMotionAbort, () =>
+    const missing: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanReach.wrap(measured, { ...props, partner: "missing" }),
     );
-    assert.deepEqual({ kind: missing?.kind, axis: missing?.axis }, { kind: "participant", axis: "partner" }, "missing partner");
-    const clasp = captureRefusal(isHumanMotionAbort, () =>
+    assert.deepEqual({ kind: missing.kind, axis: missing.axis }, { kind: "participant", axis: "partner" }, "missing partner");
+    const clasp: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanReach.wrap(measured, { ...props, hands: "clasp" }),
     );
-    assert.deepEqual({ kind: clasp?.kind, axis: clasp?.axis }, { kind: "parameter", axis: "hands" }, "unsupported clasp");
+    assert.deepEqual({ kind: clasp.kind, axis: clasp.axis }, { kind: "parameter", axis: "hands" }, "unsupported clasp");
   });
 });
 
@@ -7562,7 +7562,7 @@ describe("posture two arm prepared playback", () => {
         phases,
         base: preparedMotion.part(),
         parts: [
-          AutoMovieMotionHumanReach.meet(context, {
+          requireMotionValue(AutoMovieMotionHumanReach.meet(context, {
             phases,
             site: {
               type: "world",
@@ -7577,7 +7577,7 @@ describe("posture two arm prepared playback", () => {
             },
             contact: "palms",
             times: { contact: "arrive", release: "separate" },
-          }),
+          })),
         ],
         decisive: "contact",
       });
