@@ -16,8 +16,8 @@ import { prepareHumanPerformanceBones } from "./prepareHumanPerformanceBones";
 import { prepareHumanPerformanceHand } from "./prepareHumanPerformanceHand";
 
 describe("prepareHumanPerformanceHand", () => {
-  test("projects the holder's grip socket from the displayed wrist bone across the film and holds the final socket past film end", async () => {
-    const { state } = await standingPerformanceState();
+  test("projects the displayed wrist socket and holds it after an explicitly still ending", async () => {
+    const { state } = await standingPerformanceState([], { sway: 0 });
     const person: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
     const { gripRight } = person.performer.body.surfaces.sockets;
     const boneIndex: number = AutoMovieEngineBoneIndex[gripRight.bone];

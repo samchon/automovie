@@ -28,6 +28,8 @@ function jab(
   props: {
     seed: string;
     skill?: number;
+    distance?: number;
+    accuracy?: IAutoMovieMotionHumanPunch.IParams["accuracy"];
     tangent?: IAutoMovieHumanoidSurfaces.ITangent;
     manner?: IAutoMovieMotionHumanPunch.IManner;
   },
@@ -44,6 +46,7 @@ function jab(
       {
         technique: "straight",
         at,
+        ...(props.accuracy === undefined ? {} : { accuracy: props.accuracy }),
         ...(props.manner === undefined ? {} : { manner: props.manner }),
       },
       {
@@ -54,7 +57,10 @@ function jab(
             body,
             plan: syntheticHumanPlan({
               duration: 2,
-              posture: prepareStandPosture(body)({ x: 0, y: 0, z: 0.75 }, 180),
+              posture: prepareStandPosture(body)(
+                { x: 0, y: 0, z: props.distance ?? 0.75 },
+                180,
+              ),
             }),
           },
         ],
@@ -75,6 +81,21 @@ function reported(prepared: IAutoMovieMotionHumanPrepared, key: string): number 
 }
 
 describe("prepareHumanStrikePunch", () => {
+  test("an authored miss prepares even when the performer is beyond arm reach", async () => {
+    const body: IAutoMovieMotionHumanBody = await BODY;
+    for (const distance of [0.75, 2.5]) {
+      const motion: IAutoMovieMotionHumanPrepared = jab(body, {
+        seed: "staged-miss",
+        accuracy: "miss",
+        distance,
+      });
+      const passed = motion.events.find((event) => event.name === "passed");
+      assert.ok(passed !== undefined && passed.time > 0 && passed.time < motion.end);
+      assert.equal(motion.events.some((event) => event.name === "contact"), false);
+      assert.deepEqual(motion.weapons, []);
+    }
+  });
+
   test("lays the manner's spread around the target's own point and replays it on the same seed", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
     const radius: number = body.surfaces.regions.face.radius ?? 0;
