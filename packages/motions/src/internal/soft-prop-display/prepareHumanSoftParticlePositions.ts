@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { interpolateHumanSoftCoordinate } from "./interpolateHumanSoftCoordinate";
 import { prepareHumanSoftTrajectorySample } from "./prepareHumanSoftTrajectorySample";
@@ -7,12 +9,15 @@ import { readSolvedHumanSoftProp } from "./readSolvedHumanSoftProp";
 export function prepareHumanSoftParticlePositions(
   state: IHumanPerformanceState,
   subject: string,
-): (t: number) => number[] {
-  return prepareHumanSoftTrajectorySample(
-    readSolvedHumanSoftProp(state, subject),
+): IAutoMovieResult<(t: number) => number[], IAutoMovieMotionError, ((t: number) => number[]) | null> {
+  const solved = readSolvedHumanSoftProp(state, subject);
+  if (!solved.success && solved.value === null) return { ...solved, value: null };
+  const value = prepareHumanSoftTrajectorySample(
+    solved.value,
     (a, b, share): number[] =>
       Array.from(a, (value: number, index: number): number =>
         interpolateHumanSoftCoordinate(value, b[index]!, share),
       ),
   );
+  return { ...solved, value };
 }

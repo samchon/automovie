@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { IAutoMovieMotionError, IAutoMovieMotionHumanProp, IAutoMovieResult } from "@automovie/interface";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 
 /**
@@ -9,11 +9,11 @@ export function HumanPerformanceSoftBudget(
   subject: string,
   domain: IAutoMovieMotionHumanProp.ISoftDomain,
   duration: number,
-): number {
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const dt: number = domain.solver.fixedStepDuration;
   const count: number = Math.ceil(duration / dt - 1e-9);
   if (count > domain.solver.maxSteps)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: `${subject}.soft.solver.maxSteps`,
       value: count,
@@ -27,5 +27,5 @@ export function HumanPerformanceSoftBudget(
       reason: `the performance lasts ${duration} s, ${count} steps of ${dt} s, past the domain's budget of ${domain.solver.maxSteps}`,
       fix: "raise the domain's maxSteps within the engine's soft budget, or lengthen its step",
     });
-  return count;
+  return { success: true, value: count };
 }

@@ -4,7 +4,6 @@ import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 
 
 import { admitMaterialContact } from "./admitMaterialContact";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("admitMaterialContact", () => {
   const SITE: number = AutoMovieEngineFilmTolerance.SITE;
@@ -12,26 +11,23 @@ describe("admitMaterialContact", () => {
   const positions: Float64Array = new Float64Array([9, 8, 7, 0, 0, 0, -9, -9, -9]);
 
   test("admits the hand on the particle and on the site bound", () => {
-    admitMaterialContact(1, positions, { x: 0, y: 0, z: 0 });
-    admitMaterialContact(1, positions, { x: 0, y: -SITE, z: 0 });
+    assert.ok(admitMaterialContact(1, positions, { x: 0, y: 0, z: 0 }).success);
+    assert.ok(admitMaterialContact(1, positions, { x: 0, y: -SITE, z: 0 }).success);
   });
 
   test("refuses a gap beyond the site bound with its Euclidean value", () => {
-    assert.throws(
-      () => admitMaterialContact(1, positions, { x: 0.6 * 2 * SITE, y: 0, z: 0.8 * 2 * SITE }),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) &&
-        error.axis === "particle" &&
-        Math.abs((error.value as number) - 2 * SITE) < 1e-12,
-    );
+    const result = admitMaterialContact(1, positions, { x: 0.6 * 2 * SITE, y: 0, z: 0.8 * 2 * SITE });
+    assert.ok(!result.success);
+    const error = result.errors[0];
+    assert.ok(error !== undefined);
+    assert.equal(error?.axis, "particle");
+    assert.ok(typeof error.value === "number" && Math.abs(error.value - 2 * SITE) < 1e-12);
   });
 
   test("reads the selected particle's own triple", () => {
-    assert.throws(
-      () => admitMaterialContact(0, positions, { x: 0, y: 0, z: 0 }),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) &&
-        Math.abs((error.value as number) - Math.hypot(9, 8, 7)) < 1e-12,
-    );
+    const result = admitMaterialContact(0, positions, { x: 0, y: 0, z: 0 });
+    assert.ok(!result.success);
+    const value: unknown = result.errors[0]?.value;
+    assert.ok(typeof value === "number" && Math.abs(value - Math.hypot(9, 8, 7)) < 1e-12);
   });
 });

@@ -16,6 +16,7 @@ import type { IAutoMovieMotionHumanPreparedWeapon } from "./IAutoMovieMotionHuma
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanPropFlight } from "./IAutoMovieMotionHumanPropFlight";
 import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionHumanSharedCarry } from "./IAutoMovieMotionHumanSharedCarry";
 import type { IAutoMovieMotionHumanTether } from "./IAutoMovieMotionHumanTether";
@@ -275,10 +276,10 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     flying?: IAutoMovieMotionHumanPropFlight.IFlight[] | undefined;
 
     /**
-     * A soft prop's solved lattice, solved once when the performance is
-     * prepared; none before, and none for a rigid prop.
+     * The one prepared lattice result and its findings. Absent before solving
+     * and for a rigid prop.
      */
-    soft?: IAutoMovieMotionHumanPerformanceSoft.ISolved;
+    soft?: IAutoMovieResult<IAutoMovieMotionHumanPerformanceSoft.ISolved, IAutoMovieMotionError, IAutoMovieMotionHumanPerformanceSoft.ISolved | null>;
   }
 
   /** The grips that place a prop at one second, in film precedence. */

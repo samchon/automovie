@@ -1,8 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformanceSoft,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieResult,
   IAutoMovieSoftAnchor,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,7 +15,7 @@ import { prepareHumanPerformanceCuffHandoff } from "../human-performance-reading
 import { prepareHumanPerformanceSoftRims } from "../human-performance-reading/prepareHumanPerformanceSoftRims";
 import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
 import { refuseRigidHumanPerformanceProp as refuseRigid } from "../human-performance-reading/refuseRigidHumanPerformanceProp";
-import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { collectHumanGrips } from "../prop-custody/collectHumanGrips";
 import type { HumanSoftBoundaryBoneReader } from "./HumanSoftBoundaryBoneReader";
@@ -25,25 +27,26 @@ import { admitMaterialContact } from "./solve-human-performance-soft/admitMateri
 import { admitMaterialParticle } from "./solve-human-performance-soft/admitMaterialParticle";
 import { nearest } from "./solve-human-performance-soft/nearest";
 import { prepareSettlement } from "./solve-human-performance-soft/prepareSettlement";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Solve a soft prop over the placed performance: what the performance prepares
  * once every action, stop and flight is resolved.
  * Parameter state: The performance.
  * Parameter props: The soft prop.
- * Returns: The solve.
- * When the prop is not soft.
+ * Returns the trajectory and any transfer or grip findings, or the failure
+ * that prevented solving this prop.
  */
 export function solveHumanPerformanceSoft(
   state: IHumanPerformanceState,
   { prop, grips: prepared }: IAutoMovieMotionHumanPerformanceState.IPropState,
-): IAutoMovieMotionHumanPerformanceSoft.ISolved {
+): IAutoMovieResult<IAutoMovieMotionHumanPerformanceSoft.ISolved, IAutoMovieMotionError, IAutoMovieMotionHumanPerformanceSoft.ISolved | null> {
   const { subject, soft: domain, softSpan: span }: IAutoMovieMotionHumanProp =
     prop;
-  if (domain === undefined) throw refuseRigid(state, subject);
+  if (domain === undefined) return refuseRigid(state, subject);
   const dt: number = domain.solver.fixedStepDuration;
-  const count: number = HumanPerformanceSoftBudget(subject, domain, state.end);
+  const budget = HumanPerformanceSoftBudget(subject, domain, state.end);
+  if (!budget.success) return budget;
+  const count: number = budget.value;
   const { seed, spans }: ReturnType<typeof prepareHumanSoftBoundarySeed> =
     prepareHumanSoftBoundarySeed(state, domain, span, count);
   const rims: ReturnType<typeof prepareHumanPerformanceSoftRims> =
@@ -81,8 +84,8 @@ export function solveHumanPerformanceSoft(
           rims,
           windows,
         );
-  if (transfer?.success === false) state.diagnostics?.push(...transfer.errors);
-  if (transfer?.warnings !== undefined) state.diagnostics?.push(...transfer.warnings);
+  const errors: IAutoMovieMotionError[] = transfer?.success === false ? [...transfer.errors] : [];
+  const warnings: IAutoMovieMotionError[] = [...(budget.warnings ?? []), ...(transfer?.warnings ?? [])];
   const handoff = transfer?.value ?? undefined;
 
   // The displayed bones of every person the domain or a grip names, read
@@ -118,26 +121,21 @@ export function solveHumanPerformanceSoft(
     const chosen: number | undefined = window.materialParticle;
     if (chosen !== undefined) {
       const hand: IAutoMovieVector3 = place(k);
-      try {
-        admitMaterialParticle(chosen, particles, first, reserved);
-        admitMaterialContact(chosen, settlement.at(k), hand);
-      } catch (error) {
-        if (!(isHumanMotionAbort(error))) throw error;
+      const particle = admitMaterialParticle(chosen, particles, first, reserved);
+      const contact = particle.success ? admitMaterialContact(chosen, settlement.at(k), hand) : particle;
+      if (!contact.success) {
         const person: IAutoMovieMotionHumanSegment.IPerson =
           readHumanPerformancePerson(state, window.subject);
         const segment: IAutoMovieMotionHumanSegment | undefined =
           prepareFindEnteredHumanSegment(person.segments)(window.start);
-        recordHumanRefusal(
-          state,
-          error.locate({
+        for (const error of contact.errors)
+          errors.push(toHumanMotionError({
+            ...error,
             performer: window.subject,
             act: segment?.name ?? "",
             instance: segment === undefined ? 0 :
               person.segments.slice(0, segment.index + 1).filter(({ name }) => name === segment.name).length,
-          }),
-          window.start,
-          hand,
-        );
+          }, window.start, hand, error.severity));
         continue;
       }
     }
@@ -153,9 +151,12 @@ export function solveHumanPerformanceSoft(
       place,
     });
   }
-  return {
+  const value: IAutoMovieMotionHumanPerformanceSoft.ISolved = {
     dt,
     ...settlement.finish(count),
     ...(rims === undefined ? {} : { rims }),
   };
+  return errors.length === 0
+    ? { success: true, value, warnings }
+    : { success: false, value, errors, warnings };
 }

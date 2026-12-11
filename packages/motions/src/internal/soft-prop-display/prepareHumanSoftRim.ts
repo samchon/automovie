@@ -1,5 +1,6 @@
 import type {
-  IAutoMovieMotionHumanPerformanceSoft,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -7,31 +8,33 @@ import type { IHumanPerformanceState } from "../performance-state/IHumanPerforma
 import { interpolateHumanSoftCoordinate } from "./interpolateHumanSoftCoordinate";
 import { prepareHumanSoftTrajectorySample } from "./prepareHumanSoftTrajectorySample";
 import { readSolvedHumanSoftProp } from "./readSolvedHumanSoftProp";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Bind an opening's material vertices to the prepared soft trajectory. */
 export function prepareHumanSoftRim(
   state: IHumanPerformanceState,
   subject: string,
   name: string,
-): (t: number) => IAutoMovieVector3[] {
-  const solved: IAutoMovieMotionHumanPerformanceSoft.ISolved =
-    readSolvedHumanSoftProp(state, subject);
-  const rim: readonly number[] | undefined = solved.rims?.get(name);
-  if (rim === undefined)
-    throw createHumanMotionAbort({
+): IAutoMovieResult<(t: number) => IAutoMovieVector3[], IAutoMovieMotionError, ((t: number) => IAutoMovieVector3[]) | null> {
+  const solved = readSolvedHumanSoftProp(state, subject);
+  if (!solved.success && solved.value === null) return { ...solved, value: null };
+  const rim: readonly number[] | undefined = solved.value.rims?.get(name);
+  if (rim === undefined) {
+    const refusal = refuseHumanMotion({
       kind: "affordance",
       axis: "rim",
       value: name,
       feasible: {
         kind: "alternatives",
-        values: Array.from(solved.rims?.keys() ?? []),
+        values: Array.from(solved.value.rims?.keys() ?? []),
       },
       reason: `the prop ${subject} has no prepared rim named ${name}`,
       fix: "name an opening on the indexed cloth",
     });
-  return prepareHumanSoftTrajectorySample(
-    solved,
+    return { ...refusal, errors: [...(!solved.success ? solved.errors : []), ...refusal.errors], warnings: solved.warnings };
+  }
+  const value = prepareHumanSoftTrajectorySample(
+    solved.value,
     (a, b, share): IAutoMovieVector3[] =>
       rim.map((particle: number): IAutoMovieVector3 => {
         const index: number = particle * 3;
@@ -42,4 +45,5 @@ export function prepareHumanSoftRim(
         };
       }),
   );
+  return { ...solved, value };
 }
