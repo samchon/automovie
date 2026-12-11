@@ -28,4 +28,14 @@ export interface IAutoMovieHelperPose {
    * `null`, none.
    */
   translation?: IAutoMovieVector3 | null;
+
+  /**
+   * Scale of the skin the helper carries about its origin, on each axis of
+   * its posed frame; one is none. Skinning applies a helper's scale before
+   * blending its rigid transform, as Kavan et al. 2008 separate the
+   * non-rigid part of a joint's transform from dual-quaternion blending.
+   * MetaHuman's corrective joints scale to swell and flatten muscle.
+   * Omitted or `null`, none.
+   */
+  scale?: IAutoMovieVector3 | null;
 }

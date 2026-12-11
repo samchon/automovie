@@ -1,5 +1,6 @@
 import type { IAutoMovieBone } from "./IAutoMovieBone";
 import type { IAutoMovieHelperBone } from "./IAutoMovieHelperBone";
+import type { IAutoMovieHelperDriver } from "./IAutoMovieHelperDriver";
 
 /**
  * A normalized humanoid skeleton: the rig a pose or motion targets.
@@ -28,4 +29,11 @@ export interface IAutoMovieSkeleton {
    * segments and eyelids, each after the helper it rides. Omitted, none.
    */
   helpers?: IAutoMovieHelperBone[];
+
+  /**
+   * Pose-space drivers that add helper articulations interpolated over a
+   * humanoid bone's rotation, each naming only helpers in `helpers`.
+   * Omitted, none.
+   */
+  drivers?: IAutoMovieHelperDriver[];
 }
