@@ -16,10 +16,9 @@ import { isVector } from "./isVector";
  */
 export function decodeRecordedInspectionCamera(
   text: string,
-): IAutoMovieResult<
-  IAutoMovieInspectionCamera,
-  IAutoMovieInspectionError<"camera-record">
-> {
+):
+  | IAutoMovieResult.ISuccess<IAutoMovieInspectionCamera, IAutoMovieInspectionError<"camera-record">>
+  | IAutoMovieResult.IFailure<null, IAutoMovieInspectionError<"camera-record">> {
   const errors: IAutoMovieInspectionError<"camera-record">[] = [];
   function report(path: string, value: unknown, expected: string, reason?: string): null {
     errors.push({
@@ -40,11 +39,11 @@ export function decodeRecordedInspectionCamera(
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
     report("$input", text, "a JSON camera object", `The recorded camera is not JSON: ${error.message}`);
-    return { success: false, errors };
+    return { success: false, value: null, errors };
   }
   if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
     report("$input", parsed, "a camera object");
-    return { success: false, errors };
+    return { success: false, value: null, errors };
   }
   const {
     view,
@@ -101,7 +100,7 @@ export function decodeRecordedInspectionCamera(
   if (viewText === null || eye === null || aim === null || direction === null ||
       nearDistance === null || farDistance === null || identity === null ||
       lens === null || foreign.length !== 0)
-    return { success: false, errors };
+    return { success: false, value: null, errors };
   return {
     success: true,
     value: {

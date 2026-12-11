@@ -40,6 +40,7 @@ describe("parseInspectionView", (): void => {
     const text: string = "film@ortho";
     const result: ReturnType<typeof readInspectionView> = readInspectionView(text);
     if (result.success) assert.fail("A switch on the film camera was accepted");
+    assert.equal(result.value, null);
     const errors: readonly IAutoMovieInspectionError<"view-request">[] = result.errors;
     assert.deepEqual(errors.map(({ domain, kind, path, value }) => [domain, kind, path, value]), [
       ["inspection", "view-request", "$input", text],

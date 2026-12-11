@@ -29,7 +29,10 @@ export interface IInspectFilmProductionProps {
   /** The run's verdict reader; asked only in a capture or delivery sample. */
   verdicts?: () => IAutoMovieRenderFilmProduction.IVerdicts;
 
-  /** Located motion diagnostics prepared for this mount. */
+  /** Located preparation findings sampled during interactive review. */
+  previewMotion?: ReturnType<typeof projectMotionDiagnostics>;
+
+  /** Located motion diagnostics from the capture or delivery verdicts. */
   motionDiagnostics?: ReturnType<typeof projectMotionDiagnostics>;
 
   /** The one settled draw sample. */

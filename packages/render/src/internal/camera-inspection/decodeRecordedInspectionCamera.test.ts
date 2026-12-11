@@ -45,6 +45,7 @@ describe("decodeRecordedInspectionCamera", (): void => {
   test("refuses text that is not JSON or not an object", (): void => {
     const notJson: ReturnType<typeof decode> = AutoMovieRenderInspectionCamera.decodeRecorded("{");
     if (notJson.success) assert.fail("Incomplete JSON decoded successfully");
+    assert.equal(notJson.value, null);
     const error: IAutoMovieInspectionError<"camera-record"> | undefined = notJson.errors[0];
     assert.equal(notJson.errors.length, 1);
     assert.equal(error?.path, "$input");
@@ -65,6 +66,7 @@ describe("decodeRecordedInspectionCamera", (): void => {
       projectionIdentity: null, zoom: 2, roll: 0,
     });
     if (result.success) assert.fail("Independent invalid fields were admitted");
+    assert.equal(result.value, null);
     assert.deepEqual(result.errors.map(({ path }) => path), [
       "$input.position", "$input.near", "$input.projectionIdentity", "$input.fovDeg",
       "$input.metresPerPixel", '$input["zoom"]', '$input["roll"]',

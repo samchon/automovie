@@ -409,7 +409,7 @@ export namespace AutoMovieRenderInspectionCamera {
   }
 
   /** A pre-check keeps the observations even when it finds an occlusion. */
-  export type IPrecheckResult = IAutoMovieResult<IPrecheckReport, IAutoMovieCameraError, IPrecheckReport>;
+  export type IPrecheckResult = IAutoMovieResult<IPrecheckReport, IAutoMovieCameraError>;
 
   /** Sample authored shots for sparse visibility and framing, without WebGL. */
   export function precheck(
@@ -646,10 +646,9 @@ export namespace AutoMovieRenderInspectionCamera {
    */
   export function decodeRecorded(
     text: string,
-  ): IAutoMovieResult<
-    IAutoMovieInspectionCamera,
-    IAutoMovieInspectionError<"camera-record">
-  > {
+  ):
+    | IAutoMovieResult.ISuccess<IAutoMovieInspectionCamera, IAutoMovieInspectionError<"camera-record">>
+    | IAutoMovieResult.IFailure<null, IAutoMovieInspectionError<"camera-record">> {
     return decodeRecordedInspectionCamera(text);
   }
 

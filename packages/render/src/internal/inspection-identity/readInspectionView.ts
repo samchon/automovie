@@ -43,15 +43,15 @@ import { switchKey } from "./switchKey";
  */
 export function readInspectionView(
   text: string,
-): IAutoMovieResult<
-  IAutoMovieInspectionView,
-  IAutoMovieInspectionError<"view-request">
-> {
+):
+  | IAutoMovieResult.ISuccess<IAutoMovieInspectionView, IAutoMovieInspectionError<"view-request">>
+  | IAutoMovieResult.IFailure<null, IAutoMovieInspectionError<"view-request">> {
   function refuse(
     problem: string,
-  ): IAutoMovieResult.IFailure<IAutoMovieInspectionError<"view-request">> {
+  ): IAutoMovieResult.IFailure<null, IAutoMovieInspectionError<"view-request">> {
     return {
       success: false,
+      value: null,
       errors: [{
         domain: "inspection",
         kind: "view-request",

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieError,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -13,16 +12,17 @@ export interface IAutoMovieRenderInspectionDiagnosticsProps {
   /** The placed sample's inspection packet, when available. */
   diagnostics?: IAutoMovieInspectionDiagnostics | undefined;
 
-  /** SDK validation carrying world points, with or without a fallback value. */
-  validation?:
-    | IAutoMovieResult<unknown>
-    | IAutoMovieResult.IFailure<IAutoMovieError, unknown>;
+  /** SDK result carrying located errors or warnings alongside its value. */
+  validation?: IAutoMovieResult<unknown>;
 
   /**
    * Film second shown for standalone validation. Timed findings require a
    * matching second. A placed inspection packet supplies its own clock.
    */
   filmTime?: number;
+
+  /** Keep standalone route and motion error boxes visible across a reviewed take. */
+  holdMotionWitnesses?: true;
 
   /** Render the scene once, through the caller's camera and target. */
   render: () => void;

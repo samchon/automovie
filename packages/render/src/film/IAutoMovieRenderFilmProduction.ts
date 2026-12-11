@@ -101,10 +101,10 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   ) => IAutoMovieRenderFilmProduction.IInspectionCamera;
 
   /**
-   * Supply physical verdict inputs once per capture or delivery run.
+   * Supply the mounted performance once when its findings are requested.
    *
-   * The interactive Viewer omits this read. A confirmed violation blocks
-   * delivery.
+   * The interactive Viewer reads preparation findings through its reader.
+   * Capture and delivery read full verdicts. A confirmed violation blocks delivery.
    */
   humanPerformance?: () => VerdictSource;
 

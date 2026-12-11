@@ -42,6 +42,9 @@ export function selectFilmSubject<VerdictSource>(
   readVerdicts?: (
     source: VerdictSource,
   ) => IAutoMovieRenderFilmProduction.IVerdicts,
+  readPreparedMotion?: (
+    source: VerdictSource,
+  ) => IAutoMovieRenderFilmProduction.IVerdicts["motionDiagnostics"],
 ): IAutoMovieRenderDrawSubject {
   return {
     create: async (): Promise<IAutoMovieRenderDrawScene> => {
@@ -67,10 +70,13 @@ export function selectFilmSubject<VerdictSource>(
           );
         }
       }
-      // One reader per mount: a capture or delivery run reads the whole
-      // performance once, and the viewer never asks.
       const readPerformance: (() => VerdictSource) | undefined =
         production.humanPerformance?.bind(production);
+      // Retain one source per mount, even if a host reads both review packets.
+      let mountedPerformance: { source: VerdictSource } | undefined;
+      function source(read: () => VerdictSource): VerdictSource {
+        return (mountedPerformance ??= { source: read() }).source;
+      }
       let packet: IAutoMovieRenderFilmProduction.IVerdicts | undefined;
       const verdicts:
         | (() => IAutoMovieRenderFilmProduction.IVerdicts)
@@ -78,7 +84,17 @@ export function selectFilmSubject<VerdictSource>(
         readPerformance === undefined || readVerdicts === undefined
           ? undefined
           : (): IAutoMovieRenderFilmProduction.IVerdicts =>
-              (packet ??= readVerdicts(readPerformance()));
+              (packet ??= readVerdicts(source(readPerformance)));
+      let previewFindings: ReturnType<typeof projectMotionDiagnostics> | undefined;
+      const previewMotion: ReturnType<typeof projectMotionDiagnostics> | undefined =
+        readPerformance === undefined || readPreparedMotion === undefined
+          ? undefined
+          : (filmTime: number): ReturnType<ReturnType<typeof projectMotionDiagnostics>> =>
+              (previewFindings ??= projectMotionDiagnostics(
+                readPreparedMotion(source(readPerformance)),
+                film.fps,
+                film.durationSeconds,
+              ))(filmTime);
       let motionFindings: ReturnType<typeof projectMotionDiagnostics> | undefined;
       const motionDiagnostics: ReturnType<typeof projectMotionDiagnostics> | undefined =
         verdicts === undefined
@@ -120,6 +136,7 @@ export function selectFilmSubject<VerdictSource>(
           geometry,
           fps: film.fps,
           ...(verdicts === undefined ? {} : { verdicts }),
+          ...(previewMotion === undefined ? {} : { previewMotion }),
           ...(motionDiagnostics === undefined ? {} : { motionDiagnostics }),
           sample,
         });

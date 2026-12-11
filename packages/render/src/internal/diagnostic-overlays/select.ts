@@ -16,17 +16,21 @@ export function select(
   diagnostics: IAutoMovieInspectionDiagnostics | undefined,
   validation?: IAutoMovieRenderInspectionDiagnosticsProps["validation"],
   filmTime?: number,
+  holdMotionWitnesses?: true,
 ): ICreateInspectionDiagnosticOverlayWitness[] {
   const out: ICreateInspectionDiagnosticOverlayWitness[] = [];
   function append(
     point: IAutoMovieVector3,
     severity: IAutoMovieError["severity"],
     confirmed: boolean,
+    motion: boolean,
   ): void {
+    const error: boolean = severity === "error" && confirmed;
     out.push({
       point,
-      color: severity === "error" && confirmed ? COLOR : POSSIBLE_COLOR,
+      color: error ? COLOR : POSSIBLE_COLOR,
       ...(severity === "warning" && { warning: true }),
+      ...(error && motion && { fill: true }),
     });
   }
 
@@ -41,16 +45,25 @@ export function select(
         finding.check === "motion-refusal" ||
         finding.check === "acting-rhythm")
     )
-      append(point, finding.category, finding.confidence === "confirmed");
+      append(
+        point,
+        finding.category,
+        finding.confidence === "confirmed",
+        finding.check === "motion-refusal",
+      );
   }
 
   function appendValidation(findings: readonly IAutoMovieError[] | undefined): void {
-    for (const { location, severity } of findings ?? [])
+    for (const { domain, location, severity } of findings ?? []) {
+      const motion: boolean = domain === "motion" || domain === "route";
       if (
         location?.point !== undefined &&
-        (location.filmTime === undefined || location.filmTime === second)
+        (location.filmTime === undefined ||
+          location.filmTime === second ||
+          (holdMotionWitnesses === true && motion && severity === "error"))
       )
-        append(location.point, severity, true);
+        append(location.point, severity, true, motion);
+    }
   }
   if (validation !== undefined) {
     if (!validation.success) appendValidation(validation.errors);

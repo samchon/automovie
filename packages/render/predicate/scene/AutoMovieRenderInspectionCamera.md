@@ -44,7 +44,7 @@ The adapter acquires one production mount and prepares its target resolution on 
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The input is the stored camera JSON from a drawn capture cell. Success carries the camera in `value`. Failure carries the `camera-record` member of `IAutoMovieInspectionError`. Its path identifies the root for unreadable JSON or a non-object value and each invalid record field when the object can be read.
+The input is the stored camera JSON from a drawn capture cell. Success carries the camera in `value`. Failure has a null value and carries the `camera-record` member of `IAutoMovieInspectionError`. Its path identifies the root for unreadable JSON or a non-object value and each invalid record field when the object can be read.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 

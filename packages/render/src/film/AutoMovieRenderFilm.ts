@@ -12,7 +12,8 @@ export namespace AutoMovieRenderFilm {
    * Expose one film as a draw subject for playback, capture and delivery.
    *
    * Each mount owns a fresh scene. Shot placement uses its own clock.
-   * A verdict reader runs once for the mounted performance.
+   * Review reads the placed performance's preparation findings. Capture and
+   * delivery read its full verdicts once for the mount.
    */
   export function subject<VerdictSource>(
     name: string,
@@ -20,22 +21,28 @@ export namespace AutoMovieRenderFilm {
     readVerdicts?: (
       source: VerdictSource,
     ) => IAutoMovieRenderFilmProduction.IVerdicts,
+    readPreparedMotion?: (
+      source: VerdictSource,
+    ) => IAutoMovieRenderFilmProduction.IVerdicts["motionDiagnostics"],
   ): IAutoMovieRenderDrawSubject {
-    return selectFilmSubject(name, film, readVerdicts);
+    return selectFilmSubject(name, film, readVerdicts, readPreparedMotion);
   }
 
   /**
    * Expose each named film through the production subject factory.
    *
-   * Apply the verdict reader only to films that supply a human performance.
+   * Apply the readers only to films that supply a human performance.
    */
   export function subjects<VerdictSource>(
     films: Readonly<Record<string, IAutoMovieRenderFilm<VerdictSource>>>,
     readVerdicts?: (
       source: VerdictSource,
     ) => IAutoMovieRenderFilmProduction.IVerdicts,
+    readPreparedMotion?: (
+      source: VerdictSource,
+    ) => IAutoMovieRenderFilmProduction.IVerdicts["motionDiagnostics"],
   ): AutoMovieRenderDrawSubjects {
-    return selectFilmSubjects(films, readVerdicts);
+    return selectFilmSubjects(films, readVerdicts, readPreparedMotion);
   }
 
   /** A film with no scene objects and a neutral background and camera. */

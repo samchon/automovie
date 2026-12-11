@@ -22,7 +22,7 @@ The instrument measures mesh edges, defects and trails. The engine supplies arti
 
 Refuse unsupported mark kinds before drawing. Give each kind a distinct color and count. Flagged marks use the flag color. Keep labels apart and report dropped labels.
 
-A host can pass an SDK check result as `validation` to `AutoMovieRenderInspectionOverlay.createDiagnosticOverlay().render`. Its located errors draw in red and its located warnings draw in amber. A placed inspection packet supplies the shown film second. For a standalone result, pass `filmTime` to see its timed points. The overlay also draws world points whose source has no film time.
+The authoring inspector plays the mounted performance and projects its prepared findings at the displayed film sample. A host reviewing a standalone take can pass its SDK result as `validation` to `AutoMovieRenderInspectionOverlay.createDiagnosticOverlay().render`. Located errors draw in red and warnings in amber. Confirmed route and motion errors have translucent red fills. A placed packet supplies the displayed film second. A standalone take can pass `filmTime` for timed points and use `holdMotionWitnesses: true` to keep route and motion errors visible through playback. Untimed world points appear on every picture.
 
 ### Views and passes
 

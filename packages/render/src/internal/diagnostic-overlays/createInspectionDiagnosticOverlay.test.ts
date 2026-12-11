@@ -150,7 +150,7 @@ describe("createInspectionDiagnosticOverlay", (): void => {
   });
 
   /**
-   * @evidence contracts/development/common.md#meaningful-documentation Covers failures with and without fallback data and warnings at matching and other film times.
+   * @evidence contracts/development/common.md#meaningful-documentation Covers route and motion failures and warnings at matching and other film times.
    * @evidence contracts/development/testing.md#behavioral-verification Calls the public diagnostic overlay with a route result and an inline motion fallback to exercise the declared types and the placed witness mesh.
    * @evidence contracts/development/testing.md#independent-expectations The red and amber legend counts follow the typed severities, and each five-centimetre cube extends 0.025 m from its authored centre.
    */
@@ -194,7 +194,7 @@ describe("createInspectionDiagnosticOverlay", (): void => {
         location: { subject: "actor", filmTime: 1, point: { x: 2, y: 0, z: 0 } },
       };
       assert.deepEqual(overlay.render({
-        scene, validation: { success: true, value: undefined, warnings: [warning] }, filmTime: 1,
+        scene, validation: { success: true, value: null, warnings: [warning] }, filmTime: 1,
         width: 640, height: 360, stroke: 2,
         render: (): void => { bounds.setFromObject(scene); },
       }), [{ label: "production warning", color: 0xe6a300, count: 1 }]);
@@ -227,6 +227,13 @@ describe("createInspectionDiagnosticOverlay", (): void => {
         { label: "production warning", color: 0xe6a300, count: 1 },
       ]);
       assert.ok(Math.abs(bounds.min.x - 0.975) <= VERTEX_TOLERANCE);
+      assert.ok(Math.abs(bounds.max.x - 3.025) <= VERTEX_TOLERANCE);
+      assert.deepEqual(overlay.render({
+        scene, validation: { success: false, value: null, errors: [refusal, unlocated], warnings: [warning] },
+        filmTime: 1.5, holdMotionWitnesses: true, width: 640, height: 360, stroke: 2,
+        render: (): void => { bounds.setFromObject(scene); },
+      }), [{ label: "production error", color: 0xff0000, count: 1 }]);
+      assert.ok(Math.abs(bounds.min.x - 2.975) <= VERTEX_TOLERANCE);
       assert.ok(Math.abs(bounds.max.x - 3.025) <= VERTEX_TOLERANCE);
     } finally {
       overlay.dispose();

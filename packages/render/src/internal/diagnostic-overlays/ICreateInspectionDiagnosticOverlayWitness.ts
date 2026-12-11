@@ -5,4 +5,5 @@ export interface ICreateInspectionDiagnosticOverlayWitness {
   point: IAutoMovieVector3;
   color: number;
   warning?: true;
+  fill?: true;
 }

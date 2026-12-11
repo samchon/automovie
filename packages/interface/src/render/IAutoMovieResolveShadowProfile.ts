@@ -46,7 +46,9 @@ export namespace IAutoMovieResolveShadowProfile {
    * with no environment, draws no shadow map; callers with a renderer target
    * supply that target's effective policy.
    */
-  export type IResult = IAutoMovieResult<IProfile, IAutoMovieConstraintError>;
+  export type IResult =
+    | IAutoMovieResult.ISuccess<IProfile, IAutoMovieConstraintError>
+    | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>;
 
   /** Supported effective policy and its casters in light order. */
   export interface IProfile {

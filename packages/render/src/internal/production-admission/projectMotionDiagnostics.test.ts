@@ -30,7 +30,7 @@ test("shows a recoverable refusal's timed witness on the nearest frame without b
   assert.equal(findings[0]?.witness.time?.filmTime, 0.123);
   assert.ok(findings.every((finding): boolean => !isBlockingInspectionFinding(finding)));
   assert.deepEqual(select({ scope: "film", time: { filmTime }, coverage: [], findings }), [
-    { point, color: 0xff0000 }, { point, color: 0xe6a300, warning: true },
+    { point, color: 0xff0000, fill: true }, { point, color: 0xe6a300, warning: true },
   ]);
   const next: IAutoMovieInspectionDiagnostics["findings"] = read(5 / 30).findings;
   assert.equal(next.length, 1);
@@ -38,7 +38,7 @@ test("shows a recoverable refusal's timed witness on the nearest frame without b
   assert.equal(next[0]?.witness.point, undefined);
   const preview: IAutoMovieInspectionDiagnostics["findings"] = read(0.1, { start: 0.05, end: 0.15 }).findings;
   assert.deepEqual(select({ scope: "film", time: { filmTime: 0.1 }, coverage: [], findings: preview }), [
-    { point, color: 0xff0000 }, { point, color: 0xe6a300, warning: true },
+    { point, color: 0xff0000, fill: true }, { point, color: 0xe6a300, warning: true },
   ]);
   assert.deepEqual(read(0.119, undefined, true).findings.map(({ check, witness }) =>
     [check, witness.time?.filmTime, witness.point],

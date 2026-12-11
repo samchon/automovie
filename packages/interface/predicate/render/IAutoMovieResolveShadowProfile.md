@@ -6,7 +6,7 @@ The operation returns the effective shadow allocation and work profile in `value
 
 ## @evidence contracts/development/design.md#principled-representation
 
-The result admits a usable allocation profile only when the policy passed. An enabled point-light VSM case supplies an error at its offending light and carries no fallback profile.
+The result admits a usable allocation profile only when the policy passed. An enabled point-light VSM case supplies an error at its offending light and carries a null value.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 

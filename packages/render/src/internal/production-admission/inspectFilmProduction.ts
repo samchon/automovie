@@ -48,7 +48,7 @@ import { prepareFilmCollisionMotion } from "./prepareFilmCollisionMotion";
  * A capture or delivery sample also carries the film's human performance
  * verdicts when the mount supplies its reader: every finding and coverage row
  * of the whole-performance report, the same in each packet of the run. The
- * interactive viewer never calls the reader.
+ * interactive viewer samples only the findings retained during preparation.
  *
  * @param props Film identity, production inspection sources, prepared geometry
  *   queries, the run's verdict reader and the one settled draw sample.
@@ -308,7 +308,7 @@ export function inspectFilmProduction(
       : props.verdicts();
   const preparedMotion: ReturnType<NonNullable<IInspectFilmProductionProps["motionDiagnostics"]>> | undefined =
     sample.mode === "viewer"
-      ? undefined
+      ? props.previewMotion?.(sample.time.filmTime)
       : props.motionDiagnostics?.(
           sample.time.filmTime,
           sample.witnessWindow,
