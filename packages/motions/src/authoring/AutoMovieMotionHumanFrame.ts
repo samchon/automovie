@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSegment,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -17,8 +19,10 @@ import { frameBinding } from "../internal/frame/frameBinding";
 import { frameFormation } from "../internal/frame/frameFormation";
 import { framePrepareSample } from "../internal/frame/framePrepareSample";
 import { prepareHumanHandContactVerification } from "../internal/gesture-vocabulary/phrases/prepareHumanHandContactVerification";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 import { humanFrameHeading } from "../internal/reference-frames/humanFrameHeading";
 import { measureHumanReferenceDistance } from "../internal/reference-frames/measureHumanReferenceDistance";
+import { prepareExternalHumanFrame } from "../internal/reference-frames/prepareExternalHumanFrame";
 import { prepareHumanOnTop } from "../internal/reference-frames/prepareHumanOnTop";
 import { prepareHumanReferenceBodyHit } from "../internal/reference-frames/prepareHumanReferenceBodyHit";
 import { prepareHumanReferenceDistance } from "../internal/reference-frames/prepareHumanReferenceDistance";
@@ -402,6 +406,14 @@ export namespace AutoMovieMotionHumanFrame {
     return prepareReferenceFrameAt(context, props);
   }
 
+  /** Read the same target and return its located finding at the requested second. */
+  export function prepareAtResult(
+    context: IAutoMovieMotionHumanActionContext,
+    props: Pick<IAutoMovieMotionHumanFrame.IAt, "target" | "delay">,
+  ): (t: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+    return prepareExternalHumanFrame(context, props.target, props.delay).atResult;
+  }
+
   /**
    * A frame target's world frame, with its velocity, angular velocity and
    * acceleration, read at a second of the action.
@@ -427,6 +439,14 @@ export namespace AutoMovieMotionHumanFrame {
     props: Pick<IAutoMovieMotionHumanFrame.IAt, "target" | "delay">,
   ): (t: number) => IAutoMovieMotionFrameSample {
     return framePrepareSample(context, props);
+  }
+
+  /** Read the frame and rates, retaining the finding if the target cannot be sampled. */
+  export function prepareSampleResult(
+    context: IAutoMovieMotionHumanActionContext,
+    props: Pick<IAutoMovieMotionHumanFrame.IAt, "target" | "delay">,
+  ): (t: number) => IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, null> {
+    return prepareExternalHumanFrame(context, props.target, props.delay).sampleResult;
   }
 
   /**
@@ -493,6 +513,19 @@ export namespace AutoMovieMotionHumanFrame {
       "from" | "direction" | "time"
     >,
   ) => IAutoMovieRigidTransform {
+    const hit: ReturnType<typeof prepareHumanReferenceBodyHit> = prepareHitResult(context, props);
+    return (ray: Parameters<typeof hit>[0]): IAutoMovieRigidTransform =>
+      requireHumanValidation(hit(ray));
+  }
+
+  /** Read the body frame hit by the ray, returning a finding for an invalid ray or a miss. */
+  export function prepareHitResult(
+    context: IAutoMovieMotionHumanActionContext,
+    props: Pick<
+      IAutoMovieMotionHumanFrame.IHit,
+      "entity" | "distance" | "links" | "delay"
+    >,
+  ): ReturnType<typeof prepareHumanReferenceBodyHit> {
     return prepareHumanReferenceBodyHit(context, props);
   }
 
@@ -518,6 +551,14 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IOf,
   ): IAutoMovieMotionFrameTarget {
+    return requireHumanValidation(ofResult(context, props));
+  }
+
+  /** Resolve a screenplay reference or return the finding when it has no place. */
+  export function ofResult(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFrame.IOf,
+  ): ReturnType<typeof resolveHumanReferenceTarget> {
     return resolveHumanReferenceTarget(context, props);
   }
 

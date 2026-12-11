@@ -24,6 +24,7 @@ import type {
 } from "@automovie/interface";
 
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
+import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
 import {
   createHumanPerformanceIndex,
   findHumanPerson,
@@ -32,7 +33,7 @@ import {
   type IHumanPerformanceIndex,
 } from "../action-placement";
 import { prepareFindSettledHumanSegment } from "../action-placement/prepareFindSettledHumanSegment";
-import { admitHumanSharedCarry } from "../assisted-transitions/admitHumanSharedCarry";
+import { prepareHumanSharedCarryAdmission } from "../assisted-transitions/admitHumanSharedCarry";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepare as humanForcePrepare } from "../force-exchange/human-force/prepare";
 import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
@@ -511,7 +512,11 @@ export class HumanPerformanceState implements IHumanPerformanceState {
       // Every action ends where it is placed, so the props' drives are known.
       const settleWriters: () => void = prepareHumanObjectSettlement(this);
       settleWriters();
-      admitHumanSharedCarry(this);
+      const sharedCarry: ReturnType<typeof prepareHumanSharedCarryAdmission> =
+        prepareHumanSharedCarryAdmission(this);
+      for (const warning of sharedCarry.warnings ?? []) recordHumanMotionFinding(this, warning);
+      if (!sharedCarry.success)
+        for (const error of sharedCarry.errors) recordHumanMotionFinding(this, error);
 
       // Everything is resolved: every record a read evaluates is solved once
       // here, so every later read is a pure function of its film second.

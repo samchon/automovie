@@ -45,6 +45,8 @@ import { ZERO } from "../internal/reference-frames/ZERO";
 import { humanFixture } from "../internal/test/human/fixtures/humanFixture";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
@@ -492,8 +494,10 @@ describe("frame place carry", () => {
         }),
       ],
     };
-    const read = (target: IAutoMovieMotionFrameTarget) =>
-      Frame.prepareAt(context, { target });
+    const read = (target: IAutoMovieMotionFrameTarget): (t: number) => IAutoMovieRigidTransform => {
+      const prepared: ReturnType<typeof Frame.prepareAtResult> = Frame.prepareAtResult(context, { target });
+      return (t: number): IAutoMovieRigidTransform => requireMotionValue(prepared(t));
+    };
     const hips = read({ type: "link", link: "hips" });
     const chest = read({ type: "link", link: "chest" });
     const box = read({ type: "place", name: "boxCarry" });
@@ -540,7 +544,7 @@ describe("frame place carry", () => {
       [{ type: "place", name: "boxCarry", limb: "leg" }, "target.limb"],
     ];
     for (const [target, axis] of invalid)
-      assert.deepEqual(captureRefusal(isHumanMotionAbort, () => read(target)(0))?.axis, axis, `invalid carry place ${JSON.stringify(target)}`);
+      assert.equal(readMotionFinding(Frame.prepareAtResult(context, { target })(0)).axis, axis, `invalid carry place ${JSON.stringify(target)}`);
   });
 });
 

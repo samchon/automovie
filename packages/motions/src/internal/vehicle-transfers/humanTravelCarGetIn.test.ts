@@ -28,16 +28,13 @@ import { assertDeepClose } from "../test/motions/assertDeepClose";
 import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /** Prepare the car-entry plan for playback on the plan's own clock. */
 function getIn(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelCar.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  const read = readHumanValidation(context, () => humanTravelCarGetIn.plan(context));
-  if (!read.success) return read;
-  const planned = read.value;
-  const plan = planned.value;
+  const planned: ReturnType<typeof humanTravelCarGetIn.plan> = humanTravelCarGetIn.plan(context);
+  const plan: typeof planned.value = planned.value;
   if (plan === null) return noHumanMotionValue(planned);
   const value: IAutoMovieMotionHumanPrepared = {
     ...prepareHumanPlan(planHumanAction(plan, context)),

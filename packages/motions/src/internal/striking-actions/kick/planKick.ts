@@ -1,7 +1,6 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
@@ -100,20 +99,17 @@ export function planKick(
   const lead: AutoMovieHumanSide =
     lifted === undefined ? stance.lead : which === "lead" ? side : support;
   // A kick at nobody drives to a virtual opponent at the leg's range.
-  const target: IAutoMovieMotionFrameTarget =
+  const target: ReturnType<typeof AutoMovieMotionHumanFrame.ofResult> =
     p.at.kind === "none"
-      ? AutoMovieMotionHumanGuard.opponent(context, { at: p.at, limb: "leg" })
-      : AutoMovieMotionHumanFrame.of(context, {
-          target: p.at,
-          facing: "entry",
-        });
+      ? { success: true, value: AutoMovieMotionHumanGuard.opponent(context, { at: p.at, limb: "leg" }) }
+      : AutoMovieMotionHumanFrame.ofResult(context, { target: p.at, facing: "entry" });
+  if (!target.success) return target;
   const delivery: number = deliver(context);
   const recoil: number = AutoMovieMotionHumanVariation.quantity(context, {
     range: STRIKING_RANGES.kickRecoil,
   }).value;
-  const phases: IAutoMovieMotionHumanPhases<
-    "lift" | "chamber" | "impact" | "start" | "end" | "launch" | "recovered"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"lift" | "chamber" | "impact", "launch" | "recovered">> =
+    AutoMovieMotionHumanPhases.sequenceResult<"lift" | "chamber" | "impact", "launch" | "recovered">(context, {
     ...(p.manner === undefined ? {} : { manner: p.manner }),
     phases: [
       { name: "lift", length: CHAMBER * delivery, event: false },
@@ -122,6 +118,9 @@ export function planKick(
     ],
     names: { start: "launch", end: "recovered" },
   });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<"lift" | "chamber" | "impact" | "start" | "end" | "launch" | "recovered"> =
+    clock.value;
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
   const outcome: IAutoMovieMotionHumanWeapon.IOutcome =
@@ -148,13 +147,12 @@ export function planKick(
     AutoMovieMotionHumanLimits.of(context).joints[
       support === "left" ? "leftUpperLeg" : "rightUpperLeg"
     ]?.twist?.maximum ?? 0;
-  const pivot: readonly IAutoMovieMotionHumanPreparedPart[] =
+  const pivot: ReturnType<typeof AutoMovieMotionHumanFoot.pivot> | undefined =
     round &&
     p.feint === undefined &&
     outward > 0 &&
     (lifted === undefined || context.entry.feet[support].planted)
-      ? [
-          AutoMovieMotionHumanFoot.pivot(context, {
+      ? AutoMovieMotionHumanFoot.pivot(context, {
             phases,
             side: support,
             point: "ball",
@@ -169,13 +167,14 @@ export function planKick(
             start: "start",
             end: "impact",
             back: "end",
-          }),
-        ]
-      : [];
+        })
+      : undefined;
+  if (pivot !== undefined && !pivot.success)
+    return { success: true, value: { phases, base, parts: [pivot], family: "kick" } };
   const over: IAutoMovieMotionHumanActionContext =
-    AutoMovieMotionHumanAuthoring.over(context, [base, ...pivot]);
+    AutoMovieMotionHumanAuthoring.over(context, pivot === undefined ? [base] : [base, pivot.value]);
   const parts: IAutoMovieMotionHumanAuthoring.IPrepareResult["parts"] = [
-    ...pivot,
+    ...(pivot === undefined ? [] : [pivot]),
     AutoMovieMotionHumanGuard.hold(over, {
       phases,
       start: "start",
@@ -188,7 +187,7 @@ export function planKick(
       effector: round
         ? { type: "shin", side, at: SHIN }
         : { type: "foot", side, point: "ball" },
-      target,
+      target: target.value,
       outcome,
       peak: STRIKING_RANGES.kickPeak,
       start: "start",

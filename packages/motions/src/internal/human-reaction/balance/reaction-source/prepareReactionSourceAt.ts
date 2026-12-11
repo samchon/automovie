@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
+import { requireHumanValidation } from "../../../human-refusal-diagnostics/requireHumanValidation";
 import {
   prepareResolveHumanTarget,
 } from "../../../reference-frames/prepareResolveHumanTarget";
@@ -51,8 +52,11 @@ export function prepareReactionSourceAt(
   t: number,
   posture: IAutoMovieMotionHumanPosture,
 ) => IAutoMovieMotionHumanTarget.IPlace {
-  if (from?.kind !== "person")
-    return prepareResolveHumanTarget(context, from, place);
+  if (from?.kind !== "person") {
+    const source: ReturnType<typeof prepareResolveHumanTarget> = prepareResolveHumanTarget(context, from, place);
+    return (film: number, posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanTarget.IPlace =>
+      requireHumanValidation(source(film, posture));
+  }
   const other: IAutoMovieMotionHumanPerformerReader = context.performer(
     from.subject,
   );
