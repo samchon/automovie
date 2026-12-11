@@ -259,6 +259,10 @@ export namespace AutoMovieMotionHumanHandling {
    * note offsets from there, including any initial rest. `note1` is decisive.
    * Use MIDI key site names such as `key60` for middle C. Notes retain their
    * authored hands and digits. A strum follows the supplied string order.
+   * A fretted score may name a lap or strap support. The player enters with
+   * the guitar attached to the supporting thigh or chest. The lower rim must
+   * bear on the seated thigh, or both ends of the modeled strap must meet
+   * the guitar while its shoulder face bears on the player.
    *
    * Leave the playing hands free and stage the working foot on the released
    * pedal. The pedal holds use action seconds and emit `down<n>` and `up<n>`.
@@ -270,7 +274,9 @@ export namespace AutoMovieMotionHumanHandling {
    * @throws {AutoMovieMotionHumanRefusal} The refusals of
    *   `AutoMovieMotionHumanHand.voice` and `AutoMovieMotionHumanFoot.pedal`,
    *   `affordance` on `sides` for a playing hand needed by its entry, or
-   *   `parameter` if the fixed end leaves no recovery time.
+   *   `parameter` if the fixed end leaves no recovery time or a non-fretted
+   *   instrument names body support. `affordance` at `support` or its anchors
+   *   for a missing attachment, bearing face or closed strap connection.
    * @mechanics delegated
    */
   export function play(

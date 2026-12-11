@@ -18,6 +18,7 @@ import { ZERO } from "../../../reference-frames/ZERO";
 import { prepareHumanBeneath } from "../../../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../../../reference-frames/prepareHumanFrame";
 import type { IBoundContact } from "./IBoundContact";
+import type { HeldWristWindow } from "./HeldWristWindow";
 
 /** Record only holds whose relative wrist and target can be kept by a joint curve. */
 export function contactWindow(
@@ -27,6 +28,7 @@ export function contactWindow(
   start: number,
   end: number,
   duration: number,
+  riding?: HeldWristWindow,
 ): IAutoMovieMotionHumanPreparedContact {
   let target: IAutoMovieMotionFrameTarget = contact.authored.target;
   const frames: IAutoMovieMotionFrameTarget[] = [];
@@ -35,7 +37,8 @@ export function contactWindow(
     target = target.of;
   }
   const held: boolean = target.type === "held" &&
-    target.prop === context.entry.holds[side] &&
+    (target.prop === context.entry.holds[side] ||
+      (riding !== undefined && target.prop === riding.prop && start >= riding.start && end <= riding.end)) &&
     frames.every((frame: IAutoMovieMotionFrameTarget): boolean => frame.type === "offset" && frame.axes !== "world");
   const still: boolean = context.carrier === undefined && (context.beneath?.length ?? 0) === 0;
   let support: IAutoMovieMotionHumanContactWindow.ISupport;
@@ -63,7 +66,7 @@ export function contactWindow(
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach", axis: contact.axis, value: contact.authored.target,
       reason: "the contact frame is not proven stationary relative to this wrist over its hold",
-      fix: "use a stationary wrist and target, a frame on the held prop, or a touch without a hold",
+      fix: "use a stationary wrist and target, carry the wrist in the held frame, or use a touch without a hold",
     });
   const name: string = contact.authored.digit;
   const region: AutoMovieHumanoidRegion = `${name}${side === "left" ? "Left" : "Right"}` as AutoMovieHumanoidRegion;

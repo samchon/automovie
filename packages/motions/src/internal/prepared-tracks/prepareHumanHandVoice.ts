@@ -48,6 +48,7 @@ import { arrangeHumanVoiceCrossings } from "../gesture-vocabulary/phrases/prepar
 import { prepareAuthoredVoiceKeyStroke } from "../gesture-vocabulary/phrases/prepare-human-hand-voice-timing/prepareAuthoredVoiceKeyStroke";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
+import type { IWornInstrumentVoice } from "../instrument-performance/IWornInstrumentVoice";
 import type { IHumanVoiceStrum as IPrepareHumanVoiceStrumHumanVoiceStrum } from "../instrument-performance/prepare-human-voice-strum/IHumanVoiceStrum";
 import type { IHumanVoiceStrumTail as IPrepareHumanVoiceStrumHumanVoiceStrumTail } from "../instrument-performance/prepare-human-voice-strum/IHumanVoiceStrumTail";
 import { checkHumanVoiceStrum } from "../instrument-performance/prepare-human-voice-strum/checkHumanVoiceStrum";
@@ -71,12 +72,11 @@ import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
 export function prepareHumanHandVoice<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanHand.IVoice<Instant>,
+  measured: ReturnType<typeof measureHumanHandVoiceMeasure> = measureHumanHandVoiceMeasure(context, props),
+  mounting?: IWornInstrumentVoice,
 ): IAutoMovieMotionHumanPreparedPart {
   const { instrument, phases } = props;
-  const { result, prop, first: passageFirst, release: passageRelease, timing } = measureHumanHandVoiceMeasure(
-    context,
-    props,
-  );
+  const { result, prop, first: passageFirst, release: passageRelease, timing } = measured;
   const start: number = phases.time(props.start);
   const origin: number = phases.time(props.time);
   const end: number = props.end === undefined
@@ -108,7 +108,15 @@ export function prepareHumanHandVoice<Instant extends string>(
       reason: "the instrument cannot take its frame from the hand being posed",
       fix: "support the instrument independently before playing it",
     });
-  const root = prepareHumanFrame(context, target)().at;
+  const bodyFrame = mounting === undefined
+    ? undefined
+    : prepareHumanFrame(context, { type: "link", link: mounting.bone })(prepareHumanBeneath(context)).at;
+  const root = bodyFrame === undefined || mounting === undefined
+    ? prepareHumanFrame(context, target)().at
+    : (time: number): IAutoMovieRigidTransform => AutoMovieEngineRigidTransform.prepareCompose(bodyFrame(time))(mounting.offset);
+  const binding: IVoiceTrackBinding = mounting === undefined || bodyFrame === undefined
+    ? { input, frame: root }
+    : { on: mounting.bone, frame: bodyFrame };
   const strings = new Map<string, IAutoMovieAffordance>(
     prop.prop.affordances?.map(
       (item: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [
@@ -135,7 +143,15 @@ export function prepareHumanHandVoice<Instant extends string>(
         strings.has(site) || prop.prepareSite !== undefined
           ? undefined
           : prop.prop.points[site];
-      if (point === undefined)
+      const material: IAutoMovieAffordance | undefined = strings.get(site);
+      if (mounting !== undefined && material !== undefined) {
+        const local: IAutoMovieRigidTransform = {
+          position: material.frame.translation,
+          rotation: material.frame.rotation,
+        };
+        frame = (time: number): IAutoMovieRigidTransform =>
+          AutoMovieEngineRigidTransform.prepareCompose(root(time))(local);
+      } else if (point === undefined)
         frame = prepareHumanFrame(context, { type: "site", entity: instrument.prop, site })().at;
       else {
         const local: IAutoMovieRigidTransform = {
@@ -250,8 +266,7 @@ export function prepareHumanHandVoice<Instant extends string>(
             prepareHand(
               context,
               side,
-              input,
-              root,
+              binding,
               own,
               start,
               end,
@@ -274,7 +289,7 @@ export function prepareHumanHandVoice<Instant extends string>(
   );
   return {
     ...joined,
-    inputs: hands.length === 0 ? [] : [input],
+    inputs: hands.length === 0 || mounting !== undefined ? [] : [input],
     contacts,
     drives: instrument.type === "keys"
       ? keyDrives(instrument, playback, strings, keyRest)
@@ -334,11 +349,14 @@ interface IFittedKey {
   misses: ReturnType<ReturnType<typeof prepareInstrumentDigitFitsPrepare>["misses"]>;
 }
 
+type IVoiceTrackBinding = {
+  frame: (time: number) => IAutoMovieRigidTransform;
+} & ({ input: IAutoMovieMotionHumanPreparedInput; on?: never } | { on: AutoMovieHumanoidBone; input?: never });
+
 function prepareHand(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-  input: IAutoMovieMotionHumanPreparedInput,
-  root: (time: number) => IAutoMovieRigidTransform,
+  binding: IVoiceTrackBinding,
   strokes: readonly IPreparedStroke[],
   start: number,
   end: number,
@@ -396,7 +414,7 @@ function prepareHand(
     const bones = frameBones(pose);
     const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[wrist]]!;
     const lower: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[elbow]]!;
-    const frame: IAutoMovieRigidTransform = root(time);
+    const frame: IAutoMovieRigidTransform = binding.frame(time);
     const bend: IAutoMovieVector3 =
       AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(
         lower.worldPosition,
@@ -465,16 +483,17 @@ function prepareHand(
     });
   }
   function prepareArm(limbKeys: readonly IHumanLimbKey[]): IAutoMovieMotionHumanPreparedLimb {
-    return prepareHumanLimbTrack({
+    const fitted: IAutoMovieMotionHumanPreparedLimb = prepareHumanLimbTrack({
       body,
       limb,
-      input: input.name,
+      ...(binding.input === undefined ? {} : { input: binding.input.name }),
       start,
       end,
       keys: limbKeys,
       command: "AutoMovieMotionHumanHand.voice",
       ...(context.work === undefined ? {} : { work: context.work }),
     });
+    return binding.on === undefined ? fitted : { ...fitted, on: binding.on };
   }
   const fit = prepareFitHumanDigits(body);
   let pointFit: ReturnType<typeof verify.preparePointFit> | undefined;
@@ -487,7 +506,7 @@ function prepareHand(
       beneath: [
         ...(context.beneath ?? []),
         prepareHumanPart({
-          inputs: [input],
+          inputs: binding.input === undefined ? [] : [binding.input],
           tracks: [{ ...arm, end: Infinity }],
         }),
       ],

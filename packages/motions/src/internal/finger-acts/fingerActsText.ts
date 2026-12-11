@@ -12,6 +12,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import type { AutoMovieMotionHumanFingerActs } from "../../handling/AutoMovieMotionHumanFingerActs";
 import { SIDES } from "../reference-frames/SIDES";
 import type { IStroke } from "./IStroke";
+import { prepareHeldText } from "./prepareHeldText";
 import { recoveredCuts } from "./recoveredCuts";
 import { thumbKeys } from "./thumbKeys";
 
@@ -21,7 +22,7 @@ import { thumbKeys } from "./thumbKeys";
 export function fingerActsText(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanFingerActs.IText>,
 ): IAutoMovieMotionHumanPrepared {
-  const { taps, settle } = context.params;
+  const { taps, settle, held } = context.params;
   const strokes: readonly IStroke[] = taps.map(
     (tap: AutoMovieMotionHumanFingerActs.IThumbTap, i: number): IStroke => ({
       ...tap,
@@ -55,14 +56,16 @@ export function fingerActsText(
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: SIDES.map((side: AutoMovieHumanSide) =>
-      AutoMovieMotionHumanHand.sequence(context, {
-        phases,
-        side,
-        keys: thumbKeys(strokes, side),
-        back: "end",
-      }),
-    ),
+    parts: held === undefined
+      ? SIDES.map((side: AutoMovieHumanSide) =>
+          AutoMovieMotionHumanHand.sequence(context, {
+            phases,
+            side,
+            keys: thumbKeys(strokes, side),
+            back: "end",
+          }),
+        )
+      : prepareHeldText(context, held, phases, strokes),
     family: "text",
     decisive: last.landed,
     interrupts: recoveredCuts(last.lifted),

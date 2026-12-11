@@ -35,6 +35,7 @@ import { UP } from "../../reference-frames/UP";
 import { ZERO } from "../../reference-frames/ZERO";
 import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 import type { Angles } from "./human-hand-sequence/Angles";
+import type { HeldWristWindow } from "./human-hand-sequence/HeldWristWindow";
 import type { IBoundContact } from "./human-hand-sequence/IBoundContact";
 import type { IDigit } from "./human-hand-sequence/IDigit";
 import type { IKey } from "./human-hand-sequence/IKey";
@@ -54,6 +55,7 @@ import { writeAngles } from "./human-hand-sequence/writeAngles";
 export function prepareHumanHandSequence<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanHand.ISequence<Instant>,
+  riding?: HeldWristWindow,
 ): IAutoMovieMotionHumanPreparedPart {
   const { body, entry } = context;
   const { phases, side } = props;
@@ -203,7 +205,7 @@ export function prepareHumanHandSequence<Instant extends string>(
     for (const contact of holding) {
       const end: number = keys[index + 1]?.time ?? back ?? phases.end;
       if (end > key.time)
-        contacts.push(contactWindow(context, side, contact, key.time, end, phases.end));
+        contacts.push(contactWindow(context, side, contact, key.time, end, phases.end, riding));
     }
   }
   if (back !== undefined) {

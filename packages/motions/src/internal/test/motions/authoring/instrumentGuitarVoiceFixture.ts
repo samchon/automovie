@@ -29,6 +29,7 @@ import {
 } from "../../../../index";
 
 import { motionActionContext } from "../motionActionContext";
+import { requireArchetypeFixture } from "../../requireArchetypeFixture";
 
 /** Place the stock guitar in front of both hands and keep its physical string axes. */
 export function instrumentGuitarVoiceFixture(
@@ -36,7 +37,7 @@ export function instrumentGuitarVoiceFixture(
   stopping: AutoMovieHumanSide,
   mount?: IGuitarVoiceMount,
 ): IGuitarVoiceFixture {
-  const guitar: ReturnType<typeof AutoMovieArchetypeGuitar.create> = AutoMovieArchetypeGuitar.create();
+  const guitar = requireArchetypeFixture(AutoMovieArchetypeGuitar.create());
   const sites = new Map(
     guitar.affordances.map((site): [string, IAutoMovieAffordance] => [
       site.id,

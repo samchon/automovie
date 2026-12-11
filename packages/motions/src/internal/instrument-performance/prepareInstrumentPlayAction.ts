@@ -13,24 +13,26 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { measure } from "../gesture-vocabulary/phrases/measure-human-hand-voice/measure";
+import { prepareHumanHandVoice } from "../prepared-tracks/prepareHumanHandVoice";
+import { prepareSupportedInstrument } from "./prepareSupportedInstrument";
 
 /** Voice the notes and reserve the performing hands and optional pedal across the passage. */
 export function prepareInstrumentPlayAction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlay>,
 ): IAutoMovieMotionHumanPrepared {
-  const { instrument, notes, sides, duration, pedal } = context.params;
-  const voiced: IAutoMovieMotionHumanHandVoiced =
-    requireHumanValidation(
-      AutoMovieMotionHumanHand.measureVoice(context, {
-        instrument,
-        notes,
-        ...(sides !== undefined ? { sides } : {}),
-      }),
-    );
+  const { instrument, notes, duration, pedal, support, strums } = context.params;
+  const score: ReturnType<typeof measure> = measure(context, context.params);
+  const voiced: IAutoMovieMotionHumanHandVoiced = score.result;
+  if (support !== undefined && instrument.type !== "fretted")
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter", axis: "support", value: support,
+      reason: "a lap or strap supports a fretted instrument",
+      fix: "stage the other instrument independently",
+    });
   const first: IAutoMovieMotionHumanHandVoicedNote = voiced.notes[0]!;
   const sounding: AutoMovieHumanSide | undefined =
     instrument.type === "fretted" && instrument.sound !== "none"
@@ -54,6 +56,9 @@ export function prepareInstrumentPlayAction(
   if (sounding !== undefined) playing.add(sounding);
   for (const side of playing)
     AutoMovieMotionHumanEntry.free(context, { side, axis: "sides" });
+  const supported: ReturnType<typeof prepareSupportedInstrument> | undefined = support === undefined
+    ? undefined
+    : prepareSupportedInstrument(context, score.prop, support);
 
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "approach" | "play" | "recover" | "end"
@@ -73,7 +78,7 @@ export function prepareInstrumentPlayAction(
       },
       {
         name: "play",
-        length: voiced.end,
+        length: Math.max(voiced.end, ...(strums ?? []).map(({ end }): number => end)),
         fixed: true,
       },
       {
@@ -97,14 +102,15 @@ export function prepareInstrumentPlayAction(
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
-      AutoMovieMotionHumanHand.voice(context, {
+      prepareHumanHandVoice(context, {
         phases,
         instrument,
         notes,
-        ...(sides !== undefined ? { sides } : {}),
+        ...(strums === undefined ? {} : { strums }),
         start: "start",
         time: "play",
-      }),
+      }, score, supported?.mounting),
+      ...(supported === undefined ? [] : [prepareHumanPart({ contacts: [supported.contact] })]),
       ...(pedal === undefined
         ? []
         : [AutoMovieMotionHumanFoot.pedal(context, { ...pedal, phases })]),

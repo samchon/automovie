@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { fingerActsCountMoney } from "../internal/finger-acts/fingerActsCountMoney";
@@ -17,20 +18,23 @@ import { fingerActsTurnPage } from "../internal/finger-acts/fingerActsTurnPage";
 /** Action templates for the digits' fine work on small surfaces and held objects. */
 export namespace AutoMovieMotionHumanFingerActs {
   /**
-   * Text with both thumbs on a stationary touchscreen.
+   * Enter text with the thumbs on a supported or held touchscreen.
    *
    * Enter with the wrists already beside the supported screen. Each tap lands
    * the named thumb pad at its key, holds until release and lifts to its hover
    * before the next tap. After the last lift, both thumbs return to their
    * entered angles. Azenkot and Zhai (MobileHCI 2012) measured two-thumb text
    * entry with each thumb serving a region of the keyboard. The caller assigns
-   * the keys to the thumbs and supplies exact tap times for the shot.
+   * the keys to the thumbs and supplies exact tap times for the shot. When
+   * `held` is supplied, one hand keeps custody of the device, the other
+   * thumb types, and that wrist stays in the screen's frame through all taps.
+   * An optional display move carries both the screen and the typing wrist.
    *
    * `tap1`, `tap1Released` and `tap1Lifted` name the first key's boundaries,
    * followed by the corresponding events of subsequent taps. The last tap is
    * decisive. A cut to stand or walk may begin after the last lift.
    *
-   * @param context The entered wrists, stationary screen and timed taps.
+   * @param context The entered wrists, touchscreen and timed taps.
    * @returns The entered base with a keyed digit sequence for each thumb.
    * @throws {AutoMovieMotionHumanRefusal} A phase refuses negative timing.
    *   `AutoMovieMotionHumanHand.sequence` refuses a missing thumb's keys,
@@ -144,11 +148,31 @@ export namespace AutoMovieMotionHumanFingerActs {
 
   /** An authored sequence of thumb taps on one supported touchscreen. */
   export interface IText {
-    /** Taps in playback order, including at least one for each thumb. */
+    /** Taps in playback order. Without `held`, include at least one per thumb. */
     taps: readonly [IThumbTap, IThumbTap, ...IThumbTap[]];
 
-    /** Positive time for both thumbs to return after the final lift, seconds. */
+    /** Positive time for the digits and any typing wrist to return, seconds. */
     settle: number;
+
+    /** A touchscreen already in the other hand's custody. */
+    held?: IHeldText;
+  }
+
+  /** The held screen's material frame and the wrist that follows it. */
+  export interface IHeldText {
+    /** The prop held in one hand at entry. */
+    prop: string;
+    /** The prop's finite screen surface. Tap and hover frames address this site. */
+    screen: string;
+    /** The free wrist's target in the screen frame, reached at the first tap. */
+    wrist: IAutoMovieRigidTransform;
+    /** An optional movement of the prop from entry to the last tap. */
+    move?: {
+      /** The reference frame in which the final pose is authored. */
+      frame: IAutoMovieMotionFrameTarget;
+      /** The prop's final pose in that frame. */
+      pose: IAutoMovieRigidTransform;
+    };
   }
 
   /** One contact with a touchscreen key and the lift that follows it. */
