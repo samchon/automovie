@@ -18,6 +18,7 @@ import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHuma
 import { AutoMovieMotionHumanStandingTransitions } from "../../everyday/AutoMovieMotionHumanStandingTransitions";
 import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import { requireArchetypeFixture } from "../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -92,7 +93,13 @@ export function householdWorkCases(
   const rows: IWorkRow[] = [
     {
       row: "infant",
-      props: [AutoMovieMotionHumanObject.prop("infant", AutoMovieArchetypeInfant.create(), { at: right, yaw: 0 })],
+      props: [
+        AutoMovieMotionHumanObject.prop(
+          "infant",
+          requireArchetypeFixture(AutoMovieArchetypeInfant.create()),
+          { at: right, yaw: 0 },
+        ),
+      ],
       chain: (c) =>
         take(stand(c), "infant", "seat", "right").play({
           name: "holdInfant",
