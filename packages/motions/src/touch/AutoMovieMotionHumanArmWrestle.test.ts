@@ -23,6 +23,7 @@ import { prepareFrame } from "../internal/hand-placement/human-hand/prepareFrame
 import { motionMeetingMet } from "../internal/meeting-timing/motionMeetingMet";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 const contest: IAutoMovieMotionHumanArmWrestle.IContest = {
   table: { x: 0, y: 0.736, z: 0 },
@@ -38,7 +39,7 @@ describe("AutoMovieMotionHumanSocial.armWrestleRole", () => {
    */
   test("shares the clasp, elbow bearings and pin across unequal starting times", async () => {
     const body = await humanFixtureBody("m-average");
-    const table = AutoMovieMotionHumanObject.prop("table", AutoMovieArchetypeTable.create({ kind: "dining" }), {
+    const table = AutoMovieMotionHumanObject.prop("table", requireArchetypeFixture(AutoMovieArchetypeTable.create({ kind: "dining" })), {
       at: { x: 0, y: 0, z: 0 }, yaw: 0,
     });
     const entries = [
