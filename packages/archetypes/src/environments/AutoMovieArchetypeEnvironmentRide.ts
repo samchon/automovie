@@ -30,13 +30,12 @@ export namespace AutoMovieArchetypeEnvironmentRide {
    * Prepare a reusable banked path through XYZ waypoints.
    *
    * @param input Local waypoints, closure and optional bank and lateral input.
-   * @returns Approximate arc stations and their shared rigid frame sampler.
-   * @throws On malformed points or orientation, degenerate travel or distances
-   *   the sampled frame cannot represent.
+   * @returns Approximate arc stations and their shared rigid frame sampler, or
+   *   the geometry or bank finding that prevented preparation.
    */
   export function trackedPath(
     input: IAutoMovieTrackPath.IInput,
-  ): IAutoMovieTrackPath.IPrepared {
+  ): ReturnType<typeof createTrackedPath> {
     return createTrackedPath(input);
   }
 

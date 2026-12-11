@@ -30,7 +30,7 @@ function context(frame: IAutoMovieTransform): IAutoMovieEnvironmentModule.IConte
 /** A straight 10 m track along +Z: a 2 s dwell at the start, then the run in 4 s. */
 function ride(overrides: Partial<IAutoMovieTrackedRide> = {}): IAutoMovieTrackedRide {
   return {
-    path: createTrackedPath({ points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 10 }] }),
+    path: requireArchetypeFixture(createTrackedPath({ points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 10 }] })),
     car: coasterCarEnvironmentRideArchetype("car"),
     boarding: "boarding",
     schedule: [
@@ -69,7 +69,7 @@ test("anchors each stop at its boarding threshold and walks one platform beside 
 });
 
 test("shares one platform between a closed loop's start and end stops", (): void => {
-  const loop = createTrackedPath({ points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 10 }, { x: 10, y: 0, z: 10 }, { x: 10, y: 0, z: 0 }], closed: true });
+  const loop = requireArchetypeFixture(createTrackedPath({ points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 10 }, { x: 10, y: 0, z: 10 }, { x: 10, y: 0, z: 0 }], closed: true }));
   const contribution = requireArchetypeFixture(createTrackedRide(
     ride({
       path: loop,
