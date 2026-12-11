@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRefusal,
+  IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,9 +18,10 @@ import type {
   AutoMovieMotionHumanLocomotion,
 } from "../../locomotion/AutoMovieMotionHumanLocomotion";
 import { HumanMotionRefusals } from "../human-refusal-diagnostics/HumanMotionRefusals";
+import { prepareLocomotion } from "../step/prepareLocomotion";
 import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
-import { prepareHumanTravelAction } from "./prepareHumanTravelAction";
 import { prepareHumanTravelClock } from "./prepareHumanTravelClock";
+import { prepareNavigationPrefix } from "./prepareNavigationPrefix";
 
 /** Query the prepared floor mesh and walk its one continuous route. */
 export function prepareHumanNavigatedTravel(
@@ -28,7 +30,9 @@ export function prepareHumanNavigatedTravel(
   const { mesh, from, to, ...window }: AutoMovieMotionHumanLocomotion.INavigate = context.params;
   const phases = prepareHumanTravelClock(context, window);
   const read = AutoMovieMotionHumanNavigation.walkPath({ mesh, from, to });
-  const filmTime = context.offset + phases.time("move");
+  const opening: number = phases.time("move");
+  const closing: number = phases.time("hold");
+  const filmTime = context.offset + opening;
   const floor: IAutoMovieVector3 = {
     ...context.entry.posture.root,
     y: AutoMovieMotionHumanMeasure.prepareFloor(context.body)(context.entry.feet),
@@ -57,15 +61,35 @@ export function prepareHumanNavigatedTravel(
     }, { filmTime, point: path.origin }, "error");
     return holdEntry();
   }
-  function travel(waypoints: AutoMovieMotionHumanNavigation.IPath["waypoints"]): IAutoMovieMotionHumanPrepared {
-    return prepareHumanTravelAction({
-      ...context,
-      params: { ...window, mode: "walk", path: waypoints },
-    }, phases);
+  function prepareWalk(
+    path: AutoMovieMotionHumanNavigation.IPath["waypoints"],
+    source: IAutoMovieMotionHumanActionContext = context,
+  ): IAutoMovieMotionHumanStep.IPreparedLocomotion {
+    return prepareLocomotion(source, { ...window, mode: "walk", path }, opening);
   }
-  if (read.success) return travel(path.waypoints);
   try {
-    const motion = travel(path.waypoints);
+    const complete = prepareWalk(path.waypoints);
+    const limited: boolean = opening + complete.end > closing;
+    if (limited)
+      context.notice?.({
+        kind: "parameter",
+        axis: "seconds",
+        value: closing - opening,
+        feasible: { kind: "range", minimum: complete.end, maximum: null, unit: "s" },
+        reason: "The walking route does not fit the authored movement window.",
+        fix: "Allow at least the measured walking time or shorten the route.",
+      }, { filmTime, point: path.waypoints.at(-1)! }, "error");
+    const walk = limited
+      ? prepareNavigationPrefix(path, closing - opening, (waypoints) => prepareWalk(waypoints, { ...context, notice: undefined }))
+      : complete;
+    if (walk === undefined) return holdEntry();
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      interrupts: TRAVEL_STAND_AT_END,
+      phases,
+      base: walk.place({ phases, start: "move", end: "hold" }),
+      parts: [],
+    });
+    if (read.success && !limited) return motion;
     return {
       ...motion,
       ...(motion.decisive === "arrive" ? { decisive: "routeLimit" } : {}),

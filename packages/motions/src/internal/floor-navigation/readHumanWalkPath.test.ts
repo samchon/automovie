@@ -128,6 +128,30 @@ describe("readHumanWalkPath", () => {
     }), []);
   });
 
+  test("walks a shorter on-mesh approach when the authored clock cannot reach the safe route limit", async () => {
+    const body = await humanFixtureBody("m-average");
+    const subject = "walker";
+    const from = { x: 2, y: 0, z: 2 };
+    const to = { x: 50, y: 0, z: 2 };
+    const seconds = 2.25;
+    const take = AutoMovieMotionHumanPerformance.prepare({
+      seed: "short route attempt",
+      performers: [{ subject, body, at: from, yaw: 90, proficiency: { type: "level", level: "trained" } }],
+      composition: AutoMovieMotionHumanChain.subject(subject).play({
+        name: "navigate", template: AutoMovieMotionHumanLocomotion.navigate,
+        params: { mesh: flatFloor(), from, to, seconds, hold: 0.5 },
+      }).node,
+    });
+    if (take.success) assert.fail("the destination is outside the floor and the safe route exceeds the window");
+    assert.deepEqual(take.errors.map(({ axis }) => axis), ["to", "seconds"]);
+    const motion = take.value.segments(subject)[0]!.motion;
+    assert.ok(motion.events.some(({ name, time }) => name === "routeLimit" && time <= seconds));
+    const pose = take.value.pose(subject);
+    const limit = pose(seconds).root!.translation;
+    assert.ok(limit.x > from.x + 0.3 && limit.x < 9);
+    assert.ok(vclose(pose(seconds + 0.4).root!.translation, limit, 1e-6));
+  });
+
   /**
    * @evidence contracts/development/testing.md#behavioral-verification Stage a public navigated action whose two authored endpoints both miss the fixed mesh.
    * @evidence contracts/development/testing.md#independent-expectations The mesh runs from zero to ten metres. Neither a negative start nor a fifty-metre destination belongs to it; both findings survive and the original standing performer supplies playback.

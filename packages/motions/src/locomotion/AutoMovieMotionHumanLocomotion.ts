@@ -213,6 +213,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    * lateral clearance when preparing the mesh. The resulting motion uses
    * the same windows and gait events as an authored route. A failed route can
    * play its continuous prefix and publish `routeLimit` at the terminal stance.
+   * A short authored window can end that prefix sooner, on the same route.
    * An unavailable prefix holds the entered pose. Both retain the route findings.
    *
    * @param context The occurrence with its prepared mesh and floor endpoints.

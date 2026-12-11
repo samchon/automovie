@@ -36,7 +36,7 @@ An authored floor mesh can be used directly or supplied after preparation. Navig
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The prepared mesh supplies the safe route. The ordinary gait consumes a verified reachable prefix and settles there. Its end event is `routeLimit`. With no available prefix the action holds the actual entry pose for the authored interval.
+The prepared mesh supplies the safe route. The ordinary gait consumes a verified reachable prefix and settles there. When the clock is too short to reach that limit, it fits a shorter stop on the same certified route. The attempt ends at `routeLimit`. With no available prefix the action holds the actual entry pose for the authored interval.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
