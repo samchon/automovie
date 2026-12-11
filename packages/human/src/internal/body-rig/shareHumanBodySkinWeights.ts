@@ -3,6 +3,7 @@ import type {
   IAutoMovieHumanSkinWeightBinding,
 } from "@automovie/interface";
 
+import { swapSkinJointSide } from "../skin-rig/swapSkinJointSide";
 import { truncateAndNormalizeWeights } from "../skin-rig/truncateAndNormalizeWeights";
 import type { IHumanBodyRig } from "./IHumanBodyRig";
 
@@ -53,7 +54,7 @@ export function shareHumanBodySkinWeights(props: {
       accumulated,
     );
     const binding: IAutoMovieHumanSkinWeightBinding =
-      truncateAndNormalizeWeights(accumulated);
+      truncateAndNormalizeWeights(accumulated, "hips", swapSkinJointSide);
     for (let k: number = 0; k < 4; ++k) {
       const index: number | undefined = paletteIndex.get(binding.joints[k]!);
       if (index === undefined)

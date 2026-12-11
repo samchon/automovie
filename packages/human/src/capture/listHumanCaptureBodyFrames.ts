@@ -3,6 +3,7 @@ import type { IAutoMovieSkeleton } from "@automovie/interface";
 import { HUMAN_CAPTURE_BODY_REGIONS } from "./HUMAN_CAPTURE_BODY_REGIONS";
 import { HUMAN_CAPTURE_BODY_VIEWS } from "./HUMAN_CAPTURE_BODY_VIEWS";
 import type { IHumanCaptureBodyFrame } from "./IHumanCaptureBodyFrame";
+import type { IHumanCaptureBodyRegion } from "./IHumanCaptureBodyRegion";
 import type { IHumanCaptureBodyView } from "./IHumanCaptureBodyView";
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
 import { listHumanCaptureBodyEntries } from "./listHumanCaptureBodyEntries";
@@ -14,8 +15,9 @@ import { listHumanCaptureBodyEntries } from "./listHumanCaptureBodyEntries";
  * The poses are `listHumanCaptureBodyEntries`'s. `matrix` draws each
  * pose from all ten `HUMAN_CAPTURE_BODY_VIEWS`, view by view within a pose.
  * `closeups` frames each region of `HUMAN_CAPTURE_BODY_REGIONS`, region by
- * region, in every pose that moves one of its bones, from its views. The
- * MetaHuman side of the comparison reads the same list.
+ * region, in every pose that moves one of its bones, from its views. Neutral
+ * and oblique checks follow the original sweep so its seek times stay fixed.
+ * Both sides of the comparison read the same list.
  *
  * @param skeleton The prepared skeleton whose ranges bound the sweep.
  * @param kind Which subject's frames to list.
@@ -38,7 +40,9 @@ export function listHumanCaptureBodyFrames(
         }),
       ),
     );
-  return HUMAN_CAPTURE_BODY_REGIONS.flatMap((region) => {
+  const neutral: IHumanCaptureBodyFrame[] = [];
+  const oblique: IHumanCaptureBodyFrame[] = [];
+  const frames: IHumanCaptureBodyFrame[] = HUMAN_CAPTURE_BODY_REGIONS.flatMap((region: IHumanCaptureBodyRegion): IHumanCaptureBodyFrame[] => {
     const views: IHumanCaptureBodyView[] = region.views.map(
       (name: string): IHumanCaptureBodyView => {
         const view: IHumanCaptureBodyView | undefined =
@@ -51,18 +55,28 @@ export function listHumanCaptureBodyFrames(
         return view;
       },
     );
-    return entries.flatMap(
-      (entry: IHumanCapturePoseEntry, entryIndex: number) =>
-        entry.joints.some((joint): boolean => region.bones.includes(joint.bone))
-          ? views.map(
-              (view: IHumanCaptureBodyView): IHumanCaptureBodyFrame => ({
-                entry,
-                entryIndex,
-                view,
-                region,
-              }),
-            )
-          : [],
-    );
+    // The torso hides an elbow across the chest and a knee drawn to it
+    // from behind. Vertical views can run down the torso or up the shin.
+    const extra: IHumanCaptureBodyView | undefined =
+      region.name === "elbow" || region.name === "knee"
+        ? HUMAN_CAPTURE_BODY_VIEWS.find((view: IHumanCaptureBodyView): boolean => view.name === "back-right")
+        : region.name === "axilla" || region.name === "foot"
+          ? {
+              name: region.name === "axilla" ? "below-right" : "above-right",
+              direction: [-Math.SQRT1_2, region.name === "axilla" ? -Math.SQRT1_2 : Math.SQRT1_2, 0],
+              up: [0, 1, 0],
+            }
+          : undefined;
+    const sweep: IHumanCaptureBodyFrame[] = [];
+    for (const [entryIndex, entry] of entries.entries()) {
+      const rest: boolean = entry.joints.length === 0;
+      if (!rest && !entry.joints.some((joint): boolean => region.bones.includes(joint.bone))) continue;
+      for (const view of views)
+        (rest ? neutral : sweep).push({ entry, entryIndex, view, region });
+      if (extra !== undefined)
+        oblique.push({ entry, entryIndex, view:extra, region });
+    }
+    return sweep;
   });
+  return [...frames,...neutral,...oblique];
 }
