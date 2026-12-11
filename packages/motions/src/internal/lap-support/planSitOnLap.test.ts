@@ -9,7 +9,7 @@ import { syntheticHumanPlan } from "../test/motions/synthetic/syntheticHumanPlan
 
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { planSitOnLap } from "./planSitOnLap";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 describe("planSitOnLap", () => {
@@ -62,10 +62,6 @@ describe("planSitOnLap", () => {
   test("refuses sitting on the performer's own lap", async () => {
     const body = await humanFixtureBody("m-average");
     const selfContext = motionActionContext(body, { partner: "a" });
-    assert.throws(
-      () => planSitOnLap(selfContext),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.axis === "partner",
-    );
+    assert.equal(readMotionFinding(planSitOnLap(selfContext)).axis, "partner");
   });
 });

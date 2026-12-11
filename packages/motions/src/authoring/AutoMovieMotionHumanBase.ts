@@ -564,16 +564,13 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, goal, hand, strategy and brace.
-   * @returns The lowering and return with both feet bearing and the `deepest`
-   *   and `upright` events on the action clock.
-   * @throws {Error} `base` for a nonstanding entry,
-   *   `parameter` for unordered times or a brace by the reaching hand, or
-   *   `reach` when the bend planner cannot place the palm at the goal.
+   * @returns The lowering and return with both feet bearing and their events,
+   *   or the entry, clock, brace or palm reach finding.
    */
   export function lower<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILower<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof baseLower<Instant>> {
     return baseLower<Instant>(context, props);
   }
 

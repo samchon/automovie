@@ -54,11 +54,13 @@ export function planSitOnLap(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSitOnLap>,
 ): ReturnType<typeof sitPlan> {
   const p: IAutoMovieMotionHumanSitOnLap = context.params;
-  requireOtherPerformer(
+  const other: ReturnType<typeof requireOtherPerformer> = requireOtherPerformer(
     context.subject,
     p.partner,
     "a performer sits on another performer's lap",
+    context.offset,
   );
+  if (!other.success) return other;
   const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
     p.partner,
   );

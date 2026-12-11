@@ -4907,7 +4907,7 @@ describe("base lower", () => {
     });
     assert.ok(low.root.y + 0.15 * body.measure.shank < high.root.y);
 
-    const refused = captureRefusal(isHumanMotionAbort, () =>
+    const refused: IAutoMovieMotionError = readMotionFinding(
       AutoMovieMotionHumanBase.lower(context, {
         phases,
         times,
@@ -4916,17 +4916,17 @@ describe("base lower", () => {
         brace: "right",
       }),
     );
-    assert.equal(refused?.kind, "parameter");
-    assert.equal(refused?.axis, "brace");
+    assert.equal(refused.kind, "parameter");
+    assert.equal(refused.axis, "brace");
 
     function lower(position: IAutoMovieVector3): IAutoMovieMotionHumanPosture {
       const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
         phases,
-        base: AutoMovieMotionHumanBase.lower(context, {
+        base: requireMotionValue(AutoMovieMotionHumanBase.lower(context, {
           phases,
           times,
           goal: goal(position),
-        }),
+        })),
         parts: [],
       });
       assert.ok(
