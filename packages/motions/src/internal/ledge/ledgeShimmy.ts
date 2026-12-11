@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
@@ -33,7 +34,7 @@ export function ledgeShimmy(
     hold,
   }: AutoMovieMotionHumanLedge.IShimmy = context.params;
   const follow: AutoMovieHumanSide = OTHER_SIDE[lead];
-  const clock = prepareLedgePhases<ShimmyInstant>(context, {
+  const clock: ReturnType<typeof prepareLedgePhases<ShimmyInstant>> = prepareLedgePhases<ShimmyInstant>(context, {
     phases: [
       { name: "shift", length: shift, event: false, fixed: true },
       { name: "leadRelease", length: leadReach, fixed: true },
@@ -78,7 +79,7 @@ export function ledgeShimmy(
       balance: "free",
       ends: "hanging",
     }),
-    (base) => AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
       base,
       parts: [],

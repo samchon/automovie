@@ -3,9 +3,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -101,25 +104,27 @@ describe("ledge ascend", async () => {
   };
 
   test("authors pressed, leadFootDown, bothFeetDown, and handsFree instants with the requested ending base", () => {
-    const crouched = requireMotionValue(ascend({ ...hangEntry, params }, "mantle", "crouched"));
+    const crouched: IAutoMovieMotionHumanPrepared = requireMotionValue(ascend({ ...hangEntry, params }, "mantle", "crouched"));
     assert.ok(nclose(crouched.end, 1.65, 1e-12));
     assert.equal(crouched.family, "mantle");
     assert.equal(crouched.decisive, "bothFeetDown");
     assert.deepEqual(crouched.ends, { kind: "crouched" });
 
     const timeOf = (name: string): number | undefined =>
-      crouched.events.find((e) => e.name === name)?.time;
+      crouched.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)?.time;
     assert.ok(nclose(timeOf("pressed")!, 0.4, 1e-12));
     assert.ok(nclose(timeOf("leadFootDown")!, 0.75, 1e-12));
     assert.ok(nclose(timeOf("bothFeetDown")!, 1.1, 1e-12));
     assert.ok(nclose(timeOf("handsFree")!, 1.35, 1e-12));
     assert.equal(crouched.contacts.length, 4);
 
-    const refused = ascend(motionActionContext(body, params), "climbUp", "standing");
+    const refused: ReturnType<typeof ascend> = ascend(motionActionContext(body, params), "climbUp", "standing");
     assert.ok(!refused.success);
     assert.equal(refused.value, null);
-    assert.deepEqual(refused.errors.map(({ kind, path, value, feasible }) => [kind, path, value, feasible]), [
-      ["base", "base", "standing", { kind: "alternatives", values: ["hanging"] }],
+    assert.equal(refused.errors.length, 1);
+    const finding: IAutoMovieMotionError = refused.errors[0]!;
+    assert.deepEqual([finding.kind, finding.path, finding.value, finding.feasible], [
+      "base", "base", "standing", { kind: "alternatives", values: ["hanging"] },
     ]);
   });
 });

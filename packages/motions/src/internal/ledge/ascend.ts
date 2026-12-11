@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
@@ -36,7 +37,7 @@ export function ascend(
     finishPose,
   }: AutoMovieMotionHumanLedge.IAscent = context.params;
   const trailing: AutoMovieHumanSide = OTHER_SIDE[lead];
-  const clock = prepareLedgePhases<AscentInstant>(context, {
+  const clock: ReturnType<typeof prepareLedgePhases<AscentInstant>> = prepareLedgePhases<AscentInstant>(context, {
     phases: [
       { name: "pull", length: pull, event: false, fixed: true },
       { name: "pressed", length: step, fixed: true },
@@ -86,7 +87,7 @@ export function ascend(
       balance: "free",
       ends,
     }),
-    (base) => AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
       base,
       parts: [],

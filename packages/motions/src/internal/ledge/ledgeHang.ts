@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
@@ -20,7 +21,7 @@ export function ledgeHang(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLedge.IHang>,
 ): ReturnType<typeof prepareHumanSupportedAction> {
   const { grips, hold }: AutoMovieMotionHumanLedge.IHang = context.params;
-  const clock = prepareLedgePhases(context, {
+  const clock: ReturnType<typeof prepareLedgePhases<"hanging">> = prepareLedgePhases(context, {
     phases: [{ name: "hanging", length: hold, fixed: true }],
   });
   if (!clock.success) return clock;
@@ -37,7 +38,7 @@ export function ledgeHang(
       balance: "free",
       ends: "hanging",
     }),
-    (base) => AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
       base,
       parts: [],

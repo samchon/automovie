@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -44,7 +46,7 @@ describe("ledgeHang", async () => {
   };
 
   test("maintains bilateral rim grips for the authored hold and declares ledge continuation cuts", () => {
-    const prepared = requireMotionValue(ledgeHang({
+    const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(ledgeHang({
       ...hangEntry,
       params: { grips, hold: 1.4 },
     }));
@@ -59,16 +61,18 @@ describe("ledgeHang", async () => {
   });
 
   test("refuses a non-hanging entry or non-positive hold duration", () => {
-    const standing = ledgeHang(motionActionContext(body, { grips, hold: 1 }));
+    const standing: ReturnType<typeof ledgeHang> = ledgeHang(motionActionContext(body, { grips, hold: 1 }));
     assert.ok(!standing.success);
     assert.equal(standing.value, null);
-    assert.deepEqual(standing.errors.map(({ kind, path, value }) => [kind, path, value]), [["base", "base", "standing"]]);
+    assert.equal(standing.errors.length, 1);
+    const base: IAutoMovieMotionError = standing.errors[0]!;
+    assert.deepEqual([base.kind, base.path, base.value], ["base", "base", "standing"]);
 
-    const empty = ledgeHang({ ...hangEntry, params: { grips, hold: 0 } });
+    const empty: ReturnType<typeof ledgeHang> = ledgeHang({ ...hangEntry, params: { grips, hold: 0 } });
     assert.ok(!empty.success);
     assert.equal(empty.value, null);
-    assert.deepEqual(empty.errors.map(({ kind, path, reason }) => [kind, path, reason]), [
-      ["parameter", "phases", "the phases have no length at all"],
-    ]);
+    assert.equal(empty.errors.length, 1);
+    const clock: IAutoMovieMotionError = empty.errors[0]!;
+    assert.deepEqual([clock.kind, clock.path, clock.reason], ["parameter", "phases", "the phases have no length at all"]);
   });
 });

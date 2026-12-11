@@ -16,5 +16,8 @@ export function prepareLedgePhases<Name extends string>(
 ): IAutoMovieResult<IAutoMovieMotionHumanPhases<Name | "start" | "end">, IAutoMovieMotionError, null> {
   const entry: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["hanging"]);
   if (!entry.success) return entry;
-  return readHumanValidation(context, () => AutoMovieMotionHumanPhases.sequence(context, props));
+  return readHumanValidation(
+    context,
+    (): IAutoMovieMotionHumanPhases<Name | "start" | "end"> => AutoMovieMotionHumanPhases.sequence(context, props),
+  );
 }

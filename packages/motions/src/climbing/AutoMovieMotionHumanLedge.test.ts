@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
@@ -369,15 +370,15 @@ describe("climbing ledge plan", () => {
       { part: "leftFoot", kind: "plant", from: 0.46, to: 0.5 },
       { part: "rightFoot", kind: "plant", from: 0.46, to: 0.5 },
     ]);
-    const standingDrop = AutoMovieMotionHumanLedge.dropDown({
+    const standingDrop: ReturnType<typeof AutoMovieMotionHumanLedge.dropDown> = AutoMovieMotionHumanLedge.dropDown({
       ...initial,
       params: { holdSeconds: 0, dropSeconds: 0.5, landingRootHeight: height },
     });
     assert.ok(!standingDrop.success);
     assert.equal(standingDrop.value, null);
-    assert.deepStrictEqual(standingDrop.errors.map(({ kind, path, value }) => [kind, path, value]), [
-      ["base", "base", "standing"],
-    ], "a standing entry refuses the drop");
+    assert.equal(standingDrop.errors.length, 1);
+    const entry: IAutoMovieMotionError = standingDrop.errors[0]!;
+    assert.deepStrictEqual([entry.kind, entry.path, entry.value], ["base", "base", "standing"], "a standing entry refuses the drop");
 
     for (const { context, kind, axis } of [
       { context: { ...initial, params: hold }, kind: "base", axis: "base" },
@@ -387,10 +388,12 @@ describe("climbing ledge plan", () => {
         axis: "phases",
       },
     ] as const) {
-      const refusal = AutoMovieMotionHumanLedge.hang(context);
+      const refusal: ReturnType<typeof AutoMovieMotionHumanLedge.hang> = AutoMovieMotionHumanLedge.hang(context);
       assert.ok(!refusal.success);
       assert.equal(refusal.value, null);
-      assert.deepStrictEqual(refusal.errors.map(({ kind, path }) => [kind, path]), [[kind, axis]], `refusal on ${axis}`);
+      assert.equal(refusal.errors.length, 1);
+      const finding: IAutoMovieMotionError = refusal.errors[0]!;
+      assert.deepStrictEqual([finding.kind, finding.path], [kind, axis], `refusal on ${axis}`);
     }
   });
 });

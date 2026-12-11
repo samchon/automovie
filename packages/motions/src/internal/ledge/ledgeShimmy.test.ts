@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -11,6 +14,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { AutoMovieMotionHumanHandFrame } from "../../authoring/AutoMovieMotionHumanHandFrame";
+import type { AutoMovieMotionHumanLedge } from "../../climbing/AutoMovieMotionHumanLedge";
 import { ledgeShimmy } from "./ledgeShimmy";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
@@ -45,7 +49,7 @@ describe("ledgeShimmy", async () => {
   ).point;
 
   test("sequences staggered lead and follow grip releases and arrivals on the authored clock", () => {
-    const prepared = requireMotionValue(ledgeShimmy({
+    const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(ledgeShimmy({
       ...hangEntry,
       params: {
         grips: { left: worldGrip(leftPalm), right: worldGrip(rightPalm) },
@@ -67,7 +71,7 @@ describe("ledgeShimmy", async () => {
     assert.equal(prepared.family, "ledgeShimmy");
     assert.equal(prepared.decisive, "arrived");
     const eventTime = (name: string): number | undefined =>
-      prepared.events.find((e) => e.name === name)?.time;
+      prepared.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)?.time;
     assert.ok(nclose(eventTime("leadRelease")!, 0.2, 1e-12));
     assert.ok(nclose(eventTime("leadGrip")!, 0.5, 1e-12));
     assert.ok(nclose(eventTime("followRelease")!, 0.7, 1e-12));
@@ -76,27 +80,29 @@ describe("ledgeShimmy", async () => {
   });
 
   test("reports the original entry and support-window findings", () => {
-    const grips = { left: worldGrip(leftPalm), right: worldGrip(rightPalm) };
-    const params = {
+    const grips: AutoMovieMotionHumanLedge.ITargets = { left: worldGrip(leftPalm), right: worldGrip(rightPalm) };
+    const params: AutoMovieMotionHumanLedge.IShimmy = {
       grips,
       next: grips,
-      lead: "left" as const,
+      lead: "left",
       shift: 0.2,
       leadReach: 0.3,
       transfer: 0.2,
       followReach: 0.3,
       hold: 0.2,
     };
-    const standing = ledgeShimmy(motionActionContext(body, params));
+    const standing: ReturnType<typeof ledgeShimmy> = ledgeShimmy(motionActionContext(body, params));
     assert.ok(!standing.success);
     assert.equal(standing.value, null);
-    assert.deepEqual(standing.errors.map(({ kind, path, value }) => [kind, path, value]), [["base", "base", "standing"]]);
+    assert.equal(standing.errors.length, 1);
+    const base: IAutoMovieMotionError = standing.errors[0]!;
+    assert.deepEqual([base.kind, base.path, base.value], ["base", "base", "standing"]);
 
-    const collapsed = ledgeShimmy({ ...hangEntry, params: { ...params, shift: 0 } });
+    const collapsed: ReturnType<typeof ledgeShimmy> = ledgeShimmy({ ...hangEntry, params: { ...params, shift: 0 } });
     assert.ok(!collapsed.success);
     assert.equal(collapsed.value, null);
-    assert.deepEqual(collapsed.errors.map(({ kind, path, value }) => [kind, path, value]), [
-      ["parameter", "contacts[0].end", 0],
-    ]);
+    assert.equal(collapsed.errors.length, 1);
+    const support: IAutoMovieMotionError = collapsed.errors[0]!;
+    assert.deepEqual([support.kind, support.path, support.value], ["parameter", "contacts[0].end", 0]);
   });
 });
