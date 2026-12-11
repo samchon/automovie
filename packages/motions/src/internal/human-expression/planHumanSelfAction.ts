@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanSelfAction,
-  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
@@ -19,6 +18,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { motionManner } from "../phase-clock/motionManner";
 import { RECOVERY_CUTS } from "./RECOVERY_CUTS";
 import { ROLL_BONES } from "./ROLL_BONES";
@@ -51,9 +51,8 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
  * recovery.
  *
  * @param context The entry posture and the selected action.
- * @returns The action's window, its stroke cues and recovery cut.
- * @throws {Error} If the count is not a positive whole
- *   number, or an arm cannot reach its place.
+ * @returns The window, stroke cues and recovery cut, or the findings from
+ *   admitting the count, timing, orbit or reach.
  */
 export function planHumanSelfAction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSelfAction.IParams>,
@@ -88,8 +87,7 @@ function roll(
   manner: IAutoMovieMotionManner | undefined,
   count: number,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const phases: IAutoMovieMotionHumanPhases<SelfInstant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const timed = AutoMovieMotionHumanPhases.sequenceResult<Exclude<SelfInstant, "start" | "end">>(context, {
       ...(manner === undefined ? {} : { manner }),
       phases: [
         { name: "prepare", length: 0.4, event: false },
@@ -98,7 +96,15 @@ function roll(
         { name: "recover", length: 0.4 },
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  if (!timed.success) return timed;
+  const phases = timed.value;
+  const orbit = AutoMovieMotionHumanRepeat.jointOrbit({
+    bones: ROLL_BONES[kind],
+    flexion: 0.25,
+    abduction: 0.25,
+  });
+  if (!orbit.success) return withContactWarnings(orbit, timed);
+  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     family: "selfAction",
@@ -112,14 +118,10 @@ function roll(
         start: "strokeStart",
         end: "strokeEnd",
         events: "rollPeak",
-        stroke: AutoMovieMotionHumanRepeat.jointOrbit({
-          bones: ROLL_BONES[kind],
-          flexion: 0.25,
-          abduction: 0.25,
-        }),
+        stroke: orbit.value,
       }),
     ],
-  });
+  }), timed, orbit);
 }
 
 function raise(
@@ -149,11 +151,9 @@ function raise(
         })(0).travel,
     ),
   );
-  const rise: IAutoMovieMotionHumanVariation.IAccurate =
-    AutoMovieMotionHumanVariation.transport(context, {
-      distance: travel,
-      target: 0,
-    });
+  const travelled = AutoMovieMotionHumanVariation.transport(context, { distance: travel, target: 0 });
+  if (!travelled.success) return travelled;
+  const rise = travelled.value;
   // A yawn's stretch rises and comes down languidly, each over a share of the
   // yawn unless the skill's transport is longer, and holds for the rest.
   const yawn: readonly IAutoMovieMotionHumanDefault.IValued[] =
@@ -181,8 +181,8 @@ function raise(
   // A swept arm passes its via halfway up and halfway down.
   const via: IHumanSelfActionPlace | null = raised.via;
   const leg: number = via === null ? lift : lift / 2;
-  const phases: IAutoMovieMotionHumanPhases<RaiseInstant> =
-    AutoMovieMotionHumanPhases.sequence<Exclude<RaiseInstant, "start" | "end">>(
+  const timed =
+    AutoMovieMotionHumanPhases.sequenceResult<Exclude<RaiseInstant, "start" | "end">>(
       context,
       {
         ...(p.manner === undefined ? {} : { manner: p.manner }),
@@ -204,6 +204,8 @@ function raise(
         ],
       },
     );
+  if (!timed.success) return withContactWarnings(timed, travelled);
+  const phases: IAutoMovieMotionHumanPhases<RaiseInstant> = timed.value;
   const drop: number = 0.2 * motionManner(context, p.manner).extent;
   const arm = (
     side: AutoMovieHumanSide,
@@ -247,13 +249,14 @@ function raise(
       back: "end",
     };
   };
-  const part: IAutoMovieMotionHumanPreparedPart = raised.both
+  const reached: ReturnType<typeof AutoMovieMotionHumanReach.both> = raised.both
     ? AutoMovieMotionHumanReach.both(context, {
         left: arm("left"),
         right: arm("right"),
       })
     : AutoMovieMotionHumanReach.arm(context, arm(sides[0]!));
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const part: IAutoMovieMotionHumanPreparedPart | null = reached.value;
+  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     family: "selfAction",
@@ -261,16 +264,14 @@ function raise(
     interrupts: RECOVERY_CUTS,
     overlay: true,
     parts: [
-      {
-        ...part,
-        defaults: [
-          ...part.defaults,
-          ...yawn.map(
-            (valued: IAutoMovieMotionHumanDefault.IValued) => valued.use,
-          ),
-        ],
-        variations: [...part.variations, ...rise.uses],
+      part === null ? reached : {
+        ...reached,
+        value: {
+          ...part,
+          defaults: [...part.defaults, ...yawn.map((valued) => valued.use)],
+          variations: [...part.variations, ...rise.uses],
+        },
       },
     ],
-  });
+  }), travelled, timed);
 }

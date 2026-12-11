@@ -1,37 +1,38 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanExpressive } from "../../expressive/AutoMovieMotionHumanExpressive";
+import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import { recoveryCuts } from "./recoveryCuts";
+
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Place one flat palm against an imaginary wall, pause and withdraw.
  */
 export function expressiveMimeWall(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpressive.IMimeWall>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { side, wall, approach, hold, recover } = context.params;
-  AutoMovieMotionHumanEntry.free(context, { side, axis: "side" });
-  const phases: IAutoMovieMotionHumanPhases<
-    "approach" | "wallTouched" | "wallReleased" | "start" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
+  const hand = admitHumanEntryFreeHand(context, { side, axis: "side" });
+  if (!hand.success) return hand;
+  const timed = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "approach", length: approach, fixed: true, event: false },
       { name: "wallTouched", length: hold, fixed: true },
       { name: "wallReleased", length: recover, fixed: true },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  if (!timed.success) return withContactWarnings(timed, hand);
+  const phases = timed.value;
+  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -64,5 +65,5 @@ export function expressiveMimeWall(
     family: "mimeWall",
     decisive: "wallTouched",
     interrupts: recoveryCuts("wallReleased"),
-  });
+  }), hand, timed);
 }

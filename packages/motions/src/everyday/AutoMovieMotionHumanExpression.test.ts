@@ -29,12 +29,11 @@ import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanExpression,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 describe("everyday expression plan", () => {
@@ -103,9 +102,9 @@ describe("everyday expression plan", () => {
     }
 
     for (const row of VOCAL_ROWS) {
-      const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExpression.vocalize(
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanExpression.vocalize(
         motionActionContext(body, row.params),
-      );
+      ));
       const kind: string = row.params.kind;
       checkBeat(kind, plan, "voice", row.voice, "recover", row.recover, row.end);
       assert.ok((() =>
@@ -113,14 +112,10 @@ describe("everyday expression plan", () => {
         nclose(joint(plan, "head").angles.coefficients[0]!, row.head, EPSILON))(), `${kind} uses its own jaw and head angles`);
       assert.deepStrictEqual(handContacts(plan), [], `${kind} keeps the hands free`);
     }
-    const negative: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanExpression.vocalize(
-          motionActionContext(body, { kind: "shout" as const, hold: -0.001 }),
-        ),
-    );
-    assert.deepStrictEqual([negative?.kind, negative?.axis], ["parameter", "phases[1].length"], "negative vocal hold");
+    const negative = readMotionFinding(AutoMovieMotionHumanExpression.vocalize(
+      motionActionContext(body, { kind: "shout" as const, hold: -0.001 }),
+    ));
+    assert.deepStrictEqual([negative.kind, negative.axis], ["parameter", "phases[1].length"], "negative vocal hold");
 
     for (const row of PAIN_ROWS) {
       const { params, side, region, bone, release, end }: IPainRow = row;
@@ -158,34 +153,20 @@ describe("everyday expression plan", () => {
         checkLowerBackContact(context, plan, side, contacts[0]!, release);
     }
     const params: AutoMovieMotionHumanExpression.IPainClutch = { site: "head" };
-    const busy: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanExpression.painClutch(
-          motionActionContext(body, params, { holds: { right: "bag" } }),
-        ),
-    );
-    assert.deepStrictEqual([busy?.kind, busy?.axis, busy?.value], ["affordance", "hand", "bag"], "an occupied right hand cannot clutch");
-    const bearing: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanExpression.painClutch(
-          motionActionContext(body, params, {
-            supports: [
-              { part: "rightHand", kind: "bear", support: { kind: "ground" } },
-            ],
-          }),
-        ),
-    );
-    assert.deepStrictEqual([bearing?.kind, bearing?.axis, bearing?.value], ["affordance", "hand", "rightHand"], "a supporting hand cannot clutch");
-    const negativeClutch: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanExpression.painClutch(
-          motionActionContext(body, { ...params, hold: -0.001 }),
-        ),
-    );
-    assert.deepStrictEqual([negativeClutch?.kind, negativeClutch?.axis], ["parameter", "phases[1].length"], "negative clutch hold");
+    const busy = readMotionFinding(AutoMovieMotionHumanExpression.painClutch(
+      motionActionContext(body, params, { holds: { right: "bag" } }),
+    ));
+    assert.deepStrictEqual([busy.kind, busy.axis, busy.value], ["affordance", "hand", "bag"], "an occupied right hand cannot clutch");
+    const bearing = readMotionFinding(AutoMovieMotionHumanExpression.painClutch(
+      motionActionContext(body, params, {
+        supports: [{ part: "rightHand", kind: "bear", support: { kind: "ground" } }],
+      }),
+    ));
+    assert.deepStrictEqual([bearing.kind, bearing.axis, bearing.value], ["affordance", "hand", "rightHand"], "a supporting hand cannot clutch");
+    const negativeClutch = readMotionFinding(AutoMovieMotionHumanExpression.painClutch(
+      motionActionContext(body, { ...params, hold: -0.001 }),
+    ));
+    assert.deepStrictEqual([negativeClutch.kind, negativeClutch.axis], ["parameter", "phases[1].length"], "negative clutch hold");
     checkCoveredCry(body);
   }
 

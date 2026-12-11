@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
 import {
@@ -15,6 +14,8 @@ import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHa
 import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { recoveryCuts } from "./recoveryCuts";
+
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Open the apparently loaded hand for the reveal of a coin vanish.
@@ -34,9 +35,7 @@ export function expressiveCoinVanishReveal(
     kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
   });
   if (!duration.success) return duration;
-  const phases: IAutoMovieMotionHumanPhases<
-    "opening" | "emptyHandShown" | "displayEnded" | "start" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
+  const timed = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       {
         name: "opening",
@@ -48,6 +47,8 @@ export function expressiveCoinVanishReveal(
       { name: "displayEnded", length: recover, fixed: true },
     ],
   });
+  if (!timed.success) return withContactWarnings(timed, hand, holder, duration);
+  const phases = timed.value;
   const carry: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
     phases,
     prop: coin,
@@ -55,7 +56,7 @@ export function expressiveCoinVanishReveal(
     start: "start",
     end: "end",
   });
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -73,5 +74,5 @@ export function expressiveCoinVanishReveal(
     family: "coinVanishReveal",
     decisive: "emptyHandShown",
     interrupts: recoveryCuts("displayEnded"),
-  });
+  }), hand, holder, duration, timed);
 }

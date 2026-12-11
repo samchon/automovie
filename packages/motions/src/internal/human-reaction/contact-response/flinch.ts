@@ -2,8 +2,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlinch,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionHumanVariation,
@@ -49,7 +47,9 @@ import { LEAN } from "./flinch/LEAN";
 import { RETURN } from "./flinch/RETURN";
 import { RISE } from "./flinch/RISE";
 import { SHIFT } from "./flinch/SHIFT";
-import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 
 /**
  * A flinch's act: the reflex rise to the stroke and the return.
@@ -59,23 +59,19 @@ import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBou
  * holds a prop keeps its grip and its arm. Every part is back by the end.
  *
  * @param context The authored threat, intensity and manner.
- * @returns The act.
- * @throws When the intensity lies outside (0, 1].
+ * @returns The prepared reflex or the findings from its intensity, timing or cover.
  */
 export function flinch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFlinch.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanFlinch.IParams = context.params;
-  const intensity: number = HumanMotionBound.within(
-    "intensity",
-    p.intensity ?? p.manner?.intensity ?? 1,
-    0,
-    1,
-    "",
-    "minimum",
+  const strength = admitHumanNumericRange(
+    "intensity", p.intensity ?? p.manner?.intensity ?? 1,
+    { kind: "range", minimum: 0, maximum: 1, unit: "", open: "minimum" },
   );
-  const phases: IAutoMovieMotionHumanPhases<ContactResponseInstant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  if (!strength.success) return strength;
+  const intensity = strength.value;
+  const timed = AutoMovieMotionHumanPhases.sequenceResult<Exclude<ContactResponseInstant, "start" | "end">>(context, {
       ...(p.manner === undefined ? {} : { manner: p.manner }),
       phases: [
         {
@@ -87,6 +83,8 @@ export function flinch(
         { name: "relax", length: { type: "range", range: RETURN } },
       ],
     });
+  if (!timed.success) return withContactWarnings(timed, strength);
+  const phases = timed.value;
   // The sizes, each read at the performer's skill with their style and this
   // flinch's scatter.
   const lean: IAutoMovieMotionHumanVariation.IQuantified =
@@ -118,7 +116,7 @@ export function flinch(
   // A palm before the face, a forearm's radius and half a hand off its skin,
   // on the arm's own side of it.
   const off: number = context.body.measure.hand * 0.5;
-  function cover(side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart {
+  function cover(side: AutoMovieHumanSide): ReturnType<typeof AutoMovieMotionHumanReach.arm> {
     return AutoMovieMotionHumanReach.arm(context, {
       phases,
       side,
@@ -159,7 +157,7 @@ export function flinch(
       end: "end",
     });
   }
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [
         { target: "guard", window: "fromStroke", blend: "smooth" },
@@ -195,5 +193,5 @@ export function flinch(
       ...free.map(cover),
       ...free.map(closed),
     ],
-  });
+  }), strength, timed);
 }

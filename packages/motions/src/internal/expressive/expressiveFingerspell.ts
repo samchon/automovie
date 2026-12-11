@@ -16,6 +16,8 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
 import type { ILetterCue } from "./ILetterCue";
 import { recoveryCuts } from "./recoveryCuts";
 
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+
 /**
  * Fingerspell an authored phrase with one already raised hand.
  */
@@ -36,8 +38,7 @@ export function expressiveFingerspell(
     }),
   );
   const last: string = cues.at(-1)!.name;
-  const phases: IAutoMovieMotionHumanPhases<string> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const timed = AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         {
           name: "approach",
@@ -55,7 +56,9 @@ export function expressiveFingerspell(
         { name: "spellingEnded", length: recover, fixed: true },
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  if (!timed.success) return withContactWarnings(timed, hand, arrival);
+  const phases = timed.value;
+  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -78,5 +81,5 @@ export function expressiveFingerspell(
     family: "fingerspell",
     decisive: last,
     interrupts: recoveryCuts("spellingEnded"),
-  });
+  }), hand, arrival, timed);
 }

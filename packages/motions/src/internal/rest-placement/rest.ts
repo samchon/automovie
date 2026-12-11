@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanRest,
@@ -25,6 +24,7 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { reportHumanVariations } from "../seeded-variation/reportHumanVariations";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IMove } from "./IMove";
 import { INTERRUPTS } from "./INTERRUPTS";
 import type { Moved } from "./Moved";
@@ -36,7 +36,7 @@ import { elbowOf } from "./elbowOf";
 import { hangingPort } from "./hangingPort";
 import { restGoal } from "./restGoal";
 import { shapeOf } from "./shapeOf";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /*
  * Standing with the hands at rest places: in the front pockets, on the hips,
@@ -85,14 +85,18 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
  */
 export function rest(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRest.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const left: IAutoMovieMotionHumanRest.Place =
     context.params.left ?? "side";
   const right: IAutoMovieMotionHumanRest.Place =
     context.params.right ?? "side";
-  admit(left, right);
-  const hold: number = context.params.hold ?? 2;
-  HumanMotionBound.above("hold", hold, 0, "s");
+  const admitted: ReturnType<typeof admit> = admit(left, right);
+  if (!admitted.success) return admitted;
+  const held = admitHumanNumericRange("hold", context.params.hold ?? 2, {
+    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+  });
+  if (!held.success) return held;
+  const hold = held.value;
   // Crossed arms are set together, before either moves, and once for both.
   const crossed:
     | Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanBend.ICrossedArm>>
@@ -191,8 +195,7 @@ export function rest(
             .value,
           hold / 2,
         );
-  const phases: IAutoMovieMotionHumanPhases<RestInstant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const timed = AutoMovieMotionHumanPhases.sequenceResult<Exclude<RestInstant, "start" | "end">>(context, {
       phases: [
         { name: "reach", length: { type: "transport", reach } },
         ...(ports === undefined
@@ -211,6 +214,8 @@ export function rest(
             ]),
       ],
     });
+  if (!timed.success) return withContactWarnings(timed, admitted, held);
+  const phases: IAutoMovieMotionHumanPhases<RestInstant> = timed.value;
   function armOf({
     side,
     place,
@@ -299,7 +304,7 @@ export function rest(
   }
   const arms: readonly IAutoMovieMotionHumanReach.IArm<RestInstant>[] =
     moving.map(armOf);
-  const reaching: IAutoMovieMotionHumanPreparedPart[] =
+  const reaching =
     arms.length === 2
       ? [
           AutoMovieMotionHumanReach.both(context, {
@@ -307,12 +312,7 @@ export function rest(
             right: arms[1]!,
           }),
         ]
-      : arms.map(
-          (
-            arm: IAutoMovieMotionHumanReach.IArm<RestInstant>,
-          ): IAutoMovieMotionHumanPreparedPart =>
-            AutoMovieMotionHumanReach.arm(context, arm),
-        );
+      : arms.map((arm) => AutoMovieMotionHumanReach.arm(context, arm));
   const base: IAutoMovieMotionHumanPreparedPart =
     context.carrier === undefined
       ? AutoMovieMotionHumanBase.stand(context, { phases })
@@ -320,10 +320,18 @@ export function rest(
   // Fit both closures against the same base and reaching parts the take plays.
   // The upper arms have folded by `wrapped`, where the hand and the contacted
   // arm must be read together to preserve their relative placement.
+  const reached: IAutoMovieMotionHumanPreparedPart[] = [];
+  for (const part of reaching) {
+    if (!part.success)
+      return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases, base, decisive: "placed", parts: reaching, interrupts: INTERRUPTS, overlay: true,
+      }), admitted, held, timed);
+    reached.push(part.value);
+  }
   const closing: IAutoMovieMotionHumanActionContext =
     crossed === undefined
       ? context
-      : AutoMovieMotionHumanAuthoring.over(context, [base, ...reaching]);
+      : AutoMovieMotionHumanAuthoring.over(context, [base, ...reached]);
   // A crossed hand lies round the other upper arm: it opens on the way
   // (`open`, a reaching hand's aperture, Jeannerod 1984) and its digits then
   // close on the body until each touches (`AutoMovieMotionHumanHand.close`,
@@ -332,19 +340,18 @@ export function rest(
   // 12 mm inside the arm. Both close over the same window, so the act
   // publishes one `gripClosed`, as `AutoMovieMotionHumanGrip.together` does
   // for two hands on one handle.
-  const wrapping: IAutoMovieMotionHumanPreparedPart[] =
+  const wrapping: ReturnType<typeof AutoMovieMotionHumanHand.close>[] =
     crossed === undefined
       ? []
       : moving.map(
-          ({ side }: IMove): IAutoMovieMotionHumanPreparedPart => {
+          ({ side }: IMove): ReturnType<typeof AutoMovieMotionHumanHand.close> => {
             const peak: IAutoMovieMotionHumanDefault.INumbered | undefined =
               side === "left"
                 ? AutoMovieMotionHumanDefaults.number(closing, {
                     key: "grip.preshapePeak",
                   })
                 : undefined;
-            const part: IAutoMovieMotionHumanPreparedPart =
-              AutoMovieMotionHumanHand.close(
+            const part = AutoMovieMotionHumanHand.close(
                 closing,
                 {
                   phases,
@@ -371,12 +378,16 @@ export function rest(
                       },
                     },
               );
-            return peak === undefined
-              ? { ...part, events: [] }
-              : { ...part, defaults: [...part.defaults, peak.use] };
+            if (!part.success) return part;
+            return {
+              ...part,
+              value: peak === undefined
+                ? { ...part.value, events: [] }
+                : { ...part.value, defaults: [...part.value.defaults, peak.use] },
+            };
           },
         );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     decisive: "placed",
@@ -387,5 +398,5 @@ export function rest(
     ],
     interrupts: INTERRUPTS,
     overlay: true,
-  });
+  }), admitted, held, timed);
 }

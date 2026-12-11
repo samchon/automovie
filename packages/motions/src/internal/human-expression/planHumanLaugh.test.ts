@@ -10,6 +10,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
 import { planHumanLaugh } from "./planHumanLaugh";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 /**
  * The documented staging: six laugh notes in a 1.26 s voiced window. Provine
@@ -50,7 +51,7 @@ describe("planHumanLaugh", () => {
 
 async function laugh(): Promise<IAutoMovieMotionHumanPrepared> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  return planHumanLaugh(motionActionContext(body, {}));
+  return requireMotionValue(planHumanLaugh(motionActionContext(body, {})));
 }
 
 function time(plan: IAutoMovieMotionHumanPrepared, name: string): number {

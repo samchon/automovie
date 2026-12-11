@@ -28,7 +28,7 @@ import {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { rest } from "./rest";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 
 test("keeps the supporting palm on whichever arm moves to the chin", async () => {
   const body = await humanFixtureBody("f-small");
@@ -108,13 +108,11 @@ test("keeps the supporting palm on whichever arm moves to the chin", async () =>
     assert.deepEqual(pointsAt(placed), samples[0]);
   }
 
-  assert.throws(
-    () => rest(motionActionContext<IAutoMovieMotionHumanRest.IParams>(body, {
-      left: "elbowSupport",
-      right: "side",
-    })),
-    (error) => isHumanMotionAbort(error) && error.value === "elbowSupport",
-  );
+  const failure = readMotionFinding(rest(motionActionContext<IAutoMovieMotionHumanRest.IParams>(body, {
+    left: "elbowSupport",
+    right: "side",
+  })));
+  assert.equal(failure.value, "elbowSupport");
 });
 
 test("lifts the wrists to either side before folding the arms, clear of each other", async () => {

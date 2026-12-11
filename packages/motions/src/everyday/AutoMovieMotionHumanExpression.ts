@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSelfAction,
 } from "@automovie/interface";
 
@@ -74,9 +73,8 @@ export namespace AutoMovieMotionHumanExpression {
    * orbit or a `pump` per pump.
    *
    * @param context The entry posture and the selected action.
-   * @returns The action's window, its stroke cues and recovery cut.
-   * @throws {Error} If the count is not a positive
-   *   whole number, or an arm cannot reach its place.
+   * @returns The action's window, stroke cues and recovery cut, or the
+   *   findings for its count, clock, orbit or reach.
    * @mechanics delegated
    */
   export function selfAction(
@@ -115,9 +113,8 @@ export namespace AutoMovieMotionHumanExpression {
    * A cut to `stand` or `gesture` opens at `release`.
    *
    * @param context The occurrence and its entry support.
-   * @returns The covered sob with `cover` as its decisive event.
-   * @throws {Error} `affordance` on `hand` when the
-   *   right hand holds an object or bears on a support.
+   * @returns The covered sob with `cover` as its decisive event, or the
+   *   findings from its clock, pulses or right-hand contact.
    * @see https://doi.org/10.1111/j.1469-8986.1994.tb01049.x
    * @mechanics delegated
    */
@@ -138,15 +135,14 @@ export namespace AutoMovieMotionHumanExpression {
    * `recover`, when the 0.375 s return begins.
    *
    * @param context The occurrence with its vocal kind and optional dwell.
-   * @returns The visible vocal effort with `voice` as its decisive event.
-   * @throws {Error} `parameter` on `phases[1].length`
-   *   for a negative `hold`. Give zero or more seconds.
+   * @returns The vocal effort with `voice` as its decisive event, or a timing
+   *   finding such as `phases[1].length` for a negative hold.
    * @see https://pubmed.ncbi.nlm.nih.gov/2921412/
    * @mechanics delegated
    */
   export function vocalize(
     context: IAutoMovieMotionHumanActionContext<IVocalize>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof planHumanVocalize> {
     return planHumanVocalize(context);
   }
 
@@ -164,11 +160,8 @@ export namespace AutoMovieMotionHumanExpression {
    * The guards, timing and other sites are provisional staging choices.
    *
    * @param context The occurrence with its site, hand and optional dwell.
-   * @returns The guard and self-grip with `grip` as its decisive event.
-   * @throws {Error} `affordance` on `hand` when it holds
-   *   an object or bears on a support. Free the hand or choose the other.
-   *   `parameter` on `phases[1].length` for a negative `hold`. The grip may
-   *   also refuse an unreachable site or an inadmissible approach.
+   * @returns The guard and self-grip with `grip` as its decisive event, or
+   *   the findings for the chosen hand, hold time or approach.
    * @see https://pubmed.ncbi.nlm.nih.gov/6238269/
    * @see https://pubmed.ncbi.nlm.nih.gov/40359619/
    * @mechanics delegated

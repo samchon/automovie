@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHandSequencePose,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { expressiveCoinVanishReveal } from "../internal/expressive/expressiveCoinVanishReveal";
@@ -50,16 +49,15 @@ export namespace AutoMovieMotionHumanExpressive {
    * Phase seconds and the touch point stay fixed across seeds.
    *
    * @param context The miming hand, wall frame and phase times.
-   * @returns The entered base with one palm reach and `wallTouched` decisive.
-   * @throws {Error} An occupied or weight-bearing hand,
-   *   unordered times or a wall point the arm cannot reach without recruiting
-   *   the body.
+   * @returns The entered base with one palm reach and `wallTouched` decisive,
+   *   or the findings for an occupied or bearing hand, invalid timing, or an
+   *   unreachable wall point.
    * @see https://americanarchive.org/catalog/cpb-aacip-15-49g4fgv7
    * @mechanics delegated
    */
   export function mimeWall(
     context: IAutoMovieMotionHumanActionContext<IMimeWall>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof expressiveMimeWall> {
     return expressiveMimeWall(context);
   }
 

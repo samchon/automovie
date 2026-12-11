@@ -11,11 +11,11 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { captureRefusal } from "../test/motions/captureRefusal";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 import type { AutoMovieMotionHumanExpressive } from "../../expressive/AutoMovieMotionHumanExpressive";
 import { expressiveMimeWall } from "./expressiveMimeWall";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A right palm on a wall facing the performer, 0.25 m below and 0.45 m before
@@ -23,7 +23,7 @@ import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diag
  */
 describe("expressiveMimeWall", () => {
   test("touches the wall after the approach and releases it after the hold", async () => {
-    const plan: IAutoMovieMotionHumanPrepared = expressiveMimeWall(await context(0));
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(expressiveMimeWall(await context(0)));
     assert.ok(nclose(plan.end, 0.75 + 0.5 + 0.75));
     assert.equal(plan.decisive, "wallTouched");
     assert.deepEqual(plan.events.map(({ name }) => name), ["wallTouched", "wallReleased"]);
@@ -34,7 +34,7 @@ describe("expressiveMimeWall", () => {
   });
 
   test("leaves only the entered foot plants as material contact: the wall is imaginary", async () => {
-    const plan: IAutoMovieMotionHumanPrepared = expressiveMimeWall(await context(0));
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(expressiveMimeWall(await context(0)));
     assert.deepEqual(
       plan.contacts.map(({ part, kind, support }) => [part, kind, support.kind]),
       [["leftFoot", "plant", "ground"], ["rightFoot", "plant", "ground"]],
@@ -43,11 +43,7 @@ describe("expressiveMimeWall", () => {
 
   test("refuses a wall beyond the arm's reach", async () => {
     const far = await context(2);
-    const refusal: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => expressiveMimeWall(far),
-    );
-    assert.equal(refusal?.kind, "reach");
+    assert.equal(readMotionFinding(expressiveMimeWall(far)).kind, "reach");
   });
 });
 

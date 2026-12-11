@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -11,6 +10,8 @@ import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHuman
 import { LAUGH_PREPARE } from "./LAUGH_PREPARE";
 import { RECOVERY_CUTS } from "./RECOVERY_CUTS";
 import { VOCAL_RECOVERY } from "./VOCAL_RECOVERY";
+
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Laugh in six successive pulses of the jaw, chest and shoulders.
@@ -28,16 +29,16 @@ import { VOCAL_RECOVERY } from "./VOCAL_RECOVERY";
 export function planHumanLaugh(
   context: IAutoMovieMotionHumanActionContext,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "prepare" | "voice" | "recover" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
+  const timed = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "prepare", length: LAUGH_PREPARE, fixed: true, event: false },
       { name: "voice", length: 1.26, fixed: true },
       { name: "recover", length: VOCAL_RECOVERY, fixed: true },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  if (!timed.success) return timed;
+  const phases = timed.value;
+  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     family: "laugh",
@@ -70,5 +71,5 @@ export function planHumanLaugh(
         },
       }),
     ],
-  });
+  }), timed);
 }

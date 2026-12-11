@@ -3,21 +3,17 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanRest } from "@automovie/interface";
 
 import { admit } from "./admit";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("admit", (): void => {
   const refused = (
     left: IAutoMovieMotionHumanRest.Place,
     right: IAutoMovieMotionHumanRest.Place,
   ): unknown => {
-    try {
-      admit(left, right);
-      return undefined;
-    } catch (error: unknown) {
-      return isHumanMotionAbort(error)
-        ? [error.axis, error.value]
-        : error;
-    }
+    const report = admit(left, right);
+    if (report.success) return undefined;
+    assert.equal(report.errors.length, 1);
+    const failure = report.errors[0]!;
+    return [failure.axis, failure.value];
   };
 
   test("admits independent places and a both-hands place named for both", (): void => {

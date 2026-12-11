@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRest,
 } from "@automovie/interface";
 
@@ -25,18 +24,15 @@ export namespace AutoMovieMotionHumanRest {
    * body such as a walk, taking only the arms.
    *
    * @param context The occurrence, with the places and hold bound.
-   * @returns The prepared rest.
-   * @throws {Error} `parameter` on `rest` when a paired
-   *   place names one hand only, when `elbowSupport` lacks the other hand at
-   *   `chinRest`, or when the hold is not positive; `reach` when a hand cannot
-   *   reach its place.
+   * @returns The prepared rest, or the findings for the choice of places,
+   *   hold time, hand reach or closure.
    * @mechanics local the rest goals' places on the body, the crossed arms'
    *   order and the hands' pass at the sides (`restGoal`, `crossingPort`,
    *   `hangingPort`, `elbowOf`)
    */
   export function rest(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRest.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof restPlacementRest> {
     return restPlacementRest(context);
   }
 }

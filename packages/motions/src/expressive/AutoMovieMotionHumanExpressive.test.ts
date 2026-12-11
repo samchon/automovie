@@ -25,13 +25,12 @@ import {
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanPosture,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 
 /** Exercise the fingerspelling, wall mime and coin reveal templates. */
 describe("expressive plan", () => {
@@ -161,9 +160,7 @@ describe("expressive plan", () => {
     };
     const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpressive.IMimeWall> =
       { ...entry, params };
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExpressive.mimeWall(
-      context,
-    );
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanExpressive.mimeWall(context));
     checkSchedule(plan, 2, "wallTouched", "wallReleased", [
       ["wallTouched", 0.75],
       ["wallReleased", 1.25],
@@ -189,10 +186,7 @@ describe("expressive plan", () => {
     }
     assert.ok(AutoMovieEngineVector3.distance(palm(shown(read(2))).point, point) > bound, "the palm leaves the wall by the end");
 
-    const refused: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanExpressive.mimeWall({
+    const refused = AutoMovieMotionHumanExpressive.mimeWall({
           ...context,
           params: {
             ...params,
@@ -204,9 +198,8 @@ describe("expressive plan", () => {
               },
             },
           },
-        }),
-    );
-    assert.deepEqual(refused?.kind, "reach", "the unreachable wall refuses");
+        });
+    assert.equal(readMotionFinding(refused).kind, "reach", "the unreachable wall refuses");
   }
 
   /**
@@ -324,20 +317,6 @@ describe("expressive plan", () => {
       const row = plan.interrupts[action]?.[0];
       assert.ok(row?.window.start === cut && row.window.end === 1 && row.entry === 0 && row.kind === "inertialize", `cut to ${action} opens on ${cut} and uses the entry pose`);
     }
-  }
-
-  /** Check the public refusal kind and input axis. */
-  function checkRefusal(
-    label: string,
-    kind: HumanMotionAbort["kind"],
-    axis: string,
-    plan: () => IAutoMovieMotionHumanPrepared,
-  ): void {
-    const refused: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      plan,
-    );
-    assert.deepEqual([refused?.kind, refused?.axis], [kind, axis], label);
   }
 
   /** Check the kind and input path returned by an authored digit command. */

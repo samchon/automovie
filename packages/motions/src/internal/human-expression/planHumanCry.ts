@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -15,6 +14,8 @@ import { CLUTCH_REACH } from "./CLUTCH_REACH";
 import { CLUTCH_RETURN } from "./CLUTCH_RETURN";
 import { RELEASE_CUTS } from "./RELEASE_CUTS";
 
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+
 /**
  * Cover the face with the right palm while the shoulders heave with sobs.
  *
@@ -25,9 +26,8 @@ import { RELEASE_CUTS } from "./RELEASE_CUTS";
  * A cut to `stand` or `gesture` opens at `release`.
  *
  * @param context The occurrence and its entry support.
- * @returns The covered sob with `cover` as its decisive event.
- * @throws {Error} `affordance` on `hand` when the
- *   right hand holds an object or bears on a support.
+ * @returns The covered sob with `cover` as its decisive event, or the
+ *   findings from its clock, pulses or right-hand contact.
  * @see https://doi.org/10.1111/j.1469-8986.1994.tb01049.x
  */
 export function planHumanCry(
@@ -39,15 +39,15 @@ export function planHumanCry(
   });
   if (!hand.success) return hand;
   const side: AutoMovieHumanSide = hand.value;
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "prepare" | "cover" | "release" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
+  const timed = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "prepare", length: CLUTCH_REACH, fixed: true, event: false },
       { name: "cover", length: 4, fixed: true, event: false },
       { name: "release", length: CLUTCH_RETURN, fixed: true },
     ],
   });
+  if (!timed.success) return timed;
+  const phases = timed.value;
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
   const sobs = AutoMovieMotionHumanRepeat.of(
@@ -69,7 +69,7 @@ export function planHumanCry(
       },
     },
   );
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     family: "cry",
@@ -89,5 +89,5 @@ export function planHumanCry(
         },
       )] : []),
     ],
-  });
+  }), hand, timed);
 }
