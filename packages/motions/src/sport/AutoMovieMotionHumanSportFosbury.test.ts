@@ -35,9 +35,12 @@ test("composes a one-foot Fosbury takeoff and a checked back landing", async () 
     success: true,
     data: { duration: 0.5, momentum: 4, apex: 0.5 },
   });
-  const rotate = vi.spyOn(AutoMovieMotionHumanFlight, "rotate").mockReturnValue(prepareHumanPart({}));
+  const rotate = vi.spyOn(AutoMovieMotionHumanFlight, "rotate").mockReturnValue(prepareHumanPart({ ends: { kind: "airborne" } }));
   const landing = vi.spyOn(AutoMovieMotionHumanFlight, "landOnMat").mockImplementation(
-    (_, props) => prepareHumanPart({ events: [{ name: "touchdown", time: props.phases.time(props.through) }] }),
+    (_, props) => prepareHumanPart({
+      events: [{ name: "touchdown", time: props.phases.time(props.through) }],
+      ends: { kind: "lying" },
+    }),
   );
   const clear = vi.spyOn(AutoMovieMotionHumanCrossing, "clear").mockImplementation(() => {});
   try {
@@ -52,6 +55,7 @@ test("composes a one-foot Fosbury takeoff and a checked back landing", async () 
     assert.deepEqual(clear.mock.lastCall?.[1], { obstacles: ["bar"], end: 0.75 });
     assert.equal(plan.events.find(({ name }) => name === "touchdown")?.time, 0.75);
     assert.equal(plan.decisive, "touchdown");
+    assert.equal(plan.ends?.kind, "lying");
     assert.equal(plan.end, 1);
     assert.throws(
       () => AutoMovieMotionHumanSport.fosburyFlop({ ...context, params: { ...params, push: 0 } }),

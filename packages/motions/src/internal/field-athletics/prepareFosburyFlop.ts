@@ -52,7 +52,7 @@ export function prepareFosburyFlop(
       { name: "landing", length: absorb, fixed: true, event: false },
     ],
   });
-  const rotating: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.rotate(under, {
+  const { ends: _airborne, ...rotating } = AutoMovieMotionHumanFlight.rotate(under, {
     ...turn,
     phases,
     start: "flight",
