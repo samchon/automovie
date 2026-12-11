@@ -2,7 +2,6 @@ import { readGeometryFailureReason } from "../internal/geometry-result/readGeome
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieConicArcField,
   IAutoMovieConicFieldJet,
   IAutoMovieViewConic,
   IAutoMovieViewOutline,
@@ -98,10 +97,10 @@ describe("AutoMovieEngineViewSectionField.prepare", (): void => {
       extents: readonly Scalar[],
       shoulders: readonly Scalar[],
     ): Prepared {
-      const value: Prepared | IAutoMovieConicArcField.IFailure =
+      const value: IAutoMovieViewSectionField.IPreparation =
         AutoMovieEngineViewSectionField.prepare(extents, shoulders);
-      if (!value.success) throw new Error(value.detail);
-      return value;
+      if (!value.success) throw new Error(readGeometryFailureReason(value));
+      return value.value;
     }
     function radial(
       at: Prepared,
@@ -109,7 +108,7 @@ describe("AutoMovieEngineViewSectionField.prepare", (): void => {
     ): IAutoMovieViewSectionField.IRadialJet {
       const value: IAutoMovieViewSectionField.IRead =
         AutoMovieEngineViewSectionField.read(at, phi);
-      if (!value.success) throw new Error(value.detail);
+      if (!value.success) throw new Error(readGeometryFailureReason(value));
       return value.value;
     }
 
@@ -334,7 +333,7 @@ describe("AutoMovieEngineViewSectionField.prepare", (): void => {
     broken.source.failure = "broken present source";
     const refused: IAutoMovieViewSectionField.IRead =
       AutoMovieEngineViewSectionField.read(broken, 0.37);
-    assert.ok(!refused.success && refused.detail.includes("broken present source"), "broken source named");
+    assert.ok(!refused.success && refused.errors[0]?.reason.includes("broken present source"), "broken source named");
     const malformed: Scalar[][] = [[], [[0, 0, 0], ...ring.slice(1)]];
     for (const bad of malformed)
       assert.equal(AutoMovieEngineViewSectionField.prepare(bad, [
@@ -345,6 +344,16 @@ describe("AutoMovieEngineViewSectionField.prepare", (): void => {
         ]).success
           ? "prepared"
           : "failure", "failure", `malformed ${bad.length}`);
+    const independent = AutoMovieEngineViewSectionField.prepare(
+      [[0, 0, 0], ...ring.slice(1)],
+      [shoulder, [1, 0, 0], shoulder, shoulder],
+    );
+    assert.equal(independent.success, false);
+    assert.equal(independent.value, null);
+    assert.deepEqual(independent.errors.map(({ path, value }) => [path, value]), [
+      ["$input.extents[0]", [0, 0, 0]],
+      ["$input.shoulders[1]", [1, 0, 0]],
+    ]);
     assert.deepEqual(failures, [], "field findings");
   });
 });

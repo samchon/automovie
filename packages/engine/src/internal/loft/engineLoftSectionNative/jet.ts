@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieConicArcField,
   IAutoMovieLoftSectionJet,
   IAutoMovieLoftViewRead,
   IAutoMovieViewChain,
@@ -10,6 +9,7 @@ import type {
 import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineViewSectionField } from "../../../geometry/AutoMovieEngineViewSectionField";
 import { AutoMovieEngineViewSectionReading } from "../../../geometry/AutoMovieEngineViewSectionReading";
+import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import type { Reader } from "./Reader";
 import { cartesianJet } from "./cartesianJet";
 import { controls } from "./controls";
@@ -42,14 +42,13 @@ export function jet(
       return cartesianJet(towards(at.point), at.radial);
     };
   }
-  const source:
-    | IAutoMovieViewSectionField.IPrepared
-    | IAutoMovieConicArcField.IFailure =
+  const prepared: IAutoMovieViewSectionField.IPreparation =
     AutoMovieEngineViewSectionField.prepare(inputs.extents, inputs.shoulders);
-  if (!source.success)
+  if (!prepared.success)
     throw new AutoMovieEngineLoftAdmissionError(
-      `Native physical source2: ${source.detail}`,
+      `Native physical source2: ${readGeometryFailureReason(prepared)}`,
     );
+  const source: IAutoMovieViewSectionField.IPrepared = prepared.value;
 
   /**
    * Successful metadata validation of these unexposed, copied numeric
@@ -61,14 +60,13 @@ export function jet(
     const fault: string | null = verified
       ? null
       : AutoMovieEngineViewSectionReading.validate(source);
-    if (fault === null) verified = true;
+    if (fault !== null) throw new AutoMovieEngineLoftAdmissionError(`Native physical source2: ${fault}`);
+    verified = true;
     const radial: IAutoMovieViewSectionField.IRead =
-      fault === null
-        ? AutoMovieEngineViewSectionReading.evaluate(source, ray)
-        : { success: false, detail: fault };
+      AutoMovieEngineViewSectionReading.evaluate(source, ray);
     if (!radial.success)
       throw new AutoMovieEngineLoftAdmissionError(
-        `Native physical source2: ${radial.detail}`,
+        `Native physical source2: ${readGeometryFailureReason(radial)}`,
       );
     return cartesianJet(direction(ray), radial.value);
   };

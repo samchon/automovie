@@ -181,7 +181,7 @@ describe("view source admission", () => {
     if (field.success)
       for (const phi of [0, -2 * Math.PI, 2 * Math.PI]) {
         const read: IAutoMovieViewSectionField.IRead =
-          AutoMovieEngineViewSectionField.read(field, phi);
+          AutoMovieEngineViewSectionField.read(field.value, phi);
         check(
           "periodic radius and its physical station derivatives " + phi,
           read.success &&

@@ -222,5 +222,4 @@ export type * from "./IAutoMovieViewPartShoulder";
 export type * from "./IAutoMovieViewPartTop";
 export type * from "./IAutoMovieViewSection";
 export type * from "./IAutoMovieViewSectionField";
-export type * from "./IAutoMovieViewSectionFieldReadSuccess";
 export type * from "./IAutoMovieViewSectionRange";

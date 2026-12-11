@@ -17,8 +17,8 @@ function prepared(): IAutoMovieViewSectionField.IPrepared {
     [[3, 1, 0], [2, 0, 0], [4, 0, 0], [1, 0, 0]],
     shoulders.map((r: number): [number, number, number] => [r, 0, 0]),
   );
-  if (!made.success) throw new Error(made.detail);
-  return made;
+  if (!made.success) throw new Error(made.errors[0]?.reason);
+  return made.value;
 }
 // The numeric section radius with the first extent at 3 + s.
 function R(s: number, phi: number): number {
@@ -42,7 +42,7 @@ test("reads the radial 2-jet over station and phase", (): void => {
   const field = prepared();
   for (const phi of [0.7, 2.3, 3.9, 5.5]) {
     const reading = read(field, phi);
-    if (!reading.success) return assert.fail(reading.detail);
+    if (!reading.success) return assert.fail(reading.errors[0]?.reason);
     const expected: number[] = differences(phi);
     assert.ok(Math.abs(reading.value[0] - expected[0]!) < 1e-13, `${phi} value`);
     for (let i: number = 1; i < 6; i++)
