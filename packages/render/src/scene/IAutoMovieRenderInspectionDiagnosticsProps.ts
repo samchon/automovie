@@ -1,4 +1,8 @@
-import type { IAutoMovieInspectionDiagnostics, IAutoMovieValidation } from "@automovie/interface";
+import type {
+  IAutoMovieError,
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieValidation,
+} from "@automovie/interface";
 import type * as THREE from "three";
 
 /** What one review picture draws over the scene, and how it is drawn. */
@@ -9,8 +13,10 @@ export interface IAutoMovieRenderInspectionDiagnosticsProps {
   /** The placed sample's inspection packet, when available. */
   diagnostics?: IAutoMovieInspectionDiagnostics | undefined;
 
-  /** An SDK validation result supplying errors and warnings at world points. */
-  validation?: IAutoMovieValidation<unknown>;
+  /** SDK validation carrying world points, with or without a fallback value. */
+  validation?:
+    | IAutoMovieValidation<unknown>
+    | IAutoMovieValidation.IFailure<IAutoMovieError, unknown>;
 
   /**
    * Film second shown for standalone validation. Timed findings require a

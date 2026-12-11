@@ -6,7 +6,7 @@ The input names the rendered scene and callback, raster and stroke units, two so
 
 ## @evidence contracts/development/design.md#principled-representation
 
-Placed findings retain the shared inspection packet and direct findings retain the discriminated validation envelope. Points are measured in world metres and times in film seconds. The selection reads errors only from validation failures, reads warnings on either branch and skips findings without a point. Omitting both inputs supports a draw without a witness overlay.
+Placed findings retain the shared inspection packet and direct findings retain the discriminated validation envelope. The two branches for failed validations admit failures with or without fallback data. Points are measured in world metres and times in film seconds. The selection reads errors only from validation failures, reads warnings on either branch and skips findings without a point. Omitting both inputs supports a draw without a witness overlay.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 

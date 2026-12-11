@@ -1,10 +1,10 @@
 import type {
   IAutoMovieError,
   IAutoMovieInspectionDiagnostics,
-  IAutoMovieValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieRenderInspectionDiagnosticsProps } from "../../scene/IAutoMovieRenderInspectionDiagnosticsProps";
 import { COLOR } from "./COLOR";
 import type { ICreateInspectionDiagnosticOverlayWitness } from "./ICreateInspectionDiagnosticOverlayWitness";
 import { POSSIBLE_COLOR } from "./POSSIBLE_COLOR";
@@ -14,7 +14,7 @@ import { POSSIBLE_COLOR } from "./POSSIBLE_COLOR";
  */
 export function select(
   diagnostics: IAutoMovieInspectionDiagnostics | undefined,
-  validation?: IAutoMovieValidation<unknown>,
+  validation?: IAutoMovieRenderInspectionDiagnosticsProps["validation"],
   filmTime?: number,
 ): ICreateInspectionDiagnosticOverlayWitness[] {
   const out: ICreateInspectionDiagnosticOverlayWitness[] = [];

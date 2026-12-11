@@ -8,6 +8,7 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieInspectionDiagnostics as Diagnostics,
   IAutoMovieInspectionLegendEntry,
+  IAutoMovieMotionError,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -148,7 +149,12 @@ describe("createInspectionDiagnosticOverlay", (): void => {
     assert.equal(scene.children.length, 0);
   });
 
-  test("draws SDK route failures and timed constraint warnings through the public overlay", (): void => {
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation Covers failures with and without fallback data and warnings at matching and other film times.
+   * @evidence contracts/development/testing.md#behavioral-verification Calls the public diagnostic overlay with a route result and an inline motion fallback to exercise the declared types and the placed witness mesh.
+   * @evidence contracts/development/testing.md#independent-expectations The red and amber legend counts follow the typed severities, and each five-centimetre cube extends 0.025 m from its authored centre.
+   */
+  test("draws route failures, fallback motion refusals and timed constraint warnings", (): void => {
     const environment: IAutoMovieBuiltEnvironment = {
       version: 1, id: "hall", units: "meter",
       buildings: [{ id: "hall", element: "building", space: "hall" }],
@@ -199,20 +205,29 @@ describe("createInspectionDiagnosticOverlay", (): void => {
         expected: "A positive width", reason: "The width is negative",
         fix: "Choose a width in range", feasible: null,
       };
+      const refusal: IAutoMovieMotionError = {
+        domain: "motion", kind: "reach", severity: "error",
+        path: "actor.hand", performer: "actor", act: "grip", instance: 1,
+        axis: "hand", value: 1, expected: "A reachable grip point",
+        reason: "The hand falls short", fix: "Bring the grip within reach",
+        feasible: null,
+        location: { subject: "actor", filmTime: 1, point: { x: 3, y: 0, z: 0 } },
+      };
       assert.deepEqual(overlay.render({
         scene, diagnostics: packet([{ x: 1, confidence: "candidate" }]),
-        validation: { success: false, errors: [unlocated], warnings: [
+        validation: { success: false, data: { support: "planted" }, errors: [refusal, unlocated], warnings: [
           warning,
           { ...warning, location: { filmTime: 2, point: { x: 6, y: 0, z: 0 } } },
         ] },
         width: 640, height: 360, stroke: 2,
         render: (): void => { bounds.setFromObject(scene); },
       }), [
+        { label: "production error", color: 0xff0000, count: 1 },
         { label: "possible production error", color: 0xe6a300, count: 1 },
         { label: "production warning", color: 0xe6a300, count: 1 },
       ]);
       assert.ok(Math.abs(bounds.min.x - 0.975) <= VERTEX_TOLERANCE);
-      assert.ok(Math.abs(bounds.max.x - 2.025) <= VERTEX_TOLERANCE);
+      assert.ok(Math.abs(bounds.max.x - 3.025) <= VERTEX_TOLERANCE);
     } finally {
       overlay.dispose();
     }
