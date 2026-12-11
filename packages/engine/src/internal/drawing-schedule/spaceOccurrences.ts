@@ -4,6 +4,7 @@ import type {
   IAutoMovieBuiltSpace,
   IAutoMovieConstraintError,
   IAutoMovieDrawingScheduleBox,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
@@ -33,7 +34,7 @@ import type { ISpaceOccurrencesExtent } from "./ISpaceOccurrencesExtent";
  */
 export function spaceOccurrences(
   environment: IAutoMovieBuiltEnvironment,
-): IAutoMovieResult<IOccurrence[], IAutoMovieConstraintError> {
+): IAutoMovieResult<IOccurrence[], IAutoMovieConstraintError | IAutoMovieGeometryError> {
   const bounds = environmentSpacesContentBounds(
     environment,
     environment.spaces.map((space) => space.id),

@@ -1,5 +1,6 @@
 import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuiltEnvironment";
 import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { AutoMovieDrawingScheduleSubject } from "./AutoMovieDrawingScheduleSubject";
 import type { IAutoMovieDrawingSchedule } from "./IAutoMovieDrawingSchedule";
@@ -49,7 +50,7 @@ export namespace IAutoMovieDeriveDrawingSchedule {
   /** The measured rows, or null when the design cannot be admitted. */
   export type IResult = IAutoMovieResult<
     IAutoMovieDrawingSchedule,
-    IAutoMovieConstraintError,
+    IAutoMovieConstraintError | IAutoMovieGeometryError,
     IAutoMovieDrawingSchedule | null
   >;
 }

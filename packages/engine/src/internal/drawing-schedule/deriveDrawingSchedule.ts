@@ -6,6 +6,7 @@ import type {
   IAutoMovieDrawingSchedule,
   IAutoMovieDrawingScheduleRow,
   IAutoMovieConstraintError,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieConstraintValidation,
 } from "@automovie/interface";
@@ -37,7 +38,7 @@ export function deriveDrawingSchedule(
     environment,
   });
   if (!validated.success) return { ...validated, value: null };
-  const measured: IAutoMovieResult<IOccurrence[], IAutoMovieConstraintError> =
+  const measured: IAutoMovieResult<IOccurrence[], IAutoMovieConstraintError | IAutoMovieGeometryError> =
     subject === "space"
       ? spaceOccurrences(environment)
       : {
