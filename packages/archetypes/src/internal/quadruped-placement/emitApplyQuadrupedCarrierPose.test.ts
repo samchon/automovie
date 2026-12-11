@@ -12,6 +12,7 @@ import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETO
 import { emitApplyQuadrupedCarrierPose } from "./emitApplyQuadrupedCarrierPose";
 import { ofQuadrupedCarriage } from "./ofQuadrupedCarriage";
 import { prepareQuadrupedFrames } from "./prepareQuadrupedFrames";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 function near(actual: number, expected: number): void {
   assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
@@ -29,7 +30,7 @@ function at<T>(items: readonly T[], k: number): T {
 }
 
 describe("emitApplyQuadrupedCarrierPose", (): void => {
-  const horse = AutoMovieArchetypeHorse.create();
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create());
   const rest = prepareQuadrupedFrames(horse, QUADRUPED_SKELETON_BONES)(horse);
   const carriage = ofQuadrupedCarriage(horse, AutoMovieArchetypeQuadruped.species(horse));
 

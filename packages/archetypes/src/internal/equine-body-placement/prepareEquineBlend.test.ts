@@ -5,9 +5,10 @@ import type { IAutoMovieModelPart, IAutoMovieTransform, IAutoMovieVector3 } from
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { prepareEquineBlend } from "./prepareEquineBlend";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("prepareEquineBlend", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "bare" }, 71);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 71));
   const blend = prepareEquineBlend(horse, horse);
   const upright: IAutoMovieTransform = {
     translation: { x: 0, y: 0, z: 0 },

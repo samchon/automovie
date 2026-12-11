@@ -6,6 +6,7 @@ import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { EQUINE_BREATHING_NOSTRILS } from "../quadruped-anatomy/EQUINE_BREATHING_NOSTRILS";
 import { widenedEquineBreathing } from "../quadruped-anatomy/widenedEquineBreathing";
 import { prepareQuadrupedFootingArchetype } from "./prepareQuadrupedFootingArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const PLACEMENT: IAutoMovieTransform = { translation: { x: 0, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } };
@@ -44,8 +45,8 @@ function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: str
 
 describe("prepareQuadrupedFootingArchetype", (): void => {
   test("verifies the same equid solids when the coat has a display joint and the nostrils flare", (): void => {
-    const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
-      AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 });
+    const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["data"] =
+      requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 }));
     const parts: IAutoMovieModelPart[] = horse.parts.map(
       (part: IAutoMovieModelPart): IAutoMovieModelPart =>
         EQUINE_BREATHING_NOSTRILS.includes(part.id)

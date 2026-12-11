@@ -8,9 +8,10 @@ import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { rideEquineLungeArchetype } from "../equine-body-placement/rideEquineLungeArchetype";
 import type { IEquineLungeLineHand } from "./IEquineLungeLineHand";
 import { layerEquineLungeLine } from "./layerEquineLungeLine";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("layerEquineLungeLine", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "saddle" }, 107);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle" }, 107));
   const params: AutoMovieArchetypeEquineLunge.IParams = {
     centre: { x: 0, z: 0 },
     radius: 10,

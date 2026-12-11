@@ -12,9 +12,10 @@ import type { QuadrupedSkeletonRotation } from "../quadruped-anatomy/QuadrupedSk
 import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
 import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
 import { EQUINE_HARNESS_ESTIMATES } from "./EQUINE_HARNESS_ESTIMATES";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("layEquineHarness", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "harness" }, 101);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "harness" }, 101));
   const rig = rigEquineArchetype(horse.dimensions);
   const r: number = EQUINE_HARNESS_ESTIMATES.strap;
   function placed(model: Pick<AutoMovieArchetype, "parts">, id: string): IAutoMovieTransform {

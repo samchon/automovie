@@ -16,6 +16,7 @@ import { QUADRUPED_ENTITY_IDENTITY } from "./QUADRUPED_ENTITY_IDENTITY";
 import { QuadrupedRecord } from "./QuadrupedRecord";
 import { bodiesQuadrupedEntityArchetype } from "./bodiesQuadrupedEntityArchetype";
 import { rigQuadrupedEntityArchetype } from "./rigQuadrupedEntityArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const BONES: ReadonlySet<string> = new Set(QUADRUPED_SKELETON_BONES);
 
@@ -36,7 +37,7 @@ function bodiesOf<Affordance extends string, Dimension extends string>(
 }
 
 describe("bodiesQuadrupedEntityArchetype", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({}, 1);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1));
   const bodies: IAutoMovieLinkBody<AutoMovieQuadrupedLink>[] = bodiesOf(horse);
 
   test("gives every part but the skin to exactly one link, each bar to its own, and the skin, which its bars deform, to none", (): void => {
@@ -54,11 +55,11 @@ describe("bodiesQuadrupedEntityArchetype", (): void => {
   });
 
   test("rides the headed tack on the head, the other nodding tack on the neck, the quartered on the hindquarters and every other accessory on the trunk", (): void => {
-    const harnessed = AutoMovieArchetypeHorse.create({ tack: "harness" }, 1);
-    const collared = AutoMovieArchetypeDog.create(
+    const harnessed = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "harness" }, 1));
+    const collared = requireArchetypeFixture(AutoMovieArchetypeDog.create(
       { ...AutoMovieArchetypeDog.REFERENCE, collar: { width: 0.02, thickness: 0.003, leadLength: 0.6, leadRadius: 0.004 } },
       1,
-    );
+    ));
     function expectCarried<Affordance extends string, Dimension extends string>(
       animal: AutoMovieArchetype<Affordance, Dimension>,
     ): void {

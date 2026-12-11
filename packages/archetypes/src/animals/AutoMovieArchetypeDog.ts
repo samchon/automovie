@@ -27,14 +27,12 @@ export namespace AutoMovieArchetypeDog {
    *   and collar dimensions.
    * @param seed Draws an omitted cohort and tempo. Omit the seed for Pet and
    *   zero tempo displacement.
-   * @returns The dog body with its authored mass and optional `lead` contact.
-   * @throws {AutoMovieArchetypeRefusal} If a cohort, tempo, size or collar
-   *   setting falls outside its admitted choices.
+   * @returns The dog or independent findings for its cohort, mass, timing and collar.
    */
   export function create(
     params: AutoMovieArchetypeDog.IParams,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeDog.Affordance,
     AutoMovieArchetypeQuadrupedBody.Dimension
   > {

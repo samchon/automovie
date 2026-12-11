@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMov
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { reportArchetypeDrawError } from "../seeded-parameters/reportArchetypeDrawError";
 import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";
 import type { QuadrupedEquipmentPart } from "./QuadrupedEquipmentPart";
 import { aboveQuadrupedEquipmentSpheres } from "./aboveQuadrupedEquipmentSpheres";
@@ -28,6 +29,7 @@ import { copyQuadrupedEquipmentSpheres } from "./copyQuadrupedEquipmentSpheres";
 export function prepareQuadrupedEquipmentPlan(
   archetype: string,
   input: readonly AutoMovieArchetypeQuadrupedEquipment.ISphere[] = [],
+  errors?: AutoMovieArchetypeRefusal[],
 ): IQuadrupedEquipmentPlan {
   const spheres: readonly AutoMovieArchetypeQuadrupedEquipment.ISphere[] =
     copyQuadrupedEquipmentSpheres(input);
@@ -35,6 +37,7 @@ export function prepareQuadrupedEquipmentPlan(
   const contacts: (IAutoMovieAffordance & {
     id: AutoMovieArchetypeQuadrupedEquipment.Affordance;
   })[] = [];
+  let fields: AutoMovieArchetypeRefusal[] | undefined;
   const plan: IQuadrupedEquipmentPlan = {
     bridgeHeight,
     emit,
@@ -42,9 +45,11 @@ export function prepareQuadrupedEquipmentPlan(
     box,
     hook,
     admitHook,
+    admitFields,
     positive,
     nonnegative,
     atMost,
+    parameter,
     refuse,
   };
   return plan;
@@ -182,9 +187,20 @@ export function prepareQuadrupedEquipmentPlan(
       positive(`${name}.${key}`, hook[key]);
   }
 
+  function admitFields(check: () => void): boolean {
+    const initial: number | undefined = errors?.length;
+    fields = errors;
+    try {
+      check();
+    } finally {
+      fields = undefined;
+    }
+    return errors?.length === initial;
+  }
+
   function positive(axis: string, value: number): void {
     if (value <= 0)
-      refuse(
+      parameter(
         axis,
         value,
         "the authored or actual length must be strictly positive",
@@ -194,7 +210,7 @@ export function prepareQuadrupedEquipmentPlan(
 
   function nonnegative(axis: string, value: number): void {
     if (value < 0)
-      refuse(
+      parameter(
         axis,
         value,
         "clearance must be nonnegative",
@@ -204,12 +220,21 @@ export function prepareQuadrupedEquipmentPlan(
 
   function atMost(axis: string, value: number, maximum: number): void {
     if (maximum <= 0 || value > maximum)
-      refuse(
+      parameter(
         axis,
         value,
         `the complete occupied length must not exceed ${maximum} m`,
         "reduce the equipment dimensions to fit the actual rig",
       );
+  }
+
+  function parameter(
+    axis: string,
+    value: unknown,
+    reason: string,
+    fix: string,
+  ): void {
+    reportArchetypeDrawError(fields, finding(axis, value, reason, fix));
   }
 
   function refuse(
@@ -218,7 +243,16 @@ export function prepareQuadrupedEquipmentPlan(
     reason: string,
     fix: string,
   ): never {
-    throw new AutoMovieArchetypeRefusal({
+    throw finding(axis, value, reason, fix);
+  }
+
+  function finding(
+    axis: string,
+    value: unknown,
+    reason: string,
+    fix: string,
+  ): AutoMovieArchetypeRefusal {
+    return new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype,
       axis,

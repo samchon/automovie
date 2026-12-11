@@ -1,5 +1,6 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";
 import { planQuadrupedEquipmentPack } from "./planQuadrupedEquipmentPack";
 import { planQuadrupedEquipmentYoke } from "./planQuadrupedEquipmentYoke";
@@ -11,12 +12,26 @@ export function prepareQuadrupedEquipmentArchetype(
   params: AutoMovieArchetypeQuadrupedEquipment.IParams,
   archetype: string,
   spheres: readonly AutoMovieArchetypeQuadrupedEquipment.ISphere[] = [],
+  errors?: AutoMovieArchetypeRefusal[],
 ): IQuadrupedEquipmentPlan {
   const plan: IQuadrupedEquipmentPlan = prepareQuadrupedEquipmentPlan(
     archetype,
     spheres,
+    errors,
   );
-  if (params.yoke !== undefined) planQuadrupedEquipmentYoke(plan, rig, params.yoke);
-  if (params.pack !== undefined) planQuadrupedEquipmentPack(plan, rig, params.pack);
+  const { yoke, pack } = params;
+  if (yoke !== undefined)
+    prepare(() => planQuadrupedEquipmentYoke(plan, rig, yoke));
+  if (pack !== undefined)
+    prepare(() => planQuadrupedEquipmentPack(plan, rig, pack));
   return plan;
+
+  function prepare(assembly: () => void): void {
+    try {
+      assembly();
+    } catch (error) {
+      if (errors === undefined || !(error instanceof AutoMovieArchetypeRefusal)) throw error;
+      errors.push(error);
+    }
+  }
 }

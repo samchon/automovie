@@ -7,10 +7,11 @@ import { createFoalArchetype } from "../equine-animation-data/createFoalArchetyp
 import { posedQuadrupedBarrel } from "../quadruped-anatomy/posedQuadrupedBarrel";
 import { foalingEquineFoalArchetype } from "./foalingEquineFoalArchetype";
 import { nursedEquineFoalArchetype } from "./nursedEquineFoalArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("nursedEquineFoalArchetype", (): void => {
-  const mare = AutoMovieArchetypeHorse.create({ tack: "bare" }, 69);
-  const foal = createFoalArchetype({}, 70);
+  const mare = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 69));
+  const foal = requireArchetypeFixture(createFoalArchetype({}, 70));
   const front = posedQuadrupedBarrel(foal, "trunk").to;
   const rear = posedQuadrupedBarrel(foal, "hindquarters").to;
   const restPitch: number = (Math.atan2(front.y - rear.y, front.z - rear.z) * 180) / Math.PI + 8;

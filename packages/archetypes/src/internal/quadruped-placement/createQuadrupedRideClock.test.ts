@@ -6,9 +6,10 @@ import { ofQuadrupedTimedRoute } from "../quadruped-gait/ofQuadrupedTimedRoute";
 import { rangeQuadrupedGaitArchetype } from "../quadruped-gait/rangeQuadrupedGaitArchetype";
 import { QuadrupedRecord } from "./QuadrupedRecord";
 import { createQuadrupedRideClock } from "./createQuadrupedRideClock";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("createQuadrupedRideClock", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({}, 1);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1));
   const species = QuadrupedRecord(horse).species;
   const withers: number = horse.dimensions.withersHeight ?? Number.NaN;
   const tempo: number = horse.dimensions.tempo ?? 0;

@@ -8,9 +8,10 @@ import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTraje
 import { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
 import { prepareEquineRideTerrain } from "./prepareEquineRideTerrain";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("prepareEquineRideTerrain", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "bare" }, 89);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 89));
   const species = speciesQuadrupedArchetype(horse);
   const rig = readQuadrupedJoints(horse);
   /** One 10 m leg at 2 m/s, on the given footing. */

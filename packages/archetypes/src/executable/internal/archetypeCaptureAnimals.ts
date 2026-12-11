@@ -9,6 +9,7 @@ import { ofQuadrupedCarriage } from "../../internal/quadruped-placement/ofQuadru
 import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
  * Canonical coarse rig poses with their carried tack and contact marks.
@@ -17,8 +18,8 @@ import { createStillArchetypeCaptureSubject } from "./capture-subjects/createSti
  *   riding and harness tack.
  */
 export function archetypeCaptureAnimals(): IArchetypeCaptureSubject {
-  const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
-    AutoMovieArchetypeHorse.create({ tack: "both" }, 12);
+  const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["data"] =
+    requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "both" }, 12));
   // The carrier of each part and contact at its place, as every ride binds
   // them: head tack on the head, neck tack and the nodding contacts on the
   // neck, the rest on the trunk; a bone part, the face bones included, has none.
@@ -34,7 +35,7 @@ export function archetypeCaptureAnimals(): IArchetypeCaptureSubject {
    */
   function turn(
     bone: AutoMovieArchetypeQuadrupedBody.Bone,
-  ): ReturnType<typeof AutoMovieArchetypeHorse.create> {
+  ): Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["data"] {
     const joints: Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">[] =
       [];
     joints[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = {

@@ -9,6 +9,7 @@ import { QuadrupedRecord } from "../quadruped-placement/QuadrupedRecord";
 import type { IQuadrupedTailBar } from "./IQuadrupedTailBar";
 import { followQuadrupedTail } from "./followQuadrupedTail";
 import { readQuadrupedTailBars } from "./readQuadrupedTailBars";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const PLACEMENT: IAutoMovieTransform = {
   translation: { x: 0, y: 0, z: 0 },
@@ -59,7 +60,7 @@ function bent(bar: IQuadrupedTailBar, rigid: IQuadrupedTailBar): number {
 }
 
 describe("followQuadrupedTail", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({}, 1);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1));
   const species = QuadrupedRecord(horse).species;
   const rest: IAutoMovieTransform | null = part(horse.parts, "hindquarters").transform;
   assert.ok(rest !== null);

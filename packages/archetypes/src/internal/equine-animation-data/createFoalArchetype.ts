@@ -16,13 +16,14 @@ import { profileFoalArchetype } from "./profileFoalArchetype";
 export function createFoalArchetype(
   params: AutoMovieArchetypeFoal.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeEquine.Affordance,
   AutoMovieArchetypeEquine.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const age: number = params.age ?? 0;
   if (age < 0 || age > AutoMovieArchetypeFoal.WEANING)
-    throw new AutoMovieArchetypeRefusal({
+    errors.push(new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: AutoMovieArchetypeFoal.ARCHETYPE,
       axis: "age",
@@ -35,22 +36,34 @@ export function createFoalArchetype(
       },
       reason: `a foal's age is measured from birth to weaning at ${AutoMovieArchetypeFoal.WEANING} days`,
       fix: "Give an age in days from 0 to weaning.",
-    });
+    }));
   const mature: number = params.mature ?? AutoMovieArchetypeFoal.MATURE;
-  const growth: AutoMovieArchetypeFoal.IGrowth =
-    growthFoalArchetype(age);
-  const withers: number = mature * growth.withers;
+  if (mature <= 0)
+    errors.push(new AutoMovieArchetypeRefusal({
+      kind: "parameter",
+      archetype: AutoMovieArchetypeFoal.ARCHETYPE,
+      axis: "mature",
+      value: mature,
+      feasible: { kind: "range", minimum: 0, maximum: null, unit: "m", open: "minimum" },
+      reason: "mature withers height must be positive",
+      fix: "supply a positive adult withers height in metres",
+    }));
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
       HORSE_PROFILE.archetype,
       AutoMovieArchetypeEquine.UNITS,
       seed,
       {},
+      errors,
     );
-  draw.derive("withersHeight", withers);
+  const growth: AutoMovieArchetypeFoal.IGrowth | undefined =
+    errors.length === 0 ? growthFoalArchetype(age) : undefined;
+  const withers: number | undefined =
+    growth === undefined ? undefined : draw.derive("withersHeight", mature * growth.withers);
   return equidEquineArchetype(
-    profileFoalArchetype(withers, growth),
+    withers === undefined || growth === undefined ? undefined : profileFoalArchetype(withers, growth),
     { tack: params.tack ?? "bare", id: params.id },
     draw,
+    errors,
   );
 }

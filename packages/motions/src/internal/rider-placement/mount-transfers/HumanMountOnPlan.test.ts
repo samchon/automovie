@@ -13,12 +13,13 @@ import { AutoMovieMotionHumanChain } from "../../../chain/AutoMovieMotionHumanCh
 import { AutoMovieMotionHumanEveryday } from "../../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotionHumanPerformance";
+import { requireArchetypeFixture } from "../../test/requireArchetypeFixture";
 
 describe("HumanMountOnPlan", () => {
   it("prepares horse mount leather and iron drives with strictly increasing key times", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("f-small");
-    const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
-      AutoMovieArchetypeHorse.create({});
+    const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["data"] =
+      requireArchetypeFixture(AutoMovieArchetypeHorse.create({}));
     const placement: IAutoMovieMotionHumanObject.IPlacement = {
       at: { x: 0, y: 0, z: 0 },
       yaw: 90,

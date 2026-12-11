@@ -7,8 +7,9 @@ import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { IQuadrupedBarrelAnimal } from "./IQuadrupedBarrelAnimal";
 import { posedQuadrupedBarrel } from "./posedQuadrupedBarrel";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-const DOG = AutoMovieArchetypeDog.create({ mass: 22, cohort: "pet" }, 43);
+const DOG = requireArchetypeFixture(AutoMovieArchetypeDog.create({ mass: 22, cohort: "pet" }, 43));
 
 /** The dog's parts with the trunk moved to a frame. */
 function moved(frame: IAutoMovieTransform | null): IAutoMovieModelPart[] {

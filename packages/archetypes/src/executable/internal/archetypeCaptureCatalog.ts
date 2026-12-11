@@ -93,6 +93,7 @@ import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCapt
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
 import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
  * The archetypes the capture subjects module draws, by subject name: subjects
@@ -112,8 +113,8 @@ export function archetypeCaptureCatalog(): Readonly<
   const gaits: Record<string, ArchetypeCaptureSubjectFactory> = {};
   for (const gait of AutoMovieArchetypeEquineGait.GAITS)
     gaits[`ride-horse-${gait}`] = (): IArchetypeCaptureSubject => {
-      const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
-        AutoMovieArchetypeHorse.create();
+      const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["data"] =
+        requireArchetypeFixture(AutoMovieArchetypeHorse.create());
       return createMovingArchetypeCaptureSubject(
         "horse",
         AutoMovieArchetypeQuadruped.ride(
@@ -322,7 +323,7 @@ export function archetypeCaptureCatalog(): Readonly<
         deck: AutoMovieArchetypeDeck.create(AutoMovieArchetypeDeck.REFERENCE),
       }),
     horse: (): IArchetypeCaptureSubject =>
-      createStillArchetypeCaptureSubject({ horse: AutoMovieArchetypeHorse.create() }),
+      createStillArchetypeCaptureSubject({ horse: requireArchetypeFixture(AutoMovieArchetypeHorse.create()) }),
       // The bird at rest, and with both wings raised 40 degrees and the hands
       // swept 60 degrees back, so a still shows each hinge's sense.
       bird: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({

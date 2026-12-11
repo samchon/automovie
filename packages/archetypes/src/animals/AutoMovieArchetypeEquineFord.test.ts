@@ -7,6 +7,7 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeEquineFord } from "./AutoMovieArchetypeEquineFord";
 import type { AutoMovieArchetypeEquineFordPlan } from "./AutoMovieArchetypeEquineFordPlan";
 import { AutoMovieArchetypeHorse } from "./AutoMovieArchetypeHorse";
+import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 
 /** Wade and climb of 8 m and a 4.8 m swim, all at 1.2 m/s on a level bed, with 0.6 s handoffs. */
 const GAIT_DISTANCE: number = 8;
@@ -16,7 +17,7 @@ const HANDOFF: number = 0.6;
 const HEADING: number = 37;
 const BEFORE: number = 1e-4;
 
-const HORSE: ReturnType<typeof AutoMovieArchetypeHorse.create> = AutoMovieArchetypeHorse.create({ tack: "bare" }, 1);
+const HORSE: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["data"] = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 1));
 
 const PARAMS: AutoMovieArchetypeEquineFordPlan.IParams = {
   water: 1.85,

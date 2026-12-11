@@ -1,3 +1,17 @@
+# src/animals/AutoMovieArchetypeQuadruped.ts#AutoMovieArchetypeQuadruped.create
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Pass the species kind and its required recipe. The returned validation is the selected producer's model or its findings. Unknown kinds identify the supported choices.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+Each discriminated kind reaches its own public construction contract and retains that result's complete findings.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+Dispatch calls exactly one producer for an admitted kind.
+
 # src/animals/AutoMovieArchetypeQuadruped.ts#AutoMovieArchetypeQuadruped.IRecord
 
 ## @evidence contracts/development/common.md#meaningful-documentation

@@ -6,9 +6,10 @@ import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { afterEquineRecumbency } from "./afterEquineRecumbency";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("afterEquineRecumbency", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "bare" }, 61);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 61));
   const ride = AutoMovieArchetypeRide.along(horse, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,

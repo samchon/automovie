@@ -5,9 +5,10 @@ import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArc
 import { ofQuadrupedGaitArchetype } from "../quadruped-gait/ofQuadrupedGaitArchetype";
 import { prepareNodQuadrupedMotionArchetype } from "./prepareNodQuadrupedMotionArchetype";
 import { speciesQuadrupedArchetype } from "./speciesQuadrupedArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("prepareNodQuadrupedMotionArchetype", (): void => {
-  const species = speciesQuadrupedArchetype(AutoMovieArchetypeHorse.create({ tack: "bare" }, 3));
+  const species = speciesQuadrupedArchetype(requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 3)));
   const phases: number[] = Array.from({ length: 401 }, (_: unknown, k: number): number => k / 400);
 
   test("nods within half the gait's range and reaches it", (): void => {

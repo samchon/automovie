@@ -6,6 +6,7 @@ import { AutoMovieEngineEntity, AutoMovieEngineMotionTrajectoryPlanner, AutoMovi
 import type { IAutoMovieQuaternion, IAutoMovieVector3, AutoMovieQuadrupedLink, IAutoMovieArticulatedRig, IAutoMovieEffector, IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMovieMotionLegged, IAutoMovieMotionLeggedMoved, IAutoMovieMotionPose, IAutoMovieMotionTrajectory, IAutoMovieModel, IAutoMovieModelPart, IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieMotionGround, IAutoMovieWorldGroundSample, IAutoMovieWorldSurface } from "@automovie/interface";
 import { move as leggedMove } from "./move";
 import type { ILeggedMovePreparation } from "../ILeggedMovePreparation";
+import { requireArchetypeFixture } from "../../test/requireArchetypeFixture";
 
 /** Assert deep equality, naming the check. */
 function equals<T>(title: string, actual: T, expected: T): void {
@@ -32,9 +33,9 @@ function predicate(title: string, condition: boolean | (() => boolean)): void {
  */
 describe("legged mirrored pose", () => {
   test("a steady trot reflects paired joint frames half a stride apart", () => {
-    const horse = AutoMovieArchetypeHorse.create({}, 1);
+    const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1));
     verify(horse, horse.dimensions.withersHeight!, 3.6);
-    const dog = AutoMovieArchetypeDog.create(
+    const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create(
       {
         mass: 22,
         cohort: "pet",
@@ -47,7 +48,7 @@ describe("legged mirrored pose", () => {
         },
       },
       43,
-    );
+    ));
     verify(dog, dog.dimensions.withersHeight!, 2.69);
   });
 
@@ -237,8 +238,8 @@ describe("legged mirrored pose", () => {
  */
 describe("legged move", () => {
   test("a steady trot reflects paired joint frames half a stride apart", () => {
-    const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
-      AutoMovieArchetypeHorse.create({}, 1);
+    const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["data"] =
+      requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1));
     const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> =
       AutoMovieArchetypeQuadrupedEntity.of(horse);
     const prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string> =
@@ -683,12 +684,12 @@ describe("legged move", () => {
  */
 describe("legged moving end", () => {
   test("a legged plan whose trajectory ends moving ends with the trajectory, its feet in the", () => {
-    const dog = AutoMovieArchetypeDog.create(
+    const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create(
       { mass: 22, cohort: "pet", tempo: 0 },
       43,
-    );
+    ));
     verify(dog, dog.dimensions.withersHeight!, 2.69);
-    const horse = AutoMovieArchetypeHorse.create({}, 1);
+    const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1));
     verify(horse, horse.dimensions.withersHeight!, 3.6);
   });
 
@@ -799,10 +800,10 @@ describe("legged moving end", () => {
  */
 describe("legged paw contact", () => {
   test("a legged plan whose trajectory ends moving ends with the trajectory, its feet in the air still swinging forward to the landings their gait gives them", () => {
-    const dog = AutoMovieArchetypeDog.create(
+    const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create(
       { mass: 22, cohort: "pet", tempo: 0 },
       43,
-    );
+    ));
     const entity = AutoMovieArchetypeQuadrupedEntity.of(dog);
     const prepared = AutoMovieEngineEntity.prepare(entity);
     const draw = AutoMovieEngineEntity.prepareDraw(dog, prepared);
@@ -949,11 +950,11 @@ describe("legged paw contact", () => {
  */
 describe("legged planted soles", () => {
   test("a stock horse and dog keep every planted sole still, on the ground and at its", () => {
-    const horse = AutoMovieArchetypeHorse.create({}, 1);
-    const dog = AutoMovieArchetypeDog.create(
+    const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1));
+    const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create(
       { mass: 22, cohort: "pet", tempo: 0 },
       43,
-    );
+    ));
     for (const speed of [1.5, 3.6])
       verify(horse, horse.dimensions.withersHeight!, speed);
     for (const speed of [0.75, 2.69])
@@ -1067,8 +1068,8 @@ describe("legged planted soles", () => {
  */
 describe("legged swing fold", () => {
   test("a stock horse and dog keep every planted sole still, on the ground and at its touchdown attitude through its whole stance", () => {
-    const horse = AutoMovieArchetypeHorse.create({}, 1);
-    const dog = AutoMovieArchetypeDog.create(
+    const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1));
+    const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create(
       {
         mass: 22,
         cohort: "pet",
@@ -1081,7 +1082,7 @@ describe("legged swing fold", () => {
         },
       },
       43,
-    );
+    ));
     verify(horse, horse.dimensions.withersHeight!, 1.5, false);
     verify(horse, horse.dimensions.withersHeight!, 3.6, true);
     verify(dog, dog.dimensions.withersHeight!, 0.75, false);
@@ -1383,7 +1384,7 @@ describe("legged swing fold", () => {
  */
 describe("legged terrain contacts", () => {
   test("a stock horse reads its support height and normal while placing its steps", () => {
-    const horse = AutoMovieArchetypeHorse.create({}, 1);
+    const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1));
     const entity = AutoMovieArchetypeQuadrupedEntity.of(horse);
     const reader = AutoMovieEngineEntity.prepare(entity);
     const heading: number = 20;

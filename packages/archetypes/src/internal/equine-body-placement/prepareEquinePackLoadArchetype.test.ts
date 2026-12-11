@@ -8,9 +8,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { prepareEquinePackLoadArchetype } from "./prepareEquinePackLoadArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("prepareEquinePackLoadArchetype", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "pack" }, 77);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "pack" }, 77));
   const pad = horse.affordance("leftLoad");
   const width: number = pad.width ?? Number.NaN;
   const depth: number = pad.depth ?? Number.NaN;
@@ -79,6 +80,6 @@ describe("prepareEquinePackLoadArchetype", (): void => {
   });
 
   test("refuses a horse under no pack saddle", (): void => {
-    assert.throws((): unknown => prepareEquinePackLoadArchetype(AutoMovieArchetypeHorse.create({ tack: "saddle" }, 77), load), AutoMovieArchetypeRefusal);
+    assert.throws((): unknown => prepareEquinePackLoadArchetype(requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle" }, 77)), load), AutoMovieArchetypeRefusal);
   });
 });

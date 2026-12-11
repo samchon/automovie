@@ -6,9 +6,10 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { layerEquineLine } from "./layerEquineLine";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("layerEquineLine", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "saddle" }, 105);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle" }, 105));
   const ride = AutoMovieArchetypeRide.along(horse, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,

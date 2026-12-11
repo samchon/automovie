@@ -24,9 +24,10 @@ import { layerEquineBreathingArchetype } from "./layerEquineBreathingArchetype";
 import { posedQuadrupedBarrel } from "./posedQuadrupedBarrel";
 import { prepareClockEquineBreathing } from "./prepareClockEquineBreathing";
 import { speciesQuadrupedArchetype } from "./speciesQuadrupedArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("layerEquineBreathingArchetype", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 }, 29);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 }, 29));
   const ride = AutoMovieArchetypeRide.along(horse, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
@@ -66,7 +67,7 @@ describe("layerEquineBreathingArchetype", (): void => {
   });
 
   test("swells the displayed coat and moves the rigid fittings with its ribcage", (): void => {
-    const fitted = AutoMovieArchetypeHorse.create({ tack: "saddle", tempo: 0 }, 29);
+    const fitted = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle", tempo: 0 }, 29));
     const fittedRide = AutoMovieArchetypeRide.along(fitted, ride.plan);
     const carriers = ofQuadrupedCarriage(fitted, speciesQuadrupedArchetype(fitted));
     // At t = 0 the breath is full: phase 0.
@@ -194,7 +195,7 @@ describe("layerEquineBreathingArchetype", (): void => {
   });
 
   test("reads an affordance through the breathing sample", (): void => {
-    const saddled = AutoMovieArchetypeHorse.create({ tack: "saddle", tempo: 0 }, 29);
+    const saddled = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle", tempo: 0 }, 29));
     const saddledRide = AutoMovieArchetypeRide.along(saddled, {
       start: { x: 0, z: 0, heading: 0 },
       startSpeed: 0,

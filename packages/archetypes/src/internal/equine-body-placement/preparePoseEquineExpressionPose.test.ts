@@ -12,9 +12,10 @@ import { prepareQuadrupedFrames } from "../quadruped-placement/prepareQuadrupedF
 import type { IEquineExpressionPoseChannels } from "./IEquineExpressionPoseChannels";
 import { prepareEquineExpressionPose } from "./prepareEquineExpressionPose";
 import { preparePoseEquineExpressionPose } from "./preparePoseEquineExpressionPose";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("preparePoseEquineExpressionPose", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "bare" }, 83);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 83));
   const species = speciesQuadrupedArchetype(horse);
   const framesOf = prepareQuadrupedFrames(horse, QUADRUPED_SKELETON_BONES);
   const rest: readonly (IAutoMovieTransform | undefined)[] = framesOf(horse);

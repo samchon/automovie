@@ -112,6 +112,9 @@ export interface IQuadrupedEquipmentPlan {
   /** Admit all three authored U dimensions before planning either assembly. */
   admitHook(name: string, hook: AutoMovieArchetypeQuadrupedEquipment.IHook): void;
 
+  /** Check independent fields before the assembly uses them. */
+  admitFields(check: () => void): boolean;
+
   /** Admit strictly positive metres without reporting zero as feasible. */
   positive(axis: string, value: number): void;
 
@@ -120,6 +123,9 @@ export interface IQuadrupedEquipmentPlan {
 
   /** Admit an already positive occupied length at its inclusive fit limit. */
   atMost(axis: string, value: number, maximum: number): void;
+
+  /** Report a recoverable input error during an independent field check. */
+  parameter(axis: string, value: unknown, reason: string, fix: string): void;
 
   /** Preserve one physical request as an actionable producer refusal. */
   refuse(axis: string, value: unknown, reason: string, fix: string): never;

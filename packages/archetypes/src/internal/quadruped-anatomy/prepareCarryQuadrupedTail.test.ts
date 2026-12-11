@@ -13,9 +13,10 @@ import { QUADRUPED_TAIL_REST } from "./QUADRUPED_TAIL_REST";
 import { prepareCarryQuadrupedTail } from "./prepareCarryQuadrupedTail";
 import { readQuadrupedTailBars } from "./readQuadrupedTailBars";
 import { speciesQuadrupedArchetype } from "./speciesQuadrupedArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("prepareCarryQuadrupedTail", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "bare" }, 23);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 23));
   const species = speciesQuadrupedArchetype(horse);
   const identity: IAutoMovieTransform = {
     translation: { x: 0, y: 0, z: 0 },

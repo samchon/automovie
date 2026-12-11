@@ -1,12 +1,14 @@
 import type {
   AutoMovieAcousticMaterial,
   IAutoMovieAffordance,
+  IAutoMovieArchetypeError,
   IAutoMovieBody,
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMoviePhysicalShape,
   IAutoMovieTransform,
+  IAutoMovieValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -531,6 +533,10 @@ export class AutoMovieArchetype<
 
 /** Companion types of {@link AutoMovieArchetype}. */
 export namespace AutoMovieArchetype {
+  /** A generated model or recoverable findings on its authored inputs. */
+  export type IConstruction<Id extends string, Dimension extends string> =
+    IAutoMovieValidation<AutoMovieArchetype<Id, Dimension>, IAutoMovieArchetypeError>;
+
   /**
    * What a producer built: the archetype at rest, as
    * {@link IAutoMovieArchetypeProps} records it.

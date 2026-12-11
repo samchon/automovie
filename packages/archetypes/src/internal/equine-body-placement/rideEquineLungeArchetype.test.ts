@@ -4,9 +4,10 @@ import type { AutoMovieArchetypeEquineLunge } from "../../animals/AutoMovieArche
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { rideEquineLungeArchetype } from "./rideEquineLungeArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("rideEquineLungeArchetype", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "bare" }, 81);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 81));
   const params: AutoMovieArchetypeEquineLunge.IParams = {
     centre: { x: 0, z: 0 },
     radius: 10,
@@ -52,7 +53,7 @@ describe("rideEquineLungeArchetype", (): void => {
   });
 
   test("reaches halt across a turn-angle degree/radian round-trip on every horse size", (): void => {
-    const saddled = AutoMovieArchetypeHorse.create({ tack: "saddle" }, 107);
+    const saddled = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle" }, 107));
     const lunge = rideEquineLungeArchetype(saddled, params);
     assert.ok(lunge.duration > 0);
   });

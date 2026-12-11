@@ -6,9 +6,10 @@ import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovie
 import { admitEquineJump } from "./admitEquineJump";
 import type { IEquineJumpRequest } from "./IEquineJumpRequest";
 import { shortfallEquineObstacle } from "./shortfallEquineObstacle";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("planEquineFlight", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "bare" }, 87);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 87));
   /** A level floor and one 0.8 m rail across the leg at the given distance. */
   function footing(z: number): AutoMovieArchetypeQuadrupedFooting.IScene {
     return {

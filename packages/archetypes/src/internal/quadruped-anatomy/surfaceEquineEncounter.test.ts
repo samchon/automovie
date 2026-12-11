@@ -10,9 +10,10 @@ import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { EQUINE_ENCOUNTER_REGIONS } from "./EQUINE_ENCOUNTER_REGIONS";
 import { barEquineEncounter } from "./barEquineEncounter";
 import { surfaceEquineEncounter } from "./surfaceEquineEncounter";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("surfaceEquineEncounter", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 }, 43);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 }, 43));
   const ride = AutoMovieArchetypeRide.along(horse, {
     start: { x: 0, z: 0, heading: 30 },
     startSpeed: 0,

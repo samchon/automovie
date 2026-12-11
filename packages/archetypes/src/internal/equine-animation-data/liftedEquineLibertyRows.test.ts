@@ -11,9 +11,10 @@ import { curlQuadrupedTail } from "../quadruped-anatomy/curlQuadrupedTail";
 import { prepareQuadrupedFrames } from "../quadruped-placement/prepareQuadrupedFrames";
 import { barEquineLibertyRows } from "./barEquineLibertyRows";
 import { liftedEquineLibertyRows } from "./liftedEquineLibertyRows";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("liftedEquineLibertyRows", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "bare" }, 35);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 35));
   const forward: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   const still = { rotation: AutoMovieEngineQuaternion.identity(), translation: { x: 0, y: 0, z: 0 } };
   const last = horse.parts.find((part: IAutoMovieModelPart): boolean => part.id === "tailTip");

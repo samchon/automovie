@@ -9,11 +9,12 @@ import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTraje
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import { retreatedEquineEncounter } from "./retreatedEquineEncounter";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 type Id = AutoMovieArchetypeEquine.Affordance;
 type D = AutoMovieArchetypeEquine.Dimension;
 
-const HORSE: AutoMovieArchetype<Id, D> = AutoMovieArchetypeHorse.create();
+const HORSE: AutoMovieArchetype<Id, D> = requireArchetypeFixture(AutoMovieArchetypeHorse.create());
 const PLAN: AutoMovieArchetypeTrajectory.IPlan = AutoMovieArchetypeTrajectory.timed(
   "horse",
   [

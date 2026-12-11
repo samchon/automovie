@@ -11,6 +11,7 @@ import { HORSE_BODY } from "./HORSE_BODY";
 import { buildDogBody } from "./buildDogBody";
 import { posedQuadrupedBarrel } from "./posedQuadrupedBarrel";
 import { rigQuadrupedBodyArchetype } from "./rigQuadrupedBodyArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 function near(a: IAutoMovieVector3, b: IAutoMovieVector3, tolerance: number): boolean {
   return AutoMovieEngineVector3.distance(a, b) <= tolerance;
@@ -44,7 +45,7 @@ describe("rigQuadrupedBodyArchetype", (): void => {
    * @evidence contracts/development/testing.md#independent-expectations The cap reaches the measured rump landmark, its shoulder stays rearward of the trunk join, and the tail retains the measured cohort height.
    */
   test("fits the stock dog's rump cap behind the trunk on both coat and collider", (): void => {
-    const dog = AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE, cohort: "pet", tempo: 0 });
+    const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE, cohort: "pet", tempo: 0 }));
     const body = buildDogBody("pet");
     const rest = rigQuadrupedBodyArchetype(body, dog.dimensions);
     const rump = posedQuadrupedBarrel(dog, "hindquarters");

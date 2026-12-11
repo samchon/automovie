@@ -12,6 +12,7 @@ import { QUADRUPED_SKELETON_BONES } from "./QUADRUPED_SKELETON_BONES";
 import { QUADRUPED_SKELETON_PARENTS } from "./QUADRUPED_SKELETON_PARENTS";
 import { prepareOfQuadrupedSkeletonArchetype } from "./prepareOfQuadrupedSkeletonArchetype";
 import { prepareQuadrupedRigOrder } from "./prepareQuadrupedRigOrder";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 type Bone = AutoMovieArchetypeQuadrupedBody.Bone;
 type Vector = { x: number; y: number; z: number };
@@ -68,8 +69,8 @@ function near(value: IAutoMovieAngleRange | null, expected: readonly [number, nu
 }
 
 describe("prepareOfQuadrupedSkeletonArchetype", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "bare" }, 19);
-  const dog = AutoMovieArchetypeDog.create({ mass: 22 }, 19);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 19));
+  const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create({ mass: 22 }, 19));
 
   test("reads the full quadruped hierarchy and reconstructs neutral world joint positions via FK", (): void => {
     const readRig = prepareOfQuadrupedSkeletonArchetype(horse);

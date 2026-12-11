@@ -7,9 +7,10 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeDragged } from "../../vehicles/AutoMovieArchetypeDragged";
 import { createEquineDraggedLoadArchetype } from "./createEquineDraggedLoadArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("createEquineDraggedLoadArchetype", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "harness" }, 23);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "harness" }, 23));
   const plough = AutoMovieArchetypeDragged.create({ kind: "plough", mass: 65 });
   const ride = AutoMovieArchetypeRide.along(horse, {
     start: { x: 0, z: 0, heading: 0 },

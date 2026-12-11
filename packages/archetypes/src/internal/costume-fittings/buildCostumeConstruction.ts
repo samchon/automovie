@@ -11,6 +11,7 @@ import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConve
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_BANDS } from "./ARMOUR_BANDS";
 import { ARMOUR_GLANCE } from "./ARMOUR_GLANCE";
@@ -69,7 +70,7 @@ export function buildCostumeConstruction(
   };
   const m: Partial<IAutoMovieBodyMeasure> | undefined = params.measure;
   if (m !== undefined) errors.push(...admitCostumeMeasure(kind, m));
-  if (errors.length !== 0) return findings(errors);
+  if (errors.length !== 0) return refusedArchetypeConstruction(errors);
   if (model.name === undefined)
     throw new Error(`Missing armour catalogue for ${kind}`);
   let profile: IArmourProfileProfile;
@@ -79,7 +80,7 @@ export function buildCostumeConstruction(
     cells = cellsOf(profile);
   } catch (error: unknown) {
     if (error instanceof AutoMovieArchetypeRefusal)
-      return findings([error]);
+      return refusedArchetypeConstruction([error]);
     throw error;
   }
   const steel: ICostumeConstructionSteel = {
@@ -181,14 +182,4 @@ export function buildCostumeConstruction(
       ...(kind === "mail" ? {} : { outcome: { glance: ARMOUR_GLANCE } }),
     });
   }
-}
-
-/** Publish the authored fields without exposing an exception as data. */
-function findings(errors: readonly AutoMovieArchetypeRefusal[]): IAutoMovieValidation.IFailure<IAutoMovieArchetypeError> {
-  return {
-    success: false,
-    errors: errors.map(({ archetype, axis, domain, expected, feasible, fix, kind, path, reason, severity, value }) => ({
-      archetype, axis, domain, expected, feasible, fix, kind, path, reason, severity, value,
-    })),
-  };
 }

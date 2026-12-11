@@ -17,6 +17,7 @@ import type { IQuadrupedSwingGoalTrack } from "./IQuadrupedSwingGoalTrack";
 import { prepareQuadrupedSwingGoal } from "./prepareQuadrupedSwingGoal";
 import type { QuadrupedSwingGoalRead } from "./QuadrupedSwingGoalRead";
 import { stancesQuadrupedHoofTrack } from "./stancesQuadrupedHoofTrack";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const WALK: AutoMovieArchetypeQuadrupedGait.IGait = {
   rows: [
@@ -146,7 +147,7 @@ describe("prepareQuadrupedSwingGoal from a standing start", (): void => {
     { time: 0, x: 0, z: 0 },
     { time: 2, x: 0, z: 2 },
   ]);
-  const stock: AutoMovieArchetypeQuadruped.ISpecies = AutoMovieArchetypeQuadruped.species(AutoMovieArchetypeHorse.create({}, 1));
+  const stock: AutoMovieArchetypeQuadruped.ISpecies = AutoMovieArchetypeQuadruped.species(requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1)));
   const walk: AutoMovieArchetypeQuadrupedGait.IGait = { ...stock.table.gaits.walk!, lift: { fore: 1 / 8, hind: 1 / 8 } };
   const species: AutoMovieArchetypeQuadruped.ISpecies = { ...stock, table: { ...stock.table, gaits: { ...stock.table.gaits, walk } } };
   const rest: readonly IAutoMovieVector3[] = [

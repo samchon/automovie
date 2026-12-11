@@ -8,9 +8,10 @@ import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage"
 import { QUADRUPED_SKELETON_INDEX } from "./QUADRUPED_SKELETON_INDEX";
 import { planQuadrupedRestArchetype } from "./planQuadrupedRestArchetype";
 import { speciesQuadrupedArchetype } from "./speciesQuadrupedArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("planQuadrupedRestArchetype", (): void => {
-  const dog = AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE, cohort: "pet", tempo: 0 });
+  const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE, cohort: "pet", tempo: 0 }));
   const carriers = ofQuadrupedCarriage(dog, speciesQuadrupedArchetype(dog));
   const params: AutoMovieArchetypeQuadrupedRestPlan.IParams = {
     ...carriers,

@@ -19,30 +19,40 @@ export function planQuadrupedEquipmentPack(
   rig: Pick<AutoMovieArchetypeQuadrupedBody.IRig, "neck" | "neckRadius" | "back" | "trunk" | "barrel">,
   pack: AutoMovieArchetypeQuadrupedEquipment.IPack,
 ): void {
-  for (const key of ["length", "width", "thickness", "railRadius"] as const)
-    plan.positive(`pack.${key}`, pack[key]);
-  plan.nonnegative("pack.clearance", pack.clearance);
-  plan.admitHook("pack.hook", pack.hook);
+  const fields: boolean = plan.admitFields(() => {
+    for (const key of ["length", "width", "thickness", "railRadius"] as const)
+      plan.positive(`pack.${key}`, pack[key]);
+    plan.nonnegative("pack.clearance", pack.clearance);
+    plan.admitHook("pack.hook", pack.hook);
+  });
   plan.positive("rig.barrel.halfWidth", rig.barrel.halfWidth);
   plan.positive("rig.barrel.halfDepth", rig.barrel.halfDepth);
   plan.positive("rig.trunk", rig.trunk);
   plan.positive("rig.back", rig.back);
   plan.positive("rig.neckRadius", rig.neckRadius);
   const middle: number = rig.back - rig.barrel.halfDepth;
-  plan.atMost(
-    "pack.width",
-    pack.width,
-    Math.min(2 * rig.barrel.halfDepth, 2 * middle),
-  );
   const span: number = Math.min(rig.trunk, 2 * (rig.neck.z - rig.neckRadius));
-  plan.atMost("pack.length", pack.length, span - 2 * pack.railRadius);
-  plan.atMost("pack.railRadius", pack.railRadius, pack.thickness / 2);
-  plan.atMost("pack.hook.radius", pack.hook.radius, pack.railRadius);
-  plan.atMost(
-    "pack.hook.opening",
-    pack.hook.opening,
-    pack.length - 4 * pack.hook.radius,
-  );
+  const fits: boolean = plan.admitFields(() => {
+    if (pack.width > 0)
+      plan.atMost(
+        "pack.width",
+        pack.width,
+        Math.min(2 * rig.barrel.halfDepth, 2 * middle),
+      );
+    if (pack.railRadius > 0 && pack.length > 0)
+      plan.atMost("pack.length", pack.length, span - 2 * pack.railRadius);
+    if (pack.railRadius > 0 && pack.thickness > 0)
+      plan.atMost("pack.railRadius", pack.railRadius, pack.thickness / 2);
+    if (pack.hook.radius > 0 && pack.railRadius > 0)
+      plan.atMost("pack.hook.radius", pack.hook.radius, pack.railRadius);
+    if (pack.hook.opening > 0 && pack.length > 0 && pack.hook.radius > 0)
+      plan.atMost(
+        "pack.hook.opening",
+        pack.hook.opening,
+        pack.length - 4 * pack.hook.radius,
+      );
+  });
+  if (!fields || !fits) return;
   // The upright pads centred on the axis pass the oval's widest point, its half-width.
   const x: number =
     rig.barrel.halfWidth + pack.clearance + pack.thickness / 2;

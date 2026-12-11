@@ -10,13 +10,14 @@ import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadruped
 import { ofQuadrupedGaitArchetype } from "../quadruped-gait/ofQuadrupedGaitArchetype";
 import { planArchetypeTrajectoryTimed } from "../trajectory/planArchetypeTrajectoryTimed";
 import { rideQuadruped } from "./rideQuadruped";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 function sameRotation(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): boolean {
   return Math.abs(a.x - b.x) <= 1e-12 && Math.abs(a.y - b.y) <= 1e-12 && Math.abs(a.z - b.z) <= 1e-12 && Math.abs(a.w - b.w) <= 1e-12;
 }
 
 describe("rideQuadruped", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({}, 1);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1));
 
   test("reads the same at a second however its seconds are read", (): void => {
     // A 3.6 m/s trot down a 6 s timed trajectory: placement, seat and stirrups, and every posed part.

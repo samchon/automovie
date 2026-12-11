@@ -32,6 +32,7 @@ import type { MountContext } from "./MountContext";
 import { prepareHumanMountOnFrame } from "./prepareHumanMountOnFrame";
 import { prepareMountHang } from "./prepareMountHang";
 import { prepareMountMaterialSeatContext } from "./prepareMountMaterialSeatContext";
+import { requireArchetypeFixture } from "../../test/requireArchetypeFixture";
 
 /**
  * Synthetic ~1.70 m female rider parameters built from the `f-average`
@@ -71,8 +72,8 @@ function hangOnStockHorse(
   body: IAutoMovieMotionHumanBody,
   withoutTreads: boolean = false,
 ): IPrepareMountHangResult {
-  const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
-    AutoMovieArchetypeHorse.create({});
+  const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["data"] =
+    requireArchetypeFixture(AutoMovieArchetypeHorse.create({}));
   const placement: IAutoMovieMotionHumanObject.IPlacement = {
     at: { x: 0, y: 0, z: 0 },
     yaw: 90,

@@ -5,9 +5,10 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
 import { rideQuadruped } from "../quadruped-placement/rideQuadruped";
 import { landingEquineSpanishWalk } from "./landingEquineSpanishWalk";
 import { prepareLandingsEquineSpanishWalk } from "./prepareLandingsEquineSpanishWalk";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("prepareLandingsEquineSpanishWalk", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "bare" }, 53);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 53));
   const ride = rideQuadruped(horse, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,

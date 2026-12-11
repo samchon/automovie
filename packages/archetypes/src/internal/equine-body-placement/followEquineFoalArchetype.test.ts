@@ -6,10 +6,11 @@ import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { createFoalArchetype } from "../equine-animation-data/createFoalArchetype";
 import { EQUINE_FOAL_FOLLOW_STEP } from "./EQUINE_FOAL_FOLLOW_STEP";
 import { followEquineFoalArchetype } from "./followEquineFoalArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("followEquineFoalArchetype", (): void => {
-  const mare = AutoMovieArchetypeHorse.create({ tack: "bare" }, 67);
-  const foal = createFoalArchetype({ age: 60 }, 68);
+  const mare = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 67));
+  const foal = requireArchetypeFixture(createFoalArchetype({ age: 60 }, 68));
   const ride = AutoMovieArchetypeRide.along(mare, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,

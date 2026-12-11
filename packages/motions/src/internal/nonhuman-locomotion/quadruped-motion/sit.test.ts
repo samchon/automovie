@@ -8,6 +8,7 @@ import { sit as quadrupedSit } from "./sit";
 import { stand as quadrupedStand } from "./stand";
 import { shake as quadrupedShake } from "./shake";
 import { attend as quadrupedAttend } from "./attend";
+import { requireArchetypeFixture } from "../../test/requireArchetypeFixture";
 
 /** Assert a condition, naming the check. */
 function predicate(title: string, condition: boolean): void {
@@ -40,8 +41,8 @@ function equals<T>(title: string, actual: T, expected: T): void {
  */
 describe("legged quadruped actions", () => {
   test("a stock dog's sit, rise and standing shake through their public plans", () => {
-    const dog: ReturnType<typeof AutoMovieArchetypeDog.create> =
-      AutoMovieArchetypeDog.create({ cohort: "pet", mass: 22 }, 43);
+    const dog: Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, { success: true }>["data"] =
+      requireArchetypeFixture(AutoMovieArchetypeDog.create({ cohort: "pet", mass: 22 }, 43));
     const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> =
       AutoMovieArchetypeQuadrupedEntity.of(dog, { pelvis: true });
     const display: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string> =

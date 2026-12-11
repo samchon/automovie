@@ -20,10 +20,12 @@ export function planQuadrupedEquipmentYoke(
   rig: Pick<AutoMovieArchetypeQuadrupedBody.IRig, "neck" | "poll" | "neckRadius" | "back">,
   yoke: AutoMovieArchetypeQuadrupedEquipment.IYoke,
 ): void {
-  for (const key of ["width", "radius", "neckAt"] as const)
-    plan.positive(`yoke.${key}`, yoke[key]);
-  plan.nonnegative("yoke.clearance", yoke.clearance);
-  plan.admitHook("yoke.hook", yoke.hook);
+  const fields: boolean = plan.admitFields(() => {
+    for (const key of ["width", "radius", "neckAt"] as const)
+      plan.positive(`yoke.${key}`, yoke[key]);
+    plan.nonnegative("yoke.clearance", yoke.clearance);
+    plan.admitHook("yoke.hook", yoke.hook);
+  });
   plan.positive("rig.neckRadius", rig.neckRadius);
   plan.positive("rig.back", rig.back);
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -39,25 +41,31 @@ export function planQuadrupedEquipmentYoke(
       "a rest neck must lie in its +Z-forward sagittal plane",
       "use the actual canonical rest rig",
     );
-  plan.atMost("yoke.neckAt", yoke.neckAt, length);
-  plan.atMost("yoke.hook.radius", yoke.hook.radius, yoke.radius);
   const minimum: number = 2 * (rig.neckRadius + yoke.radius + yoke.clearance);
-  if (yoke.width < minimum)
-    plan.refuse(
-      "yoke.width",
-      yoke.width,
-      `beam width must span at least ${minimum} m of neck and clearance`,
-      "increase width or reduce the authored beam radius/clearance",
-    );
   const az: number = axis.z / length;
   const ay: number = axis.y / length;
-  if (yoke.neckAt * az < yoke.radius + yoke.clearance)
-    plan.refuse(
-      "yoke.neckAt",
-      yoke.neckAt,
-      "the beam's rear edge would pass behind the neck root",
-      "move the beam farther along the actual neck or reduce its radius/clearance",
-    );
+  const fits: boolean = plan.admitFields(() => {
+    if (yoke.neckAt > 0) plan.atMost("yoke.neckAt", yoke.neckAt, length);
+    if (yoke.hook.radius > 0 && yoke.radius > 0)
+      plan.atMost("yoke.hook.radius", yoke.hook.radius, yoke.radius);
+    if (yoke.radius <= 0 || yoke.clearance < 0) return;
+    if (yoke.width > 0 && yoke.width < minimum)
+      plan.parameter(
+        "yoke.width",
+        yoke.width,
+        `beam width must span at least ${minimum} m of neck and clearance`,
+        "increase width or reduce the authored beam radius/clearance",
+      );
+    if (yoke.neckAt > 0 && yoke.neckAt <= length &&
+        yoke.neckAt * az < yoke.radius + yoke.clearance)
+      plan.parameter(
+        "yoke.neckAt",
+        yoke.neckAt,
+        "the beam's rear edge would pass behind the neck root",
+        "move the beam farther along the actual neck or reduce its radius/clearance",
+      );
+  });
+  if (!fields || !fits) return;
   const anchor: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     rig.neck,
     AutoMovieEngineVector3.scale(axis, yoke.neckAt / length),

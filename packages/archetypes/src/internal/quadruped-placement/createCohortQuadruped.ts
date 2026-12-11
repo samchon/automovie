@@ -5,6 +5,8 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { rigQuadrupedBodyArchetype } from "../quadruped-anatomy/rigQuadrupedBodyArchetype";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import type { CreateCohortQuadrupedAddition } from "./CreateCohortQuadrupedAddition";
 import { CREATE_COHORT_QUADRUPED_TEMPO } from "./CREATE_COHORT_QUADRUPED_TEMPO";
 import type { CreateCohortQuadrupedAffordance } from "./CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedPrepared } from "./ICreateCohortQuadrupedPrepared";
@@ -19,24 +21,26 @@ import { prepareQuadrupedLeadPlan } from "./prepareQuadrupedLeadPlan";
  * Select and build one whole non-equid reference without an equine mass law.
  * @param props Closed whole-reference data, authored selection palette, body
  * constructor and additions.
- * @returns The independent model with authored mass or its selected bare
- * reference mass.
- * @throws {AutoMovieArchetypeRefusal} For invalid reference dimensions, mass,
- * tempo or authored lead lengths.
+ * @returns The model with authored mass or its selected bare reference mass,
+ * or the independent reference, mass, timing and equipment findings.
  */
 export function createCohortQuadruped<Cohort extends string>(
   props: ICreateCohortQuadrupedProps<Cohort>,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   CreateCohortQuadrupedAffordance,
   AutoMovieArchetypeQuadrupedBody.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [...(props.errors ?? [])];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeQuadrupedBody.Dimension> =
     new AutoMovieArchetypeDrawSession(
       props.kind,
       { withersHeight: "m", girth: "m", mass: "kg", tempo: "" },
       props.seed,
       props.params,
+      errors,
     );
+  draw.dimensions({ tempo: CREATE_COHORT_QUADRUPED_TEMPO });
+  if (props.params.mass !== undefined) positive("mass", props.params.mass, "kg");
 
   // An omitted cohort has one authored choice domain, independent of seed.
   const supplied: Cohort | undefined = props.cohort;
@@ -60,8 +64,8 @@ export function createCohortQuadruped<Cohort extends string>(
   for (const key of candidates) {
     const reference: ICreateCohortQuadrupedReference | undefined =
       props.references[key];
-    if (reference === undefined)
-      throw new AutoMovieArchetypeRefusal({
+    if (reference === undefined) {
+      errors.push(new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: props.kind,
         axis: "cohort",
@@ -69,15 +73,13 @@ export function createCohortQuadruped<Cohort extends string>(
         feasible: { kind: "alternatives", values: props.names },
         reason: "the catalogue key has no complete reference record",
         fix: "supply the reference's complete source vector before selecting it",
-      });
-    for (const [axis, value] of [
-      ["withersHeight", reference.withers],
-      ["girth", reference.girth],
-    ] as const)
-      positive(axis, value, "m");
-    const mass: number | undefined =
-      props.params.mass === undefined ? reference.mass : props.params.mass;
-    positive("mass", mass, "kg");
+      }));
+      continue;
+    }
+    const height: boolean = positive("withersHeight", reference.withers, "m");
+    const girth: boolean = positive("girth", reference.girth, "m");
+    if (props.params.mass === undefined) positive("mass", reference.mass, "kg");
+    if (!height || !girth) continue;
     figures[key] = {
       withersHeight: reference.withers,
       girth: reference.girth,
@@ -91,30 +93,41 @@ export function createCohortQuadruped<Cohort extends string>(
         withersHeight: reference.withers,
         girth: reference.girth,
       });
+    const equipment: AutoMovieArchetypeRefusal[] = [];
+    const lead: IQuadrupedLeadPlan | undefined =
+      props.params.lead === undefined
+        ? undefined
+        : prepareQuadrupedLeadPlan(rig, props.params.lead, props.kind, equipment);
+    let addition: CreateCohortQuadrupedAddition | undefined;
     try {
-      const lead: IQuadrupedLeadPlan | undefined =
-        props.params.lead === undefined
-          ? undefined
-          : prepareQuadrupedLeadPlan(rig, props.params.lead, props.kind);
-      prepared.set(key, { body, lead, addition: props.prepare?.(rig, key) });
+      addition = props.prepare?.(rig, key, equipment);
     } catch (error) {
-      if (
-        supplied === undefined &&
-        candidates.length > 1 &&
-        error instanceof AutoMovieArchetypeRefusal
-      )
-        throw new AutoMovieArchetypeRefusal({
-          kind: error.kind,
-          archetype: error.archetype,
-          axis: error.axis,
-          value: error.value,
-          feasible: null,
-          reason: `${error.reason}; equipment without a fixed reference must fit the complete catalogue, including ${key}`,
-          fix: `${error.fix}; or select an explicit cohort and size equipment for it`,
-        });
-      throw error;
+      if (!(error instanceof AutoMovieArchetypeRefusal)) throw error;
+      equipment.push(error);
     }
+    for (const error of equipment)
+      if (!errors.some((retained) => retained.axis === error.axis))
+        errors.push(
+          supplied !== undefined || candidates.length === 1
+            ? error
+            : new AutoMovieArchetypeRefusal({
+                kind: error.kind,
+                archetype: error.archetype,
+                axis: error.axis,
+                value: error.value,
+                feasible: null,
+                reason: `${error.reason}; equipment without a fixed reference must fit the complete catalogue, including ${key}`,
+                fix: `${error.fix}; or select an explicit cohort and size equipment for it`,
+              }),
+        );
+    prepared.set(key, { body, rig, lead, addition });
   }
+  if (errors.length > 0)
+    return refusedArchetypeConstruction(errors, (path: string): string => {
+      if (path.startsWith("collar.")) return `lead.${path.slice("collar.".length)}`;
+      if (path.startsWith("yoke.") || path.startsWith("pack.")) return `equipment.${path}`;
+      return path;
+    });
 
   const models: Partial<
     Record<
@@ -136,7 +149,7 @@ export function createCohortQuadruped<Cohort extends string>(
   }
   const selected: Cohort | undefined = draw.model("cohort", fixed, models).name;
   if (selected === undefined)
-    throw new AutoMovieArchetypeRefusal({
+    return refusedArchetypeConstruction([new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: props.kind,
       axis: "cohort",
@@ -144,21 +157,22 @@ export function createCohortQuadruped<Cohort extends string>(
       feasible: { kind: "alternatives", values: props.names },
       reason: "a whole-reference catalogue must have an eligible choice",
       fix: "supply a supported reference or a nonempty authored catalogue palette",
-    });
+    })]);
   const actual: ICreateCohortQuadrupedPrepared | undefined = prepared.get(
     selected,
   );
   if (actual === undefined)
     throw new RangeError(`The selected reference ${selected} was not prepared`);
 
-  draw.dimensions({ tempo: CREATE_COHORT_QUADRUPED_TEMPO });
   if (props.params.mass !== undefined) draw.derive("mass", props.params.mass);
-  return QuadrupedAnimal<CreateCohortQuadrupedAffordance>({
+  const data: AutoMovieArchetype<CreateCohortQuadrupedAffordance, AutoMovieArchetypeQuadrupedBody.Dimension> =
+    QuadrupedAnimal<CreateCohortQuadrupedAffordance>({
     kind: props.kind,
     id: props.params.id,
     name: props.name(selected),
     draw,
     body: actual.body,
+    rig: actual.rig,
     add: (
       builder: AutoMovieArchetypeBuilder<
         CreateCohortQuadrupedAffordance,
@@ -170,6 +184,7 @@ export function createCohortQuadruped<Cohort extends string>(
         emitQuadrupedLeadPlan(actual.lead, builder, "lead");
     },
   });
+  return { success: true, data };
 
   /**
    * Keep both source figures and complete authored mass inside their physical
@@ -179,17 +194,19 @@ export function createCohortQuadruped<Cohort extends string>(
     axis: string,
     value: number | undefined,
     unit: AutoMovieArchetypeBandUnit,
-  ): void {
-    if (value === undefined || value <= 0)
-      throw new AutoMovieArchetypeRefusal({
+  ): boolean {
+    if (value !== undefined && value > 0) return true;
+    if (!errors.some((error) => error.axis === axis))
+      errors.push(new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: props.kind,
         axis,
         value,
-        feasible: { kind: "range", minimum: 0, maximum: null, unit },
+        feasible: { kind: "range", minimum: 0, maximum: null, unit, open: "minimum" },
         reason:
           "the selected reference dimension or complete model mass must be positive",
         fix: "supply a positive physical value; an unknown source mass requires authored complete kilograms",
-      });
+      }));
+    return false;
   }
 }

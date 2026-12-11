@@ -3,6 +3,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArc
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { prepareQuadrupedEquipmentArchetype } from "../quadruped-equipment/prepareQuadrupedEquipmentArchetype";
 import type { CreateCohortQuadrupedAddition } from "../quadruped-placement/CreateCohortQuadrupedAddition";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
@@ -23,14 +24,12 @@ import { buildCamelBody } from "./buildCamelBody";
  * reference, timing coordinate and equipment.
  * @param seed Without a fixed cohort, selects one whole Maur1-Maur5 mean;
  * seedless construction retains the pooled mean.
- * @returns The shared quadruped with one coarse identifying hump.
- * @throws {AutoMovieArchetypeRefusal} For invalid mass, tempo or authored
- * equipment.
+ * @returns The hump-bearing model or independent construction findings.
  */
 export function createCamel(
   params: AutoMovieArchetypeCamel.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   CreateCohortQuadrupedAffordance,
   AutoMovieArchetypeQuadrupedBody.Dimension
 > {
@@ -49,6 +48,7 @@ export function createCamel(
     prepare: (
       rig: AutoMovieArchetypeQuadrupedBody.IRig,
       cohort: CamelCohortsName,
+      errors: AutoMovieArchetypeRefusal[],
     ): CreateCohortQuadrupedAddition => {
       const m: Readonly<ICamelCohortsMeasures> = CAMEL_COHORTS_MEASURES[cohort];
       const hump: AutoMovieArchetypeQuadrupedEquipment.ISphere = {
@@ -70,6 +70,7 @@ export function createCamel(
               params.equipment,
               "camel",
               [hump],
+              errors,
             );
       return (
         builder: AutoMovieArchetypeBuilder<

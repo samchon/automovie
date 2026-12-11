@@ -16,6 +16,7 @@ import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/Archetyp
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
  * Reference species, equipment and authored faster-gait consumers.
@@ -116,28 +117,28 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
     );
   }
 
-  function ox(): ReturnType<typeof AutoMovieArchetypeOx.create> {
-    return AutoMovieArchetypeOx.create(
+  function ox(): Extract<ReturnType<typeof AutoMovieArchetypeOx.create>, { success: true }>["data"] {
+    return requireArchetypeFixture(AutoMovieArchetypeOx.create(
       AutoMovieArchetypeOx.REFERENCE,
       73,
-    );
+    ));
   }
 
-  function camel(): ReturnType<typeof AutoMovieArchetypeCamel.create> {
-    return AutoMovieArchetypeCamel.create(
+  function camel(): Extract<ReturnType<typeof AutoMovieArchetypeCamel.create>, { success: true }>["data"] {
+    return requireArchetypeFixture(AutoMovieArchetypeCamel.create(
       AutoMovieArchetypeCamel.REFERENCE,
       73,
-    );
+    ));
   }
 
-  function deer(): ReturnType<typeof AutoMovieArchetypeDeer.create> {
-    return AutoMovieArchetypeDeer.create(
+  function deer(): Extract<ReturnType<typeof AutoMovieArchetypeDeer.create>, { success: true }>["data"] {
+    return requireArchetypeFixture(AutoMovieArchetypeDeer.create(
       AutoMovieArchetypeDeer.REFERENCE,
       73,
-    );
+    ));
   }
 
-  function equippedOx(): ReturnType<typeof AutoMovieArchetypeOx.create> {
+  function equippedOx(): Extract<ReturnType<typeof AutoMovieArchetypeOx.create>, { success: true }>["data"] {
     const oxRig: AutoMovieArchetypeQuadrupedBody.IRig =
       AutoMovieArchetypeQuadrupedBody.rig(buildOxBody(), ox().dimensions);
     const neckLength: number = AutoMovieEngineVector3.length(
@@ -146,7 +147,7 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
 
     // Explicit gallery dimensions derived from the rest landmarks, not maker or population data.
     const beam: number = oxRig.neckRadius / 8;
-    return AutoMovieArchetypeOx.create(
+    return requireArchetypeFixture(AutoMovieArchetypeOx.create(
       {
         ...AutoMovieArchetypeOx.REFERENCE,
         lead: lead(oxRig),
@@ -166,25 +167,25 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
         },
       },
       73,
-    );
+    ));
   }
 
-  function equippedCamel(): ReturnType<typeof AutoMovieArchetypeCamel.create> {
+  function equippedCamel(): Extract<ReturnType<typeof AutoMovieArchetypeCamel.create>, { success: true }>["data"] {
     const camelRig: AutoMovieArchetypeQuadrupedBody.IRig =
       AutoMovieArchetypeQuadrupedBody.rig(buildCamelBody(), camel().dimensions);
-    return AutoMovieArchetypeCamel.create(
+    return requireArchetypeFixture(AutoMovieArchetypeCamel.create(
       {
         ...AutoMovieArchetypeCamel.REFERENCE,
         lead: lead(camelRig),
         equipment: { pack: pack(camelRig) },
       },
       73,
-    );
+    ));
   }
 
-  function equippedDeer(): ReturnType<typeof AutoMovieArchetypeDeer.create> {
+  function equippedDeer(): Extract<ReturnType<typeof AutoMovieArchetypeDeer.create>, { success: true }>["data"] {
     const bare: ReturnType<typeof deer> = deer();
-    return AutoMovieArchetypeDeer.create(
+    return requireArchetypeFixture(AutoMovieArchetypeDeer.create(
       {
         ...AutoMovieArchetypeDeer.REFERENCE,
 
@@ -195,7 +196,7 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
         ),
       },
       73,
-    );
+    ));
   }
 }
 

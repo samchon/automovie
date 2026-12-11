@@ -15,11 +15,12 @@ import { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
 import { quadrupedAttachmentObservation } from "../test/archetypes/quadrupedAttachmentObservation";
 import { prepareQuadrupedRidePose } from "./prepareQuadrupedRidePose";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 type EquidTack = Extract<AutoMovieArchetypeEquine.Tack, "saddle" | "harness" | "both" | "pack">;
 
 describe("prepareQuadrupedRidePose", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "saddle" }, 41);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle" }, 41));
   const species = speciesQuadrupedArchetype(horse);
   const source = readQuadrupedJoints(horse);
   const prepared = prepareQuadrupedRidePose(horse, species, source);
@@ -60,10 +61,10 @@ describe("prepareQuadrupedRidePose", (): void => {
 describe("prepareQuadrupedRidePose across bodies", (): void => {
   const lead = { width: 0.02, thickness: 0.003, leadLength: 0.6, leadRadius: 0.004 };
   const equids = {
-    horse: (tack: EquidTack) => AutoMovieArchetypeHorse.create({ withersHeight: 1.615, tack, tempo: 0, stirrupDrop: 0.575 }, 43),
-    donkey: (tack: EquidTack) => AutoMovieArchetypeDonkey.create({ withersHeight: 1.1262, tack, tempo: 0, stirrupDrop: 0.575 }, 43),
-    pony: (tack: EquidTack) => AutoMovieArchetypePony.create({ breed: "connemara", tack, tempo: 0, stirrupDrop: 0.575 }, 43),
-    mule: (tack: EquidTack) => AutoMovieArchetypeMule.create({ sex: "female", tack, tempo: 0, stirrupDrop: 0.575 }, 43),
+    horse: (tack: EquidTack) => requireArchetypeFixture(AutoMovieArchetypeHorse.create({ withersHeight: 1.615, tack, tempo: 0, stirrupDrop: 0.575 }, 43)),
+    donkey: (tack: EquidTack) => requireArchetypeFixture(AutoMovieArchetypeDonkey.create({ withersHeight: 1.1262, tack, tempo: 0, stirrupDrop: 0.575 }, 43)),
+    pony: (tack: EquidTack) => requireArchetypeFixture(AutoMovieArchetypePony.create({ breed: "connemara", tack, tempo: 0, stirrupDrop: 0.575 }, 43)),
+    mule: (tack: EquidTack) => requireArchetypeFixture(AutoMovieArchetypeMule.create({ sex: "female", tack, tempo: 0, stirrupDrop: 0.575 }, 43)),
   } as const;
 
   for (const [name, create] of Object.entries(equids))
@@ -75,13 +76,13 @@ describe("prepareQuadrupedRidePose across bodies", (): void => {
 
   for (const cohort of ["pet", "show", "sled"] as const)
     test(`keeps a ${cohort} dog on its collar lead attached and grounded at its goals`, (): void => {
-      const dog = AutoMovieArchetypeDog.create({ mass: 22, cohort, tempo: 0, collar: lead }, 43);
+      const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create({ mass: 22, cohort, tempo: 0, collar: lead }, 43));
       quadrupedAttachmentObservation(dog, speciesQuadrupedArchetype(dog), dog.dimensions.withersHeight!);
     });
 
   test("rests a capsule terminal on its whole rounded solid", (): void => {
     // Swapping each cylinder pastern for a capsule of the same bar extends it by one radius at each end.
-    const dog = AutoMovieArchetypeDog.create({ mass: 22, cohort: "pet", tempo: 0, collar: lead }, 43);
+    const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create({ mass: 22, cohort: "pet", tempo: 0, collar: lead }, 43));
     const parts = dog.parts.map((part) => {
       if (!part.id.endsWith("Pastern")) return part;
       assert.ok(part.geometry.type === "primitive" && part.geometry.shape.type === "cylinder", part.id);
@@ -92,9 +93,9 @@ describe("prepareQuadrupedRidePose across bodies", (): void => {
   });
 
   for (const [name, create] of [
-    ["ox", () => AutoMovieArchetypeOx.create({ mass: 300, tempo: 0, lead }, 73)],
-    ["camel", () => AutoMovieArchetypeCamel.create({ mass: 450, tempo: 0, lead }, 73)],
-    ["deer", () => AutoMovieArchetypeDeer.create({ mass: 70, tempo: 0, lead }, 73)],
+    ["ox", () => requireArchetypeFixture(AutoMovieArchetypeOx.create({ mass: 300, tempo: 0, lead }, 73))],
+    ["camel", () => requireArchetypeFixture(AutoMovieArchetypeCamel.create({ mass: 450, tempo: 0, lead }, 73))],
+    ["deer", () => requireArchetypeFixture(AutoMovieArchetypeDeer.create({ mass: 70, tempo: 0, lead }, 73))],
   ] as const)
     test(`keeps a led ${name} attached and grounded at its goals`, (): void => {
       const animal = create();

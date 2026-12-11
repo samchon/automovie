@@ -75,7 +75,10 @@ import { planFootfalls } from "./planFootfalls";
  * footfall instants through `AutoMovieEngineEntity.prepareReader`.
  *
  * @example
- *   const horse = AutoMovieArchetypeHorse.create({}, 1);
+ *   const construction = AutoMovieArchetypeHorse.create({}, 1);
+ *   if (!construction.success)
+ *     throw new Error(construction.errors.map((error) => error.reason).join("\n"));
+ *   const horse = construction.data;
  *   const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
  *     start: { x: 0, z: 0, heading: 0 },
  *     legs: [{ kind: "straight", length: 30 }],

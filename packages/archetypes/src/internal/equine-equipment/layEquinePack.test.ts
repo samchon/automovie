@@ -13,9 +13,10 @@ import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
 import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
 import { EQUINE_HARNESS_ESTIMATES } from "./EQUINE_HARNESS_ESTIMATES";
 import { saddleEquinePack } from "./saddleEquinePack";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("layEquinePack", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "pack" }, 99);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "pack" }, 99));
   const rig = rigEquineArchetype(horse.dimensions);
   const withers: number | undefined = horse.dimensions.withersHeight;
   assert.ok(withers !== undefined, "withers height");

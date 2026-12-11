@@ -9,8 +9,9 @@ import type {
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { ofEquineCareArchetype } from "./ofEquineCareArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-const HORSE = AutoMovieArchetypeHorse.create();
+const HORSE = requireArchetypeFixture(AutoMovieArchetypeHorse.create());
 const IDENTITY: IAutoMovieTransform = {
   translation: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },

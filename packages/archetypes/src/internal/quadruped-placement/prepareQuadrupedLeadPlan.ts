@@ -6,6 +6,7 @@ import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArc
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { prepareAnnularFitting } from "../equine-equipment/prepareAnnularFitting";
+import { reportArchetypeDrawError } from "../seeded-parameters/reportArchetypeDrawError";
 import type { IQuadrupedLeadPlan } from "./IQuadrupedLeadPlan";
 
 /**
@@ -15,7 +16,19 @@ export function prepareQuadrupedLeadPlan(
   rig: Pick<AutoMovieArchetypeQuadrupedBody.IRig, "neck" | "poll" | "neckRadius">,
   tack: AutoMovieArchetypeQuadrupedLead.IParams,
   archetype: string,
-): IQuadrupedLeadPlan {
+): IQuadrupedLeadPlan;
+export function prepareQuadrupedLeadPlan(
+  rig: Pick<AutoMovieArchetypeQuadrupedBody.IRig, "neck" | "poll" | "neckRadius">,
+  tack: AutoMovieArchetypeQuadrupedLead.IParams,
+  archetype: string,
+  errors: AutoMovieArchetypeRefusal[],
+): IQuadrupedLeadPlan | undefined;
+export function prepareQuadrupedLeadPlan(
+  rig: Pick<AutoMovieArchetypeQuadrupedBody.IRig, "neck" | "poll" | "neckRadius">,
+  tack: AutoMovieArchetypeQuadrupedLead.IParams,
+  archetype: string,
+  errors?: AutoMovieArchetypeRefusal[],
+): IQuadrupedLeadPlan | undefined {
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     rig.poll,
     rig.neck,
@@ -23,6 +36,7 @@ export function prepareQuadrupedLeadPlan(
   const length: number = AutoMovieEngineVector3.length(axis);
   if (length <= 0 || rig.neckRadius <= 0)
     throw new RangeError("A collar plan requires an actual positive neck");
+  const initial: number | undefined = errors?.length;
   for (const key of [
     "width",
     "thickness",
@@ -30,7 +44,7 @@ export function prepareQuadrupedLeadPlan(
     "leadRadius",
   ] as const)
     if (tack[key] <= 0 || (key === "width" && tack[key] > length))
-      throw new AutoMovieArchetypeRefusal({
+      reportArchetypeDrawError(errors, new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype,
         axis: `collar.${key}`,
@@ -40,15 +54,16 @@ export function prepareQuadrupedLeadPlan(
           minimum: 0,
           maximum: key === "width" ? length : null,
           unit: "m",
+          open: "minimum",
         },
         reason:
           "authored tack lengths must be positive and the collar must fit the actual neck",
         fix: "supply positive lengths and shorten the collar to fit its neck",
-      });
+      }));
 
   // An infinite diameter marks overflow of doubling the radius.
   if (2 * tack.leadRadius === Infinity)
-    throw new AutoMovieArchetypeRefusal({
+    reportArchetypeDrawError(errors, new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype,
       axis: "collar.leadRadius",
@@ -56,7 +71,8 @@ export function prepareQuadrupedLeadPlan(
       feasible: null,
       reason: "the lead diameter exceeds the representable grip aperture",
       fix: "reduce the lead radius",
-    });
+    }));
+  if (errors?.length !== initial) return undefined;
 
   const centre: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.add(rig.neck, rig.poll),

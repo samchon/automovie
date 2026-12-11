@@ -24,21 +24,22 @@ import { buildDeerBody } from "./buildDeerBody";
 export function createDeerArchetype(
   params: AutoMovieArchetypeDeer.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   CreateCohortQuadrupedAffordance,
   AutoMovieArchetypeQuadrupedBody.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   if (params.lead !== undefined && params.mass === undefined)
-    throw new AutoMovieArchetypeRefusal({
+    errors.push(new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: "deer",
       axis: "mass",
       value: null,
-      feasible: { kind: "range", minimum: 0, maximum: null, unit: "kg" },
+      feasible: { kind: "range", minimum: 0, maximum: null, unit: "kg", open: "minimum" },
       reason:
         "the bare animal's cohort mean does not measure authored lead equipment",
       fix: "supply the complete authored model mass when adding equipment",
-    });
+    }));
   return createCohortQuadruped<DeerCohortsName>({
     kind: "deer",
     name: (cohort: DeerCohortsName): string =>
@@ -54,6 +55,7 @@ export function createDeerArchetype(
     body: (cohort: DeerCohortsName): AutoMovieArchetypeQuadrupedBody.IBody =>
       buildDeerBody(undefined, cohort),
     params,
+    errors,
     seed,
     prepare: (
       rig: AutoMovieArchetypeQuadrupedBody.IRig,

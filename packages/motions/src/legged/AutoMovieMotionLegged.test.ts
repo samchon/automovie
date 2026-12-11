@@ -23,6 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionEntityVerdicts, AutoMovieMotionLegged } from "../index";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 describe("legged postures sit", () => {
   /**
@@ -46,7 +47,7 @@ describe("legged postures sit", () => {
    * @evidence contracts/development/common.md#meaningful-documentation Names the paw and pelvis supports, the supported phase and the preparation refusals.
    */
   test("A stock dog's seated supports through the published entity plan", () => {
-    const dog = AutoMovieArchetypeDog.create({ cohort: "pet", mass: 22 }, 43);
+    const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create({ cohort: "pet", mass: 22 }, 43));
     const entity = AutoMovieArchetypeQuadrupedEntity.of(dog, { pelvis: true });
     const prepared = AutoMovieEngineEntity.prepare(entity);
     const rest = prepared.pose({

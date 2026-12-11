@@ -8,9 +8,10 @@ import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { layerEquineExpressionArchetype } from "./layerEquineExpressionArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("layerEquineExpressionArchetype", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "saddle" }, 85);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle" }, 85));
   const ride = AutoMovieArchetypeRide.along(horse, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
@@ -26,7 +27,7 @@ describe("layerEquineExpressionArchetype", (): void => {
   }
 
   test("refuses an animal without an equid's head", (): void => {
-    const dog = AutoMovieArchetypeDog.create({ mass: 22, cohort: "pet", tempo: 0 });
+    const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create({ mass: 22, cohort: "pet", tempo: 0 }));
     const walk = AutoMovieArchetypeRide.along(dog, {
       start: { x: 0, z: 0, heading: 0 },
       startSpeed: 0,

@@ -9,9 +9,10 @@ import type { EquineBodyPoseLimb } from "../equine-body-placement/EquineBodyPose
 import { prepareEquineBodyPose } from "../equine-body-placement/prepareEquineBodyPose";
 import type { IEquineStanceRowsState } from "../equine-footing/IEquineStanceRowsState";
 import { prepareBlendEquineLibertyRows } from "./prepareBlendEquineLibertyRows";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("prepareBlendEquineLibertyRows", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "bare" }, 39);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 39));
   const body = prepareEquineBodyPose(horse);
   const nowhere: IAutoMovieVector3 = { x: Number.NaN, y: Number.NaN, z: Number.NaN };
   const anchors = {

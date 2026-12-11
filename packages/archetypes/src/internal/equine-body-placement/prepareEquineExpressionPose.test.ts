@@ -8,9 +8,10 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
 import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 import { prepareEquineExpressionPose } from "./prepareEquineExpressionPose";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("prepareEquineExpressionPose", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "saddle" }, 51);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle" }, 51));
   // A rest whose every bone is turned by its own index, so each carrier's frame is told apart.
   const rest: IAutoMovieTransform[] = QUADRUPED_SKELETON_BONES.map(
     (_bone, index: number): IAutoMovieTransform => ({

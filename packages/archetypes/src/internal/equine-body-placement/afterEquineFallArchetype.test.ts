@@ -7,9 +7,10 @@ import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { posedQuadrupedBarrel } from "../quadruped-anatomy/posedQuadrupedBarrel";
 import { EQUINE_FALL_SPEED } from "./EQUINE_FALL_SPEED";
 import { afterEquineFallArchetype } from "./afterEquineFallArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("afterEquineFallArchetype", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "bare" }, 63);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 63));
   const front = posedQuadrupedBarrel(horse, "trunk").to;
   const rear = posedQuadrupedBarrel(horse, "hindquarters").to;
   const restPitch: number = (Math.atan2(front.y - rear.y, front.z - rear.z) * 180) / Math.PI;

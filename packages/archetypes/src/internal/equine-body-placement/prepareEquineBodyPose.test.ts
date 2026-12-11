@@ -7,9 +7,10 @@ import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { EquineBodyPoseLimb } from "./EquineBodyPoseLimb";
 import { prepareEquineBodyPose } from "./prepareEquineBodyPose";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("prepareEquineBodyPose", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "bare" }, 31);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 31));
   const body = prepareEquineBodyPose(horse);
   const still = { rotation: AutoMovieEngineQuaternion.identity(), translation: { x: 0, y: 0, z: 0 } };
   const unturned = (limb: AutoMovieArchetypeQuadrupedBody.Limb): EquineBodyPoseLimb => ({

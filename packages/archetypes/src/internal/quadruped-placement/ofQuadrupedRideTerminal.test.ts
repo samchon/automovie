@@ -4,6 +4,7 @@ import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interfac
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { ofQuadrupedRideTerminal } from "./ofQuadrupedRideTerminal";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 // A fore limb whose last bar runs from 0.3 m down to the ground and forward,
 // along (0, -0.6, 0.8).
@@ -24,7 +25,7 @@ function near(actual: number, expected: number): void {
 }
 
 describe("ofQuadrupedRideTerminal", (): void => {
-  const pastern: IAutoMovieModelPart | undefined = AutoMovieArchetypeHorse.create().parts.find(
+  const pastern: IAutoMovieModelPart | undefined = requireArchetypeFixture(AutoMovieArchetypeHorse.create()).parts.find(
     (part: IAutoMovieModelPart): boolean => part.id === "leftForePastern",
   );
   assert.ok(pastern !== undefined, "the horse has a left fore pastern");

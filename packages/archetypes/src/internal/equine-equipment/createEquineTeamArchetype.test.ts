@@ -7,6 +7,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { createEquineTeamArchetype } from "./createEquineTeamArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 function arcLength(points: readonly IAutoMovieVector3[]): number {
   let sum: number = 0;
@@ -29,8 +30,8 @@ function sag(points: readonly IAutoMovieVector3[]): number {
 }
 
 describe("createEquineTeamArchetype", (): void => {
-  const left = AutoMovieArchetypeHorse.create({ tack: "harness" }, 31);
-  const right = AutoMovieArchetypeHorse.create({ tack: "harness" }, 32);
+  const left = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "harness" }, 31));
+  const right = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "harness" }, 32));
   const carriage = AutoMovieArchetypeCart.create({ kind: "carriage" }, 33);
 
   test("arranges a pair on opposite sides of the pole and shifts from pull to brake when stopping", (): void => {
@@ -145,7 +146,7 @@ describe("createEquineTeamArchetype", (): void => {
         }),
       AutoMovieArchetypeRefusal,
     );
-    const bare = AutoMovieArchetypeHorse.create({ tack: "bare" }, 34);
+    const bare = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 34));
     assert.throws(
       (): unknown =>
         createEquineTeamArchetype([left, bare], carriage, {

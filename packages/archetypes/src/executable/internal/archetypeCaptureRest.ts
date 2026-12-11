@@ -14,6 +14,7 @@ import type { IArchetypeCaptureInstant } from "./capture-subjects/IArchetypeCapt
 import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptureMember";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
  * Draw canonical dog and saddle-horse authored rest cycles.
@@ -52,8 +53,8 @@ export function archetypeCaptureRest(): Readonly<
   };
   return {
     "rest-dog": (): IArchetypeCaptureSubject => {
-      const dog: ReturnType<typeof AutoMovieArchetypeDog.create> =
-        AutoMovieArchetypeDog.create({
+      const dog: Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, { success: true }>["data"] =
+        requireArchetypeFixture(AutoMovieArchetypeDog.create({
           ...AutoMovieArchetypeDog.REFERENCE,
           cohort: "pet",
           tempo: 0,
@@ -63,7 +64,7 @@ export function archetypeCaptureRest(): Readonly<
             leadLength: 0.6,
             leadRadius: 0.004,
           },
-        });
+        }));
       const dogCarriers: ReturnType<typeof ofQuadrupedCarriage> =
         ofQuadrupedCarriage(dog, AutoMovieArchetypeQuadruped.species(dog));
       return subject(
@@ -84,13 +85,13 @@ export function archetypeCaptureRest(): Readonly<
       );
     },
     "rest-horse": (): IArchetypeCaptureSubject => {
-      const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
-        AutoMovieArchetypeHorse.create({
+      const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["data"] =
+        requireArchetypeFixture(AutoMovieArchetypeHorse.create({
           tack: "saddle",
           withersHeight: AutoMovieArchetypeEquine.JENSEN.withers,
           stirrupDrop: AutoMovieArchetypeHorse.BANDS.stirrupDrop.minimum,
           tempo: 0,
-        });
+        }));
       const front: IAutoMovieVector3 = axisEnd(horse, "trunk");
       const rear: IAutoMovieVector3 = axisEnd(horse, "hindquarters");
       const carriers: ReturnType<typeof ofQuadrupedCarriage> =

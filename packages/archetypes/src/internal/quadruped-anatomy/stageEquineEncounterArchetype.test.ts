@@ -8,10 +8,11 @@ import { equineExpressionObservation } from "../test/archetypes/equineExpression
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { stageEquineEncounterArchetype } from "./stageEquineEncounterArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("stageEquineEncounterArchetype", (): void => {
-  const biter = AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 }, 43);
-  const bitten = AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 }, 61);
+  const biter = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 }, 43));
+  const bitten = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 }, 61));
   /** A walk from rest to rest along the +z heading. */
   function walk(animal: typeof biter, x: number, z: number, length: number, cruise: number) {
     return AutoMovieArchetypeRide.along(animal, {

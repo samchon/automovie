@@ -14,8 +14,9 @@ import type { IAutoMovieMotionGround, IAutoMovieVector3 } from "@automovie/inter
 
 import { prepareLeggedImprint } from "./prepareLeggedImprint";
 import { move } from "./legged-motion/move";
+import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 
-const horse = AutoMovieArchetypeHorse.create({}, 1);
+const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1));
 const entity = AutoMovieArchetypeQuadrupedEntity.of(horse);
 const reader = AutoMovieEngineEntity.prepare(entity);
 const ground: IAutoMovieMotionGround = { height: (): number => 0 };

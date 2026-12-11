@@ -12,9 +12,10 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
 import { rideQuadruped } from "../quadruped-placement/rideQuadruped";
 import { layerEquineSpanishWalkArchetype } from "./layerEquineSpanishWalkArchetype";
 import { startEquineBar } from "./startEquineBar";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("layerEquineSpanishWalkArchetype", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "saddle" }, 79);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle" }, 79));
   const ride = rideQuadruped(horse, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
@@ -69,7 +70,7 @@ describe("layerEquineSpanishWalkArchetype", (): void => {
 
 describe("layerEquineSpanishWalkArchetype work", (): void => {
   // Both forefeet land at 0 s and 1 s on a 1 m line; the base pose lifts the body 0.5 m.
-  const horse = AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 }, 43);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 }, 43));
   const visits: number[] = [];
   const base: AutoMovieArchetypeRide.IRide<AutoMovieArchetypeEquine.Affordance, AutoMovieArchetypeEquine.Dimension> = AutoMovieArchetypeRide.along(
     horse,

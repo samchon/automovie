@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/AutoMovieArchetypeEquineLibertyCue";
 import { restedEquineLibertyArchetype } from "./restedEquineLibertyArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const REST: AutoMovieArchetypeEquineLibertyCue.Rest = {
   loweringSeconds: 2,
@@ -23,7 +24,7 @@ const REST: AutoMovieArchetypeEquineLibertyCue.Rest = {
 const BONES: readonly string[] = ["trunk", "hindquarters", "neck", "head", "tail"];
 
 describe("restedEquineLibertyArchetype", (): void => {
-  const horse = AutoMovieArchetypeHorse.create();
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create());
 
   test("lays the floor under the placement in the horse's own frame", (): void => {
     const raised = restedEquineLibertyArchetype(

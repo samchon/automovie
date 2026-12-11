@@ -10,10 +10,11 @@ import type { IQuadrupedStridePlanStride } from "../quadruped-gait/IQuadrupedStr
 import { buildQuadrupedStridePlan } from "../quadruped-gait/buildQuadrupedStridePlan";
 import { createQuadrupedRideClock } from "../quadruped-placement/createQuadrupedRideClock";
 import { trialEquineFlight } from "./trialEquineFlight";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("trialEquineFlight", (): void => {
   test("samples the posed archetype parts, convex cells and placement at each second", (): void => {
-    const horse = AutoMovieArchetypeHorse.create({ tack: "bare" }, 11);
+    const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 11));
     const species = speciesQuadrupedArchetype(horse);
     const trajectory = {
       start: { x: 0, z: 0, heading: 0 },

@@ -7,9 +7,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { prepareEquineBodyPose } from "../equine-body-placement/prepareEquineBodyPose";
 import { planEquineHobbleRows } from "./planEquineHobbleRows";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("planEquineHobbleRows", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "bare" }, 17);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 17));
   const body = prepareEquineBodyPose(horse);
   const rest = {
     trunk: AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),

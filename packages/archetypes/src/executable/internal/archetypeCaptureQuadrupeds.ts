@@ -12,6 +12,7 @@ import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/Archetyp
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
  * The eight canonical coarse quadrupeds and the missing smaller-equid walks.
@@ -22,18 +23,18 @@ export function archetypeCaptureQuadrupeds(): Readonly<
   Record<string, ArchetypeCaptureSubjectFactory>
 > {
   const animals: Record<string, () => AutoMovieArchetype> = {
-    horse: (): AutoMovieArchetype => AutoMovieArchetypeHorse.create({ tack: "both" }),
-    pony: (): AutoMovieArchetype => AutoMovieArchetypePony.create({ tack: "both" }),
-    donkey: (): AutoMovieArchetype => AutoMovieArchetypeDonkey.create({ tack: "both" }),
-    mule: (): AutoMovieArchetype => AutoMovieArchetypeMule.create({ tack: "both" }),
-    dog: (): AutoMovieArchetype => AutoMovieArchetypeDog.create({
+    horse: (): AutoMovieArchetype => requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "both" })),
+    pony: (): AutoMovieArchetype => requireArchetypeFixture(AutoMovieArchetypePony.create({ tack: "both" })),
+    donkey: (): AutoMovieArchetype => requireArchetypeFixture(AutoMovieArchetypeDonkey.create({ tack: "both" })),
+    mule: (): AutoMovieArchetype => requireArchetypeFixture(AutoMovieArchetypeMule.create({ tack: "both" })),
+    dog: (): AutoMovieArchetype => requireArchetypeFixture(AutoMovieArchetypeDog.create({
       ...AutoMovieArchetypeDog.REFERENCE,
       cohort: "pet",
       tempo: 0,
-    }),
-    ox: (): AutoMovieArchetype => AutoMovieArchetypeOx.create(AutoMovieArchetypeOx.REFERENCE),
-    camel: (): AutoMovieArchetype => AutoMovieArchetypeCamel.create(AutoMovieArchetypeCamel.REFERENCE),
-    deer: (): AutoMovieArchetype => AutoMovieArchetypeDeer.create(AutoMovieArchetypeDeer.REFERENCE),
+    })),
+    ox: (): AutoMovieArchetype => requireArchetypeFixture(AutoMovieArchetypeOx.create(AutoMovieArchetypeOx.REFERENCE)),
+    camel: (): AutoMovieArchetype => requireArchetypeFixture(AutoMovieArchetypeCamel.create(AutoMovieArchetypeCamel.REFERENCE)),
+    deer: (): AutoMovieArchetype => requireArchetypeFixture(AutoMovieArchetypeDeer.create(AutoMovieArchetypeDeer.REFERENCE)),
   };
   const entries: Record<string, ArchetypeCaptureSubjectFactory> = {
     "canonical-quadrupeds": (): IArchetypeCaptureSubject =>

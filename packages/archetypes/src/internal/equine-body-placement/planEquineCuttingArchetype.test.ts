@@ -5,9 +5,10 @@ import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
 import { planEquineCuttingArchetype } from "./planEquineCuttingArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("planEquineCuttingArchetype", (): void => {
-  const horse = AutoMovieArchetypeHorse.create({ tack: "saddle" }, 75);
+  const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle" }, 75));
   const species = speciesQuadrupedArchetype(horse);
   const height: number | undefined = horse.dimensions.withersHeight;
   assert.ok(height !== undefined, "withers height");
