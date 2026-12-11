@@ -28,6 +28,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type { IPickUpLift } from "./IPickUpLift";
 import { planCalibratedPickUpGrasp } from "./planCalibratedPickUpGrasp";
 import { resolvePickUpLift } from "./resolvePickUpLift";
@@ -88,10 +89,15 @@ export function preparePickUp(
   const liftPlan: IPickUpLift = lifted.value;
   const calibrated: ReturnType<typeof planCalibratedPickUpGrasp> =
     planCalibratedPickUpGrasp(context, side, liftPlan);
-  if (!calibrated.success) return calibrated;
   const warnings: readonly IAutoMovieMotionError[] = [...(lifted.warnings ?? []), ...(calibrated.warnings ?? [])];
+  if (!calibrated.success) return warnings.length === 0 ? calibrated : { ...calibrated, warnings };
   if (calibrated.value !== undefined) {
-    const plan: ReturnType<typeof planHumanAction> = planHumanAction(calibrated.value, context);
+    const action: NonNullable<typeof calibrated.value> = calibrated.value;
+    const placed: ReturnType<typeof readHumanValidation<ReturnType<typeof planHumanAction>>> =
+      readHumanValidation(context, () => planHumanAction(action, context));
+    const findings: readonly IAutoMovieMotionError[] = [...warnings, ...(placed.warnings ?? [])];
+    if (!placed.success) return findings.length === 0 ? placed : { ...placed, warnings: findings };
+    const plan: ReturnType<typeof planHumanAction> = placed.value;
     return {
       success: true,
       value: {
@@ -104,7 +110,7 @@ export function preparePickUp(
         parts: [],
         decisive: "gripClosed",
       },
-      ...(warnings.length === 0 ? {} : { warnings }),
+      ...(findings.length === 0 ? {} : { warnings: findings }),
     };
   }
   const lift: number = liftPlan.height;
