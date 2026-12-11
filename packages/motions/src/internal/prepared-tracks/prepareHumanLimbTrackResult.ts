@@ -92,13 +92,17 @@ export function prepareHumanLimbTrackResult(
       };
     },
   );
+  const placed: ReturnType<NonNullable<IHumanLimbTrackKeys["positionResult"]>> | undefined = props.positionResult?.(props.keys);
+  warnings.push(...(placed?.warnings ?? []));
+  if (placed?.success === false)
+    return { ...placed, ...(warnings.length === 0 ? {} : { warnings }) };
   const track: IAutoMovieMotionHumanPreparedLimb = {
     type: "limb",
     ...prepareHumanTrackBase(props),
     limb: props.limb,
     ...(props.input === undefined ? {} : { input: props.input }),
     position:
-      props.position?.(props.keys) ??
+      placed?.value ?? props.position?.(props.keys) ??
       prepareHumanCurve({
         type: "vector",
         keys: fitted.map(({ key }: IFitted) => keyHumanLimbPoint(key)),

@@ -34,7 +34,7 @@ import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHu
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
-import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
+import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepareHumanReachTrajectoryArmResult";
 import { prepareHumanReachTrajectoryLeg } from "../reach-placement/prepareHumanReachTrajectoryLeg";
 import { readHumanReachDistalShare } from "../reach-placement/readHumanReachDistalShare";
 import { IDENTITY } from "../reference-frames/IDENTITY";
@@ -305,6 +305,7 @@ export function weaponStrike<Instant extends string>(
       target: 0,
     });
   if (!accurate.success) return accurate;
+  const warnings: IAutoMovieMotionError[] = [...(accurate.warnings ?? [])];
   const drawnResult: ReturnType<typeof AutoMovieMotionHumanVariation.offset> =
     AutoMovieMotionHumanVariation.offset(context, {
       key: "weapon.aim",
@@ -312,11 +313,12 @@ export function weaponStrike<Instant extends string>(
       bound: Infinity,
       dimensions: outcome.type === "miss" ? 3 : 2,
     });
-  if (!drawnResult.success) return drawnResult;
+  warnings.push(...(drawnResult.warnings ?? []));
+  if (!drawnResult.success) return { ...drawnResult, ...notices() };
   const drawn: IAutoMovieMotionHumanVariation.IOffsetted = drawnResult.value;
   const variations: readonly IAutoMovieMotionHumanVariation.IUse[] = [
     peak.use,
-    ...accurate.uses,
+    ...accurate.value.uses,
     drawn.use,
     ...(tracking?.variations ?? []),
   ];
@@ -341,8 +343,8 @@ export function weaponStrike<Instant extends string>(
   // The aim is drawn back along the line from the limb's root until the
   // aligned end joint lies one contact tolerance within reach at the
   // authored instant. An aim inside that limit stays where it is.
-  const short: IAutoMovieVector3 = pulled
-    ? ((): IAutoMovieVector3 => {
+  let short: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  if (pulled) {
         const scattered: IAutoMovieMotionFrameTarget = {
           type: "offset",
           of: target,
@@ -350,8 +352,8 @@ export function weaponStrike<Instant extends string>(
         };
         const posture: IAutoMovieMotionHumanPosture =
           prepareHumanBeneath(context)(time);
-        const end: IAutoMovieVector3 = (
-          leg ? prepareHumanReachTrajectoryLeg : prepareHumanReachTrajectoryArm
+        const approach: ReturnType<typeof prepareHumanReachTrajectoryLeg> = (
+          leg ? prepareHumanReachTrajectoryLeg : prepareHumanReachTrajectoryArmResult
         )(context, {
           side,
           goal: { effector, target: scattered, align: "contact", track: "live" },
@@ -361,7 +363,10 @@ export function weaponStrike<Instant extends string>(
           back: 0,
           uses: [],
           variations: [],
-        })(posture, time).point;
+        });
+        warnings.push(...(approach.warnings ?? []));
+        if (!approach.success) return { ...approach, ...notices() };
+        const end: IAutoMovieVector3 = approach.value(posture, time).point;
         const checked: IAutoMovieMotionHumanReach.ICheck = prepareCheckHumanReach(
           context.body,
           limb,
@@ -370,7 +375,7 @@ export function weaponStrike<Instant extends string>(
           context,
           scattered,
         )().at(time);
-        return AutoMovieEngineQuaternion.rotateVector(
+        short = AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(frame.rotation),
           AutoMovieEngineVector3.scale(
             AutoMovieEngineVector3.normalize(
@@ -379,8 +384,7 @@ export function weaponStrike<Instant extends string>(
             Math.max(0, checked.distance - checked.length + tolerance!.value),
           ),
         );
-      })()
-    : { x: 0, y: 0, z: 0 };
+  }
   const aimed: IAutoMovieMotionFrameTarget = {
     type: "offset",
     of: target,
@@ -420,7 +424,8 @@ export function weaponStrike<Instant extends string>(
           back: props.end,
           ...(props.bend === undefined ? {} : { elbow: props.bend }),
         });
-    if (!reached.success) return reached;
+    warnings.push(...(reached.warnings ?? []));
+    if (!reached.success) return { ...reached, ...notices() };
     const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
       reached.value,
       prepareHumanPart({
@@ -435,7 +440,7 @@ export function weaponStrike<Instant extends string>(
         end: props.time,
       }),
     ]);
-    return { ...reached, value };
+    return { ...reached, value, ...notices() };
   }
   const delivered: ReturnType<typeof AutoMovieMotionHumanReach.strike<Instant>> =
     AutoMovieMotionHumanReach.strike(context, {
@@ -454,7 +459,8 @@ export function weaponStrike<Instant extends string>(
       ...(props.bend === undefined ? {} : { bend: props.bend }),
       ...(props.windup === undefined ? {} : { windup: props.windup }),
     });
-  if (!delivered.success) return delivered;
+  warnings.push(...(delivered.warnings ?? []));
+  if (!delivered.success) return { ...delivered, ...notices() };
   const path: IAutoMovieMotionHumanPreparedPart = delivered.value;
   // A miss passes its target and an extension meets none: the event at
   // `time` names what happens there instead of a contact.
@@ -479,7 +485,7 @@ export function weaponStrike<Instant extends string>(
     variations,
   });
   if (outcome.type !== "stop" && outcome.type !== "extend")
-    return { ...delivered, value: joinHumanParts([shown, own]) };
+    return { ...delivered, value: joinHumanParts([shown, own]), ...notices() };
   // A stop, and an extension into the air, offer the limb's capsules over the
   // run to the contact and record the strike: the point it planned at the
   // contact and how far the aim lay from the target there. The contact the
@@ -524,5 +530,9 @@ export function weaponStrike<Instant extends string>(
           weapon.id === stop.weapon,
       ),
   )?.time;
-  return { ...delivered, value: joinHumanParts([shown, own, offered]) };
+  return { ...delivered, value: joinHumanParts([shown, own, offered]), ...notices() };
+
+  function notices(): Pick<ReturnType<typeof weaponStrike<Instant>>, "warnings"> {
+    return warnings.length === 0 ? {} : { warnings };
+  }
 }

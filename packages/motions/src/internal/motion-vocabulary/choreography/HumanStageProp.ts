@@ -146,7 +146,7 @@ function plan(
 
   const supporting: ReturnType<typeof supportGrip> = supportGrip(context, held, tool, other, time);
   warnings.push(...(supporting.warnings ?? []));
-  if (!supporting.success) return { ...supporting, ...notices() };
+  if (!supporting.success) return { ...supporting, value: null, ...notices() };
   const support: IAutoMovieMotionHumanStrikingBlade.ISupport | null = supporting.value;
   const yaw: number = context.entry.posture.yaw;
   const sign: number = hand === "left" ? 1 : -1;
