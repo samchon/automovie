@@ -1,8 +1,11 @@
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanRepeat,
+  IAutoMovieResult,
 } from "@automovie/interface";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 
 /**
@@ -13,14 +16,17 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function handed(
   effector: IAutoMovieMotionHumanEffector,
   stroke: IAutoMovieMotionHumanRepeat.IStroke,
-): IAutoMovieMotionHumanEffector {
+  context?: Pick<IAutoMovieMotionHumanActionContext, "subject" | "offset">,
+  time: number = 0,
+): IAutoMovieResult<IAutoMovieMotionHumanEffector, IAutoMovieMotionError, null> {
   if (effector.type === "foot")
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
+      performer: context?.subject ?? "",
       kind: "parameter",
       axis: "effector",
       value: effector.type,
       reason: `a ${stroke.type} stroke moves a hand or what it holds, not a foot`,
       fix: "stroke a foot between two goals or along a slide",
-    });
-  return effector;
+    }, context === undefined ? undefined : context.offset + time);
+  return { success: true, value: effector };
 }

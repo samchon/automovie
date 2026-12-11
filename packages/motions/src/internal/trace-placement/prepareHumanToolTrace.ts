@@ -24,7 +24,7 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
-import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
+import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
 import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
@@ -92,7 +92,7 @@ export function prepareHumanToolTrace(
   const times: readonly number[] = clock.value;
   const end: number = times[times.length - 1]!;
 
-  const holder: ReturnType<typeof readHumanValidation<ReturnType<typeof humanStrokeSideOf>>> = readHumanValidation(context, (): ReturnType<typeof humanStrokeSideOf> => humanStrokeSideOf(context, effector), start);
+  const holder: ReturnType<typeof humanStrokeSideOf> = humanStrokeSideOf(context, effector, start);
   if (!holder.success) return holder;
   const side: AutoMovieHumanSide = holder.value;
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
@@ -184,8 +184,7 @@ export function prepareHumanToolTrace(
         },
       });
   }
-  const track: ReturnType<typeof readHumanValidation<ReturnType<typeof prepareHumanLimbTrack>>> = readHumanValidation(context, (): ReturnType<typeof prepareHumanLimbTrack> =>
-    prepareHumanLimbTrack({
+  const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
         start,
         end,
         body: context.body,
@@ -195,7 +194,7 @@ export function prepareHumanToolTrace(
         position: prepareToolTracePosition,
         command: props.command,
         ...(context.work === undefined ? {} : { work: context.work }),
-    }), start);
+  });
   if (!track.success) return track;
   return { ...track, value: prepareHumanPart({
     tracks: [track.value],

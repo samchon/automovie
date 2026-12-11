@@ -1,5 +1,3 @@
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -29,11 +27,10 @@ export function readHumanRepeatStart(
         path: stroke.path,
         frame: stroke.frame,
       });
-    case "meeting":
-      return readHumanValidation(context, (): IAutoMovieMotionFrameTarget => ({
-        type: "world",
-        transform: humanStrokeMeetingFrame(context, stroke),
-      }));
+    case "meeting": {
+      const meeting: ReturnType<typeof humanStrokeMeetingFrame> = humanStrokeMeetingFrame(context, stroke);
+      return meeting.success ? { ...meeting, value: { type: "world", transform: meeting.value } } : meeting;
+    }
     case "twist":
     case "aim":
     case "joint":

@@ -1,5 +1,3 @@
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -42,8 +40,7 @@ export function prepareHumanRepeatedArm<Instant extends string>(
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPreparedPart | null
 > {
-  const admitted: IAutoMovieResult<AutoMovieHumanSide, IAutoMovieMotionError, null> = readHumanValidation(context, (): AutoMovieHumanSide =>
-    humanStrokeSide(context, props.stroke, props.effector), start);
+  const admitted: ReturnType<typeof humanStrokeSide> = humanStrokeSide(context, props.stroke, props.effector, start);
   if (!admitted.success) return admitted;
   const side: AutoMovieHumanSide = admitted.value;
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";

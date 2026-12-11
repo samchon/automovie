@@ -1,9 +1,11 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
+  IAutoMovieResult,
 } from "@automovie/interface";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 
 /**
@@ -13,25 +15,28 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function humanStrokeSideOf(
   context: IAutoMovieMotionHumanActionContext,
   effector: IAutoMovieMotionHumanEffector,
-): AutoMovieHumanSide {
+  time: number = 0,
+): IAutoMovieResult<AutoMovieHumanSide, IAutoMovieMotionError, null> {
   if (effector.type === "hand" || effector.type === "foot")
-    return effector.side;
+    return { success: true, value: effector.side };
   if (effector.type === "held") {
-    if (context.entry.holds.left === effector.prop) return "left";
-    if (context.entry.holds.right === effector.prop) return "right";
-    throw createHumanMotionAbort({
+    if (context.entry.holds.left === effector.prop) return { success: true, value: "left" };
+    if (context.entry.holds.right === effector.prop) return { success: true, value: "right" };
+    return refuseHumanMotion({
+      performer: context.subject,
       kind: "affordance",
       axis: "effector.prop",
       value: effector.prop,
       reason: `no hand holds ${effector.prop} as the stroke begins`,
       fix: "take hold of the prop before the stroke",
-    });
+    }, context.offset + time);
   }
-  throw createHumanMotionAbort({
+  return refuseHumanMotion({
+    performer: context.subject,
     kind: "parameter",
     axis: "effector",
     value: effector.type,
     reason: `a stroke moves a hand, a held prop or a foot, not a ${effector.type}`,
     fix: "stroke with a hand surface, a held prop's point or a foot",
-  });
+  }, context.offset + time);
 }

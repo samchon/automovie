@@ -1,5 +1,3 @@
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanRepeat,
@@ -40,7 +38,6 @@ export function readHumanRepeatLength(
     const cycle: ReturnType<typeof humanStrokeTraceCycle> = humanStrokeTraceCycle(context, stroke, speed);
     return cycle.success ? { ...cycle, value: props.count * cycle.value } : cycle;
   }
-  return readHumanValidation(context, (): number =>
-    (props.count * 2 * excursion(context, stroke, props.effector)) / speed,
-  );
+  const distance: ReturnType<typeof excursion> = excursion(context, stroke, props.effector);
+  return distance.success ? { ...distance, value: (props.count * 2 * distance.value) / speed } : distance;
 }

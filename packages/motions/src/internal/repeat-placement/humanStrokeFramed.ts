@@ -3,19 +3,20 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * An effector's frame target: a held prop's site as an offset on the held
@@ -24,10 +25,11 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function humanStrokeFramed(
   context: IAutoMovieMotionHumanActionContext,
   effector: IAutoMovieMotionHumanEffector,
-): IAutoMovieMotionFrameTarget {
+  time: number = 0,
+): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
   if (effector.type === "held") {
     if (effector.site === undefined)
-      return { type: "held", prop: effector.prop };
+      return { success: true, value: { type: "held", prop: effector.prop } };
     const prop: IAutoMovieMotionHumanPropReader["prop"] = context.prop(
       effector.prop,
     ).prop;
@@ -38,13 +40,14 @@ export function humanStrokeFramed(
         (a: IAutoMovieAffordance): boolean => a.id === name,
       ) !== true
     )
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
+        performer: context.subject,
         kind: "affordance",
         axis: "effector.site",
         value: name,
         reason: `${effector.prop} has no site ${name} to stroke with`,
         fix: "name a site the prop declares",
-      });
+      }, context.offset + time);
     // The site and the prop's own frame where the prop is as the act starts,
     // read through the frame reader that resolves points and affordances
     // alike.
@@ -59,7 +62,7 @@ export function humanStrokeFramed(
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       frame.rotation,
     );
-    return {
+    return { success: true, value: {
       type: "offset",
       of: { type: "held", prop: effector.prop },
       transform: {
@@ -69,11 +72,12 @@ export function humanStrokeFramed(
         ),
         rotation: AutoMovieEngineQuaternion.multiply(inverse, site.rotation),
       },
-    };
+    } };
   }
-  const side: AutoMovieHumanSide = humanStrokeSideOf(context, effector);
-  const Side: "Left" | "Right" = side === "left" ? "Left" : "Right";
+  const side: ReturnType<typeof humanStrokeSideOf> = humanStrokeSideOf(context, effector, time);
+  if (!side.success) return side;
+  const Side: "Left" | "Right" = side.value === "left" ? "Left" : "Right";
   if (effector.type === "foot")
-    return { type: "site", site: `${effector.point ?? "sole"}${Side}` };
-  return { type: "site", site: `palm${Side}` };
+    return { success: true, value: { type: "site", site: `${effector.point ?? "sole"}${Side}` } };
+  return { success: true, value: { type: "site", site: `palm${Side}` } };
 }

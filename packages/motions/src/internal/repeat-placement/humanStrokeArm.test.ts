@@ -319,7 +319,7 @@ describe("repeated between stroke", () => {
       end: UNTIL,
       reader: reader(elite),
     }));
-    assert.ok(humanStrokeSide(elite, kicked, undefined) === "left" &&
+    assert.ok(requireMotionValue(humanStrokeSide(elite, kicked, undefined)) === "left" &&
         [0.9, 1.6].every((t: number): boolean =>
           vclose(
             footed.hold.read(posture, t).point,

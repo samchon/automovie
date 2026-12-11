@@ -2,7 +2,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanRepeat,
-  IAutoMovieMotionHumanRepeatJoint,
 } from "@automovie/interface";
 
 import { prepareHumanRepeatJointOrbit } from "../internal/repeat-placement/prepareHumanRepeatJointOrbit";
@@ -61,10 +60,10 @@ export namespace AutoMovieMotionHumanRepeat {
    * table contributes zero. The resulting offsets are ready for {@link of}.
    *
    * @param props The bones and each axis's signed fraction.
-   * @returns The midcycle and quarter-cycle offset tables, in degrees.
-   * @throws {Error} `parameter` for a share outside [-1, 1].
+   * @returns The midcycle and quarter-cycle offset tables in degrees, or
+   *   `parameter` findings for a share outside [-1, 1].
    */
-  export function jointOrbit(props: IJointOrbit): IAutoMovieMotionHumanRepeatJoint {
+  export function jointOrbit(props: IJointOrbit): ReturnType<typeof prepareHumanRepeatJointOrbit> {
     return prepareHumanRepeatJointOrbit(props);
   }
 

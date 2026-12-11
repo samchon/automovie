@@ -3,9 +3,12 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -22,14 +25,21 @@ export function local(
   context: IAutoMovieMotionHumanActionContext,
   effector: IAutoMovieMotionHumanEffector,
   t: number,
-): ILocal {
+  bound?: AutoMovieHumanSide,
+): IAutoMovieResult<ILocal, IAutoMovieMotionError, null> {
+  const side: ReturnType<typeof humanStrokeSideOf> = bound === undefined
+    ? humanStrokeSideOf(context, effector, t)
+    : { success: true, value: bound };
+  if (!side.success) return side;
+  const target: ReturnType<typeof humanStrokeFramed> = humanStrokeFramed(context, effector, t);
+  if (!target.success) return target;
   const hand: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
     context,
     {
       target: {
         type: "link",
         link:
-          humanStrokeSideOf(context, effector) === "left"
+          side.value === "left"
             ? "leftHand"
             : "rightHand",
       },
@@ -37,16 +47,16 @@ export function local(
   )(t);
   const point: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
     context,
-    { target: humanStrokeFramed(context, effector) },
+    { target: target.value },
   )(t);
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.rotation,
   );
-  return {
+  return { success: true, value: {
     position: AutoMovieEngineQuaternion.rotateVector(
       inverse,
       AutoMovieEngineVector3.subtract(point.position, hand.position),
     ),
     rotation: AutoMovieEngineQuaternion.multiply(inverse, point.rotation),
-  };
+  } };
 }

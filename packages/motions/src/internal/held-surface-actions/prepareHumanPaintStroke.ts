@@ -1,4 +1,3 @@
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanActionContext,
@@ -36,7 +35,7 @@ export function prepareHumanPaintStroke(
     prop: brush,
     site: tip,
   };
-  const holder: ReturnType<typeof readHumanValidation<ReturnType<typeof humanStrokeSideOf>>> = readHumanValidation(context, (): ReturnType<typeof humanStrokeSideOf> => humanStrokeSideOf(context, effector));
+  const holder: ReturnType<typeof humanStrokeSideOf> = humanStrokeSideOf(context, effector);
   const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
   if (!holder.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [holder] });

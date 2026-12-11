@@ -1,4 +1,3 @@
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanActionContext,
@@ -48,7 +47,7 @@ export function prepareHumanKnitStitch(
   });
   const carried: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry>[] = [working];
   if (restingNeedle.type === "held") {
-    const support: ReturnType<typeof readHumanValidation<ReturnType<typeof humanStrokeSideOf>>> = readHumanValidation(context, (): ReturnType<typeof humanStrokeSideOf> => humanStrokeSideOf(context, restingNeedle));
+    const support: ReturnType<typeof humanStrokeSideOf> = humanStrokeSideOf(context, restingNeedle);
     carried.push(support.success
       ? AutoMovieMotionHumanCustody.prepareCarry(context, {
           phases,

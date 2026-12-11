@@ -96,7 +96,7 @@ describe("prepareStrokeRead", () => {
       },
       clock,
     ));
-    const carried = prepareCarried(local(ctx, palm, 0))(baseGoal);
+    const carried: ReturnType<ReturnType<typeof prepareCarried>> = prepareCarried(requireMotionValue(local(ctx, palm, 0)))(baseGoal);
     const twistAxis = AutoMovieEngineQuaternion.rotateVector(carried.rotation, { x: 0, y: 1, z: 0 });
     const expectedTwist = AutoMovieEngineQuaternion.prepareAxisAngle(twistAxis)(90);
     assert.ok(qclose(twistRead.read(ctx.entry.posture, 0).rotation!, identity, 1e-12));

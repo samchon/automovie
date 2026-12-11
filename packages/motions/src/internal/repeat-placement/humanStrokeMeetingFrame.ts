@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanRepeatMeeting,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
 } from "@automovie/interface";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 
 /**
@@ -14,14 +16,16 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function humanStrokeMeetingFrame(
   context: IAutoMovieMotionHumanActionContext,
   stroke: IAutoMovieMotionHumanRepeatMeeting,
-): IAutoMovieRigidTransform {
-  const role = stroke.meeting.meeting.roles.find(
+  time: number = 0,
+): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+  const role: (typeof stroke.meeting.meeting.roles)[number] | undefined = stroke.meeting.meeting.roles.find(
     (r): boolean => r.subject === context.subject,
   );
   const frame: IAutoMovieRigidTransform | undefined =
     role === undefined ? undefined : stroke.meeting.frames[role.name];
   if (frame === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
+      performer: context.subject,
       kind: "participant",
       axis: "stroke.meeting",
       value: context.subject,
@@ -31,6 +35,6 @@ export function humanStrokeMeetingFrame(
       },
       reason: `${context.subject} takes no role with a contact in the ${stroke.meeting.meeting.kind} meeting`,
       fix: "repeat the stroke in the act of a performer the meeting places",
-    });
-  return frame;
+    }, context.offset + time);
+  return { success: true, value: frame };
 }
