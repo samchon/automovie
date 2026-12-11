@@ -186,8 +186,8 @@ test("reads opaque blockers and side clipping through the mounted film without a
     assert.equal(disposed, true);
     assert.equal(result.success, false);
     assert.deepEqual(result.errors.map((error) => [error.kind, error.blocker, error.occludedShare, error.span]), [
-      ["occlusion", "pillar", 1, [0, 0.5]],
-      ["occlusion", "pillar", 1, [2, 2]],
+      ["occlusion", "pillar", 1, { start: 0, end: 0.5 }],
+      ["occlusion", "pillar", 1, { start: 2, end: 2 }],
     ]);
     assert.deepEqual(result.warnings?.map((warning) => [warning.kind, warning.location?.filmTime]), [["clipped", 1]]);
     assert.match(result.warnings?.[0]?.reason ?? "", /^In wide, /u);
@@ -277,7 +277,7 @@ test("resolves authored performer paths and falls back to the mounted polygon ca
       await AutoMovieRenderInspectionCamera.precheckFilm("court", film);
     assert.equal(cast.success, false);
     assert.deepEqual(cast.errors.map((error) => [error.path, error.blocker, error.span]), [
-      ["court/actor.player#0", "court/hoop.post", [0, 0.5]],
+      ["court/actor.player#0", "court/hoop.post", { start: 0, end: 0.5 }],
     ]);
     const declared: AutoMovieRenderInspectionCamera.IPrecheckResult =
       await AutoMovieRenderInspectionCamera.precheckFilm("court", {

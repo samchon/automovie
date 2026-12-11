@@ -75,7 +75,7 @@ export function test_sdk_camera_precheck(): void {
   assert.equal(error.shot, "wide");
   assert.equal(error.blocker, "hoop.post");
   assert.equal(error.occludedShare, 1);
-  assert.deepEqual(error.span, [0, 0.5]);
+  assert.deepEqual(error.span, { start: 0, end: 0.5 });
   assert.ok(error.screenBox !== undefined);
   assert.ok(Math.abs(error.screenBox.minX + 1 / 9) < 1e-12);
   assert.ok(Math.abs(error.screenBox.minY + 1 / 9) < 1e-12);

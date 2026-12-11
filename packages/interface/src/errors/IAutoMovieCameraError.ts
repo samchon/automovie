@@ -1,3 +1,4 @@
+import type { IAutoMovieInspectionDiagnostics } from "../render/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** A measured visibility or framing finding in a film shot. */
@@ -13,7 +14,7 @@ export interface IAutoMovieCameraError
   readonly occludedShare?: number;
 
   /** First and last affected sample seconds on the film clock. */
-  readonly span?: readonly [number, number];
+  readonly span?: IAutoMovieInspectionDiagnostics.IInterval;
 
   /** Projected bounds in normalized device coordinates. */
   readonly screenBox?: IAutoMovieCameraError.IScreenBox;

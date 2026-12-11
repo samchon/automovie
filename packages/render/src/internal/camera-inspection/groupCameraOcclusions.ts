@@ -14,16 +14,16 @@ export function groupCameraOcclusions(
     const index: number | undefined = indexes.get(key);
     const prior: IAutoMovieCameraError | undefined = index === undefined ? undefined : groups[index];
     const frame: number = Math.round((second - from) * rate);
-    if (prior !== undefined && frame === Math.round((prior.span![1] - from) * rate) + 1) {
+    if (prior !== undefined && frame === Math.round((prior.span!.end - from) * rate) + 1) {
       const stronger: IAutoMovieCameraError = (sample.occludedShare ?? 0) > (prior.occludedShare ?? 0) ? sample : prior;
-      groups[index!] = { ...stronger, span: [prior.span![0], second] };
+      groups[index!] = { ...stronger, span: { start: prior.span!.start, end: second } };
     } else {
       indexes.set(key, groups.length);
-      groups.push({ ...sample, span: [second, second] });
+      groups.push({ ...sample, span: { start: second, end: second } });
     }
   }
   return groups.map((group: IAutoMovieCameraError): IAutoMovieCameraError => ({
     ...group,
-    reason: `${group.reason} over sampled times from ${group.span![0]} to ${group.span![1]} s${group.screenBox === undefined ? "" : ` with projected bounds ${JSON.stringify(group.screenBox)}`}`,
+    reason: `${group.reason} over sampled times from ${group.span!.start} to ${group.span!.end} s${group.screenBox === undefined ? "" : ` with projected bounds ${JSON.stringify(group.screenBox)}`}`,
   }));
 }

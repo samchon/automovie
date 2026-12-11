@@ -19,7 +19,7 @@ test("retains one prepared rhythm episode and draws its measured point only at i
   const production = { scene, camera, seek: (): void => {}, dispose: (): void => {} };
   const point = { x: 1, y: 2, z: 3 };
   const warning: IAutoMovieActingRhythmError = {
-    domain: "rhythm", kind: "frozen-hold", severity: "warning", span: [0.1, 0.3],
+    domain: "rhythm", kind: "frozen-hold", severity: "warning", span: { start: 0.1, end: 0.3 },
     path: "actor.arm", value: 0, expected: "An active pose",
     reason: "The arm stops in the air", fix: "Add a supported beat",
     location: { subject: "actor", filmTime: 0.2, point },

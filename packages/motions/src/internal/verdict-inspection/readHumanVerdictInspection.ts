@@ -33,8 +33,11 @@ export function readHumanVerdictInspection(source: IAutoMovieMotionHumanVerdicts
         start,
       );
       for (const finding of rhythm.warnings ?? []) {
-        const span: readonly [number, number] = [finding.span[0] - start, finding.span[1] - start];
-        diagnostics.push({ ...finding, span, location: { ...finding.location, filmTime: span[1] } });
+        const span: IAutoMovieActingRhythmError["span"] = {
+          start: finding.span.start - start,
+          end: finding.span.end - start,
+        };
+        diagnostics.push({ ...finding, span, location: { ...finding.location, filmTime: span.end } });
       }
     },
   );

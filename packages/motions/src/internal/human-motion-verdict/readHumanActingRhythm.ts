@@ -251,7 +251,7 @@ export function readHumanActingRhythm(
         expected: fix,
         reason,
         fix,
-        span: [start, end],
+        span: { start, end },
         location: { subject, filmTime: end, point },
       });
     }

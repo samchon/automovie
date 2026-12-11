@@ -1,6 +1,7 @@
 import type { IAutoMovieActingRhythmError, IAutoMovieInspectionDiagnostics, IAutoMovieMotionError } from "@automovie/interface";
 
 import { countEncodedFrames } from "../encoded-timing/countEncodedFrames";
+import type { IProjectedMotionInterval } from "./IProjectedMotionInterval";
 
 /** Prepare film-time findings once and expose the ones active at a sample. */
 export function projectMotionDiagnostics(
@@ -19,20 +20,13 @@ export function projectMotionDiagnostics(
   }
   const instants: Map<number, IAutoMovieInspectionDiagnostics.IFinding[]> = new Map();
   const untimed: IAutoMovieInspectionDiagnostics.IFinding[] = [];
-  const intervals: [
-    IAutoMovieInspectionDiagnostics.IFinding,
-    IAutoMovieInspectionDiagnostics.IFinding,
-    number,
-    number,
-    number | undefined,
-  ][] = [];
+  const intervals: IProjectedMotionInterval[] = [];
   const coverage: Map<string, IAutoMovieInspectionDiagnostics.ICoverage> = new Map();
   for (const [index, finding] of (diagnostics ?? []).entries()) {
     const location: (typeof finding)["location"] = finding.location;
     const second: number | undefined = location?.filmTime;
-    const interval: IAutoMovieInspectionDiagnostics.IInterval | undefined = finding.domain === "rhythm"
-      ? { start: finding.span[0], end: finding.span[1] }
-      : undefined;
+    const interval: IAutoMovieInspectionDiagnostics.IInterval | undefined =
+      finding.domain === "rhythm" ? finding.span : undefined;
     const projected: IAutoMovieInspectionDiagnostics.IFinding = {
       check: finding.domain === "motion" ? "motion-refusal" : "acting-rhythm",
       key: JSON.stringify([finding.path, index]),
@@ -60,13 +54,13 @@ export function projectMotionDiagnostics(
     if (interval !== undefined) {
       if (interval.end >= 0 && interval.start <= duration) {
         const { point, ...witness }: IAutoMovieInspectionDiagnostics.IWitness = projected.witness;
-        intervals.push([
-          projected,
-          point === undefined ? projected : { ...projected, witness },
-          frameAt(interval.start),
-          frameAt(interval.end),
-          frame,
-        ]);
+        intervals.push({
+          finding: projected,
+          summary: point === undefined ? projected : { ...projected, witness },
+          firstFrame: frameAt(interval.start),
+          endFrame: frameAt(interval.end),
+          witnessFrame: frame,
+        });
       }
     } else if (second === undefined) untimed.push(projected);
     else if (frame !== undefined) {
@@ -102,7 +96,7 @@ export function projectMotionDiagnostics(
         findings.push(finding);
       }
     }
-    for (const [finding, summary, firstFrame, endFrame, witnessFrame] of intervals) {
+    for (const { finding, summary, firstFrame, endFrame, witnessFrame } of intervals) {
       const span: IAutoMovieInspectionDiagnostics.IInterval = finding.witness.interval!;
       if (
         window !== undefined

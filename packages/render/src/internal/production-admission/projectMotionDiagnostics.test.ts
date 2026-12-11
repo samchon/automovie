@@ -21,7 +21,7 @@ test("shows a recoverable refusal's timed witness on the nearest frame without b
     performer: "actor", act: "grip", instance: 1, axis: "hand", feasible: null,
   };
   const rhythm: IAutoMovieActingRhythmError = {
-    ...common, domain: "rhythm", kind: "frozen-hold", severity: "warning", span: [0.1, 0.2],
+    ...common, domain: "rhythm", kind: "frozen-hold", severity: "warning", span: { start: 0.1, end: 0.2 },
   };
   const filmTime: number = 4 / 30;
   const read: ReturnType<typeof projectMotionDiagnostics> = projectMotionDiagnostics([refusal, rhythm], 30, 1);
@@ -56,7 +56,7 @@ test("shows a recoverable refusal's timed witness on the nearest frame without b
   const end: typeof common.location = { ...common.location, filmTime: 1 };
   const endpoint: ReturnType<typeof projectMotionDiagnostics> = projectMotionDiagnostics([
     { ...refusal, location: end },
-    { ...rhythm, location: end, span: [1, 1] },
+    { ...rhythm, location: end, span: { start: 1, end: 1 } },
     { ...refusal, location: { ...end, filmTime: 1.01 } },
   ], 30, 1);
   assert.deepEqual(endpoint(28 / 30).findings, []);

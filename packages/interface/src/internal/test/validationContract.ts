@@ -16,6 +16,7 @@ import type {
   IAutoMovieErrorBase,
   IAutoMovieGeometryError,
   IAutoMovieInspectionError,
+  IAutoMovieInspectionDiagnostics,
   IAutoMovieLoftViewSource,
   IAutoMovieMotionError,
   IAutoMovieProductionCheckValidation,
@@ -121,7 +122,8 @@ export type ValidationContract = readonly [
   Assert<Equal<Extract<IAutoMovieError, { domain: "archetype" }>["archetype"], string>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "constraint" }>["node"], string | undefined>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "camera" }>["shot"], string>>,
-  Assert<Equal<Extract<IAutoMovieError, { domain: "rhythm" }>["span"], readonly [number, number]>>,
+  Assert<Equal<IAutoMovieError.Mapper["rhythm"]["span"], IAutoMovieInspectionDiagnostics.IInterval>>,
+  Assert<Equal<IAutoMovieError.Mapper["camera"]["span"], IAutoMovieInspectionDiagnostics.IInterval | undefined>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "route" }>["kind"], "cramped" | "lowHeadroom" | "offFloor" | "unavailable" | "unreachable">>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "inspection" }>["kind"],
     | "camera-record"
