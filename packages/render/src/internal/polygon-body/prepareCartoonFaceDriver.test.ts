@@ -82,22 +82,28 @@ test("closes a seeded blink in 80 ms and reopens it over 160 ms", (): void => {
 });
 
 /**
- * @evidence contracts/development/common.md#meaningful-documentation Separates interval and jaw preparation failures from invalid sample clock failures.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public preparation and sampling operations on in-memory cues and a fixed head transform.
- * @evidence contracts/development/testing.md#independent-expectations A non-finite clock cannot define a blink phase, and an infinite cue end or jaw displacement cannot define a finite blend.
+ * @evidence contracts/development/common.md#meaningful-documentation Separates cue blends, holds and a change of anatomical side.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public preparation and sampling operations on two in-memory cues and a fixed head transform.
+ * @evidence contracts/development/testing.md#independent-expectations Smoothstep at zero, one quarter and one half is zero, 5/32 and one half. Each channel has an independently calculated value at those samples.
  */
-test("refuses non-finite cue channels and sample clocks before blending", (): void => {
-  for (const cues of [
-    [{ at: Infinity }],
-    [{ at: 0, ease: Infinity }],
-    [{ at: Number.MAX_VALUE, hold: Number.MAX_VALUE }],
-  ])
-    assert.throws(() => AutoMovieRenderHumanCartoon.prepareDriver({ seed: "actor", cues }), /finite.*film interval/);
-  assert.throws(() => AutoMovieRenderHumanCartoon.prepareDriver({
-    seed: "actor", cues: [{ at: 2, ease: 1, jaw: { opening: Infinity } }],
-  }), /jaw displacements must be finite/);
-  const read: AutoMovieRenderHumanCartoon.FaceDriver =
-    AutoMovieRenderHumanCartoon.prepareDriver({ seed: "actor", blink: "rest" });
-  assert.throws(() => read(Infinity, HEAD), /finite film second/);
-  assert.throws(() => read(NaN, HEAD), /finite film second/);
+test("blends sided expression and signed jaw displacement across two cues", (): void => {
+  const read: AutoMovieRenderHumanCartoon.FaceDriver = AutoMovieRenderHumanCartoon.prepareDriver({
+    seed: "actor",
+    cues: [
+      { at: 1, ease: 2, hold: 1, lips: { lipCornerPuller: { left: 1, right: 0 } }, jaw: { lateralExcursion: -8 } },
+      { at: 4, ease: 2, lips: { lipCornerPuller: { left: 0, right: 1 } }, jaw: { lateralExcursion: 8 } },
+    ],
+  });
+  const rows: readonly (readonly [number, number, number, number])[] = [
+    [6, 0, 1, 8], [1, 0, 0, 0], [1.5, 5 / 32, 0, -1.25],
+    [3.5, 1, 0, -8], [4, 1, 0, -8], [4.5, 27 / 32, 5 / 32, -5.5], [5, 0.5, 0.5, 0],
+  ];
+  for (const [second, left, right, lateralExcursion] of rows) {
+    const sample: AutoMovieRenderHumanCartoon.IFaceSample = read(second, HEAD);
+    assert.deepEqual(sample.expression.units, [
+      ...(left === 0 ? [] : [{ unit: "lipCornerPuller", side: "left", intensity: left }]),
+      ...(right === 0 ? [] : [{ unit: "lipCornerPuller", side: "right", intensity: right }]),
+    ]);
+    assert.deepEqual(sample.head.jaw, { opening: 0, protrusion: 0, lateralExcursion });
+  }
 });

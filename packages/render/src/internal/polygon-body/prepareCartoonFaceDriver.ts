@@ -30,21 +30,14 @@ export function prepareCartoonFaceDriver(
     (cue: AutoMovieRenderHumanCartoon.IFaceCue): AutoMovieRenderHumanCartoon.IFaceCue => ({ ...cue }),
   );
   const channels: ICartoonFaceChannels[] = cues.map(prepareCartoonFaceChannels);
-  let previousStart: number = -Infinity;
-  let previousEnd: number = 0;
   for (const [index, cue] of cues.entries()) {
-    const ease: number = cue.ease ?? 0;
-    const hold: number = cue.hold ?? 0;
-    const end: number = cue.at + ease + hold;
-    if (!Number.isFinite(end) || !(ease >= 0 && hold >= 0) ||
-        cue.at <= previousStart || cue.at < previousEnd)
-      throw new RangeError(`Cartoon cue ${index} requires a finite, ordered, non-overlapping film interval`);
-    previousStart = cue.at;
-    previousEnd = end;
+    const prior: AutoMovieRenderHumanCartoon.IFaceCue | undefined = cues[index - 1];
+    if (!(cue.at >= 0 && (cue.ease ?? 0) >= 0 && (cue.hold ?? 0) >= 0) || (prior !== undefined &&
+        (cue.at <= prior.at || cue.at < prior.at + (prior.ease ?? 0) + (prior.hold ?? 0))))
+      throw new RangeError("Cartoon cues require ordered non-overlapping film intervals");
   }
   const gazeAt: AutoMovieRenderHumanCartoon.IFaceDriverProps["gazeAt"] = props.gazeAt;
   return (filmTime: number, head: IAutoMovieRigidTransform): AutoMovieRenderHumanCartoon.IFaceSample => {
-    if (!Number.isFinite(filmTime)) throw new RangeError("Cartoon sampling requires a finite film second");
     let first: number = 0;
     let last: number = cues.length;
     while (first < last) {

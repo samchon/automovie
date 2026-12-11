@@ -84,7 +84,7 @@ export namespace AutoMovieRenderHumanCartoon {
      */
     gazeAt?: (filmTime: number) => IAutoMovieVector3 | undefined;
 
-    /** Finite cues in increasing time, with no overlapping transitions. */
+    /** Cues in increasing time, with no overlapping transition intervals. */
     cues?: readonly IFaceCue[];
   }
 
@@ -94,13 +94,13 @@ export namespace AutoMovieRenderHumanCartoon {
     expression: IExpression;
   }
 
-  /** Read any finite film second at the actual head transform, in any order. */
+  /** Read any film second at the actual head transform, in any order. */
   export type FaceDriver = (filmTime: number, head: IAutoMovieRigidTransform) => IFaceSample;
 
   /**
    * Prepare time-based eye, jaw and face action channels.
    *
-   * @throws On impossible cue intervals, action intensities or jaw positions.
+   * @throws On invalid cue intervals, intensities or repeated action channels.
    */
   export function prepareDriver(props: IFaceDriverProps): FaceDriver {
     return prepareCartoonFaceDriver(props);

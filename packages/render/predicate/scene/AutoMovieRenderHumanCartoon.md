@@ -40,7 +40,7 @@ The actor seed makes a blink track repeatable. The optional blink preset control
 
 ## @evidence contracts/development/design.md#principled-representation
 
-The preset names each supported cadence. Preparation expands sided channels and rejects overlapping or non-finite cue intervals and non-finite jaw positions. The gaze reader may report that no target exists at a sample.
+The preset names each supported cadence. Preparation expands sided channels and rejects overlapping cue intervals or duplicate channel sides. The gaze reader may report that no target exists at a sample.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
@@ -50,11 +50,11 @@ The inputs cover actor identity, blink context, a sampled target and cue values.
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Each call takes a finite film second and the actual world head transform at that second. Samples may arrive in any order.
+Each call takes a film second and the actual world head transform at that second. Samples may arrive in any order.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-The rigid transform carries the translation and orientation that convert the target from world space. The driver rejects a non-finite sample time before cue or blink evaluation.
+The rigid transform carries the translation and orientation that convert the target from world space. Each result is a pair of action channels and head placement for that same second.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
@@ -64,7 +64,7 @@ The driver returns the existing head and expression ports through `IFaceSample`,
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The preparation inputs identify the actor seed, film clock, sampled world target and finite non-overlapping cues. Preparation rejects infinite or indeterminate intervals and jaw values. The track rejects non-finite sample seconds and reads the caller's actual head transform at each accepted time.
+The preparation inputs identify the actor seed, film clock, sampled world target and non-overlapping cues. Its result is a read-any-second face track using the caller's actual head transform.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
