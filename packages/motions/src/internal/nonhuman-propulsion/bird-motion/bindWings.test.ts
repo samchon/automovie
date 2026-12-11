@@ -57,7 +57,7 @@ describe("bindWings", () => {
     acceleration: 2,
     deceleration: 2,
   });
-  if (!course.success) throw new Error(course.fix);
+  if (!course.success) throw new Error(course.errors.map(({ reason }) => reason).join("\n"));
 
   test("binds flapping wingbeat cycles on the course clock and clamps out-of-window reads", () => {
     const bound = bindWings(

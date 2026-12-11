@@ -42,7 +42,7 @@ describe("entity vehicle hull wave", () => {
         },
       ],
     });
-    if (!water.success) throw new Error(water.fix);
+    if (!water.success) throw new Error(water.errors.map(({ reason }) => reason).join("\n"));
     const { entity, vehicle } = vehicleEntities.boat();
     let contactReads: number = 0;
     let heightReads: number = 0;
@@ -134,7 +134,7 @@ describe("entity wave", () => {
         },
       ],
     });
-    if (!ocean.success) throw new Error(ocean.fix);
+    if (!ocean.success) throw new Error(ocean.errors.map(({ reason }) => reason).join("\n"));
     const ground: IAutoMovieMotionGround = ocean.value.ground(0);
 
     predicate(

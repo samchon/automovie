@@ -512,7 +512,7 @@ describe("entity vehicle hull wave longitudinal", () => {
         },
       ],
     });
-    if (!ocean.success) throw new Error(ocean.fix);
+    if (!ocean.success) throw new Error(ocean.errors.map(({ reason }) => reason).join("\n"));
 
     const { entity, vehicle } = vehicleEntities.boat();
     const trajectory = vehicleEntities.plan({

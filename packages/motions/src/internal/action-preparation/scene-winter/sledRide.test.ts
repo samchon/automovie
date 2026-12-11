@@ -11,6 +11,7 @@ import { AutoMovieMotionHumanObject, AutoMovieMotionHumanRefusal } from "../../.
 import { captureRefusal } from "../../test/motions/captureRefusal";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
+import { requireArchetypeFixture } from "../../test/requireArchetypeFixture";
 import { sledRide } from "./sledRide";
 
 /**
@@ -33,7 +34,7 @@ describe("sledRide", () => {
     model: AutoMovieArchetypeRunnerSled.Model,
     params: Partial<IAutoMovieMotionHumanScene.ISledRide> = {},
   ): () => unknown {
-    const sled = AutoMovieArchetypeRunnerSled.create({ model });
+    const sled = requireArchetypeFixture(AutoMovieArchetypeRunnerSled.create({ model }));
     const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "sled",
       sled,
