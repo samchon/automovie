@@ -223,9 +223,9 @@ describe("tasks utensil template plan", () => {
         fixed: true,
       },
     );
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanUtensilTasks.crankJack(
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanUtensilTasks.crankJack(
       motionActionContext(body, props, { posture, props: [source] }),
-    );
+    ));
     assertEvents(plan, "turned", [["engaged", 0.75], ["turned", 1.5], ["returned", 2.25]]);
     assert.deepEqual(plan.holds, []);
     const driver = plan.drives.find(({ prop, articulation }) => prop === "jack" && articulation === "turn");

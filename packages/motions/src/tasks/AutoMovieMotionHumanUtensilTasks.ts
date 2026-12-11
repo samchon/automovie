@@ -67,13 +67,13 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * lift and attached load move with the jack's own declared mechanism.
    *
    * @param context The jack handle, free hand, timing and signed travel.
-   * @returns The prepared crank stroke, decisive at `turned`.
-   * @throws {Error} If the hand, hinge, travel, timing or reach refuses.
+   * @returns The stroke, decisive at `turned`, or the available preparation and its findings.
+   * Reports hand, hinge, travel, timing and reach refusals.
    * @mechanics delegated
    */
   export function crankJack(
     context: IAutoMovieMotionHumanActionContext<IJackCrank>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanCrankJack> {
     return prepareHumanCrankJack(context);
   }
 
