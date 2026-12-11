@@ -59,6 +59,15 @@ export interface IAutoMovieHumanSkinInstance {
   positions(): Float64Array;
 
   /**
+   * Read the posed positions `[x, y, z, ...]` of one of the prepared skin's
+   * eye globes or mouth parts, by its piece name, in the body's frame in
+   * metres: a globe carried rigidly by its eye bone, a mouth part skinned to
+   * its bone with its jaw slide targets. Cached per `poseRevision` in a reused
+   * buffer; throws for a name the prepared skin has no part of.
+   */
+  partPositions(name: string): Float64Array;
+
+  /**
    * Read the resolved world transforms of all skeleton bones for the active
    * pose.
    */

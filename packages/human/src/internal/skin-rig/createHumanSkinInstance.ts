@@ -38,6 +38,18 @@ interface IFrame {
   position: IAutoMovieVector3;
 }
 
+/** An eye or mouth part's posed positions, cached per pose revision. */
+interface IPosedPart {
+  /** The pose revision `buffer` holds, or -1 before the first read. */
+  revision: number;
+
+  /** The posed positions, `[x, y, z, ...]` in the body's frame, metres. */
+  buffer: Float64Array;
+
+  /** Write the part's positions under the evaluated pose. */
+  pose: (out: Float64Array) => void;
+}
+
 /**
  * Create an independent mutable pose instance backed by an immutable prepared
  * realistic Human shape.
@@ -142,6 +154,71 @@ export function createHumanSkinInstance(
   let positionBuffer: Float64Array | null = new Float64Array(
     prepared.bodyMesh.positions.length,
   );
+  const parts: Map<string, IPosedPart> = new Map([
+    ...prepared.eyeMeshes.map((eye): [string, IPosedPart] => {
+      const rest: IAutoMovieResolvedBone = restByBone.get(eye.bone)!;
+      return [
+        eye.name,
+        {
+          revision: -1,
+          buffer: new Float64Array(eye.mesh.positions.length),
+          pose: (out: Float64Array): void => {
+            // The globe rides its bone rigidly, carried from the bone's rest
+            // frame to its posed frame about the rest origin.
+            const posed: IAutoMovieResolvedBone = cachedBones.find(
+              (b: IAutoMovieResolvedBone): boolean => b.bone === eye.bone,
+            )!;
+            const turn: IAutoMovieQuaternion = mulQuat(
+              posed.worldRotation,
+              invQuat(rest.worldRotation),
+            );
+            const local: readonly number[] = eye.mesh.positions;
+            for (let v: number = 0; v < local.length; v += 3) {
+              const p: IAutoMovieVector3 = rotatePoint(turn, {
+                x: local[v]!,
+                y: local[v + 1]!,
+                z: local[v + 2]!,
+              });
+              out[v] = posed.worldPosition.x + p.x;
+              out[v + 1] = posed.worldPosition.y + p.y;
+              out[v + 2] = posed.worldPosition.z + p.z;
+            }
+          },
+        },
+      ];
+    }),
+    ...prepared.mouthMeshes.map((part): [string, IPosedPart] => {
+      const skin = AutoMovieEngineSkinning.prepareSkinMeshInto(
+        part.mesh,
+        prepared.restBones,
+        helpers,
+        prepared.jointAxes,
+      );
+      const partTargets: readonly IAutoMovieMeshMorphTarget[] =
+        part.mesh.targets ?? [];
+      const readPartMorphs =
+        AutoMovieEngineSkinning.prepareMorphTargetWeights(partTargets);
+      return [
+        part.name,
+        {
+          revision: -1,
+          buffer: new Float64Array(part.mesh.positions.length),
+          pose: (out: Float64Array): void => {
+            const morphs: (number | undefined)[] = readPartMorphs(cachedPlaced);
+            partTargets.forEach(
+              (target: IAutoMovieMeshMorphTarget, index: number): void => {
+                const value: number | undefined = expressionWeights[target.name];
+                if (value !== undefined)
+                  morphs[index] =
+                    AutoMovieEngineKinematics.clampExpressionWeight(value);
+              },
+            );
+            skin(cachedBones, out, morphs, cachedPlaced.helpers);
+          },
+        },
+      ];
+    }),
+  ]);
 
   function assertAlive(): void {
     if (disposed)
@@ -405,6 +482,19 @@ export function createHumanSkinInstance(
     positions(): Float64Array {
       ensureEvaluated();
       return positionBuffer!;
+    },
+    partPositions(name: string): Float64Array {
+      ensureEvaluated();
+      const part: IPosedPart | undefined = parts.get(name);
+      if (part === undefined)
+        throw new Error(
+          `IAutoMovieHumanSkinInstance.partPositions: no eye or mouth part "${name}"`,
+        );
+      if (part.revision !== poseRevision) {
+        part.pose(part.buffer);
+        part.revision = poseRevision;
+      }
+      return part.buffer;
     },
     resolvedBones(): readonly IAutoMovieResolvedBone[] {
       ensureEvaluated();

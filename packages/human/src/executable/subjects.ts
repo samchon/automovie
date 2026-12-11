@@ -24,6 +24,7 @@ import * as THREE from "three";
 import { AutoMovieHumanCaptureFigure } from "../capture/AutoMovieHumanCaptureFigure";
 import { AutoMovieHumanCaptureSubject } from "../capture/AutoMovieHumanCaptureSubject";
 import { AutoMovieHumanCaptureSubjects } from "../capture/AutoMovieHumanCaptureSubjects";
+import { buildHumanCaptureContactMatrix } from "../capture/buildHumanCaptureContactMatrix";
 import { HUMAN_CAPTURE_CLOSEUPS } from "../capture/HUMAN_CAPTURE_CLOSEUPS";
 import { HUMAN_CAPTURE_EXPRESSION_VIEWS } from "../capture/HUMAN_CAPTURE_EXPRESSION_VIEWS";
 import { HUMAN_CAPTURE_POSE_MATRIX } from "../capture/HUMAN_CAPTURE_POSE_MATRIX";
@@ -55,7 +56,9 @@ import { AutoMovieHumanTonguePose } from "../skeleton/AutoMovieHumanTonguePose";
  * undriven morph target alone and each expression preset, one frame per
  * second. `f1@tongue-matrix` seeks across the tongue's poses (#5090), the
  * rest and each tongue pose field at 1 and -1, with the jaw half open, from
- * the front and from above.
+ * the front and from above. `f1@contact-matrix` seeks across the poses of
+ * the skin's self-contact (#5093) that `listHumanCaptureContactPoses` lists,
+ * marking each pose's crossing triangles and reporting its region pairs.
  */
 export function subjects(): Readonly<
   Record<string, IAutoMovieRenderDrawSubject>
@@ -146,6 +149,21 @@ function buildPoseMatrix(
     .add(new THREE.Vector3(0.6, 0.1, 1).normalize().multiplyScalar(size * 1.8));
   camera.lookAt(centre);
   camera.updateMatrixWorld(true);
+
+  if (pose === "contact-matrix")
+    return buildHumanCaptureContactMatrix({
+      person,
+      prepared,
+      instance,
+      root: rootGroup,
+      scene,
+      camera,
+      raster: RASTER,
+      dispose: (): void => {
+        instance.dispose();
+        template.dispose();
+      },
+    });
 
   if (pose === "body-matrix" || pose === "body-closeups") {
     const frames: IHumanCaptureBodyFrame[] = listHumanCaptureBodyFrames(

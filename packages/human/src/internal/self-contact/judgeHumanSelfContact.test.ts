@@ -1,0 +1,84 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+
+import type { IHumanSelfContactPair } from "./IHumanSelfContactPair";
+import { judgeHumanSelfContact } from "./judgeHumanSelfContact";
+
+describe("judgeHumanSelfContact", () => {
+  const pair = (
+    a: string,
+    b: string,
+    crossings: number,
+    depth: number,
+  ): IHumanSelfContactPair => ({
+    regions: [a, b],
+    crossings,
+    crossingArea: crossings * 1e-6,
+    depth,
+    contactArea: 1e-5,
+    triangles: [],
+  });
+  const give: number = AutoMovieEngineFilmTolerance.SELF;
+
+  it("admits a press within the skin's give and no deeper", () => {
+    const verdicts = judgeHumanSelfContact(
+      [pair("a", "b", 3, give), pair("c", "d", 3, give * 1.01)],
+      [
+        { regions: ["b", "a"], kind: "press" },
+        { regions: ["c", "d"], kind: "press" },
+      ],
+    );
+    assert.deepEqual(
+      verdicts.map((verdict) => verdict.verdict),
+      ["declared", "defect"],
+    );
+  });
+
+  it("admits a touch without crossing and refuses one that crosses", () => {
+    const verdicts = judgeHumanSelfContact(
+      [pair("a", "b", 0, 0), pair("c", "d", 1, 1e-4)],
+      [
+        { regions: ["a", "b"], kind: "touch" },
+        { regions: ["c", "d"], kind: "touch" },
+      ],
+    );
+    assert.deepEqual(
+      verdicts.map((verdict) => verdict.verdict),
+      ["declared", "defect"],
+    );
+  });
+
+  it("calls an undeclared crossing a defect and an undeclared touch contact", () => {
+    const verdicts = judgeHumanSelfContact(
+      [pair("a", "a", 1, 1e-4), pair("a", "b", 0, 0)],
+      [],
+    );
+    assert.deepEqual(
+      verdicts.map((verdict) => [verdict.verdict, verdict.declared]),
+      [
+        ["defect", null],
+        ["contact", null],
+      ],
+    );
+  });
+
+  it("lists declared pairs that never met as apart, the press kept over a touch", () => {
+    const verdicts = judgeHumanSelfContact(
+      [],
+      [
+        { regions: ["a", "b"], kind: "touch" },
+        { regions: ["b", "a"], kind: "press" },
+        { regions: ["c", "c"], kind: "touch" },
+      ],
+    );
+    assert.deepEqual(
+      verdicts.map((verdict) => [verdict.regions, verdict.declared, verdict.verdict, verdict.pair]),
+      [
+        [["b", "a"], "press", "apart", null],
+        [["c", "c"], "touch", "apart", null],
+      ],
+    );
+  });
+});
