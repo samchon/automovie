@@ -4,6 +4,7 @@ import { AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion } from "@automo
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { prepareArcRotation } from "./prepareArcRotation";
 
 describe("prepareArcRotation", () => {
@@ -17,8 +18,10 @@ describe("prepareArcRotation", () => {
       joints: {},
       limbs: {},
     });
-    const curve = prepareArcRotation(0, 1, startRot, beneath, []);
-    const read = prepareReadPreparedRotation(curve);
+    const read: ReturnType<typeof prepareReadPreparedRotation> =
+      prepareReadPreparedRotation(requireMotionValue(
+        prepareArcRotation(0, 1, startRot, beneath, []),
+      ));
     const tolRad: number =
       (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180;
 

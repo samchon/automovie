@@ -30,10 +30,11 @@ export function flightPrepareFall(
   if (!fall.success) {
     if (fall.value === null) return { ...fall, value: null };
     const { entry, path }: IPreparedFallAt = fall.value;
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    const clock = AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [{ name: "descent", length: start + path.measure.land, fixed: true, event: false }],
     });
-    const prefix = prepareHumanFallPart(stature, { phases, end: "end" }, {
+    if (!clock.success) return { ...fall, value: null, errors: [...fall.errors, ...clock.errors] };
+    const prefix = prepareHumanFallPart(stature, { phases: clock.value, end: "end" }, {
       start, end: start + path.measure.land,
     }, entry, path);
     const warnings = [...(fall.warnings ?? []), ...(prefix.warnings ?? [])];
@@ -53,7 +54,8 @@ export function flightPrepareFall(
     place<Instant extends string>(
       window: IAutoMovieMotionHumanFlight.IFallWindow<Instant>,
     ): ReturnType<typeof prepareHumanFallPart<Instant>> {
-      const clock = readFallClock(window, start);
+      const clock: ReturnType<typeof readFallClock<Instant>> =
+        readFallClock(context, window, start);
       return clock.success ? prepareHumanFallPart(stature, window, clock.value, entry, path) : clock;
     },
   };

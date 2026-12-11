@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { positive } from "./positive";
 
@@ -31,13 +32,18 @@ export function flightSolve(
         "a flight between two points is fixed by its apex or by its time, and exactly one must be given",
       fix: "give either apex or duration",
     });
-  const from: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(
-    context,
-    { target: props.start },
-  )(0).position;
-  const to: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
-    target: props.end,
-  })(0).position;
+  const origin: IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> =
+    readHumanValidation(context, (): IAutoMovieVector3 =>
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: props.start })(0).position,
+    );
+  if (!origin.success) return origin;
+  const destination: IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> =
+    readHumanValidation(context, (): IAutoMovieVector3 =>
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: props.end })(0).position,
+    );
+  if (!destination.success) return destination;
+  const from: IAutoMovieVector3 = origin.value;
+  const to: IAutoMovieVector3 = destination.value;
   const g: number = AutoMovieEngineGravity.STANDARD;
   const rise: number = to.y - from.y;
   let vy: number;

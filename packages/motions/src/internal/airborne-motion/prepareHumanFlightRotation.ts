@@ -1,6 +1,5 @@
 import {
   AutoMovieEngineAir,
-  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineGravity,
   AutoMovieEngineKinematics,
@@ -11,6 +10,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieIntegrateAirborneRotation,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -41,6 +41,7 @@ import { FLIGHT_ROTATION_TWIST } from "./FLIGHT_ROTATION_TWIST";
 import type { IFlightRotationTurn } from "./IFlightRotationTurn";
 import type { IFlightRotationWindow } from "./IFlightRotationWindow";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
@@ -64,14 +65,23 @@ export function prepareHumanFlightRotation(
     kind: "range", minimum: 0, maximum: null, unit: "s",
   });
   if (!release.success) return release;
-  const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
-    start,
-  );
+  const entered: IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null> =
+    readHumanValidation(context, (): IAutoMovieMotionHumanPosture =>
+      prepareHumanBeneath(context)(start), start,
+    );
+  if (!entered.success) return entered;
+  const entry: IAutoMovieMotionHumanPosture = entered.value;
   const { velocity }: IAutoMovieMotionHumanFlight.IMeasureRotate = props;
   const g: number = AutoMovieEngineGravity.STANDARD;
-  const target: IAutoMovieVector3 | undefined = props.land === undefined
-    ? undefined
-    : AutoMovieMotionHumanFrame.prepareAt(context, { target: props.land })(start).position;
+  const targetOf: IAutoMovieResult<IAutoMovieVector3 | undefined, IAutoMovieMotionError, null> =
+    readHumanValidation(context, (): IAutoMovieVector3 | undefined =>
+      props.land === undefined
+        ? undefined
+        : AutoMovieMotionHumanFrame.prepareAt(context, { target: props.land })(start).position,
+      start,
+    );
+  if (!targetOf.success) return targetOf;
+  const target: IAutoMovieVector3 | undefined = targetOf.value;
 
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(body);
@@ -99,12 +109,18 @@ export function prepareHumanFlightRotation(
   // The endpoint shape reopens into the launch joints. Its terminal
   // attitude determines the chosen bearing height relative to the centre.
   const rest = target !== undefined && props.landing === "body" ? prepareHumanFloorRest(body) : undefined;
-  const lower = rest === undefined ? lowerFoot : (orientation: IAutoMovieQuaternion): number => {
-    const posed = rest({ ...flat, ...humanPostureHeadingAngles(orientation), limbs: {} });
-    return -posed.floor - AutoMovieEngineQuaternion.rotateVector(orientation, firstCentre).y;
-  };
+  const lower: ((orientation: IAutoMovieQuaternion) => number) | undefined =
+    target === undefined
+      ? undefined
+      : rest === undefined
+        ? prepareLowerFoot()
+        : (orientation: IAutoMovieQuaternion): number => {
+            const posed: ReturnType<typeof rest> =
+              rest({ ...flat, ...humanPostureHeadingAngles(orientation), limbs: {} });
+            return -posed.floor - AutoMovieEngineQuaternion.rotateVector(orientation, firstCentre).y;
+          };
   const drop: number =
-    target === undefined ? 0 : origin.y - target.y + lower(requested());
+    target === undefined ? 0 : origin.y - target.y + lower!(requested());
   const discriminant: number = velocity.y ** 2 + 2 * g * drop;
   if (discriminant < 0) return refuseLanding(discriminant, start, target ?? origin);
   const landingSpeed: number = Math.sqrt(discriminant);
@@ -242,7 +258,7 @@ export function prepareHumanFlightRotation(
   if (target !== undefined) {
     const arrived: IAutoMovieVector3 = projectile(duration).position;
     const orientation: IAutoMovieQuaternion = candidate.flight.orientation(end);
-    const height: number = arrived.y + lower(orientation) - target.y;
+    const height: number = arrived.y + lower!(orientation) - target.y;
     const miss: number = props.landingPlacement === "height" ? Math.abs(height) : frameMiss(arrived, orientation, target, height);
     if (miss > AutoMovieEngineFilmTolerance.SITE) return { ...refuseLanding(miss, end, value.read(end).root), value };
   }
@@ -279,20 +295,20 @@ export function prepareHumanFlightRotation(
     );
   }
 
-  function lowerFoot(orientation: IAutoMovieQuaternion): number {
-    let lowest: number = Infinity;
-    for (const side of ["leftFoot", "rightFoot"] as const) {
-      const index: number = AutoMovieEngineBoneIndex[side];
-      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        first[index]!.worldPosition,
-        firstCentre,
-      );
-      lowest = Math.min(
-        lowest,
-        AutoMovieEngineQuaternion.rotateVector(orientation, offset).y - body.rest[index]!.y,
-      );
-    }
-    return lowest;
+  function prepareLowerFoot(): (orientation: IAutoMovieQuaternion) => number {
+    // The ball and heel are the same material points checked by the landing
+    // law. A raised heel must not put the neutral ankle height on the floor.
+    const sole: IAutoMovieVector3[] = (["ballLeft", "heelLeft", "ballRight", "heelRight"] as const)
+      .map((name): IAutoMovieVector3 => {
+        const socket: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets[name];
+        const point: IAutoMovieVector3 =
+          AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(first);
+        return AutoMovieEngineVector3.subtract(point, firstCentre);
+      });
+    return (orientation: IAutoMovieQuaternion): number =>
+      Math.min(...sole.map((point: IAutoMovieVector3): number =>
+        AutoMovieEngineQuaternion.rotateVector(orientation, point).y,
+      ));
   }
 
   function prepareJoints(): (time: number) => IAutoMovieMotionHumanPosture["joints"] {

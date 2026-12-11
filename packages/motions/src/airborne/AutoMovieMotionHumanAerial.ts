@@ -126,11 +126,8 @@ export namespace AutoMovieMotionHumanAerial {
    * to absorb the landing.
    *
    * @param context The standing performer, the apex, the push and the spot.
-   * @returns The prepared jump, ending airborne.
-   * @throws {Error} As `AutoMovieMotionHumanFlight.solve`
-   *   for an apex that is not positive or lower than the spot's rise, and as
-   *   `AutoMovieMotionHumanFlight.takeoff` for an unplanted stance or a depth
-   *   outside its range.
+   * @returns The prepared jump ending airborne, or the timing, apex or
+   *   support findings with any usable motion.
    * @mechanics delegated
    */
   export function jump(
@@ -139,10 +136,9 @@ export namespace AutoMovieMotionHumanAerial {
     const solved = solve(context);
     if (!solved.success) return solved;
     const flight = solved.value;
-    const phases: IAutoMovieMotionHumanPhases<Instant> = sequence(
-      context,
-      flight.duration,
-    );
+    const clock: ReturnType<typeof sequence> = sequence(context, flight.duration);
+    if (!clock.success) return clock;
+    const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
     const propelled = AutoMovieMotionHumanFlight.velocityFromPush(flight, phases.time("flight"));
     if (!propelled.success) return propelled;
     const velocity = propelled.value;
@@ -157,13 +153,12 @@ export namespace AutoMovieMotionHumanAerial {
       AutoMovieMotionHumanAuthoring.over(context, [takeoff]),
       { phases, start: "flight", end: "end", velocity },
     );
-    const value = AutoMovieMotionHumanAuthoring.prepare(context, {
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases: moved.success ? phases : { ...phases, events: () => [] },
-      base: takeoff,
-      parts: moved.value === null ? [] : [moved.value],
+      base: launched,
+      parts: [moved],
       ...(moved.success ? { decisive: "takeoff" } : {}),
     });
-    return { ...moved, value };
   }
 
   /**
@@ -184,10 +179,8 @@ export namespace AutoMovieMotionHumanAerial {
    *
    * @param context The standing performer, the turns, shape, apex, push and
    *   spot.
-   * @returns The prepared salto, decisive as the feet leave, ending airborne.
-   * @throws {Error} As
-   *   `AutoMovieMotionHumanFlight.measureRotate` for turns the flight cannot
-   *   complete, with the feasible turns; as {@link jump}.
+   * @returns The prepared salto, decisive as the feet leave, or its findings
+   *   with any usable take-off or flight.
    * @mechanics delegated
    */
   export function salto(
@@ -200,10 +193,9 @@ export namespace AutoMovieMotionHumanAerial {
     // The push's clock does not depend on the flight's length, so the push
     // planned on the ballistic flight leaves at the same second as on the
     // measured one, and the flight is measured from its displayed release.
-    const launch: IAutoMovieMotionHumanPhases<Instant> = sequence(
-      context,
-      flight.duration,
-    );
+    const launchClock: ReturnType<typeof sequence> = sequence(context, flight.duration);
+    if (!launchClock.success) return launchClock;
+    const launch: IAutoMovieMotionHumanPhases<Instant> = launchClock.value;
     const propelled = AutoMovieMotionHumanFlight.velocityFromPush(flight, launch.time("flight"));
     if (!propelled.success) return propelled;
     const velocity = propelled.value;
@@ -228,29 +220,32 @@ export namespace AutoMovieMotionHumanAerial {
         ...turn,
         release: launch.time("flight"),
     });
-    if (!measured.success) return {
-      ...measured,
-      value: AutoMovieMotionHumanAuthoring.prepare(context, {
-        phases: { ...launch, events: () => [] }, base: takeoff, parts: [],
-      }),
-    };
-    const phases: IAutoMovieMotionHumanPhases<Instant> = sequence(
-      context,
-      measured.value.duration,
-    );
+    if (!measured.success)
+      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases: { ...launch, events: () => [] },
+        base: launched,
+        parts: [{ ...measured, value: null }],
+      });
+    const clock: ReturnType<typeof sequence> = sequence(context, measured.value.duration);
+    if (!clock.success)
+      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases: { ...launch, events: () => [] },
+        base: launched,
+        parts: [clock],
+      });
+    const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
     const turning = AutoMovieMotionHumanFlight.rotate(over, {
       ...turn,
       phases,
       start: "flight",
       end: "end",
     });
-    const value = AutoMovieMotionHumanAuthoring.prepare(context, {
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases: turning.success ? phases : { ...phases, events: () => [] },
-      base: takeoff,
-      parts: turning.value === null ? [] : [turning.value],
+      base: launched,
+      parts: [turning],
       ...(turning.success ? { decisive: "takeoff" } : {}),
     });
-    return { ...turning, value };
   }
 
   /**
@@ -291,18 +286,18 @@ export namespace AutoMovieMotionHumanAerial {
    * later (scaled by the manner's tempo). The feet stay planted.
    *
    * @param context The airborne performer, the landing feet and recovery.
-   * @returns The prepared landing, ending standing.
-   * @throws {Error} As `AutoMovieMotionHumanFlight.land`:
-   *   for an entry with no incoming velocity, a sole off the floor at
-   *   touchdown, or a recovery too short for the stance to rise.
+   * @returns The prepared landing ending standing, or findings about its
+   *   incoming velocity, touchdown support or recovery.
    * @mechanics delegated
    */
   export function land(
     context: IAutoMovieMotionHumanActionContext<ILand>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
-    const phases = AutoMovieMotionHumanPhases.sequence<"absorb">(context, {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+    const clock = AutoMovieMotionHumanPhases.sequenceResult<"absorb">(context, {
       phases: [{ name: "absorb", length: context.params.recover, event: false }],
     });
+    if (!clock.success) return clock;
+    const phases: IAutoMovieMotionHumanPhases<"start" | "absorb" | "end"> = clock.value;
     const landed = AutoMovieMotionHumanFlight.land(context, {
         phases,
         time: "start",
@@ -312,14 +307,12 @@ export namespace AutoMovieMotionHumanAerial {
           ? {}
           : { depth: context.params.depth }),
     });
-    if (!landed.success) return landed;
-    const value = AutoMovieMotionHumanAuthoring.prepare(context, {
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
-      base: landed.value,
+      base: landed,
       parts: [],
       decisive: "touchdown",
     });
-    return { ...landed, value };
   }
 
   /** The clock of a jump: the push, then the flight to the take-off height. */
@@ -349,8 +342,8 @@ export namespace AutoMovieMotionHumanAerial {
   function sequence(
     context: IAutoMovieMotionHumanActionContext<IJump>,
     flight: number,
-  ): IAutoMovieMotionHumanPhases<Instant> {
-    return AutoMovieMotionHumanPhases.sequence<"push" | "flight", "touchdown">(
+  ): IAutoMovieResult<IAutoMovieMotionHumanPhases<Instant>, IAutoMovieMotionError, null> {
+    return AutoMovieMotionHumanPhases.sequenceResult<"push" | "flight", "touchdown">(
       context,
       {
         phases: [

@@ -8,10 +8,9 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanTemplate,
 } from "@automovie/interface";
 
 import {
@@ -27,9 +26,7 @@ import { motionActionContext } from "../internal/test/motions/motionActionContex
 function perform<P extends AutoMovieMotionHumanAerial.IJump>(
   body: IAutoMovieMotionHumanBody,
   name: string,
-  template: (
-    context: IAutoMovieMotionHumanActionContext<P>,
-  ) => IAutoMovieMotionHumanPrepared,
+  template: IAutoMovieMotionHumanTemplate<P>,
   params: P,
 ): AutoMovieMotionHumanPerformance {
   return new AutoMovieMotionHumanPerformance({
