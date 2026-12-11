@@ -312,14 +312,31 @@ describe("observeRecoveryImages", (): void => {
       "cancelled",
       "pre-aborted observation is cancelled",
     );
-    assert.equal(
-      observeRecoveryImages(input, {
-        onProgress: (): void => {
-          throw new Error("observer failure");
-        },
-      }).type,
-      "failed",
-      "progress failure remains failed",
-    );
+    const failed = observeRecoveryImages(input, {
+      onProgress: (): void => {
+        throw new Error("observer failure");
+      },
+    });
+    assert.ok(!failed.success && failed.type === "failed");
+    assert.deepEqual(failed.value?.views.map(({ id }) => id), ["view.0"]);
+    assert.equal(failed.errors[0]?.reason, "observer failure");
+  });
+
+  test("retains measured views and their sibling findings when a later scan is cancelled", (): void => {
+    const input = recoveryImageFixture();
+    input.views[2].pixelProvenance = "";
+    const controller: AbortController = new AbortController();
+    const result = observeRecoveryImages(input, {
+      cancelled: (): boolean => controller.signal.aborted,
+      onProgress: (phase: string, completed: number): void => {
+        if (phase === "image-support" && completed === 1) controller.abort();
+      },
+    });
+    assert.ok(!result.success && result.type === "cancelled");
+    assert.deepEqual(result.value?.views.map(({ id }) => id), ["view.0"]);
+    assert.deepEqual(result.errors.map(({ kind, path }) => [kind, path]), [
+      ["admission", "$input.views[2]"],
+      ["cancelled", "orthographic-images-v1"],
+    ]);
   });
 });

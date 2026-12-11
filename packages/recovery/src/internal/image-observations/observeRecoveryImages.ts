@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { completeRecovery } from "../operation-results/completeRecovery";
+import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
-import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { prepareRecoveryImageChart } from "./prepareRecoveryImageChart";
@@ -35,6 +35,23 @@ export function observeRecoveryImages(
     callback: false,
   };
   const errors: IAutoMovieRecoveryError[] = [];
+  const views: IAutoMovieRecoveryImageObservation["views"] = [];
+  function observation(): IAutoMovieRecoveryImageObservation {
+    return {
+      objectId: input.objectId,
+      frame: input.frame,
+      cohort: input.cohort,
+      method: "fixed-background-channel-distance-v1",
+      views,
+    };
+  }
+  function stop(type: "cancelled" | "failed", reason: string): IAutoMovieRecoveryResult<IAutoMovieRecoveryImageObservation> {
+    return {
+      success: false, operator, type,
+      value: views.length === 0 ? null : observation(),
+      errors: [...errors, recoveryFinding(operator, type, reason)],
+    };
+  }
   function record(path: string, value: unknown, reason: string): void {
     errors.push(...refuseRecoveryAdmission(
       path, value,
@@ -50,7 +67,7 @@ export function observeRecoveryImages(
   let callback: boolean = false;
   try {
     if (pollRecoveryCancellation(cancellation))
-      return terminateRecovery(operator, "cancelled", ["Cancelled before image admission"]);
+      return stop("cancelled", "Cancelled before image admission");
 
     if (!input.objectId.trim() || !input.frame.trim())
       return refuse(
@@ -122,13 +139,12 @@ export function observeRecoveryImages(
       greenForeground[value] = Math.abs(value - green) >= threshold ? 1 : 0;
       blueForeground[value] = Math.abs(value - blue) >= threshold ? 1 : 0;
     }
-    const views: IAutoMovieRecoveryImageObservation["views"] = [];
     let retained: number = 0;
     scan: for (const [index, view] of input.views.entries()) {
       const chart: IAutoMovieRecoveryImageChartPreparation.IResult | undefined = charts[index];
       if (chart === undefined) continue;
       if (pollRecoveryCancellation(cancellation))
-        return terminateRecovery(operator, "cancelled", ["Cancelled between image scans"]);
+        return stop("cancelled", "Cancelled between image scans");
       const rows: IAutoMovieRecoveryImageObservation["views"][number]["rows"] =
         [];
       const path: string = `$input.views[${index}]`;
@@ -220,30 +236,16 @@ export function observeRecoveryImages(
       callback = false;
     }
     if (pollRecoveryCancellation(cancellation))
-      return terminateRecovery(
-        operator,
-        "cancelled",
-        ["Cancelled before observation transfer"],
-      );
-    const value: IAutoMovieRecoveryImageObservation = {
-      objectId: input.objectId,
-      frame: input.frame,
-      cohort: input.cohort,
-      method: "fixed-background-channel-distance-v1",
-      views,
-    };
-    if (errors.length === 0) return completeRecovery(operator, "complete", value, []);
+      return stop("cancelled", "Cancelled before observation transfer");
+    if (errors.length === 0) return completeRecovery(operator, "complete", observation(), []);
     return views.length === 0
       ? { success: false, value: null, operator, type: "refused", errors }
-      : { success: false, value, operator, type: "partial", errors };
+      : { success: false, value: observation(), operator, type: "partial", errors };
   } catch (failure: unknown) {
     if (!cancellation.callback && !cancellation.requested && !callback) throw failure;
-    return terminateRecovery(
-      operator,
+    return stop(
       cancellation.requested ? "cancelled" : "failed",
-      [
-        failure instanceof Error ? failure.message : String(failure),
-      ],
+      failure instanceof Error ? failure.message : String(failure),
     );
   }
 }
