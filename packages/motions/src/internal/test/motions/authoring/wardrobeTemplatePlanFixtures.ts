@@ -252,12 +252,12 @@ export namespace wardrobeTemplatePlanFixtures {
   ): IAutoMovieMotionHumanProp {
     const shell: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "helmet",
-      AutoMovieArchetypeCyclingHelmet.create({
+      requireArchetypeFixture(AutoMovieArchetypeCyclingHelmet.create({
         id: "helmet",
         width: 0.22,
         depth: 0.28,
         height: 0.14,
-      }),
+      })),
       { at: ZERO, yaw: 0 },
     );
     const entry: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(crown)(
