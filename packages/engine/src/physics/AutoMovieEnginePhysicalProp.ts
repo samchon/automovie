@@ -1,5 +1,7 @@
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "../motion/IAutoMovieEngineKernelError";
 import type {
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieResult,
   IAutoMovieMotionTrajectoryInterval,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -11,7 +13,6 @@ import { preparePhysicalPropRoll } from "../internal/physical-prop/preparePhysic
 import { preparePhysicalPropSlide } from "../internal/physical-prop/preparePhysicalPropSlide";
 import { preparePhysicalPropSpinDown } from "../internal/physical-prop/preparePhysicalPropSpinDown";
 import type { IAutoMovieEngineMotionPlan } from "../motion/IAutoMovieEngineMotionPlan";
-import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 
 /**
  * A loose prop rolling, sliding, spinning down or fluttering to the ground.
@@ -194,6 +195,11 @@ export namespace AutoMovieEnginePhysicalProp {
     rest: IAutoMovieQuaternion;
   }
 
+  /** A landed drop or playable motion through the available solve window. */
+  export type IFlutterResult =
+    | IAutoMovieResult.ISuccess<IFlutterPlan, IAutoMovieEngineKernelError<RefusalKind>>
+    | IAutoMovieResult.IFailure<IAutoMovieEngineMotionPlan, IAutoMovieEngineKernelError<RefusalKind>>;
+
   /** The failed prop or slide clock condition. */
   export type RefusalKind =
     | "size"
@@ -223,10 +229,8 @@ export namespace AutoMovieEnginePhysicalProp {
    */
   export function roll(
     props: IRoll,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IRollPlan>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return preparePhysicalPropRoll(props);
+  ): IAutoMovieEngineKernelError.IResult<IRollPlan, RefusalKind> {
+    return admitKernelResult(preparePhysicalPropRoll(props));
   }
 
   /**
@@ -252,10 +256,8 @@ export namespace AutoMovieEnginePhysicalProp {
    */
   export function slide(
     props: AutoMovieEnginePhysicalProp.ISlide,
-  ):
-    | IAutoMovieMotionPreparationSuccess<AutoMovieEnginePhysicalProp.ISlidePlan>
-    | IAutoMovieEngineRefusal<AutoMovieEnginePhysicalProp.RefusalKind> {
-    return preparePhysicalPropSlide(props);
+  ): IAutoMovieEngineKernelError.IResult<ISlidePlan, RefusalKind> {
+    return admitKernelResult(preparePhysicalPropSlide(props));
   }
 
   /**
@@ -275,10 +277,8 @@ export namespace AutoMovieEnginePhysicalProp {
    */
   export function spinDown(
     props: ISpinDown,
-  ):
-    | IAutoMovieMotionPreparationSuccess<ISpinDownPlan>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return preparePhysicalPropSpinDown(props);
+  ): IAutoMovieEngineKernelError.IResult<ISpinDownPlan, RefusalKind> {
+    return admitKernelResult(preparePhysicalPropSpinDown(props));
   }
 
   /**
@@ -299,9 +299,7 @@ export namespace AutoMovieEnginePhysicalProp {
    */
   export function flutter(
     props: IFlutter,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IFlutterPlan>
-    | IAutoMovieEngineRefusal<RefusalKind> {
+  ): IFlutterResult {
     return preparePhysicalPropFlutter(props);
   }
 }

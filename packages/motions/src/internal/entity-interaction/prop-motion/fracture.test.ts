@@ -72,8 +72,8 @@ describe("fracture", () => {
       const refused = fracture({ ...base, ...change });
       assert.equal(refused.success, false, label);
       if (refused.success) continue;
-      assert.equal(refused.type, type, label);
-      assert.equal(refused.axis, axis, label);
+      assert.equal(refused.errors[0]!.cause, type, label);
+      assert.equal(refused.errors[0]!.axis, axis, label);
     }
   });
 });
@@ -132,7 +132,7 @@ function props(reads: { poses: number } = { poses: 0 }): AutoMovieMotionProp.IFr
 
 /** The plan of an admitted fracture. */
 function admitted(result: ReturnType<typeof fracture>): AutoMovieMotionProp.IFracturePlan {
-  if (!result.success) throw new Error(result.fix);
+  if (!result.success) throw new Error(result.errors[0]!.fix);
   return result.value;
 }
 

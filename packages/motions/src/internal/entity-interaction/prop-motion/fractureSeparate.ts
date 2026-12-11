@@ -1,15 +1,13 @@
-import {
-  AutoMovieEngineMotionBallistic,
-  AutoMovieEnginePhysicalProjectile,
-  type IAutoMovieEngineRefusal,
-} from "@automovie/engine";
-import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+import type { AutoMovieEngineMotionBallistic } from "@automovie/engine";
 
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import { ZERO } from "../../reference-frames/ZERO";
 import type { IFractureSupport } from "./IFractureSupport";
 import { checkFractureFloor } from "./checkFractureFloor";
+import { describePropMotionFinding } from "./describePropMotionFinding";
 import { prepareFractureLeg } from "./prepareFractureLeg";
 import { prepareFractureSupport } from "./prepareFractureSupport";
+import { refusePropMotion } from "./refusePropMotion";
 
 /**
  * Send the staged pieces along separately authored horizontal paths.
@@ -19,25 +17,20 @@ import { prepareFractureSupport } from "./prepareFractureSupport";
  */
 export function fractureSeparate(
   props: AutoMovieMotionProp.IFractureSeparation,
-):
-  | IAutoMovieMotionPreparationSuccess<AutoMovieMotionProp.IFractureSeparationPlan>
-  | IAutoMovieEngineRefusal<
-      | "source"
-      | "floor"
-      | "velocity-count"
-      | AutoMovieEngineMotionBallistic.FlightLegRefusal
-      | AutoMovieEnginePhysicalProjectile.PlaneContactRefusal
-    > {
+): AutoMovieMotionProp.IFractureResult<AutoMovieMotionProp.IFractureSeparationPlan, AutoMovieMotionProp.FractureFallCause | "velocity-count"> {
   const prepared: ReturnType<typeof prepareFractureSupport> =
     prepareFractureSupport(props);
-  if (!prepared.success) return prepared;
-  const { instant, scope, shards, floor }: IFractureSupport = prepared.value;
+  if (!prepared.success)
+    return refusePropMotion("", "fractureSeparate", null, prepared.type, prepared, { filmTime: props.source.instant.time });
+  const { instant, scope, shards, floor, frame }: IFractureSupport = prepared.value;
   const { start, end }: typeof scope = scope;
+  const held: AutoMovieMotionProp.IFractureSeparationPlan = {
+    instant, end: start,
+    at: (t: number) => t < start ? null : shards.map((shard) => ({ shard, frame, velocity: ZERO })),
+  };
   const { velocities }: AutoMovieMotionProp.IFractureSeparation = props;
   if (velocities.length !== shards.length)
-    return {
-      success: false,
-      type: "velocity-count",
+    return refusePropMotion("", "fractureSeparate", held, "velocity-count", {
       axis: "velocities.length",
       value: velocities.length,
       feasible: {
@@ -47,7 +40,7 @@ export function fractureSeparate(
         unit: "",
       },
       fix: "Give one horizontal world rate per fracture site, in site order.",
-    };
+    }, { filmTime: start, point: frame.position });
 
   const flights: AutoMovieEngineMotionBallistic.IFlightLeg[] = [];
   for (const { x, z } of velocities) {
@@ -55,41 +48,49 @@ export function fractureSeparate(
       prepared.value,
       { x, y: 0, z },
     );
-    if (!flight.success) return flight;
+    if (!flight.success)
+      return { success: false, value: held, errors: flight.errors.map((error) =>
+        describePropMotionFinding("", "fractureSeparate", error.cause, error, { filmTime: start, point: frame.position })) };
     flights.push(flight.value);
   }
   const clear: ReturnType<typeof checkFractureFloor> = checkFractureFloor(
     flights[0]!,
     floor,
   );
-  if (!clear.success) return clear;
-  return {
-    success: true,
-    value: {
-      instant,
-      end,
-      at: (t: number): readonly AutoMovieMotionProp.IFracturePiecePlacement[] | null => {
-        if (t < start) return null;
-        const elapsed: number = t > end ? Infinity : t - start;
-        return flights.map(
-          (
-            flight: AutoMovieEngineMotionBallistic.IFlightLeg,
-            index: number,
-          ): AutoMovieMotionProp.IFracturePiecePlacement => {
-            const {
-              position,
-              rotation,
-              velocity,
-            }: AutoMovieEngineMotionBallistic.IFlightLegState =
-              flight.at(elapsed);
-            return {
-              frame: { position, rotation: rotation! },
-              shard: shards[index]!,
-              velocity,
-            };
-          },
-        );
-      },
+  if (!clear.success)
+    return { success: false, value: held, errors: clear.errors.map((error) =>
+      describePropMotionFinding("", "fractureSeparate", error.cause, error, { filmTime: start, point: frame.position })) };
+  const stop: number = clear.value === null ? end : start + clear.value.time;
+  const elapsedLimit: number = clear.value?.time ?? flights[0]!.interval.end;
+  const value: AutoMovieMotionProp.IFractureSeparationPlan = {
+    instant,
+    end: stop,
+    at: (t: number): readonly AutoMovieMotionProp.IFracturePiecePlacement[] | null => {
+      if (t < start) return null;
+      const elapsed: number = t >= stop ? elapsedLimit : t - start;
+      return flights.map(
+        (
+          flight: AutoMovieEngineMotionBallistic.IFlightLeg,
+          index: number,
+        ): AutoMovieMotionProp.IFracturePiecePlacement => {
+          const {
+            position,
+            rotation,
+            velocity: t > stop ? ZERO : velocity,
+          }: AutoMovieEngineMotionBallistic.IFlightLegState =
+            flight.at(elapsed);
+          return {
+            frame: { position, rotation: rotation! },
+            shard: shards[index]!,
+            velocity,
+          };
+        },
+      );
     },
   };
+  return clear.value === null ? { success: true, value }
+    : refusePropMotion("", "fractureSeparate", value, "floor", {
+        axis: "floor", value: stop, feasible: null,
+        fix: "Start clear of the floor and end the fall by its first contact.",
+      }, { filmTime: stop, point: { ...clear.value.witness.point, y: props.floor } });
 }

@@ -1,5 +1,6 @@
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "../motion/IAutoMovieEngineKernelError";
 import type {
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
   IAutoMovieWind,
 } from "@automovie/interface";
@@ -7,7 +8,6 @@ import type {
 import { prepareBranchSway } from "../internal/wind/prepareBranchSway";
 import { prepareWindField } from "../internal/wind/prepareWindField";
 import { readWindElementForce } from "../internal/wind/readWindElementForce";
-import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 
 /** Ambient air velocity and the aerodynamic load on a surface element. */
 export namespace AutoMovieEngineWind {
@@ -105,10 +105,8 @@ export namespace AutoMovieEngineWind {
    */
   export function prepare(
     wind: IAutoMovieWind,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IField>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return prepareWindField(wind);
+  ): IAutoMovieEngineKernelError.IResult<IField, RefusalKind> {
+    return admitKernelResult(prepareWindField(wind));
   }
 
   /**
@@ -144,9 +142,7 @@ export namespace AutoMovieEngineWind {
   export function sway(
     branch: IBranch,
     field: IField,
-  ):
-    | IAutoMovieMotionPreparationSuccess<(t: number) => IBend>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return prepareBranchSway(branch, field);
+  ): IAutoMovieEngineKernelError.IResult<(t: number) => IBend, RefusalKind> {
+    return admitKernelResult(prepareBranchSway(branch, field));
   }
 }

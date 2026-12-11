@@ -7,7 +7,7 @@ import { clock } from "./clock";
 
 describe("clock", () => {
   test("cues each tick when it settles", () => {
-    assert.deepEqual(run().plan.instants, [
+    assert.deepEqual(run().value.instants, [
       { name: "tick1", time: 10.1 },
       { name: "tick2", time: 11.1 },
     ]);
@@ -27,7 +27,7 @@ describe("clock", () => {
 });
 
 /** A second hand stepping six degrees at 10 s and 11 s. */
-function run(): IAutoMovieMotionProp.ISuccess<"frame" | "spindle"> {
+function run(): Extract<IAutoMovieMotionProp.IArticulateResult<"frame" | "spindle">, { success: true }> {
   const result = clock({
     entity: fixtureEntities.turntable(),
     placement: fixtureEntities.ORIGIN,
@@ -37,6 +37,6 @@ function run(): IAutoMovieMotionProp.ISuccess<"frame" | "spindle"> {
       { start: 11, end: 11.1, from: 6, to: 12 },
     ],
   });
-  if (!result.success) throw new Error(`${result.axis}: ${result.reason}`);
+  if (!result.success) throw new Error(`${result.errors[0]!.axis}: ${result.errors[0]!.reason}`);
   return result;
 }

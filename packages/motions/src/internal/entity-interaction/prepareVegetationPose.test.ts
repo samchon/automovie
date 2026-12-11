@@ -125,8 +125,8 @@ describe("prepareVegetationPose", () => {
         : prepareVegetationPose(input, branches);
       assert.equal(result.success, false, axis);
       if (result.success) continue;
-      assert.equal(result.type, type, axis);
-      assert.equal(result.axis, axis, type);
+      assert.equal(result.errors[0]!.cause, type, axis);
+      assert.equal(result.errors[0]!.axis, axis, type);
     }
   });
 });
@@ -238,7 +238,7 @@ function changeBone(
 
 /** The plan of an admitted pose. */
 function admitted(result: ReturnType<typeof prepareVegetationPose<Link>>): Plan {
-  if (!result.success) throw new Error(`${result.axis}: ${result.fix}`);
+  if (!result.success) throw new Error(`${result.errors[0]!.axis}: ${result.errors[0]!.fix}`);
   return result.value;
 }
 

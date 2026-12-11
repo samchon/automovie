@@ -179,7 +179,7 @@ describe("entity prop articulate", () => {
     );
 
     // 4. Refusals.
-    const gap: IAutoMovieMotionProp.ISuccess | IAutoMovieMotionProp.IFailure =
+    const gap: IAutoMovieMotionProp.IArticulateResult =
       propArticulate({
         entity,
         placement: fixtureEntities.ORIGIN,
@@ -190,9 +190,9 @@ describe("entity prop articulate", () => {
       });
     predicate(
       "a track away from the last value is refused",
-      !gap.success && gap.axis === "tracks[1].profile",
+      !gap.success && gap.errors[0]!.axis === "tracks[1].profile",
     );
-    const overlap: IAutoMovieMotionProp.ISuccess | IAutoMovieMotionProp.IFailure =
+    const overlap: IAutoMovieMotionProp.IArticulateResult =
       propArticulate({
         entity,
         placement: fixtureEntities.ORIGIN,
@@ -203,7 +203,7 @@ describe("entity prop articulate", () => {
       });
     predicate(
       "an overlapping track is refused",
-      !overlap.success && overlap.axis === "tracks[1].profile.start",
+      !overlap.success && overlap.errors[0]!.axis === "tracks[1].profile.start",
     );
 
     // 5. A locked door.
@@ -216,7 +216,7 @@ describe("entity prop articulate", () => {
       start: 1,
       end: 2.5,
     };
-    const forced: IAutoMovieMotionProp.ISuccess | IAutoMovieMotionProp.IFailure =
+    const forced: IAutoMovieMotionProp.IArticulateResult =
       propArticulate({
         entity: locked,
         placement: fixtureEntities.ORIGIN,
@@ -225,12 +225,11 @@ describe("entity prop articulate", () => {
     predicate(
       "a locked leaf does not swing",
       !forced.success &&
-        forced.axis === "tracks" &&
-        forced.reason.includes("locked"),
+        forced.errors[0]!.axis === "tracks" &&
+        forced.errors[0]!.reason.includes("locked"),
     );
     const unlocked:
-      | IAutoMovieMotionProp.ISuccess
-      | IAutoMovieMotionProp.IFailure = propArticulate({
+      IAutoMovieMotionProp.IArticulateResult = propArticulate({
       entity: locked,
       placement: fixtureEntities.ORIGIN,
       tracks: [
@@ -242,7 +241,7 @@ describe("entity prop articulate", () => {
       ],
     });
     predicate("unlocked first, it swings", unlocked.success);
-    const beyond: IAutoMovieMotionProp.ISuccess | IAutoMovieMotionProp.IFailure =
+    const beyond: IAutoMovieMotionProp.IArticulateResult =
       propArticulate({
         entity: fixtureEntities.door(),
         placement: fixtureEntities.ORIGIN,
@@ -262,7 +261,7 @@ describe("entity prop articulate", () => {
       });
     predicate(
       "a swing past the hinge is refused",
-      !beyond.success && beyond.axis === "tracks",
+      !beyond.success && beyond.errors[0]!.axis === "tracks",
     );
   });
 
@@ -272,13 +271,12 @@ describe("entity prop articulate", () => {
     props: IAutoMovieMotionProp.IArticulateProps<"frame" | "leaf">,
   ): IAutoMovieMotionEntityPlan<"frame" | "leaf"> {
     const result:
-      | IAutoMovieMotionProp.ISuccess<"frame" | "leaf">
-      | IAutoMovieMotionProp.IFailure = propArticulate(props);
+      IAutoMovieMotionProp.IArticulateResult<"frame" | "leaf"> = propArticulate(props);
     if (!result.success)
       throw new Error(
-        `the movement is refused: ${result.axis}: ${result.reason}`,
+        `the movement is refused: ${result.errors[0]!.axis}: ${result.errors[0]!.reason}`,
       );
-    return result.plan;
+    return result.value;
   }
 });
 
@@ -543,8 +541,8 @@ describe("sport aquatic crew closeout", () => {
           },
         ]),
       });
-      if (!result.success) throw new Error(result.reason);
-      return AutoMovieEngineEntity.prepareReader(result.plan);
+      if (!result.success) throw new Error(result.errors[0]!.reason);
+      return AutoMovieEngineEntity.prepareReader(result.value);
     }
     const crossed: IAutoMovieMotionEntityReader = plan(false);
     const returned: IAutoMovieMotionEntityReader = plan(true);

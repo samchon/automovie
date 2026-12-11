@@ -41,7 +41,7 @@ export namespace AutoMovieMotionMachine {
    */
   export function stroke<Link extends string>(
     props: IStroke<Link>,
-  ): IAutoMovieMotionProp.ISuccess<Link> | IAutoMovieMotionProp.IFailure {
+  ): IAutoMovieMotionProp.IArticulateResult<Link> {
     return strokeImplementation<Link>(props);
   }
 
@@ -58,7 +58,7 @@ export namespace AutoMovieMotionMachine {
    */
   export function drawbridge<Link extends string>(
     props: IStroke<Link>,
-  ): IAutoMovieMotionProp.ISuccess<Link> | IAutoMovieMotionProp.IFailure {
+  ): IAutoMovieMotionProp.IArticulateResult<Link> {
     return drawbridgeImplementation<Link>(props);
   }
 
@@ -76,7 +76,7 @@ export namespace AutoMovieMotionMachine {
    */
   export function crankSlider<Link extends string>(
     props: IStroke<Link>,
-  ): IAutoMovieMotionProp.ISuccess<Link> | IAutoMovieMotionProp.IFailure {
+  ): IAutoMovieMotionProp.IArticulateResult<Link> {
     return crankSliderImplementation<Link>(props);
   }
 
@@ -93,7 +93,7 @@ export namespace AutoMovieMotionMachine {
    */
   export function ferrisWheel<Link extends string>(
     props: IStroke<Link>,
-  ): IAutoMovieMotionProp.ISuccess<Link> | IAutoMovieMotionProp.IFailure {
+  ): IAutoMovieMotionProp.IArticulateResult<Link> {
     return ferrisWheelImplementation<Link>(props);
   }
 
@@ -121,7 +121,7 @@ export namespace AutoMovieMotionMachine {
    */
   export function clock<Link extends string>(
     props: IClock<Link>,
-  ): IAutoMovieMotionProp.ISuccess<Link> | IAutoMovieMotionProp.IFailure {
+  ): IAutoMovieMotionProp.IArticulateResult<Link> {
     return clockImplementation<Link>(props);
   }
 
@@ -221,5 +221,5 @@ export namespace AutoMovieMotionMachine {
 
   /** The handling plans or the articulation and attachment constraints. */
   export type IHandlingResult<Machine extends string, Load extends string> =
-    IAutoMovieResult<IHandled<Machine, Load>, IAutoMovieConstraintError>;
+    IAutoMovieResult<IHandled<Machine, Load>, IAutoMovieConstraintError | IAutoMovieMotionProp.IError>;
 }

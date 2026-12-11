@@ -11,6 +11,7 @@ import type {
 
 import type { AutoMovieMotionMachine } from "../../../entity/AutoMovieMotionMachine";
 import { articulate } from "../prop-motion/articulate";
+import { holdPropMotion } from "../prop-motion/holdPropMotion";
 
 /** Place the authored drives and bind the load to the displayed holder. */
 export function moveLoad<Machine extends string, Load extends string>(
@@ -23,8 +24,7 @@ export function moveLoad<Machine extends string, Load extends string>(
     retreat,
   ];
   const result:
-    | IAutoMovieMotionProp.ISuccess<Machine>
-    | IAutoMovieMotionProp.IFailure = articulate({
+    IAutoMovieMotionProp.IArticulateResult<Machine> = articulate({
       entity,
       placement,
       tracks: phases.flatMap(
@@ -43,19 +43,13 @@ export function moveLoad<Machine extends string, Load extends string>(
           ),
       ),
     });
+  function heldLoad(): IAutoMovieMotionEntityPlan<Load> {
+    return holdPropMotion(props.load, props.loadPlacement, start);
+  }
   if (!result.success)
     return {
-      success: false,
-      errors: [{
-        domain: "constraint",
-        kind: result.feasible === null ? "physics" : "range",
-        severity: "error",
-        path: `$input.${result.axis}`,
-        value: result.value,
-        expected: result.fix,
-        reason: result.reason,
-        fix: result.fix,
-      }],
+      ...result,
+      value: { machine: result.value, load: heldLoad() },
     };
   const grip: number = approach.end;
   const release: number = carry.at(-1)!.end;
@@ -73,20 +67,21 @@ export function moveLoad<Machine extends string, Load extends string>(
       time: grip,
       parents: [
         {
-          frame: AutoMovieEngineEntity.prepareReader(result.plan).link(
+          frame: AutoMovieEngineEntity.prepareReader(result.value).link(
             props.holder,
           ),
           weight: (): number => 1,
         },
       ],
     });
-  if (!mounted.success) return mounted;
+  if (!mounted.success)
+    return { ...mounted, value: { machine: result.value, load: heldLoad() } };
   const attached = mounted.value;
   const placed: IAutoMovieRigidTransform = attached.transform(release);
   return {
     success: true,
     value: {
-      machine: { ...result.plan, instants },
+      machine: { ...result.value, instants },
       load: {
         entity: props.load,
         start: grip,

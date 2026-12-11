@@ -1,14 +1,12 @@
-import {
-  AutoMovieEngineConvexFracture,
-  type IAutoMovieEngineRefusal,
-} from "@automovie/engine";
+import { AutoMovieEngineConvexFracture } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import type { IPropMotionFinding } from "./IPropMotionFinding";
+import { refusePropMotion } from "./refusePropMotion";
 
 /**
  * Replace a convex set prop with its prepared pieces at a film cue.
@@ -26,14 +24,16 @@ import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
  */
 export function fracture<Link extends string>(
   props: AutoMovieMotionProp.IFracture<Link>,
-):
-  | IAutoMovieMotionPreparationSuccess<AutoMovieMotionProp.IFracturePlan>
-  | IAutoMovieEngineRefusal<"time" | "entity" | "geometry"> {
+): AutoMovieMotionProp.IFractureResult<AutoMovieMotionProp.IFracturePlan, "time" | "entity" | "geometry"> {
   const { source, time, geometry }: AutoMovieMotionProp.IFracture<Link> = props;
+  function refuse(
+    cause: "time" | "entity" | "geometry", finding: IPropMotionFinding,
+  ): AutoMovieMotionProp.IFractureResult<AutoMovieMotionProp.IFracturePlan, "time" | "entity" | "geometry"> {
+    return refusePropMotion(source.entity.id, "fracture", null, cause, finding,
+      cause === "time" ? { filmTime: time } : { filmTime: time, point: source.pose(time).root.position });
+  }
   if (time < source.start || time > source.end)
-    return {
-      success: false,
-      type: "time",
+    return refuse("time", {
       axis: "time",
       value: time,
       feasible: {
@@ -43,7 +43,7 @@ export function fracture<Link extends string>(
         unit: "s",
       },
       fix: "Give a film second within the source plan.",
-    };
+    });
   const bones: IAutoMovieEntity<Link>["rig"]["bones"] =
     source.entity.rig.bones;
   if (
@@ -51,23 +51,19 @@ export function fracture<Link extends string>(
     bones[0]!.parent !== null ||
     bones[0]!.joint.type !== "fixed"
   )
-    return {
-      success: false,
-      type: "entity",
+    return refuse("entity", {
       axis: "source.entity.rig",
       value: bones.length,
       feasible: null,
       fix: "Use an entity with one fixed root link.",
-    };
+    });
   if (geometry.sites.length < 2)
-    return {
-      success: false,
-      type: "geometry",
+    return refuse("geometry", {
       axis: "geometry.sites",
       value: geometry.sites.length,
       feasible: { type: "range", minimum: 2, maximum: null, unit: "" },
       fix: "Give at least two distinct sites on or inside the hull.",
-    };
+    });
   let shards: readonly AutoMovieEngineConvexFracture.IShard[];
   try {
     shards = AutoMovieEngineConvexFracture.partition(
@@ -76,14 +72,13 @@ export function fracture<Link extends string>(
     );
   } catch (error) {
     if (!(error instanceof Error)) throw error;
-    return {
-      success: false,
-      type: "geometry",
+    return refuse("geometry", {
       axis: "geometry",
       value: geometry.corners.length,
       feasible: null,
-      fix: error.message,
-    };
+      reason: error.message,
+      fix: "Provide a closed convex hull with distinct sites on or inside it.",
+    });
   }
   const { position, rotation }: IAutoMovieRigidTransform =
     source.pose(time).root;

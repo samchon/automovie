@@ -4,7 +4,6 @@ import {
   AutoMovieEnginePhysicalProjectile,
   AutoMovieEnginePhysicalProp,
   AutoMovieEngineWind,
-  type IAutoMovieEngineRefusal,
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
@@ -16,8 +15,8 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSheath,
   IAutoMovieMotionHumanWaterPolo,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionProp,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
   IAutoMovieWind,
@@ -63,9 +62,19 @@ export namespace AutoMovieMotionProp {
   }
 
   /** A placed prop plan or the physical kernel's original refusal. */
-  export type IRootResult<Link extends string> =
-    | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
-    | IAutoMovieEngineRefusal<AutoMovieEnginePhysicalProp.RefusalKind>;
+  export type IRootResult<Link extends string, Cause extends string = AutoMovieEnginePhysicalProp.RefusalKind> =
+    | IAutoMovieResult.ISuccess<IAutoMovieMotionEntityPlan<Link>, IAutoMovieMotionProp.IError<Cause>>
+    | IAutoMovieResult.IFailure<IAutoMovieMotionEntityPlan<Link> | null, IAutoMovieMotionProp.IError<Cause>>;
+
+  /** A realized replacement, or available shard motion with the findings to repair. */
+  export type IFractureResult<T, Cause extends string> =
+    | IAutoMovieResult.ISuccess<T, IAutoMovieMotionProp.IError<Cause>>
+    | IAutoMovieResult.IFailure<T | null, IAutoMovieMotionProp.IError<Cause>>;
+
+  /** Failed capture, release, or floor contact in a prepared fracture. */
+  export type FractureFallCause = "source" | "floor" | "span"
+    | AutoMovieEngineMotionBallistic.FlightLegRefusal
+    | AutoMovieEnginePhysicalProjectile.PlaneContactRefusal;
 
   /**
    * A convex prop hull and the sites that partition it in model metres.
@@ -232,9 +241,7 @@ export namespace AutoMovieMotionProp {
    */
   export function fracture<Link extends string>(
     props: IFracture<Link>,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IFracturePlan>
-    | IAutoMovieEngineRefusal<"time" | "entity" | "geometry"> {
+  ): IFractureResult<IFracturePlan, "time" | "entity" | "geometry"> {
     return fractureImplementation<Link>(props);
   }
 
@@ -257,14 +264,7 @@ export namespace AutoMovieMotionProp {
    */
   export function fractureFall(
     props: IFractureFall,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IFractureFallPlan>
-    | IAutoMovieEngineRefusal<
-        | "source"
-        | "floor"
-        | AutoMovieEngineMotionBallistic.FlightLegRefusal
-        | AutoMovieEnginePhysicalProjectile.PlaneContactRefusal
-      > {
+  ): IFractureResult<IFractureFallPlan, FractureFallCause> {
     return fractureFallImplementation(props);
   }
 
@@ -284,15 +284,7 @@ export namespace AutoMovieMotionProp {
    */
   export function fractureSeparate(
     props: IFractureSeparation,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IFractureSeparationPlan>
-    | IAutoMovieEngineRefusal<
-        | "source"
-        | "floor"
-        | "velocity-count"
-        | AutoMovieEngineMotionBallistic.FlightLegRefusal
-        | AutoMovieEnginePhysicalProjectile.PlaneContactRefusal
-      > {
+  ): IFractureResult<IFractureSeparationPlan, FractureFallCause | "velocity-count"> {
     return fractureSeparateImplementation(props);
   }
 
@@ -312,14 +304,7 @@ export namespace AutoMovieMotionProp {
    */
   export function fractureSettle(
     props: IFractureFall,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IFractureSettlePlan>
-    | IAutoMovieEngineRefusal<
-        | "source"
-        | "floor"
-        | AutoMovieEngineMotionBallistic.FlightLegRefusal
-        | AutoMovieEnginePhysicalProjectile.PlaneContactRefusal
-      > {
+  ): IFractureResult<IFractureSettlePlan, FractureFallCause> {
     return fractureSettleImplementation(props);
   }
 
@@ -410,7 +395,7 @@ export namespace AutoMovieMotionProp {
    */
   export function flutterInWind<Link extends string>(
     props: IWindFlutter<Link>,
-  ): IRootResult<Link> | IAutoMovieEngineRefusal<AutoMovieEngineWind.RefusalKind> {
+  ): IRootResult<Link, AutoMovieEnginePhysicalProp.RefusalKind | AutoMovieEngineWind.RefusalKind> {
     return flutterInWindImplementation<Link>(props);
   }
 
@@ -504,11 +489,7 @@ export namespace AutoMovieMotionProp {
    */
   export function vegetationPose<Link extends string>(
     props: IVegetationPose<Link>,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
-    | IAutoMovieEngineRefusal<
-        AutoMovieEngineWind.RefusalKind | "hinge" | "clock"
-      > {
+  ): IRootResult<Link, AutoMovieEngineWind.RefusalKind | "hinge" | "clock"> {
     return vegetationPoseImplementation<Link>(props);
   }
 
@@ -550,15 +531,7 @@ export namespace AutoMovieMotionProp {
    */
   export function vegetationSiblingPose<Link extends string>(
     props: IVegetationSiblingPose<Link>,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
-    | IAutoMovieEngineRefusal<
-        | AutoMovieEngineWind.RefusalKind
-        | "hinge"
-        | "clock"
-        | "duplicate"
-        | "non-sibling"
-      > {
+  ): IRootResult<Link, AutoMovieEngineWind.RefusalKind | "hinge" | "clock" | "duplicate" | "non-sibling"> {
     return vegetationSiblingPoseImplementation<Link>(props);
   }
 
@@ -589,7 +562,7 @@ export namespace AutoMovieMotionProp {
    */
   export function articulate<Link extends string>(
     props: IAutoMovieMotionProp.IArticulateProps<Link>,
-  ): IAutoMovieMotionProp.ISuccess<Link> | IAutoMovieMotionProp.IFailure {
+  ): IAutoMovieMotionProp.IArticulateResult<Link> {
     return articulateImplementation<Link>(props);
   }
 

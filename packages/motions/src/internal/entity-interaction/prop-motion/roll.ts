@@ -1,7 +1,7 @@
 import { AutoMovieEnginePhysicalProp } from "@automovie/engine";
 
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
-import { bindEntityRootMotion } from "../../nonhuman-transport/bindEntityRootMotion";
+import { bindPropResult } from "./bindPropResult";
 
 /**
  * Stage a rolling ball, barrel or wheel over its declared support.
@@ -13,5 +13,8 @@ export function roll<Link extends string>(
 ): AutoMovieMotionProp.IRootResult<Link> {
   const roll: ReturnType<typeof AutoMovieEnginePhysicalProp.roll> =
     AutoMovieEnginePhysicalProp.roll(props.motion);
-  return roll.success ? bindEntityRootMotion(props.entity, roll.value) : roll;
+  const { entity, motion } = props;
+  return bindPropResult(entity, "roll", roll, motion.start, {
+    filmTime: motion.start, point: motion.from.position,
+  }, motion.from);
 }

@@ -47,7 +47,7 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
     const wave: typeof AutoMovieEngineMotionChain.wave =
       AutoMovieEngineMotionChain.wave;
     const prepared: ReturnType<typeof wave> = wave(course);
-    if (!prepared.success) throw new Error(prepared.fix);
+    if (!prepared.success) throw new Error(prepared.errors[0]!.fix);
     const { at, rate, stretch, speed, advance } = prepared.value;
     const tolerance: number = 1e-12;
     const initial: number[] = stretch(0);
@@ -139,7 +139,7 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
     };
     const wave = AutoMovieEngineMotionChain.wave;
     const admitted = wave(props);
-    if (!admitted.success) throw new Error(admitted.fix);
+    if (!admitted.success) throw new Error(admitted.errors[0]!.fix);
     const preview = admitted.value;
     const tolerance: number = 1e-12;
     const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -207,16 +207,16 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
     });
     assert.ok(
       !negativeDuty.success &&
-        negativeDuty.type === "amplitude" &&
-        negativeDuty.axis === "duty" &&
-        negativeDuty.value === -Number.EPSILON &&
-        negativeDuty.feasible?.minimum === 0 &&
+        negativeDuty.errors[0]!.cause === "amplitude" &&
+        negativeDuty.errors[0]!.axis === "duty" &&
+        negativeDuty.errors[0]!.value === -Number.EPSILON &&
+        negativeDuty.errors[0]!.feasible?.minimum === 0 &&
         !overflow.success &&
-        overflow.type === "amplitude" &&
-        overflow.axis === "strain" &&
+        overflow.errors[0]!.cause === "amplitude" &&
+        overflow.errors[0]!.axis === "strain" &&
         !collapsed.success &&
-        collapsed.type === "amplitude" &&
-        collapsed.axis === "strain",
+        collapsed.errors[0]!.cause === "amplitude" &&
+        collapsed.errors[0]!.axis === "strain",
       "an invalid duty or a nonrepresentable position or rate refuses in preparation",
     );
   });
@@ -244,7 +244,7 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
       amplitude: (distance: number): number => distance / 4,
     };
     const transverseResult = wave(transverse);
-    if (!transverseResult.success) throw new Error(transverseResult.fix);
+    if (!transverseResult.success) throw new Error(transverseResult.errors[0]!.fix);
     const fish = transverseResult.value;
     const quarter: number = 1 / 8;
     assert.ok(
@@ -283,7 +283,7 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
       phase: 1 / 8,
     };
     const serpenoidResult = wave(serpenoid);
-    if (!serpenoidResult.success) throw new Error(serpenoidResult.fix);
+    if (!serpenoidResult.success) throw new Error(serpenoidResult.errors[0]!.fix);
     const snake = serpenoidResult.value;
     const expectedHeading: IAutoMovieVector3 = {
       x: 0.5,
@@ -340,26 +340,26 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
     const strain = wave({ ...args, type: "peristaltic", strain: 1, duty: 0.2 });
     assert.ok(
       !links.success &&
-        links.type === "links" &&
-        links.axis === "links[1]" &&
+        links.errors[0]!.cause === "links" &&
+        links.errors[0]!.axis === "links[1]" &&
         !wavelength.success &&
-        wavelength.type === "wavelength" &&
-        wavelength.value === 0 &&
+        wavelength.errors[0]!.cause === "wavelength" &&
+        wavelength.errors[0]!.value === 0 &&
         !plane.success &&
-        plane.type === "plane" &&
-        plane.value === 0 &&
+        plane.errors[0]!.cause === "plane" &&
+        plane.errors[0]!.value === 0 &&
         !envelope.success &&
-        envelope.type === "amplitude" &&
-        envelope.axis === "amplitude" &&
-        envelope.value === 1 &&
+        envelope.errors[0]!.cause === "amplitude" &&
+        envelope.errors[0]!.axis === "amplitude" &&
+        envelope.errors[0]!.value === 1 &&
         !fold.success &&
-        fold.type === "amplitude" &&
-        fold.axis === "winding" &&
-        fold.value === 100 &&
+        fold.errors[0]!.cause === "amplitude" &&
+        fold.errors[0]!.axis === "winding" &&
+        fold.errors[0]!.value === 100 &&
         !strain.success &&
-        strain.type === "amplitude" &&
-        strain.axis === "strain" &&
-        strain.value === 1,
+        strain.errors[0]!.cause === "amplitude" &&
+        strain.errors[0]!.axis === "strain" &&
+        strain.errors[0]!.value === 1,
       "typed refusals name the failing input",
     );
   });
@@ -902,7 +902,7 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
       path: line.value,
       head: (t: number): number => t,
     });
-    if (!chain.success) throw new Error(chain.fix);
+    if (!chain.success) throw new Error(chain.errors[0]!.fix);
     assert.ok(
       nclose(chain.value.length, 2, 1e-12),
       "the trailing gap has no successor",
@@ -963,7 +963,7 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
       head: (): number => 0,
     });
     assert.ok(
-      !full.success && full.type === "closed" && full.axis === "links[0].length",
+      !full.success && full.errors[0]!.cause === "closed" && full.errors[0]!.axis === "links[0].length",
       "one link cannot make a chord across a full lap",
     );
     const circuit = along({
@@ -974,7 +974,7 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
       path: square.value,
       head: (t: number): number => t,
     });
-    if (!circuit.success) throw new Error(circuit.fix);
+    if (!circuit.success) throw new Error(circuit.errors[0]!.fix);
     const [front, back] = circuit.value.at(-lap);
     assert.ok(
       nclose(circuit.value.length, lap, 1e-12) &&
@@ -1000,7 +1000,7 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
       path: outAndBack.value,
       head: (t: number): number => t,
     });
-    if (!returnPath.success) throw new Error(returnPath.fix);
+    if (!returnPath.success) throw new Error(returnPath.errors[0]!.fix);
     assert.ok(
       throwsError(() => returnPath.value.at(half), "coincident chord endpoints"),
       "a sampled chord can vanish at a repeated point",

@@ -42,7 +42,7 @@ describe("stroke", () => {
     assert.equal(stroke({ ...props, stroke: { ...DRIVE, to: 110 } }).success, true);
     const over = stroke({ ...props, stroke: { ...DRIVE, to: 110.01 } });
     assert.equal(over.success, false);
-    if (!over.success) assert.equal(over.axis, "tracks");
+    if (!over.success) assert.equal(over.errors[0]!.axis, "tracks");
   });
 
   test("refuses a fixed motor", () => {
@@ -78,9 +78,9 @@ const GONDOLA: IAutoMovieArticulatedRig.IBone<"frame" | "spindle" | "gondola"> =
 
 /** The admitted plan. */
 function run<Link extends string>(
-  result: IAutoMovieMotionProp.ISuccess<Link> | IAutoMovieMotionProp.IFailure,
-): IAutoMovieMotionProp.ISuccess<Link> {
-  if (!result.success) throw new Error(`${result.axis}: ${result.reason}`);
+  result: IAutoMovieMotionProp.IArticulateResult<Link>,
+): Extract<IAutoMovieMotionProp.IArticulateResult<Link>, { success: true }> {
+  if (!result.success) throw new Error(`${result.errors[0]!.axis}: ${result.errors[0]!.reason}`);
   return result;
 }
 

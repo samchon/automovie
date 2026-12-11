@@ -1,7 +1,7 @@
-import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 import { wingPrepare } from "../internal/motion-wing/wingPrepare";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
  * A mirrored pair of wing poses by local seconds.
@@ -112,9 +112,7 @@ export namespace AutoMovieEngineMotionWing {
    */
   export function prepare(
     props: IProps,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IPrepared>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return wingPrepare(props);
+  ): IAutoMovieEngineKernelError.IResult<IPrepared, RefusalKind> {
+    return admitKernelResult(wingPrepare(props));
   }
 }

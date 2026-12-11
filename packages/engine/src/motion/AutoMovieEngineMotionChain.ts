@@ -1,8 +1,9 @@
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 import type {
   IAutoMovieJointAxes,
   IAutoMovieJointLimitRotation,
   IAutoMovieMotionChain,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
@@ -22,7 +23,6 @@ import type { IAutoMovieEngineMotionChainAlong } from "./IAutoMovieEngineMotionC
 import type { IAutoMovieEngineMotionChainCrack } from "./IAutoMovieEngineMotionChainCrack";
 import type { IAutoMovieEngineMotionChainHinges } from "./IAutoMovieEngineMotionChainHinges";
 import type { IAutoMovieEngineMotionChainWave } from "./IAutoMovieEngineMotionChainWave";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
  * Solves an articulated chain of any rig against a goal: aiming it, so an axis
@@ -259,10 +259,8 @@ export namespace AutoMovieEngineMotionChain {
    */
   export function alongCurve(
     props: IAutoMovieEngineMotionChainAlong.IProps,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IAutoMovieEngineMotionChainAlong.ILaid>
-    | IAutoMovieEngineRefusal<IAutoMovieEngineMotionChainAlong.RefusalKind> {
-    return chainAlongCurve(props);
+  ): IAutoMovieEngineKernelError.IResult<IAutoMovieEngineMotionChainAlong.ILaid, IAutoMovieEngineMotionChainAlong.RefusalKind> {
+    return admitKernelResult(chainAlongCurve(props));
   }
 
   /**
@@ -287,12 +285,8 @@ export namespace AutoMovieEngineMotionChain {
    */
   export function crack(
     props: IAutoMovieEngineMotionChainCrack,
-  ):
-    | IAutoMovieMotionPreparationSuccess<
-        IAutoMovieEngineMotionChainCrack.IPrepared
-      >
-    | IAutoMovieEngineRefusal<IAutoMovieEngineMotionChainCrack.RefusalKind> {
-    return prepareChainCrack(props);
+  ): IAutoMovieEngineKernelError.IResult<IAutoMovieEngineMotionChainCrack.IPrepared, IAutoMovieEngineMotionChainCrack.RefusalKind> {
+    return admitKernelResult(prepareChainCrack(props));
   }
 
   /**
@@ -319,12 +313,8 @@ export namespace AutoMovieEngineMotionChain {
    */
   export function wave(
     wave: IAutoMovieEngineMotionChainWave,
-  ):
-    | IAutoMovieMotionPreparationSuccess<
-        IAutoMovieEngineMotionChainWave.IPrepared
-      >
-    | IAutoMovieEngineRefusal<IAutoMovieEngineMotionChainWave.RefusalKind> {
-    return chainWave(wave);
+  ): IAutoMovieEngineKernelError.IResult<IAutoMovieEngineMotionChainWave.IPrepared, IAutoMovieEngineMotionChainWave.RefusalKind> {
+    return admitKernelResult(chainWave(wave));
   }
 
   /**
@@ -359,11 +349,7 @@ export namespace AutoMovieEngineMotionChain {
    */
   export function hinges<Link extends string>(
     props: IAutoMovieEngineMotionChainHinges<Link>,
-  ):
-    | IAutoMovieMotionPreparationSuccess<
-        IAutoMovieEngineMotionChainHinges.IPrepared<Link>
-      >
-    | IAutoMovieEngineRefusal<IAutoMovieEngineMotionChainHinges.RefusalKind> {
-    return chainHinges(props);
+  ): IAutoMovieEngineKernelError.IResult<IAutoMovieEngineMotionChainHinges.IPrepared<Link>, IAutoMovieEngineMotionChainHinges.RefusalKind> {
+    return admitKernelResult(chainHinges(props));
   }
 }

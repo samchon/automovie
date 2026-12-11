@@ -1,12 +1,11 @@
 import {
   AutoMovieEngineMotionMechanism,
   AutoMovieEngineMotionProfile,
-  type IAutoMovieEngineRefusal,
+  type IAutoMovieEngineKernelError,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionProfile,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -26,11 +25,9 @@ import { tripRange } from "./tripRange";
  */
 export function cableCar<Link extends string>(
   props: AutoMovieMotionRail.ICableCar<Link>,
-):
-  | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
-  | IAutoMovieEngineRefusal<"head"> {
-  const refused: IAutoMovieEngineRefusal<"head"> | null = tripRange(props, 0);
-  if (refused !== null) return refused;
+): IAutoMovieEngineKernelError.IResult<IAutoMovieMotionEntityPlan<Link>, "head"> {
+  const refused: IAutoMovieEngineKernelError<"head"> | null = tripRange(props, 0);
+  if (refused !== null) return { success: false, value: null, errors: [refused] };
   const { entity, mount, path, run } = props;
   const motion: IAutoMovieMotionProfile.IPlan =
     AutoMovieEngineMotionProfile.prepare({ ...run, type: "jerk-limited" });
