@@ -1,9 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanPickUp,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -41,8 +43,8 @@ export function pickUpStance(
   authored: IAutoMovieMotionHumanGrasp.ITarget,
   carried?: IAutoMovieVector3,
   closure?: IAutoMovieRigidTransform,
-): IPickUpStanceChosen {
-  const seek: ReturnType<typeof preparePickUpSearch> = preparePickUpSearch(
+): IAutoMovieResult<IPickUpStanceChosen, IAutoMovieMotionError, null> {
+  const searching: ReturnType<typeof preparePickUpSearch> = preparePickUpSearch(
     context,
     side,
     lift,
@@ -50,6 +52,11 @@ export function pickUpStance(
     carried,
     closure,
   );
+  if (!searching.success) return searching;
+  const seek: typeof searching.value = searching.value;
+  function accepted(value: IPickUpStanceChosen): IAutoMovieResult.ISuccess<IPickUpStanceChosen, IAutoMovieMotionError> {
+    return searching.warnings === undefined ? { success: true, value } : { success: true, value, warnings: searching.warnings };
+  }
   const reachesFrom: ReturnType<typeof pickUpPosturePrepareReaches> =
     pickUpPosturePrepareReaches(context, side);
   function missed(found: IPickUpSearchSearched): boolean {
@@ -98,7 +105,7 @@ export function pickUpStance(
           found: seek(stepped, previous),
         };
   }
-  if (lift <= 0) return { found, lowered, raise: PICK_UP_LIFT_ARM };
+  if (lift <= 0) return accepted({ found, lowered, raise: PICK_UP_LIFT_ARM });
   /**
    * The lifted wrist goal after the load phase's travel.
    */
@@ -118,7 +125,7 @@ export function pickUpStance(
     found.stance.posture,
   );
   if (raise !== null || !standing)
-    return { found, lowered, raise: raise ?? PICK_UP_LIFT_ARM };
+    return accepted({ found, lowered, raise: raise ?? PICK_UP_LIFT_ARM });
 
   // The step and the grasp hang on each other: the stepped body may take
   // the grip from another side, whose lifted place lies elsewhere. The
@@ -148,9 +155,9 @@ export function pickUpStance(
       whole.lowered,
       whole.found.stance.posture,
     );
-    if (carried !== null) return { ...whole, raise: carried };
+    if (carried !== null) return accepted({ ...whole, raise: carried });
     last = whole;
     source = whole.found;
   }
-  return { ...(last ?? { found, lowered }), raise: PICK_UP_LIFT_ARM };
+  return accepted({ ...(last ?? { found, lowered }), raise: PICK_UP_LIFT_ARM });
 }

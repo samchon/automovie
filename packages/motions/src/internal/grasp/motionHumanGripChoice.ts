@@ -38,6 +38,7 @@ import type { IHumanGripCandidatesFamily } from "./IHumanGripCandidatesFamily";
 import type { IHumanGripChoiceChosen } from "./IHumanGripChoiceChosen";
 import type { IHumanGripChoiceProps } from "./IHumanGripChoiceProps";
 import { prepareGraspUse } from "./prepareGraspUse";
+import { prepareGraspUseGeometry } from "./prepareGraspUseGeometry";
 import { prepareHumanGraspHandTurns } from "./prepareHumanGraspHandTurns";
 import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
 import { prepareHumanGripCandidatesOf } from "./prepareHumanGripCandidatesOf";
@@ -148,22 +149,18 @@ export function prepareHumanGripChoice(
     body,
     side,
   )(posture);
-  const use = props.use;
-  const world: IAutoMovieRigidTransform | undefined = use === undefined ? undefined : frame;
+  const use: typeof props.use = props.use;
+  const request: Parameters<typeof prepareGraspUse>[0] | undefined = use === undefined
+    ? undefined : { context, prop: props.prop, handle: props.site, side, use };
+  const geometry: ReturnType<typeof prepareGraspUseGeometry> | undefined = request === undefined
+    ? undefined : prepareGraspUseGeometry(request, frame);
+  if (geometry?.success === false) return admitted.warnings === undefined ? geometry
+    : { ...geometry, warnings: [...admitted.warnings, ...(geometry.warnings ?? [])] };
+  const material: NonNullable<NonNullable<typeof geometry>["value"]> | undefined = geometry?.value;
   const prepareUse: (() => ReturnType<typeof prepareGraspUse>) | undefined =
-    use === undefined
+    request === undefined || material === undefined
       ? undefined
-      : () =>
-          prepareGraspUse(
-            {
-              context,
-              prop: props.prop,
-              handle: props.site,
-              side,
-              use,
-            },
-            world,
-          );
+      : () => prepareGraspUse(request, material);
   const required: IAutoMovieMotionHumanGrasp.IReachableRequired | undefined =
     prepareUse === undefined
       ? undefined
@@ -439,7 +436,9 @@ export function prepareHumanGripChoice(
     tolerance,
     closes,
   );
-  return { ...admitted, value: chosen(wrist, around(reached.turn)) };
+  const selected: IHumanGripChoiceChosen = chosen(wrist, around(reached.turn));
+  return geometry?.warnings === undefined ? { ...admitted, value: selected }
+    : { ...admitted, value: selected, warnings: [...(admitted.warnings ?? []), ...geometry.warnings] };
 
   function chosen(
     wrist: IAutoMovieMotionHumanHand.IWrist,

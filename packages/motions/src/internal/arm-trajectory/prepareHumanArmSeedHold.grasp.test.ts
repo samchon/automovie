@@ -6,6 +6,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPickUp,
+  IAutoMovieMotionHumanGrasp,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -22,6 +23,7 @@ import { placePickUpTargetAlongGrip } from "../pickup/placePickUpTargetAlongGrip
 import { handlingGraspBottle } from "../grasp/handlingGraspBottle";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import type { IProblem } from "./clearance/human-arm-seed/IProblem";
 import type { ISite } from "./human-arm-trajectory-model/ISite";
 import { prepareHumanArmSeedHold } from "./prepareHumanArmSeedHold";
@@ -57,7 +59,8 @@ test("corrects a near-miss of the bottle attitude at the 0.744 s grasp key", asy
     context,
     HumanGraspTarget(glass, "handle").at(glass.frame),
   );
-  const { chosen } = pickUpStance(context, "right", 0, target).found;
+  const chosen: IAutoMovieMotionHumanGrasp.IReach =
+    requireMotionValue(pickUpStance(context, "right", 0, target)).found.chosen;
   const angles = prepareHumanArmAnglesAngles("right");
   const base = { pose: chosen.pose, others: [] };
   const position: IAutoMovieVector3 = target.point;

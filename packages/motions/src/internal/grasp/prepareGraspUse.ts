@@ -15,7 +15,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
   IAutoMovieSeededChainFit,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -32,7 +31,6 @@ import { prepareWornGraspKey } from "../worn-prop/prepareWornGraspKey";
 import type { IGraspUseRequest } from "./IGraspUseRequest";
 import type { IPreparedGraspUseGeometry } from "./IPreparedGraspUseGeometry";
 import { prepareGraspDemandKey } from "./prepareGraspDemandKey";
-import { prepareGraspUseGeometry } from "./prepareGraspUseGeometry";
 import { prepareHumanHeldGrasped } from "./prepareHumanHeldGrasped";
 
 /*
@@ -57,17 +55,12 @@ import { prepareHumanHeldGrasped } from "./prepareHumanHeldGrasped";
  * Parameter props: The action's context, the prop and its handle, the hand,
  * the use, and how far the closed hand at a wrist keeps out of the body's
  * other parts, metres, negative inside (every roll alike when absent).
- * Parameter closure: The prop's world frame at grasp closure, or the entry
- * frame when omitted.
+ * Parameter geometry: The established material frame and body region of the use.
  * Returns: The key pose for the hand the arm shows for a candidate grasp.
- * An `affordance` refusal on `use` when the prop
- * declares no such working point, listing its contacts; a `parameter`
- * refusal on `use` for an `along` line ahead of the body, listing the other
- * lines.
  */
 export function prepareGraspUse(
   props: IGraspUseRequest,
-  closure?: IAutoMovieRigidTransform,
+  geometry: IPreparedGraspUseGeometry,
 ): (
   wrist: IAutoMovieMotionHumanHand.IWrist,
 ) => IAutoMovieMotionHumanGrasp.IKey {
@@ -82,7 +75,7 @@ export function prepareGraspUse(
     ahead,
     socket,
     roll: rollAt,
-  }: IPreparedGraspUseGeometry = prepareGraspUseGeometry(props, closure);
+  }: IPreparedGraspUseGeometry = geometry;
 
   // Worn: the key is the thing on the place it is worn (`HumanGraspWorn`).
   if (props.use.line === "worn")

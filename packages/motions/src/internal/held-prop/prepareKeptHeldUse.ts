@@ -52,12 +52,12 @@ export function prepareKeptHeldUse(
         "a grasp kept through an act brings a held prop's point to a region of the performer's own body, and this act names no held prop, no point or no such region",
       fix: `pick up a prop by a ${kept.grasp.handle} handle for this use${kept.point === undefined ? "" : ` with its ${kept.point}`} and name it as the prop, at a region of the performer's own body, or leave out the grasp`,
     });
-  return { success: true, value: prepareHeldUseGrip(
+  return prepareHeldUseGrip(
     context,
     side,
     kept.prop,
     kept.point,
     kept.grasp,
     region,
-  ) };
+  );
 }

@@ -1,11 +1,10 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPickUp,
 } from "@automovie/interface";
 
-import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
+import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
 import type { IPickUpLift } from "./IPickUpLift";
 import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";
 import { planPickUpGrasp } from "./planPickUpGrasp";
@@ -20,7 +19,7 @@ export function planCalibratedPickUpGrasp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
   side: AutoMovieHumanSide,
   lift: IPickUpLift,
-): IAutoMovieMotionHumanActionPlan | undefined {
+): ReturnType<typeof planPickUpGrasp> {
   const { params, entry } = context;
   if (
     context.carrier !== undefined ||
@@ -29,7 +28,7 @@ export function planCalibratedPickUpGrasp(
     entry.holds.left === params.prop ||
     entry.holds.right === params.prop
   )
-    return undefined;
+    return { success: true, value: undefined };
   const reader = context.prop(params.prop);
   const { prop } = reader;
   if (
@@ -46,15 +45,17 @@ export function planCalibratedPickUpGrasp(
     reader.mountAt?.(context.offset) !== undefined ||
     reader.launchAt?.(context.offset) !== undefined
   )
-    return undefined;
+    return { success: true, value: undefined };
   const aperture = prop.affordances?.find((site) => site.id === params.handle);
   if (aperture === undefined || (aperture.grip ?? "power") !== "power")
-    return undefined;
-  const target = placePickUpTargetAlongGrip(
+    return { success: true, value: undefined };
+  const material: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(prop, aperture, context.offset);
+  if (!material.success) return material;
+  const target: ReturnType<typeof placePickUpTargetAlongGrip> = placePickUpTargetAlongGrip(
     context,
-    HumanGraspTarget(prop, params.handle).at(reader.frame(context.offset)),
+    material.value.at(reader.frame(context.offset)),
   );
   if (Math.abs(target.width - 2 * prop.shapes[0].radius) >= 1e-8)
-    return undefined;
+    return { ...material, value: undefined };
   return planPickUpGrasp(context, side, lift, { type: "stationary", target });
 }

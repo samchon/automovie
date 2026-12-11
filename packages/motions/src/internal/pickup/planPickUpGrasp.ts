@@ -10,6 +10,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
@@ -24,6 +25,7 @@ import type {
   IAutoMovieMotionHumanPrehension,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -33,6 +35,8 @@ import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAng
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
@@ -59,7 +63,7 @@ import type { IPickUpInterceptResult } from "./pickUpIntercept";
 import { pickUpStance } from "./pickUpStance";
 import { prepareHumanGripBones } from "./prepareHumanGripBones";
 import { preparePickUpDigitTrajectory } from "./preparePickUpDigitTrajectory";
-import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 export function planPickUpGrasp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
@@ -71,7 +75,7 @@ export function planPickUpGrasp(
         type: "stationary";
         target: IAutoMovieMotionHumanGrasp.ITarget;
       },
-): IAutoMovieMotionHumanActionPlan | undefined {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan | undefined, IAutoMovieMotionError, null> {
   const interception =
     options.type === "moving" ? options.interception : undefined;
   const lift: number = liftPlan.height;
@@ -97,7 +101,7 @@ export function planPickUpGrasp(
   // entry lowered, turned or stepped, and how it carries the lift
   // (`pickUpStance`).
 
-  const original = pickUpStance(
+  const initial: ReturnType<typeof pickUpStance> = pickUpStance(
     context,
     side,
     lift,
@@ -105,6 +109,12 @@ export function planPickUpGrasp(
     carried,
     interception?.frame,
   );
+  if (!initial.success) return initial;
+  const original: IPickUpStanceChosen = initial.value;
+  const warnings: IAutoMovieMotionError[] = [...(initial.warnings ?? [])];
+  function accepted(value: IAutoMovieMotionHumanActionPlan | undefined): IAutoMovieResult.ISuccess<IAutoMovieMotionHumanActionPlan | undefined, IAutoMovieMotionError> {
+    return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+  }
   const collider =
     authored.colliders.length === 1 ? authored.colliders[0] : undefined;
   const close: ReturnType<typeof prepareCloseHumanGrip> = prepareCloseHumanGrip(
@@ -135,7 +145,7 @@ export function planPickUpGrasp(
     | ReturnType<typeof preparePickUpDigitTrajectory>
     | undefined;
   if (candidate !== undefined) {
-    const settled = pickUpStance(
+    const adjusted: ReturnType<typeof pickUpStance> = pickUpStance(
       context,
       side,
       lift,
@@ -143,6 +153,10 @@ export function planPickUpGrasp(
       carried,
       interception?.frame,
     );
+    if (!adjusted.success)
+      return warnings.length === 0 ? adjusted : { ...adjusted, warnings: [...warnings, ...(adjusted.warnings ?? [])] };
+    warnings.push(...(adjusted.warnings ?? []));
+    const settled: IPickUpStanceChosen = adjusted.value;
     const held = close(settled.found.chosen.shown, authored.colliders);
     const corrected = candidate.close(
       settled.found.chosen.shown,
@@ -156,7 +170,7 @@ export function planPickUpGrasp(
     }
   }
   if (interception === undefined && preparedDigits === undefined)
-    return undefined;
+    return accepted(undefined);
   const { found, lowered, raise }: IPickUpStanceChosen = chosenStance;
   const { chosen, bend, stance }: IPickUpSearchSearched = found;
   const held: IAutoMovieMotionHumanPosture = stance.posture;
@@ -224,7 +238,7 @@ export function planPickUpGrasp(
   // A key the search never built leaves its demand wholly unmet.
   const unmet: number = chosen.keys[lift > 0 ? 2 : 1]?.judged ?? Infinity;
   if (context.params.use !== undefined && unmet > STRIKING_ROLL_LIMITS.MISS)
-    throw createHumanMotionAbort({
+    return { ...refuseHumanMotion({
       kind: "reach",
       axis: "use",
       value: unmet,
@@ -236,7 +250,7 @@ export function planPickUpGrasp(
       },
       reason: `no grasp of ${context.params.prop} by ${context.params.handle} lets the ${side} hand present its ${context.params.use.tip} on the ${context.params.use.line} line: the best (turned ${chosen.turn}, tilted ${chosen.tilt} degrees, the elbow ${chosen.departure.toFixed(0)} degrees off its hint) leaves the ${context.params.use.tip} ${(unmet * 1000).toFixed(1)} mm off its place at the use's pose`,
       fix: "turn the prop where it lies so the handle can be taken from the side its use needs, take it with the other hand, or name another line for the use",
-    });
+    }, context.offset), ...(warnings.length === 0 ? {} : { warnings }) };
 
   // Where the arm alone cannot bring the wrist to its lifted place, the
   // trunk inclines or the stance straightens over the lift (`pickUpLift`).
@@ -541,7 +555,7 @@ export function planPickUpGrasp(
         }),
   });
 
-  if (preparedDigits === undefined) return traced;
+  if (preparedDigits === undefined) return accepted(traced);
   const fit = preparedDigits;
   const handBone: AutoMovieHumanoidBone = `${side}Hand`;
   const wristDemand: readonly AutoMovieHumanoidBone[] = [handBone];
@@ -575,24 +589,24 @@ export function planPickUpGrasp(
       return { ...laid, joints: { ...laid.joints, ...digits(t / reach) } };
     };
   }
-  function cannotGrip(): HumanMotionAbort {
-    return createHumanMotionAbort({
+  function cannotGrip(): Parameters<typeof createHumanMotionAbort>[0] {
+    return {
       kind: "reach",
       axis: "grip",
       value: context.params.handle,
       reason:
         "the displayed finger path cannot reach this power grip within the hand's clearance and aperture",
       fix: "move the handle outside the hand's sweep or author its approach from a clearer side",
-    });
+    };
   }
   const verifyDisplayed: NonNullable<
     IAutoMovieMotionHumanActionPlan["verifyDisplayed"]
   > = (prepareBones) => {
     const bones = prepareBones(handDemand);
     if (!fit.verifies((ratio) => bones(context.offset + reach * ratio), peak))
-      throw cannotGrip();
+      return [toHumanMotionError(cannotGrip(), context.offset + reach)];
   };
-  return {
+  return accepted({
     ...traced,
     prepare: (): IAutoMovieMotionHumanActionPlan => {
       const { prepare: _prepare, ...prepared } = traced.prepare?.() ?? traced;
@@ -622,7 +636,7 @@ export function planPickUpGrasp(
           return readHand(resolveHand(shaped).pose);
         },
       });
-      if (frames === undefined) throw cannotGrip();
+      if (frames === undefined) throw createHumanMotionAbort(cannotGrip());
       return {
         ...prepared,
         posture: prepareShaped(prepared.posture, frames),
@@ -635,5 +649,5 @@ export function planPickUpGrasp(
       };
     },
     verifyDisplayed,
-  };
+  });
 }

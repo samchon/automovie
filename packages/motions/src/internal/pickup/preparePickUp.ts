@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGrip,
@@ -87,10 +86,12 @@ export function preparePickUp(
   const lifted: ReturnType<typeof resolvePickUpLift> = resolvePickUpLift(context, side);
   if (!lifted.success) return lifted;
   const liftPlan: IPickUpLift = lifted.value;
-  const calibrated: IAutoMovieMotionHumanActionPlan | undefined =
+  const calibrated: ReturnType<typeof planCalibratedPickUpGrasp> =
     planCalibratedPickUpGrasp(context, side, liftPlan);
-  if (calibrated !== undefined) {
-    const plan = planHumanAction(calibrated, context);
+  if (!calibrated.success) return calibrated;
+  const warnings: readonly IAutoMovieMotionError[] = [...(lifted.warnings ?? []), ...(calibrated.warnings ?? [])];
+  if (calibrated.value !== undefined) {
+    const plan: ReturnType<typeof planHumanAction> = planHumanAction(calibrated.value, context);
     return {
       success: true,
       value: {
@@ -103,6 +104,7 @@ export function preparePickUp(
         parts: [],
         decisive: "gripClosed",
       },
+      ...(warnings.length === 0 ? {} : { warnings }),
     };
   }
   const lift: number = liftPlan.height;
@@ -127,7 +129,8 @@ export function preparePickUp(
     target: grip,
     side,
   });
-  if (!width.success) return width;
+  const findings: readonly IAutoMovieMotionError[] = [...warnings, ...(width.warnings ?? [])];
+  if (!width.success) return findings.length === 0 ? width : { ...width, warnings: findings };
   // Where the grip lies as the action enters, the lifted place straight above
   // it, and how far the carrying place lies from there.
   const raised: IAutoMovieVector3 = AutoMovieEngineVector3.add(taken.position, {
@@ -268,5 +271,5 @@ export function preparePickUp(
     ],
     decisive: "gripClosed",
   };
-  return { ...width, value };
+  return findings.length === 0 ? { success: true, value } : { success: true, value, warnings: findings };
 }
