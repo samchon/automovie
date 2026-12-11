@@ -54,11 +54,11 @@ describe("AutoMovieMotionHumanVariation.strike", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context = motionActionContext(body, {});
     assert.deepEqual(
-      AutoMovieMotionHumanVariation.strike(context, {
+      requireMotionValue(AutoMovieMotionHumanVariation.strike(context, {
         key: "punch/1",
         radius: 0.08,
         scatter: 0.01,
-      }),
+      })),
       { up: 0, out: 0 },
     );
   });
@@ -66,13 +66,13 @@ describe("AutoMovieMotionHumanVariation.strike", () => {
   test("spreads each repeat within the region and replays a key", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context = motionActionContext(body, {});
-    const draw = (key: string) =>
-      AutoMovieMotionHumanVariation.strike(context, {
+    const draw = (key: string): IAutoMovieMotionHumanVariation.ITangent =>
+      requireMotionValue(AutoMovieMotionHumanVariation.strike(context, {
         key,
         radius: 0.08,
         scatter: 0.01,
         manner: { variation: 1 },
-      });
+      }));
     const offsets = ["punch/1", "punch/2", "punch/3", "punch/4"].map(draw);
     for (const offset of offsets)
       assert.ok(Math.hypot(offset.up, offset.out) <= 0.08 + 1e-12);

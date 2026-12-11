@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionFrameTargetSurfacePatch,
   IAutoMovieMotionHumanActionContext,
@@ -18,6 +17,7 @@ import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGr
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { regions } from "../phase-clock/clinch/regions";
 import { headlockRegions } from "./headlockRegions";
 
@@ -55,13 +55,6 @@ export function clinch(
     up: 0,
     out: -table[side].across * half,
   });
-  const goal = (side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget =>
-    table[side].across === 0
-      ? site(side)
-      : AutoMovieMotionHumanFrame.surfacePatch(context, {
-          of: site(side),
-          placement: offset(side),
-        });
   // The approach is the farther hand's aimed movement to a grip's width on a
   // body; the hold the author's, or the defaults table's.
   const width: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
@@ -72,14 +65,21 @@ export function clinch(
     p.hold === undefined
       ? AutoMovieMotionHumanDefaults.number(context, { key: "clinch.hold" })
       : { value: p.hold };
-  const reach: number = Math.max(
-    ...(["left", "right"] as const).map((side: AutoMovieHumanSide): number =>
+  let reach: number = 0;
+  for (const side of ["left", "right"] as const) {
+    const target: ReturnType<typeof AutoMovieMotionHumanFrame.surfacePatch> =
+      table[side].across === 0
+        ? { success: true, value: site(side) }
+        : AutoMovieMotionHumanFrame.surfacePatch(context, { of: site(side), placement: offset(side) });
+    if (!target.success) return target;
+    const distance: ReturnType<typeof readHumanValidation<number>> = readHumanValidation(context, (): number =>
       AutoMovieMotionHumanFrame.prepareDistance(context, {
         from: { type: "link", link: `${side}Hand` },
-        to: goal(side),
-      })(0),
-    ),
-  );
+        to: target.value,
+      })(0));
+    if (!distance.success) return distance;
+    reach = Math.max(reach, distance.value);
+  }
   const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "ready" | "relax" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       ...(p.manner === undefined ? {} : { manner: p.manner }),

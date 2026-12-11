@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTargetGridGrid,
-  IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -253,10 +252,13 @@ function build(name: string, who: string): IMotionCaptureCase {
 
   // A reach to `ahead`, read from the owner on this body.
   const reachedAt: ReturnType<typeof prepareReached> = prepareReached(body);
-  function reach(variation: number): number {
+  function reach(variation: number): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     const points: IAutoMovieVector3[] = [];
-    for (let i: number = 0; i < VariationSeries.REPEATS; i++)
-      points.push(reachedAt(i, variation));
+    for (let i: number = 0; i < VariationSeries.REPEATS; i++) {
+      const reached: ReturnType<typeof reachedAt> = reachedAt(i, variation);
+      if (!reached.success) return reached;
+      points.push(reached.value);
+    }
     let farthest: number = 0;
     for (const a of points)
       for (const b of points)
@@ -264,19 +266,21 @@ function build(name: string, who: string): IMotionCaptureCase {
           farthest,
           AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)),
         );
-    return farthest / arm;
+    return { success: true, value: farthest / arm };
   }
-  const varied: number = reach(1);
-  const unvaried: number = reach(0);
-  verdicts.push({
+  const varied: ReturnType<typeof reach> = reach(1);
+  const unvaried: ReturnType<typeof reach> = reach(0);
+  for (const result of [varied, unvaried])
+    diagnostics.push(...(result.success ? [] : result.errors), ...(result.warnings ?? []));
+  if (varied.success) verdicts.push({
     name: "reach ahead visibly varies",
-    passed: varied >= variationCases.VISIBLE,
-    detail: `${varied.toFixed(3)} arm between the two farthest; bound ${variationCases.VISIBLE}`,
+    passed: varied.value >= variationCases.VISIBLE,
+    detail: `${varied.value.toFixed(3)} arm between the two farthest; bound ${variationCases.VISIBLE}`,
   });
-  verdicts.push({
+  if (unvaried.success) verdicts.push({
     name: "reach ahead fixed without variation",
-    passed: unvaried === 0,
-    detail: `${unvaried.toFixed(6)} arm between the two farthest`,
+    passed: unvaried.value === 0,
+    detail: `${unvaried.value.toFixed(6)} arm between the two farthest`,
   });
 
   // The strike point of a body punch.
@@ -387,7 +391,7 @@ function gestures(
  */
 function prepareReached(
   body: IAutoMovieMotionHumanBody,
-): (index: number, variation: number) => IAutoMovieVector3 {
+): (index: number, variation: number) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
   const posture = { root: { x: 0, y: 0, z: 0 }, yaw: 0 };
   const record: IAutoMovieMotionHumanTarget.IDefault =
     HUMAN_TARGET_DEFAULTS.ahead;
@@ -407,8 +411,8 @@ function prepareReached(
     "variation",
   );
   const duration: number = humanTimingTransport(distance);
-  return (index: number, variation: number): IAutoMovieVector3 => {
-    const source: IAutoMovieMotionHumanVariation.ISource | undefined =
+  return (index: number, variation: number): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> => {
+    const source: ReturnType<typeof motionHumanVariation> =
       motionHumanVariation(
         {
           skill,
@@ -419,12 +423,13 @@ function prepareReached(
         },
         { variation },
       );
-    return prepareHumanTargetFallback(
+    if (!source.success) return source;
+    return { ...source, value: prepareHumanTargetFallback(
       body,
-      prepareVaryHumanVariationPlace(source, "reach.place", body, "right")(
+      prepareVaryHumanVariationPlace(source.value, "reach.place", body, "right")(
         record,
         { distance, duration },
       ),
-    )(posture).point;
+    )(posture).point };
   };
 }

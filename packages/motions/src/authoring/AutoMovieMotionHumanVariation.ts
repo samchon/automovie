@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanVariationProfile,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_VARIATION_FREE } from "../internal/seeded-variation/HUMAN_VARIATION_FREE";
@@ -219,19 +221,17 @@ export namespace AutoMovieMotionHumanVariation {
    * @param context The occurrence's skill and series.
    * @param props The region's radius, the scatter, the travel, the key and
    *   the manner.
-   * @returns The offset, `up` and `out` in the region's tangent plane.
-   * @throws {Error} `parameter` on `manner.variation` or
+   * @returns The tangent offset, or a `parameter` finding on `manner.variation` or
    *   `manner.consistency` outside 0 to 1.
    */
   export function strike(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.IStrikeDraw,
-  ): IAutoMovieMotionHumanVariation.ITangent {
-    return humanVariationStrike(
-      motionHumanVariation(context, props.manner),
-      props.key,
-      props,
-    );
+  ): IAutoMovieResult<IAutoMovieMotionHumanVariation.ITangent, IAutoMovieMotionError, null> {
+    const source: ReturnType<typeof motionHumanVariation> = motionHumanVariation(context, props.manner);
+    return source.success
+      ? { ...source, value: humanVariationStrike(source.value, props.key, props) }
+      : source;
   }
 
   /**
