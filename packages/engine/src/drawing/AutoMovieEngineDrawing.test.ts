@@ -22,6 +22,24 @@ function readDrawingSchedule(
   return result.value;
 }
 
+function drawnTriangles(
+  polygon: Parameters<typeof AutoMovieEngineDrawing.triangulateAutoMoviePolygon>[0],
+): [number, number, number][] {
+  const result = AutoMovieEngineDrawing.triangulateAutoMoviePolygon(polygon);
+  assert.ok(result.success);
+  return result.value;
+}
+
+function drawingTriangulationRefused(
+  polygon: Parameters<typeof AutoMovieEngineDrawing.triangulateAutoMoviePolygon>[0],
+  reason: string,
+): boolean {
+  const result = AutoMovieEngineDrawing.triangulateAutoMoviePolygon(polygon);
+  return !result.success &&
+    result.value === null &&
+    result.errors.some((finding) => finding.reason.includes(reason));
+}
+
 describe("AutoMovieEngineDrawing", (): void => {
   test("clips triangles at the drawing plane", (): void => {
     /** The plane z = 0 whose normal +Z faces the viewer. */
@@ -390,9 +408,9 @@ describe("AutoMovieEngineDrawing", (): void => {
     }
 
     const square: Array<[number, number, number]> =
-      AutoMovieEngineDrawing.triangulateAutoMoviePolygon(SQUARE);
+      drawnTriangles(SQUARE);
     const reversed: Array<[number, number, number]> =
-      AutoMovieEngineDrawing.triangulateAutoMoviePolygon([...SQUARE].reverse());
+      drawnTriangles([...SQUARE].reverse());
     assert.equal(
       square.length === 2 &&
         reversed.length === 2 &&
@@ -402,22 +420,21 @@ describe("AutoMovieEngineDrawing", (): void => {
       "a square in both windings",
     );
     const ell: Array<[number, number, number]> =
-      AutoMovieEngineDrawing.triangulateAutoMoviePolygon(ELL);
+      drawnTriangles(ELL);
     assert.equal(
       ell.length === 4 && nclose(area(ELL, ell), 3, ROUNDING),
       true,
       "a concave L",
     );
     assert.deepEqual(
-      AutoMovieEngineDrawing.triangulateAutoMoviePolygon(SQUARE.slice(0, 3))
+      drawnTriangles(SQUARE.slice(0, 3))
         .length,
       1,
       "a triangle",
     );
     assert.equal(
-      throwsError(
-        () =>
-          AutoMovieEngineDrawing.triangulateAutoMoviePolygon(SQUARE.slice(0, 2)),
+      drawingTriangulationRefused(
+        SQUARE.slice(0, 2),
         "at least 3 corners",
       ),
       true,
@@ -1885,7 +1902,7 @@ describe("AutoMovieEngineDrawing opening schedule", (): void => {
             [
               "a triangle is already a triangulation",
               (): boolean =>
-                AutoMovieEngineDrawing.triangulateAutoMoviePolygon([
+                drawnTriangles([
                   { x: 0, y: 0 },
                   { x: 1, y: 0 },
                   { x: 0, y: 1 },
@@ -1894,17 +1911,14 @@ describe("AutoMovieEngineDrawing opening schedule", (): void => {
             [
               "a square is two triangles",
               (): boolean =>
-                AutoMovieEngineDrawing.triangulateAutoMoviePolygon(square).length ===
+                drawnTriangles(square).length ===
                 2,
             ],
             [
               "fewer than three corners is refused, not returned as an empty face",
               (): boolean =>
-                throwsError(
-                  (): [number, number, number][] =>
-                    AutoMovieEngineDrawing.triangulateAutoMoviePolygon(
-                      square.slice(0, 2),
-                    ),
+                drawingTriangulationRefused(
+                  square.slice(0, 2),
                   "a polygon needs at least 3 corners to triangulate, but had 2",
                 ),
             ],
@@ -1920,7 +1934,7 @@ describe("AutoMovieEngineDrawing opening schedule", (): void => {
                   { x: 0, y: 3 },
                 ];
                 const triangles: Array<[number, number, number]> =
-                  AutoMovieEngineDrawing.triangulateAutoMoviePolygon(ell);
+                  drawnTriangles(ell);
                 // Any simple polygon of n corners triangulates into n - 2 triangles,
                 // and the summed area is the L's own 5 square metres. This does not
                 // separately check overlap or containment of every triangle.
@@ -4679,7 +4693,7 @@ describe("AutoMovieEngineDrawing planar region hygiene", (): void => {
           rings: holed.rings.length,
           triangles: holed.triangles.length > 0,
           drawing:
-            AutoMovieEngineDrawing.triangulateAutoMoviePolygon(square).length,
+            drawnTriangles(square).length,
         },
         { area: 15, rings: 2, triangles: true, drawing: 2 },
       ), "a valid holed region remains constructible and drawing remains triangulable");
@@ -4708,9 +4722,8 @@ describe("AutoMovieEngineDrawing planar region hygiene", (): void => {
     assert.equal(rejected.value, null);
     assert.deepEqual({
         procedural: rejected.errors.some(({ reason }) => reason.includes("crosses itself")),
-        drawing: throwsError(
-          (): [number, number, number][] =>
-            AutoMovieEngineDrawing.triangulateAutoMoviePolygon(crossing),
+        drawing: drawingTriangulationRefused(
+          crossing,
           "crosses itself",
         ),
         footprint: AutoMovieEngineSpace.footprintConvexPieces(footprint).length,
@@ -4840,9 +4853,8 @@ describe("AutoMovieEngineDrawing planar region hygiene", (): void => {
         disjoint: true,
       }, "short, area-free, spiked, redundant, and nested rings keep distinct outcomes");
 
-    assert.deepEqual(throwsError(
-        (): [number, number, number][] =>
-          AutoMovieEngineDrawing.triangulateAutoMoviePolygon(square.slice(0, 2)),
+    assert.deepEqual(drawingTriangulationRefused(
+        square.slice(0, 2),
         "needs at least 3 corners to triangulate",
       ), true, "drawing retains its established short-ring diagnostic");
 
@@ -4858,7 +4870,7 @@ describe("AutoMovieEngineDrawing planar region hygiene", (): void => {
       { x: 0, y: 4 },
     ];
     function tiling(ring: { x: number; y: number }[]): number[] {
-      return AutoMovieEngineDrawing.triangulateAutoMoviePolygon(ring).map(
+      return drawnTriangles(ring).map(
         ([a, b, c]: [number, number, number]): number => {
           const p: { x: number; y: number } = ring[a]!;
           const q: { x: number; y: number } = ring[b]!;

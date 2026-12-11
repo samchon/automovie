@@ -72,6 +72,24 @@ function surfaceTriangleOf(
   throw new Error("point lies on no triangle");
 }
 
+function ellipticAtlasValue(
+  input: IAutoMovieCreateEllipticLoftAtlas.IInput,
+): IAutoMovieCreateEllipticLoftAtlas.IResult {
+  const result = AutoMovieEngineGeometry.createEllipticLoftAtlas(input);
+  assert.ok(result.success);
+  return result.value;
+}
+
+function ellipticAtlasRefused(
+  input: IAutoMovieCreateEllipticLoftAtlas.IInput,
+  reason: string = "",
+): boolean {
+  const result = AutoMovieEngineGeometry.createEllipticLoftAtlas(input);
+  return !result.success &&
+    result.value === null &&
+    result.errors.some((finding) => finding.reason.includes(reason));
+}
+
 describe("AutoMovieEngineGeometry", (): void => {
   test("elliptic generation publishes representable metre coefficients at the exact stations", (): void => {
     const engine = AutoMovieEngineGeometry;
@@ -90,7 +108,7 @@ describe("AutoMovieEngineGeometry", (): void => {
       maxCells: 1,
       maxVertices: 1,
     };
-    const generated = engine.createEllipticLoftAtlas(loft);
+    const generated = ellipticAtlasValue(loft);
     function rows(result: IAutoMovieCreateEllipticLoftAtlas.IResult): number[] {
       return [0, 12, 24, 36].map((index) => result.geometry.controls[index]!.y);
     }
@@ -101,7 +119,7 @@ describe("AutoMovieEngineGeometry", (): void => {
       "producer-only budget and unit radius",
     );
     function generateBetween(lowerY: number, upperY: number) {
-      return engine.createEllipticLoftAtlas({
+      return ellipticAtlasValue({
         ...loft,
         loft: { spans: [{ ...span, interval: { lowerY, upperY } }] },
       });
@@ -122,7 +140,7 @@ describe("AutoMovieEngineGeometry", (): void => {
     );
     const tiny: number = Number.MIN_VALUE;
     assert.deepEqual(
-      engine.createEllipticLoftAtlas({
+      ellipticAtlasValue({
         ...loft,
         loft: {
           spans: [
@@ -143,8 +161,8 @@ describe("AutoMovieEngineGeometry", (): void => {
       { maxVertices: 0 },
     ])
       assert.equal(
-        throwsError(
-          () => engine.createEllipticLoftAtlas({ ...loft, ...override }),
+        ellipticAtlasRefused(
+          { ...loft, ...override },
           "positive atlas budgets",
         ),
         true,
@@ -164,9 +182,8 @@ describe("AutoMovieEngineGeometry", (): void => {
     ];
     for (const [bad, message] of invalidSpans)
       assert.equal(
-        throwsError(
-          () =>
-            engine.createEllipticLoftAtlas({ ...loft, loft: { spans: [bad] } }),
+        ellipticAtlasRefused(
+          { ...loft, loft: { spans: [bad] } },
           message,
         ),
         true,
@@ -534,9 +551,7 @@ describe("AutoMovieEngineGeometry.createEllipticLoftAtlas", (): void => {
         maxVertices: 30_000,
       };
     }
-    const result: ReturnType<
-      typeof AutoMovieEngineGeometry.createEllipticLoftAtlas
-    > = AutoMovieEngineGeometry.createEllipticLoftAtlas(make());
+    const result = ellipticAtlasValue(make());
     const patches = result.geometry.patches;
 
     // 1.
@@ -577,7 +592,7 @@ describe("AutoMovieEngineGeometry.createEllipticLoftAtlas", (): void => {
     const joinedOutcome: ReturnType<
       typeof AutoMovieEngineGeometry.realizeBicubicAtlas64
     > = AutoMovieEngineGeometry.realizeBicubicAtlas64(
-      AutoMovieEngineGeometry.createEllipticLoftAtlas(crease).geometry,
+      ellipticAtlasValue(crease).geometry,
     );
     assert.ok(joinedOutcome.success);
     const joined = joinedOutcome.value;
@@ -613,16 +628,17 @@ describe("AutoMovieEngineGeometry.createEllipticLoftAtlas", (): void => {
     for (const [label, edit] of variants) {
       const input: Input = make();
       edit(input);
-      assert.ok(throwsError((): unknown =>
-          AutoMovieEngineGeometry.createEllipticLoftAtlas(input),
-        ), label);
+      assert.ok(ellipticAtlasRefused(input), label);
     }
     const starved = AutoMovieEngineGeometry.realizeBicubicAtlas64({
         ...result.geometry,
         maxCells: 1,
       });
     assert.ok(!starved.success, "one cell");
-    assert.ok(starved.value === null || !starved.value.complete, "one cell");
+    // The 20 mm quarter's first second difference exceeds the 0.1 mm
+    // tolerance after the Taylor weight, so it cannot use the sole root cell.
+    assert.equal(starved.value, null, "one cell");
+    assert.ok(starved.errors.some(({ reason }) => reason.includes("resource-unprocessed")));
   });
 });
 
@@ -1310,7 +1326,7 @@ describe("AutoMovieEngineGeometry.realizeGeometry", (): void => {
     assert.deepEqual(AutoMovieEngineGeometry.realizeGeometry(plane), AutoMovieEngineGeometry.realizeBicubicAtlas64(plane), "atlas");
 
     // 4.
-    const starved = AutoMovieEngineGeometry.createEllipticLoftAtlas({
+    const starved = ellipticAtlasValue({
       loft: {
         spans: [0, 1].map((i: number) => ({
           interval: {
@@ -1340,7 +1356,15 @@ describe("AutoMovieEngineGeometry.realizeGeometry", (): void => {
     }).geometry;
     const rejected = AutoMovieEngineGeometry.realizeGeometry(starved);
     assert.ok(!rejected.success);
-    assert.ok(rejected.value === null || !rejected.value.complete);
-    assert.ok(rejected.errors.length > 0);
+    assert.equal(rejected.value, null);
+    assert.ok(rejected.errors.some(({ reason }) => reason.includes("resource-unprocessed")));
+    const retained = AutoMovieEngineGeometry.realizeGeometry({
+      ...starved,
+      cellBudgetPolicy: "retain-coarse",
+    });
+    assert.ok(!retained.success && retained.value !== null);
+    assert.equal(retained.value.complete, false);
+    assert.ok(retained.value.mesh.indices!.length > 0);
+    assert.ok(retained.errors.some(({ reason }) => reason.includes("resource-unprocessed")));
   });
 });

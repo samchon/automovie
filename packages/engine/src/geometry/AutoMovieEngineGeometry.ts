@@ -416,7 +416,7 @@ export namespace AutoMovieEngineGeometry {
    */
   export function createEllipticLoftAtlas(
     input: IAutoMovieCreateEllipticLoftAtlas.IInput,
-  ): IAutoMovieCreateEllipticLoftAtlas.IResult {
+  ): IAutoMovieResult<IAutoMovieCreateEllipticLoftAtlas.IResult, IAutoMovieGeometryError, null> {
     return createEllipticLoftAtlasImplementation(input);
   }
 
