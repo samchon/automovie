@@ -824,6 +824,7 @@ export namespace MotionInventory {
       dressHelmet: "dressHelmet",
       placeOverHead: "placeOverHead",
       thread: "thread",
+      jacketOn: "jacketOn",
       dress: "dress",
       wardrobe: "wardrobe",
       tipHat: "tipHat",

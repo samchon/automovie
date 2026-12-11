@@ -11,7 +11,6 @@
 export const MISSING_COMMANDS = {
   // Daily life and handling.
   tiptoe: 4914,
-  jacketOn: 4974,
 
   // Exercise and stretch.
   aSkip: 4924,

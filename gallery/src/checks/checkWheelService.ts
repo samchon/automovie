@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanSegment, IAutoMovieVector3 } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
@@ -19,6 +19,23 @@ export const checkWheelService: checkSceneTakes.IReader = {
     const lowered: number = time("lower", "turned");
     const tightened: number = time("tighten", "turned");
     assert(loosened < raised && raised < removed && removed < seated && seated < lowered && lowered < tightened);
+
+    const bones = performance.bones("mechanic");
+    for (const [begin, end] of [
+      [time("loosen", "engaged"), loosened],
+      [time("raise", "engaged"), raised],
+      [time("wheel", "supported"), seated],
+      [time("lower", "engaged"), lowered],
+      [time("tighten", "engaged"), tightened],
+    ] as const) {
+      const first = bones(begin);
+      const last = bones(end);
+      for (const name of ["leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot"] as const) {
+        const slot = AutoMovieEngineBoneIndex[name];
+        const drift = AutoMovieEngineVector3.distance(first[slot]!.worldPosition, last[slot]!.worldPosition);
+        assert(drift <= AutoMovieEngineFilmTolerance.SITE, `${name} drifts ${drift} m during wheel service`);
+      }
+    }
 
     const nut = performance.state("fastener");
     assert.equal(nut(loosened)["turn"], -90);
