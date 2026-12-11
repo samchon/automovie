@@ -10,6 +10,7 @@ import { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import { createBowArchetype } from "../seeded-parameters/createBowArchetype";
 import { BOW_UNITS } from "../stage-prop-geometry/BOW_UNITS";
 import { buildCrossbow } from "./buildCrossbow";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 function crossbow(length: number, brace: number) {
   const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeBow.Affordance, AutoMovieArchetypeBow.Dimension> = new AutoMovieArchetypeBuilder({
@@ -63,7 +64,7 @@ describe("buildCrossbow cranequin", (): void => {
   const HALVES = ["string-upper", "string-lower"] as const;
 
   test("spans the string by the crank's ratio, the nock back along the stock and each tip on its arc", (): void => {
-    const bow = createBowArchetype({ kind: "crossbow" });
+    const bow = requireArchetypeFixture(createBowArchetype({ kind: "crossbow" }));
     const braced: IAutoMovieVector3 = bow.affordance("nock").frame.translation;
     // Each half turns about its own hinge at the stock's side face, so its tip
     // keeps its braced distance from that hinge.
@@ -92,7 +93,7 @@ describe("buildCrossbow cranequin", (): void => {
   });
 
   test("keeps each string half its braced length at every whole turn", (): void => {
-    const bow = createBowArchetype({ kind: "crossbow" });
+    const bow = requireArchetypeFixture(createBowArchetype({ kind: "crossbow" }));
     const braced: IAutoMovieVector3 = bow.affordance("nock").frame.translation;
     const length = Object.fromEntries(HALVES.map((half) => [half, AutoMovieEngineVector3.distance(bow.span(half).from, braced)]));
     for (let k: number = 0; k <= 30; ++k) {
@@ -106,7 +107,7 @@ describe("buildCrossbow cranequin", (): void => {
   });
 
   test("refuses the string named in a state and the crank turned past either end of its count", (): void => {
-    const bow = createBowArchetype({ kind: "crossbow" });
+    const bow = requireArchetypeFixture(createBowArchetype({ kind: "crossbow" }));
     for (const state of [{ string: 0.01 }, { crank: -1 }, { crank: FULL + 1 }])
       assert.throws(() => bow.articulate(state), AutoMovieArchetypeRefusal, JSON.stringify(state));
   });

@@ -4,8 +4,9 @@ import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
 import { createStageShaftTokenArchetype } from "./createStageShaftTokenArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-function rod(token: ReturnType<typeof createStageShaftTokenArchetype>, id: string): { radius: number; from: number; to: number } {
+function rod(token: Extract<ReturnType<typeof createStageShaftTokenArchetype>, { success: true }>["value"], id: string): { radius: number; from: number; to: number } {
   const part = token.parts.find((candidate): boolean => candidate.id === id);
   if (part?.geometry.type !== "primitive" || part.geometry.shape.type !== "cylinder" || part.transform === null) assert.fail(id);
   const half: number = part.geometry.shape.height / 2;
@@ -13,7 +14,7 @@ function rod(token: ReturnType<typeof createStageShaftTokenArchetype>, id: strin
 }
 
 test("heads the Met's bolt with its 66 mm, 19 mm wide steel head over a shaft to the head's base", (): void => {
-  const bolt = createStageShaftTokenArchetype({ kind: "bolt", model: "met33754" });
+  const bolt = requireArchetypeFixture(createStageShaftTokenArchetype({ kind: "bolt", model: "met33754" }));
   const shaft = rod(bolt, "shaft");
   const head = rod(bolt, "head");
   assert.ok(Math.abs(shaft.from) <= 1e-17);
@@ -26,7 +27,7 @@ test("heads the Met's bolt with its 66 mm, 19 mm wide steel head over a shaft to
 });
 
 test("runs an arrow's shaft the whole length, the tip at its end and the nock at its foot facing down", (): void => {
-  const arrow = createStageShaftTokenArchetype({ kind: "arrow", model: "westminster" }, 1);
+  const arrow = requireArchetypeFixture(createStageShaftTokenArchetype({ kind: "arrow", model: "westminster" }, 1));
   const length: number | undefined = arrow.dimensions.length;
   assert.ok(length !== undefined);
   assert.equal(arrow.parts.some((part): boolean => part.id === "head"), false);

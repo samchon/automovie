@@ -5,11 +5,12 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { buildStageBladeConstruction } from "./buildStageBladeConstruction";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 function blade(length: number | undefined, twoHand: boolean, edge?: readonly [number, number]) {
-  return buildStageBladeConstruction("epee", length === undefined ? {} : { length }, 1, twoHand, (builder, profile): void => {
+  return requireArchetypeFixture(buildStageBladeConstruction("epee", length === undefined ? {} : { length }, 1, twoHand, (builder, profile): void => {
     builder.ball("marker", profile.guardRadius, { x: profile.shaftRadius, y: profile.gripLength, z: profile.guardDepth });
-  }, edge);
+  }, edge));
 }
 
 function solid(archetype: ReturnType<typeof blade>, id: string) {

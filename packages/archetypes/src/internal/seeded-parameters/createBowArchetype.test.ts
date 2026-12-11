@@ -7,6 +7,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 import { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import { assertArchetypeSurfaces } from "../test/archetypes/assertArchetypeSurfaces";
 import { createBowArchetype } from "./createBowArchetype";
+import { requireArchetypeFixture } from "./requireArchetypeFixture";
 
 /** Every read model of every hand-drawn kind; a crossbow's string follows its crank, which buildCrossbow turns. */
 const BOWS: readonly AutoMovieArchetypeBow.IParams[] = AutoMovieArchetypeBow.KINDS.filter((kind) => kind !== "crossbow").flatMap((kind) =>
@@ -17,12 +18,12 @@ const BOWS: readonly AutoMovieArchetypeBow.IParams[] = AutoMovieArchetypeBow.KIN
 describe("createBowArchetype", (): void => {
   test("makes a longbow's limbs and grip of wood and leaves its string unstated", (): void => {
     // Wood on concrete rests at 0.61 to 0.88; no source gives a kinetic value.
-    assertArchetypeSurfaces(createBowArchetype({ kind: "longbow" }, 1), { lowerLimb: "wood", upperLimb: "wood", grip: "wood", string: null }, [(0.61 + 0.88) / 2, undefined]);
+    assertArchetypeSurfaces(requireArchetypeFixture(createBowArchetype({ kind: "longbow" }, 1)), { lowerLimb: "wood", upperLimb: "wood", grip: "wood", string: null }, [(0.61 + 0.88) / 2, undefined]);
   });
 
   test("bends the limbs with the drawn string: tips on their arcs about their hinges, halves joined at the nock, the nock on the arrow's line", (): void => {
     for (const params of BOWS) {
-      const bow = createBowArchetype(params);
+      const bow = requireArchetypeFixture(createBowArchetype(params));
       const label: string = `${params.kind} ${params.model}`;
       const stroke: number = bow.affordance("string").travel!;
       const braced: IAutoMovieVector3 = bow.affordance("nock").frame.translation;
@@ -51,6 +52,6 @@ describe("createBowArchetype", (): void => {
 
   test("refuses a limb named in a state, its leader being the string", (): void => {
     for (const params of BOWS)
-      assert.throws(() => createBowArchetype(params).articulate({ upperLimb: 10 }), AutoMovieArchetypeRefusal);
+      assert.throws(() => requireArchetypeFixture(createBowArchetype(params)).articulate({ upperLimb: 10 }), AutoMovieArchetypeRefusal);
   });
 });

@@ -4,10 +4,11 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
 import { BOW_RISER } from "./BOW_RISER";
 import { createStageHandBowPropArchetype } from "./createStageHandBowPropArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const INCH: number = 0.0254;
 
-type Bow = ReturnType<typeof createStageHandBowPropArchetype>;
+type Bow = Extract<ReturnType<typeof createStageHandBowPropArchetype>, { success: true }>["value"];
 
 function figures(bow: Bow): { length: number; r: number; string: number } {
   const { length, depth, brace } = bow.dimensions;
@@ -17,7 +18,7 @@ function figures(bow: Bow): { length: number; r: number; string: number } {
 
 test("braces the string a brace height in front of the belly at the stave's middle and draws it to the kind's draw length", (): void => {
   for (const [kind, draw] of [["longbow", 30], ["recurve", 28], ["horseBow", 31]] satisfies ["longbow" | "recurve" | "horseBow", number][]) {
-    const bow: Bow = createStageHandBowPropArchetype({ kind }, 2);
+    const bow: Bow = requireArchetypeFixture(createStageHandBowPropArchetype({ kind }, 2));
     const { length, string } = figures(bow);
     const slider = bow.affordance("string");
     const grip = bow.affordance("grip");
@@ -31,7 +32,7 @@ test("braces the string a brace height in front of the belly at the stave's midd
 
 test("keeps a rigid riser on a recurve or horse bow and hinges its limbs at the fadeouts", (): void => {
   for (const kind of ["longbow", "recurve", "horseBow"] satisfies ("longbow" | "recurve" | "horseBow")[]) {
-    const bow: Bow = createStageHandBowPropArchetype({ kind }, 4);
+    const bow: Bow = requireArchetypeFixture(createStageHandBowPropArchetype({ kind }, 4));
     const { length } = figures(bow);
     const riser = bow.parts.find((part): boolean => part.id === "riser");
     const fade: number = kind === "longbow" ? 0 : (length * BOW_RISER) / 2;
@@ -54,7 +55,7 @@ test("keeps a rigid riser on a recurve or horse bow and hinges its limbs at the 
 
 test("rests the lower limb's tilted capsule on the floor", (): void => {
   for (const kind of ["longbow", "recurve", "horseBow"] satisfies ("longbow" | "recurve" | "horseBow")[]) {
-    const bow: Bow = createStageHandBowPropArchetype({ kind }, 5);
+    const bow: Bow = requireArchetypeFixture(createStageHandBowPropArchetype({ kind }, 5));
     const { length, r, string } = figures(bow);
     const limb = bow.parts.find((part): boolean => part.id === "lowerLimb");
     if (limb?.geometry.type !== "primitive" || limb.transform === null) assert.fail(kind);
@@ -67,7 +68,7 @@ test("rests the lower limb's tilted capsule on the floor", (): void => {
 });
 
 test("sets the rest on the stave's side the nocking height below the nocking point", (): void => {
-  const bow: Bow = createStageHandBowPropArchetype({ kind: "recurve" }, 3);
+  const bow: Bow = requireArchetypeFixture(createStageHandBowPropArchetype({ kind: "recurve" }, 3));
   const { r } = figures(bow);
   const nockHeight: number | undefined = bow.dimensions.nockHeight;
   assert.ok(nockHeight !== undefined);

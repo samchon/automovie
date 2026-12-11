@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createLongGunArchetype } from "../stage-mechanisms/createLongGunArchetype";
 import { createStageBayonetArchetype } from "./createStageBayonetArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 const MUSKET = requireArchetypeFixture(createLongGunArchetype({ kind: "musket", id: "musket" }));
 
@@ -14,13 +14,13 @@ function barrel(): number {
 }
 
 test("bores the socket half a millimetre clear of the musket's barrel", (): void => {
-  const bore: number | undefined = createStageBayonetArchetype({ gun: MUSKET }).dimensions.bore;
+  const bore: number | undefined = requireArchetypeFixture(createStageBayonetArchetype({ gun: MUSKET })).dimensions.bore;
   assert.ok(bore !== undefined);
   assert.ok(Math.abs(bore - 2 * (barrel() + 0.0005)) <= 1e-15);
 });
 
 test("stands the four socket slabs' inner faces on the bore round the socket's axis", (): void => {
-  const bayonet = createStageBayonetArchetype({ gun: MUSKET });
+  const bayonet = requireArchetypeFixture(createStageBayonetArchetype({ gun: MUSKET }));
   const bore: number = (bayonet.dimensions.bore ?? Number.NaN) / 2;
   const axis = bayonet.affordance("socket").frame.translation;
   for (const [side, along] of [["left", "x"], ["right", "x"], ["upper", "z"], ["lower", "z"]] satisfies [string, "x" | "z"][]) {
@@ -33,5 +33,5 @@ test("stands the four socket slabs' inner faces on the bore round the socket's a
 
 test("refuses a gun other than a separate musket", (): void => {
   for (const params of [{ gun: requireArchetypeFixture(createLongGunArchetype({ kind: "rifle", id: "rifle" })) }, { gun: MUSKET, id: "musket" }])
-    assert.throws((): unknown => createStageBayonetArchetype(params), (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === "gun");
+    assertArchetypeRefused(createStageBayonetArchetype(params), { axis: "gun" });
 });

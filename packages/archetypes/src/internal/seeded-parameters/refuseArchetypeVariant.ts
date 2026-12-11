@@ -15,7 +15,10 @@ export function refuseArchetypeVariant(
     archetype,
     axis,
     value,
-    feasible: { kind: "alternatives", values: Object.keys(variants) },
+    feasible: {
+      kind: "alternatives",
+      values: Array.isArray(variants) ? variants : Object.keys(variants),
+    },
     reason: `the chosen ${axis} does not name a supported variant`,
     fix: `select one of the documented ${axis} values`,
   })]);

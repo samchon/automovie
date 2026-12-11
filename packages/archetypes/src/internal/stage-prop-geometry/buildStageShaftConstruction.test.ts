@@ -5,11 +5,12 @@ import type { IAutoMoviePrimitiveShape } from "@automovie/interface";
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { buildStageShaftConstruction } from "./buildStageShaftConstruction";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 function prop(height: number | undefined, ratio: number) {
-  return buildStageShaftConstruction("pike", height === undefined ? {} : { height }, 1, ratio, (builder, h, top, radius): void => {
+  return requireArchetypeFixture(buildStageShaftConstruction("pike", height === undefined ? {} : { height }, 1, ratio, (builder, h, top, radius): void => {
     builder.ball("ornament", radius, AutoMovieEngineVector3.create(0, h + top, 0));
-  });
+  }));
 }
 
 function solid(archetype: ReturnType<typeof prop>, id: string) {

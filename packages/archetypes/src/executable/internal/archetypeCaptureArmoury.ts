@@ -121,10 +121,10 @@ export function archetypeCaptureArmoury(): Readonly<
  */
 function carrier(kind: AutoMovieArchetypeHolster.Kind): AutoMovieArchetype {
   if (kind === "scabbard" || kind === "sheath")
-    return AutoMovieArchetypeStageBladeCarrier.create({ kind });
-  if (kind === "quiver") return AutoMovieArchetypeStageQuiver.create();
-  if (kind === "pouch") return AutoMovieArchetypeStagePouch.create();
-  return AutoMovieArchetypeStageHolster.create();
+    return requireArchetypeFixture(AutoMovieArchetypeStageBladeCarrier.create({ kind }));
+  if (kind === "quiver") return requireArchetypeFixture(AutoMovieArchetypeStageQuiver.create());
+  if (kind === "pouch") return requireArchetypeFixture(AutoMovieArchetypeStagePouch.create());
+  return requireArchetypeFixture(AutoMovieArchetypeStageHolster.create());
 }
 
 /*
@@ -132,13 +132,13 @@ function carrier(kind: AutoMovieArchetypeHolster.Kind): AutoMovieArchetype {
  */
 function token(kind: AutoMovieArchetypeProjectile.Kind): AutoMovieArchetype {
   if (kind === "arrow" || kind === "bolt")
-    return AutoMovieArchetypeStageShaftToken.create({ kind });
-  if (kind === "ball") return AutoMovieArchetypeStageBallProp.create();
-  if (kind === "roundShot") return AutoMovieArchetypeStageRoundProp.create();
-  if (kind === "grenade") return AutoMovieArchetypeStageGrenadeProp.create();
+    return requireArchetypeFixture(AutoMovieArchetypeStageShaftToken.create({ kind }));
+  if (kind === "ball") return requireArchetypeFixture(AutoMovieArchetypeStageBallProp.create());
+  if (kind === "roundShot") return requireArchetypeFixture(AutoMovieArchetypeStageRoundProp.create());
+  if (kind === "grenade") return requireArchetypeFixture(AutoMovieArchetypeStageGrenadeProp.create());
   if (kind === "cartridge")
-    return AutoMovieArchetypeStageCartridgeProp.create();
-  return AutoMovieArchetypeStageStoneProp.create();
+    return requireArchetypeFixture(AutoMovieArchetypeStageCartridgeProp.create());
+  return requireArchetypeFixture(AutoMovieArchetypeStageStoneProp.create());
 }
 
 /*
@@ -146,8 +146,8 @@ function token(kind: AutoMovieArchetypeProjectile.Kind): AutoMovieArchetype {
  */
 function bow(kind: AutoMovieArchetypeBow.Kind): AutoMovieArchetype {
   return kind === "crossbow"
-    ? AutoMovieArchetypeStageStockBowProp.create()
-    : AutoMovieArchetypeStageHandBowProp.create({ kind });
+    ? requireArchetypeFixture(AutoMovieArchetypeStageStockBowProp.create())
+    : requireArchetypeFixture(AutoMovieArchetypeStageHandBowProp.create({ kind }));
 }
 
 /*

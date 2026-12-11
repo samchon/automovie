@@ -48,7 +48,9 @@ describe("AutoMovieMotionHumanHandling.drawFromCarrier and putDownAperture", () 
    */
   test("draws the knife out along the sheath's line, returns it and refuses an empty hand", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const holster = AutoMovieArchetypeHolster.create({ kind: "sheath", blade: "knife" });
+    const holster = requireArchetypeFixture(
+      AutoMovieArchetypeHolster.create({ kind: "sheath", blade: "knife" }),
+    );
     const mouth: IAutoMovieVector3 = holster.affordance("mouth").frame.translation;
     // Upright at the right hip, the mouth a metre above the floor.
     const sheath = AutoMovieMotionHumanObject.prop("sheath", holster, {

@@ -12,6 +12,6 @@ export function refuseStageBayonet(gunId: string | undefined): AutoMovieArchetyp
     feasible: null,
     reason:
       "a socket bayonet needs a separate generated musket with a round barrel",
-    fix: "supply a createLongGun musket and a distinct bayonet id",
+    fix: "supply the admitted musket display from createLongGun",
   });
 }

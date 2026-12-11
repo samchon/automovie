@@ -113,11 +113,11 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
       requireArchetypeFixture(AutoMovieArchetypeCannon.create({
         kind: "fieldGun",
       })).articulate({ elevation: 5 });
-    const shot: ReturnType<typeof AutoMovieArchetypeProjectile.create> =
-      AutoMovieArchetypeProjectile.create({
+    const shot: Extract<ReturnType<typeof AutoMovieArchetypeProjectile.create>, { success: true }>["value"] =
+      requireArchetypeFixture(AutoMovieArchetypeProjectile.create({
         kind: "roundShot",
         model: "sixPounder",
-      });
+      }));
     const launch: AutoMovieArchetypeCannon.ILaunch =
       AutoMovieArchetypeCannon.launch(gun);
     if (shot.dimensions.diameter !== launch.calibre)

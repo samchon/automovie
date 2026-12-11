@@ -11,16 +11,20 @@ import { BOW_STRING } from "./BOW_STRING";
 import type { IStageHandBowPropWood } from "./IStageHandBowPropWood";
 import { bowLimbs } from "./bowLimbs";
 import { buildStageBowConstruction } from "./buildStageBowConstruction";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { STAGE_HAND_BOW_PROP_KINDS } from "./STAGE_HAND_BOW_PROP_KINDS";
 
 /** Hand-held bow silhouette for screen staging. */
 export function createStageHandBowPropArchetype(
   params: AutoMovieArchetypeStageHandBowProp.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeStageHandBowProp.Affordance,
   AutoMovieArchetypeStageHandBowProp.Dimension
 > {
   const kind: AutoMovieArchetypeStageHandBowProp.Kind = params.kind;
+  if (!STAGE_HAND_BOW_PROP_KINDS.includes(kind))
+    return refuseArchetypeVariant("stageHandBowProp", "kind", kind, STAGE_HAND_BOW_PROP_KINDS);
   return buildStageBowConstruction(kind, params, seed, (builder, d) => {
     // The string a brace height clear of the belly. A longbow's stave bends
     // through the hand; a recurve or horse bow keeps a rigid riser and hinges

@@ -9,13 +9,14 @@ import { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import { BOW_KOOI } from "./BOW_KOOI";
 import { BOW_UNITS } from "./BOW_UNITS";
 import { launchSpeedBowArchetype } from "./launchSpeedBowArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-12 * Math.max(1, Math.abs(expected)), `${label}: ${actual}, ${expected} expected`);
 }
 
 function recurve() {
-  const bow = AutoMovieArchetypeBow.create({ kind: "recurve" });
+  const bow = requireArchetypeFixture(AutoMovieArchetypeBow.create({ kind: "recurve" }));
   const draw: number | undefined = bow.dimensions.draw;
   const stroke: number | undefined = bow.affordance("string").travel;
   assert(draw !== undefined && stroke !== undefined, "a recurve reads its draw weight and stroke");
@@ -62,7 +63,7 @@ describe("launchSpeedBowArchetype", (): void => {
 
   test("gives every hand-drawn kind a positive full-draw speed for any positive arrow mass", (): void => {
     for (const kind of ["longbow", "recurve", "horseBow"] as const) {
-      const bow = AutoMovieArchetypeBow.create({ kind });
+      const bow = requireArchetypeFixture(AutoMovieArchetypeBow.create({ kind }));
       const stroke: number = bow.affordance("string").travel!;
       for (const mass of [Number.MIN_VALUE, 0.02, Number.MAX_VALUE]) assert.ok(launchSpeedBowArchetype(bow, mass, stroke) > 0, `${kind} ${mass} kg`);
       assert.throws(() => launchSpeedBowArchetype(bow, 0.02, -Number.MIN_VALUE), AutoMovieArchetypeRefusal);

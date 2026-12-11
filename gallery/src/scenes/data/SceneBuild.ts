@@ -1,13 +1,11 @@
-import {
-  type AutoMovieArchetypeArmour,
-  AutoMovieArchetypeHolster,
-} from "@automovie/archetypes";
+import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
 import type {
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
@@ -274,11 +272,7 @@ export namespace SceneBuild {
     cant: number,
   ): IPlaygroundComposition.IObject {
     const mouth: { x: number; y: number; z: number } =
-      AutoMovieArchetypeHolster.create(
-        kind === "scabbard"
-          ? { kind, blade: blade as AutoMovieArchetypeHolster.ScabbardBlade }
-          : { kind, blade: blade as AutoMovieArchetypeHolster.SheathBlade },
-      ).affordance("mouth").frame.translation;
+      ArchetypeRegistry.build("createHolster", { kind, blade }).affordance("mouth").frame.translation;
     const length: number = mouth.y;
     const half: number = (cant * Math.PI) / 360;
     return {

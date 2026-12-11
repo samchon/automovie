@@ -569,6 +569,9 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeBookcase: [
     "create",
   ],
+  AutoMovieArchetypeBow: [
+    "create",
+  ],
   AutoMovieArchetypeBowl: [
     "create",
   ],
@@ -905,6 +908,9 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeHobble: [
     "create",
   ],
+  AutoMovieArchetypeHolster: [
+    "create",
+  ],
   AutoMovieArchetypeHorse: [
     "create",
   ],
@@ -1139,6 +1145,9 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypePram: [
     "create",
   ],
+  AutoMovieArchetypeProjectile: [
+    "create",
+  ],
   AutoMovieArchetypePuck: [
     "create",
   ],
@@ -1340,13 +1349,73 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeStageAtlatl: [
     "create",
   ],
+  AutoMovieArchetypeStageBallProp: [
+    "create",
+  ],
+  AutoMovieArchetypeStageBayonet: [
+    "create",
+  ],
+  AutoMovieArchetypeStageBladeCarrier: [
+    "create",
+  ],
+  AutoMovieArchetypeStageBladeProp: [
+    "create",
+  ],
+  AutoMovieArchetypeStageCartridgeProp: [
+    "create",
+  ],
+  AutoMovieArchetypeStageFencingProp: [
+    "create",
+  ],
+  AutoMovieArchetypeStageFittedCarrier: [
+    "create",
+  ],
   AutoMovieArchetypeStageFootwear: [
+    "create",
+  ],
+  AutoMovieArchetypeStageGrenadeProp: [
+    "create",
+  ],
+  AutoMovieArchetypeStageHammerProp: [
+    "create",
+  ],
+  AutoMovieArchetypeStageHandBowProp: [
+    "create",
+  ],
+  AutoMovieArchetypeStageHolster: [
     "create",
   ],
   AutoMovieArchetypeStageJacket: [
     "create",
   ],
+  AutoMovieArchetypeStageLinkedProp: [
+    "create",
+  ],
+  AutoMovieArchetypeStageMaceProp: [
+    "create",
+  ],
+  AutoMovieArchetypeStagePoleBladeProp: [
+    "create",
+  ],
+  AutoMovieArchetypeStagePouch: [
+    "create",
+  ],
+  AutoMovieArchetypeStagePracticeSwordProp: [
+    "create",
+  ],
   AutoMovieArchetypeStagePrimingWire: [
+    "create",
+  ],
+  AutoMovieArchetypeStageQuiver: [
+    "create",
+  ],
+  AutoMovieArchetypeStageRoundProp: [
+    "create",
+  ],
+  AutoMovieArchetypeStageShaftProp: [
+    "create",
+  ],
+  AutoMovieArchetypeStageShaftToken: [
     "create",
   ],
   AutoMovieArchetypeStageSling: [
@@ -1355,7 +1424,19 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeStageSpongeRammer: [
     "create",
   ],
+  AutoMovieArchetypeStageStockBowProp: [
+    "create",
+  ],
+  AutoMovieArchetypeStageStoneProp: [
+    "create",
+  ],
   AutoMovieArchetypeStageTrailHandspike: [
+    "create",
+  ],
+  AutoMovieArchetypeStageTwoHandedSwordProp: [
+    "create",
+  ],
+  AutoMovieArchetypeStageWeaponProp: [
     "create",
   ],
   AutoMovieArchetypeStageWorm: [

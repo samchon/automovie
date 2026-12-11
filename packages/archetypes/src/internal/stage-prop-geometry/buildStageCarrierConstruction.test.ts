@@ -5,11 +5,12 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
 import { buildStageCarrierConstruction } from "./buildStageCarrierConstruction";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 function carrier(kind: AutoMovieArchetypeHolster.Kind, params: Omit<AutoMovieArchetypeHolster.IParams, "kind">, seed: number = 1) {
-  return buildStageCarrierConstruction(kind, params, seed, (builder, _d, slots): void => {
+  return requireArchetypeFixture(buildStageCarrierConstruction(kind, params, seed, (builder, _d, slots): void => {
     for (let k: number = 0; k <= slots; k++) builder.ball(`cell${k}`, 0.01, AutoMovieEngineVector3.create(0, 0.01 + 0.02 * k, 0));
-  });
+  }));
 }
 
 function slots(archetype: ReturnType<typeof carrier>): number {
