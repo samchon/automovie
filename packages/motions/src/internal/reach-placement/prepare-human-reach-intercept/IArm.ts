@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 
@@ -7,5 +7,5 @@ import type { IReading } from "./IReading";
  */
 export interface IArm {
   side: AutoMovieHumanSide;
-  read(t: number): IReading;
+  read(t: number): IAutoMovieResult<IReading, IAutoMovieMotionError, null>;
 }

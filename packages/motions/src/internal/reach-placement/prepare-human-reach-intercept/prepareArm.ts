@@ -34,21 +34,21 @@ export function prepareArm(
   const half: number = flight.width / 2;
   const limb: IAutoMovieMotionHumanReach.Limb =
     side === "left" ? "leftArm" : "rightArm";
-  const measure = AutoMovieMotionHumanReach.prepareMeasurePoint(context, {
+  const measure: ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasurePoint> = AutoMovieMotionHumanReach.prepareMeasurePoint(context, {
     limb,
     side,
     effector: { type: "hand", side, surface: "palm" },
     margin,
   });
-  const shoulder = prepareCheckHumanReach(context.body, limb);
+  const shoulder: ReturnType<typeof prepareCheckHumanReach> = prepareCheckHumanReach(context.body, limb);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const toEntry = AutoMovieEngineRigidTransform.preparePoint({
+  const toEntry: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint({
     position: entry.root,
     rotation: humanPostureHeading(entry),
   });
   return {
     side,
-    read: (t: number): IReading => {
+    read: (t: number): ReturnType<IArm["read"]> => {
       const point: IAutoMovieVector3 = flight.point(t);
       const carried: IAutoMovieMotionHumanPosture | undefined = posture(t);
       const measured: IAutoMovieMotionHumanReach.IMeasured = measure(
@@ -66,17 +66,20 @@ export function prepareArm(
           ? measured.slack
           : measured.reach - shoulder(carried, point).distance;
       const travel: number = Math.max(0, measured.travel - half);
-      const accurate: IAutoMovieMotionHumanVariation.IAccurate =
+      const timing: ReturnType<typeof AutoMovieMotionHumanVariation.accuracy> =
         AutoMovieMotionHumanVariation.accuracy(context, {
           distance: travel,
           target: flight.width,
         });
-      return {
+      if (!timing.success) return timing;
+      const accurate: IAutoMovieMotionHumanVariation.IAccurate = timing.value;
+      const reading: IReading = {
         slack: slack + half,
         travel,
         needed: accurate.duration,
         uses: accurate.uses,
       };
+      return { ...timing, value: reading };
     },
   };
 }

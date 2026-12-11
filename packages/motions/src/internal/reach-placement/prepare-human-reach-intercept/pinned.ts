@@ -35,13 +35,14 @@ export function pinned(
       reason: `the prop is not on this flight at ${t.toFixed(3)} s`,
       fix: "pin the meeting to a second while the prop is in flight",
     }, offset + t);
-  const candidates: ICandidate[] = arms.map(
-    (hand: IArm): ICandidate => ({
-      arm: hand,
-      time: t,
-      reading: hand.read(t),
-    }),
-  );
+  const candidates: ICandidate[] = [];
+  const warnings: IAutoMovieMotionError[] = [];
+  for (const hand of arms) {
+    const sampled: ReturnType<IArm["read"]> = hand.read(t);
+    warnings.push(...(sampled.warnings ?? []));
+    if (!sampled.success) return { ...sampled, ...(warnings.length === 0 ? {} : { warnings }) };
+    candidates.push({ arm: hand, time: t, reading: sampled.value });
+  }
   const able: ICandidate[] = candidates.filter(
     (candidate: ICandidate): boolean => meets(candidate.reading, t),
   );
@@ -59,11 +60,13 @@ export function pinned(
     );
     const short: number = -nearest.reading.slack;
     const anchoredMiss: boolean = short > 0 && partner !== undefined;
-    return refuseHumanMotion({
+    const window: ReturnType<typeof span> = span(flight, arms);
+    if (!window.success) return window;
+    const declined: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
       kind: "reach",
       axis: anchoredMiss ? "partner" : "at",
       value: anchoredMiss ? partner : t,
-      feasible: span(flight, arms),
+      feasible: window.value,
       reason: anchoredMiss
         ? `at ${t.toFixed(3)} s the prop passes ${short.toFixed(3)} m beyond the arms allowed to receive it`
         : short > 0
@@ -71,6 +74,7 @@ export function pinned(
           : `at ${t.toFixed(3)} s a reach to the prop needs ${nearest.reading.needed.toFixed(3)} s from the entry pose`,
       fix: "pin the meeting to a second the reach can make, or stand closer to the prop's path",
     }, offset + t, flight.point(t));
+    return { ...declined, ...(warnings.length === 0 ? {} : { warnings }) };
   }
-  return { success: true, value: meeting(flight, chosen, defaults) };
+  return { success: true, value: meeting(flight, chosen, defaults), ...(warnings.length === 0 ? {} : { warnings }) };
 }
