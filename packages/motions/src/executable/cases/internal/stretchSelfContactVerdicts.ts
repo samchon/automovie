@@ -56,7 +56,7 @@ export function stretchSelfContactVerdicts(
   let reach: number = Infinity;
   let outward: number = Infinity;
   for (const time of times) {
-    const shown = displayed.data(time).people[0]!;
+    const shown = displayed.value(time).people[0]!;
     const bones: IAutoMovieResolvedBones = shown.bones!;
     const position = (bone: AutoMovieHumanoidBone): IAutoMovieVector3 => bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
     if (kind === "crossBody") {
