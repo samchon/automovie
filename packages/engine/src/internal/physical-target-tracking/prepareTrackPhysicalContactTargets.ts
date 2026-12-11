@@ -1,6 +1,7 @@
 import type {
   IAutoMoviePhysicalCoupledTargetError,
   IAutoMoviePhysicalRecoveryState,
+  IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieRigidTransform,
   IAutoMovieResult,
@@ -48,7 +49,7 @@ export function prepareTrackPhysicalContactTargets(
   scene?: Record<string, Record<string, IAutoMovieRigidTransform>>,
   state?: IAutoMoviePhysicalRecoveryState,
   peers?: AutoMovieEnginePhysicsTrackingTypes.IContactTargetsPeers,
-) => IAutoMovieResult<AutoMovieEnginePhysics.ITrackPhysicalContactTargetsResult, IAutoMoviePhysicalCoupledTargetError> {
+) => IAutoMovieResult<AutoMovieEnginePhysics.ITrackPhysicalContactTargetsResult, IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError> {
   const { body, index: at, seed: seedAt, supports } = prepared;
   const { rate } = input;
   const nativeRate: number = rate * input.substeps!;
@@ -70,7 +71,7 @@ export function prepareTrackPhysicalContactTargets(
     scene?: Record<string, Record<string, IAutoMovieRigidTransform>>,
     state?: IAutoMoviePhysicalRecoveryState,
     peers?: AutoMovieEnginePhysicsTrackingTypes.IContactTargetsPeers,
-  ): IAutoMovieResult<AutoMovieEnginePhysics.ITrackPhysicalContactTargetsResult, IAutoMoviePhysicalCoupledTargetError> => {
+  ): IAutoMovieResult<AutoMovieEnginePhysics.ITrackPhysicalContactTargetsResult, IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError> => {
     if (
     (!target.bindings?.length &&
       !target.pointBounds?.length &&
@@ -117,28 +118,48 @@ export function prepareTrackPhysicalContactTargets(
         if (!coupled.success) return { ...coupled, value: { scene: viewed } };
         fitted = bound.contactTargets[at]!;
       } else {
-        const seed: IPhysicalContactTargetSeed = seedAt(
+        const seeded = seedAt(
           target,
           step,
           revision,
           viewed,
         );
-        const next = planPhysicalTargetInterval({
-        step,
-        revision,
-        time: t,
-        rate,
-        nativeRate,
-        previous: fitted?.plan,
-        initial: seed.initial,
-        targets: plan({
+        if (!seeded.success)
+          return {
+            ...seeded,
+            value: { scene: viewed },
+            errors: seeded.errors.map((error): IAutoMoviePhysicalSimulationError => ({
+              ...error,
+              location: { ...error.location, subject: body.id, filmTime: t },
+            })),
+          };
+        const seed: IPhysicalContactTargetSeed = seeded.value;
+        const outcome = plan({
           targets: seed.targets,
           actual: { ...viewed, [body.id]: seed.actual },
           bindings: target.bindings ?? [],
           pointBounds: target.pointBounds,
           supports: supports(target, step / rate, step, state),
-        }).targets,
-      }, fitted?.sample);
+        });
+        if (!outcome.success)
+          return {
+            ...outcome,
+            value: { scene: viewed },
+            errors: outcome.errors.map((error): IAutoMoviePhysicalSimulationError => ({
+              ...error,
+              location: { ...error.location, subject: body.id, filmTime: t },
+            })),
+          };
+        const next = planPhysicalTargetInterval({
+          step,
+          revision,
+          time: t,
+          rate,
+          nativeRate,
+          previous: fitted?.plan,
+          initial: seed.initial,
+          targets: outcome.value.targets,
+        }, fitted?.sample);
         fitted = preparePhysicalTargetInterval(next, rate);
       }
     }

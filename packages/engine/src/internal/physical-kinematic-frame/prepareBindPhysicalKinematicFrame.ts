@@ -6,6 +6,7 @@ import type {
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalSegmentState,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePoses,
   IAutoMoviePreparePhysicalGeometry,
@@ -63,7 +64,7 @@ export function prepareBindPhysicalKinematicFrame(
   step: number,
   frame: IAutoMoviePhysicalFrame,
   previous: IAutoMoviePhysicalFrame | undefined,
-) => IAutoMovieResult<AutoMovieEnginePhysics.IBindPhysicalKinematicFrameResult, IAutoMoviePhysicalCoupledTargetError> {
+) => IAutoMovieResult<AutoMovieEnginePhysics.IBindPhysicalKinematicFrameResult, IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError> {
   const floor: number = input.floor - input.contactTolerance!;
   const velocityBetween = preparePhysicalTargetVelocity(input.rate);
   const prepared: readonly IBindPhysicalKinematicFrameBody[] =
@@ -155,7 +156,7 @@ export function prepareBindPhysicalKinematicFrame(
     step: number,
     frame: IAutoMoviePhysicalFrame,
     previous: IAutoMoviePhysicalFrame | undefined,
-  ): IAutoMovieResult<AutoMovieEnginePhysics.IBindPhysicalKinematicFrameResult, IAutoMoviePhysicalCoupledTargetError> => {
+  ): IAutoMovieResult<AutoMovieEnginePhysics.IBindPhysicalKinematicFrameResult, IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError> => {
     // Evaluate all relationships against the same pre-binding snapshot.
     const actual: IAutoMoviePhysicalFrame["bodies"] = frame.bodies;
     const t: number = step / input.rate;
@@ -211,15 +212,27 @@ export function prepareBindPhysicalKinematicFrame(
         !target.pointBounds?.length &&
         !body.selfAvoidance
       ) continue;
-      const planned: IAutoMoviePoses =
-        coupled ??
-        plan({
+      let planned: IAutoMoviePoses;
+      if (coupled !== undefined) planned = coupled;
+      else {
+        const outcome = plan({
           targets: target.segments,
           actual,
           bindings: target.bindings ?? [],
           pointBounds: target.pointBounds,
           supports: supports(target, t, step),
-        }).targets;
+        });
+        if (!outcome.success)
+          return {
+            ...outcome,
+            value: { frame, contacts: [] },
+            errors: outcome.errors.map((error): IAutoMoviePhysicalSimulationError => ({
+              ...error,
+              location: { ...error.location, subject: body.id, filmTime: t },
+            })),
+          };
+        planned = outcome.value.targets;
+      }
       const segments: Record<string, IAutoMoviePhysicalSegmentState> = Object.create(null);
       for (const [bone, pose] of Object.entries(planned)) {
         const sampled: ReturnType<typeof velocityBetween> =

@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPhysicalContactPoseReference } from "../physical-contact-targets/IPhysicalContactPoseReference";
+import type { IPhysicalContactTargetRowsPrepared } from "../physical-contact-targets/IPhysicalContactTargetRowsPrepared";
 import { prepareLinearizePhysicalTargetRows } from "../physical-joint-targets/prepareLinearizePhysicalTargetRows";
 import { PHYSICAL_COUPLED_RELATIONSHIP_LIMIT } from "../physical-simulation/PHYSICAL_COUPLED_RELATIONSHIP_LIMIT";
 import { PHYSICAL_TARGET_LIMITS } from "../physical-simulation/PHYSICAL_TARGET_LIMITS";
@@ -84,16 +85,13 @@ export function planPhysicalCoupledTargets(
         reason: "poses",
         detail: member.body + ": expected complete authored and actual poses.",
       };
-    try {
-      preparedBody.admit(member.target.bindings, member.target.pointBounds);
-    } catch (error: unknown) {
-      if (!(error instanceof Error)) throw error;
+    const admission = preparedBody.admit(member.target.bindings, member.target.pointBounds);
+    if (!admission.success)
       return {
         kind: "refused",
         reason: "bindings",
-        detail: error.message,
+        detail: admission.errors.map((error) => error.reason).join("; "),
       };
-    }
     const bindings: IAutoMoviePhysicalContactBinding[] = [
       ...(member.target.bindings ?? []),
     ].sort(
@@ -195,11 +193,15 @@ export function planPhysicalCoupledTargets(
 
   const initial: Record<string, IAutoMovieRigidTransform> = {};
   const localReaders: ReturnType<typeof localPlanPhysicalCoupledTargetsView>[] = [];
-  const prepared: ReturnType<IPlanPhysicalCoupledTargetsPreparedBody["rowsOf"]>[] = [];
+  const prepared: IPhysicalContactTargetRowsPrepared[] = [];
   let scalarRows: number = 0;
   try {
     for (const member of plans) {
-      const seed: IAutoMoviePoses = member.seed(member.plan);
+      const seeded = member.seed(member.plan);
+      if (!seeded.success)
+        return { kind: "refused", reason: "poses",
+          detail: seeded.errors.map((error) => error.reason).join("; ") };
+      const seed: IAutoMoviePoses = seeded.value;
       localReaders.push(
         localPlanPhysicalCoupledTargetsView(member.body, Object.keys(seed)),
       );
@@ -208,20 +210,23 @@ export function planPhysicalCoupledTargets(
     }
     for (const [index, member] of plans.entries()) {
       const rows: ReturnType<IPlanPhysicalCoupledTargetsPreparedBody["rowsOf"]> =
-        member.rowsOf(member.plan, () => initial, {
+        member.rowsOf(member.plan, () => ({ success: true, value: initial }), {
           key: (bone: string): string =>
             qualifyPlanPhysicalCoupledTargets(member.body, bone),
           local: localReaders[index]!,
           resolve,
         });
-      scalarRows += rows.coupledScalarRows;
+      if (!rows.success)
+        return { kind: "refused", reason: "geometry",
+          detail: rows.errors.map((error) => error.reason).join("; ") };
+      scalarRows += rows.value.coupledScalarRows;
       if (scalarRows > PHYSICAL_TARGET_LIMITS.rows)
         return {
           kind: "refused",
           reason: "budget",
           detail: "Coupled target residual row budget exceeded.",
         };
-      prepared.push(rows);
+      prepared.push(rows.value);
     }
   } catch (error: unknown) {
     if (!(error instanceof Error)) throw error;

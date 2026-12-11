@@ -77,47 +77,51 @@ export function prepareTrackPhysicalCoupledTargets(
 
     // Every member reads the caller's snapshot, with authored roots in place.
     const actual: Record<string, IAutoMoviePoses> = { ...moment.scene };
-    const members: ITrackPhysicalCoupledTargetsMember[] =
-      slot.members.map(
-        (prepared: ICoupledTargetStepMember): ITrackPhysicalCoupledTargetsMember => {
-          const member: TrackPhysicalCoupledTargetsBody = prepared.body;
-          let target: TrackPhysicalCoupledTargetsTarget = moment.target;
-          if (member !== body) {
-            const before: boolean = bound.contactReleased[prepared.index] === true;
-            const sampled: ReturnType<
-              ReturnType<
-                typeof AutoMovieEnginePhysicalTracking.prepareSampleTarget
-              >
-            > = prepared.sample(
-              prepared.target,
-              moment.contacts,
-              t,
-              before,
-            );
-            if (sampled.released && !before) {
-              bound.contactReleased[prepared.index] = true;
-              bound.contactReleaseOrder.push(prepared.index);
-            }
-            target = sampled.target;
-          }
-          const revision: number =
-            member === body
-              ? moment.revision
-              : (moment.recovery[member.id]?.revision ?? 0);
-          return {
-            body: member,
-            prepared,
-            target,
-            revision,
-            seed: prepared.seed(
-              target,
-              step,
-              revision,
-              moment.scene,
-            ),
-          };
-        },
-      );
+    const members: ITrackPhysicalCoupledTargetsMember[] = [];
+    for (const prepared of slot.members) {
+      const member: TrackPhysicalCoupledTargetsBody = prepared.body;
+      let target: TrackPhysicalCoupledTargetsTarget = moment.target;
+      if (member !== body) {
+        const before: boolean = bound.contactReleased[prepared.index] === true;
+        const sampled: ReturnType<
+          ReturnType<
+            typeof AutoMovieEnginePhysicalTracking.prepareSampleTarget
+          >
+        > = prepared.sample(
+          prepared.target,
+          moment.contacts,
+          t,
+          before,
+        );
+        if (sampled.released && !before) {
+          bound.contactReleased[prepared.index] = true;
+          bound.contactReleaseOrder.push(prepared.index);
+        }
+        target = sampled.target;
+      }
+      const revision: number =
+        member === body
+          ? moment.revision
+          : (moment.recovery[member.id]?.revision ?? 0);
+      const seed = prepared.seed(target, step, revision, moment.scene);
+      if (!seed.success)
+        return {
+          success: false,
+          value: null,
+          errors: [reportPhysicalCoupledTargetError({
+            step, group: slot.group.group, members: slot.group.members,
+            kind: "refused", reason: "poses",
+            detail: seed.errors.map((error) => error.reason).join("; "),
+          }, t)],
+        };
+      members.push({
+        body: member,
+        prepared,
+        target,
+        revision,
+        seed: seed.value,
+      });
+    }
     for (const member of members) actual[member.body.id] = member.seed.actual;
     const result: ReturnType<ReturnType<typeof prepareFitPhysicalCoupledTargetGroup>> =
       slot.fit({

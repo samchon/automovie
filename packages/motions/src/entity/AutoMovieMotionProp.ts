@@ -17,6 +17,8 @@ import type {
   IAutoMovieMotionHumanWaterPolo,
   IAutoMovieMotionProp,
   IAutoMoviePhysicalCoupledTargetError,
+  IAutoMoviePhysicalSimulation,
+  IAutoMoviePhysicalSimulationError,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieTrajectoryIntegrationError,
@@ -586,13 +588,15 @@ export namespace AutoMovieMotionProp {
    *   simulated extent.
    * @returns The replay of every body and the first target the ball strikes, if
    *   any.
-   * @throws {RangeError} For a duration that is not whole 120 Hz intervals
-   *   inside its step budget, a negative release and a body of more than one
-   *   segment: correct the duration, the release or the profile.
+   * @returns The deck playback, or completed frames and the physical findings.
    */
   export function bake(
     input: IAutoMovieMotionHumanPrecisionDeck,
-  ): Promise<IAutoMovieResult<IAutoMovieMotionHumanPrecisionDeck.IResult, IAutoMoviePhysicalCoupledTargetError, null>> {
+  ): Promise<IAutoMovieResult<
+    IAutoMovieMotionHumanPrecisionDeck.IResult,
+    IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError,
+    IAutoMoviePhysicalSimulation.IPrefix | null
+  >> {
     return bakeImplementation(input);
   }
 

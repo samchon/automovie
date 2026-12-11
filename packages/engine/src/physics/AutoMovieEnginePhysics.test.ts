@@ -1362,7 +1362,7 @@ describe("AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits", (): void =>
     const before: string = JSON.stringify(authored);
     const project =
       AutoMovieEnginePhysicalSimulation.prepareProjectTargets(profile);
-    const projection = project(authored);
+    const projection = requirePhysicalSimulationFixture(project(authored));
     assert.ok(
       projection.maximumTranslation > 0.05 && projection.maximumRotation > 0.01,
       "physical approximation remains observable",
@@ -1383,10 +1383,10 @@ describe("AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits", (): void =>
 
     // Each count lands from one pitch sign; the planner treats limbs alike, so
     // the remaining count and pitch pairs repeat the same decisions.
-    for (const [count, pitch] of [
-      [2, 35],
-      [4, -25],
-    ] as const) {
+    for (const { count, pitch } of [
+      { count: 2, pitch: 35 },
+      { count: 4, pitch: -25 },
+    ]) {
       const initial: Record<string, IAutoMovieRigidTransform> =
         Object.fromEntries(
           profile.segments.map(
@@ -1411,7 +1411,7 @@ describe("AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits", (): void =>
           ),
         );
       const targets: Record<string, IAutoMovieRigidTransform> =
-        project(initial).targets;
+        requirePhysicalSimulationFixture(project(initial)).targets;
       const pattern: IAutoMovieFootfallPattern = {
         id: "independent-box-patches",
         minimumSupports: 1,
@@ -1669,12 +1669,13 @@ describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets", (): void =>
       );
     const source: IAutoMoviePhysicalSimulationInput.IBody = input.bodies[0]!;
     source.targets[0]!.bindings = bindings(17);
-    assert.throws(() => Simulation.identity(input), /budget/);
+    const insufficient = Simulation.identity(input);
+    assert(!insufficient.success);
+    assert.equal(insufficient.errors[0]!.kind, "budget");
+    assert.equal(insufficient.errors[0]!.value, 17);
     source.maximumBindings = 17;
     assert(Simulation.identity(input).success);
-    const fitted: ReturnType<
-      ReturnType<typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets>
-    > = AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
+    const fitted = requirePhysicalSimulationFixture(AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
       body: source.id,
       profiles: { assembly: profile, receiver },
       geometry,
@@ -1686,7 +1687,7 @@ describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets", (): void =>
         receiver: input.bodies[1]!.targets[0]!.segments,
       },
       bindings: source.targets[0]!.bindings,
-    });
+    }));
     assert.equal(Object.keys(fitted.residuals).length, 17);
     assert.ok(
       Object.values(fitted.residuals).every(
@@ -1695,13 +1696,19 @@ describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets", (): void =>
     );
     for (const invalid of [0, 257]) {
       source.maximumBindings = invalid;
-      assert.throws(() => Simulation.identity(input), /budget/);
+      const report = Simulation.identity(input);
+      assert(!report.success);
+      assert.equal(report.errors[0]!.kind, "budget");
+      assert.equal(report.errors[0]!.value, invalid);
     }
     source.maximumBindings = 256;
     source.targets[0]!.bindings = bindings(256);
     assert(Simulation.identity(input).success);
     source.targets[0]!.bindings = bindings(257);
-    assert.throws(() => Simulation.identity(input), /budget/);
+    const tooMany = Simulation.identity(input);
+    assert(!tooMany.success);
+    assert.equal(tooMany.errors[0]!.kind, "budget");
+    assert.equal(tooMany.errors[0]!.value, 257);
     const compound: P = structuredClone(profile);
     for (const segment of compound.segments)
       segment.shapes = Array.from(
@@ -1732,7 +1739,10 @@ describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets", (): void =>
       ...bindings(1, "separate", compound)[0]!,
       id: "over-residual-budget",
     });
-    assert.throws(() => Simulation.identity(bounded), /budget/);
+    const rowBudget = Simulation.identity(bounded);
+    assert(!rowBudget.success);
+    assert.equal(rowBudget.errors[0]!.kind, "budget");
+    assert.match(rowBudget.errors[0]!.expected, /residual rows/);
     const root: IAutoMoviePhysicalSegment = structuredClone(
       PhysicalFixtures.sphere(0.01).segments[0]!,
     );
@@ -1830,10 +1840,10 @@ describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets", (): void =>
     selected.targets[0]!.bindings = independent.slice(0, 64);
     assert(Simulation.identity(coordinates).success);
     selected.targets[0]!.bindings = independent;
-    assert.throws(
-      () => Simulation.identity(coordinates),
-      /coordinate budget/,
-    );
+    const movementBudget = Simulation.identity(coordinates);
+    assert(!movementBudget.success);
+    assert.equal(movementBudget.errors[0]!.kind, "budget");
+    assert.match(movementBudget.errors[0]!.expected, /free coordinates/);
     selected.targets[0]!.bindings[64]!.weight = 0;
     assert(Simulation.identity(coordinates).success);
     selected.maximumBindings = 256;
@@ -1855,10 +1865,10 @@ describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets", (): void =>
         tolerance: 0.0001,
       },
     ];
-    assert.throws(
-      () => Simulation.identity(coordinates),
-      /coordinate budget/,
-    );
+    const pointBudget = Simulation.identity(coordinates);
+    assert(!pointBudget.success);
+    assert.equal(pointBudget.errors[0]!.kind, "budget");
+    assert.match(pointBudget.errors[0]!.expected, /free coordinates/);
     selected.targets[0]!.pointBounds = [];
     assert(Simulation.identity(coordinates).success);
     for (const active of [48, 64, 65]) {
@@ -1916,8 +1926,12 @@ describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets", (): void =>
       admitted.bodies[0]!.selfAvoidance = { iterations: 1, tolerance: 0.0001 };
 
       // Adjacent root/leaf pairs are excluded: 25 floor rows + 24*23/2 self rows = 301.
-      if (active <= 64) assert(Simulation.identity(admitted).success);
-      else assert.throws(() => Simulation.identity(admitted), /budget/);
+      const result = Simulation.identity(admitted);
+      if (active <= 64) assert(result.success);
+      else {
+        assert(!result.success);
+        assert.equal(result.errors[0]!.kind, "budget");
+      }
     }
   });
 });
@@ -4127,11 +4141,7 @@ describe("AutoMovieEnginePhysics point projection", (): void => {
     }
     // A translated sphere support is exactly height + radius along world Y.
     for (const height of [1.4, 1.6]) {
-      const result: ReturnType<
-        ReturnType<
-          typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets
-        >
-      > = fit(base, height);
+      const result = requirePhysicalSimulationFixture(fit(base, height));
       const actual: number = Math.atan2(
         result.targets.source!.position.y - 1,
         result.targets.source!.position.x,
@@ -4145,9 +4155,7 @@ describe("AutoMovieEnginePhysics point projection", (): void => {
       ...base,
       reference: { body: "assembly", bone: "reference", shape: "surface" },
     };
-    const same: ReturnType<
-      ReturnType<typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets>
-    > = fit(own, 1);
+    const same = requirePhysicalSimulationFixture(fit(own, 1));
     const angle: number = Math.atan2(
       same.targets.source!.position.y - 1,
       same.targets.source!.position.x,
@@ -4324,15 +4332,13 @@ describe("AutoMovieEnginePhysics point projection", (): void => {
     const invalid: Bound[] = [
       { ...base, reference: { body: "123", bone: "root", shape: "missing" } },
     ];
-    for (const bound of invalid)
-      assert.throws(
-        (): ReturnType<
-            ReturnType<
-              typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets
-            >
-          > => fit(bound, 1),
-        /point relationship/,
-      );
+    for (const bound of invalid) {
+      const refused = fit(bound, 1);
+      assert(!refused.success);
+      assert.equal(refused.errors[0]!.kind, "relationship");
+      assert.equal(refused.errors[0]!.path, "$input.pointBounds[0]");
+      assert.equal(refused.errors[0]!.value, bound);
+    }
   });
 });
 
@@ -4377,15 +4383,13 @@ describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets self-avoidanc
       neutral,
       AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-85),
     );
-    const fitted: ReturnType<
-      ReturnType<typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets>
-    > = AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
+    const fitted = requirePhysicalSimulationFixture(AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
       body: "mechanism",
       profiles: { mechanism: profile },
       selfAvoidance: { iterations: 24, tolerance: 0.0001 },
       geometry,
       floor: -10,
-    })({ targets, actual: { mechanism: targets }, bindings: [] });
+    })({ targets, actual: { mechanism: targets }, bindings: [] }));
     const before: number = penetration(targets);
     const after: number = penetration(fitted.targets);
     assert.ok(
@@ -4427,15 +4431,13 @@ describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets self-avoidanc
     const shifted: Record<string, IAutoMovieRigidTransform> =
       structuredClone(targets);
     shifted.body!.position.x += 0.2;
-    const connected: ReturnType<
-      ReturnType<typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets>
-    > = AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
+    const connected = requirePhysicalSimulationFixture(AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
       body: "mechanism",
       profiles: { mechanism: profile },
       selfAvoidance: { iterations: 24, tolerance: 0.0001 },
       geometry,
       floor: -10,
-    })({ targets: shifted, actual: { mechanism: targets }, bindings: [] });
+    })({ targets: shifted, actual: { mechanism: targets }, bindings: [] }));
     for (const connection of profile.joints) {
       const parent: IAutoMovieRigidTransform =
         connected.targets[connection.parent]!;
@@ -4838,7 +4840,7 @@ describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets", (): void =>
     }
     /** The self-avoidance fit with the root held at its actual pose. */
     function plan(model: P, targets: Poses): Poses {
-      return AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
+      return requirePhysicalSimulationFixture(AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
         body: "mechanism",
         profiles: { mechanism: model },
         selfAvoidance: { iterations: 24, tolerance: 0.0001 },
@@ -4848,7 +4850,7 @@ describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets", (): void =>
         targets,
         actual: { mechanism: structuredClone(targets) },
         bindings: [],
-      }).targets;
+      })).targets;
     }
     /** Every declared coordinate of the named joints locked at its angle. */
     function lock(model: P, targets: Poses, children: readonly string[]): P {

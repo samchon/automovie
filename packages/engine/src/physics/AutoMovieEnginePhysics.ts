@@ -42,6 +42,7 @@ import type {
   IAutoMoviePhysicalShapeNearest,
   IAutoMoviePhysicalShapePairContact,
   IAutoMoviePhysicalShapeSurfaceAnchor,
+  IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePhysicalSupportRootDrop,
   IAutoMoviePhysicalTargetInterval,
@@ -1482,7 +1483,7 @@ export namespace AutoMovieEnginePhysics {
     step: number,
     frame: IAutoMoviePhysicalFrame,
     previous: IAutoMoviePhysicalFrame | undefined,
-  ) => IAutoMovieResult<IBindPhysicalKinematicFrameResult, IAutoMoviePhysicalCoupledTargetError> {
+  ) => IAutoMovieResult<IBindPhysicalKinematicFrameResult, IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError> {
     return prepareBindPhysicalKinematicFrameInternal(
       input,
       geometry,
@@ -1816,7 +1817,7 @@ export namespace AutoMovieEnginePhysics {
     body: IAutoMoviePhysicalSimulationInput.IBody,
     bindings: IAutoMoviePhysicalContactBinding[] | undefined,
     pointBounds?: IAutoMoviePhysicalPointBound[],
-  ): void {
+  ): IAutoMovieResult<null, IAutoMoviePhysicalSimulationError> {
     return admitPhysicalContactBindingsInternal(
       input,
       body,
@@ -1833,7 +1834,7 @@ export namespace AutoMovieEnginePhysics {
     profile: IAutoMoviePhysicalProfile,
     pattern: IAutoMovieFootfallPattern,
     stepping: boolean,
-  ): void {
+  ): IAutoMovieResult<null, IAutoMoviePhysicalSimulationError> {
     return admitPhysicalSupportPatternInternal(profile, pattern, stepping);
   }
 
@@ -1953,7 +1954,7 @@ export namespace AutoMovieEnginePhysics {
    */
   export function physicalContactBindingRows(
     input: IAutoMoviePhysicalContactBindingRows.IInput,
-  ): IAutoMoviePhysicalContactBindingRows.IResult {
+  ): IAutoMovieResult<IAutoMoviePhysicalContactBindingRows.IResult, IAutoMoviePhysicalSimulationError, null> {
     return physicalContactBindingRowsInternal(input);
   }
 
@@ -2094,7 +2095,7 @@ export namespace AutoMovieEnginePhysics {
       IAutoMoviePlanPhysicalContactTargets.IInput,
       keyof IPlanPhysicalContactTargetsFixed
     >,
-  ) => IAutoMoviePlanPhysicalContactTargets.IResult {
+  ) => IAutoMovieResult<IAutoMoviePlanPhysicalContactTargets.IResult, IAutoMoviePhysicalSimulationError, null> {
     return preparePlanPhysicalContactTargetsInternal(fixed);
   }
 
@@ -2543,7 +2544,7 @@ export namespace AutoMovieEnginePhysics {
     body: string,
     bounds: readonly IAutoMoviePhysicalPointBound[],
     ids: string[],
-  ): void {
+  ): IAutoMovieResult<null, IAutoMoviePhysicalSimulationError> {
     return admitPhysicalPointBoundsInternal(profiles, body, bounds, ids);
   }
 
@@ -2772,7 +2773,7 @@ export namespace AutoMovieEnginePhysics {
     scene?: Record<string, Record<string, IAutoMovieRigidTransform>>,
     state?: IAutoMoviePhysicalRecoveryState,
     peers?: AutoMovieEnginePhysicsTrackingTypes.IContactTargetsPeers,
-  ) => IAutoMovieResult<ITrackPhysicalContactTargetsResult, IAutoMoviePhysicalCoupledTargetError> {
+  ) => IAutoMovieResult<ITrackPhysicalContactTargetsResult, IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError> {
     return prepareTrackPhysicalContactTargetsInternal(
       input,
       prepared,

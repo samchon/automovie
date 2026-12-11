@@ -6,6 +6,7 @@ import type {
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalHandoff,
   IAutoMoviePhysicalSimulation,
+  IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -31,7 +32,7 @@ import { preparePhysicalContactHooks } from "../physical-contact-recording/prepa
 import { prepareRecordPhysicalContact } from "../physical-contact-recording/prepareRecordPhysicalContact";
 import { preparePhysicalReleaseReceiptIndex } from "../physical-contact-release/preparePhysicalReleaseReceiptIndex";
 import { createNativePhysicalGeometryQueries } from "../physical-geometry/createNativePhysicalGeometryQueries";
-import { prepareAssertPhysicalReturnPath } from "../physical-outcomes/prepareAssertPhysicalReturnPath";
+import { prepareCheckPhysicalReturnPath } from "../physical-outcomes/prepareCheckPhysicalReturnPath";
 import { physicalInputDigest } from "../physical-playback/physicalInputDigest";
 import type { IPhysicalSettlingContext } from "../physical-settling/IPhysicalSettlingContext";
 import { preparePhysicalSettle } from "../physical-settling/preparePhysicalSettle";
@@ -40,7 +41,6 @@ import { preparePhysicalSettledMembership } from "../physical-settling/preparePh
 import { preparePhysicalSettledReach } from "../physical-settling/preparePhysicalSettledReach";
 import { preparePhysicalWake } from "../physical-settling/preparePhysicalWake";
 import { restorePhysicalSettledBodies } from "../physical-settling/restorePhysicalSettledBodies";
-import { prepareInPhysicalFloorBounds } from "../physical-shape-reads/prepareInPhysicalFloorBounds";
 import { preparePhysicalSpanContactsRecord } from "../physical-span/preparePhysicalSpanContactsRecord";
 import { preparePhysicalSpanPoseEntry } from "../physical-span/preparePhysicalSpanPoseEntry";
 import { preparePhysicalTargetInterval } from "../physical-target-interval/preparePhysicalTargetInterval";
@@ -55,8 +55,10 @@ import { admitPhysicalSimulationInput } from "./admitPhysicalSimulationInput";
 import { bindPhysicalWorld } from "./bindPhysicalWorld";
 import { computePhysicalKinematicFrames } from "./computePhysicalKinematicFrames";
 import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
+import { preparePhysicalFloorShapes } from "./preparePhysicalFloorShapes";
 import { prepareReadPhysicalFrame } from "./prepareReadPhysicalFrame";
 import { prepareTrackPhysicalWorld } from "./prepareTrackPhysicalWorld";
+import { refusePhysicalFloorEscape } from "./refusePhysicalFloorEscape";
 import { yieldPhysicalSimulation } from "./yieldPhysicalSimulation";
 
 /**
@@ -80,7 +82,11 @@ export async function computePhysicalSimulation(
     coupledTargetFits: IAutoMoviePhysicalCoupledTargetFit.ISeries | undefined,
   ) => IAutoMoviePhysicalSimulation,
   owns: (run: IAutoMoviePhysicalSimulation) => boolean,
-): Promise<IAutoMovieResult<IAutoMoviePhysicalSimulation, IAutoMoviePhysicalCoupledTargetError, IAutoMoviePhysicalSimulation.IPrefix | null>> {
+): Promise<IAutoMovieResult<
+  IAutoMoviePhysicalSimulation,
+  IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError,
+  IAutoMoviePhysicalSimulation.IPrefix | null
+>> {
   signal?.throwIfAborted();
   const admitted = admitPhysicalSimulationInput(input);
   if (!admitted.success) return admitted;
@@ -352,16 +358,9 @@ export async function computePhysicalSimulation(
         body.profile.segments.map(
           (segment, index: number): IPhysicalSimulationFloored => ({
             rigid: bound.segments[at]![index]!,
-            inside: segment.shapes.map(
-              (
-                shape: (typeof segment.shapes)[number],
-              ): ((pose: IAutoMovieRigidTransform) => boolean) =>
-                prepareInPhysicalFloorBounds(
-                  shape,
-                  owned.floorBounds,
-                ),
-            ),
-            name: `${body.id}/${segment.bone}`,
+            shapes: preparePhysicalFloorShapes(segment.shapes, owned.floorBounds),
+            body: body.id,
+            bone: segment.bone,
           }),
         ),
     );
@@ -398,7 +397,7 @@ export async function computePhysicalSimulation(
         supportIndex?.read,
         releaseIndex?.prepare,
       );
-    let assertReturnPath: ReturnType<typeof prepareAssertPhysicalReturnPath> | undefined;
+    let checkReturnPath: ReturnType<typeof prepareCheckPhysicalReturnPath> | undefined;
     const strike: ReturnType<
       typeof AutoMovieEngineXpbdArticulation.prepareImpulse
     > = prepareXpbdArticulationImpulse(() => world.forest());
@@ -469,9 +468,11 @@ export async function computePhysicalSimulation(
         if (membership.size === owned.bodies.length) continue;
         const tracked = trackStep(diagnostics, cache.recovery, cache.contacts, t);
         if (!tracked.success) return { ...tracked, value: completedPrefix() };
-        if (assertReturnPath === undefined && bound.handoffs.some(hasPhysicalHandoff))
-          assertReturnPath = prepareAssertPhysicalReturnPath(owned, bound);
-        assertReturnPath?.(tick, "before");
+        if (checkReturnPath === undefined && bound.handoffs.some(hasPhysicalHandoff))
+          checkReturnPath = prepareCheckPhysicalReturnPath(owned, bound);
+        const returning = checkReturnPath?.(tick, "before");
+        if (returning?.success === false)
+          return { ...returning, value: completedPrefix() };
         if (substep === 1 && blowsAtStep !== undefined)
           for (const blow of blowsAtStep) {
             // The blow acts through the struck body's whole articulation
@@ -482,19 +483,21 @@ export async function computePhysicalSimulation(
         // Settled bodies the predicted poses reach wake before detection.
         advance(reach);
         if (membership.size < simulated) stepped = true;
-        assertReturnPath?.(tick, "after");
-        for (const { rigid, inside, name } of floored) {
+        const returned = checkReturnPath?.(tick, "after");
+        if (returned?.success === false)
+          return { ...returned, value: completedPrefix() };
+        for (const { rigid, shapes, body, bone } of floored) {
           const pose: IAutoMovieRigidTransform = {
             position: rigid.translation(),
             rotation: rigid.rotation(),
           };
-          if (
-            inside.some(
-              (within: (pose: IAutoMovieRigidTransform) => boolean): boolean =>
-                !within(pose),
-            )
-          )
-            throw new Error(`Physical floor domain exceeded: ${name} at ${t}`);
+          for (const shape of shapes) {
+            const bounds = shape.escape(pose);
+            if (bounds !== null) return {
+              ...refusePhysicalFloorEscape(owned.floorBounds, bounds, body, bone, shape.id, t),
+              value: completedPrefix(),
+            };
+          }
         }
         for (const measured of compliant(t)) {
           record(measured.handle, measured.other, {

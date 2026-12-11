@@ -2,6 +2,7 @@ import type {
   IAutoMoviePhysicalCoupledTargetError,
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePhysicsCache,
   IAutoMoviePreparePhysicalGeometry,
@@ -14,6 +15,8 @@ import { createNativePhysicalGeometryQueries } from "../physical-geometry/create
 import { prepareBindPhysicalKinematicFrame } from "../physical-kinematic-frame/prepareBindPhysicalKinematicFrame";
 import { prepareCreatePhysicalKinematicFrame } from "../physical-kinematic-frame/prepareCreatePhysicalKinematicFrame";
 import { indexPhysicalSimulationProfiles } from "./indexPhysicalSimulationProfiles";
+import { preparePhysicalFloorShapes } from "./preparePhysicalFloorShapes";
+import { refusePhysicalFloorEscape } from "./refusePhysicalFloorEscape";
 import { yieldPhysicalSimulation } from "./yieldPhysicalSimulation";
 
 /**
@@ -26,7 +29,7 @@ export async function computePhysicalKinematicFrames(
   signal?: AbortSignal,
   progress?: (completed: number, total: number) => void,
   coupling?: IAutoMovieEnginePhysicalBinding.ICoupledTargetRun,
-): Promise<IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError>> {
+): Promise<IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError>> {
   const count: number = Math.round(input.duration * input.rate);
   const profiles: Record<string, IAutoMoviePhysicalProfile> = indexPhysicalSimulationProfiles(input);
   for (const body of input.bodies)
@@ -55,6 +58,13 @@ export async function computePhysicalKinematicFrames(
   const bind = geometry === undefined
     ? undefined
     : prepareBindPhysicalKinematicFrame(input, geometry, profiles, coupling);
+  const floorBodies = bind === undefined ? [] : input.bodies.map((body) => ({
+    id: body.id,
+    segments: body.profile.segments.map((segment) => ({
+      bone: segment.bone,
+      shapes: preparePhysicalFloorShapes(segment.shapes, input.floorBounds),
+    })),
+  }));
   let previous: IAutoMoviePhysicalFrame | undefined = cache.frames.at(-1);
   for (let step: number = 0; step <= count; step++) {
     signal?.throwIfAborted();
@@ -63,6 +73,17 @@ export async function computePhysicalKinematicFrames(
     if (placement?.success === false) return { ...placement, value: null };
     const bound: AutoMovieEnginePhysics.IBindPhysicalKinematicFrameResult | undefined = placement?.value;
     if (bound !== undefined) {
+      for (const { id, segments } of floorBodies)
+        for (const { bone, shapes } of segments) {
+          const pose = bound.frame.bodies[id]![bone]!;
+          if (pose === frame.bodies[id]![bone]) continue;
+          for (const { id: shape, escape } of shapes) {
+            const bounds = escape(pose);
+            if (bounds !== null)
+              return refusePhysicalFloorEscape(input.floorBounds, bounds,
+                id, bone, shape, bound.frame.time);
+          }
+        }
       for (const receipt of bound.contacts) cache.contacts.push(receipt);
       if (bound.fits !== undefined && coupling !== undefined)
         coupling.fits[step] = bound.fits;

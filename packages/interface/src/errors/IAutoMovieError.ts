@@ -9,6 +9,7 @@ import type { IAutoMovieInspectionError } from "./IAutoMovieInspectionError";
 import type { IAutoMovieMotionError } from "./IAutoMovieMotionError";
 import type { IAutoMoviePhysicalCoupledTargetError } from "./IAutoMoviePhysicalCoupledTargetError";
 import type { IAutoMoviePhysicalPlaybackError } from "./IAutoMoviePhysicalPlaybackError";
+import type { IAutoMoviePhysicalSimulationError } from "./IAutoMoviePhysicalSimulationError";
 import type { IAutoMovieRecoveryError } from "./IAutoMovieRecoveryError";
 import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
 import type { IAutoMovieScheduleCallbackError } from "./IAutoMovieScheduleCallbackError";
@@ -29,6 +30,7 @@ export type IAutoMovieError =
   | IAutoMovieMotionError
   | IAutoMoviePhysicalCoupledTargetError
   | IAutoMoviePhysicalPlaybackError
+  | IAutoMoviePhysicalSimulationError
   | IAutoMovieRecoveryError
   | IAutoMovieRouteError
   | IAutoMovieScheduleCallbackError

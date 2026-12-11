@@ -4,6 +4,9 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalCoupledTargetError,
+  IAutoMoviePhysicalPlaybackError,
+  IAutoMoviePhysicalSimulation,
+  IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -16,7 +19,11 @@ import { importProductionModule } from "../production/imports/importProductionMo
 export async function runProductionPhysics(
   root: string,
   args: readonly string[],
-): Promise<IAutoMovieResult<string, IAutoMoviePhysicalCoupledTargetError, null>> {
+): Promise<IAutoMovieResult<
+  string,
+  IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalPlaybackError | IAutoMoviePhysicalSimulationError,
+  IAutoMoviePhysicalSimulation.IPrefix | null
+>> {
   const [file, destination, limit, ...extra]: readonly string[] = args;
   if (!file || !destination || extra.length !== 0)
     throw new Error(
@@ -39,12 +46,22 @@ export async function runProductionPhysics(
   const input: IAutoMoviePhysicalSimulationInput.IInput =
     await producer.createPhysicalInput();
   const result = await AutoMovieEnginePhysicalSimulation.compute(input);
-  if (!result.success) return { ...result, value: null };
+  if (!result.success) return result;
   const simulation = result.value;
-  const bytes: Uint8Array = await AutoMovieEnginePhysicalPlayback.encode(
+  const archive = await AutoMovieEnginePhysicalPlayback.encode(
     simulation.cache,
     Number(limit ?? 268_435_456),
   );
+  if (!archive.success)
+    return {
+      ...archive,
+      value: {
+        rate: simulation.cache.rate,
+        end: simulation.cache.end,
+        frames: simulation.cache.frames,
+      },
+    };
+  const bytes = archive.value;
   const output: string = path.resolve(root, destination);
   const manifest: string = JSON.stringify(
     {

@@ -38,6 +38,7 @@ export type * from "./IAutoMovieNavigationRouteOffFloor";
 export type * from "./IAutoMovieNavigationRouteUnreachable";
 export type * from "./IAutoMoviePhysicalCoupledTargetError";
 export type * from "./IAutoMoviePhysicalPlaybackError";
+export type * from "./IAutoMoviePhysicalSimulationError";
 export type * from "./IAutoMovieRecoveryError";
 export type * from "./IAutoMovieResult";
 export type * from "./IAutoMovieRouteError";

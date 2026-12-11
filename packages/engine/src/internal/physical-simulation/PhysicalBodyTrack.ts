@@ -2,6 +2,7 @@ import type {
   IAutoMovieContactReceipt,
   IAutoMoviePhysicalCoupledTargetError,
   IAutoMoviePhysicalRecoveryState,
+  IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -18,4 +19,4 @@ export type PhysicalBodyTrack = (
   contacts: readonly IAutoMovieContactReceipt[],
   t: number,
   scene: TrackPhysicalWorldPhysicalScene | undefined,
-) => IAutoMovieResult<TrackPhysicalWorldPhysicalScene | undefined, IAutoMoviePhysicalCoupledTargetError, null>;
+) => IAutoMovieResult<TrackPhysicalWorldPhysicalScene | undefined, IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError, null>;

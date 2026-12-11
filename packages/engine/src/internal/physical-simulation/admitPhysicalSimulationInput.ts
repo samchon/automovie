@@ -1,5 +1,6 @@
 import type {
   IAutoMoviePhysicalCoupledTargetError,
+  IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -14,7 +15,11 @@ import { admitPhysicalSimulation } from "./admitPhysicalSimulation";
  */
 export function admitPhysicalSimulationInput(
   input: IAutoMoviePhysicalSimulationInput.IInput,
-): IAutoMovieResult<IPhysicalSimulationAdmitted, IAutoMoviePhysicalCoupledTargetError, null> {
+): IAutoMovieResult<
+  IPhysicalSimulationAdmitted,
+  IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError,
+  null
+> {
   const given: IAutoMoviePhysicalSimulationInput.IInput =
     structuredClone(input);
   const contactTolerance: number = given.contactTolerance ?? 0.0001;
@@ -38,7 +43,8 @@ export function admitPhysicalSimulationInput(
       }),
     ),
   };
-  admitPhysicalSimulation(owned);
+  const admitted = admitPhysicalSimulation(owned);
+  if (!admitted.success) return admitted;
   const schedule = preparePhysicalCoupledTargetSchedule(owned);
   if (!schedule.success) return schedule;
   return { success: true, value: { owned, schedule: schedule.value } };

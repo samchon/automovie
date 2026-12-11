@@ -3,7 +3,9 @@ import type {
   IAutoMoviePhysicalMaterial,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -18,6 +20,8 @@ import { isPhysicalProfilePairExcluded } from "../physical-profile/isPhysicalPro
 import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
 import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import { hasPhysicalHandoff } from "../physical-simulation/hasPhysicalHandoff";
+import { PHYSICAL_SIMULATION_ADMITTED } from "../physical-simulation/PHYSICAL_SIMULATION_ADMITTED";
+import { refusePhysicalSimulation } from "../physical-simulation/refusePhysicalSimulation";
 import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 import { length as lengthVector3 } from "../vectors/vector3/length";
@@ -33,10 +37,10 @@ import type { IAssertPhysicalReturnPathShapePair } from "./IAssertPhysicalReturn
  * admission, not a continuous collision or dynamically feasible control
  * certificate.
  */
-export function prepareAssertPhysicalReturnPath(
+export function prepareCheckPhysicalReturnPath(
   input: IAutoMoviePhysicalSimulationInput.IInput,
   bound: IAutoMovieEnginePhysicalBinding,
-): (tick: number, phase: "before" | "after") => void {
+): (tick: number, phase: "before" | "after") => IAutoMovieResult<null, IAutoMoviePhysicalSimulationError> {
   const nativeRate: number = input.rate * input.substeps!;
   const tolerance: number = input.contactTolerance!;
   const geometry = bound.geometry ?? createNativePhysicalGeometryQueries();
@@ -104,7 +108,7 @@ export function prepareAssertPhysicalReturnPath(
         ): boolean => hasPhysicalHandoff(state),
       )
     )
-      return;
+      return PHYSICAL_SIMULATION_ADMITTED;
     const t: number = tick / nativeRate;
     const poses: readonly (readonly IAutoMovieRigidTransform[])[] =
       bound.segments.map((segments: readonly AutoMovieEngineXpbdBody[]) =>
@@ -175,14 +179,13 @@ export function prepareAssertPhysicalReturnPath(
                 transition.duration *
                 (ratio < 1 / 3 ? 4 / 27 : ratio * (1 - ratio) ** 2)
             : body.handoffLimits!.maximumLinearError;
-          if (
-            distance >
+          const distanceLimit: number =
             Math.min(body.handoffLimits!.maximumLinearError, inherited) +
-              rounding
-          )
-            throw new Error(
-              `Physical return violates joint anchor envelope: ${body.id}/${joint.id} at ${t}: ${distance} m`,
-            );
+              rounding;
+          if (distance > distanceLimit)
+            return violation("return-anchor", body.id, joint.id, distance,
+              `joint anchor distance at most ${distanceLimit} m`,
+              `The return displaces the joint anchors by ${distance} m.`);
           const relative: IAutoMovieRigidTransform["rotation"] =
             multiplyQuaternion(
               inverseQuaternion(
@@ -198,16 +201,15 @@ export function prepareAssertPhysicalReturnPath(
               ),
             ),
           );
-          if (
-            error >
+          const angularLimit: number =
             body.handoffLimits!.maximumJointViolation *
               (transitions[link.child] ? fade : 1) +
               // 64 ulps of the composed rotations' float64 rounding.
-              64 * Number.EPSILON
-          )
-            throw new Error(
-              `Physical return violates joint limit envelope: ${body.id}/${joint.id} at ${t}: ${error} rad`,
-            );
+              64 * Number.EPSILON;
+          if (error > angularLimit)
+            return violation("return-angle", body.id, joint.id, error,
+              `angular limit violation at most ${angularLimit} rad`,
+              `The return exceeds the joint angle range by ${error} rad.`);
         }
       }
       if (phase === "after") continue;
@@ -222,26 +224,42 @@ export function prepareAssertPhysicalReturnPath(
             (2 * ratio ** 3 - 3 * ratio ** 2 + 1);
         const pose: IAutoMovieRigidTransform = poses[at]![source.segment]!;
         const clearance: number = source.minimumY(pose) - input.floor;
-        if (clearance < -source.compression - allowance)
-          throw new Error(
-            `Physical return intersects floor: ${body.id}/${source.geometry.collider.bone} at ${t}: ${clearance} m`,
-          );
+        const floorMinimum: number = -source.compression - allowance;
+        if (clearance < floorMinimum)
+          return violation("return-floor", body.id, source.geometry.collider.bone,
+            clearance, `floor clearance of at least ${floorMinimum} m`,
+            `The return intersects the floor with ${clearance} m signed clearance.`);
         for (const { receiver, contact: measure } of receivers) {
           const contact = measure(
             pose,
             poses[receiver.body]![receiver.segment]!,
             t,
           );
-          if (
-            contact &&
-            contact.separation <
-              -(source.compression + receiver.compression) - allowance
-          )
-            throw new Error(
-              `Physical return intersects receiver: ${body.id}/${source.geometry.collider.bone} with ${receiver.geometry.collider.body}/${receiver.geometry.collider.bone} at ${t}: ${contact.separation} m`,
-            );
+          const separationMinimum: number =
+            -(source.compression + receiver.compression) - allowance;
+          if (contact && contact.separation < separationMinimum)
+            return violation("return-contact", body.id, source.geometry.collider.bone,
+              contact.separation, `receiver separation of at least ${separationMinimum} m`,
+              `The return intersects ${receiver.geometry.collider.body}/${receiver.geometry.collider.bone} with ${contact.separation} m signed separation.`);
         }
       }
+    }
+    return PHYSICAL_SIMULATION_ADMITTED;
+
+    function violation(
+      kind: "return-anchor" | "return-angle" | "return-floor" | "return-contact",
+      body: string,
+      member: string,
+      value: number,
+      expected: string,
+      reason: string,
+    ): IAutoMovieResult.IFailure<null, IAutoMoviePhysicalSimulationError> {
+      return refusePhysicalSimulation({
+        kind, path: `$input.bodies[${JSON.stringify(body)}].handoff`,
+        value, expected, reason: `${body}/${member}: ${reason}`,
+        fix: "Adjust the ownership handoff interval or target poses so the return stays within its physical envelope.",
+        location: { subject: body, filmTime: t },
+      });
     }
   };
 }

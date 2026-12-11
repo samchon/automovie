@@ -2,6 +2,7 @@ import type {
   IAutoMovieContactReceipt,
   IAutoMoviePhysicalCoupledTargetError,
   IAutoMoviePhysicalRecoveryState,
+  IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -39,7 +40,7 @@ export function prepareTrackPhysicalWorld(
   recovery: Record<string, IAutoMoviePhysicalRecoveryState>,
   contacts: readonly IAutoMovieContactReceipt[],
   t: number,
-) => IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError> {
+) => IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError> {
   const readScene: ReturnType<typeof prepareReadPhysicalScene> =
     prepareReadPhysicalScene(bound);
   const preparedBodies = input.bodies.map((body, index): IPhysicalContactTrackingBody => ({
@@ -78,7 +79,7 @@ export function prepareTrackPhysicalWorld(
     recovery: Record<string, IAutoMoviePhysicalRecoveryState>,
     contacts: readonly IAutoMovieContactReceipt[],
     t: number,
-  ) => IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError>) => {
+  ) => IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError>) => {
     const tracks: PhysicalBodyTrack[] = bodies.map(
       (prepare: (step: number) => PhysicalBodyTrack): PhysicalBodyTrack =>
         prepare(step),
@@ -88,7 +89,7 @@ export function prepareTrackPhysicalWorld(
       recovery: Record<string, IAutoMoviePhysicalRecoveryState>,
       contacts: readonly IAutoMovieContactReceipt[],
       t: number,
-    ): IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError> => {
+    ): IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError> => {
       let scene: TrackPhysicalWorldPhysicalScene | undefined;
       for (const track of tracks) {
         const result = track(diagnostics, recovery, contacts, t, scene);

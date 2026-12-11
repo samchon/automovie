@@ -1,8 +1,10 @@
 import type {
   IAutoMovieLinearizePhysicalTargetRows,
   IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSimulationError,
   IAutoMoviePlanPhysicalContactTargets,
   IAutoMoviePoses,
+  IAutoMovieResult,
   IAutoMovieSolvePhysicalArticulationTargets,
 } from "@automovie/interface";
 
@@ -24,6 +26,7 @@ import {
 import {
   prepareSolvePhysicalArticulationTargets,
 } from "../physical-joint-targets/prepareSolvePhysicalArticulationTargets";
+import { refusePhysicalSimulation } from "../physical-simulation/refusePhysicalSimulation";
 
 export function preparePlanPhysicalContactTargets(
   fixed: AutoMovieEnginePhysics.IPlanPhysicalContactTargetsFixed,
@@ -32,8 +35,16 @@ export function preparePlanPhysicalContactTargets(
     IAutoMoviePlanPhysicalContactTargets.IInput,
     keyof AutoMovieEnginePhysics.IPlanPhysicalContactTargetsFixed
   >,
-) => IAutoMoviePlanPhysicalContactTargets.IResult {
-  const profile: IAutoMoviePhysicalProfile = fixed.profiles[fixed.body]!;
+) => IAutoMovieResult<IAutoMoviePlanPhysicalContactTargets.IResult, IAutoMoviePhysicalSimulationError, null> {
+  const profile: IAutoMoviePhysicalProfile | undefined = fixed.profiles[fixed.body];
+  if (profile === undefined)
+    return () => refusePhysicalSimulation({
+      kind: "body", path: "$input.body", value: fixed.body,
+      expected: "a declared physical profile for the contact targets",
+      reason: `Contact fitting has no profile for ${fixed.body}.`,
+      fix: "Provide the physical profile of the body whose targets need fitting.",
+      location: { subject: fixed.body },
+    });
   const bonesOf = preparePhysicalContactTargetBones(
     profile,
     fixed.selfAvoidance,
@@ -45,15 +56,17 @@ export function preparePlanPhysicalContactTargets(
       IAutoMoviePlanPhysicalContactTargets.IInput,
       keyof AutoMovieEnginePhysics.IPlanPhysicalContactTargetsFixed
     >,
-  ): IAutoMoviePlanPhysicalContactTargets.IResult => {
+  ): IAutoMovieResult<IAutoMoviePlanPhysicalContactTargets.IResult, IAutoMoviePhysicalSimulationError, null> => {
   /*
    * Fit one body's contact, support, floor and avoidance goals at its actual
    * root. An external receiver stays at the simultaneous actual placement.
    */
-    const prepared: ReturnType<typeof rowsOf> =
-    rowsOf(moment, () => seed(moment));
+    const staged = rowsOf(moment, () => seed(moment));
+    if (!staged.success) return staged;
+    const prepared = staged.value;
     const bones: readonly string[] = bonesOf(moment);
-    if (!bones.length) return { targets: prepared.initial, residuals: {} };
+    if (!bones.length)
+      return { success: true, value: { targets: prepared.initial, residuals: {} } };
     const result: IAutoMovieSolvePhysicalArticulationTargets.IResult =
     prepareSolvePhysicalArticulationTargets({ profile, bones })({
       targets: prepared.initial,
@@ -66,16 +79,9 @@ export function preparePlanPhysicalContactTargets(
         ),
       linearize: prepareLinearizePhysicalTargetRows(prepared.rows),
     });
-    return {
-      targets: result.targets,
-      residuals: Object.fromEntries(
-        [...prepared.bindings, ...prepared.points].map(
-          (entry: (typeof prepared.bindings)[number]): [string, number] => [
-            entry.id,
-            Math.hypot(...entry.rows.measure(result.targets)),
-          ],
-        ),
-      ),
-    };
+    const residuals: Map<string, number> = new Map();
+    for (const entry of [...prepared.bindings, ...prepared.points])
+      residuals.set(entry.id, Math.hypot(...entry.rows.measure(result.targets)));
+    return { success: true, value: { targets: result.targets, residuals: Object.fromEntries(residuals) } };
   };
 }
