@@ -49,6 +49,7 @@ import {
   prepareFrame as humanHandPrepareFrame,
 } from "../internal/hand-placement/human-hand/prepareFrame";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 /**
  * A standing lean bears on the named fixture over its contact phase.
@@ -756,7 +757,7 @@ describe("actions stand take", () => {
       (side): IAutoMovieMotionHumanProp => ({
         ...AutoMovieMotionHumanObject.prop(
           `${side}-ball`,
-          AutoMovieArchetypeSphericalBall.create({ kind: "tennis" }),
+          requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({ kind: "tennis" })),
           {
             type: "floor",
             at: { x: side === "left" ? 0.2 : -0.2, y: 0.9, z: 0.4 },

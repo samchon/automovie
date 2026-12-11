@@ -76,6 +76,7 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { FamilyCaseKit } from "../executable/cases/FamilyCaseKit";
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
@@ -568,10 +569,10 @@ describe("perform carried grasp", () => {
    */
   test("A prop a hand took hold of and still holds is carried with the grasp the taking action closed on it: the carry captures that action's finger joints (`ICarry.digits`) and the displayed pose of every later action writes them, so the carrying action's own hand does not return under the held prop", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const model = AutoMovieArchetypeSphericalBall.create({
+    const model = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({
       id: "ball",
       kind: "basketball",
-    });
+    }));
     const ball: IAutoMovieMotionHumanProp = {
       subject: "ball",
       frame: {
