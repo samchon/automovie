@@ -35,6 +35,13 @@ export function buildTennisRacketHead(
     gripRadius ** 2 - (thickness / 2) ** 2,
   );
   const neckBottom: number = gripTop - TENNIS_RACKET_HEAD_RIM_WIDTH / 2;
+  const neckInner: IAutoMovieProfilePoint = {
+    x: -neckHalfWidth / 2,
+    y: gripTop + 2 * TENNIS_RACKET_HEAD_RIM_WIDTH,
+  };
+  const neckOuter: IAutoMovieProfilePoint = { x: -neckHalfWidth, y: neckBottom };
+  let shoulderInner: IAutoMovieProfilePoint | undefined;
+  let shoulderOuter: IAutoMovieProfilePoint | undefined;
   for (let i: number = 0; i < TENNIS_RACKET_HEAD_RIM_STATIONS; ++i) {
     const angle: number = (2 * Math.PI * i) / TENNIS_RACKET_HEAD_RIM_STATIONS;
     const x: number = Math.cos(angle);
@@ -44,10 +51,14 @@ export function buildTennisRacketHead(
       y: (y * length) / 2,
     };
     const fromBottom: number = Math.abs(i - TENNIS_RACKET_HEAD_BOTTOM_STATION);
+    if (i === TENNIS_RACKET_HEAD_BOTTOM_STATION - TENNIS_RACKET_HEAD_SHOULDER_OFFSET)
+      shoulderOuter = point;
+    if (i === TENNIS_RACKET_HEAD_BOTTOM_STATION - TENNIS_RACKET_HEAD_SHOULDER_OFFSET / 2)
+      shoulderInner = { x: point.x, y: point.y - TENNIS_RACKET_HEAD_RIM_WIDTH / 2 };
     if (fromBottom >= TENNIS_RACKET_HEAD_SHOULDER_OFFSET) outer.push(point);
     if (i === TENNIS_RACKET_HEAD_BOTTOM_STATION)
       outer.push(
-        { x: -neckHalfWidth, y: neckBottom },
+        neckOuter,
         { x: neckHalfWidth, y: neckBottom },
       );
     if (fromBottom <= TENNIS_RACKET_HEAD_SHOULDER_OFFSET / 2)
@@ -55,8 +66,8 @@ export function buildTennisRacketHead(
     inner.push({ x: x * radiusX, y: y * radiusY });
   }
   throat.push(
-    { x: neckHalfWidth / 2, y: gripTop + 2 * TENNIS_RACKET_HEAD_RIM_WIDTH },
-    { x: -neckHalfWidth / 2, y: gripTop + 2 * TENNIS_RACKET_HEAD_RIM_WIDTH },
+    { x: -neckInner.x, y: neckInner.y },
+    neckInner,
   );
 
   const bed: ITennisStripMesh = createTennisStripMesh();
@@ -106,5 +117,33 @@ export function buildTennisRacketHead(
       depth: thickness,
     }),
     strings: bed,
+    support: shoulderInner && shoulderOuter
+      ? readSupport(shoulderInner, shoulderOuter)
+      : undefined,
   };
+
+  /** Read the centerline only where both straight edges bound the solid arm. */
+  function readSupport(
+    inner: IAutoMovieProfilePoint,
+    outer: IAutoMovieProfilePoint,
+  ): ITennisRacketHeadResult["support"] {
+    const low: number = neckInner.y;
+    const high: number = Math.min(inner.y, outer.y);
+    if (high <= low) return undefined;
+    const a = cross(low);
+    const b = cross(high);
+    if (a.width <= 0 || b.width <= 0) return undefined;
+    const length: number = Math.hypot(b.point.x - a.point.x, high - low);
+    return {
+      from: a.point,
+      to: b.point,
+      width: (a.width + b.width) / 2 * (high - low) / length,
+    };
+
+    function cross(y: number): { point: IAutoMovieProfilePoint; width: number } {
+      const left: number = neckOuter.x + (outer.x - neckOuter.x) * (y - neckOuter.y) / (outer.y - neckOuter.y);
+      const right: number = neckInner.x + (inner.x - neckInner.x) * (y - neckInner.y) / (inner.y - neckInner.y);
+      return { point: { x: (left + right) / 2, y }, width: right - left };
+    }
+  }
 }

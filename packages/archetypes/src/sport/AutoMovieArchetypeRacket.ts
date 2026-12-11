@@ -25,12 +25,14 @@ export namespace AutoMovieArchetypeRacket {
    * The affordance ids:
    *
    * - `grip`: the handle, taken from `-Z`, its length along the racket.
+   * - `throat`: the left solid arm of a split tennis throat, when present,
+   *   taken from `-Z` with its length along the arm.
    * - `face`: the hitting face toward `+Z`, as wide and as long as the head, its
    *   `+X` across the head.
    * - `sweetSpot`: the head's centre on the racket's axis, its `+Y` along the
    *   racket.
    */
-  export type Affordance = "grip" | "face" | "sweetSpot";
+  export type Affordance = "grip" | "throat" | "face" | "sweetSpot";
 
   /**
    * The free dimensions, metres unless stated:
@@ -70,7 +72,8 @@ export namespace AutoMovieArchetypeRacket {
    * the strings, and `sweetSpot` the head's centre on the racket's axis, its
    * `+Y` running along the racket toward the head's top: a swing carries
    * `sweetSpot` through the ball as its working point (`tip`) with `face`
-   * leading as its edge (`edge`).
+   * leading as its edge (`edge`). A split tennis throat can also carry a
+   * left support hand on the solid arm beside the opening.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.

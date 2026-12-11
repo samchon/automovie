@@ -65,4 +65,21 @@ describe("createRacketArchetype", (): void => {
     const racket = createRacketArchetype({ kind: "tennis" }, 1);
     for (const id of ["head-rim", "head-strings"]) assert(racket.parts.some((part) => part.id === id), id);
   });
+
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification Reads the support frame, grip size and authored placement from the stock tennis fork.
+   * @evidence contracts/development/testing.md#independent-expectations Checks the selected arm slopes toward the left shoulder and the site is absent from the fixed-head table tennis bat.
+   */
+  test("places the tennis support grip on a solid fork arm", (): void => {
+    const tennis = createRacketArchetype({ kind: "tennis" });
+    const throat = tennis.affordance("throat");
+    const d = drawn(tennis);
+    assert.ok(throat.frame.translation.x < 0);
+    assert.ok(throat.frame.translation.y > d.handleLength);
+    assert.ok(throat.frame.translation.y < d.length - d.headLength);
+    const shaft = AutoMovieArchetypeFrame.axis(throat.frame, "x");
+    assert.ok(shaft.x < 0 && shaft.y > 0);
+    assert.ok(throat.length! > 0 && throat.aperture! > 0);
+    assert.ok(!createRacketArchetype({ kind: "tableTennis" }).affordances.some(({ id }) => id === "throat"));
+  });
 });

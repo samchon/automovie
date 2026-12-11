@@ -1,5 +1,4 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMesh } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -93,7 +92,7 @@ export function createRacketArchetype(
         opacity: 0,
       },
     );
-    const { rim, strings }: { rim: IAutoMovieMesh; strings: IAutoMovieMesh } =
+    const { rim, strings, support } =
       buildTennisRacketHead(
         d.headWidth,
         d.headLength,
@@ -105,6 +104,23 @@ export function createRacketArchetype(
     builder.visualMesh("head-strings", strings, head, {
       color: material.color,
     });
+    if (support !== undefined) {
+      const { from, to, width } = support;
+      builder.affordance({
+        id: "throat",
+        kind: "handle",
+        symmetry: "none",
+        frame: AutoMovieArchetypeFrame.facing(
+          { x: (from.x + to.x) / 2, y: head.y + (from.y + to.y) / 2, z: 0 },
+          { x: 0, y: 0, z: -1 },
+          { x: to.x - from.x, y: to.y - from.y, z: 0 },
+        ),
+        extent: null,
+        grip: "power",
+        aperture: Math.hypot(width, thick),
+        length: Math.hypot(to.x - from.x, to.y - from.y),
+      });
+    }
   } else
     builder.box(
       "head",
