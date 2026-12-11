@@ -150,7 +150,7 @@ export function prepareCustodyToss<Instant extends string>(
       reason: `the swing would rise to ${high} m at a shoulder-level bound of ${limit} m`,
       fix: "lower the release frame or shorten the swing",
     }, context.offset + release);
-  const arm: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.strike(
+  const stroke: ReturnType<typeof AutoMovieMotionHumanReach.strike<Instant>> = AutoMovieMotionHumanReach.strike(
     context,
     {
       phases,
@@ -169,7 +169,8 @@ export function prepareCustodyToss<Instant extends string>(
       end: props.end,
     },
   );
-  return { success: true, value: { arm, side, aim, point: frame.position, release, end } };
+  if (!stroke.success) return stroke;
+  return { ...stroke, value: { arm: stroke.value, side, aim, point: frame.position, release, end } };
 }
 
 interface IPreparedToss {

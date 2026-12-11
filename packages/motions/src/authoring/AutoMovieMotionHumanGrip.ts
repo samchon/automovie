@@ -79,13 +79,13 @@ export namespace AutoMovieMotionHumanGrip {
    *
    * @param context The performer and their underlying motion.
    * @param props The contacted site, hand, turn and named instants.
-   * @returns The fitted arm, grip claim, events and dorsal contact window.
-   * @throws {Error} As the reach or site claim refuses.
+   * @returns The fitted arm, grip claim, events and dorsal contact window, or
+   *   the findings from preparing the reach or claim.
    */
   export function handBack<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IHandBack<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof gripHandBack<Instant>> {
     return gripHandBack<Instant>(context, props);
   }
 

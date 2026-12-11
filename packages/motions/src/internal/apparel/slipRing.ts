@@ -33,6 +33,7 @@ import { fingerOf } from "./slip-ring/fingerOf";
 import { ringRoll } from "./slip-ring/ringRoll";
 import { underside } from "./slip-ring/underside";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { readWardrobeHoldingHand } from "../wardrobe/readWardrobeHoldingHand";
 
 /**
@@ -151,23 +152,27 @@ export function slipRing(
 
   const roll = ringRoll(context, side);
   if (!roll.success) return roll;
-  const ringReach: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
+  const carrying: ReturnType<typeof readHumanValidation<number>> = readHumanValidation(context, () => AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: side === "left" ? "leftArm" : "rightArm",
     side,
     target: seat,
     effector: { type: "held", prop: params.prop, site: "wear" },
-  })(0).travel;
+  })(0).travel);
+  if (!carrying.success) return carrying;
+  const ringReach: number = carrying.value;
   const freedom: IAutoMovieMotionContactFreedomSlab | undefined = roll.value;
-  const steadyReach: number = AutoMovieMotionHumanReach.prepareMeasure(
+  const bracing: ReturnType<typeof readHumanValidation<number>> = readHumanValidation(context, () => AutoMovieMotionHumanReach.prepareMeasure(
     context,
     {
       limb: steady === "left" ? "leftArm" : "rightArm",
       side: steady,
       target: forearm,
     },
-  )(0).travel;
-  const phases: IAutoMovieMotionHumanPhases<string> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  )(0).travel);
+  if (!bracing.success) return bracing;
+  const steadyReach: number = bracing.value;
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
+    AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
       phases: [
         {
           name: "lead",
@@ -196,6 +201,8 @@ export function slipRing(
       ],
       names: { strokeStart: "ready" },
     });
+  if (!timed.success) return timed;
+  const phases: IAutoMovieMotionHumanPhases<string> = timed.value;
   const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "slipRing",
     interrupts: {},
@@ -244,7 +251,6 @@ export function slipRing(
     ],
     decisive: "strokeEnd",
   });
-  return roll.warnings === undefined
-    ? prepared
-    : { ...prepared, warnings: [...roll.warnings, ...(prepared.warnings ?? [])] };
+  const warnings: readonly IAutoMovieMotionError[] = [...(held.warnings ?? []), ...(roll.warnings ?? []), ...(timed.warnings ?? []), ...(prepared.warnings ?? [])];
+  return warnings.length === 0 ? prepared : { ...prepared, warnings };
 }

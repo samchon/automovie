@@ -25,7 +25,7 @@ import { custodyLaunch } from "./custodyLaunch";
 export function custodyToss<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IToss<Instant>,
-): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const tossed: ReturnType<typeof prepareCustodyToss> = prepareCustodyToss(context, props);
   if (!tossed.success) return tossed;
   const { arm, side, aim, point, release, end }: NonNullable<typeof tossed.value> = tossed.value;
@@ -43,7 +43,7 @@ export function custodyToss<Instant extends string>(
   const warnings: readonly IAutoMovieMotionError[] = [...(tossed.warnings ?? []), ...(flight.warnings ?? [])];
   const findings: Pick<IAutoMovieResult.ISuccess<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
-  if (!flight.success) return { ...flight, ...findings };
+  if (!flight.success) return { ...flight, value: arm, ...findings };
   const gap: number = AutoMovieEngineVector3.distance(flight.value.launches[0]!.point, point);
   const maximum: number = AutoMovieEngineFilmTolerance.REFINEMENT;
   if (!(0 <= gap && gap <= maximum)) {
@@ -55,7 +55,7 @@ export function custodyToss<Instant extends string>(
       feasible,
       reason: `point lies ${gap} m away, outside what this body reaches`,
       fix: `place point at ${describeHumanRefusalFeasible(feasible)} from the body`,
-    }, context.offset + release, point), ...findings };
+    }, context.offset + release, point), value: arm, ...findings };
   }
   const opened: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.shape(
     context,

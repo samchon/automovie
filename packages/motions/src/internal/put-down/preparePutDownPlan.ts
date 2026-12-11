@@ -47,7 +47,8 @@ import { readCarriedTargetBone } from "../prop-custody/readCarriedTargetBone";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import { prepareReachableStrikingRoll } from "../striking-held/prepareReachableStrikingRoll";
 import { prepareStrikingHeldGoal } from "../striking-held/prepareStrikingHeldGoal";
-import { readStrikingHeldTool } from "../striking-held/readStrikingHeldTool";
+import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
+import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { humanReachStance } from "../whole-body-reach/humanReachStance";
 import type { IPreparedPutDownWrist } from "./IPreparedPutDownWrist";
 import type { IPutDownRoute } from "./IPutDownRoute";
@@ -160,8 +161,10 @@ export function preparePutDownPlan(
   if (based?.success === false) return warnings.length === 0 ? based : { ...based, warnings };
   const stance: IPickUpPostureStance | null = based?.value ?? null;
   const bottom: IAutoMovieMotionHumanPosture = stance?.posture ?? held;
-  const laid: IPutDownWrist =
-    stance === null ? first : refit(bottom);
+  const refitted: ReturnType<typeof refit> | undefined = stance === null ? undefined : refit(bottom);
+  warnings.push(...(refitted?.warnings ?? []));
+  if (refitted?.success === false) return warnings.length === 0 ? refitted : { ...refitted, warnings };
+  const laid: IPutDownWrist = refitted?.value ?? first;
   const { offset, bend, on, onto, attitude, chosen }: IPutDownWrist =
     laid;
 
@@ -174,12 +177,16 @@ export function preparePutDownPlan(
 
   // A socket placement is a contact task: the source socket must remain
   // on the receiver when the wrist cannot retain the whole attitude.
-  const tool: IAutoMovieMotionHumanStrikingHeld.ITool | undefined =
-    onto?.via === undefined
-      ? undefined
-      : readStrikingHeldTool(context, side, context.params.prop, {
-          tip: onto.via,
-        });
+  let tool: IAutoMovieMotionHumanStrikingHeld.ITool | undefined;
+  if (onto?.via !== undefined) {
+    const grip: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(context, side, context.params.prop);
+    warnings.push(...(grip.warnings ?? []));
+    if (!grip.success) return warnings.length === 0 ? grip : { ...grip, warnings };
+    const point: ReturnType<typeof readStrikingHeldFrame> = readStrikingHeldFrame(grip.value, { tip: onto.via }, context.offset);
+    warnings.push(...(point.warnings ?? []));
+    if (!point.success) return warnings.length === 0 ? point : { ...point, warnings };
+    tool = point.value;
+  }
   const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
     point: AutoMovieEngineVector3.add(
       place,

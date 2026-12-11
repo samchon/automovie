@@ -18,6 +18,7 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { readWardrobeHoldingHand } from "./readWardrobeHoldingHand";
 
@@ -65,16 +66,17 @@ export function prepareWardrobeHeadwear(
         },
       }
     : { type: "site", site: `ear${otherSite}` };
-  const reach: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
+  const measured: ReturnType<typeof readHumanValidation<number>> = readHumanValidation(context, () => AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: side === "left" ? "leftArm" : "rightArm",
     side,
     target: worn,
     effector: { type: "held", prop, site: "wear" },
-  })(0).travel;
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "approach" | "strokeStart" | "ready" | "stroke" | "relax" | "end"
-  > =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  })(0).travel);
+  if (!measured.success) return measured;
+  const reach: number = measured.value;
+  type Phase = "approach" | "strokeStart" | "stroke" | "relax";
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Phase, "ready">> =
+    AutoMovieMotionHumanPhases.sequenceResult<Phase, "ready">(context, {
       ...(manner === undefined ? {} : { manner }),
       phases: [
         {
@@ -91,6 +93,8 @@ export function prepareWardrobeHeadwear(
       ],
       names: { strokeStart: "ready" },
     });
+  if (!timed.success) return timed;
+  const phases: IAutoMovieMotionHumanPhases<Phase | "start" | "end" | "ready"> = timed.value;
   const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "dress",
     interrupts: AutoMovieMotionHumanCut.table({
@@ -161,7 +165,6 @@ export function prepareWardrobeHeadwear(
     ],
     decisive: "stroke",
   });
-  return held.warnings === undefined
-    ? prepared
-    : { ...prepared, warnings: [...held.warnings, ...(prepared.warnings ?? [])] };
+  const warnings: readonly IAutoMovieMotionError[] = [...(held.warnings ?? []), ...(timed.warnings ?? []), ...(prepared.warnings ?? [])];
+  return warnings.length === 0 ? prepared : { ...prepared, warnings };
 }

@@ -131,11 +131,12 @@ export namespace AutoMovieMotionHumanWardrobe {
    * Present a hand, hold it available to a partner and return it to rest.
    *
    * @param context The performer, hand and hold.
-   * @returns The prepared presentation and return.
+   * @returns The prepared presentation and return, with findings for an
+   *   unavailable reach, hold or clock.
    */
   export function presentHand(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPresentHand>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof preparePresentHand> {
     return preparePresentHand(context);
   }
 

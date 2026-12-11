@@ -4434,7 +4434,7 @@ describe("sport defender possession playback", () => {
     )(0);
     const move: readonly IAutoMovieMotionHumanPreparedPart[] = context.params.moving
       ? [
-          AutoMovieMotionHumanReach.arm(
+          requireMotionValue(AutoMovieMotionHumanReach.arm(
             AutoMovieMotionHumanAuthoring.over(context, [base]),
             {
               phases,
@@ -4463,7 +4463,7 @@ describe("sport defender possession playback", () => {
                 },
               ],
             },
-          ),
+          )),
         ]
       : [];
     return AutoMovieMotionHumanAuthoring.prepare(context, {
@@ -4661,7 +4661,7 @@ describe("sport defender possession playback chained", () => {
             context, { target: { type: "link", link: "rightHand" } },
           )(0);
           const moving: IAutoMovieMotionHumanPreparedPart =
-            AutoMovieMotionHumanReach.arm(under, {
+            requireMotionValue(AutoMovieMotionHumanReach.arm(under, {
               phases,
               side: "right",
               start: "first",
@@ -4686,7 +4686,7 @@ describe("sport defender possession playback chained", () => {
                   align: "frame",
                 },
               })),
-            });
+            }));
           const acted: IAutoMovieMotionHumanActionContext =
             AutoMovieMotionHumanAuthoring.over(under, [moving]);
           return AutoMovieMotionHumanAuthoring.prepare(context, {

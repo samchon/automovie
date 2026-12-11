@@ -18,7 +18,6 @@ import type { IShareRecourse } from "./IShareRecourse";
 import { handTimes } from "./handTimes";
 import { prepareShareLean } from "./prepareShareLean";
 import { prepareShareReach } from "./prepareShareReach";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Adjust one common base, then admit every grip against the adjusted body. */
 export function prepareShareRecourse({
@@ -62,31 +61,33 @@ export function prepareShareRecourse({
     (key: IShareReachKey): boolean => key.side === side,
   );
   for (const rung of ladder) {
-    try {
-      const body: IAutoMovieMotionHumanPreparedPart = rung === "lean"
-        ? prepareShareLean(context, keys)
-        : prepareShareReach(context, props.phases.end, needs, side, rung);
-      if (body.tracks.length === 0) continue;
-      const adjusted: (t: number) => IAutoMovieMotionHumanPosture =
-        prepareHumanBeneath(
-          AutoMovieMotionHumanAuthoring.over(context, [body]),
-          props.phases.end,
-        );
-      const alternative: ReturnType<typeof hands> = hands(prepareKeys(adjusted));
-      if (!alternative.success) {
-        if (alternative.errors.every(({ kind }) => kind === "reach")) continue;
-        return alternative;
-      }
-      const value: readonly IAutoMovieMotionHumanPreparedPart[] = [
-        body,
-        ...alternative.value,
-        ...(defaults === undefined ? [] : [prepareHumanPart({ defaults: [defaults.use] })]),
-      ];
-      return { ...alternative, value };
-    } catch (failure: unknown) {
-      if (!(isHumanMotionAbort(failure)) || failure.structural || failure.kind !== "reach")
-        throw failure;
+    const prepared: ReturnType<typeof prepareShareReach> = rung === "lean"
+      ? prepareShareLean(context, keys)
+      : prepareShareReach(context, props.phases.end, needs, side, rung);
+    if (!prepared.success) {
+      if (prepared.errors.every(({ kind }) => kind === "reach")) continue;
+      return prepared;
     }
+    const body: IAutoMovieMotionHumanPreparedPart = prepared.value;
+    if (body.tracks.length === 0) continue;
+    const adjusted: (t: number) => IAutoMovieMotionHumanPosture =
+      prepareHumanBeneath(
+        AutoMovieMotionHumanAuthoring.over(context, [body]),
+        props.phases.end,
+      );
+    const alternative: ReturnType<typeof hands> = hands(prepareKeys(adjusted));
+    const warnings = [...(prepared.warnings ?? []), ...(alternative.warnings ?? [])];
+    const metadata = warnings.length === 0 ? {} : { warnings };
+    if (!alternative.success) {
+      if (alternative.errors.every(({ kind }) => kind === "reach")) continue;
+      return { ...alternative, ...metadata };
+    }
+    const value: readonly IAutoMovieMotionHumanPreparedPart[] = [
+      body,
+      ...alternative.value,
+      ...(defaults === undefined ? [] : [prepareHumanPart({ defaults: [defaults.use] })]),
+    ];
+    return { ...alternative, value, ...metadata };
   }
   return initial;
 }

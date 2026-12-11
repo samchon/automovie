@@ -5,13 +5,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanTrunk } from "../../../authoring/AutoMovieMotionHumanTrunk";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import type { IShareReachKey } from "./IShareReachKey";
 
 /** Solve the shared lean at the grips' authored keys. */
 export function prepareShareLean(
   context: IAutoMovieMotionHumanActionContext,
   keys: readonly IShareReachKey[],
-): IAutoMovieMotionHumanPreparedPart {
+): ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPreparedPart>> {
   const leans: readonly IAutoMovieMotionHumanTrunk.IWithinLean[] = keys.map(
     (key: IShareReachKey): IAutoMovieMotionHumanTrunk.IWithinLean => ({
       start: key.before,
@@ -22,5 +23,5 @@ export function prepareShareLean(
       goal: key.goal,
     }),
   );
-  return AutoMovieMotionHumanTrunk.within(context, { leans });
+  return readHumanValidation(context, () => AutoMovieMotionHumanTrunk.within(context, { leans }));
 }

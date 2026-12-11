@@ -31,7 +31,6 @@ import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSl
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { refuseMovingGrip } from "../grasp/refuseMovingGrip";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
@@ -396,30 +395,21 @@ export function planGrip<Instant extends string>(
       warnings.push(...(pinches.warnings ?? []));
       let placed: IGrasp | undefined;
       for (const pinch of pinches.value) {
-        try {
-          const bound: ReturnType<typeof bind> = bind(pinch);
-          if (!bound.success) return finish(bound);
-          const prepared: ReturnType<typeof arm> = arm(bound.value);
-          if (!prepared.success) {
-            if (prepared.errors.every((finding) => finding.kind === "reach")) continue;
-            return finish(prepared);
-          }
-          const trial: ReturnType<typeof joined> = joined(prepared.value);
-          const received: ReturnType<typeof candidate> = prepareAcquisition(context, props, pinch, closed)(trial);
-          if (!received.success) return finish(received);
-          warnings.push(...(received.warnings ?? []));
-          placed = received.value;
-          if (placed === undefined) continue;
-          warnings.push(...(prepared.warnings ?? []));
-          fitted = trial;
-          break;
-        } catch (error) {
-          if (
-            !(isHumanMotionAbort(error)) ||
-            error.kind !== "reach"
-          )
-            throw error;
+        const bound: ReturnType<typeof bind> = bind(pinch);
+        if (!bound.success) return finish(bound);
+        const prepared: ReturnType<typeof arm> = arm(bound.value);
+        if (!prepared.success) {
+          if (prepared.errors.every((finding) => finding.kind === "reach")) continue;
+          return finish(prepared);
         }
+        const trial: ReturnType<typeof joined> = joined(prepared.value);
+        const received: ReturnType<typeof candidate> = prepareAcquisition(context, props, pinch, closed)(trial);
+        if (!received.success) return finish(received);
+        placed = received.value;
+        if (placed === undefined) continue;
+        warnings.push(...(bound.warnings ?? []), ...(prepared.warnings ?? []), ...(received.warnings ?? []));
+        fitted = trial;
+        break;
       }
       if (placed === undefined) {
         const bound: ReturnType<typeof bind> = bind(grasp);

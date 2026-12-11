@@ -25,7 +25,6 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
-import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { requireOtherPerformer } from "../../partner-contact/requireOtherPerformer";
 import { readWardrobeAffordance } from "../hands/readWardrobeAffordance";
 import { wardrobeFinding } from "../hands/wardrobeFinding";
@@ -54,11 +53,12 @@ function course(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPlaceOverHead.IMeasure,
 ): IAutoMovieResult<ILoopCourse, IAutoMovieMotionError, null> {
-  const distinct: ReturnType<typeof readHumanValidation<void>> = readHumanValidation(context, () => requireOtherPerformer(
+  const distinct: ReturnType<typeof requireOtherPerformer> = requireOtherPerformer(
     context.subject,
     props.partner,
     "a neck loop needs another performer as the wearer",
-  ));
+    context.offset,
+  );
   if (!distinct.success) return distinct;
   const side: AutoMovieHumanSide = props.side ?? "right";
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";

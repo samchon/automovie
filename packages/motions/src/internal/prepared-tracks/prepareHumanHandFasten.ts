@@ -395,13 +395,12 @@ export function prepareHumanHandFasten<Instant extends string>(
         fix: "move or turn the fastener so the hand can meet both faces",
       }, context.offset + time, thumbPoint));
   }
-  const stabilized: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> =
-    readHumanValidation(context, () => props.steady === undefined
-      ? part
-      : joinHumanParts([part, steady(context, props, props.steady, at, contactEnd)]), at);
-  if (!stabilized.success) return decline(stabilized);
-  warnings.push(...(stabilized.warnings ?? []));
-  const value: IAutoMovieMotionHumanPreparedPart = stabilized.value;
+  const stabilized: ReturnType<typeof steady<Instant>> | undefined = props.steady === undefined
+    ? undefined
+    : steady(context, props, props.steady, at, contactEnd);
+  if (stabilized?.success === false) return decline(stabilized);
+  warnings.push(...(stabilized?.warnings ?? []));
+  const value: IAutoMovieMotionHumanPreparedPart = stabilized === undefined ? part : joinHumanParts([part, stabilized.value]);
   return returned?.success === false
     ? { ...returned, value, warnings }
     : { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };

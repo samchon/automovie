@@ -19,12 +19,12 @@ export function prepareShareReach(
   keys: readonly IShareReachKey[],
   side: AutoMovieHumanSide,
   rung: Exclude<IAutoMovieMotionHumanDefault.Recourse, "lean">,
-): IAutoMovieMotionHumanPreparedPart {
+): ReturnType<typeof AutoMovieMotionHumanReach.arm> {
   const ordered: readonly IShareReachKey[] = [...keys].sort(
     (a: IShareReachKey, b: IShareReachKey): number => a.time - b.time,
   );
-  const phases: IAutoMovieMotionHumanPhases<string> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
+    AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
       phases: [0, ...ordered.map(({ time }): number => time)]
         .filter((time: number, i: number, times: number[]): boolean =>
           time < end && (i === 0 || time > times[i - 1]!),
@@ -36,7 +36,9 @@ export function prepareShareReach(
           event: false,
         })),
     });
-  const fit: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(
+  if (!timed.success) return timed;
+  const phases: IAutoMovieMotionHumanPhases<string> = timed.value;
+  const fitted: ReturnType<typeof AutoMovieMotionHumanReach.arm> = AutoMovieMotionHumanReach.arm(
     context,
     {
       phases,
@@ -49,7 +51,11 @@ export function prepareShareReach(
       })),
     },
   );
-  return prepareHumanPart({
+  const warnings = [...(timed.warnings ?? []), ...(fitted.warnings ?? [])];
+  const metadata = warnings.length === 0 ? {} : { warnings };
+  if (!fitted.success) return { ...fitted, ...metadata };
+  const fit: IAutoMovieMotionHumanPreparedPart = fitted.value;
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     inputs: fit.inputs,
     tracks: fit.tracks.filter((track: IAutoMovieMotionHumanPreparedTrack): boolean =>
       track.type !== "limb" || track.limb !== `${side}Arm`,
@@ -60,4 +66,5 @@ export function prepareShareReach(
     defaults: fit.defaults,
     variations: fit.variations,
   });
+  return { ...fitted, value, ...metadata };
 }
