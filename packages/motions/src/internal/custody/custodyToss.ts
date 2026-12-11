@@ -12,12 +12,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareCustodyToss } from "../prop-custody/prepareCustodyToss";
 import { describeHumanRefusalFeasible } from "../human-refusal-diagnostics/describeHumanRefusalFeasible";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { custodyLaunch } from "./custodyLaunch";
 
 /**
  * Toss a held ball underhand with one hand and a stated release velocity.
@@ -29,7 +29,7 @@ export function custodyToss<Instant extends string>(
   const tossed: ReturnType<typeof prepareCustodyToss> = prepareCustodyToss(context, props);
   if (!tossed.success) return tossed;
   const { arm, side, aim, point, release, end }: NonNullable<typeof tossed.value> = tossed.value;
-  const flight: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.launch(
+  const flight: ReturnType<typeof custodyLaunch> = custodyLaunch(
     AutoMovieMotionHumanAuthoring.over(context, [arm]),
     {
       phases: props.phases,
@@ -40,18 +40,22 @@ export function custodyToss<Instant extends string>(
       followDisplayedHand: true,
     },
   );
-  const gap: number = AutoMovieEngineVector3.distance(flight.launches[0]!.point, point);
+  const warnings: readonly IAutoMovieMotionError[] = [...(tossed.warnings ?? []), ...(flight.warnings ?? [])];
+  const findings: Pick<IAutoMovieResult.ISuccess<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError>, "warnings"> =
+    warnings.length === 0 ? {} : { warnings };
+  if (!flight.success) return { ...flight, ...findings };
+  const gap: number = AutoMovieEngineVector3.distance(flight.value.launches[0]!.point, point);
   const maximum: number = AutoMovieEngineFilmTolerance.REFINEMENT;
   if (!(0 <= gap && gap <= maximum)) {
     const feasible: IAutoMovieErrorRange = { kind: "range", minimum: 0, maximum, unit: "m" };
-    return refuseHumanMotion({
+    return { ...refuseHumanMotion({
       kind: "reach",
       axis: "point",
       value: gap,
       feasible,
       reason: `point lies ${gap} m away, outside what this body reaches`,
       fix: `place point at ${describeHumanRefusalFeasible(feasible)} from the body`,
-    }, context.offset + release, point);
+    }, context.offset + release, point), ...findings };
   }
   const opened: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.shape(
     context,
@@ -59,7 +63,7 @@ export function custodyToss<Instant extends string>(
   );
   const part: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
     arm,
-    flight,
+    flight.value,
     opened,
   ]);
   const value: IAutoMovieMotionHumanPreparedPart = {
@@ -69,5 +73,5 @@ export function custodyToss<Instant extends string>(
       { name: "recover", time: end },
     ],
   };
-  return { ...tossed, value };
+  return { success: true, value, ...findings };
 }

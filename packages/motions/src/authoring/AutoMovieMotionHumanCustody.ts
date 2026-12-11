@@ -1122,7 +1122,15 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ILaunch<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return custodyLaunch<Instant>(context, props);
+    return requireHumanValidation(custodyLaunch(context, props));
+  }
+
+  /** Prepare the held prop's release and return its custody and flight findings. */
+  export function prepareLaunch<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanCustody.ILaunch<Instant>,
+  ): ReturnType<typeof custodyLaunch> {
+    return custodyLaunch(context, props);
   }
 
   /**

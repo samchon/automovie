@@ -19,6 +19,7 @@ import { launchAimPoint } from "./launchAimPoint";
 import { prepareAimed } from "./prepareAimed";
 import { sphered } from "./sphered";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * Send a loose prop from its displayed frame at the impact instant.
@@ -28,7 +29,10 @@ export function custodyStrike<Instant extends string>(
   props: IAutoMovieMotionHumanCustody.IStrike<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
   const { aim }: IAutoMovieMotionHumanCustody.IStrike<Instant> = props;
-  if (aim.type !== "deflect") admitTargetFlight(aim);
+  if (aim.type !== "deflect") {
+    const flight: ReturnType<typeof admitTargetFlight> = admitTargetFlight(aim);
+    if (!flight.success) requireHumanValidation(flight);
+  }
   const time: number = props.phases.time(props.time);
   const filmTime: number = context.offset + time;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);

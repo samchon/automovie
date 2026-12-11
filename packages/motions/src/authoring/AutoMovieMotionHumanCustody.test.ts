@@ -1809,18 +1809,17 @@ describe("custody launch", () => {
           { x: 0, y: 0, z: 0 },
           1e-12,
         ), "bounces back to the hand");
-    const noBounce = captureRefusal(isHumanMotionAbort, () =>
-      AutoMovieMotionHumanCustody.launch(context, {
+    const noBounce: ReturnType<typeof AutoMovieMotionHumanCustody.prepareLaunch> =
+      AutoMovieMotionHumanCustody.prepareLaunch(context, {
         phases,
         prop: "ball",
         sides: ["right"],
         time: "contact",
         aim: { type: "rebound", time: "end" },
-      }),
-    );
-    assert.ok(noBounce?.kind === "affordance" && noBounce.axis === "prop", "no restitution");
-    const noTime = captureRefusal(isHumanMotionAbort, () =>
-      AutoMovieMotionHumanCustody.launch(context, {
+      });
+    assert.ok(!noBounce.success && noBounce.errors[0]?.kind === "affordance" && noBounce.errors[0].path === "prop", "no restitution");
+    const noTime: ReturnType<typeof AutoMovieMotionHumanCustody.prepareLaunch> =
+      AutoMovieMotionHumanCustody.prepareLaunch(context, {
         phases,
         prop: "ball",
         sides: ["right"],
@@ -1836,19 +1835,17 @@ describe("custody launch", () => {
           },
           duration: 0,
         },
-      }),
-    );
-    assert.ok(noTime?.kind === "parameter" && noTime.axis === "aim.seconds", "no flight time");
-    const noHold = captureRefusal(isHumanMotionAbort, () =>
-      AutoMovieMotionHumanCustody.launch(context, {
+      });
+    assert.ok(!noTime.success && noTime.errors[0]?.kind === "parameter" && noTime.errors[0].path === "aim.seconds", "no flight time");
+    const noHold: ReturnType<typeof AutoMovieMotionHumanCustody.prepareLaunch> =
+      AutoMovieMotionHumanCustody.prepareLaunch(context, {
         phases,
         prop: "ball",
         sides: ["left"],
         time: "contact",
         aim: { type: "velocity", velocity },
-      }),
-    );
-    assert.ok(noHold?.kind === "affordance" && noHold.axis === "prop", "left holds nothing");
+      });
+    assert.ok(!noHold.success && noHold.errors[0]?.kind === "affordance" && noHold.errors[0].path === "prop", "left holds nothing");
   });
 });
 
