@@ -228,9 +228,9 @@ export function playgroundEntityLaw(
       return drawResult({ ...result, warnings: [...(trajectory.warnings ?? []), ...(result.warnings ?? [])] });
     }
     case "AutoMovieMotionInvertebrate.insectWings": {
-      const { wings, end } = law.params;
-      const result = AutoMovieMotionInvertebrate.insectWings(wings);
-      if (!result.success || result.value === null) return drawResult({ ...result, value: null });
+      const { wings: input, end } = law.params;
+      const result = AutoMovieMotionInvertebrate.insectWings(input);
+      if (result.value === null) return drawResult({ ...result, value: null });
       const wings = result.value;
       const root: IAutoMovieRigidTransform = placed();
       return drawResult({ ...result, value: {

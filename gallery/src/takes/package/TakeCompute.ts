@@ -495,19 +495,18 @@ export namespace TakeCompute {
   /** Convert a failed preparation or structural exception to an editor refusal. */
   function refusal(error: unknown, operation: string): IPlaygroundRefusal {
     if (ArchetypeRegistry.isArchetypeError(error)) return admissionRefusals([error]);
-    const missing = error instanceof PlaygroundChain.MissingAction;
     return {
-      kind: missing ? "dependency" : "error",
+      kind: "error",
       message: describeThrown(error, operation),
       performer: "",
-      act: missing ? error.action : "",
+      act: "",
       instance: 0,
       axis: "",
       value: null,
       feasible: null,
       alternatives: [],
       fix: "",
-      ...(missing === false && error instanceof Error && error.stack !== undefined
+      ...(error instanceof Error && error.stack !== undefined
         ? { stack: error.stack }
         : {}),
     };
@@ -521,7 +520,9 @@ export namespace TakeCompute {
     const error = errors[0]!;
     const feasible = "feasible" in error ? error.feasible : null;
     return {
-      kind: error.kind,
+      kind: error.domain === "constraint" && error.path === PlaygroundChain.MISSING_ACTION_PATH
+        ? "dependency"
+        : error.kind,
       message: errors.map((finding) =>
         finding.domain === "motion" ? PlaygroundMotionRefusal.describe(finding)
           : finding.domain === "archetype" ? ArchetypeRegistry.describeError(finding)

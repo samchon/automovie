@@ -2,6 +2,7 @@ import { AutoMovieEngineScheduleCut } from "@automovie/engine";
 import type {
   IAutoMovieChain,
   IAutoMovieComposition,
+  IAutoMovieConstraintError,
   IAutoMovieError,
   IAutoMovieMotionHumanMutual,
   IAutoMovieResult,
@@ -16,11 +17,8 @@ import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 
 /** Bind the playground's saved action names to the templates played by the SDK. */
 export namespace PlaygroundChain {
-  export class MissingAction extends Error {
-    public constructor(public readonly action: string, need: string) {
-      super(`The composition needs ${need}`);
-    }
-  }
+  /** The named action has no binding in this installation. */
+  export const MISSING_ACTION_PATH: string = "action.name";
 
   export function build(
     data: IPlaygroundComposition,
@@ -39,8 +37,10 @@ export namespace PlaygroundChain {
       let next = chain;
       for (const action of actions) {
         const binding = MotionInventory.templates.get(action.name);
-        if (binding === undefined)
-          throw new MissingAction(action.name, MotionInventory.missingAction(action.name));
+        if (binding === undefined) {
+          errors.push(missingAction(action.name, MotionInventory.missingAction(action.name), subject));
+          break;
+        }
         const params = PlaygroundObjects.resolve(action.params, objects, models);
         warnings.push(...(params.warnings ?? []));
         if (!params.success) {
@@ -88,8 +88,10 @@ export namespace PlaygroundChain {
       const before = errors.length;
       const bound = roles.value.flatMap(({ subject, act }) => {
         const binding = MotionInventory.templates.get(act.name);
-        if (binding === undefined)
-          throw new MissingAction(act.name, MotionInventory.missingAction(act.name));
+        if (binding === undefined) {
+          errors.push(missingAction(act.name, MotionInventory.missingAction(act.name), subject));
+          return [];
+        }
         const result = PlaygroundConstraintRefusal.located(binding.bind(act.params), subject);
         warnings.push(...(result.warnings ?? []));
         if (result.success)
@@ -132,7 +134,11 @@ export namespace PlaygroundChain {
     const binding: MotionInventory.IMutualBinding | undefined =
       MotionInventory.mutual(mutual.name);
     if (binding === undefined)
-      throw new MissingAction(mutual.name, `the mutual action "${mutual.name}" in @automovie/motions`);
+      return {
+        success: false,
+        value: null,
+        errors: [missingAction(mutual.name, `the mutual action "${mutual.name}" in @automovie/motions`)],
+      };
     const uncast: string[] = binding.record.roles.filter(
       (role) => (mutual.cast[role] ?? "") === "",
     );
@@ -149,5 +155,24 @@ export namespace PlaygroundChain {
       act: binding.record.act(role, params.value, mutual.cast),
     }));
     return { ...params, value };
+  }
+
+  /** Keep an unavailable saved action with the authored chain prefix. */
+  function missingAction(
+    action: string,
+    need: string,
+    subject?: string,
+  ): IAutoMovieConstraintError {
+    return {
+      domain: "constraint",
+      kind: "type",
+      severity: "error",
+      path: MISSING_ACTION_PATH,
+      value: action,
+      expected: need,
+      reason: `The composition needs ${need}`,
+      fix: "Use a published action or install the package that supplies the named action.",
+      location: { ...(subject === undefined ? {} : { subject }), act: action },
+    };
   }
 }

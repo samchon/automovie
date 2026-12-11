@@ -77,11 +77,14 @@ describe("MotionInventory.templates", () => {
       IAutoMovieMotionHumanRest.IParams,
       "hold"
     >;
-    const playing = thinking.bind(authored, "thought");
+    const bound = thinking.bind(authored, "thought");
+    const resting = rest.bind(authored);
+    assert(bound.success && resting.success);
+    const playing = bound.value;
 
     assert.equal(playing.name, "thinking");
     assert.equal(playing.anchor, "thought");
-    assert.equal(playing.template, rest.bind(authored).template);
+    assert.equal(playing.template, resting.value.template);
     assert.deepEqual(playing.params, {
       hold: 1.5,
       left: "elbowSupport",

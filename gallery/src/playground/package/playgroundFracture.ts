@@ -44,23 +44,20 @@ export function playgroundFracture(
   };
   const split = AutoMovieMotionProp.fracture({ source, time: release, geometry });
   for (const warning of split.warnings ?? []) warnings.push(context(warning));
-  if (!split.success) {
-    errors.push(...split.errors.map(context));
-    return { plan: intact(() => initial) };
-  }
+  if (!split.success) errors.push(...split.errors.map(context));
+  if (split.value === null) return { plan: intact(() => initial) };
   const fall = AutoMovieMotionProp.fractureSettle({ source: split.value, end, floor });
   for (const warning of fall.warnings ?? []) warnings.push(context(warning));
   const intactFrame = (time: number): IAutoMovieRigidTransform =>
     fall.value?.at(time)?.[0]?.frame ?? initial;
-  if (!fall.success) {
-    errors.push(...fall.errors.map(context));
-    return { plan: intact(intactFrame) };
-  }
-  const impact = fall.value.contacts[0]!.time;
-  const pieces = fall.value.at(impact)!;
+  if (!fall.success) errors.push(...fall.errors.map(context));
+  if (fall.value === null || !fall.success) return { plan: intact(intactFrame) };
+  const landed: AutoMovieMotionProp.IFractureSettlePlan = fall.value;
+  const impact: number = landed.contacts[0]!.time;
+  const pieces: readonly AutoMovieMotionProp.IFracturePiecePlacement[] = landed.at(impact)!;
   if (
     velocities.length !== pieces.length ||
-    !fall.value.contacts.every(({ time }) => time === impact) ||
+    !landed.contacts.every(({ time }) => time === impact) ||
     !(release < impact && impact < end) || variation < 0 || variation >= 1
   ) {
     errors.push({

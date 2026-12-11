@@ -30,7 +30,7 @@ export function playgroundWaterLaw(
       `${law.name} needs a level stock pool aligned to the world axes.`,
       "Choose a stock pool at zero yaw without a rotation override.",
     );
-  const model = SceneArchetype.prepare(object);
+  const model = PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object), object.subject);
   if (!model.success) return model;
   const { width, length } = model.value.dimensions;
   if (width === undefined || length === undefined)
@@ -73,9 +73,12 @@ export function playgroundWaterLaw(
       ...law.params, column: Math.floor(columns / 2), row: Math.floor(rows / 2),
     }] : [],
   };
-  const validation = AutoMovieEngineFluid.validateFluidDomain({ domain });
-  if (!validation.success)
-    return { ...PlaygroundConstraintRefusal.located(validation, object.subject), value: null };
+  const validation = PlaygroundConstraintRefusal.located(
+    AutoMovieEngineFluid.validateFluidDomain({ domain }),
+    object.subject,
+  );
+  const warnings: IAutoMovieError[] = [...(model.warnings ?? []), ...(validation.warnings ?? [])];
+  if (!validation.success) return { ...validation, warnings };
   const initial: IAutoMovieFluidState = AutoMovieEngineFluid.simulateFluidDomain(domain, 0);
 
   if (law.name === "AutoMovieMotionWave.spray") {
@@ -89,15 +92,16 @@ export function playgroundWaterLaw(
       AutoMovieMotionWave.spray({ domain, states, start: 0 }),
       object.subject,
     );
-    if (!setup.success) return { ...setup, value: null };
+    warnings.push(...(setup.warnings ?? []));
+    if (!setup.success) return { ...setup, value: null, warnings };
     const prepared = setup.value;
     const surface: IAutoMovieFluidSurface | null = prepared.surface(0);
     if (surface === null)
-      return PlaygroundConstraintRefusal.unavailable(
+      return { ...PlaygroundConstraintRefusal.unavailable(
         object.subject, "water.spray", law.params,
         "The stock spray has no water surface at its cue.",
         "Place the spray on the pool while its surface is present.",
-      );
+      ), warnings };
     const { mesh, ...shape } = surface;
     const { indices, uvs, positions } = mesh;
     const normals: number[] | null = mesh.normals?.map(jsonZero) ?? null;
@@ -107,7 +111,7 @@ export function playgroundWaterLaw(
       surfaces: [{ ...shape, mesh: { positions, normals } }],
       spray: seconds.map((time) => prepared.at(time)),
     } });
-    return { ...setup, value };
+    return { ...setup, value, warnings };
   }
 
   const readSurface: (state: IAutoMovieFluidState) => IAutoMovieFluidSurface =
@@ -115,11 +119,11 @@ export function playgroundWaterLaw(
   const rest: IAutoMovieFluidSurface = readSurface(initial);
   if (law.name === "AutoMovieMotionSail.prepareWake") {
     if (hull === undefined)
-      return PlaygroundConstraintRefusal.unavailable(
+      return { ...PlaygroundConstraintRefusal.unavailable(
         object.subject, "water.hull", law.params.hull,
         "A wake needs the stock hull it follows.",
         "Choose a placed hull with admitted planing motion.",
-      );
+      ), warnings };
     const { speed, height } = law.params;
     const stamp = AutoMovieMotionSail.prepareWake({ length: hull.length, speed, height });
     const heading: number = hull.heading * Math.PI / 180;
@@ -168,10 +172,12 @@ export function playgroundWaterLaw(
       const value: ITake.IWater = { subject: object.subject, topology: { indices, uvs }, surfaces };
       return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
     };
-    return { success: true, value };
+    return { success: true, value, warnings };
   }
-  const prepared = preparedOcean === undefined ? ocean(law, object) : { success: true as const, value: preparedOcean };
-  if (!prepared.success) return { ...prepared, value: null };
+  const prepared: IAutoMovieResult<AutoMovieEngineWaterSurface.IPrepared, IAutoMovieError, null> =
+    preparedOcean === undefined ? ocean(law, object) : { success: true, value: preparedOcean };
+  warnings.push(...(prepared.warnings ?? []));
+  if (!prepared.success) return { ...prepared, warnings };
   const water = prepared.value;
   const bounds = rest.bounds!;
   const minimum: IAutoMovieVector3 = { ...bounds.min, y: level + law.params.level - water.crest };
@@ -197,7 +203,7 @@ export function playgroundWaterLaw(
       };
     }),
   } });
-  return { ...prepared, value };
+  return { ...prepared, value, warnings };
 }
 
 export namespace playgroundWaterLaw {

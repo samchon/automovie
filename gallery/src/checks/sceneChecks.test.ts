@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import { AutoMovieEngineSpace } from "@automovie/engine";
 import type { IAutoMovieError } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -172,6 +173,109 @@ test("an unavailable vehicle cue holds its prop and dependent action while other
     assert.deepEqual(film.segments("observer").map(({ id }) => id), ["still"]);
     const departed = film.time({ of: "held:trajectory", event: "depart" });
     assert(!departed.success && departed.value === null);
+  }
+});
+
+test("an unavailable overlay cue retains its base and the following action", (): void => {
+  const { act, object, person } = SceneBuild;
+  const prepared = PlaygroundPerformance.prepare({
+    version: 3,
+    seed: "unavailable-overlay-cue",
+    performers: [person("actor", "m1", 0, 0, 0, [
+      act("stand", { hold: 1 }, {
+        anchor: "base",
+        over: [act("stand", { hold: 1 }, {
+          anchor: "overlay",
+          sync: { of: "car:trajectory", event: "depart" },
+        })],
+      }),
+      act("stand", { hold: 1 }, { anchor: "following" }),
+    ])],
+    mutuals: [],
+    objects: [{
+      ...object("car", "createCar", "sedan", 4, 0),
+      trajectory: { at: [{ of: "missing", event: "end" }], cruise: 1, legs: [{ kind: "straight", length: 4 }] },
+    }],
+  });
+  assert(!prepared.success && prepared.value !== null);
+  const film = prepared.value.performance;
+  assert.equal(film.time({ of: "base", event: "start" }).value, 0);
+  assert.equal(film.time({ of: "following", event: "start" }).value, 1);
+  assert.equal(film.time({ of: "overlay", event: "start" }).value, null);
+  assert(prepared.errors.some(({ path }) => path === "object.cue"));
+});
+
+test("an unavailable joint key retains the same vehicle's drive and earlier joint keys", (): void => {
+  const { act, object, person } = SceneBuild;
+  const missing = { of: "missing-door-cue", event: "end" };
+  const opened = { of: "door-open", event: "start" };
+  const prepared = PlaygroundPerformance.prepare({
+    version: 3,
+    seed: "independent-door-and-drive",
+    performers: [
+      person("starter", "m1", -2, 0, 0, [
+        act("stand", { hold: 0.5 }, { anchor: "ready" }),
+        act("stand", { hold: 3 }, {
+          anchor: "door-open", sync: { of: "car:trajectory", event: "depart", offset: 0.25 },
+        }),
+      ]),
+    ],
+    mutuals: [],
+    objects: [{
+      ...object("car", "createCar", "sedan", 4, 0),
+      trajectory: { at: [{ of: "ready", event: "end" }], cruise: 1, legs: [{ kind: "straight", length: 4 }] },
+      joints: { driverDoor: [
+        { seconds: 0, value: 0 },
+        { seconds: [opened], value: 25 },
+        { seconds: [missing], value: 50 },
+        { seconds: 2, value: 60 },
+      ] },
+    }],
+  });
+  assert(!prepared.success && prepared.value !== null);
+  const cause = prepared.errors.find((finding) => finding.domain === "constraint" && finding.path === "object.cue");
+  assert.deepEqual(cause?.value, missing);
+  const film = prepared.value.performance;
+  const depart = film.time({ of: "car:trajectory", event: "depart" });
+  const door = film.time(opened);
+  assert(depart.success && door.success);
+  assert(nclose(door.value - depart.value, 0.25, 1e-9));
+  assert(film.prop("car")(2).position.z > 0.5);
+  const state = film.state("car");
+  assert.equal(state(0).driverDoor, 0);
+  assert.equal(state(door.value).driverDoor, 25);
+  assert.equal(state(3).driverDoor, 25);
+});
+
+test("two vehicles cannot create each other's departure cues", (): void => {
+  const { act, object, person } = SceneBuild;
+  const links = [{ car: "east", cue: "west-ready" }, { car: "west", cue: "east-ready" }];
+  const prepared = PlaygroundPerformance.prepare({
+    version: 3,
+    seed: "vehicle-departure-cycle",
+    performers: links.map(({ car, cue }, index) => person(cue, "m1", index * -3, 0, 0, [
+      act("stand", { hold: 0.5 }),
+      act("stand", { hold: 2 }, { anchor: cue, sync: { of: `${car}:trajectory`, event: "depart" } }),
+    ])),
+    mutuals: [],
+    objects: links.map(({ car }, index) => ({
+      ...object(car, "createCar", "sedan", index * 3 + 4, 0),
+      trajectory: {
+        at: [{ of: `${car}-ready`, event: "end" }],
+        cruise: 1, legs: [{ kind: "straight", length: 4 }],
+      },
+    })),
+  });
+  assert(!prepared.success && prepared.value !== null);
+  const film = prepared.value.performance;
+  for (const { car, cue } of links) {
+    const cause = prepared.errors.find((finding) => finding.domain === "constraint" && finding.location?.subject === car);
+    assert.equal(cause?.path, "object.cue");
+    assert(cause?.reason.includes("east:trajectory") && cause.reason.includes("west:trajectory"));
+    const ride = film.prop(car);
+    assert.deepEqual(ride(2), ride(0));
+    assert.equal(film.time({ of: `${car}:trajectory`, event: "depart" }).value, null);
+    assert.equal(film.time({ of: cue, event: "start" }).value, null);
   }
 });
 

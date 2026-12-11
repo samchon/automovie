@@ -173,10 +173,15 @@ function checkActionParameters(): void {
   }).success);
   assert(bindSaved({ name: "stageProp", params: { beat: "linked", prop: "fixture" } }).success);
   assert(bindSaved({ name: "jab", params: { at: { kind: "none" } } }).success);
-  assert.throws(
-    () => bindSaved({ name: "unknownAction", params: {} }),
-    PlaygroundChain.MissingAction,
-  );
+  const missing = bindSaved({ name: "unknownAction", params: {} });
+  assert(!missing.success);
+  assert.deepEqual(missing.value, { type: "sequence", parts: [] });
+  const [finding] = missing.errors;
+  assert(finding?.domain === "constraint");
+  assert.equal(finding.path, "action.name");
+  assert.equal(finding.value, "unknownAction");
+  assert.equal(finding.location?.subject, "actor");
+  assert.equal(finding.location?.act, "unknownAction");
 }
 
 interface IInvalidSavedAction {

@@ -184,6 +184,56 @@ describe("PlaygroundObjects", (): void => {
     assert.match(code, /pieces: \{ chest: cuirass \}/);
   });
 
+  test("generated seats and chains share collision-free source bindings", (): void => {
+    const { act, object, person, seat } = SceneBuild;
+    const composition: IPlaygroundComposition = {
+      version: 3,
+      seed: "source-binding-collision",
+      performers: [person("readResult", "m1", 1, 0, 0, [
+        act("everydaySit", { seat: seat("warnings"), hold: 0.5 }),
+      ])],
+      mutuals: [],
+      objects: [
+        object("warnings", "createSeat", "dining", 0, 0),
+        object("warnings_", "createSeat", "dining", 2, 0),
+      ],
+    };
+    const code = formatSceneChain(composition, {
+      rows: { everydaySit: MotionInventory.templates.get("everydaySit")!.source },
+      mutuals: [], frames: [], formats: [],
+    });
+    assert.match(code, /const warnings: IAutoMovieError\[\] =/);
+    assert.match(code, /const warnings_ = .*AutoMovieArchetypeSeat\.create\(/);
+    assert.match(code, /const warnings__ = .*AutoMovieArchetypeSeat\.create\(/);
+    assert.match(code, /const readResult_ = AutoMovieMotionHumanChain\.subject\("readResult"\)/);
+    assert.match(code, /const warnings_Seat0Reader = readResult\(AutoMovieMotionHumanObject\.prepareSeat\(warnings_,/);
+    assert.match(code, /const warnings_Seat0 = warnings_Seat0Reader\(warnings_At\)/);
+    assert.match(code, /seat: warnings_Seat0/);
+  });
+
+  test("generated vehicle keys stop at the first unplaced joint cue", (): void => {
+    const { object } = SceneBuild;
+    const code: string = formatSceneChain({
+      version: 3,
+      seed: "source-joint-clock",
+      performers: [],
+      mutuals: [],
+      objects: [{
+        ...object("car", "createCar", "sedan", 0, 0),
+        trajectory: { cruise: 1, legs: [{ kind: "straight", length: 4 }] },
+        joints: { driverDoor: [
+          { seconds: 0, value: 0 },
+          { seconds: [{ of: "door-open", event: "start" }], value: 25 },
+          { seconds: 4, value: 40 },
+        ] },
+      }],
+    }, { rows: {}, mutuals: [], frames: [], formats: [] });
+    assert.match(code, /declare const carJoint0Key1Time: number \| undefined;/);
+    assert.match(code, /\{ seconds: carJoint0Key1Time, value: 25 \}/);
+    assert.match(code, /if \(seconds === undefined\) break;\n\s+keys.push\(\{ seconds, value \}\);/);
+    assert.match(code, /cues\["car:trajectory"\] = carInstants;/);
+  });
+
   test("places a floor aid through its last realized station", (): void => {
     const composition = SCENES_ASSISTANCE.find(({ id }) => id === "walking-with-cane")?.composition;
     const aid = composition?.objects?.[0];

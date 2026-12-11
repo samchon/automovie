@@ -24,19 +24,58 @@ export function formatSceneChain(
   const requiredParts: string[] = [];
   const aidTracks: Set<string> = new Set();
   const seats: Map<string, ISeatSource> = new Map();
+  const bindings: Set<string> = new Set([
+    "bodies", "errors", "warnings", "readResult", "unavailable", "cues", "scene", "props", "input", "value",
+    "prepared", "performance", "rideFindings", "recordSampleResult", "recordRideSample", "archetypes",
+    "Object", "Reflect", "JSON", "Map", "undefined", "seconds", "id", "state", "sample", "posed",
+    "AutoMovieMotionHumanChain", "AutoMovieMotionHumanObject",
+    "AutoMovieMotionHumanPerformance", "AutoMovieMotionProp", "AutoMovieMotionHumanLocomotion",
+    "AutoMovieEngineQuaternion", "AutoMovieEngineRigidTransform", "AutoMovieEngineVector3",
+  ]);
+  for (const row of Object.values(names.rows)) {
+    bindings.add(row.expression.split(".")[0]!);
+    if (row.playing !== undefined) bindings.add(row.playing.split(".")[0]!);
+  }
+  const subjectNames: Map<string, string> = new Map();
+  function claim(stem: string, suffixes: readonly string[] = [""]): string {
+    let candidate: string = stem;
+    while (suffixes.some((suffix) => bindings.has(candidate + suffix))) candidate += "_";
+    for (const suffix of suffixes) bindings.add(candidate + suffix);
+    return candidate;
+  }
+  function nameOf(subject: string): string {
+    const previous: string | undefined = subjectNames.get(subject);
+    if (previous !== undefined) return previous;
+    const name: string = claim(identifier(subject) || "subject", [
+      "", "At", "AidTrack", "Site", "Region", "Contact", "Wear", "Costume",
+      "Trajectory", "Ride", "Joints", "KeyTracks", "State", "Gaits", "Instants", "Sheath",
+    ]);
+    subjectNames.set(subject, name);
+    return name;
+  }
+  for (const { subject } of [...objects, ...composition.performers]) nameOf(subject);
   let fitsWornRegion: boolean = false;
   function value(v: unknown): string {
-    return indent(literal(v, imports, seatSource), "  ");
+    return indent(literal(v, imports, { name: nameOf, seat: seatSource }), "  ");
   }
   function seatSource(subject: string, id: string | undefined): string {
     const key: string = JSON.stringify([subject, id]);
     const existing: ISeatSource | undefined = seats.get(key);
     if (existing !== undefined) return existing.name;
-    const name: string = `${identifier(subject)}Seat${seats.size}`;
+    const name: string = claim(`${nameOf(subject)}Seat${seats.size}`, ["", "Reader"]);
     seats.set(key, { name, subject, id });
     return name;
   }
-  const { calls, playing, templates, use } = actionSource(names.rows, imports, value);
+  function placedSecond(at: IPlaygroundComposition.Seconds, stem: string, mayHold: boolean): string {
+    if (typeof at === "number") return String(at);
+    const name: string = claim(stem);
+    body.push(
+      `// Place ${value(at)} on the performance's clock.`,
+      `declare const ${name}: ${mayHold ? "number | undefined" : "number"};`,
+    );
+    return name;
+  }
+  const { calls, playing, templates, use } = actionSource(names.rows, imports, value, claim);
 
   // The body of the performer a fitted costume piece is worn by.
   function wearer(subject: string): string {
@@ -62,7 +101,7 @@ export function formatSceneChain(
     "",
   );
   for (const o of objects) {
-    const name: string = identifier(o.subject);
+    const name: string = nameOf(o.subject);
     const factory: ArchetypeRegistry.IFactory | undefined = ArchetypeRegistry.get(o.producer);
     const producer: string =
       factory?.expression ?? `archetypes.${o.producer}`;
@@ -101,8 +140,8 @@ export function formatSceneChain(
     }
     body.push(
       o.rotation === undefined
-        ? `const ${identifier(o.subject)}At = { at: { x: ${o.x}, y: ${o.y ?? 0}, z: ${o.z} }, yaw: ${o.yaw}${o.fixed === true ? ", fixed: true" : ""} };`
-        : `const ${identifier(o.subject)}At = { position: { x: ${o.x}, y: ${o.y ?? 0}, z: ${o.z} }, rotation: ${literal(o.rotation, imports)}${o.fixed === true ? ", fixed: true" : ""} };`,
+        ? `const ${name}At = { at: { x: ${o.x}, y: ${o.y ?? 0}, z: ${o.z} }, yaw: ${o.yaw}${o.fixed === true ? ", fixed: true" : ""} };`
+        : `const ${name}At = { position: { x: ${o.x}, y: ${o.y ?? 0}, z: ${o.z} }, rotation: ${literal(o.rotation, imports)}${o.fixed === true ? ", fixed: true" : ""} };`,
     );
     const aid = playgroundAidWalkAction(o, composition.performers);
     if (!aid.success)
@@ -127,57 +166,64 @@ export function formatSceneChain(
     if (SceneArchetype.fits(o))
       costumes.set(o.worn.subject, [
         ...(costumes.get(o.worn.subject) ?? []),
-        `${o.worn.slot}: ${identifier(o.subject)}`,
+        `${o.worn.slot}: ${nameOf(o.subject)}`,
       ]);
   for (const [subject, pieces] of costumes) {
-    const name = `${identifier(subject)}Costume`;
+    const name = `${nameOf(subject)}Costume`;
     body.push(
       `const ${name} = readResult(archetypes.AutoMovieArchetypeArmour.assembleCostumeArmour({ subject: ${JSON.stringify(subject)}, body: ${wearer(subject)}, pieces: { ${pieces.join(", ")} } }));`,
       `if (${name} === null) return unavailable();`,
     );
   }
   for (const object of trajectories) {
-    const name: string = identifier(object.subject);
+    const name: string = nameOf(object.subject);
     if (object.tow !== undefined) {
       body.push(
-        `// Use AutoMovieMotionVehicle.tow on ${identifier(object.tow.leader)}'s ${object.tow.site} site for the same film interval.`,
+        `// Use AutoMovieMotionVehicle.tow on ${nameOf(object.tow.leader)}'s ${object.tow.site} site for the same film interval.`,
         `declare const ${name}Ride: archetypes.AutoMovieArchetypeRide.IRide<string, string>;`,
       );
-      continue;
+    } else {
+      const { at, ...route } = object.trajectory!;
+      const trajectory = {
+        ...route,
+        start: { x: object.x, z: object.z, heading: object.yaw },
+      };
+      const clock: string = placedSecond(at ?? 0, `${name}StartTime`, false);
+      const routeName: string = `${name}Trajectory`;
+      body.push(
+        `const ${routeName}: IAutoMovieMotionTrajectory.ITrajectory = { ...${value(trajectory)}, time: ${clock} };`,
+      );
+      const planner: string = sceneTrajectoryBuilder(object.producer);
+      if (planner === "AutoMovieArchetypeRide.along")
+        body.push(
+          `const ${name}Ride = readResult(archetypes.AutoMovieArchetypeRide.along(${name}, ${routeName}));`,
+          `if (${name}Ride === null) return unavailable();`,
+        );
+      else body.push(
+        `// Supply the posed model and instants from ${planner} for this trajectory.`,
+        `declare const ${name}Ride: archetypes.AutoMovieArchetypeRide.IRide<string, string>;`,
+      );
     }
-    const { at, ...route } = object.trajectory!;
-    const trajectory = {
-      ...route,
-      start: { x: object.x, z: object.z, heading: object.yaw },
-    };
-    const clock: string = typeof at === "number" || at === undefined
-      ? String(at ?? 0)
-      : `${name}StartTime`;
-    if (typeof at === "object")
-      body.push(
-        `// Place ${value(at)} before constructing the trajectory.`,
-        `declare const ${clock}: number;`,
-      );
-    const routeName: string = `${name}Trajectory`;
-    body.push(
-      `const ${routeName}: IAutoMovieMotionTrajectory.ITrajectory = { ...${value(trajectory)}, time: ${clock} };`,
-    );
-    const planner: string = sceneTrajectoryBuilder(object.producer);
-    if (planner === "AutoMovieArchetypeRide.along")
-      body.push(
-        `const ${name}Ride = readResult(archetypes.AutoMovieArchetypeRide.along(${name}, ${routeName}));`,
-        `if (${name}Ride === null) return unavailable();`,
-      );
-    else body.push(
-      `// Supply the posed model and instants from ${planner} for this trajectory.`,
-      `declare const ${name}Ride: archetypes.AutoMovieArchetypeRide.IRide<string, string>;`,
-    );
     if (object.joints === undefined) continue;
+    const joints: string[] = Object.entries(object.joints).map(([joint, keys], index): string => {
+      const source: string[] = keys.map(({ seconds, value }, key): string =>
+        `    { seconds: ${placedSecond(seconds, `${name}Joint${index}Key${key}Time`, true)}, value: ${value} },`,
+      );
+      return `  ${JSON.stringify(joint)}: [\n${source.join("\n")}\n  ],`;
+    });
     body.push(
-      `const ${name}Joints = ${value(object.joints)};`,
+      `const ${name}Joints: Record<string, readonly { seconds: number | undefined; value: number }[]> = {\n${joints.join("\n")}\n};`,
+      `const ${name}KeyTracks = Object.entries(${name}Joints).map(([joint, source]) => {`,
+      "  const keys: { seconds: number; value: number }[] = [];",
+      "  for (const { seconds, value } of source) {",
+      "    if (seconds === undefined) break;",
+      "    keys.push({ seconds, value });",
+      "  }",
+      "  return { joint, keys };",
+      "});",
       `const ${name}State = (seconds: number, native = ${name}Ride.at(seconds).archetype.state) => ({`,
       "  ...native,",
-      `  ...Object.fromEntries(Object.entries(${name}Joints).map(([joint, keys]) => {`,
+      `  ...Object.fromEntries(${name}KeyTracks.filter(({ keys }) => keys.length !== 0).map(({ joint, keys }) => {`,
       "    const later = keys.findIndex((key) => key.seconds > seconds);",
       "    if (later < 1) return [joint, (later === -1 ? keys.at(-1) : keys[0])!.value];",
       "    const a = keys[later - 1]!;",
@@ -201,8 +247,12 @@ export function formatSceneChain(
       )};`,
     );
     for (const object of trajectories) {
-      const name: string = identifier(object.subject);
+      const name: string = nameOf(object.subject);
       body.push(
+        `const ${name}Instants = ${name}Ride.instants`,
+        '  .filter(({ label }) => !label.startsWith("gait:"))',
+        "  .map(({ label, time }) => ({ name: label, time }));",
+        `if (${name}Instants.length !== 0) cues[${JSON.stringify(`${object.subject}:trajectory`)}] = ${name}Instants;`,
         `const ${name}Gaits = ${name}Ride.instants`,
         '  .filter(({ label }) => label.startsWith("gait:"))',
         "  .map(({ label, time }) => ({ name: label, time }));",
@@ -217,7 +267,7 @@ export function formatSceneChain(
     if (performer.actions.length === 0) continue;
     body.push(
       `// ${performer.subject}: body ${performer.body}, at (${performer.x}, ${performer.z}) m${performer.y === undefined ? "" : `, ${performer.y} m up`}, facing ${performer.yaw}°, ${performer.proficiency}`,
-      `const ${identifier(performer.subject)} = AutoMovieMotionHumanChain.subject(${JSON.stringify(performer.subject)})`,
+      `const ${nameOf(performer.subject)} = AutoMovieMotionHumanChain.subject(${JSON.stringify(performer.subject)})`,
       ...calls(performer.actions, "  "),
     );
     body[body.length - 1] += ";";
@@ -231,12 +281,12 @@ export function formatSceneChain(
       (p: IPlaygroundComposition.IPerformer): boolean => p.actions.length !== 0,
     )
     .map((p: IPlaygroundComposition.IPerformer): string =>
-      identifier(p.subject),
+      nameOf(p.subject),
     );
   const mutuals: string[] = composition.mutuals.map((mutual, index) => {
     const parts = names.mutuals[index];
     if (parts == null) {
-      const name: string = `mutualParts${index}`;
+      const name: string = claim(`mutualParts${index}`);
       requiredParts.push(
         `declare const ${name}: readonly AutoMovieMotionHumanChain.IPart[]; // ${JSON.stringify(mutual.name)}`,
       );
@@ -271,7 +321,7 @@ ${parts.map(({ subject, act }) =>
       "",
       "const props: IAutoMovieMotionHumanProp[] = [",
       ...objects.map((o: IPlaygroundComposition.IObject): string => {
-        const name: string = identifier(o.subject);
+        const name: string = nameOf(o.subject);
         if (o.soft !== undefined)
           return `  readResult(AutoMovieMotionHumanObject.textile(${JSON.stringify(o.subject)}, ${name}, ${name}At, ${indent(literal(o.soft, imports), "  ")})) ?? AutoMovieMotionHumanObject.prop(${JSON.stringify(o.subject)}, ${name}, ${name}At),`;
         const state: string = o.joints === undefined ? "sample.archetype.state" : `${name}State(seconds, sample.archetype.state)`;
@@ -313,7 +363,7 @@ ${parts.map(({ subject, act }) =>
         }
         // A fitted piece is worn where its wearer's fitting binds it.
         return SceneArchetype.fits(o)
-          ? `  { ...${made}${mount}, worn: ${identifier(o.worn.subject)}Costume.find((piece) => piece.model === ${name})!.worn },`
+          ? `  { ...${made}${mount}, worn: ${nameOf(o.worn.subject)}Costume.find((piece) => piece.model === ${name})!.worn },`
           : `  { ...${made}${mount}, worn: ${indent(literal(o.worn, imports), "  ")} },`;
       }),
       "];",
@@ -341,7 +391,7 @@ ${parts.map(({ subject, act }) =>
           handle: o.sheath.handle,
           clearance: o.sheath.clearance,
         };
-        const staged: string = `${identifier(o.subject)}Sheath`;
+        const staged: string = `${nameOf(o.subject)}Sheath`;
         imports.add("AutoMovieMotionProp");
         body.push(
           `const ${staged} = readResult(AutoMovieMotionProp.sheathe(props[${carrier}]!, props[${index}]!, ${literal(params, imports)}));`,
@@ -356,11 +406,11 @@ ${parts.map(({ subject, act }) =>
 
   if (seats.size !== 0) {
     imports.add("AutoMovieMotionHumanObject");
-    const bindings: string[] = [];
+    const seatedBindings: string[] = [];
     for (const { name, subject, id } of seats.values()) {
       const object: IPlaygroundComposition.IObject | undefined = objects.find((placed) => placed.subject === subject);
       if (object === undefined) {
-        bindings.push(
+        seatedBindings.push(
           `errors.push(${value(PlaygroundConstraintRefusal.finding(
             subject, "seat", id, `No placed object named ${subject} supplies this seat.`,
             "Place the object or name a placed seat provider.",
@@ -369,19 +419,19 @@ ${parts.map(({ subject, act }) =>
         );
         continue;
       }
-      const model: string = identifier(subject);
+      const model: string = nameOf(subject);
       const seatId: string = id === undefined ? "undefined" : JSON.stringify(id);
       const match: string = id === undefined ? "" : ` && site.id === ${seatId}`;
       const carrier: string = object.trajectory !== undefined || object.tow !== undefined
         ? JSON.stringify(subject)
         : `${model}.affordances.some((site) => site.kind === "seat"${match} && (site.footrests !== undefined || site.handholds !== undefined)) ? ${JSON.stringify(subject)} : undefined`;
-      bindings.push(
+      seatedBindings.push(
         `const ${name}Reader = readResult(AutoMovieMotionHumanObject.prepareSeat(${model}, ${seatId}, ${carrier}));`,
         `if (${name}Reader === null) return unavailable();`,
         `const ${name} = ${name}Reader(${model}At);`,
       );
     }
-    body.splice(beforeActions, 0, ...bindings, "");
+    body.splice(beforeActions, 0, ...seatedBindings, "");
   }
 
   // The performance reads the same composition and props as the player.
@@ -466,6 +516,11 @@ interface ISeatSource {
 
 type SeatSource = (subject: string, id: string | undefined) => string;
 
+interface ILiteralBindings {
+  name(subject: string): string;
+  seat: SeatSource;
+}
+
 export namespace formatSceneChain {
   /** Format independent portions of the named performer chains for display. */
   export function excerpt(
@@ -515,6 +570,7 @@ function actionSource(
   rows: ISceneChainNames["rows"],
   imports: Set<string>,
   value: (input: unknown) => string,
+  claim: (name: string) => string = (name) => name,
 ) {
   const templates: Map<string, string> = new Map();
 
@@ -540,8 +596,7 @@ function actionSource(
     let template: string;
     if (row?.public) template = use(row.expression);
     else {
-      template = `template${templates.size}`;
-      if (!templates.has(name)) templates.set(name, template);
+      if (!templates.has(name)) templates.set(name, claim(`template${templates.size}`));
       template = templates.get(name)!;
     }
     return `{ name: ${label}, template: ${template}, params: ${bound}${id}${catchProp} }`;
@@ -592,10 +647,10 @@ function identifier(subject: string): string {
  * A value as a TypeScript literal: short objects on one line, longer ones one
  * member a line; it records the namespaces it names.
  */
-function literal(value: unknown, imports: Set<string>, seat?: SeatSource): string {
+function literal(value: unknown, imports: Set<string>, bindings?: ILiteralBindings): string {
   if (Array.isArray(value)) {
     const items: string[] = value.map((v: unknown): string =>
-      literal(v, imports, seat),
+      literal(v, imports, bindings),
     );
     const flat: string = `[${items.join(", ")}]`;
     return flat.length <= 60 ? flat : `[\n  ${items.join(",\n  ")},\n]`;
@@ -606,13 +661,14 @@ function literal(value: unknown, imports: Set<string>, seat?: SeatSource): strin
     const id: unknown = (value as Record<string, unknown>)["id"];
     if (typeof aperture === "string") {
       imports.add("AutoMovieMotionHumanObject");
-      return `AutoMovieMotionHumanObject.prepareApertures(${identifier(aperture)})(${identifier(aperture)}At)${typeof id === "string" ? `.find((o) => o.id === ${JSON.stringify(id)})!` : "[0]!"}`;
+      const name: string = bindings?.name(aperture) ?? identifier(aperture);
+      return `AutoMovieMotionHumanObject.prepareApertures(${name})(${name}At)${typeof id === "string" ? `.find((o) => o.id === ${JSON.stringify(id)})!` : "[0]!"}`;
     }
-    if (typeof seated === "string" && seat !== undefined)
-      return seat(seated, typeof id === "string" ? id : undefined);
+    if (typeof seated === "string" && bindings !== undefined)
+      return bindings.seat(seated, typeof id === "string" ? id : undefined);
     const entries: string[] = Object.entries(value).map(
       ([key, inner]): string =>
-        `${/^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key)}: ${literal(inner, imports, seat).replaceAll("\n", "\n  ")}`,
+        `${/^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key)}: ${literal(inner, imports, bindings).replaceAll("\n", "\n  ")}`,
     );
     if (entries.length === 0) return "{}";
     const flat: string = `{ ${entries.join(", ")} }`;

@@ -7,11 +7,6 @@ import type { MISSING_COMMANDS } from "../../motions/package/MISSING_COMMANDS";
 import type { MotionInventory } from "../../motions/package/MotionInventory";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 
-  interface IBoundAction<Name extends ActionName> extends IActionOptions {
-    name: Name;
-    params: ActionParams<Name>;
-  }
-
 /**
  * The scene authoring boundary's types: each action name the site can call
  * paired with its law's own inputs, so the website type check rejects a stale
@@ -116,6 +111,11 @@ export namespace SceneBuildTypes {
 
     /** Actions layered over this one after their own inputs have been checked. */
     over?: AuthoredAction[];
+  }
+
+  interface IBoundAction<Name extends ActionName> extends IActionOptions {
+    name: Name;
+    params: ActionParams<Name>;
   }
 
   /** A built-in or registered action paired with its own law inputs. */

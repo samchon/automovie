@@ -126,7 +126,7 @@ export namespace IPlaygroundComposition {
      * `height`), each within its band, and named read models (such as a sword's
      * `model` or a scabbard's `blade`); drawn from the seed when absent.
      */
-    params?: Record<string, IObjectParameter>;
+    params?: IObjectParameters;
 
     /** Floor point, world metres: x to the left of a person facing +Z. */
     x: number;
@@ -199,7 +199,12 @@ export namespace IPlaygroundComposition {
   }
 
   /** Plain values for producer dimensions and nested equipment fittings. */
-  export type IObjectParameter = number | string | Record<string, IObjectParameter>;
+  export type IObjectParameter = number | string | IObjectParameters;
+
+  /** Named values in a placed object's producer parameters. */
+  export interface IObjectParameters {
+    [key: string]: IObjectParameter;
+  }
 
   /** The walker of a floor aid. */
   export interface IAidWalk {

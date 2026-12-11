@@ -95,8 +95,10 @@ export function playgroundVehicleTrajectory(
   // A key at an action instant not yet placed is not yet met.
   const keyed = new Map<string, readonly IPlacedKey[]>();
   const errors: IAutoMovieError[] = [];
+  const warnings: IAutoMovieError[] = [...(prepared.warnings ?? [])];
   for (const [id, source] of Object.entries(object.joints ?? {})) {
     const known = PlaygroundConstraintRefusal.located(model.travel(id), object.subject);
+    warnings.push(...(known.warnings ?? []));
     if (!known.success) {
       errors.push(...known.errors);
       continue;
@@ -233,8 +235,8 @@ export function playgroundVehicleTrajectory(
     ),
   };
   return errors.length === 0
-    ? { ...prepared, value }
-    : { ...prepared, success: false, value, errors };
+    ? { success: true, value, warnings }
+    : { success: false, value, errors, warnings };
 }
 export namespace playgroundVehicleTrajectory {
   /** A vehicle trajectory's readers on the film clock. */
@@ -315,7 +317,7 @@ function drive(
     object.subject,
   );
   if (!vehicle.success) return vehicle;
-  return playgroundVehicleDrive(
+  const planned = playgroundVehicleDrive(
     scull,
     vehicle.value,
     trajectory,
@@ -324,6 +326,7 @@ function drive(
       height: (x, z): number => ocean.at(x, z, time).height,
     }),
   );
+  return { ...planned, warnings: [...(vehicle.warnings ?? []), ...(planned.warnings ?? [])] };
 }
 
 function tow(
@@ -354,8 +357,9 @@ function tow(
     }),
     object.subject,
   );
-  if (!planned.success) return { ...planned, value: null };
-  return { ...planned, value: playgroundVehicleDrive.ride(planned.value) };
+  const warnings: IAutoMovieError[] = [...(towed.warnings ?? []), ...(planned.warnings ?? [])];
+  if (!planned.success) return { ...planned, value: null, warnings };
+  return { ...planned, value: playgroundVehicleDrive.ride(planned.value), warnings };
 }
 
 /*

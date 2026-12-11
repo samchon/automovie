@@ -4,7 +4,6 @@ import { describe, test } from "vitest";
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { SCENES } from "../../scenes/SCENES";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
-import type { IScene } from "../../scenes/structures/IScene";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { playgroundVehicleTrajectory } from "./playgroundVehicleTrajectory";
 import { playgroundWaterLaw } from "./playgroundWaterLaw";
@@ -24,9 +23,6 @@ import { playgroundWaterLaw } from "./playgroundWaterLaw";
  * 2. Each such object's producer has a displayed trajectory expression, and
  *    its trajectory builds on the object's rest model.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the two tables, the crash they let through and the two resolutions.
- * @evidence contracts/development/testing.md#behavioral-verification Builds each authored ride through `playgroundVehicleTrajectory` on the model `SceneArchetype.model` makes, as the bake does.
- * @evidence contracts/development/testing.md#independent-expectations Each object is a record the catalog authors; the expectation is that the playground rides it at all.
  */
 describe("playgroundVehicleTrajectory", (): void => {
   test("rides every producer a scene gives a trajectory", (): void => {

@@ -75,26 +75,27 @@ export namespace PlaygroundPerformance {
     oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
     observe: PlaygroundConstraintRefusal.ObserveSample | undefined,
   ): IAutoMovieResult<IBuilt, IAutoMovieError, IBuilt | null> {
-    const waits: Set<string> = playgroundObjectInstants.waiting(composition);
-    if (waits.size === 0) return once(composition, oceans, observe);
-    const checked = playgroundObjectInstants.check(composition, waits);
-    const remaining: Set<string> = new Set([...waits].filter((subject) => !checked.blocked.has(subject)));
-    const hold: true | undefined = checked.blocked.size === 0 ? undefined : true;
-    let scene: IPlaygroundComposition = hold === undefined
-      ? composition
-      : playgroundObjectInstants.prefix(composition, checked.blocked);
+    if (!playgroundObjectInstants.waiting(composition)) return once(composition, oceans, observe);
+    const checked = playgroundObjectInstants.check(composition);
+    let scene: IPlaygroundComposition = composition;
     const errors: IAutoMovieError[] = [...checked.errors];
     const warnings: IAutoMovieError[] = [];
-    if (remaining.size !== 0) {
-      const held = once(playgroundObjectInstants.held(scene, remaining), oceans, undefined, hold);
-      if (held.value === null) return { ...held, errors: [...errors, ...held.errors] };
-      const placed = playgroundObjectInstants.placed(scene, held.value.performance, remaining);
-      scene = placed.value;
+    for (;;) {
+      const probe = playgroundObjectInstants.held(scene, checked);
+      if (probe === null) break;
+      const held = once(probe, oceans, undefined, true);
+      if (held.value === null)
+        return { ...held, errors: [...errors, ...held.errors], warnings: [...warnings, ...(held.warnings ?? [])] };
+      const placed = playgroundObjectInstants.placed(scene, held.value.performance, checked.blocked);
+      scene = placed.value.composition;
       warnings.push(...(placed.warnings ?? []));
-      if (!placed.success) errors.push(...placed.errors);
+      if (placed.success) break;
+      if (placed.value.resolved === 0) {
+        errors.push(...placed.errors);
+        break;
+      }
     }
-    // The probe removes some cue constraints to read anchors. Playback uses the authored timing again.
-    const performed = once(scene, oceans, observe, hold);
+    const performed = once(playgroundObjectInstants.prefix(scene), oceans, observe, errors.length === 0 ? undefined : true);
     warnings.push(...(performed.warnings ?? []));
     return performed.success && errors.length === 0 ? { ...performed, warnings } : {
       success: false,

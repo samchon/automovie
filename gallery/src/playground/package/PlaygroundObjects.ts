@@ -3,6 +3,7 @@ import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngi
 import type {
   IAutoMovieConstraintError,
   IAutoMovieError,
+  IAutoMovieErrorAlternatives,
   IAutoMovieResult,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanObject,
@@ -33,6 +34,10 @@ import type { playgroundWaterLaw } from "./playgroundWaterLaw";
  */
 export namespace PlaygroundObjects {
   type IPlacement = IAutoMovieMotionHumanObject.IPlacement;
+
+  interface IReferenceRefusal extends IAutoMovieConstraintError {
+    readonly feasible: IAutoMovieErrorAlternatives;
+  }
 
   /** Staged props and the source models used by their action references. */
   export interface IPrepared {
@@ -326,13 +331,14 @@ export namespace PlaygroundObjects {
         `The object ${subject} does not resolve the authored ${kind}.`,
         `Name an existing ${kind} on the placed object.`,
       );
-      errors.push({
+      const refused: IReferenceRefusal = {
         ...finding,
         feasible: {
           kind: "alternatives",
           values: (rest.affordances ?? []).filter((one) => one.kind === kind).map((one) => one.id),
         },
-      });
+      };
+      errors.push(refused);
       return undefined;
     }
     function walk(value: unknown, path: string): unknown {
