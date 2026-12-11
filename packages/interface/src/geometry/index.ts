@@ -88,6 +88,7 @@ export type * from "./IAutoMovieGroundQueryPoint";
 export type * from "./IAutoMovieHeightRule";
 export type * from "./IAutoMovieHeightSurface";
 export type * from "./IAutoMovieHoldSurfaceGirths";
+export type * from "./IAutoMovieImplicitRegion";
 export type * from "./IAutoMovieIntegrateRadialField";
 export type * from "./IAutoMovieInterpolateMonotone";
 export type * from "./IAutoMovieInterpolateSpline";

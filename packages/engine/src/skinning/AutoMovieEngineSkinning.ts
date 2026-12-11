@@ -14,6 +14,7 @@ import {
 
 import { prepareHelperLocals as prepareHelperLocalsOwner } from "../internal/helper-joints/prepareHelperLocals";
 import { prepareMorphTargetWeights as prepareMorphTargetWeightsOwner } from "../internal/skinning/prepareMorphTargetWeights";
+import { prepareSkinJacobians as prepareSkinJacobiansOwner } from "../internal/skinning/prepareSkinJacobians";
 import { prepareSkinMesh as prepareSkinMeshOwner } from "../internal/skinning/prepareSkinMesh";
 import { prepareSkinMeshInto as prepareSkinMeshIntoOwner } from "../internal/skinning/prepareSkinMeshInto";
 import { resolveSkinRollHelperRotation as resolveSkinRollHelperRotationOwner } from "../internal/skinning/resolveSkinRollHelperRotation";
@@ -77,6 +78,30 @@ export namespace AutoMovieEngineSkinning {
     helperPoses?: readonly IAutoMovieHelperPose[],
   ) => Float64Array {
     return prepareSkinMeshIntoOwner(mesh, rest, helpers, jointAxes);
+  }
+
+  /**
+   * Prepare the reader of skinning's linear part at chosen vertices: the 3 x 3
+   * matrix carrying a rest-space displacement of a vertex, such as a morph
+   * target's, to its posed displacement as `prepareSkinMeshInto` skins it.
+   * Skinning is affine in the rest position for fixed weights, so the matrix
+   * is exact.
+   *
+   * @returns The reader writing nine row-major entries per listed vertex into
+   *   `out`.
+   */
+  export function prepareSkinJacobians(
+    mesh: IAutoMovieMesh,
+    rest: readonly IAutoMovieResolvedBone[],
+    helpers?: readonly IAutoMovieHelperBone[],
+    jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
+  ): (
+    posed: readonly IAutoMovieResolvedBone[],
+    vertices: ArrayLike<number>,
+    out: Float64Array,
+    helperPoses?: readonly IAutoMovieHelperPose[],
+  ) => Float64Array {
+    return prepareSkinJacobiansOwner(mesh, rest, helpers, jointAxes);
   }
 
   /**
