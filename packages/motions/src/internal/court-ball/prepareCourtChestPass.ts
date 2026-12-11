@@ -55,6 +55,7 @@ import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
 import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 
 /** Prepare a planted chest push and release toward the requested world target. */
@@ -91,16 +92,10 @@ export function prepareCourtChestPass(
   });
   if (!aiming.success) return aiming;
   const lead: AutoMovieHumanSide = carrying[0] ?? held.value;
-  const heldGrip: IChestPassGrip = {
-    prop,
-    side: lead,
-    rotation: AutoMovieMotionHumanCustody.preparePalmGrip(
-      context,
-      prop,
-      "grip",
-      lead,
-    ),
-  };
+  const rotation: ReturnType<typeof readHumanValidation<IChestPassGrip["rotation"]>> =
+    readHumanValidation(context, () => AutoMovieMotionHumanCustody.preparePalmGrip(context, prop, "grip", lead));
+  if (!rotation.success) return rotation;
+  const heldGrip: IChestPassGrip = { prop, side: lead, rotation: rotation.value };
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"preparation" | "ready" | "strokeStart" | "stroke" | "strokeEnd" | "relax">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "preparation", length: 0.37, event: false },

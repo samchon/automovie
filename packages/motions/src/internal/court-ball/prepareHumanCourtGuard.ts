@@ -30,6 +30,7 @@ import { walkCuts } from "../locomotion/walkCuts";
 import { walkWalking } from "../locomotion/walkWalking";
 import { contestPalm } from "./prepare-high-hand-contest/contestPalm";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 
@@ -56,10 +57,20 @@ export function prepareHumanCourtGuard(
       reason: "the defender and opponent share one performer",
       fix: "give the opponent's distinct subject id",
     });
-  const attack: IAutoMovieMotionHumanPerformerReader = context.performer(opponent);
-  const at: ((t: number) => IAutoMovieRigidTransform) | undefined =
-    "type" in protect ? AutoMovieMotionHumanFrame.prepareAt(context, { target: protect }) : undefined;
-  const firstGoal: IAutoMovieVector3 = "type" in protect ? at!(0).position : protect;
+  const observed: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPerformerReader>> =
+    readHumanValidation(context, () => context.performer(opponent));
+  if (!observed.success) return observed;
+  const attack: IAutoMovieMotionHumanPerformerReader = observed.value;
+  const target: ReturnType<typeof readHumanValidation<(t: number) => IAutoMovieRigidTransform>> | undefined =
+    "type" in protect
+      ? readHumanValidation(context, () => AutoMovieMotionHumanFrame.prepareAt(context, { target: protect }))
+      : undefined;
+  if (target?.success === false) return target;
+  const at: ((t: number) => IAutoMovieRigidTransform) | undefined = target?.value;
+  const initial: ReturnType<typeof readHumanValidation<IAutoMovieVector3>> =
+    readHumanValidation(context, () => "type" in protect ? at!(0).position : protect);
+  if (!initial.success) return initial;
+  const firstGoal: IAutoMovieVector3 = initial.value;
   const count: number = Math.ceil(seconds / SAMPLE);
   // Both endpoints are used, and the resulting trajectory must fit in an array.
   if (!(count < 2 ** 32 - 1))
