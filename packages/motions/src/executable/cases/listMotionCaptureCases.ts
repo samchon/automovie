@@ -88,6 +88,8 @@ export function listMotionCaptureCases(): readonly string[] {
     "dress-sweep",
     "carry",
     "carry-sweep",
+    "push-pull",
+    "push-pull-sweep",
     "affection",
     "affection-sweep",
     "self",

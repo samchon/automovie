@@ -26,6 +26,7 @@ import { locomotionCases } from "./locomotionCases";
 import { martialArtCases } from "./martialArtCases";
 import { matCases } from "./matCases";
 import { motionDiversityCases } from "./motionDiversityCases";
+import { pushPullCases } from "./pushPullCases";
 import { racketCases } from "./racketCases";
 import { reactionCases } from "./reactionCases";
 import { selfCases } from "./selfCases";
@@ -224,6 +225,10 @@ export function prepareMotionCaptureCases(
       return carryCases();
     case "carry-sweep":
       return carryCases(MotionBodies.SWEEP);
+    case "push-pull":
+      return pushPullCases(undefined, only);
+    case "push-pull-sweep":
+      return pushPullCases(MotionBodies.SWEEP, only);
     case "affection":
       return affectionCases();
     case "affection-sweep":
