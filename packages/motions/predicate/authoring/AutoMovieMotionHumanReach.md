@@ -11,3 +11,15 @@ The face law supplies its approach, contact, task and return on one clock. The s
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 Preparation builds one plan and binds its channel selection before sampling. A carrier retains all channels outside the face plan's own movement.
+
+# src/authoring/AutoMovieMotionHumanReach.ts#AutoMovieMotionHumanReach.arm
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+A sustained reach to one independently moving rigid site keeps the prepared limb keys in that site's frame. When the prop has posed geometry, the same declared material site's reader provides world placement at preparation and playback.
+
+A bounded planar contact can move its hand attitude around the material pivot. Each additional wrist attitude defines a two-bone swivel circle. The original continuations retain priority. Alternative circles must meet the same pivot, joint limits and clearance checks.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The moving contact binds one named material frame for the trajectory. The extra wrist branches are solved only after the preferred branches fail to admit.

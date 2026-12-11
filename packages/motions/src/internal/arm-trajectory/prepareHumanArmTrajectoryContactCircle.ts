@@ -141,6 +141,7 @@ export function prepareHumanArmTrajectoryContactCircle(
     prepareEncodeHumanArm(setup);
   const held: ReturnType<typeof prepareHumanContactFreedomHeld> =
     prepareHumanContactFreedomHeld(site.freedom);
+  const sector: readonly IAutoMovieQuaternion[] = prepareSector(site);
   const slid: ReturnType<typeof prepareHumanContactFreedomPoint> =
     prepareHumanContactFreedomPoint(site.point, site.rotation, site.freedom);
   const geometryAt: ReturnType<
@@ -255,19 +256,20 @@ export function prepareHumanArmTrajectoryContactCircle(
         swivel.chain(link),
         site.point,
       ),
-      ...hands.flatMap((hand: IAutoMovieQuaternion): IBranch[] =>
-        branchesOf(
-          handChain,
-          AutoMovieEngineVector3.subtract(
-            // The site's point as that hand moves it round a ball; a slide along
-            // a bar starts at the site itself.
-            slid(site.point, hand),
-            AutoMovieEngineQuaternion.rotateVector(hand, site.contact),
-          ),
-          hand,
-        ),
-      ),
+      ...hands.flatMap(handBranches),
     ];
+    function handBranches(hand: IAutoMovieQuaternion): IBranch[] {
+      return branchesOf(
+        handChain,
+        AutoMovieEngineVector3.subtract(
+          // The site's point as that hand moves it round a ball; a slide along
+          // a bar starts at the site itself.
+          slid(site.point, hand),
+          AutoMovieEngineQuaternion.rotateVector(hand, site.contact),
+        ),
+        hand,
+      );
+    }
     // The arm's coordinates at a swivel of a branch, before its ranges.
     function raw(branch: IBranch, swivel: number): number[] {
       const arm: IAutoMovieMotionHumanArmClearance.IArm = decode(
@@ -285,10 +287,10 @@ export function prepareHumanArmTrajectoryContactCircle(
         forward ? travel!(before, here) : travel!(here, before),
       );
     }
-    const candidates: IBranch[] =
-      prior === undefined
-        ? branches
-        : branches.map((branch: IBranch): IBranch => {
+    function withTravel(candidates: IBranch[]): IBranch[] {
+      return prior === undefined
+        ? candidates
+        : candidates.map((branch: IBranch): IBranch => {
             const centre: IAutoMovieVector3 = resolve(
               raw(branch, branch.center),
             ).elbow;
@@ -303,6 +305,7 @@ export function prepareHumanArmTrajectoryContactCircle(
               },
             };
           });
+    }
     function check(branch: IBranch, swivel: number): number[] | undefined {
       const unranged: number[] = raw(branch, swivel);
       const inRange: number[] = ranged(unranged);
@@ -394,65 +397,102 @@ export function prepareHumanArmTrajectoryContactCircle(
       }
       return accept === undefined || accept(q) ? q : undefined;
     }
-    if (from === undefined) {
-      // A terminal site's circular runs can be disconnected. A midpoint of
-      // each sampled run leaves the largest angular interval to its ends,
-      // and each retained center still undergoes actual FK and sweep checks.
-      const out: number[][] = [];
-      for (const branch of candidates) {
-        const samples: (number[] | undefined)[] = [];
-        for (
-          let turn: number = 0;
-          turn < 360;
-          turn += AutoMovieEngineHingedArmSwivel.STEP
-        )
-          samples.push(check(branch, branch.center + turn));
-        let gap: number = 0;
-        while (gap < samples.length && samples[gap] !== undefined) ++gap;
-        if (gap === samples.length) {
-          out.push(samples[0]!);
-          continue;
-        }
-        let run: number = 0;
-        for (let j: number = 1; j <= samples.length; ++j) {
-          const i: number = (gap + j) % samples.length;
-          if (samples[i] !== undefined) {
-            ++run;
+    function search(candidates: readonly IBranch[]): number[][] {
+      if (from === undefined) {
+        // A terminal site's circular runs can be disconnected. A midpoint of
+        // each sampled run leaves the largest angular interval to its ends,
+        // and each retained center still undergoes actual FK and sweep checks.
+        const out: number[][] = [];
+        for (const branch of candidates) {
+          const samples: (number[] | undefined)[] = [];
+          for (
+            let turn: number = 0;
+            turn < 360;
+            turn += AutoMovieEngineHingedArmSwivel.STEP
+          )
+            samples.push(check(branch, branch.center + turn));
+          let gap: number = 0;
+          while (gap < samples.length && samples[gap] !== undefined) ++gap;
+          if (gap === samples.length) {
+            out.push(samples[0]!);
             continue;
           }
-          if (run > 0)
-            out.push(
-              samples[
-                (i - 1 - Math.floor((run - 1) / 2) + samples.length) %
-                  samples.length
-              ]!,
-            );
-          run = 0;
+          let run: number = 0;
+          for (let j: number = 1; j <= samples.length; ++j) {
+            const i: number = (gap + j) % samples.length;
+            if (samples[i] !== undefined) {
+              ++run;
+              continue;
+            }
+            if (run > 0)
+              out.push(
+                samples[
+                  (i - 1 - Math.floor((run - 1) / 2) + samples.length) %
+                    samples.length
+                ]!,
+              );
+            run = 0;
+          }
+        }
+        return out;
+      }
+      for (
+        let offset: number = 0;
+        offset <= 180;
+        offset += AutoMovieEngineHingedArmSwivel.STEP
+      ) {
+        for (const branch of candidates) {
+          const positive: number[] | undefined = check(
+            branch,
+            branch.center + offset,
+          );
+          if (positive !== undefined) return [positive];
+          if (offset === 0 || offset === 180) continue;
+          const negative: number[] | undefined = check(
+            branch,
+            branch.center - offset,
+          );
+          if (negative !== undefined) return [negative];
         }
       }
-      return out;
+      return [];
     }
-    for (
-      let offset: number = 0;
-      offset <= 180;
-      offset += AutoMovieEngineHingedArmSwivel.STEP
-    ) {
-      for (const branch of candidates) {
-        const positive: number[] | undefined = check(
-          branch,
-          branch.center + offset,
-        );
-        if (positive !== undefined) return [positive];
-        if (offset === 0 || offset === 180) continue;
-        const negative: number[] | undefined = check(
-          branch,
-          branch.center - offset,
-        );
-        if (negative !== undefined) return [negative];
-      }
-    }
-    return [];
+    const preferred: number[][] = search(withTravel(branches));
+    if (preferred.length !== 0 || sector.length === 0) return preferred;
+    const fromHand: IAutoMovieQuaternion = hands[1] ?? hands[0]!;
+    const turns: IBranch[] = sector
+      .filter((hand) => hands.every((priorHand) =>
+        humanArmTrajectoryPairsAngle(hand, priorHand) > AutoMovieEngineRomTolerance,
+      ))
+      .map((hand) => ({ hand, change: humanArmTrajectoryPairsAngle(fromHand, hand) }))
+      .sort((a, b) => a.change - b.change)
+      .flatMap(({ hand }) => handBranches(hand));
+    return search(withTravel(turns));
   };
+}
+
+/**
+ * A bounded planar contact varies the attitude about its fixed site. Each
+ * sampled attitude has its own two-bone swivel circle, using the same angular
+ * resolution as the existing swivel sweep.
+ */
+function prepareSector(site: IHumanArmTrajectoryModelSite): readonly IAutoMovieQuaternion[] {
+  if (site.rotation === undefined || site.freedom?.type !== "slab" ||
+    site.freedom.turn === undefined || site.freedom.turn.from === site.freedom.turn.to)
+    return [];
+  const { from, to } = site.freedom.turn;
+  const turn = AutoMovieEngineQuaternion.prepareAxisAngle(site.freedom.normal);
+  const count: number = Math.max(2, Math.ceil((to - from) / AutoMovieEngineHingedArmSwivel.STEP));
+  const rotation: IAutoMovieQuaternion = site.rotation;
+  const angles: Set<number> = new Set(Array.from(
+    { length: count + 1 },
+    (_, index) => index === count ? to : from + ((to - from) * index) / count,
+  ));
+  if (site.freedom.bias !== undefined)
+    angles.add(Math.min(to, Math.max(from, site.freedom.bias)));
+  return Array.from(angles, (angle) =>
+    AutoMovieEngineQuaternion.multiply(rotation, turn(angle)),
+  );
 }
 
 /**
