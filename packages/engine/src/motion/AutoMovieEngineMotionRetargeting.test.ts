@@ -75,7 +75,7 @@ describe("AutoMovieEngineMotionRetargeting.retargetChains", (): void => {
       }),
     };
     const result = AutoMovieEngineMotionRetargeting.retargetChains(props);
-    if (!result.success) throw new Error(result.fix);
+    if (!result.success) throw new Error(result.errors.map(({ fix }) => fix).join(" "));
     if (result.value.plants.length !== 4)
       throw new Error("Expected four held feet.");
     for (const t of [0.83, 0.15, 1]) {
@@ -101,7 +101,7 @@ describe("AutoMovieEngineMotionRetargeting.retargetChains", (): void => {
       ...props,
       chains: [{ name: "leg", source: ["missing"], target: ["body"] }],
     });
-    if (invalid.success || invalid.type !== "chains")
+    if (invalid.success || invalid.errors[0]!.cause !== "chains")
       throw new Error("Unknown bone admitted.");
   });
 });

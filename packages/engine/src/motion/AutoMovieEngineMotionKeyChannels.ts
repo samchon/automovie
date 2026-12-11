@@ -1,5 +1,3 @@
-import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
-
 import {
   prepare as prepareImplementation,
   type IReadValues,
@@ -14,7 +12,7 @@ import type {
 import type {
   IAutoMovieEngineMotionKeyChannelVector,
 } from "./IAutoMovieEngineMotionKeyChannelVector";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /** Prepare aligned scalar, vector and rotation channels on one clock. */
 export namespace AutoMovieEngineMotionKeyChannels {
@@ -84,25 +82,19 @@ export namespace AutoMovieEngineMotionKeyChannels {
       readonly [Slot in keyof Channels]: IPreparedChannel<Channels[Slot]>;
     };
 
-    /** Bind fixed selections before sampling the clock. */
+    /** Bind fixed selections before sampling the clock. Bad selections are reported together. */
     prepareRead<const Selections extends readonly IReadSelection[]>(
       selections: Selections,
-    ):
-      | IAutoMovieMotionPreparationSuccess<
-          (t: number) => IReadResult<Channels, Selections>
-        >
-      | IAutoMovieEngineRefusal<"channel">;
+    ): IAutoMovieEngineKernelError.IResult<(t: number) => IReadResult<Channels, Selections>, "channel">;
   }
 
   /** A curve refusal or a channel whose arrays differ from the clock length. */
   export type RefusalKind = Curve.RefusalKind | "count";
 
-  /** Prepare the shared clock and each channel's fixed coefficients and proofs. */
+  /** Prepare a shared clock and report independent channel findings in input order. */
   export function prepare<const Channels extends readonly IChannel[]>(
     props: IProps<Channels>,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IPrepared<Channels>>
-    | IAutoMovieEngineRefusal<RefusalKind> {
+  ): IAutoMovieEngineKernelError.IResult<IPrepared<Channels>, RefusalKind> {
     return prepareImplementation<Channels>(props);
   }
 }

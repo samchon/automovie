@@ -12,11 +12,20 @@ test("retains an admitted curve and carries only the diagnostics a caller can re
     () =>
       requireHumanKeyCurve({
         success: false,
-        type: "velocity",
-        axis: "keys[1].velocity",
-        value: -3,
-        feasible: { type: "range", minimum: 0, maximum: 4, unit: "m/s" },
-        fix: "set the outgoing rate to zero",
+        value: null,
+        errors: [{
+          domain: "constraint",
+          kind: "range",
+          severity: "error",
+          cause: "velocity",
+          path: "$input.keys[1].velocity",
+          axis: "keys[1].velocity",
+          value: -3,
+          feasible: { kind: "range", minimum: 0, maximum: 4, unit: "m/s" },
+          expected: "a non-negative outgoing rate",
+          reason: "the outgoing tangent reverses the movement",
+          fix: "set the outgoing rate to zero",
+        }],
       }),
     (error: unknown): boolean => {
       assert.ok(error instanceof AutoMovieMotionHumanRefusal);

@@ -66,7 +66,7 @@ describe("AutoMovieEngineMotionTwoBone.prepare", (): void => {
     };
     const built: ReturnType<typeof AutoMovieEngineMotionTwoBone.prepare> =
       AutoMovieEngineMotionTwoBone.prepare(job);
-    if (!built.success) throw new Error(built.fix);
+    if (!built.success) throw new Error(built.errors.map(({ fix }) => fix).join(" "));
     const { at }: AutoMovieEngineMotionTwoBone.IPrepared = built.value;
     const precision: number = 1e-9;
 
@@ -199,7 +199,7 @@ describe("AutoMovieEngineMotionTwoBone.prepare", (): void => {
     };
     const moved: ReturnType<typeof AutoMovieEngineMotionTwoBone.prepare> =
       AutoMovieEngineMotionTwoBone.prepare(movedJob);
-    if (!moved.success) throw new Error(moved.fix);
+    if (!moved.success) throw new Error(moved.errors.map(({ fix }) => fix).join(" "));
     const result: AutoMovieEngineMotionTwoBone.IPlaced = moved.value.at({
       parent: {
         position: { x: 3, y: 4, z: 5 },
@@ -223,7 +223,7 @@ describe("AutoMovieEngineMotionTwoBone.prepare", (): void => {
     };
     const skew: ReturnType<typeof AutoMovieEngineMotionTwoBone.prepare> =
       AutoMovieEngineMotionTwoBone.prepare(skewJob);
-    if (!skew.success) throw new Error(skew.fix);
+    if (!skew.success) throw new Error(skew.errors.map(({ fix }) => fix).join(" "));
     const skewTarget: IAutoMovieVector3 = { x: Math.sqrt(3), y: 0, z: 0 };
     const skewed: AutoMovieEngineMotionTwoBone.IPlaced = skew.value.at({
       ...fixed,
@@ -244,8 +244,8 @@ describe("AutoMovieEngineMotionTwoBone.prepare", (): void => {
         });
       assert.ok(
         !failed.success &&
-          failed.axis === axis &&
-          failed.type === (axis === "hinge" ? "hinge" : "length"),
+          failed.errors[0]!.axis === axis &&
+          failed.errors[0]!.cause === (axis === "hinge" ? "hinge" : "length"),
         `${axis} refusal`,
       );
     }

@@ -2,7 +2,6 @@ import {
   IAutoMovieMotion,
   type IAutoMovieHumanoidRetargetProps,
   type IAutoMovieHumanoidRetargetResult,
-  type IAutoMovieMotionPreparationSuccess,
   type IAutoMoviePreserveRetargetContacts,
   type IAutoMovieRetargetContactProps,
   type IAutoMovieViolationAppendRangeSink,
@@ -12,8 +11,9 @@ import { prepareRetargetChains } from "../internal/motion-retargeting/prepareRet
 import { retargetingPreparePreserveRetargetContacts } from "../internal/motion-retargeting/retargetingPreparePreserveRetargetContacts";
 import { retargetingRetargetHumanoidMotion } from "../internal/motion-retargeting/retargetingRetargetHumanoidMotion";
 import { retargetingValidateRetargetContacts } from "../internal/motion-retargeting/retargetingValidateRetargetContacts";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 import type { IAutoMovieEngineMotionRetargetChains } from "./IAutoMovieEngineMotionRetargetChains";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /** Public operations for Auto Movie Engine Motion Retargeting. */
 export namespace AutoMovieEngineMotionRetargeting {
@@ -92,11 +92,10 @@ export namespace AutoMovieEngineMotionRetargeting {
    */
   export function retargetChains(
     props: IAutoMovieEngineMotionRetargetChains.IProps,
-  ):
-    | IAutoMovieMotionPreparationSuccess<
-        IAutoMovieEngineMotionRetargetChains.IPrepared
-      >
-    | IAutoMovieEngineRefusal<IAutoMovieEngineMotionRetargetChains.RefusalKind> {
-    return prepareRetargetChains(props);
+  ): IAutoMovieEngineKernelError.IResult<
+    IAutoMovieEngineMotionRetargetChains.IPrepared,
+    IAutoMovieEngineMotionRetargetChains.RefusalKind
+  > {
+    return admitKernelResult(prepareRetargetChains(props));
   }
 }
