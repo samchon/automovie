@@ -29,6 +29,7 @@ function atBat(played: checkSceneTakes.IPlayed): void {
   assert(pitch.launch < hit.launch && pitch.end >= hit.launch, "the bat meets the incoming pitch");
   contact(played, hit, "bat", "strike");
   assert(pitch.published.velocity.z < 0 && hit.published.velocity.z > 0, "the bat sends the ball back into the field");
+  assert(hit.capturedAt !== undefined && hit.capturedAt > hit.launch, "the fielder takes the ball out of play");
 }
 
 function golf(played: checkSceneTakes.IPlayed): void {

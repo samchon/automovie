@@ -306,11 +306,13 @@ export const SCENES_GAMES: readonly IScene[] = [
       ]),
       person("fie", "f1", -3, 10, 200, [
         act("stand", { hold: 1 }),
-        // Held 1.8 s, as the court drill's fielder holds the grounder.
         act(
           "fieldGrounder",
-          { hold: 1.8 },
-          { sync: { of: "hit", event: "impact", offset: 0.4 } },
+          { hold: 1.8, grounder: { ball: "baseball", partner: "hit" } },
+          {
+            sync: { of: "hit", event: "impact", align: "ready", offset: 0.47 },
+            catching: { prop: "baseball", hands: ["left"] },
+          },
         ),
       ]),
     ],
@@ -459,9 +461,6 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "penalty",
-      // The keeper's dive and the defender's sliding tackle have no public
-      // template until #4965.
-      refusedUntil: 4965,
       title: "Penalty",
       summary:
         "A kicker scores high past a keeper diving the wrong way; a defender slides in late.",
@@ -506,8 +505,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("stand", { hold: 1.9 }),
         act(
           "goalkeeperDiveLeft",
-          {},
-          { sync: { of: "pen-kick", event: "stroke", offset: 0.3 } },
+          { feet: "both", push: 0.2, velocity: { x: -2.35, y: 1.2, z: -0.14 }, friction: 0.55, settle: 0.62 },
+          { sync: { of: "pen-kick", event: "stroke", offset: 0.1 } },
         ),
       ]),
       person("def", "f1", 3, 3, 240, [
@@ -518,9 +517,12 @@ export const SCENES_GAMES: readonly IScene[] = [
         act(
           "run",
           { to: to(2.6, 5), pace: "sprint" },
-          { sync: { of: "pen-kick", event: "start" } },
+          { sync: { of: "pen-kick", event: "start" }, until: { type: "event", event: "leftHeelStrike2" } },
         ),
-        act("slidingTackle"),
+        act("slidingTackle", {
+          feet: "left", side: "right", lean: 0.12, push: 0.14,
+          velocity: { x: -0.35, y: 0.4, z: 3.5 }, friction: 0.56, settle: 0.75,
+        }),
       ]),
     ],
     // The ball on the spot, ahead of where the kicker's run ends.

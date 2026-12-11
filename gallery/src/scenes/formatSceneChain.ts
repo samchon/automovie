@@ -373,13 +373,19 @@ function actionSource(
     return expression;
   }
 
-  function playing(name: string, params: object, anchor?: string): string {
+  function playing(
+    name: string,
+    params: object,
+    anchor?: string,
+    catching?: IPlaygroundComposition.IAction["catching"],
+  ): string {
     const row = Object.hasOwn(rows, name) ? rows[name] : undefined;
     const bound: string = value({ ...params, ...row?.fixed });
     const label: string = JSON.stringify(name);
     const id: string = anchor === undefined ? "" : `, anchor: ${JSON.stringify(anchor)}`;
+    const catchProp: string = catching === undefined ? "" : `, catching: ${value(catching)}`;
     if (row?.public && row.playing !== undefined)
-      return `{ ...${use(row.playing)}(${bound}), name: ${label}${id} }`;
+      return `{ ...${use(row.playing)}(${bound}), name: ${label}${id}${catchProp} }`;
     let template: string;
     if (row?.public) template = use(row.expression);
     else {
@@ -387,13 +393,13 @@ function actionSource(
       if (!templates.has(name)) templates.set(name, template);
       template = templates.get(name)!;
     }
-    return `{ name: ${label}, template: ${template}, params: ${bound}${id} }`;
+    return `{ name: ${label}, template: ${template}, params: ${bound}${id}${catchProp} }`;
   }
 
   function calls(actions: readonly IPlaygroundComposition.IAction[], by: string): string[] {
     return actions.flatMap((action): string[] => {
       const out: string[] = [
-        `${by}.play(${indent(playing(action.name, action.params, action.anchor), by)})`,
+        `${by}.play(${indent(playing(action.name, action.params, action.anchor, action.catching), by)})`,
       ];
       if (action.until !== undefined)
         out.push(`${by}.until(${indent(value(AutoMovieEngineScheduleCut.normalize(action.until)), by)})`);

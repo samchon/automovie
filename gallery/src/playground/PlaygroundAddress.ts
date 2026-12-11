@@ -391,6 +391,11 @@ export namespace PlaygroundAddress {
       record(value) &&
       typeof value.name === "string" &&
       record(value.params) &&
+      (value.catching === undefined ||
+        (record(value.catching) &&
+          typeof value.catching.prop === "string" &&
+          Array.isArray(value.catching.hands) &&
+          value.catching.hands.every((hand) => hand === "left" || hand === "right"))) &&
       (value.over === undefined ||
         (Array.isArray(value.over) && value.over.every(action)))
     );

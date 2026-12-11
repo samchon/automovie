@@ -26,10 +26,6 @@ export const MISSING_COMMANDS = {
   sledPush: 4944,
 
   // Sport.
-  thighTrap: 4965,
-  goalkeeperDiveLeft: 4965,
-  goalkeeperDiveRight: 4965,
-  slidingTackle: 4965,
   hammerTurn: 4931,
 
   // Fight and combat.

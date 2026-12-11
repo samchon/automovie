@@ -2,6 +2,8 @@ import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   IAutoMovieMotionTarget,
+  IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanThighTrap,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -88,6 +90,25 @@ const KEEPER_LEFT: IAutoMovieVector3 = { x: -0.5, y: 0, z: 0 };
 /** The keeper's shuffle to his own right, facing the pitch along -Z. */
 const KEEPER_RIGHT: IAutoMovieVector3 = { x: 0.5, y: 0, z: 0 };
 
+/** The chest's descending touch feeds the near thigh in the same stance. */
+const THIGH_UPRIGHT: IAutoMovieMotionHumanExerciseKey.IKey = {
+  yaw: 0, pitch: 0, roll: 0, lift: 0, joints: {},
+};
+const THIGH_RAISED: IAutoMovieMotionHumanExerciseKey.IKey = {
+  ...THIGH_UPRIGHT,
+  joints: { rightUpperLeg: [48, 0, 0], rightLowerLeg: [72, 0, 0], rightFoot: [18, 0, 0] },
+};
+const THIGH_CONTROL: IAutoMovieMotionHumanThighTrap = {
+  ball: "ball",
+  side: "right",
+  share: 0.55,
+  gather: { seconds: 0.025, posture: THIGH_UPRIGHT },
+  lift: { seconds: 0.04, posture: THIGH_RAISED },
+  receive: { seconds: 0.015, posture: THIGH_RAISED },
+  lower: { seconds: 0.24, posture: THIGH_UPRIGHT },
+  settle: { seconds: 0.24, posture: THIGH_UPRIGHT },
+};
+
 /** World-space centre and dimensions of the Swim Strokes pool, in metres. */
 const SWIM_POOL: Readonly<{
   x: number;
@@ -114,8 +135,6 @@ export const SCENES_FIELD: readonly IScene[] = [
         dag: "goalkeeper",
       },
       needs: [],
-      // The thigh trap and the keeper's dive still need their public laws.
-      refusedUntil: 4965,
     },
     "five-a-side",
     [
@@ -175,7 +194,7 @@ export const SCENES_FIELD: readonly IScene[] = [
         act("gesture", { kind: "raiseHand", hand: "left" }),
         act(
           "chestTrap",
-          { ball: "ball", point: CHEST_MARK, impact: 0.28, recovery: 0.36 },
+          { ball: "ball", point: CHEST_MARK, impact: 0.28, recovery: 0.035 },
           {
             sync: {
               of: "fs-header",
@@ -185,7 +204,8 @@ export const SCENES_FIELD: readonly IScene[] = [
             },
           },
         ),
-        act("thighTrap"),
+        act("thighTrap", THIGH_CONTROL),
+        act("walk", { to: to(-0.02, 2.18), via: [to(-0.55, 2.84), to(-0.55, 2.2)], face: 0 }),
         act(
           "kickLeft",
           {
@@ -211,7 +231,10 @@ export const SCENES_FIELD: readonly IScene[] = [
         act("gesture", { kind: "stopPalm" }),
         act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
         act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
-        act("goalkeeperDiveRight", {}, { sync: { of: "shot" } }),
+        act("goalkeeperDiveRight", {
+          feet: "both", push: 0.21, velocity: { x: 2.65, y: 1.36, z: -0.1 },
+          friction: 0.55, settle: 0.62,
+        }, { sync: { of: "shot", event: "stroke" } }),
         act("getUp"),
       ]),
     ],

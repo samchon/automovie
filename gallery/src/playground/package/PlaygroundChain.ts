@@ -27,9 +27,10 @@ export namespace PlaygroundChain {
       action: IPlaygroundComposition.IAction,
     ): AutoMovieMotionHumanChain {
       const params = PlaygroundObjects.resolve(action.params, objects);
-      let next: AutoMovieMotionHumanChain = chain.play(
-        playing(action.name, params, action.anchor),
-      );
+      const base = playing(action.name, params, action.anchor);
+      let next: AutoMovieMotionHumanChain = chain.play(action.catching === undefined
+        ? base
+        : { ...base, catching: action.catching });
       if (action.until !== undefined)
         next = next.until(AutoMovieEngineScheduleCut.normalize(action.until));
       const over = action.over;

@@ -6,6 +6,7 @@ import type {
   IAutoMovieIntent,
   IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanImpulse,
+  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -395,6 +396,9 @@ export namespace IPlaygroundComposition {
 
     /** A stable id other actions sync to or cut on; none when absent. */
     anchor?: string;
+
+    /** The incoming prop and hands reserved to take it on this action's cue. */
+    catching?: IAutoMovieMotionHumanPlaying.ICatching;
 
     /**
      * Where the action is cut, as `AutoMovieMotionHumanChain.until` takes it;
