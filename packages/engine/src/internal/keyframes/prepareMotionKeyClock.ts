@@ -1,6 +1,6 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import {
   roundMotionKeyFraction,
   scaleMotionKeyFraction,
@@ -20,7 +20,7 @@ export function prepareMotionKeyClock(
   used: boolean,
 ):
   | IAutoMovieResult.ISuccess<IMotionKeyClock, never>
-  | IAutoMovieEngineRefusal<"times" | "domain"> {
+  | IKernelRefusal<"times" | "domain"> {
   if (input.length === 0)
     return {
       success: false,

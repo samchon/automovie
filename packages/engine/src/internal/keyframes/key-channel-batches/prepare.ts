@@ -4,7 +4,7 @@ import type {
 import type {
   AutoMovieEngineMotionKeyCurve as Curve,
 } from "../../../motion/AutoMovieEngineMotionKeyCurve";
-import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
+import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import type { IAutoMovieEngineKernelError } from "../../../motion/IAutoMovieEngineKernelError";
 import { describeKernelRefusal } from "../../validation-shared/describeKernelRefusal";
 import type { IMotionKeyClock } from "../key-clock/IMotionKeyClock";
@@ -60,7 +60,7 @@ export function prepare<const Channels extends readonly AutoMovieEngineMotionKey
       value: (k: number): string => `${prefix}.values[${k}]`,
       interpolation: (k: number): string => `${prefix}.interpolation[${k}]`,
     };
-    const compiled: CompiledKeyChannel | IAutoMovieEngineRefusal<Curve.RefusalKind> =
+    const compiled: CompiledKeyChannel | IKernelRefusal<Curve.RefusalKind> =
       channel.type === "scalar"
         ? prepareMotionKeyScalar(clock.value, channel, paths, estimatePeak)
         : channel.type === "vector"

@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionKeyCurve as Curve } from "../../../motion/AutoMovieEngineMotionKeyCurve";
-import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
+import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import { prepareRotation } from "./prepareRotation";
 
 describe("prepareRotation", () => {
@@ -127,7 +127,7 @@ describe("prepareRotation", () => {
 });
 
 function accept<T>(
-  result: IAutoMovieResult.ISuccess<T, never> | IAutoMovieEngineRefusal,
+  result: IAutoMovieResult.ISuccess<T, never> | IKernelRefusal,
 ): T {
   assert.ok(result.success);
   return result.value;

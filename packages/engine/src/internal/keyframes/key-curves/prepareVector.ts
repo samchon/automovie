@@ -6,7 +6,7 @@ import type {
 import type {
   AutoMovieEngineMotionKeyCurve,
 } from "../../../motion/AutoMovieEngineMotionKeyCurve";
-import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
+import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import { prepareMotionKeyClock } from "../prepareMotionKeyClock";
 import { prepareMotionKeyVector } from "../prepareMotionKeySegments";
 import { paths } from "./paths";
@@ -18,7 +18,7 @@ export function prepareVector(
   options?: AutoMovieEngineMotionKeyCurve.IPeakOptions,
 ):
   | IAutoMovieResult.ISuccess<AutoMovieEngineMotionKeyCurve.IPreparedVector, never>
-  | IAutoMovieEngineRefusal<AutoMovieEngineMotionKeyCurve.RefusalKind> {
+  | IKernelRefusal<AutoMovieEngineMotionKeyCurve.RefusalKind> {
   const clock = prepareMotionKeyClock(
     keys.map(
       (key: AutoMovieEngineMotionKeyCurve.IVectorKey): number => key.time,

@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
+import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import { prepareVector } from "./prepareVector";
 
 describe("prepareVector", () => {
@@ -92,7 +92,7 @@ describe("prepareVector", () => {
 
 
 function accept<T>(
-  result: IAutoMovieResult.ISuccess<T, never> | IAutoMovieEngineRefusal,
+  result: IAutoMovieResult.ISuccess<T, never> | IKernelRefusal,
 ): T {
   assert.ok(result.success);
   return result.value;

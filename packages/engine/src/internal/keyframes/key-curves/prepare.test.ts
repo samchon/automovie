@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionKeyCurve as Curve } from "../../../motion/AutoMovieEngineMotionKeyCurve";
-import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
+import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import { prepare } from "./prepare";
 
 describe("prepare", () => {
@@ -239,7 +239,7 @@ describe("prepare", () => {
 
 
 function accept<T>(
-  result: IAutoMovieResult.ISuccess<T, never> | IAutoMovieEngineRefusal,
+  result: IAutoMovieResult.ISuccess<T, never> | IKernelRefusal,
 ): T {
   assert.ok(result.success);
   return result.value;

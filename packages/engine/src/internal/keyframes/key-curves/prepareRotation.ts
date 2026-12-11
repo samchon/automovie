@@ -6,7 +6,7 @@ import type {
 import type {
   AutoMovieEngineMotionKeyCurve,
 } from "../../../motion/AutoMovieEngineMotionKeyCurve";
-import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
+import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import { prepareMotionKeyRotation } from "../key-segments/prepareMotionKeyRotation";
 import { prepareMotionKeyClock } from "../prepareMotionKeyClock";
 import { paths } from "./paths";
@@ -24,7 +24,7 @@ export function prepareRotation(
   keys: readonly AutoMovieEngineMotionKeyCurve.IRotationKey[],
 ):
   | IAutoMovieResult.ISuccess<AutoMovieEngineMotionKeyCurve.IPreparedRotation, never>
-  | IAutoMovieEngineRefusal<"times" | "domain"> {
+  | IKernelRefusal<"times" | "domain"> {
   const clock = prepareMotionKeyClock(
     keys.map(
       (key: AutoMovieEngineMotionKeyCurve.IRotationKey): number => key.time,
