@@ -42,7 +42,7 @@ describe("place-step-locomotion/placeEvents", () => {
       { name: "rightHeelStrike1", time: 0.9 },
       { name: "arrive", time: 2.0 },
     ]);
-    assert.deepEqual(placeEvents([first, last], last), [
+    assert.deepEqual(placeEvents([first, last], last, true), [
       { name: "leftToeOff1", time: 1.2 },
       { name: "leftHeelStrike1", time: 1.8 },
       { name: "leftToeOff2", time: 3.3 },

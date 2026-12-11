@@ -20,19 +20,20 @@ export function terrainMediumWalk(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { to, via, medium }: AutoMovieMotionHumanTerrain.IMediumWalk = context.params;
   const walk = AutoMovieMotionHumanStep.prepareLocomote(context, {
-      mode: "walk",
-      path: [...(via ?? []), to],
-      turn: "step",
-      ...(medium === undefined ? {} : { medium }),
+    mode: "walk",
+    path: [...(via ?? []), to],
+    turn: "step",
+    ...(medium === undefined ? {} : { medium }),
   });
-  if (walk.value === null) return { ...walk, value: null };
+  if (!walk.success && walk.value === null) return { ...walk, value: null };
+  const travel = walk.value!;
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "travel" | "arrived" | "end"
   > = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [{ name: "travel", length: walk.value.end, fixed: true, event: false }],
+    phases: [{ name: "travel", length: travel.end, fixed: true, event: false }],
     names: walk.success ? { end: "arrived" } : {},
   });
-  const base = walk.value.place({ phases, start: "travel", end: "end" });
+  const base = travel.place({ phases, start: "travel", end: "end" });
   const warnings = [...new Set([...(walk.warnings ?? []), ...(base.warnings ?? [])])];
   if (!base.success)
     return {

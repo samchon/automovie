@@ -4,11 +4,14 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanWalkFacing,
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
@@ -53,7 +56,7 @@ import { walkStepsPelvis } from "./walkStepsPelvis";
 import { walkStrideAirborne } from "./walkStrideAirborne";
 import { walkStrideFlight } from "./walkStrideFlight";
 import { walkStridePace } from "./walkStridePace";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Plans footprints, stance timing and the pelvis path on one walk clock.
@@ -75,12 +78,13 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
  * @param fitStance An existing stance fit for refits of this same gait.
  */
 export function planWalkSteps(
+  context: Pick<IAutoMovieMotionHumanActionContext, "offset" | "subject">,
   input: IAutoMovieMotionHumanWalkSteps.IInput,
   opening?: IWalkStepsOpening,
   filmTravel?: (film: number) => number,
   requested?: AutoMovieHumanSide,
   fitStance?: ReturnType<typeof preparePlanRunStance>,
-): IWalkStepsPlanResult {
+): IAutoMovieResult<IWalkStepsPlanResult, IAutoMovieMotionError, null> {
   const facing: IAutoMovieMotionHumanWalkFacing.IFacing | undefined =
     input.facing;
   const body: IAutoMovieMotionHumanBody = input.body;
@@ -194,7 +198,8 @@ export function planWalkSteps(
   const inherited: IWalkStrideFlight | undefined = walkStrideFlight(
     input.entry,
   );
-  const pace: IWalkPace = walkStridePace(
+  const timed = walkStridePace(
+    context,
     {
       ...input,
       distance: D,
@@ -210,6 +215,8 @@ export function planWalkSteps(
       : undefined,
     inherited,
   );
+  if (!timed.success) return timed;
+  const pace: IWalkPace = timed.value;
   const delta: number = D / pace.steps;
   const still: boolean = D < 1e-6;
   const headingAt: (s: number) => number = path.prepareHeading(delta / 2);
@@ -275,14 +282,14 @@ export function planWalkSteps(
           heading,
         ));
   if (requested !== undefined && lead !== requested)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "reach",
       axis: "lead",
       value: requested,
       feasible: { kind: "alternatives", values: [lead] },
       reason: "the requested first footprint crosses the supporting foot",
       fix: "lead with the other foot or change the opening heading",
-    });
+    }], 0, S);
   const turning: number =
     (inherited === undefined ? opening?.turning : 0) ??
     (facing === undefined
@@ -495,7 +502,7 @@ export function planWalkSteps(
     along$,
     faced$,
   });
-  return {
+  const value: IWalkStepsPlanResult = {
     end: duration,
     opening: { lead, turning, end: lag },
     events,
@@ -516,4 +523,5 @@ export function planWalkSteps(
     rockers,
     walked,
   };
+  return { ...timed, value };
 }

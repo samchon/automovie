@@ -7,12 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import type { IPrepared as IStepOverPrepared } from "../../body-kinematics/step-over/IPrepared";
 import { plan as stepOverPlan } from "../../body-kinematics/step-over/plan";
 import type { IClock as IStepOverPathClock } from "../../foot-support/step-over-path/IClock";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import type { IObstacle as IHumanObstacleObstacle } from "../../obstacle-clearance/human-obstacle/IObstacle";
 import { prepareTracks as prepareStepOverPrepareTracks } from "./prepareTracks";
 import { readObstacle as prepareStepOverReadObstacle } from "./readObstacle";
 
@@ -52,9 +50,9 @@ export function prepare<Instant extends string>(
     leading: { start, end: leadLand },
     trailing: { start: trailLift, end },
   };
-  const planned = readHumanValidation(context, (): IStepOverPrepared => {
-    const obstacle: IHumanObstacleObstacle = prepareStepOverReadObstacle(context, subject);
-    return stepOverPlan(
+  const obstacle = prepareStepOverReadObstacle(context, subject);
+  if (!obstacle.success) return obstacle;
+  const walked = readHumanValidation(context, () => stepOverPlan(
     {
       ...context,
       params: {
@@ -64,9 +62,10 @@ export function prepare<Instant extends string>(
       },
     },
     clock,
-    obstacle,
-    );
-  });
+    obstacle.value,
+  ), start);
+  if (!walked.success) return walked;
+  const planned = walked.value;
   if (!planned.success) return planned;
   const plan = planned.value;
   const fitted = prepareStepOverPrepareTracks(context, plan, [
@@ -89,5 +88,6 @@ export function prepare<Instant extends string>(
       contact.start > available ? [] : [{ ...contact, end: Math.min(available, contact.end) }]),
     ...(fitted.success ? { ends: { kind: "standing" } } : {}),
   });
-  return { ...fitted, value };
+  const warnings = [...(obstacle.warnings ?? []), ...(planned.warnings ?? []), ...(fitted.warnings ?? [])];
+  return { ...fitted, value, ...(warnings.length === 0 ? {} : { warnings }) };
 }

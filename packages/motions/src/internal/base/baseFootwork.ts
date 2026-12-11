@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
@@ -16,7 +15,7 @@ import { prepareHumanFootwork } from "../prepared-tracks/prepareHumanFootwork";
 export function baseFootwork<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IFootwork<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): ReturnType<typeof prepareHumanFootwork<Instant>> {
   return prepareHumanFootwork(
     context,
     props,

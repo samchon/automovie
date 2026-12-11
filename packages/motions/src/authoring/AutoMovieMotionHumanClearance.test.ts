@@ -42,6 +42,8 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
@@ -453,7 +455,7 @@ describe("walk arm swing clearance", () => {
   test("Walk carriage and kept clearances are prepared before display", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const walk = motionActionContext(body, { to: { x: 0, y: 0, z: 1.5 } });
-    function prepareWalk(value: number): IAutoMovieMotionHumanPrepared {
+    function prepareWalk(value: number): ReturnType<typeof AutoMovieMotionHumanGait.walk> {
       const override = AutoMovieMotionHumanDefaults.override(walk, {
         overrides: [
           { key: "clearance.armSwing", value, citation: "walk fixture" },
@@ -465,7 +467,7 @@ describe("walk arm swing clearance", () => {
       });
     }
     const cap: number = 24;
-    const walked: IAutoMovieMotionHumanPrepared = prepareWalk(cap);
+    const walked: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareWalk(cap));
     assert.ok(walked.defaults.some(
         ({ key, value, overridden }): boolean =>
           key === "clearance.armSwing" && value === cap && overridden,
@@ -490,11 +492,8 @@ describe("walk arm swing clearance", () => {
               distance >= -AutoMovieEngineFilmTolerance.REFINEMENT,
           ), `both hands clear the thighs at ${t} s`);
     }
-    const failure: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => prepareWalk(-1),
-    );
-    assert.ok(failure?.kind === "parameter" && failure.axis === "clearance.armSwing", "a negative cap refuses on clearance.armSwing during preparation");
+    const failure = readMotionFinding(prepareWalk(-1));
+    assert.ok(failure.kind === "parameter" && failure.axis === "clearance.armSwing", "a negative cap refuses on clearance.armSwing during preparation");
 
     const standing: IAutoMovieMotionHumanPosture = walk.entry.posture;
     const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =

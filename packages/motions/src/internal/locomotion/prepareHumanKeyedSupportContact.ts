@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanEffectorFoot,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -21,7 +23,7 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
   phases: IAutoMovieMotionHumanBase.ISupport<Instant>["phases"],
   contact: IAutoMovieMotionHumanBase.ISupportContact<Instant>,
   index: number,
-): IHumanKeyedSupportContact {
+): IAutoMovieResult<IHumanKeyedSupportContact, IAutoMovieMotionError, null> {
   const start: number = contact.start === undefined
     ? 0
     : phases.time(contact.start);
@@ -31,17 +33,19 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
   const lift: number = contact.lift ?? 0.05;
   const axis: string = `contacts[${index}]`;
   if (start < 0 || end <= start || end > phases.end)
-    throw parameter(`${axis}.end`, end, "the support window must open before it closes inside the action", "give increasing instants inside the action");
+    return parameter(context, `${axis}.end`, end, "the support window must open before it closes inside the action", "give increasing instants inside the action");
   if (lift < 0)
-    throw parameter(`${axis}.lift`, lift, "a swing lift must be nonnegative", "give a nonnegative clearance in metres");
+    return parameter(context, `${axis}.lift`, lift, "a swing lift must be nonnegative", "give a nonnegative clearance in metres", start);
   if (contact.friction !== undefined && contact.friction < 0)
-    throw parameter(`${axis}.friction`, contact.friction, "the friction coefficient must be nonnegative", "give a nonnegative coefficient");
+    return parameter(context, `${axis}.friction`, contact.friction, "the friction coefficient must be nonnegative", "give a nonnegative coefficient", start);
   const effector: IAutoMovieMotionHumanBase.ISupportEffector = contact.effector;
   const point: IAutoMovieMotionHumanEffectorFoot["point"] =
     effector.type === "foot" ? effector.point : undefined;
   if (point === "instep")
-    throw parameter(`${axis}.effector.point`, point, "a support bears on the sole, ball, heel or toe, not the instep", "name a sole, ball, heel or toe point");
-  const shaped: ISurface = surface(context, effector, axis);
+    return parameter(context, `${axis}.effector.point`, point, "a support bears on the sole, ball, heel or toe, not the instep", "name a sole, ball, heel or toe point", start);
+  const shape = surface(context, effector, axis, start);
+  if (!shape.success) return shape;
+  const shaped: ISurface = shape.value;
   const wholeFoot: boolean = effector.type === "foot" &&
     (point === undefined || point === "sole");
   const socket: IAutoMovieMotionHumanPreparedContact["socket"] =
@@ -51,7 +55,7 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
         ? { type: "point", point: shaped.frame.point }
         : point;
   if (contact.kind === "grip" && effector.type !== "hand")
-    throw parameter(`${axis}.kind`, contact.kind, "only a hand can take a gripping support", "bear the body part or name the hand that grips");
+    return parameter(context, `${axis}.kind`, contact.kind, "only a hand can take a gripping support", "bear the body part or name the hand that grips", start);
   const read: ReturnType<typeof prepareExternalHumanFrame> = prepareExternalHumanFrame(
     context,
     contact.target,
@@ -64,35 +68,38 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
     (support.kind === "prop" && fixedSite(context.prop(support.subject).prop));
   const pivot = contact.kind === "pivot";
   if (pivot && (!fixed || (point !== "ball" && point !== "heel")))
-    throw parameter(`${axis}.kind`, contact.kind, "a pivot needs a fixed heel or ball contact", "address the heel or ball on stationary support");
+    return parameter(context, `${axis}.kind`, contact.kind, "a pivot needs a fixed heel or ball contact", "address the heel or ball on stationary support", start);
   // A world target never moves: its frame is read once, here.
   const still: IAutoMovieRigidTransform | undefined = fixed
     ? read.at(0)
     : undefined;
   return {
-    index,
-    start,
-    end,
-    lift,
-    friction: contact.friction,
-    fixed,
-    wholeFoot,
-    frame: shaped.frame,
-    at: (t: number): IAutoMovieRigidTransform => still ?? read.at(t),
-    window: {
-      part: shaped.part,
-      kind: pivot ? "pivot" : contact.kind === "grip"
-        ? "grip"
-        : shaped.part === "seat"
-          ? "seat"
-          : effector.type === "foot"
-            ? "plant"
-            : "bear",
-      start: start / phases.end,
-      end: end / phases.end,
-      support,
-      ...(shaped.region === undefined ? {} : { region: shaped.region }),
-      ...(socket === undefined ? {} : { socket }),
+    success: true,
+    value: {
+      index,
+      start,
+      end,
+      lift,
+      friction: contact.friction,
+      fixed,
+      wholeFoot,
+      frame: shaped.frame,
+      at: (t: number): IAutoMovieRigidTransform => still ?? read.at(t),
+      window: {
+        part: shaped.part,
+        kind: pivot ? "pivot" : contact.kind === "grip"
+          ? "grip"
+          : shaped.part === "seat"
+            ? "seat"
+            : effector.type === "foot"
+              ? "plant"
+              : "bear",
+        start: start / phases.end,
+        end: end / phases.end,
+        support,
+        ...(shaped.region === undefined ? {} : { region: shaped.region }),
+        ...(socket === undefined ? {} : { socket }),
+      },
     },
   };
 

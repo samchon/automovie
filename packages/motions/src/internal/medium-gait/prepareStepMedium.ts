@@ -5,12 +5,14 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieMotionHumanChannel,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -25,8 +27,8 @@ import { CLEARANCE as HUMAN_MEDIUM_WALK_DATA_CLEARANCE } from "./human-medium-wa
 import { humanMediumTerrainPace } from "./humanMediumTerrainPace";
 import { keepStepMediumPlan } from "./keepStepMediumPlan";
 import { prepareHumanWadePace } from "./prepareHumanWadePace";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Bind the entry body and media for a level route. Soft ground and water set
@@ -36,10 +38,16 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
  * @see https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/shape-effects-on-drag-2/
  */
 export function prepareStepMedium(
-  { body, entry }: IAutoMovieMotionHumanActionContext,
+  context: IAutoMovieMotionHumanActionContext,
   media: readonly IAutoMovieMotionHumanStep.IMedium[],
-): (gait: IAutoMovieMotionHumanWalkGait, from: IAutoMovieVector3, to: IAutoMovieVector3) => IStepMedium {
-  if (media.length === 0) return (gait) => ({ gait, apply: keepStepMediumPlan });
+): IAutoMovieResult<
+  (gait: IAutoMovieMotionHumanWalkGait, from: IAutoMovieVector3, to: IAutoMovieVector3) => IStepMedium,
+  IAutoMovieMotionError,
+  null
+> {
+  if (media.length === 0)
+    return { success: true, value: (gait) => ({ gait, apply: keepStepMediumPlan }) };
+  const { body, entry } = context;
   const { measure }: typeof body = body;
   const gl: number = AutoMovieEngineGravity.STANDARD * measure.hipHeight;
   const weight: number = body.massModel.mass * AutoMovieEngineGravity.STANDARD;
@@ -48,35 +56,33 @@ export function prepareStepMedium(
   const wind: Extract<IAutoMovieMotionHumanStep.IMedium, { type: "wind" }>[] = [];
   let groundPace: number = 1;
   let depth: number = 0;
+  const errors: IAutoMovieMotionError[] = [];
   for (const medium of media) {
-    if (medium.type === "wind") wind.push(medium);
-    else if (medium.type === "water") {
-      HumanMotionBound.within(
-        "medium.depth",
-        medium.depth,
-        0,
-        measure.shoulderHeight,
-        "m",
-      );
-      if (medium.depth > 0) water.push(medium);
+    if (medium.type === "wind") {
+      wind.push(medium);
+      continue;
+    }
+    const maximum: number = medium.type === "water" ? measure.shoulderHeight
+      : medium.type === "ice" ? 0 : measure.shank;
+    const admitted = admitHumanNumericRange("medium.depth", medium.depth, {
+      kind: "range", minimum: 0, maximum, unit: "m",
+    });
+    if (!admitted.success) errors.push(...admitted.errors);
+    if (medium.type === "water") {
+      if (admitted.success && medium.depth > 0) water.push(medium);
     } else {
-      HumanMotionBound.within(
-        "medium.depth",
-        medium.depth,
-        0,
-        medium.type === "ice" ? 0 : measure.shank,
-        "m",
-      );
       if (medium.friction !== undefined)
-        throw createHumanMotionAbort({
+        errors.push(...humanValidationFailure(context, [{
           kind: "parameter", axis: "medium.friction", value: medium.friction,
           reason: "the level gait does not solve friction-limited contacts",
           fix: "omit friction, or use a contact command that admits a friction bound",
-        });
+        }]).errors);
+      if (!admitted.success) continue;
       depth = Math.max(depth, medium.depth);
       groundPace = Math.min(groundPace, humanMediumTerrainPace(medium.type, medium.depth));
     }
   }
+  if (errors.length > 0) return { success: false, value: null, errors };
   const bones: IAutoMovieResolvedBones | undefined = water.length === 0
     ? undefined
     : body.poseResolution.resolveMap(entry.pose);
@@ -100,7 +106,13 @@ export function prepareStepMedium(
   // Approximate the trunk's frontal section as a rectangle. Cd = 1.28 is
   // NASA Glenn's normal flat-plate coefficient. The engine owns the force law.
   const area: number = measure.shoulderHalfWidth * 2 * (measure.shoulderHeight - measure.hipHeight);
-  return (gait, from, to): IStepMedium => {
+  return { success: true, value: adjust };
+
+  function adjust(
+    gait: IAutoMovieMotionHumanWalkGait,
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+  ): IStepMedium {
     const delta: IAutoMovieVector3 = {
       x: to.x - from.x,
       y: 0,
@@ -166,5 +178,5 @@ export function prepareStepMedium(
         };
       },
     };
-  };
+  }
 }

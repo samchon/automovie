@@ -227,6 +227,8 @@ export namespace IAutoMovieMotionHumanBase {
      * The share of the inverted-pendulum balance angle `atan(a_h / g)` the
      * trunk leans by against the site's horizontal acceleration, in [0, 1]: 0
      * rides rigidly, 1 leans fully. The `ride.leanShare` default when absent.
+     * @minimum 0
+     * @maximum 1
      */
     share?: number;
 
@@ -234,6 +236,8 @@ export namespace IAutoMovieMotionHumanBase {
      * The share of the carrier's own pitch and roll since the action's start
      * that the body leans against, in [0, 1]. It keeps a rider upright while
      * the horse rears or the deck rolls. None when absent.
+     * @minimum 0
+     * @maximum 1
      */
     attitude?: number;
 
@@ -416,6 +420,7 @@ export namespace IAutoMovieMotionHumanBase {
      * hips may lean off the hold's normal by at most `atan(friction)`. The hang
      * refuses a stance beyond it: add a grip or bring the hips over the hold.
      * Unchecked when absent.
+     * @exclusiveMinimum 0
      */
     friction?: number;
   }
@@ -564,18 +569,24 @@ export namespace IAutoMovieMotionHumanBase {
     /**
      * Additional shoulder abduction as the arms swing, in [0, 30] degrees. Zero
      * when absent.
+     * @minimum 0
+     * @maximum 30
      */
     elbows?: number;
 
     /**
      * The step length as a multiple of the pace's own, in [0.6, 1.3]: a
      * stroll's long easy steps or a trudge's short ones. 1 when absent.
+     * @minimum 0.6
+     * @maximum 1.3
      */
     stride?: number;
 
     /**
      * The arm swing as a multiple of the pace's own, in [0, 2]: 0 holds the
      * arms still. 1 when absent.
+     * @minimum 0
+     * @maximum 2
      */
     armSwing?: number;
   }
@@ -1036,10 +1047,18 @@ export namespace IAutoMovieMotionHumanBase {
     /** The descent, seconds. */
     descent: number;
 
-    /** The share of the descent at which the seat bones touch, 0 to 1. */
+    /**
+     * The share of the descent at which the seat bones touch, 0 to 1.
+     * @minimum 0
+     * @maximum 1
+     */
     contact: number;
 
-    /** The share of the descent the feet's adjustment takes, 0 to 1. */
+    /**
+     * The share of the descent the feet's adjustment takes, 0 to 1.
+     * @minimum 0
+     * @maximum 1
+     */
     across: number;
 
     /** The leg cross after sitting, seconds. */
@@ -1076,7 +1095,11 @@ export namespace IAutoMovieMotionHumanBase {
     /** The rise, seconds. */
     rise: number;
 
-    /** The share of the rise at which the seat bones leave, 0 to 1. */
+    /**
+     * The share of the rise at which the seat bones leave, 0 to 1.
+     * @minimum 0
+     * @maximum 1
+     */
     seatOff: number;
   }
 
@@ -1145,7 +1168,11 @@ export namespace IAutoMovieMotionHumanBase {
     /** The descent, seconds. */
     descent: number;
 
-    /** The share of the descent at which the leading knee touches, 0 to 1. */
+    /**
+     * The share of the descent at which the leading knee touches, 0 to 1.
+     * @minimum 0
+     * @maximum 1
+     */
     contact: number;
 
     /** The share at which the trailing knee touches; 1 for one knee. */
@@ -1180,10 +1207,16 @@ export namespace IAutoMovieMotionHumanBase {
     /**
      * The share of the slide by which the seat bones have unweighted, the
      * instant `seatOff` names, 0 to 1.
+     * @minimum 0
+     * @maximum 1
      */
     seatOff: number;
 
-    /** The share at which they bear fully again (`seatContact`), 0 to 1. */
+    /**
+     * The share at which they bear fully again (`seatContact`), 0 to 1.
+     * @minimum 0
+     * @maximum 1
+     */
     seatContact: number;
   }
 
@@ -1262,7 +1295,10 @@ export namespace IAutoMovieMotionHumanBase {
     /** The act's instants. */
     times: IDescentAt<Instant>;
 
-    /** Metres the hips lower, positive. */
+    /**
+     * Metres the hips lower, positive.
+     * @exclusiveMinimum 0
+     */
     depth: number;
   }
 
@@ -1326,7 +1362,10 @@ export namespace IAutoMovieMotionHumanBase {
     /** The instant. */
     time: Instant;
 
-    /** Metres the hips lower, positive. */
+    /**
+     * Metres the hips lower, positive.
+     * @exclusiveMinimum 0
+     */
     depth: number;
   }
 
@@ -1343,6 +1382,8 @@ export namespace IAutoMovieMotionHumanBase {
     /**
      * How far, 0 to 1: 0 centred between the feet, 1 the hips' midpoint over
      * that foot's ankle.
+     * @minimum 0
+     * @maximum 1
      */
     share: number;
   }
@@ -1729,7 +1770,10 @@ export namespace IAutoMovieMotionHumanBase {
      */
     velocity?: IAutoMovieVector3;
 
-    /** The sliding friction coefficient, positive. */
+    /**
+     * The sliding friction coefficient, positive.
+     * @exclusiveMinimum 0
+     */
     friction: number;
   }
 
@@ -1744,7 +1788,11 @@ export namespace IAutoMovieMotionHumanBase {
     /** What the body glides on. */
     on: IGlideOn<Instant>;
 
-    /** Knee flexion the stance sinks to, degrees, 0 to 110; 30 when absent. */
+    /**
+     * Knee flexion the stance sinks to, degrees, 0 to 110; 30 when absent.
+     * @minimum 0
+     * @maximum 110
+     */
     crouch?: number;
   }
 
@@ -1770,7 +1818,10 @@ export namespace IAutoMovieMotionHumanBase {
     /** Ground points of the path after the entry, world metres, at least one. */
     path: readonly IAutoMovieVector3[];
 
-    /** Speed cap in metres per second, positive. */
+    /**
+     * Speed cap in metres per second, positive.
+     * @exclusiveMinimum 0
+     */
     speed: number;
 
     /** The glide starts. */
@@ -1890,7 +1941,11 @@ export namespace IAutoMovieMotionHumanBase {
       Record<AutoMovieHumanSide, IAutoMovieMotionFrameTargetSite>
     >;
 
-    /** Trunk lean at each turning point, degrees, 0 to 45; 30 when absent. */
+    /**
+     * Trunk lean at each turning point, degrees, 0 to 45; 30 when absent.
+     * @minimum 0
+     * @maximum 45
+     */
     lean?: number;
 
     /** The pumping starts. */
@@ -1974,7 +2029,7 @@ export namespace IAutoMovieMotionHumanBase {
     | IAutoMovieMotionHumanBaseClimbRope;
 
   /** `measureClimb`'s result. */
-  export type IClimbMeasure = IAutoMovieResult<IAutoMovieMotionHumanBaseClimbed, IAutoMovieMotionError, null>;
+  export type IClimbMeasure = IAutoMovieResult<IAutoMovieMotionHumanBaseClimbed, IAutoMovieMotionError, IAutoMovieMotionHumanBaseClimbed | null>;
 
   /**
    * A climb along a route (`AutoMovieMotionHumanBase.climb`).

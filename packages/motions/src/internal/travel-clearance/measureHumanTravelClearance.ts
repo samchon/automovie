@@ -1,5 +1,6 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanTravelObstacle } from "./IHumanTravelObstacle";
 import type { IHumanTravelClearance } from "./IHumanTravelClearance";
 
@@ -12,10 +13,14 @@ export function measureHumanTravelClearance(
   obstacles: readonly IHumanTravelObstacle[],
   radius: number,
   knots: readonly number[] = [],
-): IHumanTravelClearance | undefined {
+): IAutoMovieResult<IHumanTravelClearance | undefined, IAutoMovieMotionError, null> {
   const cells: number = Math.ceil((end - start) / step);
-  if (!Number.isSafeInteger(cells))
-    throw new RangeError("the travel clearance sampling clock has no representable interval count");
+  if (!Number.isSafeInteger(cells) || cells < 0 || !(step > 0))
+    return refuseHumanMotion({
+      kind: "parameter", axis: "avoid.clearance", value: { start, end, step },
+      reason: "the travel clearance sampling clock has no representable interval count",
+      fix: "shorten the authored travel window or give a finite positive travel rate",
+    }, start);
   const landmarks: number[] = [...new Set([
     ...knots,
     ...obstacles.flatMap((obstacle: IHumanTravelObstacle): readonly number[] => obstacle.knots ?? []),
@@ -42,7 +47,7 @@ export function measureHumanTravelClearance(
     before = time;
     from = point;
   }
-  return nearest;
+  return { success: true, value: nearest };
 
   function witness(point: IAutoMovieVector3, time: number, obstacle: IHumanTravelObstacle): void {
     const gap: number = obstacle.distance(point, time) - radius;

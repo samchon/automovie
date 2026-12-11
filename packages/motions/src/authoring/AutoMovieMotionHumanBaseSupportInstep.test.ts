@@ -16,10 +16,9 @@ import {
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("AutoMovieMotionHumanBase.support instep", () => {
   /**
@@ -63,19 +62,19 @@ describe("AutoMovieMotionHumanBase.support instep", () => {
     };
     const support = (
       left: IAutoMovieMotionHumanBase.ISupportContact<"start" | "hold" | "end">,
-    ) => () => AutoMovieMotionHumanBase.support(context, { phases, contacts: [left, right] });
+    ) => AutoMovieMotionHumanBase.support(context, { phases, contacts: [left, right] });
 
     for (const left of [
       { effector: { type: "foot", side: "left" }, target: floor("soleLeft") },
       { effector: { type: "foot", side: "left", point: "ball" }, target: floor("ballLeft") },
     ] as const)
-      assert.equal(captureRefusal(isHumanMotionAbort, support(left)), null, `${left.effector.point ?? "sole"} bears`);
+      assert.ok(support(left).success, `${left.effector.point ?? "sole"} bears`);
 
-    const refused = captureRefusal(isHumanMotionAbort, support({
+    const refused = readMotionFinding(support({
       effector: { type: "foot", side: "left", point: "instep" },
       target: floor("instepLeft"),
     }));
     assert.equal(refused?.kind, "parameter");
-    assert.equal(refused?.axis, "contacts[0].effector.point");
+    assert.equal(refused.path, "contacts[0].effector.point");
   });
 });

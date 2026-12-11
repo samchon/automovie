@@ -17,10 +17,14 @@ export function readHumanWalkPath(
   const routed = prepared.value.route(props.from, props.to);
   const warnings = [...(prepared.warnings ?? []), ...(routed.warnings ?? [])];
   const notices = warnings.length === 0 ? {} : { warnings };
-  if (!routed.success && (routed.value === null || routed.value.type === "unavailable")) {
-    return { success: false, value: routed.value, errors: routed.errors, ...notices };
+  const attempt = routed.value;
+  if (attempt === null || attempt.type === "unavailable") {
+    if (routed.success) throw new Error("An admitted navigation route must supply a placed route.");
+    return { success: false, value: attempt, errors: routed.errors, ...notices };
   }
-  const route: AutoMovieEngineNavigationMesh.IRoute = routed.value.route;
+  if (!("route" in attempt))
+    throw new Error("An admitted navigation route reader must supply its prepared route.");
+  const route: AutoMovieEngineNavigationMesh.IRoute = attempt.route;
   const origin: IAutoMovieVector3 | undefined = route.waypoints[0];
   if (origin === undefined)
     throw new Error("A prepared navigation route has no starting waypoint");

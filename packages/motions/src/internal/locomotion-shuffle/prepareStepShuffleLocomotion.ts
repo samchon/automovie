@@ -17,7 +17,6 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { retimeHumanPart } from "../prepared-motion-travel/retimeHumanPart";
 import { admitStepGround } from "../prepared-tracks/prepare-step-footwork/admitStepGround";
@@ -136,7 +135,7 @@ export function prepareStepShuffleLocomotion(
       { name: "pairLanded", length: end, fixed: true },
     ],
   });
-  const prepared = readHumanValidation(context, () => prepareHumanShuffle(
+  const prepared = prepareHumanShuffle(
     context,
     {
       phases: localPhases,
@@ -148,7 +147,7 @@ export function prepareStepShuffleLocomotion(
       follow: { type: "step", start: "followSwing", end: "pairLanded" },
     },
     clearance.value,
-  ));
+  );
   if (!prepared.success) return prepared;
   const local: IAutoMovieMotionHumanPreparedPart = prepared.value;
   const value: IStepShuffleLocomotion = {

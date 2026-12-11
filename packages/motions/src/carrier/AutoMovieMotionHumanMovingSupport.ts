@@ -57,7 +57,7 @@ export namespace AutoMovieMotionHumanMovingSupport {
    */
   export function supportTransfer(
     context: IAutoMovieMotionHumanActionContext<ITransfer>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof movingSupportSupportTransfer> {
     return movingSupportSupportTransfer(context);
   }
 

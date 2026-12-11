@@ -62,9 +62,12 @@ test("refits a timed flight only when its stance inputs change", () => {
     const context = {
       ...motionActionContext(body, params, { offset }),
       attributes: { discipline: 1 },
-      cue: () => beat === null ? [] : Array.from({ length: 30 }, (_, index) => ({
-        name: "beat", time: offset + 0.61 + index * beat,
-      })),
+      cue: () => ({
+        success: true as const,
+        value: beat === null ? [] : Array.from({ length: 30 }, (_, index) => ({
+          name: "beat", time: offset + 0.61 + index * beat,
+        })),
+      }),
     };
     hipReads = 0;
     const plan = law.plan(context);

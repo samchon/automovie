@@ -1,26 +1,39 @@
-import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext, IAutoMovieResult } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type {
   AutoMovieMotionHumanLocomotion,
 } from "../../locomotion/AutoMovieMotionHumanLocomotion";
 import type { HumanTravelClock } from "./HumanTravelClock";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Admit the standing entry and form the fixed rest-to-rest clock. */
 export function prepareHumanTravelClock(
   context: IAutoMovieMotionHumanActionContext,
   window: AutoMovieMotionHumanLocomotion.IWindow,
-): HumanTravelClock {
-  AutoMovieMotionHumanEntry.base(context, ["standing"]);
-  AutoMovieMotionHumanEntry.planted(context);
-  HumanMotionBound.above("seconds", window.seconds, 0, "s");
-  return AutoMovieMotionHumanPhases.sequence(context, {
+): IAutoMovieResult<HumanTravelClock, IAutoMovieMotionError, null> {
+  const entered = admitHumanEntryBase(context, ["standing"]);
+  if (!entered.success) return entered;
+  const planted = admitHumanEntryPlanted(context);
+  if (!planted.success) return planted;
+  const errors: IAutoMovieMotionError[] = [];
+  for (const [axis, value, open] of [
+    ["seconds", window.seconds, "minimum"], ["wait", window.wait ?? 0, undefined], ["hold", window.hold ?? 0, undefined],
+  ] as const) {
+    const span = admitHumanNumericRange(axis, value, {
+      kind: "range", minimum: 0, maximum: null, unit: "s", ...(open === undefined ? {} : { open }),
+    });
+    if (!span.success) errors.push(...span.errors);
+  }
+  if (errors.length !== 0) return { success: false, value: null, errors };
+  const value = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "wait", length: window.wait ?? 0, fixed: true, event: false },
       { name: "move", length: window.seconds, fixed: true },
       { name: "hold", length: window.hold ?? 0, fixed: true },
     ],
   });
+  return { success: true, value };
 }

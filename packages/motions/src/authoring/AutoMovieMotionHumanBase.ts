@@ -426,7 +426,7 @@ export namespace AutoMovieMotionHumanBase {
   export function kneelDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IKneelDown<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareBaseKneelDown<Instant>> {
     return prepareBaseKneelDown(context, props);
   }
 
@@ -446,7 +446,7 @@ export namespace AutoMovieMotionHumanBase {
   export function prepareKneelTransition(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanKneel.IParams,
-  ): IAutoMovieMotionHumanBase.IPreparedKneelTransition {
+  ): ReturnType<typeof prepareKneelTransitionPart> {
     return prepareKneelTransitionPart(context, props);
   }
 
@@ -619,7 +619,7 @@ export namespace AutoMovieMotionHumanBase {
   export function footwork<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IFootwork<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof baseFootwork<Instant>> {
     return baseFootwork<Instant>(context, props);
   }
 
@@ -670,15 +670,12 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence's context.
    * @param props The phases, instants and partner.
-   * @returns The base plan.
-   * @throws {Error} `participant` (axis `partner`) for an
-   *   absent partner; `base` for an incompatible entry or lap height;
-   *   `parameter` for a named instant off the fitted clock.
+   * @returns The base plan or findings on the partner, lap height or fitted clock.
    */
   export function lap<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILap<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof baseLap<Instant>> {
     return baseLap<Instant>(context, props);
   }
 
@@ -1002,13 +999,13 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, the target posture and its frame, the via points
    *   and the window.
-   * @returns The base, as data, lasting the phases' duration.
-   * @throws {Error} `parameter`, as above.
+   * @returns The base lasting the phases' duration, or the original timing or
+   *   frame finding.
    */
   export function settle(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISettle<string>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof baseSettle> {
     return baseSettle(context, props);
   }
 
@@ -1083,13 +1080,12 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence's context.
    * @param props The phases, the stances and whether the frame is braced.
-   * @returns The base plan.
-   * @throws {Error} `parameter` or `reach`, as above.
+   * @returns The base plan or findings with any admitted stance prefix.
    */
   export function hang(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IHang<string>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof baseHang> {
     return baseHang(context, props);
   }
 
@@ -1106,14 +1102,12 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence's entry pose and staged prop readers.
    * @param route The bar, signed travel, manner and optional hanging entry.
-   * @returns The prepared clock and base for an authored action.
-   * @throws {Error} For an incompatible entry, cut,
-   *   insufficient or unsupported bar span, or unreachable support.
+   * @returns The prepared clock and base, or findings with any admitted traverse.
    */
   export function prepareRopeTraverse(
     context: IAutoMovieMotionHumanActionContext,
     route: IAutoMovieMotionHumanRopeTraverseRope | IAutoMovieMotionHumanBase.IHookedTraverseContinuation,
-  ): IAutoMovieMotionHumanBase.IPreparedRopeTraverse {
+  ): ReturnType<typeof prepareBaseRopeTraverse> {
     return prepareBaseRopeTraverse(context, route);
   }
 
@@ -1159,12 +1153,12 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence's context.
    * @param props The route.
-   * @returns The route's measure.
+   * @returns The route's measure or measured prefix with the original findings.
    */
   export function route(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IRouteMeasure,
-  ): IAutoMovieMotionHumanBase.IRouted {
+  ): ReturnType<typeof baseRoute> {
     return baseRoute(context, props);
   }
 
@@ -1213,13 +1207,12 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence's context.
    * @param props The route, the phases and the window.
-   * @returns The base plan.
-   * @throws {Error} `base` or `parameter`, as above.
+   * @returns The prepared base or a playable route prefix with the original findings.
    */
   export function travel<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ITravel<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof baseTravel<Instant>> {
     return baseTravel<Instant>(context, props);
   }
 
@@ -1406,7 +1399,7 @@ export namespace AutoMovieMotionHumanBase {
   export function crawl(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCrawl.IParams,
-  ): IAutoMovieMotionHumanPreparedPart & { end: number } {
+  ): ReturnType<typeof prepareHumanCrawl> {
     return prepareHumanCrawl(context, props);
   }
 
@@ -1495,7 +1488,7 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function floorRiseEntry(
     context: IAutoMovieMotionHumanActionContext,
-  ): IAutoMovieMotionHumanBase.RiseEntry {
+  ): ReturnType<typeof readFloorRiseEntry> {
     return readFloorRiseEntry(context);
   }
 
@@ -1548,8 +1541,8 @@ export namespace AutoMovieMotionHumanBase {
   export function getUp<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IGetUp<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return baseGetUp<Instant>(context, props);
+  ): ReturnType<typeof baseGetUp<Instant>> {
+    return baseGetUp(context, props);
   }
 
   /**
@@ -1582,7 +1575,7 @@ export namespace AutoMovieMotionHumanBase {
   export function carEntry(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTravelCar.IParams,
-  ): IAutoMovieMotionHumanBase.IPreparedCarEntry {
+  ): ReturnType<typeof prepareBaseCarEntry> {
     return prepareBaseCarEntry(context, props);
   }
 
@@ -1637,7 +1630,7 @@ export namespace AutoMovieMotionHumanBase {
   export function support(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISupportStances,
-  ): IAutoMovieMotionHumanPreparedPart & { end: number };
+  ): ReturnType<typeof baseSupport>;
 
   /**
    * Bear the body on any of its parts, each over its own window, through keyed
@@ -1678,8 +1671,7 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence's context.
    * @param props The phases, contacts, postures and balance.
-   * @returns The prepared part.
-   * @throws {Error} `parameter` on `contacts` when an
+   * @returns The prepared part or the authored findings. `parameter` on `contacts` when an
    *   interval has no support, on `contacts[i].end` for a reversed or empty window,
    *   or on `keys[i].time` for a repeated or out-of-order key. `reach` on
    *   `contacts[i].target` when the contacts cannot be fit together. `base` on
@@ -1689,11 +1681,11 @@ export namespace AutoMovieMotionHumanBase {
   export function support<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISupport<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart;
+  ): ReturnType<typeof baseSupport<Instant>>;
   export function support<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISupport<Instant> | IAutoMovieMotionHumanBase.ISupportStances,
-  ): IAutoMovieMotionHumanPreparedPart | (IAutoMovieMotionHumanPreparedPart & { end: number }) {
+  ): ReturnType<typeof baseSupport<Instant>> {
     return baseSupport<Instant>(context, props);
   }
 
@@ -1788,7 +1780,7 @@ export namespace AutoMovieMotionHumanBase {
   export function slide<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISlide<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareBaseBodySlide<Instant>> {
     return prepareBaseBodySlide(context, props);
   }
 
@@ -1808,8 +1800,8 @@ export namespace AutoMovieMotionHumanBase {
   export function glide<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IGlide<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return baseGlide<Instant>(context, props);
+  ): ReturnType<typeof baseGlide<Instant>> {
+    return baseGlide(context, props);
   }
 
   /**
@@ -1982,7 +1974,7 @@ export namespace AutoMovieMotionHumanBase {
   export function climb<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IClimb<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareBaseClimb<Instant>> {
     return prepareBaseClimb(context, props);
   }
 
@@ -2044,8 +2036,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence's context.
    * @param props The phases, stroke, path, cycles, water and window.
-   * @returns The prepared part.
-   * @throws {Error} `base` on `water` when no water lies
+   * @returns The prepared part or findings with any admitted swimming prefix.
+   *   `base` on `water` means no water lies
    *   under the body: give its height; `parameter` on `to` shorter than the swim,
    *   with the earliest second: end it later; `parameter` on butterfly's
    *   effective `tempo` outside [1, 1].
@@ -2055,7 +2047,7 @@ export namespace AutoMovieMotionHumanBase {
   export function swim<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISwim<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareBaseSwim<Instant>> {
     return prepareBaseSwim(context, props);
   }
 

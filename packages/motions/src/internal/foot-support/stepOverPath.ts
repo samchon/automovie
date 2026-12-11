@@ -1,10 +1,12 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionParams,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -24,7 +26,7 @@ import type { IOfFootAtResult } from "./step-over-path/IOfFootAtResult";
 import type { IPlan as IStepOverPathPlan } from "./step-over-path/IPlan";
 import type { IWindow } from "./step-over-path/IWindow";
 import { measureStart } from "./step-over-path/measureStart";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * The footprints, timing and swings of a step over.
@@ -41,7 +43,7 @@ export function stepOverPath(
   >,
   clock: IStepOverPathClock,
   obstacle: IHumanObstacleObstacle,
-): IStepOverPathPlan {
+): IAutoMovieResult<IStepOverPathPlan, IAutoMovieMotionError, null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const lead: AutoMovieHumanSide = AutoMovieMotionHumanDominance.foot(
@@ -50,11 +52,12 @@ export function stepOverPath(
   );
   const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const yaw: number = context.entry.posture.yaw;
-  const { feet, origin, framed, leg, heelRoom, farthestLanding: farthest, standOff } =
-    measureStart(context, obstacle, lead);
+  const measured = measureStart(context, obstacle, lead);
+  if (!measured.success) return measured;
+  const { feet, origin, framed, leg, heelRoom, farthestLanding: farthest, standOff } = measured.value;
   const { minimum: toes, actual: near } = standOff;
   if (near < toes || near > leg)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "reach",
       axis: "obstacle",
       value: near,
@@ -66,17 +69,17 @@ export function stepOverPath(
       },
       reason: `the obstacle's near side is ${near.toFixed(3)} m ahead; stand ${toes.toFixed(3)} to ${standOff.maximum.toFixed(3)} m before it`,
       fix: "stand before the obstacle within that distance of its near side",
-    });
+    }], 0, obstacle.at);
   const far: number = near + obstacle.depth;
   const nearest: number = far + heelRoom;
   if (nearest > farthest)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "obstacle",
       value: obstacle.depth,
       reason: `an obstacle ${obstacle.depth.toFixed(3)} m deep is too deep to cross in one step`,
       fix: "use a shallower obstacle",
-    });
+    }], 0, obstacle.at);
   // Footprints: each foot from its start to beside the other beyond the
   // obstacle, on the floor it left or on the named landing surface.
   const rest: Record<AutoMovieHumanSide, number> = {
@@ -231,7 +234,7 @@ export function stepOverPath(
       prepareNeeded("right", "toe"),
     ],
   };
-  return {
+  const value: IStepOverPathPlan = {
     body,
     lead,
     trail,
@@ -250,6 +253,7 @@ export function stepOverPath(
     footAt,
     needed,
   };
+  return { ...measured, value };
 
   function prepareRocker(): IStepOverPathPlan["rocker"] {
     const rise: (height: number) => number = prepareSmooth(departure, summit);

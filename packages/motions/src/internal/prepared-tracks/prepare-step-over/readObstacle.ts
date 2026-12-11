@@ -1,43 +1,40 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IObstacle as IHumanObstacleObstacle } from "../../obstacle-clearance/human-obstacle/IObstacle";
 import { prepareHumanObstacle } from "../../obstacle-clearance/prepareHumanObstacle";
-import { createHumanMotionAbort, isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 
 /** Read the fixed obstacle at placement, translating a missing prop refusal. */
 export function readObstacle(
   context: IAutoMovieMotionHumanActionContext,
   subject: string,
-): IHumanObstacleObstacle {
-  let read: IAutoMovieMotionHumanPropReader;
-  try {
-    read = context.prop(subject);
-  } catch (error) {
-    if (!(isHumanMotionAbort(error)) ||
-      error.kind !== "affordance" || error.value !== subject)
-      throw error;
-    throw createHumanMotionAbort({
-      kind: "participant",
-      axis: "obstacle",
-      value: subject,
-      feasible: error.feasible,
-      reason: error.reason,
-      fix: error.fix,
-    });
+): IAutoMovieResult<IHumanObstacleObstacle, IAutoMovieMotionError, null> {
+  const bound = readHumanValidation(context, () => context.prop(subject));
+  if (!bound.success) {
+    return {
+      ...bound,
+      errors: bound.errors.map((error): IAutoMovieMotionError =>
+        error.kind === "affordance" && error.value === subject
+          ? { ...error, kind: "participant", axis: "obstacle", path: "obstacle" }
+          : error),
+    };
   }
+  const read = bound.value;
   if (read.prop.fixed !== true || read.prop.motion !== undefined ||
     read.prop.hasArticulations === true)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "affordance",
       axis: "obstacle",
       value: subject,
       reason: "the crossing needs an obstacle that keeps its pose across both swings",
       fix: "use fixed obstacle geometry",
-    });
-  return prepareHumanObstacle({ offset: context.offset, prop: () => read }, subject)(
+    }]);
+  return readHumanValidation(context, () => prepareHumanObstacle({ offset: context.offset, prop: () => read }, subject)(
     context.entry.posture.root,
-  );
+  ));
 }

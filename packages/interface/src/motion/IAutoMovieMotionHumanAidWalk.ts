@@ -119,7 +119,11 @@ export namespace IAutoMovieMotionHumanAidWalk {
      */
     lead: number;
 
-    /** Total aid load during the two steps, as a share of body weight strictly between 0 and 1. */
+    /**
+     * Total aid load during the two steps, as a share of body weight strictly between 0 and 1.
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
     load: number;
   }
 }

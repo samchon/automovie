@@ -1,17 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { prepareFacing } from "./prepareFacing";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { requireMotionValue } from "../../test/motions/requireMotionValue";
+
+const CONTEXT = { offset: 2, subject: "walker" };
 
 test("faces along the path unless backpedalling, which holds the walk's yaw", () => {
-  assert.equal(prepareFacing({ mode: "walk" }, 30), undefined);
-  assert.equal(prepareFacing({ mode: "run", facing: "path" }, 30), undefined);
-  assert.deepEqual(prepareFacing({ mode: "backpedal" }, 30), { type: "yaw", yaw: 30 });
-  assert.deepEqual(prepareFacing({ mode: "backpedal", facing: "path" }, 30), { type: "yaw", yaw: 30 });
+  assert.equal(requireMotionValue(prepareFacing(CONTEXT, { mode: "walk" }, 30)), undefined);
+  assert.equal(requireMotionValue(prepareFacing(CONTEXT, { mode: "run", facing: "path" }, 30)), undefined);
+  assert.deepEqual(requireMotionValue(prepareFacing(CONTEXT, { mode: "backpedal" }, 30)), { type: "yaw", yaw: 30 });
+  assert.deepEqual(requireMotionValue(prepareFacing(CONTEXT, { mode: "backpedal", facing: "path" }, 30)), { type: "yaw", yaw: 30 });
 });
 
 test("keeps a fixed yaw as given", () => {
-  assert.deepEqual(prepareFacing({ mode: "walk", facing: { type: "yaw", yaw: -45 } }, 30), {
+  assert.deepEqual(requireMotionValue(prepareFacing(CONTEXT, { mode: "walk", facing: { type: "yaw", yaw: -45 } }, 30)), {
     type: "yaw",
     yaw: -45,
   });
@@ -19,7 +21,8 @@ test("keeps a fixed yaw as given", () => {
 
 test("faces toward a world target's position", () => {
   assert.deepEqual(
-    prepareFacing(
+    requireMotionValue(prepareFacing(
+      CONTEXT,
       {
         mode: "walk",
         facing: {
@@ -28,19 +31,16 @@ test("faces toward a world target's position", () => {
         },
       },
       0,
-    ),
+    )),
     { type: "toward", toward: { x: 1, y: 0, z: 4 } },
   );
 });
 
 test("refuses any other target", () => {
-  assert.throws(
-    () => prepareFacing({ mode: "walk", facing: { type: "root", entity: "guard" } }, 0),
-    (error: unknown): boolean =>
-      isHumanMotionAbort(error) &&
-      error.kind === "parameter" &&
-      error.axis === "facing" &&
-      error.value === "root" &&
-      error.fix === "use a fixed yaw or world point",
-  );
+  const result = prepareFacing(CONTEXT, { mode: "walk", facing: { type: "root", entity: "guard" } }, 0);
+  assert.equal(result.success, false);
+  assert.equal(result.value, null);
+  assert.deepEqual(result.errors.map(({ kind, axis, value, fix }) => [kind, axis, value, fix]), [
+    ["parameter", "facing", "root", "use a fixed yaw or world point"],
+  ]);
 });

@@ -21,6 +21,7 @@ import {
 } from "../arm-trajectory/swing/prepareCarryHumanArmSwing";
 import { WALK_STRIDE_RANGE } from "../gait-admission/WALK_STRIDE_RANGE";
 import { type IWalkLocomoteSwingPlaces } from "../locomotion/IWalkLocomoteSwingPlaces";
+import type { IPreparedWalkStation } from "../locomotion/IPreparedWalkStation";
 import { type IWalkPoleCarriageHold } from "../locomotion/IWalkPoleCarriageHold";
 import { WALK_ARM_SWING_RANGE } from "../locomotion/WALK_ARM_SWING_RANGE";
 import { WALK_ELBOWS_RANGE } from "../locomotion/WALK_ELBOWS_RANGE";
@@ -78,9 +79,9 @@ export function walkLocomote(
   lead?: AutoMovieHumanSide,
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   // A station is a way read from its slot; without one the context is as given.
-  const resolved: IAutoMovieMotionHumanActionContext<
-    Omit<IAutoMovieMotionHumanWalkParams, "pace">
-  > = walkStationResolve(given);
+  const stationed = walkStationResolve(given);
+  if (!stationed.success) return stationed;
+  const { context: resolved, station } = stationed.value;
   const body: IAutoMovieMotionHumanBody = resolved.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const l: number = m.hipHeight;
@@ -96,11 +97,12 @@ export function walkLocomote(
     Math.sqrt(froude * AutoMovieEngineGravity.STANDARD * l) / manner.tempo;
   const avoidance: ReturnType<typeof prepareHumanTravelAvoidance<typeof resolved.params>> | undefined =
     resolved.params.avoid === undefined ? undefined : prepareHumanTravelAvoidance(resolved, speed);
-  const prepare = (context: typeof resolved): IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError, null> =>
-    planWalk(context, gait, lead, manner, speed);
-  return avoidance === undefined
+  if (avoidance?.success === false) return avoidance;
+  const prepare = (context: typeof resolved): IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError, IWalkStationPlan | null> =>
+    planWalk(context, gait, lead, manner, speed, station);
+  return avoidance?.value === undefined
     ? prepare(resolved)
-    : avoidance.select(prepare, (plan) => ({
+    : avoidance.value.select(prepare, (plan) => ({
         read: plan.horizontalRoot ?? ((t: number) => plan.posture(t).root),
         end: plan.end,
         knots: plan.events.map(({ time }): number => time),
@@ -113,7 +115,8 @@ function planWalk(
   lead: AutoMovieHumanSide | undefined,
   manner: IAutoMovieMotionManner.IModifiers,
   speed: number,
-): IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError, null> {
+  station: IPreparedWalkStation | undefined,
+): IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError, IWalkStationPlan | null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const l: number = body.measure.hipHeight;
   const froude: number = gait.froude;
@@ -152,8 +155,7 @@ function planWalk(
   const longest: number = forward * share;
   // A tired member walks slower; a cadenced gait keeps its count (`walkClock.weary`).
   const weary: number = walkClockWeary(context, gait);
-  const { plan: steps, clock }: ReturnType<typeof walkClockSteps> =
-    walkClockSteps(
+  const scheduled = walkClockSteps(
       context,
       {
         body,
@@ -167,10 +169,13 @@ function planWalk(
         period: preparePeriod(context, gait),
         swing: gait.swing,
         gait,
-        ...walkStationCadenced(context, gait, speed * share * weary),
+        ...walkStationCadenced(context, gait, speed * share * weary, station),
       },
       lead,
     );
+  if (!scheduled.success && scheduled.value === null)
+    return { ...scheduled, value: null, warnings: [...(clear.warnings ?? []), ...(scheduled.warnings ?? [])] };
+  const { plan: steps, clock } = scheduled.value!;
   const duration: number = steps.end;
   const claim: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number =
     prepareWalkReachShort(body);
@@ -301,5 +306,17 @@ function planWalk(
   };
 
   // The steps' timing: uneven, entrained to a beat, or kept on a station (`walkClock`).
-  return { ...clear, value: walkClock(context, planned, gait, clock) };
+  const timed = walkClock(context, planned, gait, clock, station);
+  const warnings = [...(clear.warnings ?? []), ...(scheduled.warnings ?? []), ...(timed.warnings ?? [])];
+  const notes = warnings.length === 0 ? {} : { warnings };
+  if (scheduled.success && timed.success) return { ...timed, ...notes };
+  return {
+    success: false,
+    value: {
+      ...timed.value,
+      events: timed.value.events.filter(({ name }) => name !== "arrive"),
+    },
+    errors: [...(scheduled.success ? [] : scheduled.errors), ...(timed.success ? [] : timed.errors)],
+    ...notes,
+  };
 }

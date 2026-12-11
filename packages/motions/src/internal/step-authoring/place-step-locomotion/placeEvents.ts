@@ -7,6 +7,7 @@ import type { IStepLocomotionStage as IPlaceStepLocomotionStepLocomotionStage } 
 export function placeEvents(
   stages: readonly IPlaceStepLocomotionStepLocomotionStage[],
   last: IPlaceStepLocomotionStepLocomotionStage,
+  arrived: boolean,
 ): IAutoMovieMotionEvent[] {
   const count: Record<string, number> = {};
   return stages.flatMap((stage): IAutoMovieMotionEvent[] => {
@@ -21,7 +22,8 @@ export function placeEvents(
         const next: number = (count[stem] ?? 0) + 1;
         count[stem] = next;
         events.push({ ...event, name: `${stem}${next}`, time });
-      } else if (stage === last) events.push({ ...event, time });
+      } else if (stage === last && (arrived || event.name !== "arrive"))
+        events.push({ ...event, time });
     }
     return events;
   });

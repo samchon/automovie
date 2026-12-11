@@ -83,6 +83,7 @@ import {
 } from "../internal/test/motions/authoring/stepLocomoteGroundChecks";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import {
@@ -468,7 +469,7 @@ describe("step", () => {
       end: "rest",
     };
     const towardPart: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanStep.toward(context, towardProps);
+      requireMotionValue(AutoMovieMotionHumanStep.toward(context, towardProps));
     const stepped: ReadPosture = act(context, phases, [towardPart]);
     const base: ReadPosture = act(context, phases, []);
     const travelled: ReadPosture = act(
@@ -506,14 +507,13 @@ describe("step", () => {
 
     // 2: toward's window.
     const short = window(routed.value.duration - 1e-6);
-    const tooShort: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanStep.toward(context, {
-          ...towardProps,
-          phases: short,
-        }),
-    );
+    const declined = AutoMovieMotionHumanStep.toward(context, {
+      ...towardProps,
+      phases: short,
+    });
+    assert.equal(declined.success, false);
+    assert.equal(declined.value, null);
+    const tooShort = declined.errors[0];
     assert.ok(tooShort?.kind === "parameter" &&
         tooShort.axis === "end" &&
         tooShort.feasible?.kind === "range" &&
@@ -694,13 +694,13 @@ describe("step", () => {
     const farPoint: IAutoMovieVector3 = { x: -0.18, y: 1.2, z: 1.1 };
     const far: IAutoMovieMotionFrameTarget = world(farPoint);
     const hand = { type: "hand", side: "right" } as const;
-    const stay: IAutoMovieMotionHumanStep.IStance = AutoMovieMotionHumanStep.stance(
+    const stay: IAutoMovieMotionHumanStep.IStance = requireMotionValue(AutoMovieMotionHumanStep.stance(
       context,
       {
         goals: [{ effector: hand, target: near }],
         candidates: ["stay", "step"],
       },
-    );
+    ));
     assert.ok(stay.candidate === "stay" && vclose(stay.root.position, entry.posture.root, 0), "a goal within reach stays at the entry root");
     const need: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
       limb: "rightArm",
@@ -713,13 +713,13 @@ describe("step", () => {
       y: 0,
       z: farPoint.z - entry.posture.root.z,
     });
-    const step: IAutoMovieMotionHumanStep.IStance = AutoMovieMotionHumanStep.stance(
+    const step: IAutoMovieMotionHumanStep.IStance = requireMotionValue(AutoMovieMotionHumanStep.stance(
       context,
       {
         goals: [{ effector: hand, target: far }],
         candidates: ["stay", "step"],
       },
-    );
+    ));
     assert.ok(need > 0 &&
         step.candidate === "step" &&
         vclose(
@@ -727,19 +727,17 @@ describe("step", () => {
           AutoMovieEngineVector3.addScaled(entry.posture.root, toward, need),
           1e-9,
         ), "a goal out of reach steps toward it by the step it needs");
-    assert.ok(AutoMovieMotionHumanStep.stance(context, {
+    assert.ok(requireMotionValue(AutoMovieMotionHumanStep.stance(context, {
         goals: [{ effector: hand, target: near }],
         candidates: ["step", "stay"],
-      }).candidate === "step", "the candidates' order decides");
-    const uncovered: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanStep.stance(context, {
+      })).candidate === "step", "the candidates' order decides");
+    const uncovered = AutoMovieMotionHumanStep.stance(context, {
           goals: [{ effector: hand, target: far }],
           candidates: ["stay"],
-        }),
-    );
-    assert.ok(uncovered?.kind === "reach" && uncovered.axis === "goals", "a goal no candidate covers is refused on goals");
+        });
+    assert.equal(uncovered.success, false, "a goal no candidate covers is refused on goals");
+    assert.equal(uncovered.value, null);
+    assert.deepEqual(uncovered.errors.map(({ kind, axis }) => [kind, axis]), [["reach", "goals"]]);
 
     // 1, continued: both commands use the same placed native gait.
     assert.ok(samples.filter((t) => t <= from + routed.value.duration).every((t) => {
@@ -859,7 +857,7 @@ describe("step board", () => {
       time: "lead",
       end: "boarded",
     };
-    const base = AutoMovieMotionHumanStep.board(context, request);
+    const base = requireMotionValue(AutoMovieMotionHumanStep.board(context, request));
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base,
@@ -886,20 +884,20 @@ describe("step board", () => {
         .map(({ part }) => part)
         .sort((a, b): number => (a < b ? -1 : a > b ? 1 : 0)), ["leftFoot", "rightFoot"], "both terminal plants name their supporting site");
 
-    const backward = captureRefusal(isHumanMotionAbort, () =>
-      AutoMovieMotionHumanStep.board(context, { ...request, time: "wait" }),
-    );
-    assert.deepEqual(backward?.axis, "time", "unordered cues identify the lead time");
-    const distant = captureRefusal(isHumanMotionAbort, () =>
-      AutoMovieMotionHumanStep.board(context, {
+    const backward = AutoMovieMotionHumanStep.board(context, { ...request, time: "wait" });
+    assert.equal(backward.success, false, "unordered cues identify the lead time");
+    assert.equal(backward.value, null);
+    assert.equal(backward.errors[0]?.axis, "time");
+    const distant = AutoMovieMotionHumanStep.board(context, {
         ...request,
         onto: {
           left: { type: "world", transform: deckAt(25) },
           right: { type: "world", transform: deckAt(25) },
         },
-      }),
-    );
-    assert.deepEqual(distant?.axis, "onto", "a long transfer identifies the landing");
+      });
+    assert.equal(distant.success, false, "a long transfer identifies the landing");
+    assert.equal(distant.value, null);
+    assert.equal(distant.errors[0]?.axis, "onto");
 
     const entered: IAutoMovieMotionHumanActionContext = {
       ...context,
@@ -922,7 +920,7 @@ describe("step board", () => {
     };
     const departure = AutoMovieMotionHumanAuthoring.prepare(entered, {
       phases,
-      base: AutoMovieMotionHumanStep.board(entered, request),
+      base: requireMotionValue(AutoMovieMotionHumanStep.board(entered, request)),
       parts: [],
     });
     const atEntry: IAutoMovieResolvedBones =
@@ -1005,11 +1003,11 @@ describe("step climb", () => {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
-        AutoMovieMotionHumanStep.climb(context, {
+        requireMotionValue(AutoMovieMotionHumanStep.climb(context, {
           ...params,
           phases,
           end: "arrived",
-        }),
+        })),
       ],
     });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
@@ -1955,13 +1953,10 @@ describe("step locomote", () => {
 
     const context: IAutoMovieMotionHumanActionContext<IRequest> =
       motionActionContext(body, request, { subject: "walker", seed: SEED });
-    const localArrival: number = eventSecond(locomotion(context), "arrive");
+    const localArrival: number = eventSecond(requireMotionValue(locomotion(context)), "arrive");
     const short: IRequest = { ...request, seconds: 0.01 };
-    const failure: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => locomotion({ ...context, params: short }),
-    );
-    assert.ok(failure?.kind === "parameter" &&
+    const failure = readMotionFinding(locomotion({ ...context, params: short }));
+    assert.ok(failure.kind === "parameter" &&
         failure.axis === "end" &&
         failure.feasible?.kind === "range" &&
         Math.abs((failure.feasible.minimum ?? 0) - localArrival) <= 1e-9, "the short window reports the earliest end in action seconds");
@@ -2097,7 +2092,7 @@ describe("step locomote", () => {
   /** Give the command a nonzero placement before displaying the prepared act. */
   function locomotion(
     context: IAutoMovieMotionHumanActionContext<IRequest>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
     const { seconds, ...request }: IRequest = context.params;
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -2106,14 +2101,14 @@ describe("step locomote", () => {
         { name: "hold", length: 0.4, fixed: true },
       ],
     });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
-      base: requireMotionValue(AutoMovieMotionHumanStep.locomote(context, {
+      base: AutoMovieMotionHumanStep.locomote(context, {
         ...request,
         phases,
         start: "move",
         end: "hold",
-      })),
+      }),
       parts: [],
     });
   }
@@ -2893,7 +2888,7 @@ describe("step over", () => {
       { at: { x: 0, y: 0, z: 0.405 }, yaw: 180, fixed: true },
     );
     const entered = motionActionContext(body, {}, { props: [kerb] });
-    const { standOff } = AutoMovieMotionHumanStep.measureOver(entered, { obstacle: "kerb" });
+    const { standOff } = requireMotionValue(AutoMovieMotionHumanStep.measureOver(entered, { obstacle: "kerb" }));
     const fartherToe = Math.max(
       prepareSole(body, "left")(entered.entry.pose)[2]!.z,
       prepareSole(body, "right")(entered.entry.pose)[2]!.z,
@@ -2904,7 +2899,7 @@ describe("step over", () => {
     const repositioned = motionActionContext(body, {}, {
       at: { x: 0, y: 0, z: standOff.actual - wanted }, props: [kerb],
     });
-    const adjusted = AutoMovieMotionHumanStep.measureOver(repositioned, { obstacle: "kerb" }).standOff;
+    const adjusted = requireMotionValue(AutoMovieMotionHumanStep.measureOver(repositioned, { obstacle: "kerb" })).standOff;
     assert.ok(nclose(adjusted.actual, wanted, AutoMovieEngineFilmTolerance.REFINEMENT));
     assert.ok(adjusted.minimum < adjusted.actual && adjusted.actual < adjusted.maximum);
   });
@@ -2928,7 +2923,7 @@ describe("step over", () => {
     );
     const duration: number = 2.4 * Math.sqrt(body.measure.hipHeight / (0.53 * 1.753));
     const nominal: IAutoMovieMotionHumanStep.IOverMeasure =
-      AutoMovieMotionHumanStep.measureOver(context, { obstacle: "kerb" });
+      requireMotionValue(AutoMovieMotionHumanStep.measureOver(context, { obstacle: "kerb" }));
     assert.ok(nclose(nominal.lead, 0.34 * duration, 1e-12) &&
       nclose(nominal.trail, 0.32 * duration, 1e-12), "the lead and trail take 34% and 32% of the nominal crossing");
 
@@ -3035,8 +3030,7 @@ describe("step over", () => {
     const beyond = AutoMovieMotionHumanStep.over(far, props);
     assert.ok(!beyond.success && beyond.value === null);
     assert.deepEqual([beyond.errors[0]?.kind, beyond.errors[0]?.axis], ["reach", "obstacle"], "the kerb is beyond one leg length");
-    const missing = captureRefusal(isHumanMotionAbort, () =>
-      AutoMovieMotionHumanStep.measureOver(
+    const missing = AutoMovieMotionHumanStep.measureOver(
         {
           ...context,
           prop: (subject: string): never => {
@@ -3050,9 +3044,10 @@ describe("step over", () => {
           },
         },
         { obstacle: "missing" },
-      ),
     );
-    assert.deepEqual([missing?.kind, missing?.axis], ["participant", "obstacle"], "missing obstacle refuses at its own axis");
+    assert.equal(missing.success, false);
+    assert.equal(missing.value, null);
+    assert.deepEqual([missing.errors[0]?.kind, missing.errors[0]?.axis], ["participant", "obstacle"], "missing obstacle refuses at its own axis");
   });
 });
 
@@ -3248,17 +3243,17 @@ describe("step short", () => {
       phases: [
         {
           name: "walk",
-          length: AutoMovieMotionHumanBase.route(context, route).duration,
+          length: requireMotionValue(AutoMovieMotionHumanBase.route(context, route)).duration,
           fixed: true,
         },
       ],
     });
-    const base = AutoMovieMotionHumanBase.travel(context, {
+    const base = requireMotionValue(AutoMovieMotionHumanBase.travel(context, {
       ...route,
       phases,
       start: "walk",
       end: "end",
-    });
+    }));
     const plan = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base,

@@ -50,6 +50,7 @@ import {
   AutoMovieMotionHumanPhases,
 } from "./AutoMovieMotionHumanPhases";
 import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 describe("AutoMovieMotionHumanVariation.strike", () => {
   test("aims at the region's own point without a manner variation", async () => {
@@ -576,7 +577,7 @@ describe("variation profile", () => {
       },
     };
     const ordinary: IAutoMovieMotionHumanBase.IRouted =
-      AutoMovieMotionHumanBase.route(context, { target });
+      requireMotionValue(AutoMovieMotionHumanBase.route(context, { target }));
 
     const measured: readonly IExpectedProfile[] = [
       {
@@ -840,13 +841,13 @@ describe("variation profile", () => {
     }
 
     const profiled: IAutoMovieMotionHumanBase.IRouted =
-      AutoMovieMotionHumanBase.route(context, {
+      requireMotionValue(AutoMovieMotionHumanBase.route(context, {
         target,
         gait: AutoMovieMotionHumanVariation.profile(context, { kind: "elderly" })
           .gait,
-      });
+      }));
     const replayed: IAutoMovieMotionHumanBase.IRouted =
-      AutoMovieMotionHumanBase.route(context, { target, gait: {} });
+      requireMotionValue(AutoMovieMotionHumanBase.route(context, { target, gait: {} }));
     assert.ok(profiled.duration > ordinary.duration &&
         replayed.steps === ordinary.steps &&
         nclose(replayed.duration, ordinary.duration, 0) &&

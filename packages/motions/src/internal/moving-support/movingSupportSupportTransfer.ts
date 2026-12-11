@@ -1,8 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -12,59 +13,60 @@ import {
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanMovingSupport } from "../../carrier/AutoMovieMotionHumanMovingSupport";
 import { TRANSFER_CUTS } from "./TRANSFER_CUTS";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Step onto or off a moving deck while remaining upright.
  */
 export function movingSupportSupportTransfer(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanMovingSupport.ITransfer>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { approach, transfer, settle, ...destinations }: AutoMovieMotionHumanMovingSupport.ITransfer =
     context.params;
+  const settled = admitHumanNumericRange("settle", settle, {
+    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
+  });
+  if (!settled.success) return settled;
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "lift", length: approach, fixed: true, event: false },
       { name: "lead", length: transfer, fixed: true, event: false },
       {
         name: "boarded",
-        length: HumanMotionBound.above(
-          "settle",
-          settle,
-          0,
-          "s",
-        ),
+        length: settled.value,
         fixed: true,
         event: false,
       },
     ],
   });
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanStep.board(context, {
-      ...destinations,
-      phases,
-      start: "lift",
-      time: "lead",
-      end: "boarded",
-    });
-  const landed: readonly IAutoMovieMotionHumanPreparedContact[] =
-    base.contacts.filter(({ kind, end }) => kind === "plant" && end === 1);
-  const left: IAutoMovieMotionHumanPreparedContact["support"] | undefined =
-    landed.find(({ part }) => part === "leftFoot")?.support;
-  const right: IAutoMovieMotionHumanPreparedContact["support"] | undefined =
-    landed.find(({ part }) => part === "rightFoot")?.support;
-  const riding: boolean =
-    left?.kind === "prop" &&
-    right?.kind === "prop" &&
-    left.subject === right.subject &&
-    context.entry.holds.left === undefined &&
-    context.entry.holds.right === undefined;
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const boarded = AutoMovieMotionHumanStep.board(context, {
+    ...destinations,
     phases,
-    base,
-    parts: [],
-    decisive: "boarded",
-    family: "supportTransfer",
-    interrupts: riding ? TRANSFER_CUTS : {},
+    start: "lift",
+    time: "lead",
+    end: "boarded",
+  });
+  return prepareHumanSupportedAction(context, phases, boarded, (base) => {
+    const landed: readonly IAutoMovieMotionHumanPreparedContact[] =
+      base.contacts.filter(({ kind, end }) => kind === "plant" && end === 1);
+    const left: IAutoMovieMotionHumanPreparedContact["support"] | undefined =
+      landed.find(({ part }) => part === "leftFoot")?.support;
+    const right: IAutoMovieMotionHumanPreparedContact["support"] | undefined =
+      landed.find(({ part }) => part === "rightFoot")?.support;
+    const riding: boolean =
+      left?.kind === "prop" &&
+      right?.kind === "prop" &&
+      left.subject === right.subject &&
+      context.entry.holds.left === undefined &&
+      context.entry.holds.right === undefined;
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [],
+      decisive: "boarded",
+      family: "supportTransfer",
+      interrupts: riding ? TRANSFER_CUTS : {},
+    });
   });
 }

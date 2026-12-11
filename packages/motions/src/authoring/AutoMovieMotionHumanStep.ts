@@ -64,16 +64,14 @@ export namespace AutoMovieMotionHumanStep {
    * @param request The named gap or metres.
    * @param self The person's measure.
    * @param other The other person's measure; the person's own when absent.
-   * @returns The gap, metres, horizontal, from the front of the chest.
-   * @throws {Error} `parameter` on `at` for metres that
-   *   are not positive: give a positive distance. `reach` on `at` where the two
-   *   hands cannot meet ahead of the chests: give the gap in metres.
+   * @returns The horizontal gap in metres from the front of the chest, or
+   *   the `parameter` or `reach` finding on `at`.
    */
   export function gap(
     request: IAutoMovieMotionHumanProxemics.Band | number,
     self: IAutoMovieBodyMeasure,
     other: IAutoMovieBodyMeasure = self,
-  ): number {
+  ): ReturnType<typeof humanGap> {
     return humanGap(request, self, other);
   }
 
@@ -132,8 +130,7 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, obstacle and lead foot.
-   * @returns The part.
-   * @throws {Error} `participant` on `obstacle` for a
+   * @returns The crossing part or findings. `participant` on `obstacle` names a
    *   missing prop, `affordance` for one without fixed crossing geometry,
    *   `reach` for a near side outside the body's stride, `parameter` for
    *   excessive height or depth, or `parameter` on `times` for unordered
@@ -158,15 +155,13 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param context The occurrence's context.
    * @param props The obstacle and the optional choice of leading foot.
-   * @returns The two swings in seconds and the near-edge range in metres.
-   * @throws {Error} `participant` on `obstacle` for a
-   *   missing prop, `affordance` for missing or moving crossing geometry, or
-   *   `parameter` when the kerb's height or depth exceeds this body's range.
+   * @returns The two swing durations and near-edge range, or findings for a
+   *   missing prop, missing or moving geometry, or a kerb outside the body's range.
    */
   export function measureOver(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IMeasureOver,
-  ): IAutoMovieMotionHumanStep.IOverMeasure {
+  ): ReturnType<typeof measureStepOver> {
     return measureStepOver(context, props);
   }
 
@@ -338,17 +333,14 @@ export namespace AutoMovieMotionHumanStep {
    * @param props The target, stop, route and walk options.
    * @returns The part and its end in seconds, with its toe-offs, heel strikes,
    *   `lastFootfall`, `arrive`, contact windows and a `depart` event if the
-   *   walk waits.
-   * @throws {Error} `parameter` on `at` for a target
-   *   closer than the gap, or on `from` or `track` for a non-person target. Ask
-   *   for a shorter gap, or omit the side or tracking. A blocked stop or walk
-   *   refuses with `reach` on `path`; choose a clear route or side. Compose a
-   *   tracked person before the performer that follows them.
+   *   walk waits. A refusal includes the original `at`, `from`, `track` or
+   *   `path` finding and any playable prefix. Compose a tracked person before
+   *   the performer following them.
    */
   export function approach(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanApproach.IParams,
-  ): IAutoMovieMotionHumanStep.IGaitPart {
+  ): ReturnType<typeof stepApproach> {
     return stepApproach(context, props);
   }
 
@@ -379,16 +371,13 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param context The occurrence's context.
    * @param props The phases, the target and the window.
-   * @returns The part.
-   * @throws {Error} `base` on `target` when the entry has
-   *   no planted foot (fix: enter standing); `parameter` on `end` when the steps
-   *   outlast the window, with the earliest feasible second (fix: lengthen the
-   *   window or step nearer).
+   * @returns The part, a `base` finding on `target` for an unplanted entry, or a
+   *   `parameter` finding on `end` with the earliest feasible second.
    */
   export function toward<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IToward<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof stepToward<Instant>> {
     return stepToward<Instant>(context, props);
   }
 
@@ -459,15 +448,13 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param context The occurrence's context, whose entry is measured.
    * @param props The goals and the candidates in order.
-   * @returns The chosen candidate and its root frame, world.
-   * @throws {Error} `reach` on `goals` when no candidate
-   *   brings every goal within reach (fix: add a candidate, move the goals
-   *   nearer, or plan a travel first).
+   * @returns The chosen candidate and its world root frame, or the original
+   *   goal findings if no candidate is admitted.
    */
   export function stance(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IStanceProps,
-  ): IAutoMovieMotionHumanStep.IStance {
+  ): ReturnType<typeof stepStance> {
     return stepStance(context, props);
   }
 
@@ -607,8 +594,8 @@ export namespace AutoMovieMotionHumanStep {
    *   flight.
    * @param props The phases, the flight, the pattern, the lead, the prop, the
    *   rail and the arrival instant.
-   * @returns The part.
-   * @throws {Error} `parameter` on `count` when the
+   * @returns The prepared climb or findings with any admitted part.
+   *   A `parameter` finding on `count` means the
    *   rounded count is below one, on `riser` above 0.35 of the hip height and
    *   on `tread` below 0.6 of the foot (fix: a flight the body can climb);
    *   `affordance` on `rail.point` when the bar is absent, moves or does not
@@ -618,7 +605,7 @@ export namespace AutoMovieMotionHumanStep {
   export function climb<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IClimb<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareStairClimb<Instant>> {
     return prepareStairClimb(context, props);
   }
 
@@ -772,15 +759,14 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param context The occurrence's context.
    * @param props The phases, landings, leading foot, instants and grips.
-   * @returns The prepared part.
-   * @throws {Error} `reach` on `onto` when an ankle's
-   *   travel exceeds 45% of hip height, `parameter` on `time` for unordered
-   *   instants, `base` for an unsupported entry, or a refusal from `Grip.on`.
+   * @returns The prepared boarding part or the original timing, entry,
+   *   landing or grip findings. A failed independent grip retains the
+   *   admitted foot transfer and any admitted grips.
    */
   export function board<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IBoard<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareStepBoard<Instant>> {
     return prepareStepBoard(context, props);
   }
 

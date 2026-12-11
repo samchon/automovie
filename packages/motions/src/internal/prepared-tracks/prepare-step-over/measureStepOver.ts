@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
@@ -13,16 +15,21 @@ import { readObstacle as prepareStepOverReadObstacle } from "./readObstacle";
 export function measureStepOver(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IMeasureOver,
-): IAutoMovieMotionHumanStep.IOverMeasure {
+): IAutoMovieResult<IAutoMovieMotionHumanStep.IOverMeasure, IAutoMovieMotionError, null> {
   const obstacle = prepareStepOverReadObstacle(context, props.obstacle);
+  if (!obstacle.success) return obstacle;
   const lead = AutoMovieMotionHumanDominance.foot(context, props.lead);
-  const { standOff } = measureStart(context, obstacle, lead);
+  const measured = measureStart(context, obstacle.value, lead);
+  if (!measured.success) return measured;
   const { leading, trailing }: IStepOverPathClock = stepOverPathMeasure(
     context.body.measure.hipHeight,
   );
   return {
-    lead: leading.end - leading.start,
-    trail: trailing.end - trailing.start,
-    standOff,
+    ...measured,
+    value: {
+      lead: leading.end - leading.start,
+      trail: trailing.end - trailing.start,
+      standOff: measured.value.standOff,
+    },
   };
 }

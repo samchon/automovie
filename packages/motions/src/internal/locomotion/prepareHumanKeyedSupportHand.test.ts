@@ -15,6 +15,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 /**
  * An exact palm has a stationary wrist channel between fitted posture keys.
@@ -40,7 +41,7 @@ test.each(["bear", "grip"] as const)("pins a fixed hand between keyed postures d
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [{ name: "hold", length: 1, fixed: true }],
   });
-  const support = AutoMovieMotionHumanBase.support(context, {
+  const support = requireMotionValue(AutoMovieMotionHumanBase.support(context, {
     phases,
     contacts: [{
       kind,
@@ -58,7 +59,7 @@ test.each(["bear", "grip"] as const)("pins a fixed hand between keyed postures d
       posture: { yaw: 0, pitch: 0, roll: 0, lift: 0, joints: { neck: [5, 0, 0] } },
     }],
     balance: "free",
-  });
+  }));
   const arm = support.tracks.find((track): track is IAutoMovieMotionHumanPreparedLimb =>
     track.type === "limb" && track.limb === "rightArm",
   );

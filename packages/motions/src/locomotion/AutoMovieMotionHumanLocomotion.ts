@@ -61,8 +61,8 @@ export namespace AutoMovieMotionHumanLocomotion {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAidWalk>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
     const plan = HumanAidWalk.plan(context);
-    if (plan.value === null) return { ...plan, value: null };
-    return { ...plan, value: prepareMobilityPlan(context, HumanAidWalk, plan.value) };
+    if (!plan.success && plan.value === null) return { ...plan, value: null };
+    return { ...plan, value: prepareMobilityPlan(context, HumanAidWalk, plan.value!) };
   }
 
   /**
@@ -83,7 +83,10 @@ export namespace AutoMovieMotionHumanLocomotion {
 
   /** A fixed travel window on the action clock. */
   export interface IWindow {
-    /** Seconds allowed for the motion to settle, positive. */
+    /**
+     * Seconds allowed for the motion to settle, positive.
+     * @exclusiveMinimum 0
+     */
     seconds: number;
 
     /** Seconds at the entry before movement, 0 when omitted. */
@@ -138,10 +141,16 @@ export namespace AutoMovieMotionHumanLocomotion {
     /** Lateral stance displacement in world metres, with zero vertical component. */
     travel: IAutoMovieVector3;
 
-    /** Seconds from the nearer foot's lift to its plant, positive. */
+    /**
+     * Seconds from the nearer foot's lift to its plant, positive.
+     * @exclusiveMinimum 0
+     */
     leadSeconds: number;
 
-    /** Seconds from that plant to the following foot's plant, positive. */
+    /**
+     * Seconds from that plant to the following foot's plant, positive.
+     * @exclusiveMinimum 0
+     */
     followSeconds: number;
 
     /** Seconds to hold the final stance, 0 when omitted. */
@@ -169,10 +178,16 @@ export namespace AutoMovieMotionHumanLocomotion {
     /** Floor frame reached and held before departure on the second leg. */
     stop: IAutoMovieMotionFrameTarget;
 
-    /** Seconds allowed for the first leg and its stop, positive. */
+    /**
+     * Seconds allowed for the first leg and its stop, positive.
+     * @exclusiveMinimum 0
+     */
     firstSeconds: number;
 
-    /** Seconds allowed for the second leg and its final stance, positive. */
+    /**
+     * Seconds allowed for the second leg and its final stance, positive.
+     * @exclusiveMinimum 0
+     */
     secondSeconds: number;
   }
 
@@ -205,7 +220,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    */
   export function travel(
     context: IAutoMovieMotionHumanActionContext<ITravel>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanTravelAction> {
     return prepareHumanTravelAction(context);
   }
 
@@ -228,7 +243,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    */
   export function navigate(
     context: IAutoMovieMotionHumanActionContext<INavigate>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError> {
+  ): ReturnType<typeof prepareHumanNavigatedTravel> {
     return prepareHumanNavigatedTravel(context);
   }
 
@@ -240,15 +255,13 @@ export namespace AutoMovieMotionHumanLocomotion {
    * holds the entry pose. A stand can take over at the end.
    *
    * @param context The occurrence and its level, planted standing entry.
-   * @returns The prepared turn and its contacts.
-   * @throws {Error} `base` for an incompatible entry,
-   *   `parameter` for invalid phase lengths, or `parameter` on `end`
-   *   when the turn needs more time than the window allows.
+   * @returns The prepared turn and its contacts, or the original entry,
+   *   timing or support findings and any playable prefix.
    * @mechanics delegated
    */
   export function turnInPlace(
     context: IAutoMovieMotionHumanActionContext<ITurnInPlace>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanTurnInPlace> {
     return prepareHumanTurnInPlace(context);
   }
 
@@ -261,14 +274,13 @@ export namespace AutoMovieMotionHumanLocomotion {
    * the end. A stand can take over at the end.
    *
    * @param context The occurrence and its planted standing entry on level ground.
-   * @returns The prepared shuffle with separate plants for the two feet.
-   * @throws {Error} `base` for an incompatible entry,
-   *   `parameter` for an invalid phase length or a zero horizontal travel.
+   * @returns The prepared shuffle with separate plants for the two feet,
+   *   or the entry, phase or travel findings.
    * @mechanics delegated
    */
   export function sideShuffle(
     context: IAutoMovieMotionHumanActionContext<ISideShuffle>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanSideShuffle> {
     return prepareHumanSideShuffle(context);
   }
 
@@ -282,15 +294,13 @@ export namespace AutoMovieMotionHumanLocomotion {
    * are read when `move` opens. A stand can take over at the end.
    *
    * @param context The occurrence with its standing entry and low route.
-   * @returns The prepared crouch-walk, with the walking gait's events and contacts.
-   * @throws {Error} `parameter` on `pelvis` when
-   *   nonnegative. The window and route can also refuse as in
-   *   {@link travel} and {@link AutoMovieMotionHumanBase.travel}.
+   * @returns The prepared crouch-walk and its contacts, or the original pelvis,
+   *   clock and route findings with any playable prefix.
    * @mechanics delegated
    */
   export function crouchWalk(
     context: IAutoMovieMotionHumanActionContext<ICrouchWalk>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanCrouchedTravel> {
     return prepareHumanCrouchedTravel(context);
   }
 
@@ -304,16 +314,13 @@ export namespace AutoMovieMotionHumanLocomotion {
    * footfalls across both legs. A stand can take over at the end.
    *
    * @param context The occurrence, standing entry, route and fixed leg deadlines.
-   * @returns The prepared two-leg route and its contacts.
-   * @throws {Error} `parameter` on a nonpositive
-   *   leg window, on `pass.at` when the first leg needs more time, or on
-   *   `to` when the second does. The route also inherits the entry and
-   *   gait refusals of {@link AutoMovieMotionHumanBase.travel}.
+   * @returns The prepared two-leg route, or the original entry, gait or
+   *   timing findings with the admitted route prefix.
    * @mechanics delegated
    */
   export function routeWithStop(
     context: IAutoMovieMotionHumanActionContext<IRouteWithStop>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanRouteWithStop> {
     return prepareHumanRouteWithStop(context);
   }
 }

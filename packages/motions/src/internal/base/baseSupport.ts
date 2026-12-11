@@ -51,5 +51,6 @@ export function baseSupport<Instant extends string>(
       return plan.success ? placed : { ...plan, value: null, errors: [...plan.errors, ...placed.errors] };
     return { ...plan, value: placed.value };
   }
-  return readHumanValidation(context, () => prepareHumanKeyedSupport(context, props));
+  const support = readHumanValidation(context, () => prepareHumanKeyedSupport(context, props));
+  return support.success ? support.value : support;
 }

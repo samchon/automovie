@@ -1,10 +1,13 @@
 import type {
   IAutoMovieMotionEvent,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { preparePlanHumanRoute } from "../locomotion/preparePlanHumanRoute";
 import { WALK_LANDING_EVENT } from "../walk-step-schedule/WALK_LANDING_EVENT";
 
@@ -16,11 +19,15 @@ import { WALK_LANDING_EVENT } from "../walk-step-schedule/WALK_LANDING_EVENT";
 export function baseRoute(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IRouteMeasure,
-): IAutoMovieMotionHumanBase.IRouted {
-  const walks: IHumanPlan[] = preparePlanHumanRoute(
+): IAutoMovieResult<IAutoMovieMotionHumanBase.IRouted, IAutoMovieMotionError, IAutoMovieMotionHumanBase.IRouted | null> {
+  const prepared = readHumanValidation(context, () => preparePlanHumanRoute(
     context,
     props,
-  )(0, (first: number): number => first);
+  )(0, (first: number): number => first));
+  if (!prepared.success) return prepared;
+  const routed = prepared.value;
+  if (!routed.success && routed.value === null) return { ...routed, value: null };
+  const walks: readonly IHumanPlan[] = routed.value!.map(({ plan }): IHumanPlan => plan);
   const last: IHumanPlan = walks.at(-1)!;
   const before: number = walks
     .slice(0, -1)
@@ -33,7 +40,7 @@ export function baseRoute(
     (event: IAutoMovieMotionEvent): boolean =>
       event.name === "lastFootfall",
   )?.time;
-  return {
+  const value: IAutoMovieMotionHumanBase.IRouted = {
     duration: before + last.end,
     steps: walks.reduce(
       (sum: number, walk: IHumanPlan): number =>
@@ -54,4 +61,5 @@ export function baseRoute(
         }
       : {}),
   };
+  return { ...routed, value };
 }

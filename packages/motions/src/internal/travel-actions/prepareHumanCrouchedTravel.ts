@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -10,15 +12,15 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import type {
   AutoMovieMotionHumanLocomotion,
 } from "../../locomotion/AutoMovieMotionHumanLocomotion";
-import type { HumanTravelClock } from "./HumanTravelClock";
 import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 import { prepareHumanTravelClock } from "./prepareHumanTravelClock";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 
 /** Plan low walking on the prescribed route and recover the final stance. */
 export function prepareHumanCrouchedTravel(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLocomotion.ICrouchWalk>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const {
     seconds: _seconds,
     wait: _wait,
@@ -27,30 +29,30 @@ export function prepareHumanCrouchedTravel(
     pace,
     ...route
   }: AutoMovieMotionHumanLocomotion.ICrouchWalk = context.params;
-  HumanMotionBound.within(
-    "pelvis",
-    pelvis,
-    -Infinity,
-    0,
-    "hip heights",
-    "maximum",
-  );
-  const phases: HumanTravelClock = prepareHumanTravelClock(
+  const lowered = admitHumanNumericRange("pelvis", pelvis, {
+    kind: "range", minimum: null, maximum: 0, open: "maximum", unit: "hip heights",
+  });
+  if (!lowered.success) return lowered;
+  const clock = prepareHumanTravelClock(
     context,
     context.params,
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    interrupts: TRAVEL_STAND_AT_END,
-    decisive: "arrive",
+  if (!clock.success) return clock;
+  const phases = clock.value;
+  const travel = AutoMovieMotionHumanBase.travel(context, {
+    ...route,
+    pace: pace ?? "slow",
+    gait: { bob: { mean: pelvis, amplitude: 0 } },
     phases,
-    base: AutoMovieMotionHumanBase.travel(context, {
-      ...route,
-      pace: pace ?? "slow",
-      gait: { bob: { mean: pelvis, amplitude: 0 } },
-      phases,
-      start: "move",
-      end: "hold",
-    }),
-    parts: [],
+    start: "move",
+    end: "hold",
   });
+  return prepareHumanSupportedAction(context, phases, travel, (base) =>
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      interrupts: TRAVEL_STAND_AT_END,
+      decisive: "arrive",
+      phases,
+      base,
+      parts: [],
+    }));
 }

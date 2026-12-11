@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCrossingVault,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanCrossing } from "../../authoring/AutoMovieMotionHumanCrossing";
@@ -12,7 +14,14 @@ import { planNamedCrossing } from "./planNamedCrossing";
 /** Lower the named step vault's fitted plan to an authoring base. */
 export function prepareCrossingVault(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrossingVault>,
-): AutoMovieMotionHumanCrossing.IPreparedVault {
-  const motion: IHumanPlan = planHumanAction(planNamedCrossing(context), context);
-  return { end: motion.end, base: prepareHumanPlan(motion) };
+): IAutoMovieResult<
+  AutoMovieMotionHumanCrossing.IPreparedVault,
+  IAutoMovieMotionError,
+  AutoMovieMotionHumanCrossing.IPreparedVault | null
+> {
+  const planned = planNamedCrossing(context);
+  if (!planned.success && planned.value === null)
+    return { ...planned, value: null };
+  const motion: IHumanPlan = planHumanAction(planned.value!, context);
+  return { ...planned, value: { end: motion.end, base: prepareHumanPlan(motion) } };
 }

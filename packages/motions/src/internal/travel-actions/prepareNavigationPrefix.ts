@@ -1,15 +1,15 @@
 import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanStep, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMovieMotionHumanStep, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanNavigation } from "../../authoring/AutoMovieMotionHumanNavigation";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { prepareLocomotion } from "../step/prepareLocomotion";
 
 /** Fit a shorter continuous part of the same route to the available clock. */
 export function prepareNavigationPrefix(
   path: AutoMovieMotionHumanNavigation.IPath,
   available: number,
-  prepare: (waypoints: AutoMovieMotionHumanNavigation.IPath["waypoints"]) => IAutoMovieMotionHumanStep.IPreparedLocomotion,
-): IAutoMovieMotionHumanStep.IPreparedLocomotion | undefined {
+  prepare: (waypoints: AutoMovieMotionHumanNavigation.IPath["waypoints"]) => ReturnType<typeof prepareLocomotion>,
+): IAutoMovieResult.ISuccess<IAutoMovieMotionHumanStep.IPreparedLocomotion, IAutoMovieMotionError> | undefined {
   let from: IAutoMovieVector3 = path.origin;
   let length: number = 0;
   const spans = path.waypoints.flatMap((to) => {
@@ -35,22 +35,17 @@ export function prepareNavigationPrefix(
 
   let lower: number = 0;
   let upper: number = length;
-  let fitted: IAutoMovieMotionHumanStep.IPreparedLocomotion | undefined;
+  let fitted: IAutoMovieResult.ISuccess<IAutoMovieMotionHumanStep.IPreparedLocomotion, IAutoMovieMotionError> | undefined;
   // Only save measured fits. A discrete gait can change its footfall count
   // as the tested distance changes. No trial can extend beyond a verified leg.
   while (upper - lower > AutoMovieEngineFilmTolerance.SITE) {
     const middle: number = lower + (upper - lower) / 2;
     if (!(lower < middle && middle < upper)) break;
-    try {
-      const next = prepare(at(middle));
-      if (next.end <= available) {
-        fitted = next;
-        lower = middle;
-      } else upper = middle;
-    } catch (error: unknown) {
-      if (!(isHumanMotionAbort(error)) || error.structural) throw error;
-      upper = middle;
-    }
+    const next = prepare(at(middle));
+    if (next.success && next.value.end <= available) {
+      fitted = next;
+      lower = middle;
+    } else upper = middle;
   }
   return fitted;
 }

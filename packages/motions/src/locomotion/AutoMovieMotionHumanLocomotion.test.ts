@@ -46,14 +46,14 @@ import {
   AutoMovieMotionVehicle,
 } from "../index";
 import { motionHumanBody } from "../internal/test/human/motionHumanBody";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { vehicleEntities } from "../internal/test/motions/vehicleEntities";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare each public locomotion variant and read its authored timing.
@@ -132,7 +132,7 @@ describe("locomotion template plan", () => {
       kind, axis, point: location?.point, severity,
     })), [{ kind: "reach", axis: "to", point: blocked, severity: "error" }]);
     assert.equal(attempted.errors[0]?.source?.domain, "route");
-    assert.ok(attempted.value.events.every((event) => event.name !== "arrive"));
+    assert.ok(attempted.value !== null && attempted.value.events.every((event) => event.name !== "arrive"));
     const coincident = AutoMovieMotionHumanNavigation.walkPath({
       mesh: mesh.value,
       from: params.from,
@@ -196,10 +196,13 @@ describe("locomotion template plan", () => {
   }
 
   /** Read a propagated typed refusal without matching its message. */
-  function refuses(label: string, axis: string, prepare: () => unknown): void {
-    const failure: HumanMotionAbort | null =
-      captureRefusal(isHumanMotionAbort, prepare);
-    assert.deepEqual([failure?.kind, failure?.axis], ["parameter", axis], label);
+  function refuses(
+    label: string,
+    axis: string,
+    prepare: () => ReturnType<typeof AutoMovieMotionHumanLocomotion.travel>,
+  ): void {
+    const failure = readMotionFinding(prepare());
+    assert.deepEqual([failure.kind, failure.axis], ["parameter", axis], label);
   }
 
   test("Prepare each public locomotion variant and read its authored timing", async () => {
@@ -207,7 +210,7 @@ describe("locomotion template plan", () => {
     const options: motionActionContext.IOptions = { offset: 3, tempo: 1.1 };
     for (const mode of ["walk", "run", "backpedal"] as const) {
       const motion: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanLocomotion.travel(
+        requireMotionValue(AutoMovieMotionHumanLocomotion.travel(
           motionActionContext<AutoMovieMotionHumanLocomotion.ITravel>(
             body,
             {
@@ -220,7 +223,7 @@ describe("locomotion template plan", () => {
             },
             options,
           ),
-        );
+        ));
       fixedWindow(mode, motion, 0.4, 8.4, 8.6);
       assert.ok(motion.events.some(
           ({ name, time }): boolean =>
@@ -247,19 +250,19 @@ describe("locomotion template plan", () => {
       hold: 0.2,
     };
     const turned: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanLocomotion.turnInPlace(
+      requireMotionValue(AutoMovieMotionHumanLocomotion.turnInPlace(
         motionActionContext(body, turn, options),
-      );
+      ));
     fixedWindow("turn", turned, 0.4, 5.4, 5.6);
     assert.ok(second(turned, "arrive") > 0.4 && second(turned, "arrive") <= 5.4, "the stepped turn arrives during travel");
     const still: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanLocomotion.turnInPlace(
+      requireMotionValue(AutoMovieMotionHumanLocomotion.turnInPlace(
         motionActionContext<AutoMovieMotionHumanLocomotion.ITurnInPlace>(
           body,
           { ...turn, facing: { type: "yaw", yaw: 0 } },
           options,
         ),
-      );
+      ));
     assert.ok(!still.events.some(({ name }): boolean => /HeelStrike|arrive/.test(name)) &&
         bears(still, 3, "leftFoot") &&
         bears(still, 3, "rightFoot"), "the unchanged heading holds both feet and publishes no landing");
@@ -272,7 +275,7 @@ describe("locomotion template plan", () => {
     for (const first of ["leftFoot", "rightFoot"] as const) {
       const follow: Foot = first === "leftFoot" ? "rightFoot" : "leftFoot";
       const shuffle: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanLocomotion.sideShuffle(
+        requireMotionValue(AutoMovieMotionHumanLocomotion.sideShuffle(
           motionActionContext(
             body,
             {
@@ -283,7 +286,7 @@ describe("locomotion template plan", () => {
             },
             options,
           ),
-        );
+        ));
       assert.ok(nclose(second(shuffle, "follow"), 0.15, 1e-9) &&
           nclose(second(shuffle, "step1"), 0.35, 1e-9) &&
           nclose(shuffle.end, 0.45, 1e-9) &&
@@ -306,7 +309,7 @@ describe("locomotion template plan", () => {
     const approach: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLocomotion.ICrouchWalk> =
       motionActionContext(body, low, options);
     const crouched: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanLocomotion.crouchWalk(approach);
+      requireMotionValue(AutoMovieMotionHumanLocomotion.crouchWalk(approach));
     const arrival: number = second(crouched, "arrive");
     const readCrouch: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
       AutoMovieMotionHumanEvaluator.prepareRead(body, crouched);
@@ -334,7 +337,7 @@ describe("locomotion template plan", () => {
     const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLocomotion.IRouteWithStop> =
       motionActionContext(body, route, options);
     const stopped: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanLocomotion.routeWithStop(context);
+      requireMotionValue(AutoMovieMotionHumanLocomotion.routeWithStop(context));
     const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
       AutoMovieMotionHumanEvaluator.prepareRead(body, stopped);
     const before: IAutoMovieVector3 = read(
@@ -357,6 +360,20 @@ describe("locomotion template plan", () => {
         nclose(before.z, resumed.z, 1e-6) &&
         second(stopped, "arrive") > 8 &&
         second(stopped, "arrive") <= 13, "the body waits on both feet until the fixed restart cue");
+    const refused = AutoMovieMotionHumanLocomotion.routeWithStop({
+      ...context,
+      params: { ...route, secondSeconds: 0.01 },
+    });
+    assert.equal(refused.success, false);
+    assert.equal(refused.errors[0]?.axis, "to");
+    assert.ok(refused.value);
+    assert.ok(refused.value.events.some(({ name }) => /HeelStrike\d+$/.test(name)));
+    assert.ok(!refused.value.events.some(({ name }) => name === "arrive" || name === "resume"));
+    assert.ok(
+      bears(refused.value, refused.value.end - 1e-6, "leftFoot") &&
+      bears(refused.value, refused.value.end - 1e-6, "rightFoot"),
+      "a refused departure retains the completed first leg and its settled plants",
+    );
     navigateAroundObstacle(body);
   });
 });
@@ -641,7 +658,7 @@ describe("sport aquatic triathlon closeout", () => {
         supports: [],
       },
     );
-    const swim = AutoMovieMotionHumanAquatic.surfaceInPlace(swimContext);
+    const swim = requireMotionValue(AutoMovieMotionHumanAquatic.surfaceInPlace(swimContext));
     assert.deepEqual({ base: swim.ends, contacts: swim.contacts }, { base: { kind: "immersed" }, contacts: [] }, "the final strokes keep immersion without dry plants");
     const swimEnd = AutoMovieMotionHumanEvaluator.prepareRead(body, swim)(
       outgoingSecond(swim.end),
@@ -665,10 +682,7 @@ describe("sport aquatic triathlon closeout", () => {
         supports: [],
       },
     );
-    const refusal: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => AutoMovieMotionHumanLocomotion.travel(fromWater),
-    );
+    const refusal = readMotionFinding(AutoMovieMotionHumanLocomotion.travel(fromWater));
     assert.deepEqual([refusal?.kind, refusal?.axis], ["base", "base"], "a run needs the intervening support transfer");
 
     const from: IAutoMovieVector3 = { x: 2.8, y: 0, z: 11 };
@@ -679,7 +693,7 @@ describe("sport aquatic triathlon closeout", () => {
       { mode: "run", path: [to], wait, seconds: 8, hold: 0.25 },
       { subject: SUBJECT, offset: 20, at: from },
     );
-    const run = AutoMovieMotionHumanLocomotion.travel(landed);
+    const run = requireMotionValue(AutoMovieMotionHumanLocomotion.travel(landed));
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, run);
     const readRun = (t: number): IAutoMovieMotionHumanPosture =>
       read(t, [], undefined, landed.entry.posture);
@@ -895,14 +909,14 @@ describe("locomotion body profile plan", () => {
         tempo: 1.3,
       });
       const plan: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanLocomotion.travel(context);
+        requireMotionValue(AutoMovieMotionHumanLocomotion.travel(context));
       const replay: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanLocomotion.travel(
+        requireMotionValue(AutoMovieMotionHumanLocomotion.travel(
           motionActionContext(body, params, {
             offset: 5,
             tempo: 1.3,
           }),
-        );
+        ));
       const second = (name: string): number =>
         plan.events.find((event) => event.name === name)?.time ?? -1;
       const arrive: number = second("arrive");
@@ -946,17 +960,13 @@ describe("locomotion body profile plan", () => {
       ["walk", 1.99, "age"],
       ["run", 2, "profile"],
     ] as const) {
-      const refusal: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () =>
-          AutoMovieMotionHumanLocomotion.travel(
-            motionActionContext(body, {
-              ...request,
-              mode,
-              profile: { kind: "toddler", age },
-            }),
-          ),
-      );
+      const refusal = readMotionFinding(AutoMovieMotionHumanLocomotion.travel(
+        motionActionContext(body, {
+          ...request,
+          mode,
+          profile: { kind: "toddler", age },
+        }),
+      ));
       assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["parameter", axis], `${axis} refusal`);
     }
   });

@@ -1,21 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { admitStepMovingOpening } from "./admitStepMovingOpening";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+
+const occurrence = { offset: 2, subject: "walker" };
 
 test("admits a continuing gait placed at the cut itself", () => {
-  assert.doesNotThrow(() => admitStepMovingOpening(0));
+  assert.equal(admitStepMovingOpening(occurrence, 0).success, true);
 });
 
 test("refuses a continuing gait that holds in front of the cut", () => {
   for (const opening of [0.25, -0.1]) {
-    assert.throws(
-      () => admitStepMovingOpening(opening),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) &&
-        error.kind === "cut" &&
-        error.axis === "start" &&
-        error.value === opening,
-    );
+    const refused = admitStepMovingOpening(occurrence, opening);
+    assert.equal(refused.success, false);
+    assert.equal(refused.value, null);
+    const [error] = refused.errors;
+    assert.equal(error?.kind, "cut");
+    assert.equal(error.axis, "start");
+    assert.equal(error.value, opening);
+    assert.equal(error.location?.filmTime, 2);
   }
 });

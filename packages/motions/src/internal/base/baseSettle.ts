@@ -8,6 +8,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPosture,
@@ -15,6 +16,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -26,7 +28,8 @@ import { carryHumanRootEntryVelocity } from "../prepared-tracks/carryHumanRootEn
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * Bring the whole body into a given posture over a window, in a frame that
@@ -36,11 +39,15 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function baseSettle(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ISettle<string>,
-): IAutoMovieMotionHumanPreparedPart {
-  const start: number = props.phases.time(props.start);
-  const end: number = props.phases.time(props.end);
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  const timing = readHumanValidation(context, () => ({
+    start: props.phases.time(props.start),
+    end: props.phases.time(props.end),
+  }));
+  if (!timing.success) return timing;
+  const { start, end } = timing.value;
   if (end <= start)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "to",
       value: props.end,
@@ -53,115 +60,119 @@ export function baseSettle(
       },
       reason: `the window closes at ${end.toFixed(3)} s, not after it opens at ${start.toFixed(3)} s`,
       fix: "name a closing instant later than the opening one",
-    });
-  const last: number = props.phases.end;
-  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const frame = prepareExternalHumanFrame(context, props.frame);
-  const opening: IAutoMovieMotionFrameSample | undefined =
-    start === 0 ? frame.sample(start) : undefined;
-  const reference: IAutoMovieRigidTransform =
-    opening?.transform ?? frame.at(start);
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    reference.rotation,
-  );
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    entry.root,
-    reference.position,
-  );
-  const position: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    inverse,
-    offset,
-  );
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(inverse, humanPostureHeading(entry)),
-  );
-  const velocity: IAutoMovieVector3 | undefined =
-    opening === undefined
-      ? undefined
-      : AutoMovieEngineQuaternion.rotateVector(
-          inverse,
-          AutoMovieEngineVector3.subtract(
+    }], start, context.entry.posture.root);
+  return readHumanValidation(context, () => prepare(start, end), start);
+
+  function prepare(start: number, end: number): IAutoMovieMotionHumanPreparedPart {
+    const last: number = props.phases.end;
+    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+    const frame = prepareExternalHumanFrame(context, props.frame);
+    const opening: IAutoMovieMotionFrameSample | undefined =
+      start === 0 ? frame.sample(start) : undefined;
+    const reference: IAutoMovieRigidTransform =
+      opening?.transform ?? frame.at(start);
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      reference.rotation,
+    );
+    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      entry.root,
+      reference.position,
+    );
+    const position: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      offset,
+    );
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(inverse, humanPostureHeading(entry)),
+    );
+    const velocity: IAutoMovieVector3 | undefined =
+      opening === undefined
+        ? undefined
+        : AutoMovieEngineQuaternion.rotateVector(
+            inverse,
             AutoMovieEngineVector3.subtract(
-              context.entry.velocity.linear,
-              opening.velocity,
+              AutoMovieEngineVector3.subtract(
+                context.entry.velocity.linear,
+                opening.velocity,
+              ),
+              AutoMovieEngineVector3.cross(opening.angularVelocity, offset),
             ),
-            AutoMovieEngineVector3.cross(opening.angularVelocity, offset),
-          ),
-        );
-  const via: readonly IAutoMovieMotionFrameTarget[] = props.via ?? [];
-  const passes: AutoMovieEngineMotionKeyCurve.IVectorKey[] = via.map(
-    (
-      point: IAutoMovieMotionFrameTarget,
-      i: number,
-    ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
-      const time: number =
-        start + ((i + 1) * (end - start)) / (via.length + 1);
-      return {
-        type: "pass",
-        time,
-        value: AutoMovieEngineRigidTransform.prepareRelative(frame.at(time))(
-          AutoMovieMotionHumanFrame.prepareAt(context, { target: point })(
-            time,
-          ),
-        ).position,
-      };
-    },
-  );
-  const weight: AutoMovieEngineMotionKeyCurve.IKey[] = [
-    { type: "stop", time: start, value: 0 },
-    { type: "stop", time: end, value: 1 },
-  ];
-  const joints: IAutoMovieMotionHumanPreparedJoint[] = (
-    Object.entries(props.posture.joints) as [
-      AutoMovieHumanoidBone,
-      readonly [number, number, number],
-    ][]
-  ).map(
-    ([bone, angles]: [
-      AutoMovieHumanoidBone,
-      readonly [number, number, number],
-    ]): IAutoMovieMotionHumanPreparedJoint =>
-      prepareHumanJointTrack({
-        start,
-        end: last,
-        weight,
-        bone,
-        angles: [
-          {
-            type: "stop",
-            time: end,
-            value: { x: angles[0], y: angles[1], z: angles[2] },
-          },
-        ],
-        blend: "replace",
-      }),
-  );
-  return prepareHumanPart({
-    tracks: [
-      ...AutoMovieMotionHumanBase.entered(context, props).tracks,
-      carryHumanRootEntryVelocity(
-        prepareHumanRootTrack({
+          );
+    const via: readonly IAutoMovieMotionFrameTarget[] = props.via ?? [];
+    const passes: AutoMovieEngineMotionKeyCurve.IVectorKey[] = via.map(
+      (
+        point: IAutoMovieMotionFrameTarget,
+        i: number,
+      ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+        const time: number =
+          start + ((i + 1) * (end - start)) / (via.length + 1);
+        return {
+          type: "pass",
+          time,
+          value: AutoMovieEngineRigidTransform.prepareRelative(frame.at(time))(
+            AutoMovieMotionHumanFrame.prepareAt(context, { target: point })(
+              time,
+            ),
+          ).position,
+        };
+      },
+    );
+    const weight: AutoMovieEngineMotionKeyCurve.IKey[] = [
+      { type: "stop", time: start, value: 0 },
+      { type: "stop", time: end, value: 1 },
+    ];
+    const joints: IAutoMovieMotionHumanPreparedJoint[] = (
+      Object.entries(props.posture.joints) as [
+        AutoMovieHumanoidBone,
+        readonly [number, number, number],
+      ][]
+    ).map(
+      ([bone, angles]: [
+        AutoMovieHumanoidBone,
+        readonly [number, number, number],
+      ]): IAutoMovieMotionHumanPreparedJoint =>
+        prepareHumanJointTrack({
           start,
           end: last,
-          input: "settle",
-          position: [
-            { type: "stop", time: start, value: position },
-            ...passes,
-            { type: "stop", time: end, value: props.posture.root },
-          ],
-          rotation: [
-            { type: "stop", time: start, value: rotation },
+          weight,
+          bone,
+          angles: [
             {
               type: "stop",
               time: end,
-              value: humanPostureHeading(props.posture),
+              value: { x: angles[0], y: angles[1], z: angles[2] },
             },
           ],
+          blend: "replace",
         }),
-        velocity,
-      ),
-      ...joints,
-    ],
-    inputs: [{ name: "settle", target: props.frame }],
-  });
+    );
+    return prepareHumanPart({
+      tracks: [
+        ...AutoMovieMotionHumanBase.entered(context, props).tracks,
+        carryHumanRootEntryVelocity(
+          prepareHumanRootTrack({
+            start,
+            end: last,
+            input: "settle",
+            position: [
+              { type: "stop", time: start, value: position },
+              ...passes,
+              { type: "stop", time: end, value: props.posture.root },
+            ],
+            rotation: [
+              { type: "stop", time: start, value: rotation },
+              {
+                type: "stop",
+                time: end,
+                value: humanPostureHeading(props.posture),
+              },
+            ],
+          }),
+          velocity,
+        ),
+        ...joints,
+      ],
+      inputs: [{ name: "settle", target: props.frame }],
+    });
+  }
 }

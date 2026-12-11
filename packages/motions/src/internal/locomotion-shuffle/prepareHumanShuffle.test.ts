@@ -6,6 +6,7 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanShuffle } from "./prepareHumanShuffle";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 describe("prepareHumanShuffle", () => {
   test("builds root and leg tracks, ground plant windows, and numbered step events for consecutive shuffle steps", async () => {
@@ -20,7 +21,7 @@ describe("prepareHumanShuffle", () => {
       names: { start: "lift" },
     });
 
-    const part = prepareHumanShuffle(
+    const part = requireMotionValue(prepareHumanShuffle(
       ctx,
       {
         phases,
@@ -31,7 +32,7 @@ describe("prepareHumanShuffle", () => {
         follow: { type: "step", start: "land", end: "trailEnd" },
       },
       0.03,
-    );
+    ));
 
     assert.ok(part.tracks.some((t) => t.type === "root"));
     assert.ok(part.tracks.filter((t) => t.type === "limb").length >= 2);

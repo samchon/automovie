@@ -6,8 +6,10 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -30,7 +32,7 @@ import { prepareTrailing } from "./plan-human-walk/prepareTrailing";
 import { prepareWay } from "./plan-human-walk/prepareWay";
 import { turnCenter } from "./plan-human-walk/turnCenter";
 import { prepareWalkPath } from "./prepareWalkPath";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Plans whole footfalls along a floor path and ends with the feet side by side.
@@ -52,7 +54,9 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function planHumanWalk(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IMeasureLocomote,
-): IHumanWalkPlan {
+  opening: number = 0,
+): IAutoMovieResult<IHumanWalkPlan, IAutoMovieMotionError, null> {
+  const located = opening === 0 ? context : { ...context, offset: context.offset + opening };
   const hip: number = context.body.measure.hipHeight;
   const weight: number = AutoMovieEngineGravity.STANDARD * hip;
   const speed: number =
@@ -67,7 +71,7 @@ export function planHumanWalk(
         );
   const fastest: number = Math.sqrt(FASTEST * weight);
   if (speed <= 0 || speed > fastest)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(located, [{
       kind: "parameter",
       axis: "speed",
       value: speed,
@@ -80,7 +84,7 @@ export function planHumanWalk(
       },
       reason: `this body walks at up to ${fastest.toFixed(2)} m/s, and ${speed} m/s was asked`,
       fix: "walk slower, or use the run mode",
-    });
+    }]);
   // The pace's step in hip heights, then it and the longest step in metres.
   const natural: number = Math.min(
     LONGEST,
@@ -91,10 +95,12 @@ export function planHumanWalk(
   const floor: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
     context.entry.posture.root,
   );
-  const ground: ReturnType<typeof prepareHumanWalkGround> | undefined =
+  const admittedGround =
     props.ground === undefined
       ? undefined
-      : prepareHumanWalkGround(context, props.ground);
+      : prepareHumanWalkGround(located, props.ground);
+  if (admittedGround?.success === false) return admittedGround;
+  const ground = admittedGround?.value;
   const terrain: IHumanWalkPlan["ground"] = ground === undefined
     ? undefined
     : { entry: ground.height(floor), height: ground.height };
@@ -111,10 +117,10 @@ export function planHumanWalk(
   // The pace's speed holds over the rounded steps: a shorter step comes
   // quicker, a longer one slower.
   const period: number = (path.length === 0 ? full : stride) / speed;
-  const timing: IHumanWalkTiming =
-    props.entrain === undefined
-      ? ownTiming(context, period, count + 1)
-      : entrainedTiming(props.entrain, count + 1);
+  const entrained = props.entrain === undefined
+    ? undefined : entrainedTiming(located, props.entrain, count + 1);
+  if (entrained?.success === false) return entrained;
+  const timing: IHumanWalkTiming = entrained?.value ?? ownTiming(context, period, count + 1);
   const center: IAutoMovieVector3 | undefined = turnCenter(
     context,
     props,
@@ -160,58 +166,72 @@ export function planHumanWalk(
     other,
     stance,
   );
-  const steps: readonly IHumanWalkStep[] = Array.from(
-    { length: count + 1 },
-    (_unused: unknown, i: number): IHumanWalkStep => {
-      const closes: boolean = i >= count - 1;
-      const last: boolean = i === count;
-      const along: number = closes ? path.length : (i + 1) * stride;
-      const middle: number = last ? along : (i * stride + along) / 2;
-      const heading: number = facing(middle, last ? i : i - 0.5);
-      const yaw: number = facing(along, i);
-      const leads: boolean = i % 2 === 0;
-      const side: AutoMovieHumanSide = leads ? lead : other;
-      const place: IAutoMovieVector3 = path.at(middle);
-      // The closing pair stands the pelvis over the way's end, so the root
-      // stops behind it by the pelvis's rest offset. The first closing strike
-      // puts one foot on that datum; share its correction with the foot that
-      // still bears at the preceding print.
-      const support: IAutoMovieVector3 =
-        center === undefined && path.length > 0 && closes
-          ? AutoMovieEngineVector3.addScaled(
-              place,
-              AutoMovieEngineQuaternion.rotateVector(
-                humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
-                pelvis,
-              ),
-              last ? -1 : -0.5,
-            )
-          : place;
-      const ankle: IAutoMovieVector3 = (leads ? leading : following)(
-        center ?? path.at(along),
-        yaw,
-        center !== undefined || (path.length > 0 && closes),
-      );
-      return {
-        side,
-        ...(ground === undefined ? { ankle } : ground[side].place(ankle, yaw)),
-        yaw,
-        lifts: timing.lifts[i]!,
-        lands: timing.lands[i]!,
-        middle: ground === undefined ? support : { ...support, y: ground.height(support) },
-        heading,
-      };
-    },
-  );
+  const steps: IHumanWalkStep[] = [];
+  const errors: IAutoMovieMotionError[] = [];
+  const warnings: IAutoMovieMotionError[] = [];
+  for (let i = 0; i <= count; ++i) {
+    const closes: boolean = i >= count - 1;
+    const last: boolean = i === count;
+    const along: number = closes ? path.length : (i + 1) * stride;
+    const middle: number = last ? along : (i * stride + along) / 2;
+    const heading: number = facing(middle, last ? i : i - 0.5);
+    const yaw: number = facing(along, i);
+    const leads: boolean = i % 2 === 0;
+    const side: AutoMovieHumanSide = leads ? lead : other;
+    const place: IAutoMovieVector3 = path.at(middle);
+    // The closing pair stands the pelvis over the way's end, so the root
+    // stops behind it by the pelvis's rest offset. The first closing strike
+    // puts one foot on that datum; share its correction with the foot that
+    // still bears at the preceding print.
+    const support: IAutoMovieVector3 =
+      center === undefined && path.length > 0 && closes
+        ? AutoMovieEngineVector3.addScaled(
+            place,
+            AutoMovieEngineQuaternion.rotateVector(
+              humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
+              pelvis,
+            ),
+            last ? -1 : -0.5,
+          )
+        : place;
+    const ankle: IAutoMovieVector3 = (leads ? leading : following)(
+      center ?? path.at(along),
+      yaw,
+      center !== undefined || (path.length > 0 && closes),
+    );
+    const fitted = ground?.[side].place(ankle, yaw, timing.lands[i]!);
+    if (fitted !== undefined) {
+      warnings.push(...(fitted.warnings ?? []));
+      if (!fitted.success) {
+        errors.push(...fitted.errors);
+        continue;
+      }
+    }
+    steps.push({
+      side,
+      ...(fitted?.value ?? { ankle }),
+      yaw,
+      lifts: timing.lifts[i]!,
+      lands: timing.lands[i]!,
+      middle: ground === undefined ? support : { ...support, y: ground.height(support) },
+      heading,
+    });
+  }
+  const notes = warnings.length === 0 ? {} : { warnings };
+  if (errors.length > 0) return { success: false, value: null, errors, ...notes };
   return {
-    period,
-    stride,
-    end: timing.lands[count]!,
-    entered: [
-      entered(context, lead, ground !== undefined),
-      entered(context, other, ground !== undefined),
-    ],
-    ...(terrain === undefined ? {} : { ground: terrain }),
-    steps,
+    success: true,
+    value: {
+      period,
+      stride,
+      end: timing.lands[count]!,
+      entered: [
+        entered(context, lead, ground !== undefined),
+        entered(context, other, ground !== undefined),
+      ],
+      ...(terrain === undefined ? {} : { ground: terrain }),
+      steps,
+    },
+    ...notes,
   };
 }

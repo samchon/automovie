@@ -12,12 +12,12 @@ import { stepMeasureLocomote } from "./stepMeasureLocomote";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 test("alternates shuffle landings and preserves the final stance separation", async () => {
   const { context, route, target } = await shuffle();
   const { left, right } = context.entry.feet;
-  const measure = stepMeasureLocomote(context, route);
-  assert.ok(measure.success);
+  const measure = requireMotionValue(stepMeasureLocomote(context, route));
   const [near, far] = left.ankle.x > right.ankle.x ? ["left", "right"] : ["right", "left"];
   assert.ok(measure.footfalls.length >= 2);
   measure.footfalls.forEach(({ side }, i) => assert.equal(side, i % 2 === 0 ? near : far));
@@ -35,12 +35,12 @@ test("places the arrival at the lateral distance divided by the authored speed",
       { name: "settle", length: 0.2, fixed: true },
     ],
   });
-  const part = stepLocomote(context, {
+  const part = requireMotionValue(stepLocomote(context, {
     ...route,
     phases,
     start: "slide",
     end: "settle",
-  });
+  }));
   const arrival = part.events.find(({ name }) => name === "arrive");
   assert.ok(arrival);
   assert.ok(nclose(arrival.time, 0.86, 1e-9));
@@ -53,7 +53,8 @@ test("refuses a diagonal shuffle on the path axis", async () => {
     path: [{ ...target, z: target.z + 0.1 }],
   });
   assert.ok(!result.success);
-  assert.equal(result.axis, "path");
+  assert.equal(result.value, null);
+  assert.equal(result.errors[0]?.axis, "path");
 });
 
 interface IShuffle {

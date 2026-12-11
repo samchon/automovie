@@ -10,7 +10,7 @@ import { prepareCrossingVault } from "../internal/terrain/prepareCrossingVault";
 
 /** Prepare body motion across a named fixture. */
 export namespace AutoMovieMotionHumanCrossing {
-  /** The complete grounded step vault, ready to place on an action clock. */
+  /** The grounded step vault or its admitted support prefix, ready to place. */
   export interface IPreparedVault {
     /** The crossing's length in action seconds. */
     end: number;
@@ -29,13 +29,11 @@ export namespace AutoMovieMotionHumanCrossing {
    * This is the supported step vault taught in London Parkour's Step Vault 02.
    *
    * @param context The planted entry, raised top and optional bearing hand.
-   * @returns The fitted base and its duration.
-   * @throws {Error} For an unavailable, sloped or
-   *   unreachable top, a missed bearing contact or an obstructed crossing.
+   * @returns The fitted base and its duration, or findings with any admitted support prefix.
    */
   export function prepareVault(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrossingVault>,
-  ): IPreparedVault {
+  ): ReturnType<typeof prepareCrossingVault> {
     return prepareCrossingVault(context);
   }
 

@@ -34,13 +34,16 @@ export function prepareLocomotion(
   if (!prepared.success)
     return { ...prepared, value: prepared.value === null ? null : steps(prepared.value) };
   if (prepared.value !== undefined) return { ...prepared, value: steps(prepared.value) };
-  return readHumanValidation(context, () => {
-    const plan: IHumanWalkPlan = planHumanWalk(context, props);
-    return {
-      end: plan.end,
-      place: (window) => placeWalk(context, plan, props, window, opening ?? window.phases.time(window.start)),
-    } satisfies IAutoMovieMotionHumanStep.IPreparedLocomotion;
-  });
+  const readWalk = readHumanValidation(context, () => planHumanWalk(context, props, opening));
+  if (!readWalk.success) return readWalk;
+  const walk = readWalk.value;
+  if (!walk.success) return walk;
+  const plan: IHumanWalkPlan = walk.value;
+  const value: IAutoMovieMotionHumanStep.IPreparedLocomotion = {
+    end: plan.end,
+    place: (window) => placeWalk(context, plan, props, window, opening ?? window.phases.time(window.start)),
+  };
+  return { ...walk, value };
 
   function steps(stepped: IPrepareStepLocomotionStepLocomotion): IAutoMovieMotionHumanStep.IPreparedLocomotion {
     return {

@@ -8,7 +8,6 @@ import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValid
 import { prepareStepShuffleLocomotion } from "../locomotion-shuffle/prepareStepShuffleLocomotion";
 import { prepare as prepareStepLocomotionPrepare } from "../step-authoring/prepare-step-locomotion/prepare";
 import type { IHumanWalkStep } from "../walk-footprints/IHumanWalkStep";
-import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
 import { planHumanWalk } from "../walk-footprints/planHumanWalk";
 import { measureStepped } from "./measureStepped";
 
@@ -32,9 +31,11 @@ export function stepMeasureLocomote(
       return { ...stepped, value: stepped.value === null ? null : measureStepped(context, stepped.value) };
     if (stepped.value !== undefined)
       return { ...stepped, value: measureStepped(context, stepped.value) };
-    const plan: IHumanWalkPlan = planHumanWalk(context, props);
+    const planned = planHumanWalk(context, props);
+    if (!planned.success) return planned;
+    const plan = planned.value;
     return {
-      success: true,
+      ...planned,
       value: {
         duration: plan.end,
         footfalls: plan.steps.map(

@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSurface,
   IAutoMovieMotionHumanSurfaceSnowGlide,
 } from "@automovie/interface";
@@ -16,11 +15,11 @@ import { HUMAN_SURFACE_YIELDS } from "./HUMAN_SURFACE_YIELDS";
  */
 export function humanSurfaceSnowGlide(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISnowGlideParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const params: IAutoMovieMotionHumanSurfaceSnowGlide = normalizeSnowGlide(
     context.params,
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     ...planSnowGlide({ ...context, params }),
     interrupts: HUMAN_SURFACE_AT_END,
     yields: HUMAN_SURFACE_YIELDS,

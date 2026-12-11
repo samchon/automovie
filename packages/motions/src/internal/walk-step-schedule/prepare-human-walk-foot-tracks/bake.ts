@@ -172,10 +172,11 @@ function prepareRateBias(
   duration: number,
   toeLever: number,
 ): ((u: number) => readonly number[]) | undefined {
-  if (firstRate === undefined && lastRate === undefined) return undefined;
+  const rate: IWalkFootRate | undefined = firstRate ?? lastRate;
+  if (rate === undefined) return undefined;
   const carry: (t: number) => number = AutoMovieEngineMotionSampling.prepareCarriedRate(duration);
   // Only one endpoint of a rocker or swing has a carried rate.
-  const { ankle, plantarflexion }: IWalkFootRate = firstRate ?? lastRate!;
+  const { ankle, plantarflexion }: IWalkFootRate = rate;
   const rotation: number = plantarflexion * toeLever;
   return (u: number): readonly number[] => {
     const share: number = firstRate === undefined

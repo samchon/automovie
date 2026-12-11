@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanApproach,
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanLexiconPursuitParams,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRun,
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
@@ -85,7 +84,7 @@ export namespace AutoMovieMotionHumanGait {
    */
   export function stroll(
     context: IAutoMovieMotionHumanActionContext<IStrideRow>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanStroll> {
     return prepareHumanStroll(context);
   }
 
@@ -99,7 +98,7 @@ export namespace AutoMovieMotionHumanGait {
    */
   export function hurry(
     context: IAutoMovieMotionHumanActionContext<IStrideRow>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanHurry> {
     return prepareHumanHurry(context);
   }
 
@@ -113,7 +112,7 @@ export namespace AutoMovieMotionHumanGait {
    */
   export function trudge(
     context: IAutoMovieMotionHumanActionContext<IStrideRow>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanTrudge> {
     return prepareHumanTrudge(context);
   }
 
@@ -127,7 +126,7 @@ export namespace AutoMovieMotionHumanGait {
    */
   export function swagger(
     context: IAutoMovieMotionHumanActionContext<ICarriageRow>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanSwagger> {
     return prepareHumanSwagger(context);
   }
 
@@ -192,7 +191,7 @@ export namespace AutoMovieMotionHumanGait {
    */
   export function approach(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanApproach.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanApproachAction> {
     return prepareHumanApproachAction(context);
   }
 
@@ -211,7 +210,7 @@ export namespace AutoMovieMotionHumanGait {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconPursuitParams["follow"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanFollowAction> {
     return prepareHumanFollowAction(context);
   }
 
@@ -227,7 +226,7 @@ export namespace AutoMovieMotionHumanGait {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconPursuitParams["escort"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanEscortAction> {
     return prepareHumanEscortAction(context);
   }
 
@@ -243,7 +242,7 @@ export namespace AutoMovieMotionHumanGait {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconPursuitParams["confront"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanConfrontAction> {
     return prepareHumanConfrontAction(context);
   }
 
@@ -275,7 +274,7 @@ export namespace AutoMovieMotionHumanGait {
    */
   export function walk(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanWalkAction> {
     return prepareHumanWalkAction(context);
   }
 }

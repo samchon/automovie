@@ -28,6 +28,7 @@ import {
   AutoMovieMotionHumanPosture,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -96,10 +97,10 @@ describe("carrier moving support ride", () => {
     const context = motionActionContext(body, params, { props: [deck] });
     for (const lead of ["left", "right"] as const) {
       const motion: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanMovingSupport.supportTransfer({
+        requireMotionValue(AutoMovieMotionHumanMovingSupport.supportTransfer({
           ...context,
           params: { ...params, lead },
-        });
+        }));
       const trailing = lead === "left" ? "right" : "left";
       assert.deepEqual(motion.events.filter(({ name }) => name === "lead" || name === "boarded"), [
           { name: "lead", time: 0.5 },
@@ -119,12 +120,13 @@ describe("carrier moving support ride", () => {
           [`${trailing}Foot`, 1, 1],
         ], "both incoming plants name the deck in landing order");
     }
-    assert.deepEqual(captureRefusal(isHumanMotionAbort, () =>
-        AutoMovieMotionHumanMovingSupport.supportTransfer({
-          ...context,
-          params: { ...params, approach: 0 },
-        }),
-      )?.axis, "time", "zero time to the leading landing refuses");
+    const declined = AutoMovieMotionHumanMovingSupport.supportTransfer({
+      ...context,
+      params: { ...params, approach: 0 },
+    });
+    assert.equal(declined.success, false, "zero time to the leading landing refuses");
+    assert.equal(declined.value, null);
+    assert.equal(declined.errors[0]?.axis, "time");
   }
 
   /**

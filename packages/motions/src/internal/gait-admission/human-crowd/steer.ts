@@ -128,7 +128,7 @@ export function steer(
         }, contact.time, pass.trajectories[contact.agent]!.at(contact.time).position);
   });
   const prefixEnd = pass.overlapPrefixEnd;
-  if (errors.length !== 0 && (prefixEnd == null || prefixEnd <= request.start))
+  if (errors.length !== 0 && (prefixEnd === null || prefixEnd === undefined || prefixEnd <= request.start))
     return { success: false, value: null, errors };
   const end = prefixEnd ?? request.end;
 

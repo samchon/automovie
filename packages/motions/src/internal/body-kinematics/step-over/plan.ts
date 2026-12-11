@@ -7,12 +7,14 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionParams,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTrunk,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -131,7 +133,9 @@ export function plan(
   obstacle: IHumanObstacleObstacle = prepareHumanObstacle(
     context, context.params.obstacle,
   )(context.entry.posture.root),
-): IStepOverPrepared {
+): IAutoMovieResult<IStepOverPrepared, IAutoMovieMotionError, null> {
+  const walked = stepOverPath(context, clock, obstacle);
+  if (!walked.success) return walked;
   const {
     body,
     lead,
@@ -150,7 +154,7 @@ export function plan(
     rocker,
     footAt,
     needed,
-  }: IStepOverPathPlan = stepOverPath(context, clock, obstacle);
+  }: IStepOverPathPlan = walked.value;
   // The pelvis: from over the start to over the end, lowered where a planted leg needs it.
   const framePoint: ReturnType<typeof prepareHumanFramePoint> =
     prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw });
@@ -330,7 +334,7 @@ export function plan(
     preparePosture: (channels) => preparePosture(landed, swing, channels),
     prepareTrackSource,
   };
-  return result;
+  return { ...walked, value: result };
 
   // Prepare both sole trajectories before the native keys are fitted. This
   // uses the same split of horizontal transport and vertical lift seen in

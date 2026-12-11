@@ -8,7 +8,7 @@ import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareRea
 import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import { prepareHumanShuffleRoot } from "./prepareHumanShuffleRoot";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 describe("prepareHumanShuffleRoot", () => {
   test("carries the pelvis horizontally with the ankle midpoint and refuses steps beyond hip reach", async () => {
@@ -63,7 +63,7 @@ describe("prepareHumanShuffleRoot", () => {
       ],
     });
 
-    const root = prepareHumanShuffleRoot(
+    const root = requireMotionValue(prepareHumanShuffleRoot(
       ctx,
       shuffle,
       [leftLeg, rightLeg],
@@ -71,7 +71,7 @@ describe("prepareHumanShuffleRoot", () => {
         { side: "left", windows: [{ start: 0, end: 0.3 }] },
         { side: "right", windows: [{ start: 0.3, end: 0.6 }] },
       ],
-    );
+    ));
     const readPos = prepareReadPreparedVector(root.position);
     assert.ok(nclose(readPos(0.6).x - readPos(0).x, 0.2, 1e-9));
 
@@ -89,19 +89,17 @@ describe("prepareHumanShuffleRoot", () => {
         },
       ],
     });
-    assert.throws(
-      () =>
-        prepareHumanShuffleRoot(
-          ctx,
-          shuffle,
-          [leftLeg, impossibleRight],
-          [
-            { side: "left", windows: [{ start: 0, end: 0.3 }] },
-            { side: "right", windows: [{ start: 0.3, end: 0.6 }] },
-          ],
-        ),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.axis === "travel",
+    const impossible = prepareHumanShuffleRoot(
+      ctx,
+      shuffle,
+      [leftLeg, impossibleRight],
+      [
+        { side: "left", windows: [{ start: 0, end: 0.3 }] },
+        { side: "right", windows: [{ start: 0.3, end: 0.6 }] },
+      ],
     );
+    assert.equal(impossible.success, false);
+    assert.equal(impossible.value, null);
+    assert.equal(impossible.errors[0]?.axis, "travel");
   });
 });

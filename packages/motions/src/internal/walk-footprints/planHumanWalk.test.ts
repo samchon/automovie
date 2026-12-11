@@ -18,6 +18,7 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import type { IHumanWalkStep } from "./IHumanWalkStep";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
 import { planHumanWalk } from "./planHumanWalk";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 describe("planHumanWalk", async () => {
   const body = await humanFixtureBody("m-average");
@@ -32,7 +33,7 @@ describe("planHumanWalk", async () => {
       ...motionActionContext(body, {}, { seed }),
       skill: motionActionContext.skill(p, seed),
     };
-    const planned = planHumanWalk(context, props);
+    const planned = requireMotionValue(planHumanWalk(context, props));
     return planned.steps;
   }
 
@@ -81,7 +82,7 @@ describe("planHumanWalk", async () => {
     // Walkers holding hands fall into step (Zivotofsky and Hausdorff 2007).
     const partner: readonly IHumanWalkStep[] = steps("partner", 2 / 3);
     const opening: number = 0.5;
-    const entrained = planHumanWalk(
+    const entrained = requireMotionValue(planHumanWalk(
       motionActionContext(body, {}, { seed: "follower" }),
       {
         ...props,
@@ -92,7 +93,7 @@ describe("planHumanWalk", async () => {
           ]),
         }),
       },
-    );
+    ));
     assert.equal(entrained.steps.length, partner.length);
     entrained.steps.forEach((step: IHumanWalkStep, i: number): void => {
       assert.ok(Math.abs(step.lifts - partner[i]!.lifts) < 1e-12, `step ${i} lifts`);
@@ -122,10 +123,10 @@ describe("planHumanWalk", async () => {
   };
 
   function plan(): IHumanWalkPlan {
-    const planned = planHumanWalk(
+    const planned = requireMotionValue(planHumanWalk(
       motionActionContext(body, {}, { seed: "short" }),
       short,
-    );
+    ));
     return planned;
   }
 
