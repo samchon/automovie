@@ -12,7 +12,6 @@ export type * from "./IAutoMovieCameraInspectionUngradedOcclusion";
 export type * from "./IAutoMovieCameraInspectionWitnessedOcclusion";
 export type * from "./IAutoMovieCapsuleProxy";
 export type * from "./IAutoMovieCapsuleProxyPair";
-export type * from "./IAutoMovieClipChannelGate";
 export type * from "./IAutoMovieClipShapeFault";
 export type * from "./IAutoMovieClipTrackShapeFaults";
 export type * from "./IAutoMovieCollisionActor";

@@ -1,6 +1,5 @@
 import type {
   IAutoMovieClip,
-  IAutoMovieClipChannelGate,
   IAutoMovieClipShapeFault,
   IAutoMovieClipTrackShapeFaults,
   IAutoMovieConstraintViolation,
@@ -49,7 +48,7 @@ export namespace AutoMovieEngineMotionValidation {
     clip: IAutoMovieClip,
     path: string,
     violations: IAutoMovieConstraintViolation[],
-    channelGate: IAutoMovieClipChannelGate = validateHonorableChannel,
+    channelGate = validateHonorableChannel,
   ): void {
     internalValidateClipArtifact(clip, path, violations, channelGate);
   }
