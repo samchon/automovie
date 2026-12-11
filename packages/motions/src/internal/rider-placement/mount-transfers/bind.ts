@@ -21,6 +21,7 @@ import type {
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
+import { readHumanObjectArticulation } from "../../object-articulation/readHumanObjectArticulation";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 import type { IBound } from "./IBound";
@@ -80,10 +81,12 @@ export function bind(
     | undefined =
     state === undefined
       ? (snapshot?.posed ?? prop.prop)
-      : prop.prop.articulate?.({
-          ...(prop.state?.(context.offset) ?? {}),
-          ...state,
-        });
+      : prop.prop.articulate === undefined
+        ? undefined
+        : readHumanObjectArticulation(prop.prop, {
+            ...(prop.state?.(context.offset) ?? {}),
+            ...state,
+          }).value;
   const affordances: readonly IAutoMovieAffordance[] | undefined =
     posed?.affordances;
   const shapes: readonly IAutoMoviePhysicalShape[] | undefined = posed?.shapes;

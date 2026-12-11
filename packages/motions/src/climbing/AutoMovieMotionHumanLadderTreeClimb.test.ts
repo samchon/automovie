@@ -20,7 +20,6 @@ import {
   AutoMovieMotionHumanLadderTreeClimb,
   AutoMovieMotionHumanObject,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -28,7 +27,6 @@ import {
 import { testAffordance } from "../internal/test/motions/testAffordance";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("climbing ladder tree courses plan", () => {
   /**
@@ -143,12 +141,10 @@ describe("climbing ladder tree template plan", () => {
     context: IAutoMovieMotionHumanActionContext,
     params: AutoMovieMotionHumanLadderTreeClimb.IBranchDrop,
   ): readonly [string | undefined, string | undefined] {
-    const error: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanLadderTreeClimb.dropFromBranch({ ...context, params }),
+    const error: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      AutoMovieMotionHumanLadderTreeClimb.dropFromBranch({ ...context, params }),
     );
-    return [error?.kind, error?.axis];
+    return [error.kind, error.axis];
   }
 
   /**
@@ -210,10 +206,10 @@ describe("climbing ladder tree template plan", () => {
       ]) {
         const label: string = `${row.name} (${run.seed})`;
         const plan: IAutoMovieMotionHumanPrepared =
-          AutoMovieMotionHumanLadderTreeClimb.dropFromBranch({
+          requireMotionValue(AutoMovieMotionHumanLadderTreeClimb.dropFromBranch({
             ...entered(run.seed, run.tempo),
             params: { ...params, holdSeconds: row.hold, dropSeconds: row.drop },
-          });
+          }));
         assert.deepStrictEqual(plan.ends?.kind, "standing", `${label} ending base`);
         assert.deepStrictEqual(plan.decisive, "release", `${label} decisive cue`);
         assert.ok(nclose(plan.end, row.end, epsilon), `${label} end`);

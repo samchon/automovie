@@ -50,8 +50,8 @@ function place<Instant extends string>(
     cycles = prepared.value.measure.cycles;
     planned = { ...prepared, value: prepared.value.motion };
   }
-  const motion = planned.value;
-  if (motion === null) return noHumanMotionValue(planned);
+  if (planned.value === null) return noHumanMotionValue(planned);
+  const motion: IHumanPlan = planned.value;
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
   const earliest: number = start + motion.end;

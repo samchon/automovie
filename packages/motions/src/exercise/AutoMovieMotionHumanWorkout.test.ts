@@ -137,7 +137,7 @@ describe("exercise workout template plan floor", () => {
         },
       };
       const plan: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanWorkout.floorHold({ ...staged, params });
+        requireMotionValue(AutoMovieMotionHumanWorkout.floorHold({ ...staged, params }));
       assert.ok(nclose(time(plan, "supported"), 0.25) &&
           nclose(time(plan, "held"), 2.25) &&
           nclose(plan.end, 2.25), `${kind} fixed floor hold cue`);

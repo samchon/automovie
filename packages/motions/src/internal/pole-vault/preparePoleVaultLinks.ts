@@ -13,6 +13,7 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
 import type { IGrip } from "./prepare-pole-vault-links/IGrip";
 import { readPoleVaultHingeFrame } from "./readPoleVaultHingeFrame";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readHumanObjectArticulation } from "../object-articulation/readHumanObjectArticulation";
 
 /** Prepare the upper material hinge that carries each shaft grip, including unnamed grip positions. */
 export function preparePoleVaultLinks(
@@ -64,9 +65,10 @@ export function preparePoleVaultLinks(
       (id: string): IAutoMovieAffordance | undefined =>
         site?.call(prop, id, state),
     );
-    const posed = links.includes(undefined)
-      ? prop.articulate?.(state).affordances
-      : undefined;
+    const posed: readonly IAutoMovieAffordance[] | undefined =
+      links.includes(undefined) && prop.articulate !== undefined
+        ? readHumanObjectArticulation(prop, state).value.affordances
+        : undefined;
     const frames: ReturnType<
       typeof AutoMovieEngineRigidTransform.prepareCompose
     >[] = ids.map(

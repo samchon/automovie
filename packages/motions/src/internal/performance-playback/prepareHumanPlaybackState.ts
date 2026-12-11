@@ -208,7 +208,7 @@ export function prepareHumanPlaybackState(
           build(nextAfter2, exertedForces),
       );
     } catch (error) {
-      if (!(isHumanMotionAbort(error))) throw error;
+      if (!isHumanMotionAbort(error) || error.structural) throw error;
       recordHumanRefusal(second, error);
       third = second;
     }

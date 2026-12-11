@@ -129,7 +129,7 @@ export function resolveHumanPerformanceSchedule(
           certifiedStops,
         );
       } catch (error) {
-        if (!(isHumanMotionAbort(error))) throw error;
+        if (!isHumanMotionAbort(error) || error.structural) throw error;
         recordHumanRefusal(self,
           error.locate(readHumanPerformanceWhere(self, intent)),
         );
@@ -168,7 +168,7 @@ export function resolveHumanPerformanceSchedule(
         if (entry.cut !== undefined)
           humanPerformanceContactsCutHolds(person, entry.index, entry.end).apply();
       } catch (error) {
-        if (!(isHumanMotionAbort(error))) throw error;
+        if (!isHumanMotionAbort(error) || error.structural) throw error;
         recordHumanRefusal(
           self, error.locate(readHumanPerformanceWhere(self, entry.intent)),
           entry.end,
@@ -207,7 +207,7 @@ export function resolveHumanPerformanceSchedule(
         }
         return aligned.value;
       } catch (error) {
-        if (!(isHumanMotionAbort(error))) throw error;
+        if (!isHumanMotionAbort(error) || error.structural) throw error;
         if (findHumanPerson(self, intent.subject) === undefined) throw error;
         recordHumanRefusal(self, error.locate(where), target);
         return undefined;
@@ -231,11 +231,13 @@ export function resolveHumanPerformanceSchedule(
     if (finding.kind === "callback") {
       const stopped: unknown = finding.value;
       if (isHumanMotionAbort(stopped)) {
+        if (stopped.structural) throw stopped;
         const errors: readonly IHumanMotionAbortFinding[] = stopped.findings ?? [{ refusal: stopped }];
         for (const error of errors)
           addFinding(toHumanMotionError(error.refusal, error.time ?? filmTime, error.point), filmTime);
         return;
       }
+      if (stopped instanceof Error) throw stopped;
       addFinding(toHumanMotionError({
         kind: "rule",
         axis: finding.path,

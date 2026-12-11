@@ -26,6 +26,7 @@ import { rested } from "./motion-human-bearing-couple/rested";
 import { seated } from "./motion-human-bearing-couple/seated";
 import { solved } from "./motion-human-bearing-couple/solved";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * One role of a body borne on others, the body of
@@ -131,7 +132,7 @@ export function motionHumanBearingCouple<Instant extends string>(
     second: prepareMember("second", partners.second),
   };
   const coupling: IAutoMovieMotionCoupling | undefined = solved(() =>
-    context.meeting(kind(props, cast, elbow?.value ?? 0), role, others),
+    requireHumanValidation(context.meeting(kind(props, cast, elbow?.value ?? 0), role, others)),
   ).coupling;
   if (coupling === undefined)
     throw createHumanMotionAbort({

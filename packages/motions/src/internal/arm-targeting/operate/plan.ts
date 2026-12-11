@@ -334,7 +334,7 @@ function prepare(
   const composed: ReturnType<typeof composeMotionHumanAction> = compose(
     humanArmPhraseStroke(stroke),
   );
-  if (composed.value === null) return { ...composed, value: null };
+  if (!composed.success) return composed;
   const declared: Pick<
     IAutoMovieMotionHumanActionPlan, "balanceWindow" | "variations" | "drives"
   > = {

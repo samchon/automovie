@@ -29,6 +29,7 @@ import { testAffordance } from "../internal/test/motions/testAffordance";
 import { AutoMovieMotionHumanEvaluator } from "../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanToolUse } from "./AutoMovieMotionHumanToolUse";
 import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 /** The test driver in the wrist frame, with its tip along the shaft. */
 function driverWithFace(face: IAutoMovieVector3): IAutoMovieMotionHumanProp {
@@ -151,16 +152,16 @@ test("useTool retains the kneeling and seated supports through floor and bench c
     const supported = [
       {
         floor: true,
-        motion: AutoMovieMotionHumanEveryday.kneel({
+        motion: requireMotionValue(AutoMovieMotionHumanEveryday.kneel({
           ...entry,
           params: { kind: "sitBack", rise: false, hold: 0.25 },
-        }),
+        })),
         part: "rightLowerLeg",
         witnesses: ["rightLowerLeg", "leftLowerLeg"],
       },
       {
         floor: false,
-        motion: AutoMovieMotionHumanEveryday.sit({
+        motion: requireMotionValue(AutoMovieMotionHumanEveryday.sit({
           ...entry,
           params: {
             seat: {
@@ -170,7 +171,7 @@ test("useTool retains the kneeling and seated supports through floor and bench c
             },
             hold: 0.25,
           },
-        }),
+        })),
         part: "seat",
         witnesses: ["hips", "leftFoot", "rightFoot"],
       },

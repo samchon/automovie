@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -13,13 +12,22 @@ import {
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanLadderTreeClimb } from "../../climbing/AutoMovieMotionHumanLadderTreeClimb";
 import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * Release a branch hang and descend to the floor on a vertical wire route.
  */
 export function ladderTreeClimbDropFromBranch(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLadderTreeClimb.IBranchDrop>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const prepared: ReturnType<typeof readHumanValidation<ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult>>> =
+    readHumanValidation(context, (): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => prepare(context));
+  return prepared.success ? prepared.value : prepared;
+}
+
+function prepare(
+  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLadderTreeClimb.IBranchDrop>,
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   AutoMovieMotionHumanEntry.base(context, ["hanging"]);
   const { holdSeconds, dropSeconds, landingRootHeight }: AutoMovieMotionHumanLadderTreeClimb.IBranchDrop =
     context.params;
@@ -40,7 +48,7 @@ export function ladderTreeClimbDropFromBranch(
         { name: "drop", length: dropSeconds, fixed: true, event: false },
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.fly(context, {
       phases,

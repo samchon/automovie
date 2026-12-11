@@ -455,8 +455,11 @@ export function planSupport(
     const completed: number = events?.length ?? 0;
     const priorFloor: SupportFloorLaid = laid;
     const priorTime: number = time;
-    const fitted: IAutoMovieResult<void, IAutoMovieMotionError, null> =
-      readHumanValidation(context, (): void => fitStance(i), priorTime);
+    const fitted: IAutoMovieResult<undefined, IAutoMovieMotionError, null> =
+      readHumanValidation(context, (): undefined => {
+        fitStance(i);
+        return undefined;
+      }, priorTime);
     if (fitted.success) continue;
     failure = fitted;
     // A failed transfer cannot publish the bear or lift keys before its

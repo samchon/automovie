@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanOperate,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanTravelLeaf,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -41,7 +40,7 @@ export namespace AutoMovieMotionHumanAffordance {
    */
   export function operate(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+  ): ReturnType<typeof affordanceOperate> {
     return affordanceOperate(context);
   }
 }

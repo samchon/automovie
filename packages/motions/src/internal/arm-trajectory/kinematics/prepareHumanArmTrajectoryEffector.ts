@@ -243,15 +243,17 @@ export function prepareHumanArmTrajectoryEffector(
             arm.lower[2],
           ],
         });
+        if (!c.every(Number.isFinite)) continue;
         const placed: Chain = resolve(c);
-        if (AutoMovieEngineVector3.distance(placed.wrist, wrist) > precision)
+        if (!(AutoMovieEngineVector3.distance(placed.wrist, wrist) <= precision))
           continue;
         if (hand === undefined) return c;
         const turned: number[] = distal(placed.upper, hand, c);
+        if (!turned.every(Number.isFinite)) continue;
         const shown: Chain = resolve(turned);
         if (
-          1 - Math.abs(dot(hand, shown.hand)) > Math.sqrt(Number.EPSILON) ||
-          AutoMovieEngineVector3.distance(shown.wrist, wrist) > precision
+          !(1 - Math.abs(dot(hand, shown.hand)) <= Math.sqrt(Number.EPSILON)) ||
+          !(AutoMovieEngineVector3.distance(shown.wrist, wrist) <= precision)
         )
           continue;
         return turned;

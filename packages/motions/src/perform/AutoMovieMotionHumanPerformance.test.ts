@@ -7813,7 +7813,7 @@ describe("perform flight turns", () => {
       moments: { x: 2, y: 2, z: 2 },
       rotation: identity(),
     };
-    const result: AutoMovieEngineMotionAirborneTakeoff.ISolution =
+    const result: ReturnType<typeof AutoMovieEngineMotionAirborneTakeoff.prepareSolve> =
       AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
         history: () => ({ inertia, relative: ZERO }),
         q0,
@@ -7824,8 +7824,9 @@ describe("perform flight turns", () => {
         twist,
         tolerance: 1e-8,
       });
-    assert.ok(result.met, "the requested turn is admitted");
-    return result;
+    assert.ok(result.success, !result.success ? result.errors[0]?.reason : undefined);
+    assert.ok(result.value.met, "the requested turn is admitted");
+    return result.value;
   }
 
   /**

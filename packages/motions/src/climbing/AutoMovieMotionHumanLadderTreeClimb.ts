@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanBaseClimbBranches,
   IAutoMovieMotionHumanBaseClimbLadder,
   IAutoMovieMotionHumanClimbLadder,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { ladderTreeClimbClimbLadder } from "../internal/ladder-tree-climb/ladderTreeClimbClimbLadder";
@@ -50,7 +49,7 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    */
   export function dropFromBranch(
     context: IAutoMovieMotionHumanActionContext<IBranchDrop>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof ladderTreeClimbDropFromBranch> {
     return ladderTreeClimbDropFromBranch(context);
   }
 

@@ -8,6 +8,7 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanProp,
+  IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSoftAnchor,
@@ -15,7 +16,6 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { is } from "typia";
 
 import type { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
@@ -30,26 +30,8 @@ export function createHumanObjectTextile(
   IAutoMovieMotionError | IAutoMovieConstraintError,
   null
 > {
-  /** The published cloth properties used by the soft domain. */
-  interface IPanel {
-    kind: "cloth";
-    panel: IAutoMovieTransform;
-    width: number;
-    length: number;
-    arealMass: number;
-    thickness: number;
-    hoist: IFlagHoist | null;
-  }
-  /** The published cord properties used by the soft domain. */
-  interface ILine {
-    kind: "cord";
-    ends: ICordEndpoints;
-    linearMass: number;
-    diameter: number;
-  }
-
   const { columns, rows, staff }: AutoMovieMotionHumanObject.ITextile = options;
-  if (!is<IPanel | ILine>(record))
+  if (!isMaterialRecord(record))
     return {
       success: false,
       value: null,
@@ -193,14 +175,61 @@ export function createHumanObjectTextile(
   }
 }
 
-/** The two material endpoints of the flag's hoist. */
-interface IFlagHoist {
-  from: IAutoMovieVector3;
-  to: IAutoMovieVector3;
+/** The published material of a cloth panel. */
+interface IPanel {
+  kind: "cloth";
+  panel: IAutoMovieTransform;
+  width: number;
+  length: number;
+  arealMass: number;
+  thickness: number;
+  hoist: IMaterialEndpoints | null;
 }
 
-/** The two named material ends of the stock cord. */
-interface ICordEndpoints {
+/** The published material of a cord. */
+interface ILine {
+  kind: "cord";
+  ends: IMaterialEndpoints;
+  linearMass: number;
+  diameter: number;
+}
+
+/** The two ends of a cord or a sewn edge. */
+interface IMaterialEndpoints {
   readonly from: IAutoMovieVector3;
   readonly to: IAutoMovieVector3;
+}
+
+function isMaterialRecord(value: unknown): value is IPanel | ILine {
+  if (!isRecord(value)) return false;
+  if (value.kind === "cord")
+    return isEndpoints(value.ends) &&
+      Number.isFinite(value.linearMass) && Number.isFinite(value.diameter);
+  return value.kind === "cloth" &&
+    isTransform(value.panel) &&
+    Number.isFinite(value.width) && Number.isFinite(value.length) &&
+    Number.isFinite(value.arealMass) && Number.isFinite(value.thickness) &&
+    (value.hoist === null || isEndpoints(value.hoist));
+}
+
+function isEndpoints(value: unknown): value is IMaterialEndpoints {
+  return isRecord(value) && isPoint(value.from) && isPoint(value.to);
+}
+
+function isTransform(value: unknown): value is IAutoMovieTransform {
+  return isRecord(value) && isPoint(value.translation) &&
+    isRotation(value.rotation) && isPoint(value.scale);
+}
+
+function isRotation(value: unknown): value is IAutoMovieQuaternion {
+  return isRecord(value) && isPoint(value) && Number.isFinite(value.w);
+}
+
+function isPoint(value: unknown): value is IAutoMovieVector3 {
+  return isRecord(value) &&
+    Number.isFinite(value.x) && Number.isFinite(value.y) && Number.isFinite(value.z);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
 }

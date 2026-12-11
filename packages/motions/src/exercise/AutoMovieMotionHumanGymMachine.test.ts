@@ -59,7 +59,9 @@ test("The equipment plan shares one travel with the five material contacts", asy
     const prop = AutoMovieMotionHumanObject.prop(request.on, model, placement);
     const seat: IAutoMovieMotionHumanSeated.ISeat = requireMotionValue(AutoMovieMotionHumanObject.prepareSeat(model, request.seat, request.on))(placement);
     const before = motionActionContext(body, { seat, hold: 0.2 }, { at: { ...seat.at, y: 0 }, props: [prop] });
-    const transfer = AutoMovieMotionHumanSeatedTransitions.sitCarried(before);
+    const transfer: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanSeatedTransitions.sitCarried(before),
+    );
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, transfer);
     const frames = transfer.inputs.map((input) => prepareHumanFrame(before, input.target)(undefined));
     const posture = read(transfer.end, frames.map((frame) => frame.sample(transfer.end)), undefined, before.entry.posture);

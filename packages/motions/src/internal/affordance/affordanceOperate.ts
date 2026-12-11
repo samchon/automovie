@@ -15,6 +15,7 @@ import { interrupts as operateInterrupts } from "../arm-targeting/operate/interr
 import { overlay as operateOverlay } from "../arm-targeting/operate/overlay";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { prepareGripOperate } from "../grip/gripOperate";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /**
  * Work a mechanism with the chosen hand, then recover.
@@ -28,9 +29,8 @@ export function affordanceOperate(
 > {
   const operated: ReturnType<typeof prepareGripOperate> =
     prepareGripOperate(context, context.params);
-  if (!operated.success && operated.value === null)
-    return { ...operated, value: null };
-  const motion: IAutoMovieMotionHumanGrip.IOperation = operated.value;
+  const motion: IAutoMovieMotionHumanGrip.IOperation | null = operated.value;
+  if (motion === null) return noHumanMotionValue(operated);
   const phases: IAutoMovieMotionHumanPhases<"operate"> = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "operate", length: motion.end, fixed: true, event: false },
