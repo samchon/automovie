@@ -2,7 +2,6 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { layerEquineBreathingArchetype } from "../internal/quadruped-anatomy/layerEquineBreathingArchetype";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * An equid's breathing, a layer over any of its rides: the barrel's displayed
@@ -102,6 +101,6 @@ export namespace AutoMovieArchetypeEquineBreathing {
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
     options: IOptions,
   ): AutoMovieArchetype.IAdmission<IRide<Id, D>> {
-    return prepareArchetypeOperation(() => layerEquineBreathingArchetype<Id, D>(animal, ride, options));
+    return layerEquineBreathingArchetype(animal, ride, options);
   }
 }

@@ -13,6 +13,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import { reportArchetypeRideArticulation } from "../articulated-placement/reportArchetypeRideArticulation";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { EquineLineHeld } from "./EquineLineHeld";
@@ -52,7 +53,7 @@ export function layerEquineLine<Id extends string, D extends string>(
     );
     const label: string = resting.name ?? resting.id;
     if (span === undefined)
-      return reported(base, resting, [createArchetypeError({
+      return reportArchetypeRideArticulation(base, resting, [createArchetypeError({
         kind: "parameter",
         archetype: resting.archetype,
         axis: "span",
@@ -63,7 +64,7 @@ export function layerEquineLine<Id extends string, D extends string>(
         location: { filmTime: seconds },
       })]);
     if (!resting.affordances.some((each: IAutoMovieAffordance): boolean => each.id === lead))
-      return reported(base, resting, [createArchetypeError({
+      return reportArchetypeRideArticulation(base, resting, [createArchetypeError({
         kind: "affordance",
         archetype: resting.archetype,
         axis: "affordance",
@@ -91,7 +92,7 @@ export function layerEquineLine<Id extends string, D extends string>(
     const laid: AutoMovieArchetype.IAdmission<AutoMovieArchetypeSpan.IState> =
       AutoMovieArchetypeSpan.state(resting.archetype, span, resting.parts, contacts);
     if (!laid.success)
-      return reported(base, resting, laid.errors.map((finding) => ({
+      return reportArchetypeRideArticulation(base, resting, laid.errors.map((finding) => ({
         ...finding,
         location: { filmTime: seconds, ...finding.location },
       })));
@@ -121,35 +122,12 @@ export function layerEquineLine<Id extends string, D extends string>(
         fix: "Keep the tied head within the tether's reach of the ring, or tie a longer tether.",
         location: { filmTime: seconds },
       }));
-    if (limits.length !== 0) return reported(base, resting, limits);
+    if (limits.length !== 0) return reportArchetypeRideArticulation(base, resting, limits);
     const posed: AutoMovieArchetype<Id, D> = resting.reposed(
       resting.parts,
       contacts.map((contact: IAutoMovieAffordance): IAutoMovieTransform => contact.frame),
     );
-    return reported(base, posed, []);
-  }
-
-  /** Keep the playable pose and the findings from its independent pose layers. */
-  function reported(
-    base: AutoMovieArchetypeRide.ISample<Id, D>,
-    shown: AutoMovieArchetype<Id, D>,
-    limits: readonly IAutoMovieArchetypeError[],
-  ): AutoMovieArchetypeRide.ISample<Id, D> {
-    const source: AutoMovieArchetypeRide.ISample<Id, D>["articulation"] = base.articulation;
-    if (source?.success === false || limits.length !== 0)
-      return {
-        ...base,
-        archetype: shown,
-        articulation: {
-          success: false,
-          value: source?.success === false && source.value === null ? null : shown,
-          errors: [...(source?.success === false ? source.errors : []), ...limits],
-          ...(source?.warnings === undefined ? {} : { warnings: source.warnings }),
-        },
-      };
-    return source === undefined
-      ? { ...base, archetype: shown }
-      : { ...base, archetype: shown, articulation: { ...source, value: shown } };
+    return reportArchetypeRideArticulation(base, posed);
   }
   const value: AutoMovieArchetypeRide.IRide<Id, D> = {
     plan: ride.plan,

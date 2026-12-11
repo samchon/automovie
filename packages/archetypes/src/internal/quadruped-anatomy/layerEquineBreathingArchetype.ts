@@ -6,6 +6,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieArchetypeError,
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
@@ -16,10 +17,13 @@ import type { AutoMovieArchetypeEquineBreathing } from "../../animals/AutoMovieA
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import { QuadrupedRecord } from "../quadruped-placement/QuadrupedRecord";
-import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
+import { reportArchetypeRideArticulation } from "../articulated-placement/reportArchetypeRideArticulation";
+import type { IQuadrupedCarriageOfResult } from "../quadruped-placement/IQuadrupedCarriageOfResult";
+import { admitQuadrupedCarriage } from "../quadruped-placement/admitQuadrupedCarriage";
+import { admitQuadrupedRecord } from "../quadruped-placement/admitQuadrupedRecord";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { EQUINE_BREATHING_FLARE } from "./EQUINE_BREATHING_FLARE";
 import { EQUINE_BREATHING_REST_RATE } from "./EQUINE_BREATHING_REST_RATE";
 import { EQUINE_BREATHING_STRIDE_DEPTH } from "./EQUINE_BREATHING_STRIDE_DEPTH";
@@ -35,13 +39,18 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
   animal: AutoMovieArchetype<Id, D>,
   ride: AutoMovieArchetypeRide.IRide<Id, D>,
   options: AutoMovieArchetypeEquineBreathing.IOptions,
-): AutoMovieArchetypeEquineBreathing.IRide<Id, D> {
-  const efforts: readonly AutoMovieArchetypeEquineBreathing.IEffort[] =
+): AutoMovieArchetype.IAdmission<AutoMovieArchetypeEquineBreathing.IRide<Id, D>> {
+  const efforts: AutoMovieArchetype.IAdmission<readonly AutoMovieArchetypeEquineBreathing.IEffort[]> =
     admitEquineBreathing(animal.archetype, options.efforts ?? []);
-  const record: AutoMovieArchetypeQuadruped.IRecord =
-    QuadrupedRecord(animal);
-  const carriers: ReturnType<typeof ofQuadrupedCarriage> =
-    ofQuadrupedCarriage(animal, record.species);
+  if (!efforts.success) return efforts;
+  const admitted: AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadruped.IRecord> =
+    admitQuadrupedRecord(animal);
+  if (!admitted.success) return admitted;
+  const record: AutoMovieArchetypeQuadruped.IRecord = admitted.value;
+  const bound: AutoMovieArchetype.IAdmission<IQuadrupedCarriageOfResult> =
+    admitQuadrupedCarriage(animal, record.species);
+  if (!bound.success) return bound;
+  const carriers: IQuadrupedCarriageOfResult = bound.value;
   const landings: readonly number[] = ride.instants
     .filter(
       (instant: AutoMovieArchetypeRide.IRideInstant): boolean =>
@@ -86,7 +95,7 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
     (part: IAutoMovieModelPart): boolean => part.id === display?.ribcage,
   );
   if (display === undefined || ribcage === -1)
-    throw createArchetypeError({
+    return refuseArchetypeOperation({
       kind: "parameter",
       archetype: animal.archetype,
       axis: "breathing.ribcage",
@@ -110,7 +119,7 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
   );
 
   const clock: (t: number) => AutoMovieArchetypeEquineBreathing.IBreath =
-    prepareClockEquineBreathing(efforts);
+    prepareClockEquineBreathing(efforts.value);
 
   function breath(t: number): AutoMovieArchetypeEquineBreathing.IBreath {
     const last: { time: number; locked: boolean } | undefined =
@@ -148,10 +157,20 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
         ),
       );
     const model: AutoMovieArchetype<Id, D> = base.archetype;
-    const posed: IAutoMovieModelPart = model.parts[ribcage]!;
-    const frame: IAutoMovieTransform | null = posed.transform;
-    if (posed.id !== ribcageId || frame === null)
-      throw new RangeError("A breathing ride must carry its display ribcage");
+    const posed: IAutoMovieModelPart | undefined = model.parts[ribcage];
+    if (posed === undefined || posed.id !== ribcageId || posed.transform === null) {
+      const error: IAutoMovieArchetypeError = createArchetypeError({
+        kind: "articulation",
+        archetype: model.archetype,
+        axis: "breathing.ribcage",
+        value: posed?.id,
+        reason: "A breathing ride must carry its display ribcage",
+        fix: "Use a posed horse with the prepared display ribcage.",
+        location: { filmTime: t },
+      });
+      return reportArchetypeRideArticulation(base, model, [error]);
+    }
+    const frame: IAutoMovieTransform = posed.transform;
     const grown: IQuadrupedBarrelSection = grownQuadrupedBarrel(
       section,
       growth,
@@ -206,9 +225,9 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
           ? outward(contact.frame)
           : AutoMovieArchetypeFrame.copy(contact.frame),
     );
-    return { ...base, archetype: model.reposed(parts, frames) };
+    return reportArchetypeRideArticulation(base, model.reposed(parts, frames));
   }
-  return {
+  const value: AutoMovieArchetypeEquineBreathing.IRide<Id, D> = {
     plan: ride.plan,
     duration: ride.duration,
     instants: ride.instants,
@@ -222,4 +241,5 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
       );
     },
   };
+  return { success: true, value };
 }

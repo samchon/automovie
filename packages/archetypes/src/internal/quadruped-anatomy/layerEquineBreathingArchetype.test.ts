@@ -38,7 +38,7 @@ describe("layerEquineBreathingArchetype", (): void => {
     deceleration: 1,
     legs: [{ kind: "straight", length: 4 }],
   }));
-  const breathing = layerEquineBreathingArchetype(horse, ride, { gait: "walk" });
+  const breathing = requireArchetypeFixture(layerEquineBreathingArchetype(horse, ride, { gait: "walk" }));
 
   test("keeps the ride's plan, duration and instants", (): void => {
     assert.equal(breathing.plan, ride.plan);
@@ -73,7 +73,7 @@ describe("layerEquineBreathingArchetype", (): void => {
     const carriers = ofQuadrupedCarriage(fitted, speciesQuadrupedArchetype(fitted));
     // At t = 0 the breath is full: phase 0.
     const base = fittedRide.at(0).archetype;
-    const swollen = layerEquineBreathingArchetype(fitted, fittedRide, { gait: "walk" }).at(0).archetype;
+    const swollen = requireArchetypeFixture(layerEquineBreathingArchetype(fitted, fittedRide, { gait: "walk" })).at(0).archetype;
     const ribcage: IAutoMovieModelPart | undefined =
       swollen.parts.find((part: IAutoMovieModelPart): boolean => part.id === EQUINE_BREATHING_RIBCAGE);
     const rest: IAutoMovieModelPart | undefined =
@@ -160,10 +160,10 @@ describe("layerEquineBreathingArchetype", (): void => {
 
   test("keeps every rest geometry, cell, mass and record through a stride and a recovery", (): void => {
     // A hard effort: the nostrils flare and the barrel swells deep, then both fall back to rest.
-    const hard = layerEquineBreathingArchetype(horse, ride, {
+    const hard = requireArchetypeFixture(layerEquineBreathingArchetype(horse, ride, {
       gait: "walk",
       efforts: [{ from: 0, duration: ride.duration, rate: EQUINE_BREATHING_FLARE.rate, depth: 4 * EQUINE_BREATHING_REST_DEPTH }],
-    });
+    }));
     let flared: number = 0;
     for (let k = 0; k <= 40; k++) {
       const t: number = (ride.duration * k) / 40;
@@ -206,7 +206,7 @@ describe("layerEquineBreathingArchetype", (): void => {
       deceleration: 1,
       legs: [{ kind: "straight", length: 4 }],
     }));
-    const saddledBreathing = layerEquineBreathingArchetype(saddled, saddledRide, { gait: "walk" });
+    const saddledBreathing = requireArchetypeFixture(layerEquineBreathingArchetype(saddled, saddledRide, { gait: "walk" }));
     const sample = saddledBreathing.at(0.4);
     const expected = AutoMovieArchetypeFrame.compose(sample.placement, sample.archetype.affordance("seat").frame);
     assert.ok(AutoMovieEngineVector3.distance(saddledBreathing.frame("seat", 0.4).translation, expected.translation) <= 1e-12);
