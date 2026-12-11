@@ -55,7 +55,7 @@ export namespace IAutoMovieMotionHumanObject {
     affordances?: readonly IAutoMovieAffordance[] | null;
 
     /** Endpoints of a declared span at this model's current articulation state. */
-    span?(id: string): ISpanEnds;
+    span?: SpanReader;
 
     /** Its colliders in its own space, for a hand to close on. */
     shapes?(): IAutoMoviePhysicalShape[];
@@ -90,6 +90,9 @@ export namespace IAutoMovieMotionHumanObject {
     /** The second endpoint in the model's posed space, in metres. */
     to: IAutoMovieVector3;
   }
+
+  /** Read a declared span's endpoints or the model's placement findings. */
+  export type SpanReader = (id: string) => IAutoMovieResult<ISpanEnds, IAutoMovieArchetypeError, null>;
 
   /** The model's declared span geometry and its current endpoint reader. */
   export type ISpanModel = IModel &

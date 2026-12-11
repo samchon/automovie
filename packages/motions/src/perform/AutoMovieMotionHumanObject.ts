@@ -166,7 +166,7 @@ export namespace AutoMovieMotionHumanObject {
     model: IAutoMovieMotionHumanObject.ISpanModel,
     span: string,
     props: IAutoMovieMotionHumanObject.ICord,
-  ): IAutoMovieMotionHumanProp {
+  ): ReturnType<typeof createHumanObjectCord> {
     return createHumanObjectCord(model, span, props);
   }
 

@@ -2,9 +2,11 @@ import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -22,7 +24,7 @@ export function prepareSupportingGrip(
   hand: AutoMovieHumanSide,
   reader: IAutoMovieMotionHumanPropReader,
   site: IAutoMovieAffordance,
-): IPreparedSupportingGrip | undefined {
+): IAutoMovieResult<IPreparedSupportingGrip | undefined, IAutoMovieMotionError, null> {
   const lead: AutoMovieHumanSide = hand === "left" ? "right" : "left";
   const { prop }: IAutoMovieMotionHumanPropReader = reader;
   if (
@@ -34,17 +36,18 @@ export function prepareSupportingGrip(
     prop.point !== undefined ||
     prop.poseAt !== undefined
   )
-    return undefined;
+    return { success: true, value: undefined };
 
-  const held = readHeldFrameTarget(context, prop.subject, lead);
+  const held: ReturnType<typeof readHeldFrameTarget> = readHeldFrameTarget(context, prop.subject, lead);
+  if (!held.success) return held;
   const local: IAutoMovieRigidTransform = {
     position: site.frame.translation,
     rotation: site.frame.rotation,
   };
   const before = prepareHumanBeneath(context);
-  const frameAt = prepareLiveHumanFrame(context, held);
-  return {
-    target: { type: "offset", of: held, transform: local },
+  const frameAt: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(context, held.value);
+  const value: IPreparedSupportingGrip = {
+    target: { type: "offset", of: held.value, transform: local },
     fit: (time) => {
       const posture: IAutoMovieMotionHumanPosture = before(time);
       const frame: IAutoMovieRigidTransform = frameAt.at(() => posture, time);
@@ -56,4 +59,5 @@ export function prepareSupportingGrip(
       };
     },
   };
+  return { ...held, value };
 }

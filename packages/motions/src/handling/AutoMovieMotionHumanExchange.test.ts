@@ -486,7 +486,9 @@ describe("handling handshake offer entry", () => {
         const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
           display(at),
         );
-        assert.ok(clearance(at, time)[0]!.distance >= -AutoMovieEngineFilmTolerance.SELF, `the ring clears its own thigh at ${time} s`);
+        const [distance]: NonNullable<ReturnType<ReturnType<typeof AutoMovieMotionHumanClearance.prepareQuery>>["value"]> =
+          requireMotionValue(clearance(at, time));
+        assert.ok(distance!.distance >= -AutoMovieEngineFilmTolerance.SELF, `the ring clears its own thigh at ${time} s`);
         assert.ok(vclose(
             position(bones, "leftHand"),
             position(initial, "leftHand"),

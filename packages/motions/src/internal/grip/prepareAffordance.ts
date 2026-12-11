@@ -72,9 +72,11 @@ export function prepareAffordance<Instant extends string>(
       reason: `the prop ${prop} declares no affordance ${props.target.site}`,
       fix: "name an affordance the prop declares",
     }], t);
-  const supporting: IPreparedSupportingGrip | undefined = take
+  const support: ReturnType<typeof prepareSupportingGrip> | undefined = take
     ? undefined
     : prepareSupportingGrip(context, props.side, reader, declared);
+  if (support?.success === false) return support;
+  const supporting: IPreparedSupportingGrip | undefined = support?.value;
   // The grasp the arm reaches best among those the affordance's shape (and
   // a later use) admits (`motionHumanGripChoice`), so the hand's attitude on
   // the site is one the wrist can hold, at the closure and at every fixed
@@ -104,7 +106,8 @@ export function prepareAffordance<Instant extends string>(
           start,
           props.along,
         );
-  if (placedAlong?.success === false) return placedAlong;
+  if (placedAlong?.success === false)
+    return support?.warnings === undefined ? placedAlong : { ...placedAlong, warnings: [...support.warnings, ...(placedAlong.warnings ?? [])] };
   const shift: number = placedAlong?.value ?? 0;
   // The hand arrives along the grasp's approach, its last stretch straight
   // along it (the `place.setback` default), so the open digits come onto the
@@ -142,7 +145,7 @@ export function prepareAffordance<Instant extends string>(
     choosing,
     options,
   );
-  const warnings: IAutoMovieMotionError[] = [...(placedAlong?.warnings ?? []), ...(choice.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [...(support?.warnings ?? []), ...(placedAlong?.warnings ?? []), ...(choice.warnings ?? [])];
   if (!choice.success) return { ...choice, warnings };
   let chosen: IHumanGripChoiceChosen = choice.value;
   const close: ReturnType<typeof prepareCloseHumanGrip> = prepareCloseHumanGrip(context.body, props.side, chosen.grip);

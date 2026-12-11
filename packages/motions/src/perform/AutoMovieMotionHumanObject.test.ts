@@ -930,9 +930,9 @@ describe("perform object cord tethers", () => {
 
   /** A strap of 1 m between two attachments 0.2 m apart. */
   const MODEL: IAutoMovieMotionHumanObject.ISpanModel = {
-    span: (): IAutoMovieMotionHumanObject.ISpanEnds => ({
-      from: { x: -0.1, y: 0, z: 0 },
-      to: { x: 0.1, y: 0, z: 0 },
+    span: (): ReturnType<IAutoMovieMotionHumanObject.SpanReader> => ({
+      success: true,
+      value: { from: { x: -0.1, y: 0, z: 0 }, to: { x: 0.1, y: 0, z: 0 } },
     }),
     spans: [{ id: "strap", radius: 0.005, length: 1 }],
   };
@@ -1009,7 +1009,7 @@ describe("perform object cord tethers", () => {
    *    nearer attachment; the same cord without tethers sags past it.
    */
   test("The stock span cord declares geodesic tethers at its rest length, so a heavy cord solved at one sweep a step never runs farther from what holds it than the cord's length between them", () => {
-    const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.cord(
+    const prop: IAutoMovieMotionHumanProp = requireMotionValue(AutoMovieMotionHumanObject.cord(
       MODEL,
       "strap",
       {
@@ -1029,7 +1029,7 @@ describe("perform object cord tethers", () => {
         },
         friction: 0,
       },
-    );
+    ));
     const domain = prop.soft;
     if (domain === undefined || !("lattice" in domain))
       throw new Error("a model cord must declare a lattice");

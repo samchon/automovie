@@ -13,6 +13,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { testAffordance } from "../test/motions/testAffordance";
 import { prepareSupportingGrip } from "./prepareSupportingGrip";
 
@@ -53,12 +54,12 @@ test("places a supporting grip on the lead hand's fitted rigid prop", async () =
   });
   const moving = AutoMovieMotionHumanAuthoring.over(entry, [translated]);
   const reader: IAutoMovieMotionHumanPropReader = moving.prop("bar");
-  const support = prepareSupportingGrip(moving, "left", reader, site);
+  const support = requireMotionValue(prepareSupportingGrip(moving, "left", reader, site));
   assert.ok(support);
   const fitted = support.fit(0.5);
   assert.ok(Math.abs(fitted.frame.position.x - 0.1) < 1e-10);
   assert.ok(Math.abs(fitted.site.position.x - 0.3) < 1e-10);
   assert.equal(fitted.reader.frame(0.5), fitted.frame);
   assert.equal(reader.frame(0.5).position.x, -0.4);
-  assert.equal(prepareSupportingGrip(moving, "right", reader, site), undefined);
+  assert.equal(requireMotionValue(prepareSupportingGrip(moving, "right", reader, site)), undefined);
 });

@@ -401,7 +401,7 @@ export namespace IAutoMovieMotionHumanProp {
     shapes?: readonly IAutoMoviePhysicalShape[];
 
     /** The model's authored span endpoints in this posed model's local frame. */
-    span?(id: string): IAutoMovieMotionHumanObject.ISpanEnds;
+    span?: IAutoMovieMotionHumanObject.SpanReader;
   }
 
   /** An articulation's travel run by the prop itself from a start instant. */
