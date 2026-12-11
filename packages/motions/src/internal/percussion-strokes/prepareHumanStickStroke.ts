@@ -18,6 +18,7 @@ import {
   AutoMovieMotionHumanVariation,
 } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law";
+import { requireHumanObjectCheck } from "../object-affordances/requireHumanObjectCheck";
 import { AutoMovieMotionHumanObject } from "../../perform";
 
 /**
@@ -34,14 +35,14 @@ export function prepareHumanStickStroke(
     side: hand,
     axis: "stick",
   });
-  AutoMovieMotionHumanRefusal.unwrap(
+  requireHumanObjectCheck(
     AutoMovieMotionHumanObject.check(context, {
       prop: stick,
       sites: ["grip", "face"],
     }),
     "stick",
   );
-  AutoMovieMotionHumanRefusal.unwrap(
+  requireHumanObjectCheck(
     AutoMovieMotionHumanObject.check(context, { prop, kind: "fixture" }),
     axis,
   );

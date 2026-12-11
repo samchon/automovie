@@ -20,6 +20,7 @@ import {
   AutoMovieMotionHumanTrace,
 } from "../../authoring";
 import { AutoMovieMotionHumanRefusal } from "../../law";
+import { requireHumanObjectCheck } from "../object-affordances/requireHumanObjectCheck";
 import { AutoMovieMotionHumanObject } from "../../perform";
 import { HUMAN_BOW_LIFT } from "./HUMAN_BOW_LIFT";
 import { HUMAN_BOW_TILT } from "./HUMAN_BOW_TILT";
@@ -58,7 +59,7 @@ export function prepareHumanBowViolin(
     0,
     "s",
   );
-  AutoMovieMotionHumanRefusal.unwrap(
+  requireHumanObjectCheck(
     AutoMovieMotionHumanObject.check(context, {
       prop: violin,
       kind: "fixture",

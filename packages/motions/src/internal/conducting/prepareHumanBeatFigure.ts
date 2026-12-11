@@ -15,6 +15,7 @@ import type {
 } from "../../authoring/AutoMovieMotionHumanInstrumentStroke";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law";
+import { requireHumanObjectCheck } from "../object-affordances/requireHumanObjectCheck";
 import { AutoMovieMotionHumanObject } from "../../perform";
 import { HUMAN_BEAT_FIGURE_HALF } from "./HUMAN_BEAT_FIGURE_HALF";
 import { HUMAN_BEAT_FIGURE_REBOUND } from "./HUMAN_BEAT_FIGURE_REBOUND";
@@ -40,7 +41,7 @@ export function prepareHumanBeatFigure(
     1,
     "hands",
   );
-  AutoMovieMotionHumanRefusal.unwrap(
+  requireHumanObjectCheck(
     AutoMovieMotionHumanObject.check(context, { prop: baton, sites: ["tip"] }),
     "baton",
   );

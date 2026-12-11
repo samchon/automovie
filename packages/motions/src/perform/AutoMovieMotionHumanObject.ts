@@ -3,9 +3,8 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanMeasureFailure,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanObject,
-  IAutoMovieMotionHumanObjectChecked,
   IAutoMovieMotionHumanObjectOver,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanProp,
@@ -13,6 +12,7 @@ import type {
   IAutoMovieMotionObstacleAperture,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
+  IAutoMovieValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -299,8 +299,8 @@ export namespace AutoMovieMotionHumanObject {
    * travels and the hand that holds it.
    *
    * Use it before composing, in place of comparing a prop's data with a number of
-   * one's own. Omitted inputs are not checked, and the first that fails is
-   * reported. Nothing moves, and skill and seed change nothing.
+   * one's own. It reports every independent failure for the supplied checks.
+   * Nothing moves, and skill and seed change nothing.
    *
    * - `kind`: `fixture` is a prop declared `fixed`; `portable` is any other;
    *   `ball` is a portable prop of exactly one sphere shape.
@@ -320,8 +320,8 @@ export namespace AutoMovieMotionHumanObject {
    * @param context The occurrence's context.
    * @param props The prop, what it must be, and the second, seconds since the
    *   action's start (0 when absent).
-   * @returns Success, or an `affordance` failure on the first input the prop
-   *   fails, with the prop's own value and what passes: `prop` for a subject
+   * @returns Success, or the located `affordance` findings with each observed
+   *   value and what passes: `prop` for a subject
    *   the performance lacks, `kind`, `sites[i]`, `joints[i].articulation` for
    *   an articulation it lacks, `joints[i].travel` for a travel outside the
    *   tolerance, or `held`.
@@ -329,9 +329,7 @@ export namespace AutoMovieMotionHumanObject {
   export function check(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanObject.ICheck,
-  ):
-    | IAutoMovieMotionHumanObjectChecked
-    | IAutoMovieMotionHumanMeasureFailure {
+  ): IAutoMovieValidation<undefined, IAutoMovieMotionError> {
     return checkHumanObjectAdmission(context, props);
   }
 
@@ -356,18 +354,16 @@ export namespace AutoMovieMotionHumanObject {
    * @param context The occurrence's context.
    * @param props The surface, the frame whose origin is read, and the second,
    *   seconds since the action's start.
-   * @returns The place, or `affordance` (axis `site`) for a surface the prop
-   *   lacks or one with a missing or invalid outline: name a surface with a
+   * @returns The place, or `affordance` (axis `prop` or `site`) for a missing
+   *   prop or surface or an invalid outline: name a surface with a
    *   simple outline of nonzero area; or
    *   `reach` (axis `target`) for a point outside it, its value the metres to
    *   the outline's nearest edge: move the point onto the surface.
-   * @throws {Error} When the performance has no prop of that subject, as
-   *   `AutoMovieMotionHumanFrame.face` throws.
    */
   export function over(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanObject.IOver,
-  ): IAutoMovieMotionHumanObjectOver | IAutoMovieMotionHumanMeasureFailure {
+  ): IAutoMovieValidation<IAutoMovieMotionHumanObjectOver, IAutoMovieMotionError> {
     return readHumanObjectOverSurface(context, props);
   }
 }

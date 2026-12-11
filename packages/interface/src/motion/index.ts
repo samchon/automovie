@@ -714,7 +714,6 @@ export type * from "./IAutoMovieMotionHumanMountRider";
 export type * from "./IAutoMovieMotionHumanMounted";
 export type * from "./IAutoMovieMotionHumanMutual";
 export type * from "./IAutoMovieMotionHumanObject";
-export type * from "./IAutoMovieMotionHumanObjectChecked";
 export type * from "./IAutoMovieMotionHumanObjectFloorPlacement";
 export type * from "./IAutoMovieMotionHumanObjectLegacyFloorPlacement";
 export type * from "./IAutoMovieMotionHumanObjectLegacyPlacement";

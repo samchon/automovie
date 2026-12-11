@@ -16,6 +16,7 @@ import type {
   AutoMovieMotionHumanInstrumentStroke,
 } from "../../authoring/AutoMovieMotionHumanInstrumentStroke";
 import { AutoMovieMotionHumanRefusal } from "../../law";
+import { requireHumanObjectCheck } from "../object-affordances/requireHumanObjectCheck";
 import { AutoMovieMotionHumanObject } from "../../perform";
 
 /**
@@ -27,7 +28,7 @@ export function prepareHumanBowHair(
   context: IAutoMovieMotionHumanActionContext,
   { bow, string, tilt, sounding, travel, clearance }: AutoMovieMotionHumanInstrumentStroke.IBowHair,
 ): AutoMovieMotionHumanInstrumentStroke.IBowHairPlan {
-  AutoMovieMotionHumanRefusal.unwrap(
+  requireHumanObjectCheck(
     AutoMovieMotionHumanObject.check(context, {
       prop: bow,
       sites: ["hairFrog", "hairTip"],
