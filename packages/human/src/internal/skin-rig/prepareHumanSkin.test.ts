@@ -4,13 +4,26 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type {
   IAutoMovieConstructionRealization,
+  IAutoMovieHelperPose,
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanSegmentFrame,
+  IAutoMovieHumanSkinInstance,
+  IAutoMovieHumanSkinInstanceSnapshot,
+  IAutoMovieHumanSkinPoint,
+  IAutoMovieHumanSkinPreparationStage,
+  IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
+  IAutoMovieMeshSkin,
   IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieHumanPreparedSkin } from "../../skeleton/AutoMovieHumanPreparedSkin";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
+import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVertices";
 import { humanJawAngles } from "./humanJawAngles";
 import { prepareHumanSkin } from "./prepareHumanSkin";
@@ -144,6 +157,58 @@ function syntheticMesh(
 }
 
 describe("prepareHumanSkin universal anatomical invariants", (): void => {
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation A contact-free preparation reports each completed stage in order, independently of the observer.
+   * @evidence contracts/development/testing.md#behavioral-verification Compare stage notifications with the prepared record while changing the observer's local copies.
+   * @evidence contracts/development/testing.md#independent-expectations The skeleton comes first, assembly last, and a disabled contact bake takes no lap.
+   */
+  test("stage progress preserves the measured times and reports only executed stages", (): void => {
+    const events: IAutoMovieHumanSkinPreparationStage[] = [];
+    const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
+      syntheticMesh(),
+      createHumanSkinTubeFrames(),
+      {
+        ...createHumanSkinTubeFace(),
+        contact: false,
+        onStage: (stage: IAutoMovieHumanSkinPreparationStage): void => {
+          events.push({ ...stage });
+          stage.milliseconds = -1;
+        },
+      },
+    );
+    assert.deepEqual(events, prepared.stages);
+    assert.equal(events[0]!.stage, "skeleton");
+    assert.equal(events.at(-1)!.stage, "model");
+    for (const event of events) {
+      assert.notEqual(event.stage, "contact");
+      assert.ok(event.milliseconds >= 0);
+    }
+  });
+
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation A partial skin can supply an isolated rigid eye without a mirrored piece.
+   * @evidence contracts/development/testing.md#behavioral-verification A lone globe survives preparation and rigid placement at rest.
+   * @evidence contracts/development/testing.md#independent-expectations The unmirrored eye belongs to the right bone and stays on its input coordinates at rest.
+   */
+  test("prepares a single right globe without a left piece", (): void => {
+    const positions: number[] = [0.08, 1.58, 0.032, 0.09, 1.58, 0.032, 0.08, 1.59, 0.032];
+    const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
+      syntheticMesh(),
+      createHumanSkinTubeFrames(),
+      {
+        ...createHumanSkinTubeFace(),
+        eyePieces: [{ name: "eye.globe", positions, indices: [0, 1, 2] }],
+      },
+    );
+    assert.equal(prepared.eyeMeshes.length, 1);
+    assert.equal(prepared.eyeMeshes[0]!.bone, "rightEye");
+    const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
+    const globe: Float64Array = instance.partPositions("eye.globe");
+    for (let i: number = 0; i < positions.length; ++i)
+      assert.ok(Math.abs(globe[i]! - positions[i]!) < 1e-12);
+    instance.dispose();
+  });
+
   test("derives all 55 humanoid bones + 6 roll helpers and passes model admission", (): void => {
     const prepared = prepareHumanSkin(syntheticMesh(1), createHumanSkinTubeFrames(1), {
       ...createHumanSkinTubeFace(1),
@@ -359,6 +424,54 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     }
   });
 
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation A gaze turns the eye and a silent viseme leaves the unrelated smile expression intact.
+   * @evidence contracts/development/testing.md#behavioral-verification The posed bone and effective morph weights are read through the skin instance.
+   * @evidence contracts/development/testing.md#independent-expectations Bone gaze consumes its channel before rendering, even when a carried shape has the same name.
+   */
+  test("bone gaze consumes its channel without also driving the carried gaze shape", (): void => {
+    const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
+      syntheticMesh(),
+      createHumanSkinTubeFrames(),
+      { ...createHumanSkinTubeFace(), contact: false },
+    );
+    // Supply matching morph names independently of the synthetic landmarks.
+    const targets: IAutoMovieMeshMorphTarget[] = [
+      "eyeLookDownLeft",
+      "mouthSmileRight",
+      "viseme_sil",
+    ].map(
+      (name: string): IAutoMovieMeshMorphTarget => ({
+        name,
+        indices: [28],
+        positions: [0, 0.001, 0],
+        normals: null,
+      }),
+    );
+    const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(
+      { ...prepared, bodyMesh: { ...prepared.bodyMesh, targets } },
+      undefined,
+    );
+    const eye: number = prepared.restBones.findIndex(
+      (bone: IAutoMovieResolvedBone): boolean => bone.bone === "leftEye",
+    );
+    assert.ok(eye >= 0);
+    assert.ok(
+      instance.patch({
+        expressionWeights: { eyeLookDownLeft: 1, mouthSmileRight: 0.5, viseme_sil: 1 },
+      }).success,
+    );
+    assert.notDeepEqual(
+      instance.resolvedBones()[eye]!.worldRotation,
+      prepared.restBones[eye]!.worldRotation,
+    );
+    assert.deepEqual(
+      Array.from(instance.morphWeights(), (value: number | undefined): number => value ?? 0),
+      [0, 0.5, 0],
+    );
+    instance.dispose();
+  });
+
   test("upper lip and lower lip keep distinct weights and separate when jaw opens", (): void => {
     const prepared = prepareHumanSkin(
       syntheticMesh(1),
@@ -513,6 +626,39 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     b.dispose();
   });
 
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation Tests helper scale through updates, snapshots, restore and refused patches.
+   * @evidence contracts/development/testing.md#behavioral-verification Exercises the public instance on a synthetic rig with a declared tongue helper.
+   * @evidence contracts/development/testing.md#independent-expectations A copied pose retains its scale when the input changes. A zero axis violates the positive scale contract.
+   */
+  test("copies helper scale and refuses a collapsed axis without changing the pose", (): void => {
+    const instance: IAutoMovieHumanSkinInstance = prepareHumanSkin(
+      syntheticMesh(),
+      createHumanSkinTubeFrames(),
+      createHumanSkinTubeFace(),
+    ).instantiate();
+    const helper: IAutoMovieHelperPose = {
+      bone: "tongueTip",
+      flexion: null,
+      abduction: null,
+      twist: null,
+      scale: { x: 1.25, y: 0.75, z: 1 },
+    };
+    const scale: IAutoMovieVector3 = { ...helper.scale! };
+    assert.ok(instance.patch({ helpers: [{ ...helper, scale }] }).success);
+    scale.x = 0;
+    const before: IAutoMovieHumanSkinInstanceSnapshot = instance.snapshot();
+    assert.deepEqual(before.pose.helpers?.[0]?.scale, helper.scale);
+    assert.equal(instance.patch({ helpers: [{ ...helper, scale }] }).success, false);
+    assert.deepEqual(instance.snapshot(), before);
+    assert.ok(instance.patch({ helpers: [{ ...helper, scale: null }] }).success);
+    assert.equal(instance.snapshot().pose.helpers?.[0]?.scale, null);
+    assert.ok(instance.restore(before).success);
+    before.pose.helpers![0]!.scale!.y = 1;
+    assert.deepEqual(instance.snapshot().pose.helpers?.[0]?.scale, helper.scale);
+    instance.dispose();
+  });
+
   test("geodesic harmonic smoothing diffuses across welded seams with zero air-gap bleed and pins rigid zones", (): void => {
     // Two disconnected 10-column dense strips (5 mm edges) separated by a 4 mm air gap:
     // Strip A has a welded seam at column 5 (trunk -> arm) transitioning from bone 0 to bone 1.
@@ -657,19 +803,26 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     );
   });
 
-  test("a vertex's located material coordinate skins onto the vertex under pose and expression", (): void => {
-    for (const method of ["linear", "dual-quaternion"] as const) {
-      const prepared = prepareHumanSkin(
+  for (const method of ["linear", "dual-quaternion"] as const)
+    /**
+     * @evidence contracts/development/common.md#meaningful-documentation Checks every vertex under combined pose and expression for both supported blends.
+     * @evidence contracts/development/testing.md#behavioral-verification Locates each vertex in a synthetic surface chart and reads its posed attachment through the instance.
+     * @evidence contracts/development/testing.md#independent-expectations At a triangle corner the barycentric interpolation must match the directly skinned vertex within one nanometre.
+     */
+    test(`${method} skins every located vertex onto its posed and expressed position`, (): void => {
+      const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
         createHumanSkinTubeMesh(),
         createHumanSkinTubeFrames(),
         { ...createHumanSkinTubeFace(), method },
       );
-      const undriven = (prepared.bodyMesh.targets ?? []).find(
+      const undriven: IAutoMovieMeshMorphTarget | undefined = (
+        prepared.bodyMesh.targets ?? []
+      ).find(
         (t: IAutoMovieMeshMorphTarget): boolean =>
           (t.driver ?? null) === null && t.name !== "jawOpen",
       );
       assert.ok(undriven !== undefined, "the tube carries an undriven target");
-      const instance = prepared.instantiate();
+      const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
       assert.equal(
         instance.patch({
           joints: [
@@ -683,7 +836,10 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       const posed: Float64Array = instance.positions();
       let worst: number = 0;
       for (let v: number = 0; v < posed.length / 3; ++v) {
-        const point = instance.skinPoint(prepared.locate(prepared.coordinate(v)));
+        const located: IAutoMovieHumanSkinPoint = prepared.locate(
+          prepared.coordinate(v),
+        );
+        const point: IAutoMovieVector3 = instance.skinPoint(located);
         worst = Math.max(
           worst,
           Math.hypot(
@@ -694,23 +850,108 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         );
       }
       assert.ok(worst <= 1e-9, `${method}: a vertex skins ${worst} m off its located point`);
+      instance.dispose();
+    });
+
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation The driven body rig rejects an unenclosed joint on open tubes and replaces roll slots on a closed box.
+   * @evidence contracts/development/testing.md#behavioral-verification Pose an arm, resolve each packed joint index and compare the restored solver records with their cold inputs.
+   * @evidence contracts/development/testing.md#independent-expectations A normalized binding stays inside its final palette and the body rig needs no roll helpers or bump targets.
+   */
+  test("the body palette contains every shared influence after removing roll slots", (): void => {
+    const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
+    const options: AutoMovieHumanPreparedSkin.IPrepareOptions = {
+      ...createHumanSkinTubeFace(),
+      bodyRig: true,
+    };
+    assert.throws(
+      () => AutoMovieHumanPreparedSkin.prepare(createHumanSkinTubeMesh(), frames, options),
+      /joint lies outside the skin|meets no skin/u,
+    );
+    // The box encloses the complete skeleton. One vertex on each lateral
+    // face belongs to the arm so the pose exercises a moving family.
+    const mesh: IAutoMovieConstructionRealization.IMesh = {
+      owners: ["trunk", "arm", "arm.mirror"],
+      positions: [
+        -0.5, -2, -1, 0.5, -2, -1, 0.5, 2, -1, -0.5, 2, -1,
+        -0.5, -2, 1, 0.5, -2, 1, 0.5, 2, 1, -0.5, 2, 1,
+        0.1, 1.2, -1, 0.1, 1.2, 1,
+      ],
+      indices: [
+        0, 3, 8, 3, 2, 8, 2, 1, 8, 1, 0, 8,
+        4, 5, 9, 5, 6, 9, 6, 7, 9, 7, 4, 9,
+        0, 1, 5, 0, 5, 4, 2, 3, 7, 2, 7, 6,
+        1, 2, 6, 1, 6, 5, 3, 0, 4, 3, 4, 7,
+      ],
+      coordinates: [
+        0, 0, 0, 0, 0, 1, 0, 4000, 1, 0, 4000, 0,
+        0, 0, 3, 0, 0, 2, 0, 4000, 2, 0, 4000, 3,
+        2, 0, 0, 1, 0, 0,
+      ],
+    };
+    const prepared: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(
+      mesh,
+      frames,
+      options,
+    );
+    const skin: IAutoMovieMeshSkin = prepared.bodyMesh.skin!;
+    assert.deepEqual(skin.rollHelpers, []);
+    assert.ok((prepared.skeleton.drivers?.length ?? 0) > 0);
+    const identity: string = AutoMovieHumanPreparedSkin.identity(mesh, frames, options);
+    const maximumBytes: number = 64 * 1024 ** 2;
+    const restored: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.decode(
+      AutoMovieHumanPreparedSkin.encode(prepared, identity, maximumBytes),
+      identity,
+      maximumBytes,
+    );
+    assert.deepEqual(restored.skeleton.drivers, prepared.skeleton.drivers);
+    assert.ok(prepared.stages.some(
+      (entry: IAutoMovieHumanSkinPreparationStage): boolean => entry.stage === "bodyWeights",
+    ));
+    assert.ok(!prepared.bodyMesh.targets?.some(
+      (target: IAutoMovieMeshMorphTarget): boolean =>
+        target.name === "right_shoulder_overhead_axilla_corrective",
+    ));
+    for (let i: number = 0; i < skin.weights.length; i += 4) {
+      let sum: number = 0;
+      for (let k: number = i; k < i + 4; ++k) {
+        assert.ok(skin.joints[skin.boneIndices[k]!] !== undefined);
+        sum += skin.weights[k]!;
+      }
+      assert.ok(Math.abs(sum - 1) < 1e-12);
     }
+    const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
+    assert.ok(instance.patch({
+      joints: [{ bone: "leftUpperArm", flexion: 70, abduction: 40, twist: 20 }],
+    }).success);
+    const positions: Float64Array = instance.positions();
+    assert.ok(positions.every(Number.isFinite));
+    assert.ok(positions.some(
+      (x: number, i: number): boolean =>
+        Math.abs(x - prepared.bodyMesh.positions[i]!) > 1e-6,
+    ));
+    instance.dispose();
   });
 
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation Check the dense tube's geometry, physical aliases, bindings and morph deltas independently.
+   * @evidence contracts/development/testing.md#behavioral-verification The real preparation runs on fixed tubes, frames and face landmarks with contact enabled.
+   * @evidence contracts/development/testing.md#independent-expectations SHA-256 values pin the measured baseline at the documented quantization. The other tests establish the geometry and pose invariants behind the hashes.
+   */
   test("dense tube preparation reproduces its pinned outputs", (): void => {
     // Positions, normals and physical vertices were pinned at a784225a94,
     // before #5085 replaced its object code with typed arrays. The bone
-    // indices, weights and targets were re-pinned when #5090 carried MPFB2's
-    // head and jaw weights onto the face, dropped the oral recess corrective
-    // and added the jaw's targets. Integers and copied positions hash exactly;
+    // indices and weights record #5090's MPFB2 head and jaw binding. Targets
+    // include #5092's viseme residuals and #5094's single-joint contacts.
+    // Integers and copied positions hash exactly;
     // computed floats hash after rounding to 1e-9 (1e-7 for weights). The
     // target digest is taken from the dense form with the filter below.
-    const prepared = prepareHumanSkin(
+    const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
       createHumanSkinTubeMesh(),
       createHumanSkinTubeFrames(),
       createHumanSkinTubeFace(),
     );
-    const mesh = prepared.bodyMesh;
+    const mesh: IAutoMovieMesh = prepared.bodyMesh;
     const rounded = (values: readonly number[], step: number): number[] =>
       values.map((value: number): number => Math.round(value / step));
     const digest = (values: readonly number[]): string =>
@@ -754,7 +995,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         physical:
           "678b0d265c8a7bfdb5c30fee45e046289917306f3966c12998dd77fa12cb4632",
         targets:
-          "43f056c0fca699241ec09198888d5b7d623f99662a14a1c04e08b2d4ab73cbbf",
+          "4d531f218da2bafc6635b4db44120b4644a41e3725e5d2581647385b254c253f",
       },
     );
   });

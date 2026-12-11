@@ -10,6 +10,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinHelperBone,
   AutoMovieViseme,
+  IAutoMovieBlendshapeChannel,
   IAutoMovieBone,
   IAutoMovieExpression,
   IAutoMovieExpressionJoint,
@@ -25,6 +26,7 @@ import type {
   IAutoMovieHumanVisemeWeights,
   IAutoMovieJointPose,
   IAutoMovieMeshMorphTarget,
+  IAutoMovieMotionSample,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -94,8 +96,8 @@ export function createHumanSkinInstance(
     bindings,
     visemeBindings,
   );
-  // The weights the visemes set over the expression's, per pose revision.
-  let visemeWeights: ReadonlyMap<string, number> = new Map();
+  // Body and mouth parts read the same resolved channels per pose revision.
+  const resolvedWeights: Map<string, number> = new Map();
   const lookAt = AutoMovieEngineKinematics.prepareResolveLookAt(
     prepared.model.lookAt,
   );
@@ -204,11 +206,9 @@ export function createHumanSkinInstance(
             const morphs: (number | undefined)[] = readPartMorphs(cachedPlaced);
             partTargets.forEach(
               (target: IAutoMovieMeshMorphTarget, index: number): void => {
-                const value: number | undefined =
-                  visemeWeights.get(target.name) ?? expressionWeights[target.name];
-                if (value !== undefined)
-                  morphs[index] =
-                    AutoMovieEngineKinematics.clampExpressionWeight(value);
+                const value: number | undefined = resolvedWeights.get(target.name);
+                if (value !== undefined && (target.driver ?? null) === null)
+                  morphs[index] = value;
               },
             );
             skin(cachedBones, out, morphs, cachedPlaced.helpers);
@@ -226,45 +226,47 @@ export function createHumanSkinInstance(
   function ensureEvaluated(): void {
     assertAlive();
     if (cachedRevision === poseRevision) return;
-    // The gaze channels turn the eyes by the model's look-at ranges first, as
-    // the player resolves a sample's gaze before its joints.
+    // Resolve joints, gaze and helper follow in the player's order. Bone
+    // gaze consumes its channels so they cannot also move carried shapes.
+    const blendshapes: IAutoMovieBlendshapeChannel[] = [];
+    const visemes: IAutoMovieHumanVisemeWeights = {};
+    resolvedWeights.clear();
+    for (const [name, weight] of Object.entries(expressionWeights))
+      if (AutoMovieEngineArkitChannels.has(name as AutoMovieArkitChannel))
+        blendshapes.push({ channel: name as AutoMovieArkitChannel, weight });
+      else if (name.startsWith("viseme_"))
+        visemes[name.slice("viseme_".length) as AutoMovieViseme] = weight;
+      else
+        resolvedWeights.set(
+          name,
+          AutoMovieEngineKinematics.clampExpressionWeight(weight),
+        );
     const expression: IAutoMovieExpression = {
       preset: "neutral",
       intensity: 0,
-      blendshapes: Object.entries(expressionWeights)
-        .filter(([name]) => AutoMovieEngineArkitChannels.has(name as AutoMovieArkitChannel))
-        .map(([name, weight]) => ({ channel: name as AutoMovieArkitChannel, weight })),
+      blendshapes,
     };
-    // A `viseme_<name>` weight is that viseme speaking, as a dialogue line's
-    // visemes reach the player.
-    const visemes: IAutoMovieHumanVisemeWeights = {};
-    for (const [name, weight] of Object.entries(expressionWeights))
-      if (name.startsWith("viseme_"))
-        visemes[name.slice("viseme_".length) as AutoMovieViseme] = weight;
-    const gazed: IAutoMoviePose = lookAt({ pose: currentPose, expression }).pose;
-    cachedPlaced = follow(
-      resolveJoints({ pose: gazed, expression }, visemes).pose,
+    const sample: IAutoMovieMotionSample = lookAt(
+      resolveJoints({ pose: currentPose, expression }, visemes),
     );
+    cachedPlaced = follow(sample.pose);
     cachedBones = resolvePose(cachedPlaced);
-    visemeWeights =
-      visemeBindings.length === 0
-        ? new Map()
-        : AutoMovieEngineKinematics.visemeExpressionWeights(
-            AutoMovieEngineKinematics.expressionChannelWeights(expression),
-            visemes,
-            bindings,
-            visemeBindings,
-          );
+    for (const [name, weight] of AutoMovieEngineKinematics.expressionChannelWeights(
+      sample.expression,
+    ))
+      resolvedWeights.set(name, weight);
+    for (const [name, weight] of AutoMovieEngineKinematics.visemeExpressionWeights(
+      resolvedWeights,
+      visemes,
+      bindings,
+      visemeBindings,
+    ))
+      resolvedWeights.set(name, weight);
     const driven: (number | undefined)[] = readDrivenMorphs(cachedPlaced);
     // Project the same driven skin as render, before expression morphs.
     const displacement: AutoMovieEngineImplicitSkinning.IDisplacement | undefined =
       contact?.(cachedBones, driven, cachedPlaced.helpers);
-    for (const [name, value] of Object.entries(expressionWeights)) {
-      const idx: number | undefined = targetIndexByName.get(name);
-      if (idx !== undefined)
-        driven[idx] = AutoMovieEngineKinematics.clampExpressionWeight(value);
-    }
-    for (const [name, value] of visemeWeights) {
+    for (const [name, value] of resolvedWeights) {
       const idx: number | undefined = targetIndexByName.get(name);
       if (idx !== undefined && !drivenTargetNames.has(name)) driven[idx] = value;
     }
@@ -486,6 +488,9 @@ export function createHumanSkinInstance(
     dispose(): void {
       if (disposed) return;
       disposed = true;
+      contact = undefined;
+      parts.clear();
+      resolvedWeights.clear();
       positionBuffer = null;
       cachedBones = [];
       cachedMorphs = [];
