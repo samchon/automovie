@@ -503,15 +503,23 @@ describe("tasks utensil template plan", () => {
       "affordance",
       "by.site",
     );
-    assertResultRefusal(
-      () =>
-        AutoMovieMotionHumanUtensilTasks.drill({
-          ...entered,
-          params: { ...drill, squeezeSeconds: 0 },
-        }),
-      "parameter",
-      "at",
-    );
+    for (const [change, kind, path, drives] of [
+      [{ side: "left" }, "affordance", "prop", 0],
+      [{ squeezeSeconds: 0 }, "parameter", "at", 0],
+      [{ depth: drill.ready }, "parameter", "path.points[1]", 1],
+    ] as const) {
+      const refused = AutoMovieMotionHumanUtensilTasks.drill({
+        ...entered,
+        params: { ...drill, ...change },
+      });
+      const finding = readMotionFinding(refused);
+      assert.deepEqual([finding.kind, finding.path], [kind, path]);
+      assert.ok(refused.value !== null);
+      assert.equal(refused.value.drives.length, drives);
+      assert.ok(!refused.value.inputs.some(({ name }) => name === "trace.right"));
+      assert.ok(!refused.value.events.some(({ name }) => name === "fed"));
+      if (kind === "parameter") assertGrip(refused.value, right.subject, "right");
+    }
   }
 
   /**
