@@ -21,6 +21,7 @@ export function prepareAnimalDraft<
 ): IAutoMovieMotionAnimalDraft.IResult<Gait, Effector, Animal, Cart> {
   const moved: IAutoMovieMotionLegged.IMoveResult<Gait, Effector, Animal> =
     AutoMovieMotionLegged.move(props.animal);
+  const animalOnly = moved.value === null ? null : { animal: moved.value, cart: null };
   if (!props.animal.entity.sites.some(({ id }): boolean => id === props.cart.site)) {
     const refused: VehicleDriveRefusal = refuseVehicleDrive(
       "cart.site",
@@ -30,13 +31,15 @@ export function prepareAnimalDraft<
     );
     return {
       success: false,
-      value: moved.success ? { animal: moved.value } : null,
+      value: animalOnly,
       errors: [...(moved.success ? [] : moved.errors), ...refused.errors],
       ...(moved.warnings === undefined ? {} : { warnings: moved.warnings }),
     };
   }
-  if (!moved.success) return moved;
-  const { plan } = moved.value;
+  if (!moved.success) return { ...moved, value: animalOnly };
+  const animal = moved.value;
+  if (animal === null) throw new Error("Successful legged preparation returned no motion");
+  const { plan } = animal;
   const cart: IAutoMovieMotionVehicleDrive.IResult<Cart> =
     AutoMovieMotionVehicle.tow({
       ...props.cart,
@@ -50,10 +53,10 @@ export function prepareAnimalDraft<
   ];
   const notes = warnings.length === 0 ? {} : { warnings };
   return cart.success
-    ? { success: true, value: { animal: moved.value, cart: cart.value }, ...notes }
+    ? { success: true, value: { animal, cart: cart.value }, ...notes }
     : {
         success: false,
-        value: { animal: moved.value },
+        value: { animal, cart: cart.value },
         errors: cart.errors,
         ...notes,
       };

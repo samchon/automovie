@@ -42,7 +42,8 @@ export function train<Link extends string>(
       ),
       head: (t: number): number => motion.at(t).value,
     });
-  if (!laid.success) return laid;
+  if (!laid.success) return { ...laid, value: null };
+  if (laid.value === null) throw new Error("Successful rail-chain preparation returned no cars");
   const refused: IAutoMovieEngineKernelError<"head"> | null =
     tripRange(props, laid.value.length);
   if (refused !== null) return { success: false, value: null, errors: [refused] };

@@ -57,12 +57,16 @@ export function bindWings<Link extends string>(
   const { start, end }: AutoMovieEngineMotionFlight.IPlan = course;
   if (end === start)
     return { ...bindEntityRootMotion(entity, course), ...advice };
+  const stroke = wing.value;
+  const write = joints.value;
+  if (stroke === null || write === null)
+    throw new Error("Successful wing preparation returned no pose reader");
   const travels: (t: number) => IAutoMovieMotionPose<Link>["travels"] =
-    wing.value.frequency === 0
+    stroke.frequency === 0
       ? (): IAutoMovieMotionPose<Link>["travels"] => ({})
       : (t: number): IAutoMovieMotionPose<Link>["travels"] =>
-          joints.value(
-            wing.value.at(Math.max(start, Math.min(t, end)) - start),
+          write(
+            stroke.at(Math.max(start, Math.min(t, end)) - start),
           );
   const cycles: IAutoMovieMotionCycle[] =
     wings.mode === "flap"
@@ -71,7 +75,7 @@ export function bindWings<Link extends string>(
             name: "wingbeat",
             start,
             end,
-            frequency: wing.value.frequency,
+            frequency: stroke.frequency,
           }),
         ]
       : [];

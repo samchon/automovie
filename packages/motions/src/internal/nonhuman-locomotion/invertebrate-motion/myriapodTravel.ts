@@ -44,11 +44,12 @@ export function myriapodTravel(props: AutoMovieMotionInvertebrate.IMyriapodTrave
   }
   const warnings = [...(body.warnings?.map(bodyPath) ?? []), ...(stride.warnings?.map(stridePath) ?? [])];
   const advice = warnings.length === 0 ? {} : { warnings };
-  if (body.success && stride.success)
-    return { success: true, value: { body: body.value, stride: stride.value }, ...advice };
+  const value: AutoMovieMotionInvertebrate.IMyriapodPlan | null =
+    body.value === null && stride.value === null ? null : { body: body.value, stride: stride.value };
+  if (body.success && stride.success) return { success: true, value, ...advice };
   return {
     success: false,
-    value: body.success ? { body: body.value } : stride.success ? { stride: stride.value } : null,
+    value,
     errors: [
       ...(body.success ? [] : body.errors.map(bodyPath)),
       ...(stride.success ? [] : stride.errors.map(stridePath)),

@@ -227,11 +227,13 @@ export function planLeggedPose<
         "plan a trajectory the feet can be planted along",
         placed.errors.map(({ path, reason }) => `${path}: ${reason}`).join(". "),
       );
+    const stride = placed.value;
+    if (stride === null) throw new Error("Successful legged stride preparation returned no foot path");
     let orientation: ILeggedPoseLimb<Link>["orientation"];
     try {
       orientation = prepareLeggedGround(
         ground,
-        placed.value.stances,
+        stride.stances,
         rest.links[effector.link].rotation,
         effector.contact.rotation,
       );
@@ -292,7 +294,7 @@ export function planLeggedPose<
       orientation,
       fold,
       sole: { x: sole.x, y: sole.y, z: sole.z },
-      stride: placed.value,
+      stride,
       strides: own.map(
         (stance: IAutoMovieMotionLegged.IStance<Effector>): number =>
           Math.max(0, stance.stride),
@@ -654,7 +656,7 @@ export function planLeggedPose<
     let placement: IAutoMovieTransform = state.placement;
     if (fitted !== null) {
       const fit: ReturnType<typeof fitted> = fitted(placement);
-      if (fit.success) placement = fit.value.placement;
+      if (fit.success && fit.value !== null) placement = fit.value.placement;
     }
     if (leaned !== null)
       placement = {

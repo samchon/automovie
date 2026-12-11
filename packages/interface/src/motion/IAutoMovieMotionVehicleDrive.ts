@@ -152,9 +152,10 @@ export namespace IAutoMovieMotionVehicleDrive {
   }
 
   /** A planned ride or why it cannot be made. */
-  export type IResult<Link extends string = string> =
-    | IAutoMovieResult.ISuccess<IAutoMovieMotionEntityPlan<Link>, IError>
-    | IAutoMovieResult.IFailure<null, IError>;
+  export type IResult<Link extends string = string> = IAutoMovieResult<
+    IAutoMovieMotionEntityPlan<Link> | null,
+    IError
+  >;
 
   /** A named vehicle constraint with an admissible repair range when available. */
   export interface IError extends IAutoMovieConstraintError {

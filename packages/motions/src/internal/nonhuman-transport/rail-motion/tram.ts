@@ -16,7 +16,8 @@ export function tram<Link extends string>(
 ): AutoMovieMotionRail.IRailResult<IAutoMovieMotionEntityPlan<Link>> {
   const { car, path, run } = props;
   const result = train({ path, run, cars: [car] });
-  if (!result.success) return result;
+  if (!result.success) return { ...result, value: null };
+  if (result.value === null) throw new Error("Successful tram preparation returned no motion");
   const { start, end, at, instants } = result.value;
   return {
     success: true,

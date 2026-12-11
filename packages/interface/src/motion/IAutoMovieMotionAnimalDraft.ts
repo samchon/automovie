@@ -26,7 +26,7 @@ export namespace IAutoMovieMotionAnimalDraft {
     cart: ICart<Cart>;
   }
 
-  /** Both plans on the same film clock. */
+  /** The animal on its film clock and the cart plan if towing was admitted. */
   export interface IPlans<
     Gait extends string,
     Effector extends string,
@@ -37,7 +37,7 @@ export namespace IAutoMovieMotionAnimalDraft {
     animal: IAutoMovieMotionLeggedMoved<Gait, Effector, Animal>;
 
     /** The vehicle following the animal's actual posed hitch. */
-    cart: IAutoMovieMotionEntityPlan<Cart>;
+    cart: IAutoMovieMotionEntityPlan<Cart> | null;
   }
 
   /** A realized pair, or findings with the prepared animal motion when available. */
@@ -46,13 +46,8 @@ export namespace IAutoMovieMotionAnimalDraft {
     Effector extends string,
     Animal extends string,
     Cart extends string,
-  > =
-    | IAutoMovieResult.ISuccess<
-        IPlans<Gait, Effector, Animal, Cart>,
-        IAutoMovieMotionError | IAutoMovieMotionVehicleDrive.IError
-      >
-    | IAutoMovieResult.IFailure<
-        Pick<IPlans<Gait, Effector, Animal, Cart>, "animal"> | null,
-        IAutoMovieMotionError | IAutoMovieMotionVehicleDrive.IError
-      >;
+  > = IAutoMovieResult<
+    IPlans<Gait, Effector, Animal, Cart> | null,
+    IAutoMovieMotionError | IAutoMovieMotionVehicleDrive.IError
+  >;
 }

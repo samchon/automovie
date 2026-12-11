@@ -85,9 +85,10 @@ export namespace AutoMovieMotionCloth {
   }
 
   /** A prepared exchange or located findings before a playable exchange exists. */
-  export type ICapsuleExchangeResult<Link extends string> =
-    | IAutoMovieResult.ISuccess<ICapsuleExchangePlan<Link>, IAutoMovieConstraintError>
-    | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>;
+  export type ICapsuleExchangeResult<Link extends string> = IAutoMovieResult<
+    ICapsuleExchangePlan<Link> | null,
+    IAutoMovieConstraintError
+  >;
 
   /**
    * Prepare a frictionless exchange between one pinned patch and one capsule.

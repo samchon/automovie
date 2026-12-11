@@ -10,9 +10,7 @@ export function validateLeggedPreparation<Prepared extends { success: true }, Da
   valueOf: (prepared: Prepared) => Data,
   act: "plan" | "move" | "pose",
   entity?: string,
-):
-  | IAutoMovieResult.ISuccess<Data, IAutoMovieMotionError>
-  | IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+): IAutoMovieResult<Data | null, IAutoMovieMotionError> {
   if (result.success) return { success: true, value: valueOf(result) };
   const { axis, value, reason, fix, feasible, findings }: ILeggedRefusal = result;
   const setting = {

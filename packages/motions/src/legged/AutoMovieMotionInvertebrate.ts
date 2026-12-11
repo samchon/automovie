@@ -73,10 +73,10 @@ export namespace AutoMovieMotionInvertebrate {
   /** World body frames and the corresponding stride clock. */
   export interface IMyriapodPlan {
     /** Leading-point frames, in input segment order, and total occupied span. */
-    body: IAutoMovieEngineMotionChainAlong.ILaid;
+    body: IAutoMovieEngineMotionChainAlong.ILaid | null;
 
     /** A `stride` cycle with footfalls in segment, pair and left-right order. */
-    stride: IAutoMovieMotionCycle.IPlanned;
+    stride: IAutoMovieMotionCycle.IPlanned | null;
   }
 
   /** A refused field in the gait or its constant-frequency clock. */
@@ -92,12 +92,7 @@ export namespace AutoMovieMotionInvertebrate {
   >;
 
   /** Both readers, or findings with any independently admitted reader. */
-  export type IMyriapodResult =
-    | IAutoMovieResult.ISuccess<IMyriapodPlan, IMyriapodError>
-    | IAutoMovieResult.IFailure<
-        Pick<IMyriapodPlan, "body"> | Pick<IMyriapodPlan, "stride"> | null,
-        IMyriapodError
-      >;
+  export type IMyriapodResult = IAutoMovieResult<IMyriapodPlan | null, IMyriapodError>;
 
   /** The wing settings for a single mirrored stroke, including coupled wings. */
   export interface IWings extends Omit<

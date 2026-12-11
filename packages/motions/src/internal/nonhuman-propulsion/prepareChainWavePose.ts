@@ -69,7 +69,8 @@ export function prepareChainWavePose<Link extends string>(
       ...advice,
     };
   }
-  const chain: IAutoMovieEngineMotionChainHinges.IPrepared<Link> = bound.value;
+  const chain: IAutoMovieEngineMotionChainHinges.IPrepared<Link> | null = bound.value;
+  if (chain === null) throw new Error("Successful chain preparation returned no pose reader");
   const place: (local: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareCompose(placement);
   function poseAt(t: number): IAutoMovieMotionPose<Link> {

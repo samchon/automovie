@@ -78,7 +78,5 @@ export namespace IAutoMovieMotionConveyor {
   }
 
   /** The prepared conveyor or a finding about its authored loop. */
-  export type IResult =
-    | IAutoMovieResult.ISuccess<IPrepared, IAutoMovieConstraintError>
-    | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>;
+  export type IResult = IAutoMovieResult<IPrepared | null, IAutoMovieConstraintError>;
 }

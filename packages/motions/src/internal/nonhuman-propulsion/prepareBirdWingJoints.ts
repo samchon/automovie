@@ -33,9 +33,7 @@ export function prepareBirdWingJoints<Link extends string>(
   entity: IAutoMovieEntity<Link>,
   wings: AutoMovieMotionBird.IWings<Link>,
   admitStroke: boolean = true,
-):
-  | IAutoMovieResult.ISuccess<WingTravels<Link>, AutoMovieMotionBird.IJointError>
-  | IAutoMovieResult.IFailure<null, AutoMovieMotionBird.IJointError> {
+): IAutoMovieResult<WingTravels<Link> | null, AutoMovieMotionBird.IJointError> {
   try {
     const { translation: position, rotation } =
       AutoMovieEngineTransform.identity();

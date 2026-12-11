@@ -126,9 +126,10 @@ export namespace AutoMovieMotionBird {
     | IJointError;
 
   /** An admitted wing plan or an attempted course with the wings at rest. */
-  export type IBindingResult<Link extends string> =
-    | IAutoMovieResult.ISuccess<IAutoMovieMotionEntityPlan<Link>, IBindingError>
-    | IAutoMovieResult.IFailure<IAutoMovieMotionEntityPlan<Link> | null, IBindingError>;
+  export type IBindingResult<Link extends string> = IAutoMovieResult<
+    IAutoMovieMotionEntityPlan<Link> | null,
+    IBindingError
+  >;
 
   /** A finding from the course, the wing stroke, or its binding. */
   export type IFlightError =
@@ -136,9 +137,10 @@ export namespace AutoMovieMotionBird {
     | IAutoMovieEngineKernelError<AutoMovieEngineMotionFlight.RefusalKind>;
 
   /** The attempted bird flight and its course or wing findings. */
-  export type IFlightResult<Link extends string> =
-    | IAutoMovieResult.ISuccess<IAutoMovieMotionEntityPlan<Link>, IFlightError>
-    | IAutoMovieResult.IFailure<IAutoMovieMotionEntityPlan<Link> | null, IFlightError>;
+  export type IFlightResult<Link extends string> = IAutoMovieResult<
+    IAutoMovieMotionEntityPlan<Link> | null,
+    IFlightError
+  >;
 
   /**
    * Walk with alternating planted feet.

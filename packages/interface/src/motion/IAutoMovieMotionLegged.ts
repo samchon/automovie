@@ -344,17 +344,13 @@ export namespace IAutoMovieMotionLegged {
     Gait extends string = string,
     Effector extends string = string,
     Link extends string = string,
-  > =
-    | IAutoMovieResult.ISuccess<IAutoMovieMotionLeggedMoved<Gait, Effector, Link>, IAutoMovieMotionError>
-    | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
+  > = IAutoMovieResult<IAutoMovieMotionLeggedMoved<Gait, Effector, Link> | null, IAutoMovieMotionError>;
 
   /** The footfall sequence or its motion preparation errors. */
   export type IPlanResult<
     Gait extends string = string,
     Effector extends string = string,
-  > =
-    | IAutoMovieResult.ISuccess<IPlan<Gait, Effector>, IAutoMovieMotionError>
-    | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
+  > = IAutoMovieResult<IPlan<Gait, Effector> | null, IAutoMovieMotionError>;
 
   /**
    * A four-legged posture an act passes through: standing square, head to the
@@ -440,7 +436,8 @@ export namespace IAutoMovieMotionLegged {
   }
 
   /** `pose`'s result. */
-  export type IPoseResult<Link extends string = string> =
-    | IAutoMovieResult.ISuccess<IAutoMovieMotionEntityPlan<Link>, IAutoMovieMotionError>
-    | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
+  export type IPoseResult<Link extends string = string> = IAutoMovieResult<
+    IAutoMovieMotionEntityPlan<Link> | null,
+    IAutoMovieMotionError
+  >;
 }

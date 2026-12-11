@@ -18,6 +18,7 @@ export function prepareStride(
     errors.push(timingError("clock", "end", stride.end, stride.start, "s"));
   const advice = feet.warnings === undefined ? {} : { warnings: feet.warnings };
   if (!feet.success || errors.length > 0) return { success: false, value: null, errors, ...advice };
+  if (feet.value === null) throw new Error("Successful gait preparation returned no footfalls");
   return {
     success: true,
     value: AutoMovieEngineMotionCycle.prepareFromTime({

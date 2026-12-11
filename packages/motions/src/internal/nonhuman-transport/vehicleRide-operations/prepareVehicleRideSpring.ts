@@ -39,7 +39,10 @@ export function prepareVehicleRideSpring(
       end: trajectory.knots.at(-1)!,
       breaks: trajectory.knots,
     });
-  if (prepared.success) return prepared.value;
+  if (prepared.success) {
+    if (prepared.value === null) throw new Error("Successful suspension preparation returned no response");
+    return prepared.value;
+  }
   return {
     success: false,
     value: null,
