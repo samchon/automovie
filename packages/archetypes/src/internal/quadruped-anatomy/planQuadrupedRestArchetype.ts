@@ -41,7 +41,7 @@ const LATERAL: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const REARWARD: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
 
 /**
- * Plans a symmetric sternal-rest cycle at fixed foot footprints, refusing a
+ * Plans a symmetric sternal-rest cycle with authored foot transfers, refusing a
  * fold whose resting pose cannot be laid. The tail keeps its carriage on the
  * hindquarters and drapes over the floor where the floor reaches it
  * (`drapeQuadrupedTail`).
@@ -85,6 +85,10 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
     fore: directionsQuadrupedRest(params.folded.fore),
     hind: directionsQuadrupedRest(params.folded.hind),
   };
+  const shifts = { fore: params.folded.fore.reposition, hind: params.folded.hind.reposition };
+  for (const shift of [shifts.fore, shifts.hind])
+    if (shift !== undefined && !(Number.isFinite(shift.distance) && Number.isFinite(shift.lift) && shift.lift > 0))
+      throw new RangeError("Rest foot transfer needs a finite offset and a finite positive clearance");
   const partCarriers: readonly (
     | AutoMovieArchetypeQuadrupedBody.Bone
     | undefined
@@ -173,6 +177,13 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
         },
       ),
     );
+  const footLengths = new Map(AutoMovieArchetypeQuadrupedBody.LIMBS.map((limb) => {
+    const points: readonly IAutoMovieVector3[] = source.limbs[limb];
+    const [fourth, fifth] = points.slice(3);
+    if (fourth === undefined || fifth === undefined)
+      throw new RangeError(`Rest requires five ${limb} joints`);
+    return [limb, AutoMovieEngineVector3.distance(fourth, fifth)] as const;
+  }));
   if (lowRoot >= highRoot)
     throw new RangeError(
       "The actual trunk support does not lie below standing support",
@@ -292,21 +303,24 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
         angle(third, fourth, folded[end][0]),
         angle(fourth, fifth, folded[end][1]),
       ];
-      if (Math.cos(distal[1]) <= 0)
-        throw new RangeError(`Rest requires a downward terminal ${limb} bar`);
       const shape: IAutoMovieModelPart["geometry"] = terminals[limb].geometry;
       if (
         shape.type !== "primitive" ||
         (shape.shape.type !== "cylinder" && shape.shape.type !== "capsule")
       )
         throw new RangeError(`Rest requires an actual terminal ${limb} bar`);
-      const clearance: number =
-        shape.shape.radius *
-        (shape.shape.type === "capsule" ? 1 : Math.abs(Math.sin(distal[1])));
+      const length: number = footLengths.get(limb)!;
+      // The ankle is the lower endpoint when the terminal turns sole-up.
+      const clearance: number = shape.shape.radius *
+        (shape.shape.type === "capsule" ? 1 : Math.abs(Math.sin(distal[1]))) +
+        length * Math.max(0, -Math.cos(distal[1]));
+      const shift = shifts[end];
+      const progress: number = 1 - current;
+      const lifted: number = shift === undefined ? 0 : shift.lift * (4 * current * progress) ** 2;
       const foot: IAutoMovieVector3 = {
         x: fifth.x,
-        y: floorY + clearance,
-        z: fifth.z,
+        y: floorY + clearance + lifted,
+        z: fifth.z + (shift === undefined ? 0 : progress * shift.distance),
       };
       const rootFrame: IAutoMovieTransform | undefined =
         placed[
@@ -325,9 +339,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
           distal,
           end === "fore" ? -1 : 1,
         ),
-        terminal: AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(fifth, fourth),
-        ),
+        terminal: length,
       };
     }
     const goals: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, IQuadrupedRestGoal>> =

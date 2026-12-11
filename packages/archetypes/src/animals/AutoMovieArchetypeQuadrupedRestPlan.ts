@@ -29,8 +29,20 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
     /** Third bar angle from down toward `+Z`, in degrees from −180 to 180. */
     readonly thirdDegrees: number;
 
-    /** Downward terminal bar angle toward `+Z`, strictly between −90° and 90°. */
+    /** Terminal bar angle from down toward `+Z`, in degrees from −180 to 180. */
     readonly fourthDegrees: number;
+
+    /** Optional lifted transfer to a different resting footprint. */
+    readonly reposition?: IReposition;
+  }
+
+  /** The spatial transfer made during the named fore or hind movement window. */
+  export interface IReposition {
+    /** Resting terminal offset from the standing footprint along model `+Z`, metres. */
+    readonly distance: number;
+
+    /** Positive peak clearance above the terminal's supported height, metres. */
+    readonly lift: number;
   }
 
   /**
@@ -40,7 +52,8 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
   export type Rotation = quadrupedPosePlanRotation;
 
   /**
-   * Authors the full stand, lower, hold and rise cycle at fixed footprints.
+   * Authors the full stand, lower, hold and rise cycle. Feet keep their
+   * standing footprints unless that pair provides a lifted transfer.
    *
    * Supply the floor, three durations, trunk pitch, fore and hind fold
    * settings, normalized movement windows and complete carriers. The tail
@@ -108,8 +121,7 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
     root: IAutoMovieTransform;
 
     /**
-     * Four terminal cap centres at their source X/Z footprints and posed sole
-     * heights.
+     * Four terminal cap centres at their posed positions, in model metres.
      */
     feet: ReadonlyMap<AutoMovieArchetypeQuadrupedBody.Limb, IAutoMovieVector3>;
 

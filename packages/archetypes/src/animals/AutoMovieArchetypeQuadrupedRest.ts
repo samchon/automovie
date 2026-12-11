@@ -5,10 +5,11 @@ import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQu
 /** Plans an authored standing, sternal-rest and rise cycle for a quadruped. */
 export namespace AutoMovieArchetypeQuadrupedRest {
   /**
-   * Plans a symmetric sternal-rest cycle at fixed foot footprints.
+   * Plans a symmetric sternal-rest cycle with optional lifted foot transfers.
    *
-   * Each terminal-bar cap keeps its source X/Z position and adjusts height for
-   * sole clearance as it rotates. The trunk determines the resting height. The
+   * A terminal adjusts its height for its lowest point as it rotates. A pair
+   * with an authored transfer also moves to its rest footprint in its own
+   * movement window. The trunk determines the resting height. The
    * declared carriers keep attached parts and contacts on their bones
    * throughout the cycle. Descent reverses the authored rise geometry.
    *
