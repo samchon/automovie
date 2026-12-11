@@ -12,6 +12,7 @@ import type {
 import { AutoMovieMotionHumanCarrying } from "../../carrying/AutoMovieMotionHumanCarrying";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import { requireArchetypeFixture } from "../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
@@ -61,7 +62,7 @@ export function carryActionCases(
       row: "tray" as const,
       prop: AutoMovieMotionHumanObject.prop(
         "load",
-        AutoMovieArchetypeTray.create({ kind: "tray" }),
+        requireArchetypeFixture(AutoMovieArchetypeTray.create({ kind: "tray" })),
         { at: held, yaw: 0 },
       ),
       left: "leftHandle",
