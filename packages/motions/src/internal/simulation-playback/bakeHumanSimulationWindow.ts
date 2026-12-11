@@ -71,18 +71,24 @@ export async function bakeHumanSimulationWindow(
         `a window must lie within the film's ${performance.end} s and last at least one ${RATE} Hz interval`,
       )],
     };
-  const subjects: readonly string[] =
-    window.subjects ??
-    performance.performers.map(
-      ({ subject }: IAutoMovieMotionHumanPerformer): string => subject,
-    );
-  const performers: readonly IBoundPerformer[] = subjects.map(
-    (subject: string): IBoundPerformer => ({
-      subject,
-      displayed: performance.preparePerformer(subject),
-    }),
+  const available: readonly string[] = performance.performers.map(
+    ({ subject }: IAutoMovieMotionHumanPerformer): string => subject,
   );
+  const subjects: readonly string[] = window.subjects ?? available;
   const errors: IAutoMovieMotionError[] = [];
+  if (window.subjects !== undefined) {
+    const known: ReadonlySet<string> = new Set(available);
+    for (const subject of subjects)
+      if (!known.has(subject))
+        errors.push(toHumanMotionError({
+          kind: "parameter",
+          axis: "window.subjects",
+          value: subject,
+          feasible: { kind: "alternatives", values: available },
+          reason: `the simulation window names an unknown performer ${subject}`,
+          fix: "choose a performer from the performance for this window",
+        }, window.start));
+  }
   for (const subject of window.released ?? [])
     if (!subjects.includes(subject))
       errors.push(refusal("window.released", subject, "release a performer selected by the simulation window"));
@@ -121,6 +127,12 @@ export async function bakeHumanSimulationWindow(
         }, Math.max(window.start, start.value), frame.position));
     }
   if (errors.length !== 0) return { success: false, value: null, errors };
+  const performers: readonly IBoundPerformer[] = subjects.map(
+    (subject: string): IBoundPerformer => ({
+      subject,
+      displayed: performance.preparePerformer(subject),
+    }),
+  );
   const clock: IBindHumanSimulationGripsClock = {
     start: window.start,
     count,

@@ -23,9 +23,9 @@ export function terrainTraverse(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTerrain.ITraverse>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { steps, settle, lift, on }: AutoMovieMotionHumanTerrain.ITraverse = context.params;
-  if (settle <= 0) return refuseDuration("settle", settle);
+  if (!(settle > 0)) return refuseDuration("settle", settle);
   for (const [index, step] of steps.entries())
-    if (step.seconds <= 0) return refuseDuration(`steps[${index}].seconds`, step.seconds);
+    if (step.seconds < 0) return refuseDuration(`steps[${index}].seconds`, step.seconds);
 
   const movement: readonly IAutoMovieMotionHumanPhases.IPhase[] = steps.map(
     (

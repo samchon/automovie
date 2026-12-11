@@ -74,6 +74,7 @@ describe("towedRideArchetype", (): void => {
     assert.ok(result.value !== null);
     assert.equal(result.value.duration, straight.duration);
     assert.equal(result.value.geometry(0).tail("trace"), undefined);
+    assert.deepEqual(result.value.at(0).lines, []);
   });
 
   test("reads no tail for a line it was not given", (): void => {
