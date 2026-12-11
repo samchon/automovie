@@ -57,15 +57,15 @@ export namespace AutoMovieMotionHumanTasks {
    * in place and the carrying grip persists at the `relax` cut.
    *
    * @param context The held prop, free support hand and cradle clock.
-   * @returns The prepared cradle, decisive at `held`.
-   * @throws {Error} For an unheld prop, occupied support
+   * @returns The prepared cradle, decisive at `held`, or the preparation findings.
+   * Reports an unheld prop, occupied support
    *   hand, missing nape or crook site, or invalid timing or sway.
    * @see AutoMovieMotionHumanCustody.cradle
    * @mechanics delegated
    */
   export function holdInfant(
     context: IAutoMovieMotionHumanActionContext<IHoldInfant>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanInfantCradle> {
     return prepareHumanInfantCradle(context);
   }
 
