@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanKnee,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
@@ -51,21 +50,21 @@ import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import {
   KNEE_DELIVERY_SHARE,
 } from "./prepare-human-strike-knee/KNEE_DELIVERY_SHARE";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /** Prepares a staged knee action against the admitted target. */
 export function prepareHumanStrikeKnee(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKnee.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanKnee.IParams = context.params;
   if (p.at.kind === "none")
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "at",
       value: p.at.kind,
       reason: "a knee strike lands on something within the thigh's reach",
       fix: "aim the knee at a person, a prop or a point",
-    });
+    }]);
   const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(
     context,
   );
@@ -158,7 +157,7 @@ export function prepareHumanStrikeKnee(
   );
   const over: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base, ...body, lean]);
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     // The knee recoils while the opponent's next strike is read: a defence
     // takes over from the impact.
     interrupts: AutoMovieMotionHumanCut.table({

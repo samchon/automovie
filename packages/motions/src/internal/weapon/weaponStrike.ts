@@ -9,6 +9,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
@@ -23,6 +24,7 @@ import type {
   IAutoMovieMotionWeaponContact,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
@@ -48,7 +50,7 @@ import { headed } from "./headed";
 import { landing } from "./landing";
 import { trackingRefusal } from "./trackingRefusal";
 import { weaponOffer } from "./weaponOffer";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * A strike: the limb's effector driven onto the target at speed and back,
@@ -57,22 +59,22 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function weaponStrike<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanWeapon.IStrike<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const start: number = props.phases.time(props.start);
   const time: number = props.phases.time(props.time);
   const end: number = props.phases.time(props.end);
   if (time <= start || end <= time)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "start",
       value: `${props.start} ${props.time} ${props.end}`,
       reason: `a strike needs its launch, contact and return in that order (${start}, ${time}, ${end} s)`,
       fix: "name instants with start before time and time before end",
-    });
+    }]);
   if (props.effector?.type === "head")
     return headed(context, props, props.effector, start, time, end);
   if (props.limb === undefined)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "limb",
       value: null,
@@ -82,15 +84,15 @@ export function weaponStrike<Instant extends string>(
       },
       reason: "a strike with a limb's surface names the limb",
       fix: "name the striking limb, or strike with the head",
-    });
+    }]);
   if (props.peak === undefined)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "peak",
       value: null,
       reason: "a limb strike lands at a share of its effector's peak speed",
       fix: "state the effector's peak speed range, such as a lead straight punch's 6.317 to 7.162 m/s (Liu et al. 2022)",
-    });
+    }]);
   const range: IAutoMovieMotionHumanVariation.IRange = props.peak;
   const limb: AutoMovieHumanLimb = props.limb;
   const side: AutoMovieHumanSide =
@@ -99,7 +101,7 @@ export function weaponStrike<Instant extends string>(
   const effector: IAutoMovieMotionHumanEffector =
     props.effector ?? (leg ? { type: "foot", side } : { type: "hand", side });
   if (!carries(leg, side, effector))
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "effector",
       value: effector.type,
@@ -111,37 +113,37 @@ export function weaponStrike<Instant extends string>(
       },
       reason: `the ${limb} strikes with its own surfaces, not a ${effector.type}${"side" in effector ? ` on the ${effector.side}` : ""}`,
       fix: `name a surface of the ${limb}`,
-    });
+    }]);
   if (props.outcome.type === "stop" && effector.type === "held")
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "effector",
       value: effector.type,
       feasible: { kind: "alternatives", values: ["hand", "elbow", "forearm"] },
       reason: "a stopped strike offers its limb's capsules as the weapon, and a held weapon has none yet",
       fix: "use land, whose contact is authored, for a held weapon's blow",
-    });
+    }]);
   const through: IAutoMovieVector3 = props.through ?? STRAIGHT;
   if (AutoMovieEngineVector3.length(through) === 0 || through.y >= 0)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "through",
       value: `${through.x} ${through.y} ${through.z}`,
       reason: "a strike drives into its target's surface, along the frame's -Y",
       fix: "point the direction into the surface; -Y is straight on",
-    });
+    }]);
   const outcome: IAutoMovieMotionHumanWeapon.IOutcome = props.outcome;
   if (outcome.type === "feint" && (outcome.share <= 0 || outcome.share >= 1))
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "outcome.share",
       value: outcome.share,
       feasible: { kind: "range", minimum: 0, maximum: 1, unit: "", open: "both" },
       reason: "a feint shows part of a delivery, neither none nor all of it",
       fix: "show part of the delivery, such as 0.4",
-    });
+    }]);
   if (outcome.type === "miss" && outcome.clearance <= 0)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "outcome.clearance",
       value: outcome.clearance,
@@ -154,7 +156,7 @@ export function weaponStrike<Instant extends string>(
       },
       reason: "a miss passes clear of its target by a positive gap",
       fix: "state the gap in metres, such as 0.15 across a face",
-    });
+    }]);
   const landed: IAutoMovieMotionHumanDefault.IValued | undefined =
     props.impact === undefined
       ? AutoMovieMotionHumanDefaults.value(context, {
@@ -163,14 +165,14 @@ export function weaponStrike<Instant extends string>(
       : undefined;
   const impact: number = props.impact ?? (landed!.value as number);
   if (impact <= 0 || impact > 1)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "impact",
       value: impact,
       feasible: { kind: "range", minimum: 0, maximum: 1, unit: "", open: "minimum" },
       reason: "the contact speed is a share of the peak above 0 and at most 1",
       fix: "state the share of the peak speed the strike lands at, such as 0.78 for a straight punch or 0.55 for a roundhouse kick",
-    });
+    }]);
 
   const tracking: ReturnType<typeof prepareHumanWeaponStrikeTracking> =
     prepareHumanWeaponStrikeTracking(
@@ -181,7 +183,7 @@ export function weaponStrike<Instant extends string>(
       time,
     );
   if (outcome.type === "feint" && tracking?.corrections.length)
-    throw trackingRefusal("feint");
+    return trackingRefusal("feint", context.offset + start);
   const target: IAutoMovieMotionFrameTarget = tracking?.target ?? props.target;
 
   // The run toward the contact, on the nominal target: one minimum-jerk
@@ -229,14 +231,14 @@ export function weaponStrike<Instant extends string>(
     readHumanReachDistalShare(effector) === undefined &&
     measured.distance > segments + AutoMovieEngineFilmTolerance.REFINEMENT
   )
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "reach",
       axis: "target",
       value: measured.distance,
       feasible: { kind: "range", minimum: 0, maximum: segments, unit: "m" },
       reason: `the ${limb} lays its striking surface on the target with its end joint ${(1000 * measured.distance).toFixed(0)} mm from its root at the contact, past its ${(1000 * segments).toFixed(0)} mm`,
       fix: "stage the striker closer, or step in before the strike (AutoMovieMotionHumanGuard.advance)",
-    });
+    }], time);
   // The follow-through at a peak speed, metres, and the unit's time from it.
   // A target the posture at the contact reaches (the entry's, or the body
   // the parts beneath carry, such as a step in) bounds it by the limb's
@@ -278,7 +280,7 @@ export function weaponStrike<Instant extends string>(
     time +
     (1 - contact) * ((1.875 * follow(nominal)) / (nominal * rest));
   if (followed >= end)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "end",
       value: props.end,
@@ -291,24 +293,27 @@ export function weaponStrike<Instant extends string>(
       },
       reason: `the follow-through runs until ${followed.toFixed(3)} s, past the return at ${end.toFixed(3)} s`,
       fix: "move the return later",
-    });
+    }], time);
   const peak: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range });
 
   // The landing: the aim and one draw of the endpoint scatter over the
   // travel on the tangent plane, with a miss's outward draw on the normal.
-  const accurate: IAutoMovieMotionHumanVariation.IAccurate =
+  const accurate: ReturnType<typeof AutoMovieMotionHumanVariation.accuracy> =
     AutoMovieMotionHumanVariation.accuracy(context, {
       distance: travel,
       target: 0,
     });
-  const drawn: IAutoMovieMotionHumanVariation.IOffsetted =
+  if (!accurate.success) return accurate;
+  const drawnResult: ReturnType<typeof AutoMovieMotionHumanVariation.offset> =
     AutoMovieMotionHumanVariation.offset(context, {
       key: "weapon.aim",
-      deviation: accurate.scatter,
+      deviation: accurate.value.scatter,
       bound: Infinity,
       dimensions: outcome.type === "miss" ? 3 : 2,
     });
+  if (!drawnResult.success) return drawnResult;
+  const drawn: IAutoMovieMotionHumanVariation.IOffsetted = drawnResult.value;
   const variations: readonly IAutoMovieMotionHumanVariation.IUse[] = [
     peak.use,
     ...accurate.uses,
@@ -398,7 +403,7 @@ export function weaponStrike<Instant extends string>(
   // is offered up to the shown point, so a guard in its line holds the fist
   // where it meets it rather than letting it pass through.
   if (outcome.type === "feint") {
-    const reached: IAutoMovieMotionHumanPreparedPart = leg
+    const reached: ReturnType<typeof AutoMovieMotionHumanReach.arm<Instant>> = leg
       ? AutoMovieMotionHumanReach.leg(context, {
           phases: props.phases,
           side,
@@ -415,8 +420,9 @@ export function weaponStrike<Instant extends string>(
           back: props.end,
           ...(props.bend === undefined ? {} : { elbow: props.bend }),
         });
-    return joinHumanParts([
-      reached,
+    if (!reached.success) return reached;
+    const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
+      reached.value,
       prepareHumanPart({
         events: [{ name: "shown", time }],
         defaults,
@@ -429,8 +435,9 @@ export function weaponStrike<Instant extends string>(
         end: props.time,
       }),
     ]);
+    return { ...reached, value };
   }
-  const path: IAutoMovieMotionHumanPreparedPart =
+  const delivered: ReturnType<typeof AutoMovieMotionHumanReach.strike<Instant>> =
     AutoMovieMotionHumanReach.strike(context, {
       phases: props.phases,
       limb,
@@ -447,6 +454,8 @@ export function weaponStrike<Instant extends string>(
       ...(props.bend === undefined ? {} : { bend: props.bend }),
       ...(props.windup === undefined ? {} : { windup: props.windup }),
     });
+  if (!delivered.success) return delivered;
+  const path: IAutoMovieMotionHumanPreparedPart = delivered.value;
   // A miss passes its target and an extension meets none: the event at
   // `time` names what happens there instead of a contact.
   const passing: string | undefined =
@@ -470,7 +479,7 @@ export function weaponStrike<Instant extends string>(
     variations,
   });
   if (outcome.type !== "stop" && outcome.type !== "extend")
-    return joinHumanParts([shown, own]);
+    return { ...delivered, value: joinHumanParts([shown, own]) };
   // A stop, and an extension into the air, offer the limb's capsules over the
   // run to the contact and record the strike: the point it planned at the
   // contact and how far the aim lay from the target there. The contact the
@@ -515,5 +524,5 @@ export function weaponStrike<Instant extends string>(
           weapon.id === stop.weapon,
       ),
   )?.time;
-  return joinHumanParts([shown, own, offered]);
+  return { ...delivered, value: joinHumanParts([shown, own, offered]) };
 }

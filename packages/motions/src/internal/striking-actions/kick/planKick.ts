@@ -2,12 +2,15 @@ import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/eng
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanKick,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanWeapon,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -46,14 +49,14 @@ import { PUSH } from "./PUSH";
 import { SHIN } from "./SHIN";
 import { chambered } from "./chambered";
 import { deliver } from "./deliver";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 
 export function planKick(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams>,
-): Parameters<typeof AutoMovieMotionHumanAuthoring.prepare>[1] {
+): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepareResult, IAutoMovieMotionError, null> {
   const p: IAutoMovieMotionHumanKick.IParams = context.params;
   if (p.feint !== undefined && (p.feint <= 0 || p.feint > CHAMBER))
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "feint",
       value: p.feint,
@@ -66,7 +69,7 @@ export function planKick(
       },
       reason: `a kick's feint shows the chamber, at most ${CHAMBER} of the delivery`,
       fix: "give a feint share above 0 and no later than the chamber",
-    });
+    }]);
   const stance: IAutoMovieMotionHumanGuard.IStance =
     AutoMovieMotionHumanGuard.stance(context);
   const round: boolean = p.technique === "round";
@@ -82,13 +85,13 @@ export function planKick(
   const lifting: "lead" | "rear" =
     source?.leg ?? (source?.technique === "round" ? "rear" : "lead");
   if (lifted !== undefined && p.leg !== undefined && p.leg !== lifting)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "leg",
       value: p.leg,
       reason: `a redirected kick drives on with the ${lifting} leg its interrupted kick lifted`,
       fix: `kick with the ${lifting} leg, or let the interrupted kick land first`,
-    });
+    }]);
   const which: "lead" | "rear" =
     lifted !== undefined ? lifting : (p.leg ?? (round ? "rear" : "lead"));
   const side: AutoMovieHumanSide =
@@ -171,7 +174,7 @@ export function planKick(
       : [];
   const over: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base, ...pivot]);
-  const parts: IAutoMovieMotionHumanPreparedPart[] = [
+  const parts: IAutoMovieMotionHumanAuthoring.IPrepareResult["parts"] = [
     ...pivot,
     AutoMovieMotionHumanGuard.hold(over, {
       phases,
@@ -221,7 +224,7 @@ export function planKick(
       },
     }),
   ];
-  return {
+  const value: IAutoMovieMotionHumanAuthoring.IPrepareResult = {
     phases,
     base,
     parts,
@@ -229,4 +232,5 @@ export function planKick(
     interrupts: INTERRUPTS,
     family: "kick",
   };
+  return { success: true, value };
 }

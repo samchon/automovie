@@ -16,7 +16,8 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 /** A lead straight punch's peak fist speed, novice to elite (Liu et al. 2022). */
 const PEAK: IAutoMovieMotionHumanVariation.IRange = {
@@ -55,7 +56,7 @@ describe("weaponStrike", async () => {
   };
 
   test("a feint offers its limb from the delivery to the shown point, carrying no record", () => {
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanWeapon.strike(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanWeapon.strike(
       context,
       {
         phases,
@@ -68,7 +69,7 @@ describe("weaponStrike", async () => {
         time: "impact",
         end: "end",
       },
-    );
+    ));
     const tail: number = AutoMovieMotionHumanDefaults.number(context, {
       key: "weapon.tail",
     }).value;
@@ -82,7 +83,7 @@ describe("weaponStrike", async () => {
   });
 
   test("an extension offers its limb with the record of the point it planned", () => {
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanWeapon.strike(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanWeapon.strike(
       context,
       {
         phases,
@@ -95,7 +96,7 @@ describe("weaponStrike", async () => {
         time: "impact",
         end: "end",
       },
-    );
+    ));
     assert.ok(part.events.some((event) => event.name === "extended"));
     assert.ok(part.weapons.length > 0, "the limb's capsules are offered");
     // A limb offers one record, on its first capsule.
@@ -106,9 +107,7 @@ describe("weaponStrike", async () => {
   });
 
   test("a limb strike with no peak speed refuses on `peak`", () => {
-    assert.throws(
-      () =>
-        AutoMovieMotionHumanWeapon.strike(context, {
+    const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanWeapon.strike(context, {
           phases,
           limb: "rightArm",
           effector: { type: "hand", side: "right", surface: "fist" },
@@ -117,10 +116,8 @@ describe("weaponStrike", async () => {
           start: "delivery",
           time: "impact",
           end: "end",
-        }),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) && error.kind === "parameter" && error.axis === "peak",
-    );
+    }));
+    assert.deepEqual([finding?.kind, finding?.axis], ["parameter", "peak"]);
   });
 
   test("a landing whose laid wrist lies past the arm refuses on `target` with the distance", () => {
@@ -132,9 +129,7 @@ describe("weaponStrike", async () => {
       },
     };
     const arm: number = context.body.measure.upperArm + context.body.measure.forearm;
-    assert.throws(
-      () =>
-        AutoMovieMotionHumanWeapon.strike(context, {
+    const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanWeapon.strike(context, {
           phases,
           limb: "rightArm",
           effector: { type: "hand", side: "right", surface: "fist" },
@@ -144,13 +139,10 @@ describe("weaponStrike", async () => {
           start: "delivery",
           time: "impact",
           end: "end",
-        }),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) &&
-        error.kind === "reach" &&
-        error.axis === "target" &&
-        typeof error.value === "number" &&
-        error.value > arm,
+    }));
+    assert.ok(
+      finding?.kind === "reach" && finding.axis === "target" &&
+      typeof finding.value === "number" && finding.value > arm,
     );
   });
 });

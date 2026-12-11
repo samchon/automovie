@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
@@ -12,7 +12,8 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 
 /** A strike row or the command it is a row of. */
-type Prepare = (context: IAutoMovieMotionHumanActionContext<never>) => IAutoMovieMotionHumanPrepared;
+type Result = ReturnType<typeof AutoMovieMotionHumanStrike.punch>;
+type Prepare = (context: IAutoMovieMotionHumanActionContext<never>) => Result;
 
 /** A world point ahead of the performer, who stands at the origin facing +Z. */
 function ahead(z: number, y: number): IAutoMovieMotionTarget {
@@ -33,18 +34,19 @@ const FLOOR: IAutoMovieMotionTarget = ahead(0.4, 0.05);
  * cut or a defence reads it by, the end, the decisive instant and every
  * event's name and second; a refusal's message otherwise.
  */
-function outline(prepare: () => IAutoMovieMotionHumanPrepared): unknown {
-  try {
-    const plan: IAutoMovieMotionHumanPrepared = prepare();
-    return {
+function outline(result: Result): unknown {
+  const plan: Result["value"] = result.value;
+  return {
+    success: result.success,
+    errors: result.success ? [] : result.errors,
+    warnings: result.warnings ?? [],
+    plan: plan === null ? null : {
       family: plan.family,
       end: plan.end,
       decisive: plan.decisive,
-      events: plan.events.map(({ name, time }) => ({ name, time })),
-    };
-  } catch (error) {
-    return { refused: (error as Error).message };
-  }
+      events: plan.events.map(({ name, time }: IAutoMovieMotionEvent): Pick<IAutoMovieMotionEvent, "name" | "time"> => ({ name, time })),
+    },
+  };
 }
 
 /**
@@ -119,16 +121,14 @@ describe("AutoMovieMotionHumanStrike rows", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     for (const [name, row, base, fixed, at] of rows) {
       const context = motionActionContext(body, { at }, { seed: `strike-row-${name}` });
-      const expected: unknown = outline(() =>
-        base({ ...context, params: { at, ...fixed } } as IAutoMovieMotionHumanActionContext<never>),
-      );
+      const expected: Result = base({ ...context, params: { at, ...fixed } } as IAutoMovieMotionHumanActionContext<never>);
       assert.deepStrictEqual(
-        outline(() => row(context as IAutoMovieMotionHumanActionContext<never>)),
-        expected,
+        outline(row(context as IAutoMovieMotionHumanActionContext<never>)),
+        outline(expected),
         name,
       );
-      if (!("refused" in (expected as object)))
-        assert.equal((expected as { family: unknown }).family, families.get(base), `${name} family`);
+      if (expected.success)
+        assert.equal(expected.value.family, families.get(base), `${name} family`);
     }
   });
 });

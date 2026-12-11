@@ -82,7 +82,7 @@ export function prepareHumanFootStrike(
   const recoil: number = AutoMovieMotionHumanVariation.quantity(context, {
     range: STRIKING_RANGES.kickRecoil,
   }).value;
-  const flight: IAutoMovieMotionHumanFlight.ISolved | undefined =
+  const solved: ReturnType<typeof AutoMovieMotionHumanFlight.solve> | undefined =
     p.jump === true
       ? AutoMovieMotionHumanFlight.solve(context, {
           start: { type: "root" },
@@ -90,6 +90,8 @@ export function prepareHumanFootStrike(
           apex: { type: "leg-length", share: 0.25 },
         })
       : undefined;
+  if (solved?.success === false) return solved;
+  const flight: IAutoMovieMotionHumanFlight.ISolved | undefined = solved?.value;
   const [half] = AutoMovieMotionHumanPhases.partition(
     flight?.duration ?? 0,
     [0.5],
@@ -120,17 +122,13 @@ export function prepareHumanFootStrike(
     kicking,
     p.spin === true ? 1 : 0,
   );
-  const base = AutoMovieMotionHumanBase.entered(context, { phases });
-  const travelled = flight === undefined ? undefined : AutoMovieMotionHumanFlight.arc(context, {
+  const base: ReturnType<typeof AutoMovieMotionHumanBase.entered> = AutoMovieMotionHumanBase.entered(context, { phases });
+  const travelled: ReturnType<typeof AutoMovieMotionHumanFlight.arc> | undefined = flight === undefined ? undefined : AutoMovieMotionHumanFlight.arc(context, {
     phases, start: "hop", end: "land", velocity: flight.velocity,
   });
-  if (travelled?.success === false) return {
-    ...travelled,
-    value: AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases: { ...phases, events: () => [] }, base, parts: travelled.value === null ? [] : [travelled.value],
-    }),
-  };
-  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
+  if (travelled?.success === false)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [travelled] });
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [
         { target: "footStrike", window: { start: "impact", end: 1 }, blend: 0.12 },
@@ -203,9 +201,8 @@ export function prepareHumanFootStrike(
               end: "impact",
             }),
           ]),
-      ...(travelled === undefined ? [] : [travelled.value]),
+      ...(travelled === undefined ? [] : [travelled]),
     ],
     decisive: "impact",
   });
-  return { success: true, value };
 }

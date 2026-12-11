@@ -217,7 +217,7 @@ describe("AutoMovieMotionHumanStageFight rows", () => {
   test("Each open-hand strike is a touch row", async () => {
     const rows: readonly [
       string,
-      (context: IAutoMovieMotionHumanActionContext<never>) => IAutoMovieMotionHumanPrepared,
+      (context: IAutoMovieMotionHumanActionContext<never>) => ReturnType<typeof AutoMovieMotionHumanTouch.touch>,
       Omit<IAutoMovieMotionHumanTouch.IParams, "target">,
       IAutoMovieMotionTargetPerson,
       object,
@@ -231,7 +231,7 @@ describe("AutoMovieMotionHumanStageFight rows", () => {
     for (const [name, row, fixed, target, given] of rows) {
       const context = await facing({ target, ...given });
       assert.deepEqual(
-        shape(row(context as IAutoMovieMotionHumanActionContext<never>)),
+        shape(requireMotionValue(row(context as IAutoMovieMotionHumanActionContext<never>))),
         shape(
           requireMotionValue(AutoMovieMotionHumanTouch.touch({
             ...context,
@@ -266,23 +266,23 @@ describe("AutoMovieMotionHumanStageFight stopped strikes", () => {
   test("The stage palm strike and the stage headbutt are the punch and the close strike stopped short", async () => {
     const palm = await facing({ at: on("sternum") });
     assert.deepEqual(
-      shape(AutoMovieMotionHumanStageFight.stagePalmStrike(palm)),
+      shape(requireMotionValue(AutoMovieMotionHumanStageFight.stagePalmStrike(palm))),
       shape(
-        AutoMovieMotionHumanStrike.punch({
+        requireMotionValue(AutoMovieMotionHumanStrike.punch({
           ...palm,
           params: { at: on("sternum"), technique: "palmHeel", hand: "rear", feint: 0.85 },
-        }),
+        })),
       ),
       "stagePalmStrike",
     );
     const butt = await facing({ at: on("face") });
     assert.deepEqual(
-      shape(AutoMovieMotionHumanStageFight.stageHeadbutt(butt)),
+      shape(requireMotionValue(AutoMovieMotionHumanStageFight.stageHeadbutt(butt))),
       shape(
-        AutoMovieMotionHumanStrike.closeStrike({
+        requireMotionValue(AutoMovieMotionHumanStrike.closeStrike({
           ...butt,
           params: { at: on("face"), technique: "headbutt", feint: 0.85 },
-        }),
+        })),
       ),
       "stageHeadbutt",
     );

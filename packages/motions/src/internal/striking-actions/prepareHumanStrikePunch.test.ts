@@ -14,6 +14,7 @@ import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanS
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { syntheticHumanPlan } from "../test/motions/synthetic/syntheticHumanPlan";
 import { STRIKING_DISCIPLINE } from "./STRIKING_DISCIPLINE";
 
@@ -66,13 +67,13 @@ function jab(
         ],
       },
     );
-  return AutoMovieMotionHumanStrike.punch({
+  return requireMotionValue(AutoMovieMotionHumanStrike.punch({
     ...context,
     discipline: STRIKING_DISCIPLINE,
     ...(props.skill === undefined
       ? {}
       : { skill: motionActionContext.skill(props.skill, props.seed) }),
-  });
+  }));
 }
 
 /** A variation the punch reports, by key. */

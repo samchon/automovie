@@ -2,11 +2,11 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPunch,
   IAutoMovieMotionHumanVariation,
@@ -58,22 +58,25 @@ import { PUNCH_GUARD_DROP } from "./prepare-human-strike-punch/PUNCH_GUARD_DROP"
 import { PUNCH_HOOK_FLEXION } from "./prepare-human-strike-punch/PUNCH_HOOK_FLEXION";
 import { PUNCH_TURN } from "./prepare-human-strike-punch/PUNCH_TURN";
 import { readStrikeParams } from "./readStrikeParams";
-import { createHumanMotionAbort, isHumanMotionAbort, type IHumanMotionAbortFinding } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort, type IHumanMotionAbortFinding } from "../human-refusal-diagnostics/humanMotionAbort";
+
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Prepares a staged punch with its placement and recovery. */
 export function prepareHumanStrikePunch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPunch.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanPunch.IParams = context.params;
   if (p.feint !== undefined && (p.feint <= 0 || p.feint >= 1))
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "feint",
       value: p.feint,
       feasible: { kind: "range", minimum: 0, maximum: 1, unit: "", open: "both" },
       reason: `a feint shows ${p.feint} of the delivery`,
       fix: "give a feint share between 0 and 1",
-    });
+    }]);
   const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(
     context,
   );
@@ -266,7 +269,7 @@ export function prepareHumanStrikePunch(
     ? finish(() => false)
     : publish(over, phases.end, finish);
 
-  function finish(borrowed: () => boolean): IAutoMovieMotionHumanPrepared {
+  function finish(borrowed: () => boolean): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
     try {
       return complete();
     } catch (error: unknown) {
@@ -276,21 +279,21 @@ export function prepareHumanStrikePunch(
       // Preserve those real tracks and report the incomplete arm fit.
       const filmTime: number = context.offset + phases.time("impact");
       const findings: readonly IHumanMotionAbortFinding[] = error.findings !== undefined ? error.findings : [{ refusal: error }];
-      for (const finding of findings)
-        context.notice?.(toHumanMotionError(
+      const errors: readonly IAutoMovieMotionError[] = findings.map(
+        (finding: IHumanMotionAbortFinding): IAutoMovieMotionError => toHumanMotionError(
           finding.refusal,
           finding.time ?? filmTime,
           finding.point ?? context.entry.posture.root,
-        ));
-      const fallback: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
-        family: "punch", phases, base, parts: body,
+        ),
+      );
+      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        family: "punch", phases, base, parts: [...body, { success: false, value: null, errors }],
       });
-      return { ...fallback, events: fallback.events.filter(({ name }) => name !== "impact") };
     }
   }
 
-  function complete(): IAutoMovieMotionHumanPrepared {
-    const prepared: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
+  function complete(): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+    const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
       family: "punch",
       interrupts: AutoMovieMotionHumanCut.table({
         rows: [
@@ -338,10 +341,10 @@ export function prepareHumanStrikePunch(
       ],
       decisive: "impact",
     });
-    return aimed === undefined ? prepared : { ...prepared, aimed };
+    return !prepared.success || aimed === undefined ? prepared : { ...prepared, value: { ...prepared.value, aimed } };
   }
 
-  function arm(): IAutoMovieMotionHumanPreparedPart {
+  function arm(): ReturnType<typeof AutoMovieMotionHumanWeapon.strike<string>> {
     return AutoMovieMotionHumanWeapon.strike(over, {
       phases,
       limb: `${side}Arm`,

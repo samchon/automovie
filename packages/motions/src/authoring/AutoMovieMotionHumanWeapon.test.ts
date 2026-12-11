@@ -33,6 +33,8 @@ import {
   AutoMovieMotionHumanWeapon,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -413,19 +415,6 @@ describe("weapon strike", () => {
     },
   };
 
-  /*
-   * The refusal a call throws, or null when it returns.
-   */
-  function refusal(run: () => unknown): HumanMotionAbort | null {
-    try {
-      run();
-    } catch (error: unknown) {
-      if (isHumanMotionAbort(error)) return error;
-      throw error;
-    }
-    return null;
-  }
-
   test("The weapon owner's strike drives a limb's surface onto a target through `AutoMovieMotionHumanReach.strike`, names its decisive event by outcome, offers the limb only for a `stop`, and refuses props it cannot strike with", async () => {
     const body = await humanFixtureBody("m-average");
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(
@@ -465,12 +454,11 @@ describe("weapon strike", () => {
         rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
       },
     };
-    function strike(
+    function strikePart(
       outcome: IAutoMovieMotionHumanWeapon.IOutcome,
       more: Partial<IAutoMovieMotionHumanWeapon.IStrike<string>> = {},
-    ): IAutoMovieMotionHumanPrepared {
-      const part: IAutoMovieMotionHumanPreparedPart =
-        AutoMovieMotionHumanWeapon.strike(context, {
+    ): ReturnType<typeof AutoMovieMotionHumanWeapon.strike<string>> {
+      return AutoMovieMotionHumanWeapon.strike(context, {
           phases,
           limb: "rightArm",
           effector: { type: "hand", side: "right", surface: "fist" },
@@ -481,7 +469,13 @@ describe("weapon strike", () => {
           time: "impact",
           end: "end",
           ...more,
-        });
+      });
+    }
+    function strike(
+      outcome: IAutoMovieMotionHumanWeapon.IOutcome,
+      more: Partial<IAutoMovieMotionHumanWeapon.IStrike<string>> = {},
+    ): IAutoMovieMotionHumanPrepared {
+      const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(strikePart(outcome, more));
       return AutoMovieMotionHumanAuthoring.prepare(context, {
         phases,
         base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -640,32 +634,32 @@ describe("weapon strike", () => {
         missDistance < 0.03, `an elbow strike lays the elbow on its target at the contact (${missDistance} m)`);
 
     // 4. Refusals.
-    const cases: readonly [string, () => unknown][] = [
+    const cases: readonly [string, () => ReturnType<typeof strikePart>][] = [
       [
         "start",
-        () => strike({ type: "land" }, { start: "impact", time: "delivery" }),
+        () => strikePart({ type: "land" }, { start: "impact", time: "delivery" }),
       ],
       [
         "effector",
         () =>
-          strike({ type: "land" }, { effector: { type: "hand", side: "left" } }),
+          strikePart({ type: "land" }, { effector: { type: "hand", side: "left" } }),
       ],
       [
         "effector",
         () =>
-          strike({ type: "stop" }, { effector: { type: "held", prop: "stick" } }),
+          strikePart({ type: "stop" }, { effector: { type: "held", prop: "stick" } }),
       ],
       [
         "through",
-        () => strike({ type: "land" }, { through: { x: 0, y: 1, z: 0 } }),
+        () => strikePart({ type: "land" }, { through: { x: 0, y: 1, z: 0 } }),
       ],
-      ["outcome", () => strike({ type: "stop" }, { effector: { type: "head" } })],
-      ["outcome.share", () => strike({ type: "feint", share: 1 })],
-      ["outcome.clearance", () => strike({ type: "miss", clearance: 0 })],
-      ["impact", () => strike({ type: "land" }, { impact: 1.5 })],
+      ["outcome", () => strikePart({ type: "stop" }, { effector: { type: "head" } })],
+      ["outcome.share", () => strikePart({ type: "feint", share: 1 })],
+      ["outcome.clearance", () => strikePart({ type: "miss", clearance: 0 })],
+      ["impact", () => strikePart({ type: "land" }, { impact: 1.5 })],
     ];
     for (const [axis, run] of cases) {
-      const found: HumanMotionAbort | null = refusal(run);
+      const found: ReturnType<typeof readMotionFinding> = readMotionFinding(run());
       assert.ok(found !== null &&
           found.kind === "parameter" &&
           found.axis === axis &&
@@ -767,7 +761,7 @@ describe("weapon strike tracking", () => {
           phases,
           base: AutoMovieMotionHumanBase.entered(context, { phases }),
           parts: [
-            AutoMovieMotionHumanWeapon.strike(context, {
+            requireMotionValue(AutoMovieMotionHumanWeapon.strike(context, {
               phases,
               limb: "rightArm",
               effector: { type: "hand", side: "right", surface: "fist" },
@@ -788,7 +782,7 @@ describe("weapon strike tracking", () => {
               time: "contact",
               end: "end",
               tracking,
-            }),
+            })),
           ],
         },
       );

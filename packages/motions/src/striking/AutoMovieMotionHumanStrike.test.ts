@@ -10,13 +10,13 @@ import type {
 import {
   AutoMovieMotionHumanStrike,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { variationBand } from "../internal/test/motions/variationBand";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 describe("striking target refusal", () => {
   /**
@@ -43,21 +43,15 @@ describe("striking target refusal", () => {
             params: { ...params, technique: "horizontalElbow" },
           }),
       ],
-      [
-        "footStrike",
-        () =>
-          AutoMovieMotionHumanStrike.footStrike({
-            ...context,
-            params: { ...params, technique: "side" },
-          }),
-      ],
     ] as const) {
-      const refusal: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        prepare,
-      );
+      const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(prepare());
       assert.deepStrictEqual([refusal?.kind, refusal?.axis, refusal?.value], ["parameter", "at", "none"], `${name} requires a target`);
     }
+    const foot = readMotionFinding(AutoMovieMotionHumanStrike.footStrike({
+      ...context,
+      params: { ...params, technique: "side" },
+    }));
+    assert.deepStrictEqual([foot.kind, foot.path, foot.value], ["parameter", "at", "none"], "footStrike requires a target");
   });
 });
 
@@ -89,10 +83,10 @@ describe("knee variation", async () => {
 
   /** The drawn delivery of the knee drive, seconds. */
   function delivery(seed: string, p: number): number {
-    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanStrike.knee({
+    const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanStrike.knee({
       ...motionActionContext(body, { at: target }, { seed }),
       skill: motionActionContext.skill(p, seed),
-    });
+    }));
     const use = motion.variations?.find((u) => u.key === "kick.delivery");
     assert.ok(use !== undefined, "the knee's delivery is drawn and reported");
     return use.value;

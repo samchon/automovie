@@ -93,7 +93,7 @@ const HEAD: ReadonlySet<AutoMovieHumanoidRegion> = new Set<AutoMovieHumanoidRegi
  */
 export function prepareHumanStrikeDefend(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDefend.IParams>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const p: IAutoMovieMotionHumanDefend.IParams = context.params;
   const placed = context.action(p.against);
   if (!placed.success) return placed;
@@ -233,7 +233,7 @@ export function prepareHumanStrikeDefend(
     side: AutoMovieHumanSide,
     effector: IAutoMovieMotionHumanEffector,
     target: IAutoMovieMotionFrameTarget,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof AutoMovieMotionHumanReach.arm<Instant>> {
     limbs.push(`${side}Arm`);
     return AutoMovieMotionHumanReach.arm(context, {
       phases,
@@ -270,7 +270,8 @@ export function prepareHumanStrikeDefend(
   ) * (180 / Math.PI);
   const ribs = (side: AutoMovieHumanSide): AutoMovieHumanoidRegion =>
     side === "left" ? "ribsLeft" : "ribsRight";
-  const parts: IAutoMovieMotionHumanPreparedPart[] = ((): IAutoMovieMotionHumanPreparedPart[] => {
+  const parts: Parameters<typeof AutoMovieMotionHumanAuthoring.prepareResult>[1]["parts"] = (():
+    Parameters<typeof AutoMovieMotionHumanAuthoring.prepareResult>[1]["parts"] => {
     switch (p.kind) {
       case "cover":
         // The glove's back over the attacked head region, the palm toward the
@@ -395,7 +396,7 @@ export function prepareHumanStrikeDefend(
       end: "release",
     }),
   );
-  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     // Once the strike's contact has passed, the next defence of a combination
     // or a counter takes over from the hold or the return to the guard.
     interrupts: AutoMovieMotionHumanCut.table({
@@ -411,7 +412,6 @@ export function prepareHumanStrikeDefend(
     parts: [...parts, ...offers],
     decisive: "set",
   });
-  return { success: true, value };
 }
 
 /** A region's own side; none for a central region. */

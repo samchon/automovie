@@ -2,7 +2,6 @@ import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLexiconStageFightParams,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStageProp,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanVariation,
@@ -231,7 +230,7 @@ export namespace AutoMovieMotionHumanStageFight {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["stagePalmStrike"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof AutoMovieMotionHumanStrike.punch> {
     return AutoMovieMotionHumanStrike.punch({
       ...context,
       params: { ...context.params, technique: "palmHeel", hand: "rear", feint: 0.85 },
@@ -257,7 +256,7 @@ export namespace AutoMovieMotionHumanStageFight {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["stageHeadbutt"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof AutoMovieMotionHumanStrike.closeStrike> {
     return AutoMovieMotionHumanStrike.closeStrike({
       ...context,
       params: { ...context.params, technique: "headbutt", feint: 0.85 },

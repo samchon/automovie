@@ -230,7 +230,7 @@ export namespace AutoMovieMotionHumanWeapon {
   export function strike<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWeapon.IStrike<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof weaponStrike<Instant>> {
     return weaponStrike<Instant>(context, props);
   }
 
