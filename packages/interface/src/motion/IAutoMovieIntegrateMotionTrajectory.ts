@@ -67,14 +67,6 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
     ) => number;
 
     /**
-     * Optional caller-owned unique symbol correlating this operation's
-     * failures. Admitted before the first RHS and copied only to this
-     * integration's MotionTrajectoryFailure; it affects no numerical decision
-     * and is not passed to f or rotationDefect.
-     */
-    errorScope?: symbol;
-
-    /**
      * Optional operation-owned adaptive time mesh. Every trial still computes
      * and admits its own states, RMS and dense physical defect; only exact
      * interval boundaries are shared. The caller releases the mesh after its
@@ -92,6 +84,12 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
      * orientation block or a tolerance ignores them.
      */
     events?: readonly IEvent[];
+  }
+
+  /** Fixed-step integration omits both adaptive controls. */
+  export interface IFixedProps extends Omit<IProps, "tolerance" | "rotationDefect"> {
+    tolerance?: undefined;
+    rotationDefect?: undefined;
   }
 
   /** An event that ends an integration where its function crosses zero. */

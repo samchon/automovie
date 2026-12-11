@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionTrajectoryInterval,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieTrajectoryIntegrationError,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -235,8 +236,13 @@ export namespace AutoMovieEnginePhysicalProp {
    */
   export function roll(
     props: IRoll,
-  ): IAutoMovieResult<IRollPlan, IAutoMovieEngineKernelError<RefusalKind>, null> {
-    return admitKernelResult(preparePhysicalPropRoll(props));
+  ): IAutoMovieResult<
+    IRollPlan,
+    IAutoMovieEngineKernelError<RefusalKind> | IAutoMovieTrajectoryIntegrationError,
+    IRollPlan | null
+  > {
+    const result = preparePhysicalPropRoll(props);
+    return !result.success && "errors" in result ? result : admitKernelResult(result);
   }
 
   /**

@@ -2,7 +2,10 @@ import type {
   IAutoMovieIntegrateAirborneRotation,
   IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieSolveAirborneTakeoff,
+  IAutoMovieTrajectoryIntegrationError,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { airborneTakeoffPrepareAngles } from "../internal/motion-airborne-takeoff/airborneTakeoffPrepareAngles";
@@ -26,6 +29,12 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
   export interface ISolution extends IAutoMovieSolveAirborneTakeoff.ISolution {
     /** The missed bound, or null when both bounds hold. */
     readonly missed: MissedBound | null;
+  }
+
+  /** The actual flight interval admitted before numerical integration stopped. */
+  export interface IIntegratingFlight {
+    readonly flight: IAutoMovieIntegrateAirborneRotation.IFlight;
+    readonly momentum: IAutoMovieVector3;
   }
 
   /**
@@ -104,7 +113,7 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
    */
   export function prepareSolve(
     props: IAutoMovieSolveAirborneTakeoff.IProps,
-  ): ISolution {
+  ): IAutoMovieResult<ISolution, IAutoMovieTrajectoryIntegrationError, IIntegratingFlight> {
     return airborneTakeoffPrepareSolve(props);
   }
 

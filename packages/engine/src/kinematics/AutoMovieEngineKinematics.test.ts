@@ -23,6 +23,14 @@ import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidati
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import { AutoMovieEngineSkeletonPose } from "./AutoMovieEngineSkeletonPose";
 
+function admitFlight(
+  props: Parameters<typeof AutoMovieEngineMotionAirborneRotation.prepareIntegrate>[0],
+) {
+  const result = AutoMovieEngineMotionAirborneRotation.prepareIntegrate(props);
+  assert.ok(result.success);
+  return result.value;
+}
+
 describe("AutoMovieEngineKinematics.prepareFitDigitToTarget prepared baseline", (): void => {
   /** Construct one plain kernel bone; only finger flexion is mobile. */
   function bone(
@@ -1217,7 +1225,7 @@ describe("AutoMovieEngineKinematics momentum", (): void => {
     }
     const momentum: { x: number; y: number; z: number } = { x: 35, y: 6, z: -4 };
     const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-      AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+      admitFlight({
         history: AutoMovieEngineMotionAirborneRotation.prepareHistory(
           AIRBORNE_CORE,
           shape,

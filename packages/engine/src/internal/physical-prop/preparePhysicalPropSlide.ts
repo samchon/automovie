@@ -187,7 +187,7 @@ export function preparePhysicalPropSlide(
         ],
         start: 0,
         end: movingDuration,
-      });
+      }).value;
     interval = trajectory.interval;
     moving = {
       position: (t: number): IAutoMovieVector3 => placePhysicalPropSlide(trajectory.at(t).x),

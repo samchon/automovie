@@ -24,6 +24,14 @@ import {
 } from "../index";
 import { PhysicalModelFixtures } from "../internal/test/engine/PhysicalModelFixtures";
 
+function admitFlight(
+  props: Parameters<typeof AutoMovieEngineMotionAirborneRotation.prepareIntegrate>[0],
+) {
+  const result = AutoMovieEngineMotionAirborneRotation.prepareIntegrate(props);
+  assert.ok(result.success);
+  return result.value;
+}
+
 /** One degree, in radians. */
 const DEGREE: number = Math.PI / 180;
 
@@ -279,7 +287,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareUnwrapped", (): void => {
       side: "left" | "right",
     ): IAutoMovieSolveAirborneTakeoff.IAngles {
       const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-        AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+        admitFlight({
           history: AutoMovieEngineMotionAirborneRotation.prepareHistory(
             model,
             (

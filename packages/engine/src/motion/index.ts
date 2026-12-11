@@ -7,7 +7,6 @@ export * from "./AutoMovieEngineMotionHydrodynamics";
 export * from "./AutoMovieEngineMotionJointProjection";
 export * from "./AutoMovieEngineMotionKinematics";
 export * from "./AutoMovieEngineMotionPlanting";
-export * from "./AutoMovieEngineMotionTrajectoryFailure";
 export * from "./IAutoMovieEngineChainContinuationObserver";
 export type * from "./IAutoMovieEngineMotionJointProjectionPairReader";
 export type * from "./IAutoMovieEngineMotionJointProjectionReader";

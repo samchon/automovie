@@ -20,13 +20,20 @@ import {
   AutoMovieEngineMotionAirborneRotation,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineMotionTrajectoryFailure,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRandom,
 } from "../index";
 import { createValidMotion } from "../internal/test/engine/createValidMotion";
 import { dopri5Reference } from "../internal/test/engine/dopri5Reference";
 import { rotationLogarithm } from "../internal/test/engine/rotationLogarithm";
+
+function admitTrajectory(
+  props: IAutoMovieIntegrateMotionTrajectory.IProps,
+): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
+  const result = AutoMovieEngineMotionTrajectory.integrateMotionTrajectory(props);
+  assert.ok(result.success);
+  return result.value;
+}
 
 /** The path's ends. */
 const START: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -263,7 +270,7 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
    */
   test("`integrateMotionTrajectory` solves x' = f(t, x) and reads the solution at any time", (): void => {
     const ramp: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-      AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      admitTrajectory({
         f: (): IAutoMovieIntegrateMotionTrajectory.IRate => ({ dx: [1] }),
         x0: [0],
         start: 0,
@@ -271,7 +278,7 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
       });
     assert.ok(nclose(ramp.at(2).x[0]!, 2, FIXED_STEP_ERROR), "a ramp");
     const fixed: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-      AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      admitTrajectory({
         f: decay,
         x0: [1],
         start: 0,
@@ -282,7 +289,7 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
       "decay",
     );
     const spring: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-      AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      admitTrajectory({
         f: (
           _t: number,
           x: readonly number[],
@@ -300,7 +307,7 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
       "the oscillator",
     );
     const controlled: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-      AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      admitTrajectory({
         f: decay,
         x0: [1],
         start: 0,
@@ -325,7 +332,7 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
       "a zero tolerance",
     );
     const top: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-      AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      admitTrajectory({
         f: TOP,
         x0: [0.5, 0, 3],
         q0: { x: 0, y: 0, z: 0, w: 1 },
@@ -351,7 +358,7 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
       "the top precesses and stays unit",
     );
     function at2(h: number): number {
-      return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      return admitTrajectory({
         f: decay,
         x0: [1],
         start: 0,
@@ -363,7 +370,7 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
     const ratio: number = (at2(0.2) - middle) / (middle - at2(0.05));
     assert.ok(ratio > 12 && ratio < 20, "fourth order");
     const pulsed: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-      AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      admitTrajectory({
         f: (
           t: number,
           x: readonly number[],
@@ -398,7 +405,7 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
     );
     assert.ok(near < far / 10, "steps follow the pulse");
     function once(h: number): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
-      return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      return admitTrajectory({
         f: decay,
         x0: [1],
         start: 0,
@@ -432,7 +439,7 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
     let owned: boolean = true;
     for (const tolerance of [undefined, { relative: 0, absolute: 1 }]) {
       const dense: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-        AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+        admitTrajectory({
           f: (
             t: number,
             x: readonly number[],
@@ -469,7 +476,7 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
     }
     assert.ok(owned, "owned dense reads");
     const bodyTurn: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-      AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      admitTrajectory({
         f: (t: number): IAutoMovieIntegrateMotionTrajectory.IRate => {
           const s: number = t - 0.5;
           return { dx: [], w: { x: 0, y: 0, z: 2 - 4 * s + 6 * s ** 2 } };
@@ -504,7 +511,7 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
       "the fixed body turn reads its cubic on both step lengths",
     );
     const spin: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-      AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      admitTrajectory({
         f: (t: number): IAutoMovieIntegrateMotionTrajectory.IRate => ({
           dx: [],
           w: {
@@ -553,7 +560,7 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
     let matrixHolds: boolean = true;
     for (const scale of [1, 1e-3, 1e3]) {
       const matrix: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-        AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+        admitTrajectory({
           f: (t: number): IAutoMovieIntegrateMotionTrajectory.IRate => ({
             dx: [0, scale * t ** 5, 0, 0, 0, 0, 0, 0, 0],
           }),
@@ -584,17 +591,19 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
       hash ^= hash >>> 16;
       return (hash >>> 0) / 4294967296;
     }
-    assert.ok(
-      refusal({
+    const exhausted = AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+        start: 0,
+        end: 1,
         f: (t: number): IAutoMovieIntegrateMotionTrajectory.IRate => {
           ++readings;
           return { dx: [noise(t)] };
         },
         x0: [0],
         tolerance: { relative: 0, absolute: 1e-290 },
-      }) && readings <= 7 * 100001 + 1,
-      "a tolerance below roundoff ends at the step maximum",
-    );
+    });
+    assert.ok(!exhausted.success && readings <= 7 * 100001 + 1,
+      "a tolerance below roundoff stops within the same step budget");
+    assert.equal(exhausted.errors[0]!.time, exhausted.value.end);
     let fixedReadings: number = 0;
     assert.ok(
       refusal({
@@ -606,55 +615,51 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
       }) && fixedReadings === 0,
       "a subnormal step is refused before reading",
     );
-    for (const scope of [undefined, Symbol("integrator")]) {
-      let foreign: unknown;
-      try {
-        AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
-          f: (): IAutoMovieIntegrateMotionTrajectory.IRate => ({ dx: [1] }),
-          x0: [0],
-          start: 1,
-          end: 2,
-          h: Number.MIN_VALUE,
-          tolerance: { absolute: 1e-9, relative: 0 },
-          errorScope: scope,
-        });
-      } catch (error) {
-        foreign = error;
-      }
-      if (!(foreign instanceof AutoMovieEngineMotionTrajectoryFailure))
-        throw new Error("expected the inner time-resolution failure");
-      const before: ReturnType<
-        typeof Object.getOwnPropertyDescriptors<AutoMovieEngineMotionTrajectoryFailure>
-      > = Object.getOwnPropertyDescriptors(foreign);
-      let reads: number = 0;
-      let kept: boolean = true;
-      for (const outer of [undefined, Symbol("airborne")]) {
-        let result: unknown;
-        try {
-          AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
-            history: (): never => {
-              ++reads;
-              throw foreign;
-            },
-            start: 0,
-            end: 1,
-            q0: AutoMovieEngineQuaternion.identity(),
-            momentum: { x: 1, y: 0, z: 0 },
-            tolerance: { absolute: 1e-6, relative: 0 },
-            errorScope: outer,
-          });
-        } catch (error) {
-          result = error;
-        }
-        kept &&= result === foreign;
-      }
-      assert.ok(kept && reads === 2, "a nested failure is kept");
-      assert.deepEqual(
-        Object.getOwnPropertyDescriptors(foreign),
-        before,
-        "its descriptors are unchanged",
-      );
-    }
+    const unresolved = AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      f: (): IAutoMovieIntegrateMotionTrajectory.IRate => ({ dx: [1] }),
+      x0: [0],
+      start: 1,
+      end: 2,
+      h: Number.MIN_VALUE,
+      tolerance: { absolute: 1e-9, relative: 0 },
+    });
+    assert.ok(!unresolved.success);
+    assert.equal(unresolved.errors[0]!.kind, "step-resolution");
+    assert.deepEqual(unresolved.value.times, [1]);
+    assert.deepEqual(unresolved.value.at(0).x, [0]);
+
+    const partial = AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      f: () => ({ dx: [1], w: { x: 0, y: 0, z: 0 } }),
+      x0: [0],
+      q0: AutoMovieEngineQuaternion.identity(),
+      start: 0,
+      end: 1,
+      h: 0.25,
+      tolerance: { absolute: 1e-9, relative: 0 },
+      rotationDefect: (time) => time <= 0.25 ? 0 : Infinity,
+    });
+    assert.ok(!partial.success);
+    assert.ok(partial.value.end >= 0.25 && partial.value.end < 1);
+    assert.ok(nclose(partial.value.at(0.25).x[0]!, 0.25, DENSE));
+    assert.equal(partial.errors[0]!.time, partial.value.end);
+
+    const foreign = new Error("The caller's airborne history failed");
+    const before = Object.getOwnPropertyDescriptors(foreign);
+    let reads: number = 0;
+    for (const tolerance of [undefined, { absolute: 1e-6, relative: 0 }])
+      assert.throws(() => AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+        history: (): never => {
+          ++reads;
+          throw foreign;
+        },
+        start: 0,
+        end: 1,
+        q0: AutoMovieEngineQuaternion.identity(),
+        momentum: { x: 1, y: 0, z: 0 },
+        tolerance,
+      }), (error) => error === foreign);
+    assert.equal(reads, 2);
+    assert.deepEqual(Object.getOwnPropertyDescriptors(foreign), before);
   });
 
   /**
@@ -676,7 +681,7 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
     function slide(
       events: readonly IAutoMovieIntegrateMotionTrajectory.IEvent[],
     ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
-      return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      return admitTrajectory({
         f: (
           _t: number,
           x: readonly number[],
@@ -740,7 +745,7 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
    */
   test("read retained fixed intervals on their stored knot clock", (): void => {
     const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-      AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      admitTrajectory({
         f: (t: number): IAutoMovieIntegrateMotionTrajectory.IRate => ({
           dx: [2 * t, 2 - 6 * (t - 1) + 12 * (t - 1) ** 2],
         }),
@@ -819,7 +824,7 @@ describe("AutoMovieEngineMotionTrajectory.integrateMotionTrajectory", (): void =
 
     const speed: number = 6e307;
     const large: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-      AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      admitTrajectory({
         f: (t: number): IAutoMovieIntegrateMotionTrajectory.IRate => ({
           dx: [speed * (1 - t / 2)],
         }),

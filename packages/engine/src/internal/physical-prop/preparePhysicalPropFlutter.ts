@@ -161,7 +161,7 @@ export function preparePhysicalPropFlutter(
         );
         return { dx: [x[2]!, x[3]!, rate.x, rate.y, x[5]!, rate.pitch] };
       },
-    });
+    }).value;
   const duration: number = trajectory.end;
   const end: number = start + duration;
   const touch: readonly number[] = trajectory.at(duration).x;

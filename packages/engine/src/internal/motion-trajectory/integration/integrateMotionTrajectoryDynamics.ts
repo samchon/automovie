@@ -1,6 +1,8 @@
 import type {
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
+  IAutoMovieTrajectoryIntegrationError,
 } from "@automovie/interface";
 
 import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "./MOTION_TRAJECTORY_INTEGRATION_STEP";
@@ -15,8 +17,14 @@ import { prepareDormandPrinceTrajectory } from "./prepareDormandPrinceTrajectory
  * The adaptive branch owns its step attempts and physical error checks.
  */
 export function integrateMotionTrajectoryDynamics(
+  props: IAutoMovieIntegrateMotionTrajectory.IFixedProps,
+): IAutoMovieResult.ISuccess<IAutoMovieIntegrateMotionTrajectory.ITrajectory, IAutoMovieTrajectoryIntegrationError>;
+export function integrateMotionTrajectoryDynamics(
   props: IAutoMovieIntegrateMotionTrajectory.IProps,
-): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
+): IAutoMovieResult<IAutoMovieIntegrateMotionTrajectory.ITrajectory, IAutoMovieTrajectoryIntegrationError>;
+export function integrateMotionTrajectoryDynamics(
+  props: IAutoMovieIntegrateMotionTrajectory.IProps,
+): IAutoMovieResult<IAutoMovieIntegrateMotionTrajectory.ITrajectory, IAutoMovieTrajectoryIntegrationError> {
   const h: number = props.h ?? MOTION_TRAJECTORY_INTEGRATION_STEP;
   admitMotionTrajectoryInterval(props.start, props.end, h);
   const n: number = props.x0.length;
@@ -70,5 +78,5 @@ export function integrateMotionTrajectoryDynamics(
     }
     return prepareDormandPrinceTrajectory(props, rate, h);
   }
-  return integrateFixedMotionTrajectory(props, rate, h);
+  return { success: true, value: integrateFixedMotionTrajectory(props, rate, h) };
 }

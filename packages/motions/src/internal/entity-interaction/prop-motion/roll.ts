@@ -1,4 +1,10 @@
 import { AutoMovieEnginePhysicalProp } from "@automovie/engine";
+import type {
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionProp,
+  IAutoMovieResult,
+  IAutoMovieTrajectoryIntegrationError,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 import { bindPropResult } from "./bindPropResult";
@@ -10,7 +16,10 @@ import { bindPropResult } from "./bindPropResult";
  */
 export function roll<Link extends string>(
   props: AutoMovieMotionProp.IRootMotion<Link, AutoMovieEnginePhysicalProp.IRoll>,
-): AutoMovieMotionProp.IRootResult<Link> {
+): IAutoMovieResult<
+  IAutoMovieMotionEntityPlan<Link> | null,
+  IAutoMovieMotionProp.IError<AutoMovieEnginePhysicalProp.RefusalKind> | IAutoMovieTrajectoryIntegrationError
+> {
   const roll: ReturnType<typeof AutoMovieEnginePhysicalProp.roll> =
     AutoMovieEnginePhysicalProp.roll(props.motion);
   const { entity, motion } = props;

@@ -6,8 +6,10 @@ import type {
   IAutoMovieMotionTrajectoryInterval,
   IAutoMoviePathLocomotion,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieSpeedProfile,
   IAutoMovieSuperposeMinimumJerk,
+  IAutoMovieTrajectoryIntegrationError,
   IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieWarpRoot,
@@ -155,14 +157,18 @@ export namespace AutoMovieEngineMotionTrajectory {
    * the larger of the endpoint RMS and sampled physical estimates. The
    * controller uses these estimates on each attempted step.
    *
-   * @throws {Error} For invalid integration bounds, step, tolerance, partition,
-   *   error scope, defect mode or rate shape. Also throws for an empty state,
-   *   an unsafe fixed step count, a negative defect or exhausted adaptive time
-   *   resolution or step attempts. Errors thrown by the model propagate.
+   * When adaptive integration stops, the value holds the admitted interval
+   * ending at the last accepted knot. Errors thrown by the model propagate.
    */
   export function integrateMotionTrajectory(
+    props: IAutoMovieIntegrateMotionTrajectory.IFixedProps,
+  ): IAutoMovieResult.ISuccess<IAutoMovieIntegrateMotionTrajectory.ITrajectory, IAutoMovieTrajectoryIntegrationError>;
+  export function integrateMotionTrajectory(
     props: IAutoMovieIntegrateMotionTrajectory.IProps,
-  ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
+  ): IAutoMovieResult<IAutoMovieIntegrateMotionTrajectory.ITrajectory, IAutoMovieTrajectoryIntegrationError>;
+  export function integrateMotionTrajectory(
+    props: IAutoMovieIntegrateMotionTrajectory.IProps,
+  ): IAutoMovieResult<IAutoMovieIntegrateMotionTrajectory.ITrajectory, IAutoMovieTrajectoryIntegrationError> {
     return integrateMotionTrajectoryDynamics(props);
   }
 

@@ -19,6 +19,7 @@ import type {
   IAutoMoviePhysicalCoupledTargetError,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
+  IAutoMovieTrajectoryIntegrationError,
   IAutoMovieVector3,
   IAutoMovieWind,
 } from "@automovie/interface";
@@ -319,7 +320,10 @@ export namespace AutoMovieMotionProp {
    */
   export function roll<Link extends string>(
     props: IRootMotion<Link, AutoMovieEnginePhysicalProp.IRoll>,
-  ): IRootResult<Link> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionEntityPlan<Link> | null,
+    IAutoMovieMotionProp.IError<AutoMovieEnginePhysicalProp.RefusalKind> | IAutoMovieTrajectoryIntegrationError
+  > {
     return rollImplementation<Link>(props);
   }
 
