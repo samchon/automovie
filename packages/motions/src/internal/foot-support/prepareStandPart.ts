@@ -55,13 +55,15 @@ export function prepareStandPart(
   props: IStandPartProps,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { end }: IStandPartProps = props;
-  const stand: IHumanStandSettle = settleStand({
+  const stood: ReturnType<typeof settleStand> = settleStand({
     ...context,
     params: {
       ...(props.sway === undefined ? {} : { sway: props.sway }),
       ...(props.on === undefined ? {} : { on: { prop: props.on } }),
     },
   });
+  if (!stood.success) return stood;
+  const stand: IHumanStandSettle = stood.value;
   const settle: number = Math.min(STAND_SETTLE, end);
   const floor: ReturnType<ReturnType<typeof prepareRequireStandFloor>> = prepareRequireStandFloor(context, stand)(settle);
   if (!floor.success) return floor;
@@ -155,5 +157,5 @@ export function prepareStandPart(
     ],
     ends: { kind: "standing" },
   });
-  return { success: true, value };
+  return { ...stood, value };
 }

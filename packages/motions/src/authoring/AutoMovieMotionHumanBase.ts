@@ -1800,17 +1800,13 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence's context.
    * @param props The phases, the push, the catch and the spin.
-   * @returns The prepared part.
-   * @throws {Error} `base` for a supported entry or a
-   *   preceding independent track. `affordance` for a push, a spinning or
-   *   immersed catch, or a catch without an admissible stationary handhold.
-   *   `reach` when the palm misses the site. `parameter` for an empty clock,
-   *   unordered catch instants or a non-tangential approach.
+   * @returns The prepared part or the entry, clock or catch finding, with any
+   *   free drift that was prepared before the catch.
    */
   export function coast<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ICoast<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareBaseFreeCoast<Instant>> {
     return prepareBaseFreeCoast(context, props);
   }
 

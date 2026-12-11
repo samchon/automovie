@@ -313,8 +313,9 @@ export function prepare(
     feet,
     legs: legsAt,
   });
-  const named: IPrepareSeatedMaterialSeat | undefined =
-    prepareSeatedMaterial(context, seat);
+  const received: ReturnType<typeof prepareSeatedMaterial> = prepareSeatedMaterial(context, seat);
+  if (!received.success) return { ...received, value: adjusted?.prefix ?? null };
+  const named: IPrepareSeatedMaterialSeat | undefined = received.value;
   let material: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
   let backMaterial: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
   if (named !== undefined) {

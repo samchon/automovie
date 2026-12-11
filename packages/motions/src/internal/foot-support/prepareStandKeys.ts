@@ -24,10 +24,12 @@ export function prepareStandKeys(
   context: IAutoMovieMotionHumanActionContext,
   duration: number,
 ): IAutoMovieResult<IStandKeys, IAutoMovieMotionError, null> {
-  const stand: IHumanStandSettle = settleStand({
+  const stood: ReturnType<typeof settleStand> = settleStand({
     ...context,
     params: { sway: 0 },
   });
+  if (!stood.success) return stood;
+  const stand: IHumanStandSettle = stood.value;
   const timed: ReturnType<ReturnType<typeof prepareStandClock>> = prepareStandClock(context, stand)(duration);
   if (!timed.success) return timed;
   const surface: ReturnType<typeof prepareStandSurface> = prepareStandSurface(context, stand.on);
@@ -37,7 +39,8 @@ export function prepareStandKeys(
     stand,
   );
   let carry: ReturnType<typeof prepareStandCarry>;
-  return { ...timed, value: {
+  const warnings: readonly IAutoMovieMotionError[] = [...(stood.warnings ?? []), ...(timed.warnings ?? [])];
+  return { success: true, ...(warnings.length === 0 ? {} : { warnings }), value: {
     supports: stand.supports,
     entry: (): IAutoMovieMotionHumanPosture =>
       prepareHumanArmSwing(context.body, SIDES)(pose(0, NO_SWAY)),

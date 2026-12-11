@@ -118,7 +118,7 @@ export function plan(
     );
   const support: IAutoMovieMotionHumanContactWindow.ISupport =
     entered?.support ?? humanSupportFrameContact(context, "seat");
-  const named: IPrepareSeatedMaterialSeat | undefined =
+  const materialSeat: ReturnType<typeof prepareSeatedMaterial> | undefined =
     support.kind === "prop" && support.point !== undefined
       ? prepareSeatedMaterial(context, {
           at: origin,
@@ -127,6 +127,8 @@ export function plan(
           point: support.point,
         })
       : undefined;
+  if (materialSeat?.success === false) return materialSeat;
+  const named: IPrepareSeatedMaterialSeat | undefined = materialSeat?.value;
   const sampling: { failure?: ReturnType<typeof refuseHumanMotion> } = {};
   const correction: ((t: number) => number[]) | undefined =
     named === undefined

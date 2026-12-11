@@ -29,7 +29,9 @@ export function prepareStandReading(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
   side: AutoMovieHumanSide,
 ): (duration: number) => IAutoMovieResult<IStandReading, IAutoMovieMotionError, null> {
-  const stand: IHumanStandSettle = settleStand(context);
+  const stood: ReturnType<typeof settleStand> = settleStand(context);
+  if (!stood.success) return (): typeof stood => stood;
+  const stand: IHumanStandSettle = stood.value;
   const surface: ReturnType<typeof prepareStandSurface> = prepareStandSurface(context, stand.on);
   if (!surface.success) return (): typeof surface => surface;
   const settleAt: ReturnType<typeof prepareStandClock> =
@@ -80,7 +82,9 @@ export function prepareStandReading(
           ? cleared
           : write,
     };
-    const warnings: readonly IAutoMovieMotionError[] = [...(prepared?.warnings ?? []), ...(timed.warnings ?? [])];
+    const warnings: readonly IAutoMovieMotionError[] = [
+      ...(stood.warnings ?? []), ...(prepared?.warnings ?? []), ...(timed.warnings ?? []),
+    ];
     return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
   };
 }

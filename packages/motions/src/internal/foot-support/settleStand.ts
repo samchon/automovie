@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStand,
   IAutoMovieMotionHumanStandUpright,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -29,7 +31,7 @@ export function settleStand(
   context: IAutoMovieMotionHumanActionContext<
     Pick<IAutoMovieMotionHumanStand.IParams, "on" | "sway">
   >,
-): IHumanStandSettle {
+): IAutoMovieResult<IHumanStandSettle, IAutoMovieMotionError, null> {
   const yaw: number = context.entry.posture.yaw;
   const feet: IHumanStandFeet = prepareStandFeet(context.body)(
     context.entry,
@@ -47,25 +49,20 @@ export function settleStand(
     humanSupportFrameContact(context, "leftFoot");
   const right: IAutoMovieMotionHumanContactWindow.ISupport =
     humanSupportFrameContact(context, "rightFoot");
-  return {
+  const arms: ReturnType<ReturnType<typeof prepareStandClearArms>> = prepareStandClearArms(context.body)([
+    prepareWriteStandFeet(context.body)(feet)(
+      { root: middle, yaw, pitch: 0, roll: 0, joints: upright.joints, limbs: {} } satisfies IAutoMovieMotionHumanPosture,
+      1,
+    ),
+  ]);
+  if (!arms.success) return arms;
+  const value: IHumanStandSettle = {
     feet,
     from: context.entry.posture.root,
     middle,
     initial: prepareStandFeetOffset(context.body)(feet)(0),
     joints: {
-      ...prepareStandClearArms(context.body)([
-        prepareWriteStandFeet(context.body)(feet)(
-          {
-            root: middle,
-            yaw,
-            pitch: 0,
-            roll: 0,
-            joints: upright.joints,
-            limbs: {},
-          } satisfies IAutoMovieMotionHumanPosture,
-          1,
-        ),
-      ]),
+      ...arms.value,
       ...upright.joints,
     },
     sway,
@@ -80,4 +77,5 @@ export function settleStand(
         ? { prop: left.subject }
         : undefined),
   };
+  return { ...arms, value };
 }

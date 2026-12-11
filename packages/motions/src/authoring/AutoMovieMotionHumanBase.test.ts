@@ -2189,13 +2189,13 @@ describe("base climb tree round trip", () => {
  */
 describe("base coast rail", () => {
   function checkRefusal(
-    kind: HumanMotionAbort["kind"],
+    kind: IAutoMovieMotionError["kind"],
     axis: string,
-    run: () => unknown,
+    run: () => ReturnType<typeof AutoMovieMotionHumanBase.coast>,
   ): void {
-    const error = captureRefusal(isHumanMotionAbort, run);
-    assert.equal(error?.kind, kind);
-    assert.equal(error?.axis, axis);
+    const error: IAutoMovieMotionError = readMotionFinding(run());
+    assert.equal(error.kind, kind);
+    assert.equal(error.axis, axis);
   }
 
   test("A fixed rail catches the left palm on the incoming drift, brakes the body about the rail and holds the palm through the end", async () => {
@@ -2242,10 +2242,10 @@ describe("base coast rail", () => {
         { name: "rest", length: 0.25, fixed: true, event: false },
       ],
     });
-    const base = AutoMovieMotionHumanBase.coast(context, {
+    const base: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanBase.coast(context, {
       phases,
       catch: caught,
-    });
+    }));
     assert.equal(base.ends?.kind, "hanging");
     assert.deepEqual(base.events, [
       { name: "catch", time: arrival },
@@ -2301,12 +2301,15 @@ describe("base coast rail", () => {
         catch: { ...caught, end: "arrival" },
       }),
     );
-    checkRefusal("affordance", "catch.holds", () =>
-      AutoMovieMotionHumanBase.coast(occurrence(velocity, rail, true), {
-        phases,
-        catch: caught,
-      }),
-    );
+    const movingRail: ReturnType<typeof AutoMovieMotionHumanBase.coast> = AutoMovieMotionHumanBase.coast(occurrence(velocity, rail, true), {
+      phases,
+      catch: caught,
+    });
+    checkRefusal("affordance", "catch.holds", () => movingRail);
+    assert.ok(!movingRail.success && movingRail.value !== null);
+    assert.equal(movingRail.value.end, arrival);
+    assert.equal(movingRail.value.ends?.kind, "airborne");
+    assert.deepEqual(movingRail.value.contacts, []);
     checkRefusal("reach", "catch.holds", () =>
       AutoMovieMotionHumanBase.coast(
         occurrence(velocity, { ...rail, y: rail.y + 0.03 }),
@@ -5259,15 +5262,16 @@ describe("base neutral", () => {
       },
     );
     const phases = transitionClock(airborne);
-    const part = AutoMovieMotionHumanBase.coast(airborne, { phases });
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanBase.coast(airborne, { phases }));
     assert.equal(part.ends?.kind, "airborne");
     assert.deepEqual(part.contacts, []);
     const read = prepareRead(airborne, phases, part);
     assert.ok(vclose(read(1.5).root, { x: 1.6, y: 2.375, z: -1.1 }));
     assert.ok(vclose(read(0.5).root, { x: 0.8, y: 2.125, z: -0.7 }));
     assert.ok(vclose(read(0).root, origin));
-    refuses("base", "base", () =>
-      AutoMovieMotionHumanBase.coast(standing, { phases }),
+    assert.deepEqual(
+      motionFindingPair(AutoMovieMotionHumanBase.coast(standing, { phases })),
+      ["base", "base"],
     );
   }
 
