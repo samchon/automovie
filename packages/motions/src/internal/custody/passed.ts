@@ -98,7 +98,7 @@ export function passed<Instant extends string>(
   });
   if (!angle.success) return angle;
   const degrees: number = angle.value;
-  const turn: IAutoMovieMotionHumanPreparedPart | undefined = degrees === 0
+  const turned = degrees === 0
     ? undefined
     : prepareCustodyAxialTurn(context, held, move.site.site, degrees, {
         start: window.start,
@@ -106,6 +106,8 @@ export function passed<Instant extends string>(
         through: release,
         motionEnd,
       });
+  if (turned?.success === false) return turned;
+  const turn: IAutoMovieMotionHumanPreparedPart | undefined = turned?.value;
   const receivingContext: IAutoMovieMotionHumanActionContext =
     turn === undefined
       ? context

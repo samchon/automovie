@@ -395,7 +395,7 @@ describe("custody cradle", () => {
       time: "rock",
       sway: { amplitude: 0.01, period: 1 },
     } as const;
-    const part = AutoMovieMotionHumanCustody.cradle(context, props);
+    const part = requireMotionValue(AutoMovieMotionHumanCustody.cradle(context, props));
     const action = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -434,10 +434,10 @@ describe("custody cradle", () => {
         holds: { right: infant.subject },
       },
     );
-    const refused = captureRefusal(isHumanMotionAbort, () =>
+    const refused = readMotionFinding(
       AutoMovieMotionHumanCustody.cradle(blank, props),
     );
-    assert.ok(refused?.kind === "affordance" && refused.axis === "prop");
+    assert.ok(refused.kind === "affordance" && refused.axis === "prop");
   });
 });
 
@@ -882,21 +882,21 @@ describe("custody fixed held regrip", () => {
       }),
     );
     assert.ok(twist?.kind === "reach" && twist.axis === "move.angle");
-    const roll = captureRefusal(isHumanMotionAbort, () =>
+    const roll = readMotionFinding(
       AutoMovieMotionHumanCustody.regrip(fixture, {
         ...props,
         move: { type: "roll", site: { type: "site", site: "near" } },
       }),
     );
-    assert.ok(roll?.kind === "affordance" && roll.axis === "move.site");
-    const missingRadius = captureRefusal(isHumanMotionAbort, () =>
+    assert.ok(roll.kind === "affordance" && roll.axis === "move.site");
+    const missingRadius = readMotionFinding(
       AutoMovieMotionHumanCustody.regrip(fixture, {
         ...props,
         move: { type: "roll", site: { type: "site", site: "far" } },
       }),
     );
     assert.ok(
-      missingRadius?.kind === "parameter" && missingRadius.axis === "move.site",
+      missingRadius.kind === "parameter" && missingRadius.axis === "move.site",
     );
 
     checkDisplayedShift(body, cylinder);

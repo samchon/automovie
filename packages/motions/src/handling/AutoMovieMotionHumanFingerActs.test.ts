@@ -426,16 +426,14 @@ describe("handling finger regrasp plan", () => {
       "the twist ends at the same cue and keeps the hold",
     );
     assertDeepClose(summary(requireMotionValue(AutoMovieMotionHumanFingerActs.regrasp(held("another")))), expected, "another seed keeps the cue and the window");
-    const instant: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => AutoMovieMotionHumanFingerActs.regrasp({ ...context, params: { ...params, duration: 0 } }),
+    const instant = readMotionFinding(
+      AutoMovieMotionHumanFingerActs.regrasp({ ...context, params: { ...params, duration: 0 } }),
     );
-    assert.deepStrictEqual([instant?.kind, instant?.axis], ["parameter", "duration"], "a move that takes no time refuses");
-    const free: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => AutoMovieMotionHumanFingerActs.regrasp({ ...context, params: { ...params, side: "left" } }),
+    assert.deepStrictEqual([instant.kind, instant.axis], ["parameter", "duration"], "a move that takes no time refuses");
+    const free = readMotionFinding(
+      AutoMovieMotionHumanFingerActs.regrasp({ ...context, params: { ...params, side: "left" } }),
     );
-    assert.deepStrictEqual([free?.kind, free?.axis], ["affordance", "prop"], "the free hand refuses");
+    assert.deepStrictEqual([free.kind, free.axis], ["affordance", "prop"], "the free hand refuses");
   });
 
   /** Prepared events in their supplied order, with local seconds. */

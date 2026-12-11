@@ -251,7 +251,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function cradle<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ICradle<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareCustodyCradle<Instant>> {
     return prepareCustodyCradle(context, props);
   }
 

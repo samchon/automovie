@@ -1,17 +1,19 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanCustodyRegripRoll,
   IAutoMovieMotionHumanCustodyRegripShift,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRegrasp,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A held object moved within or with the hand that holds it, without being put
@@ -54,31 +56,31 @@ export function regrasp(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanRegrasp.IParams = context.params;
   if (context.entry.holds[p.hand] !== p.prop)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "base",
       axis: "hand",
       value: p.hand,
       reason: `the ${p.hand} hand does not hold ${p.prop} at the act's start`,
       fix: "take the object up in that hand first",
-    });
-  const move: IAutoMovieMotionHumanCustody.IRegripMove =
-    p.kind === "twist"
-      ? {
-          type: "twist",
-          axis: need(p.axis, "axis"),
-          angle: need(p.angle, "angle"),
-        }
-      : p.kind === "regrip"
-        ? shift(p.prop, need(p.to, "to"), "shift")
-        : shift(p.prop, need(p.axis, "axis"), "roll");
+    }, context.offset);
+  const destination = p.kind === "regrip" ? need(p.to, "to", context.offset) : need(p.axis, "axis", context.offset);
+  const amount = p.kind === "twist" ? need(p.angle, "angle", context.offset) : undefined;
+  if (!destination.success || amount?.success === false) return {
+    success: false,
+    value: null,
+    errors: [...(destination.success ? [] : destination.errors), ...(amount?.success === false ? amount.errors : [])],
+  };
+  const move: IAutoMovieMotionHumanCustody.IRegripMove = amount === undefined
+    ? shift(p.prop, destination.value, p.kind === "regrip" ? "shift" : "roll")
+    : { type: "twist", axis: destination.value, angle: amount.value };
   if (move.type === "twist" && move.angle === 0)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "angle",
       value: move.angle,
       reason: "a twist turns the held object by an angle other than none",
       fix: "give the twist's angle in degrees, positive or negative",
-    });
+    }, context.offset);
   const duration: number =
     move.type === "twist" ? (QUARTER * Math.abs(move.angle)) / 90 : QUARTER;
   const phases: ReturnType<typeof clock> = clock(context, duration);
@@ -128,14 +130,14 @@ const QUARTER: number = 0.6;
 /**
  * A required input, refused when absent.
  */
-function need<T>(value: T | undefined, axis: string): T {
+function need<T>(value: T | undefined, axis: string, filmTime: number): IAutoMovieResult<T, IAutoMovieMotionError, null> {
   if (value === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis,
       value: null,
       reason: `this kind of regrasp needs ${axis}`,
       fix: `give ${axis}`,
-    });
-  return value;
+    }, filmTime);
+  return { success: true, value };
 }

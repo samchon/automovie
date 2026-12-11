@@ -72,10 +72,10 @@ export function custodyRegrip<Instant extends string>(
       fix: "name a site of the held prop",
     }], start);
   if (move.type !== "pass")
-    return { success: true, value: prepareFixedHeldPropRegrip(context, held, move, {
+    return prepareFixedHeldPropRegrip(context, held, move, {
       start,
       end,
       motionEnd,
-    }) };
+    });
   return passed(context, props, held, move, { start, end });
 }

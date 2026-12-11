@@ -1,8 +1,11 @@
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanProp,
+  IAutoMovieResult,
 } from "@automovie/interface";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 
 /**
@@ -12,11 +15,20 @@ export function humanRegripSite(
   prop: IAutoMovieMotionHumanProp,
   id: string,
 ): IAutoMovieAffordance {
+  return requireHumanValidation(readHumanRegripSite(prop, id));
+}
+
+/** Read the specified regrip site or its authored alternatives. */
+export function readHumanRegripSite(
+  prop: IAutoMovieMotionHumanProp,
+  id: string,
+  filmTime?: number,
+): IAutoMovieResult<IAutoMovieAffordance, IAutoMovieMotionError, null> {
   const found: IAutoMovieAffordance | undefined = (prop.affordances ?? []).find(
     (a: IAutoMovieAffordance): boolean => a.id === id,
   );
   if (found === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "move",
       value: id,
@@ -28,6 +40,6 @@ export function humanRegripSite(
       },
       reason: `${prop.subject} has no site ${id}`,
       fix: "name a site the prop declares",
-    });
-  return found;
+    }, filmTime);
+  return { success: true, value: found };
 }
