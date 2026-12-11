@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieDrawCall,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionLegendEntry,
@@ -15,6 +16,7 @@ import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRende
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
 import { resolveInspectionCameraView } from "../camera-inspection/resolveInspectionCameraView";
+import { appendInspectionMarkFindings } from "../diagnostic-overlays/appendInspectionMarkFindings";
 import { renderWithInspectionDiagnostics } from "../diagnostic-overlays/renderWithInspectionDiagnostics";
 import { drawBeautyOverlay } from "../film-compositing/drawBeautyOverlay";
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
@@ -131,6 +133,7 @@ export async function submitDrawCall(
   let diagnostics: IAutoMovieInspectionDiagnostics | undefined;
   let picks: IAutoMovieInspectionPick[] | undefined;
   let motionTrails: readonly IAutoMovieInspectionTrail[] | undefined;
+  let markFindings: readonly IAutoMovieConstraintError[] = [];
   const handle: IAutoMovieRenderInspectionHandle = await inspectDrawPlacement(
     placement,
     { ...call.request, stroke: call.request.stroke * factor },
@@ -167,6 +170,10 @@ export async function submitDrawCall(
       if (sourceTrails.length !== 0) motionTrails = sourceTrails;
     },
     picture.placed,
+    (findings): void => { markFindings = findings; },
+  );
+  diagnostics = appendInspectionMarkFindings(
+    diagnostics, placement.name, { filmTime: call.seconds }, markFindings,
   );
 
   // 5. Draw through the resolved camera at the drawn raster.

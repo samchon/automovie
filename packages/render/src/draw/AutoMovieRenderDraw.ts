@@ -3,6 +3,7 @@ import type {
   IAutoMovieCaptureLayout,
   IAutoMovieCaptureSubject,
   IAutoMovieCaptureTime,
+  IAutoMovieConstraintError,
   IAutoMovieDrawCall,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionRequest,
@@ -11,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPlanDrawCallPlan } from "../internal/draw-session/IPlanDrawCallPlan";
+import { appendInspectionMarkFindings } from "../internal/diagnostic-overlays/appendInspectionMarkFindings";
 import type { IPlanDrawPictureResult } from "../internal/draw-session/IPlanDrawPictureResult";
 import { admitDrawControlPasses } from "../internal/draw-session/admitDrawControlPasses";
 import { bindDrawSceneSoftProps } from "../internal/draw-session/bindDrawSceneSoftProps";
@@ -29,6 +31,8 @@ import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
 
 /** Public capture and picture planning operations owned by Render's draw topic. */
 export namespace AutoMovieRenderDraw {
+  /** Add the original refusal of a requested inspection mark to a sample. */
+  export const reportMarkFindings: typeof appendInspectionMarkFindings = appendInspectionMarkFindings;
   /**
    * Bind a subject's marks to the request before sampling.
    *
@@ -37,8 +41,9 @@ export namespace AutoMovieRenderDraw {
   export function prepareInspectionMarks(
     subject: IAutoMovieRenderDrawScene,
     request: IAutoMovieInspectionRequest,
+    report?: (findings: readonly IAutoMovieConstraintError[]) => void,
   ): IAutoMovieRenderDrawScene["marks"] {
-    return prepareDrawInspectionMarks(subject, request);
+    return prepareDrawInspectionMarks(subject, request, report);
   }
 
   /** The capture-plan fields needed to plan one draw page call. */

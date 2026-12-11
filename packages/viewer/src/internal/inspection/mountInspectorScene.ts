@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCaptureAdmissionError,
   IAutoMovieCapturePlanRequest,
+  IAutoMovieConstraintError,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionPick,
   IAutoMovieInspectionPickPoint,
@@ -132,6 +133,10 @@ export function mountInspectorScene(
   let witnesses: boolean = true;
   let wanted: IAutoMovieCapturePlanRequest = props.request;
   let live: IInspectorLive | undefined;
+  let markFindings: readonly IAutoMovieConstraintError[] = [];
+  function recordMarkFindings(findings: readonly IAutoMovieConstraintError[]): void {
+    markFindings = findings;
+  }
   let reportedTrails = false;
   let reportedPicks: boolean = false;
   let shadeDraw: AutoMovieRenderInspection.IPreparedShadeDraw | undefined;
@@ -236,6 +241,7 @@ export function mountInspectorScene(
         readMarks: AutoMovieRenderDraw.prepareInspectionMarks(
           instance,
           applied.inspection,
+          recordMarkFindings,
         ),
         frame: undefined,
         lastMs: undefined,
@@ -366,8 +372,9 @@ export function mountInspectorScene(
     traced?: IMountInspectorScenePaintTraced,
   ): void {
     const { instance } = now;
+    markFindings = [];
     try {
-      const diagnostics: IAutoMovieInspectionDiagnostics | undefined =
+      const authoredDiagnostics: IAutoMovieInspectionDiagnostics | undefined =
         AutoMovieRenderDraw.observeAutoMoviePlacedInspection(
           instance,
           snapshot.seconds,
@@ -410,6 +417,10 @@ export function mountInspectorScene(
         if (installInspection(now, wanted, snapshot.seconds))
           now.applied = wanted;
       } else now.inspection.update(now.readMarks?.(snapshot.seconds));
+      const diagnostics: IAutoMovieInspectionDiagnostics | undefined =
+        AutoMovieRenderDraw.reportMarkFindings(
+          authoredDiagnostics, props.name, { filmTime: snapshot.seconds }, markFindings,
+        );
 
       const camera: THREE.Camera = filmCamera(now, snapshot.seconds);
       const picks: IAutoMovieInspectionPick[] | null = pickPoints(
@@ -592,6 +603,7 @@ export function mountInspectorScene(
   ): boolean {
     return installInspectorRequest({
       ...{ now, request, seconds },
+      reportMarkFindings: recordMarkFindings,
       ...(trailMarks === undefined ? {} : { trailMarks }),
       refused: (error: unknown): void => {
         wanted = now.applied;

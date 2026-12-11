@@ -2,6 +2,7 @@ import type {
   IAutoMovieBuildup,
   IAutoMovieCaptureInstant,
   IAutoMovieClassifyPlaybackBoundary,
+  IAutoMovieConstraintError,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieDialogueMouths,
   IAutoMovieFilmOptics,
@@ -134,6 +135,7 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
    */
   prepareMarks?: (
     asks: (kind: string) => boolean,
+    report?: (findings: readonly IAutoMovieConstraintError[]) => void,
   ) => NonNullable<IAutoMovieRenderDrawScene["marks"]>;
 
   /**

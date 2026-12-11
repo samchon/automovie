@@ -1,3 +1,4 @@
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieDiagnostic } from "../production/IAutoMovieDiagnostic";
 
@@ -88,6 +89,9 @@ export namespace IAutoMovieInspectionDiagnostics {
 
     /** Time, geometry and measured values the checker can substantiate. */
     readonly witness: IWitness;
+
+    /** Original SDK finding when a requested inspection mark was refused. */
+    readonly source?: IAutoMovieConstraintError;
   }
 
   /** The measurements and location of one finding. */

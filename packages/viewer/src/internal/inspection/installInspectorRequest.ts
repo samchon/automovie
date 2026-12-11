@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCapturePlanRequest,
+  IAutoMovieConstraintError,
   IAutoMovieMark,
 } from "@automovie/interface";
 import { AutoMovieRenderDraw } from "@automovie/render";
@@ -28,6 +29,7 @@ export function installInspectorRequest(
       : AutoMovieRenderDraw.prepareInspectionMarks(
           now.instance,
           props.request.inspection,
+          props.reportMarkFindings,
         );
   const marks: readonly IAutoMovieMark[] | undefined = readMarks?.(
     props.seconds,
@@ -81,6 +83,9 @@ interface IInstallInspectorRequestProps {
 
   /** World trail marks at the same settled second. */
   trailMarks?: readonly IAutoMovieMark[];
+
+  /** Observe original mark failures alongside the marks that were placed. */
+  reportMarkFindings?: (findings: readonly IAutoMovieConstraintError[]) => void;
 
   /**
    * Told the refusal's error when the request is refused.
