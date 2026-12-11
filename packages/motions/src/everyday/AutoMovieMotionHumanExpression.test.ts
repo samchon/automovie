@@ -112,7 +112,7 @@ describe("everyday expression plan", () => {
         nclose(joint(plan, "head").angles.coefficients[0]!, row.head, EPSILON))(), `${kind} uses its own jaw and head angles`);
       assert.deepStrictEqual(handContacts(plan), [], `${kind} keeps the hands free`);
     }
-    const negative = readMotionFinding(AutoMovieMotionHumanExpression.vocalize(
+    const negative: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanExpression.vocalize(
       motionActionContext(body, { kind: "shout" as const, hold: -0.001 }),
     ));
     assert.deepStrictEqual([negative.kind, negative.axis], ["parameter", "phases[1].length"], "negative vocal hold");
@@ -153,17 +153,17 @@ describe("everyday expression plan", () => {
         checkLowerBackContact(context, plan, side, contacts[0]!, release);
     }
     const params: AutoMovieMotionHumanExpression.IPainClutch = { site: "head" };
-    const busy = readMotionFinding(AutoMovieMotionHumanExpression.painClutch(
+    const busy: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanExpression.painClutch(
       motionActionContext(body, params, { holds: { right: "bag" } }),
     ));
     assert.deepStrictEqual([busy.kind, busy.axis, busy.value], ["affordance", "hand", "bag"], "an occupied right hand cannot clutch");
-    const bearing = readMotionFinding(AutoMovieMotionHumanExpression.painClutch(
+    const bearing: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanExpression.painClutch(
       motionActionContext(body, params, {
         supports: [{ part: "rightHand", kind: "bear", support: { kind: "ground" } }],
       }),
     ));
     assert.deepStrictEqual([bearing.kind, bearing.axis, bearing.value], ["affordance", "hand", "rightHand"], "a supporting hand cannot clutch");
-    const negativeClutch = readMotionFinding(AutoMovieMotionHumanExpression.painClutch(
+    const negativeClutch: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanExpression.painClutch(
       motionActionContext(body, { ...params, hold: -0.001 }),
     ));
     assert.deepStrictEqual([negativeClutch.kind, negativeClutch.axis], ["parameter", "phases[1].length"], "negative clutch hold");

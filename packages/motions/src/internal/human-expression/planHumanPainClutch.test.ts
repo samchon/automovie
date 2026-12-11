@@ -41,9 +41,9 @@ describe("planHumanPainClutch", () => {
       { site: "head", hand: "right" },
       { holds: { right: "cup" } },
     );
-    const held = readMotionFinding(planHumanPainClutch(occupied));
+    const held: ReturnType<typeof readMotionFinding> = readMotionFinding(planHumanPainClutch(occupied));
     assert.deepEqual([held.kind, held.axis], ["affordance", "hand"]);
-    const negative = readMotionFinding(planHumanPainClutch(
+    const negative: ReturnType<typeof readMotionFinding> = readMotionFinding(planHumanPainClutch(
       motionActionContext<AutoMovieMotionHumanExpression.IPainClutch>(body, {
         site: "neck",
         hold: -0.2,

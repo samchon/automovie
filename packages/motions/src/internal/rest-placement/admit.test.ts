@@ -9,10 +9,10 @@ describe("admit", (): void => {
     left: IAutoMovieMotionHumanRest.Place,
     right: IAutoMovieMotionHumanRest.Place,
   ): unknown => {
-    const report = admit(left, right);
+    const report: ReturnType<typeof admit> = admit(left, right);
     if (report.success) return undefined;
     assert.equal(report.errors.length, 1);
-    const failure = report.errors[0]!;
+    const failure: (typeof report.errors)[number] = report.errors[0]!;
     return [failure.axis, failure.value];
   };
 

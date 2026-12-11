@@ -42,7 +42,7 @@ describe("planHumanVocalize", () => {
   test("refuses a negative dwell and admits a zero one", async () => {
     assert.ok(nclose((await vocalize({ kind: "shout", hold: 0 })).end, 0.25 + 0.375));
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const refusal = readMotionFinding(planHumanVocalize(motionActionContext(body, { kind: "shout", hold: -0.1 })));
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(planHumanVocalize(motionActionContext(body, { kind: "shout", hold: -0.1 })));
     assert.equal(refusal.kind, "parameter");
   });
 });

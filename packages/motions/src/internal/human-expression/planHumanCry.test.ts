@@ -53,7 +53,7 @@ describe("planHumanCry", () => {
 
   test("refuses a right hand occupied at entry", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const refusal = readMotionFinding(planHumanCry(motionActionContext(body, {}, { holds: { right: "bag" } })));
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(planHumanCry(motionActionContext(body, {}, { holds: { right: "bag" } })));
     assert.equal(refusal.kind, "affordance");
     assert.equal(refusal.axis, "hand");
   });

@@ -91,7 +91,7 @@ async function context(
 }
 
 function expectRefusal(kind: string, axis: string, plan: () => ReturnType<typeof expressiveFingerspell>): void {
-  const refusal = readMotionFinding(plan());
+  const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(plan());
   assert.deepEqual([refusal.kind, refusal.axis], [kind, axis]);
 }
 

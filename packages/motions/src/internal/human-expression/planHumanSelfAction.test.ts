@@ -84,13 +84,13 @@ describe("planHumanSelfAction", () => {
 
   test("refuses a pump count that is not an integer", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const refusal = readMotionFinding(planHumanSelfAction(motionActionContext(body, { kind: "fistPump", count: 0 })));
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(planHumanSelfAction(motionActionContext(body, { kind: "fistPump", count: 0 })));
     assert.equal(refusal.axis, "count");
   });
 
   test("refuses a count that is not an integer", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const refusal = readMotionFinding(planHumanSelfAction(motionActionContext(body, { kind: "neckRoll", count: 1.5 })));
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(planHumanSelfAction(motionActionContext(body, { kind: "neckRoll", count: 1.5 })));
     assert.equal(refusal.axis, "count");
   });
 });

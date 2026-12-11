@@ -84,9 +84,9 @@ describe("expressiveCoinVanishReveal", () => {
   test("refuses a coin no hand holds and a displaying hand that holds it", async () => {
     const unheld = await context(false);
     const held = await context(true);
-    const missing = readMotionFinding(expressiveCoinVanishReveal(unheld));
+    const missing: ReturnType<typeof readMotionFinding> = readMotionFinding(expressiveCoinVanishReveal(unheld));
     assert.deepEqual([missing.kind, missing.axis], ["affordance", "coin"]);
-    const occupied = readMotionFinding(expressiveCoinVanishReveal({ ...held, params: { ...PARAMS, side: "left" } }));
+    const occupied: ReturnType<typeof readMotionFinding> = readMotionFinding(expressiveCoinVanishReveal({ ...held, params: { ...PARAMS, side: "left" } }));
     assert.deepEqual([occupied.kind, occupied.axis], ["affordance", "side"]);
   });
 });

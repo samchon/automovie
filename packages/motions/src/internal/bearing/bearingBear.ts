@@ -34,10 +34,10 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 export function bearingBear<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBearing.IBear<Instant>,
-): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const duration: number = props.phases.end;
   const start: number = props.phases.time(props.start);
-  const measured =
+  const measured: ReturnType<typeof bearingLoad> | undefined =
     props.load === undefined
       ? undefined
       : bearingLoad(context, props.load, start);
@@ -45,7 +45,7 @@ export function bearingBear<Instant extends string>(
   const load: number | undefined = measured?.value;
   const end: number =
     props.end === undefined ? duration : props.phases.time(props.end);
-  const bearing = windowPart(
+  const bearing: ReturnType<typeof windowPart> = windowPart(
     context,
     props.effector,
   );
@@ -54,7 +54,7 @@ export function bearingBear<Instant extends string>(
   if (props.end !== undefined && props.replaces !== undefined) {
     const released: IAutoMovieMotionHumanContactWindow["part"][] = [];
     for (const effector of props.replaces) {
-      const replaced = windowPart(context, effector);
+      const replaced: ReturnType<typeof windowPart> = windowPart(context, effector);
       if (!replaced.success) return replaced;
       released.push(replaced.value);
     }
@@ -156,53 +156,56 @@ export function bearingBear<Instant extends string>(
             ...margin,
           }
       : { effector: props.effector, target: props.target, ...margin };
-  const limbs: readonly IAutoMovieMotionHumanPreparedPart[] =
-    arm !== null
-      ? [
-          AutoMovieMotionHumanReach.arm(context, {
-            phases: props.phases,
-            side: arm,
-            // A bearing hand takes its shape (a palm lies flat); a holding
-            // hand keeps its grip.
-            ...(props.effector.type === "hand" ? { shape } : {}),
-            ...(props.elbow === undefined ? {} : { elbow: props.elbow }),
-            ...(props.recourse === undefined
-              ? {}
-              : { recourse: props.recourse }),
-            stages: [
-              {
-                type: "goal",
-                goal,
-                start: props.start,
-                ...(props.exact === true ? { touch: true } : {}),
-                ...(props.end === undefined ? {} : { end: props.end }),
-              },
-            ],
-            // A hand that lets go goes back to where the act holds it.
-            ...(props.end === undefined ? {} : { back: "end" as Instant }),
-          }),
-        ]
-      : props.effector.type === "foot"
-        ? [
-            AutoMovieMotionHumanReach.leg(context, {
-              phases: props.phases,
-              side: props.effector.side,
-              stages: [
-                {
-                  type: "goal",
-                  goal,
-                  start: props.start,
-                  ...(props.end === undefined ? {} : { end: props.end }),
-                },
-              ],
-            }),
-          ]
-        : [];
+  const reached: ReturnType<typeof AutoMovieMotionHumanReach.arm<Instant>>
+    | ReturnType<typeof AutoMovieMotionHumanReach.leg<Instant>>
+    | undefined = arm !== null
+    ? AutoMovieMotionHumanReach.arm(context, {
+        phases: props.phases,
+        side: arm,
+        // A bearing hand takes its shape (a palm lies flat); a holding
+        // hand keeps its grip.
+        ...(props.effector.type === "hand" ? { shape } : {}),
+        ...(props.elbow === undefined ? {} : { elbow: props.elbow }),
+        ...(props.recourse === undefined ? {} : { recourse: props.recourse }),
+        stages: [
+          {
+            type: "goal",
+            goal,
+            start: props.start,
+            ...(props.exact === true ? { touch: true } : {}),
+            ...(props.end === undefined ? {} : { end: props.end }),
+          },
+        ],
+        // A hand that lets go goes back to where the act holds it.
+        ...(props.end === undefined ? {} : { back: "end" as Instant }),
+      })
+    : props.effector.type === "foot"
+      ? AutoMovieMotionHumanReach.leg(context, {
+          phases: props.phases,
+          side: props.effector.side,
+          stages: [
+            {
+              type: "goal",
+              goal,
+              start: props.start,
+              ...(props.end === undefined ? {} : { end: props.end }),
+            },
+          ],
+        })
+      : undefined;
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(measured?.warnings ?? []),
+    ...(bearing.warnings ?? []),
+    ...(reached?.warnings ?? []),
+  ];
+  const findings: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> =
+    warnings.length === 0 ? {} : { warnings };
+  if (reached?.success === false) return { ...reached, ...findings };
   const site: IAutoMovieMotionFrameTargetSite | null = siteOf(props.target);
   // The bearing writes no channel of its own: its window is held without
   // claiming one, beside the limb's.
   const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
-    ...limbs,
+    ...(reached === undefined ? [] : [reached.value]),
     prepareHumanPart({
       contacts: [
         {
@@ -232,5 +235,5 @@ export function bearingBear<Instant extends string>(
             ],
     }),
   ]);
-  return { success: true, value };
+  return { success: true, value, ...findings };
 }

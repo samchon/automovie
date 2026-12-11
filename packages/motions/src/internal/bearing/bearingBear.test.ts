@@ -13,12 +13,10 @@ import { bearingBear } from "./bearingBear";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const SEAT = { type: "site", entity: "chair", site: "seat" } as const;
 
@@ -147,8 +145,8 @@ test("carries a hand's reach margin and recourse into its arm and refuses them w
   const bear = (more: Pick<IAutoMovieMotionHumanBearing.IBear, "margin" | "recourse">) => () =>
     bearingBear(context, { effector: hand, target, phases, start: "contact", end: "release", ...more });
   // With no recourse the default margin refuses the surface, and the whole arm reaches it.
-  const refusal: HumanMotionAbort | null = captureRefusal(isHumanMotionAbort, bear({ recourse: [] }));
-  assert.equal(refusal?.kind, "reach");
+  const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(bear({ recourse: [] })());
+  assert.equal(refusal.kind, "reach");
   assert.ok(bear({ recourse: [], margin: WHOLE })().success);
   // A lean closes what the margin leaves.
   assert.ok(bear({ recourse: ["lean"] })().success);

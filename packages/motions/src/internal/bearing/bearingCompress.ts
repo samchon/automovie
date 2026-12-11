@@ -26,9 +26,8 @@ import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanTrackBase } from "../prepared-tracks/prepareHumanTrackBase";
 import { readHumanBodySurfaceFrame } from "../reference-frames/readHumanBodySurfaceFrame";
 import { siteOf } from "./siteOf";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Yield the chest wall along its surface normal under a moving contact.
@@ -65,23 +64,28 @@ export function bearingCompress<Instant extends string>(
       fix: "give a depth within the chest's yield",
     }, context.offset);
 
-  const influence: IAutoMovieMotionInfluence = props.phases.influence({
-    start: props.start,
-    end: props.end,
-  });
+  const window: ReturnType<typeof readHumanValidation<IAutoMovieMotionInfluence>> =
+    readHumanValidation(context, (): IAutoMovieMotionInfluence => props.phases.influence({
+      start: props.start,
+      end: props.end,
+    }));
+  if (!window.success) return window;
+  const influence: IAutoMovieMotionInfluence = window.value;
   const start: number = influence.start;
-  try {
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.by })(start);
-  } catch (error: unknown) {
-    if (!isHumanMotionAbort(error) || error.structural) throw error;
-    const filmTime: number = context.offset + start;
-    const errors: readonly IAutoMovieMotionError[] = error.findings === undefined
-      ? [toHumanMotionError(error, error.location?.filmTime ?? filmTime, error.location?.point)]
-      : error.findings.map(({ refusal, time, point }) =>
-        toHumanMotionError(refusal, time ?? filmTime, point),
-      );
-    return { success: false, value: null, errors };
-  }
+  const contact: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> = readHumanValidation(
+    context,
+    (): IAutoMovieRigidTransform => AutoMovieMotionHumanFrame.prepareAt(context, { target: props.by })(start),
+    start,
+  );
+  if (!contact.success)
+    return {
+      ...contact,
+      errors: contact.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError =>
+        error.kind === "participant" || error.kind === "affordance"
+          ? { ...error, axis: "by", path: "by", source: error }
+          : error,
+      ),
+    };
 
   const site: IAutoMovieMotionFrameTargetSite | null = siteOf(props.site);
   const own: IAutoMovieHumanoidSurfaces.IFrame | undefined =
@@ -96,16 +100,18 @@ export function bearingCompress<Instant extends string>(
     point = { ...own.point };
     inward = AutoMovieEngineVector3.scale(own.normal, -1);
   } else {
-    const pressed: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
+    const pressed: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> = readHumanValidation(
       context,
-      { target: props.site },
-    )(start);
+      (): IAutoMovieRigidTransform => AutoMovieMotionHumanFrame.prepareAt(context, { target: props.site })(start),
+      start,
+    );
+    if (!pressed.success) return pressed;
     const carried: IAutoMovieRigidTransform =
       AutoMovieMotionHumanFrame.prepareAt(context, {
         target: { type: "link", link: bone },
       })(start);
     const local: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareRelative(carried)(pressed);
+      AutoMovieEngineRigidTransform.prepareRelative(carried)(pressed.value);
     point = local.position;
     inward = AutoMovieEngineQuaternion.rotateVector(local.rotation, {
       x: 0,

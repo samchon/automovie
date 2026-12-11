@@ -108,7 +108,7 @@ test("keeps the supporting palm on whichever arm moves to the chin", async () =>
     assert.deepEqual(pointsAt(placed), samples[0]);
   }
 
-  const failure = readMotionFinding(rest(motionActionContext<IAutoMovieMotionHumanRest.IParams>(body, {
+  const failure: ReturnType<typeof readMotionFinding> = readMotionFinding(rest(motionActionContext<IAutoMovieMotionHumanRest.IParams>(body, {
     left: "elbowSupport",
     right: "side",
   })));

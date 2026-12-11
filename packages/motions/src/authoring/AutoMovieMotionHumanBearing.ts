@@ -111,12 +111,13 @@ export namespace AutoMovieMotionHumanBearing {
    * @param context The occurrence's context.
    * @param props The body part, the surface, the window, the supports it
    *   replaces and the load.
-   * @returns The part.
+   * @returns The bearing part, or reach findings with any motion the limb
+   *   completed before the bearing was declined.
    */
   export function bear<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBearing.IBear<Instant>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  ): ReturnType<typeof bearingBear<Instant>> {
     return bearingBear<Instant>(context, props);
   }
 
@@ -236,14 +237,13 @@ export namespace AutoMovieMotionHumanBearing {
    * @param context The occurrence's context.
    * @param props The role, the performers, the keys, the extra load and the
    *   window.
-   * @returns The part.
-   * @throws {Error} `parameter`, `participant` or
-   *   `reach`, as above.
+   * @returns The placed role, or the parameter, participant or reach findings
+   *   from preparing it.
    */
   export function couple<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBearing.ICouple<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof motionHumanBearingCouple<Instant>> {
     return motionHumanBearingCouple(context, props);
   }
 }

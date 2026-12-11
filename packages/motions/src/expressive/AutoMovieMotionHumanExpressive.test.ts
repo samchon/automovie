@@ -186,7 +186,7 @@ describe("expressive plan", () => {
     }
     assert.ok(AutoMovieEngineVector3.distance(palm(shown(read(2))).point, point) > bound, "the palm leaves the wall by the end");
 
-    const refused = AutoMovieMotionHumanExpressive.mimeWall({
+    const refused: ReturnType<typeof AutoMovieMotionHumanExpressive.mimeWall> = AutoMovieMotionHumanExpressive.mimeWall({
           ...context,
           params: {
             ...params,
