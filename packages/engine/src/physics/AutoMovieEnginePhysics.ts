@@ -1079,7 +1079,9 @@ export namespace AutoMovieEnginePhysics {
    * contract. Every collider still has a solid shape, material, local frame and
    * known joint carriers.
    */
-  export function admitMotionGeometry(geometry: IAutoMovieMotionGeometry): void {
+  export function admitMotionGeometry(
+    geometry: IAutoMovieMotionGeometry,
+  ): ReturnType<typeof admitMotionGeometryInternal> {
     return admitMotionGeometryInternal(geometry);
   }
 

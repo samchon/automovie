@@ -1,3 +1,5 @@
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieMeasurePhysicalMotionConstraintAngleConstraint } from "./IAutoMovieMeasurePhysicalMotionConstraintAngleConstraint";
 import type { IAutoMovieMeasurePhysicalMotionConstraintBlendAnchor } from "./IAutoMovieMeasurePhysicalMotionConstraintBlendAnchor";
 import type { IAutoMovieMeasurePhysicalMotionConstraintDistanceConstraint } from "./IAutoMovieMeasurePhysicalMotionConstraintDistanceConstraint";
@@ -101,11 +103,11 @@ export namespace IAutoMovieMeasurePhysicalMotionConstraint {
    * Samples counts all sampled instants including both endpoints; findings
    * retains every measured bound violation, with units selected by its kind.
    * AutoMovieEngineMotionAudit.run allocates the result and finding records;
-   * callers may edit them after the promise resolves. Invalid policies, missing
-   * frames or callback failures reject instead of returning a partial passing
-   * result; no findings certifies only sampled instants.
+   * callers may edit them after the promise resolves. A refusal retains the
+   * samples the audit actually completed. An empty findings array certifies
+   * only the sampled instants.
    */
-  export type IRunResult = Promise<IRunResultValue>;
+  export type IRunResult = Promise<IAutoMovieResult<IRunResultValue, IAutoMovieConstraintError, IRunResultValue | null>>;
 
   /** The `IRunResult`. */
   export interface IRunResultValue {

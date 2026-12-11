@@ -401,8 +401,9 @@ describe("AutoMovieEnginePhysicalSimulation.auditOutcomes", (): void => {
     }
     const baseline: Awaited<ReturnType<typeof Audit.run>> =
       await Audit.run(fixture());
+    assert.ok(baseline.success);
     assert.ok(
-      baseline.findings.some(
+      baseline.value.findings.some(
         (finding: IAutoMovieMotionAudit.IFinding): boolean =>
           finding.kind === "floor" && finding.actual > 0.019,
       ),
@@ -429,10 +430,24 @@ describe("AutoMovieEnginePhysicalSimulation.auditOutcomes", (): void => {
     for (const change of changes) {
       const invalid: IAutoMovieMotionAudit.IInput = fixture();
       change(invalid);
-      await assert.rejects((): ReturnType<typeof Audit.run> =>
-        Audit.run(invalid),
-      );
+      const refused = await Audit.run(invalid);
+      assert.ok(!refused.success && refused.value === null);
+      assert.ok(refused.errors.length !== 0);
     }
+    const interrupted = fixture();
+    interrupted.end = 1 / interrupted.rate;
+    const sample: IAutoMovieMotionAudit.IInput["sample"] = interrupted.sample;
+    interrupted.sample = (seconds: number): IAutoMoviePhysicalFrame => ({
+      ...sample(seconds),
+      time: seconds === interrupted.start ? seconds : seconds + 0.01,
+    });
+    const partial = await Audit.run(interrupted);
+    assert.ok(!partial.success);
+    assert.equal(partial.value?.samples, 1);
+    assert.deepEqual(partial.value?.findings, baseline.value.findings.filter(
+      ({ time }) => time === interrupted.start,
+    ));
+    assert.ok(partial.errors[0]!.location!.filmTime! > interrupted.start);
     const promise: IAutoMovieAuditPhysicalOutcomes.IInput = {
       actions: [],
       contacts: [],
@@ -501,8 +516,9 @@ describe("AutoMovieEnginePhysicalSimulation.auditOutcomes", (): void => {
           },
         }),
       });
+      assert.ok(result.success);
       findings.push(
-        result.findings.filter(
+        result.value.findings.filter(
           (finding: IAutoMovieMotionAudit.IFinding): boolean =>
             finding.kind === "floor",
         ).length,
@@ -570,8 +586,9 @@ describe("AutoMovieEnginePhysicalSimulation.auditOutcomes", (): void => {
           ),
         }),
       });
+      assert.ok(result.success);
       pairFindings.push(
-        result.findings.filter(
+        result.value.findings.filter(
           (finding: IAutoMovieMotionAudit.IFinding): boolean =>
             finding.kind === "overlap",
         ).length,
