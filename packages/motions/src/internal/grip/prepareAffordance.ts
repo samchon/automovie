@@ -27,7 +27,7 @@ import type { IHumanGripChoiceProps } from "../grasp/IHumanGripChoiceProps";
 import { alongGrip } from "../grasp/alongGrip";
 import { atGripPoint } from "../grasp/atGripPoint";
 import { gripSlide } from "../grasp/gripSlide";
-import { motionHumanGripChoice } from "../grasp/motionHumanGripChoice";
+import { prepareHumanGripChoice } from "../grasp/motionHumanGripChoice";
 import { prepareOpenHandPreshape } from "../grasp/prepareOpenHandPreshape";
 import type { IGrasp } from "./IGrasp";
 import type { IHeldGrasp } from "./IHeldGrasp";
@@ -144,10 +144,13 @@ export function prepareAffordance<Instant extends string>(
     time: t,
     ...(rides.length === 0 ? {} : { rides }),
   };
-  let chosen: IHumanGripChoiceChosen = motionHumanGripChoice(
+  const choice = prepareHumanGripChoice(
     choosing,
     options,
   );
+  const warnings: IAutoMovieMotionError[] = [...(placedAlong?.warnings ?? []), ...(choice.warnings ?? [])];
+  if (!choice.success) return { ...choice, warnings };
+  let chosen: IHumanGripChoiceChosen = choice.value;
   const close = prepareCloseHumanGrip(context.body, props.side, chosen.grip);
   let closure: IAutoMovieMotionHumanGrip.ICloseResult =
     close(chosen.wrist, chosen.colliders);
@@ -161,9 +164,11 @@ export function prepareAffordance<Instant extends string>(
     closure,
     close,
   );
-  if (calibrated !== undefined) {
-    chosen = calibrated.chosen;
-    closure = calibrated.closure;
+  warnings.push(...(calibrated.warnings ?? []));
+  if (!calibrated.success) return { ...calibrated, warnings };
+  if (calibrated.value !== undefined) {
+    chosen = calibrated.value.chosen;
+    closure = calibrated.value.closure;
   }
   const inside: [string, number] | undefined = Object.entries(
     closure.gaps,
@@ -174,14 +179,14 @@ export function prepareAffordance<Instant extends string>(
     | [string, number]
     | undefined;
   if (inside !== undefined)
-    return humanValidationFailure(context, [{
+    return { ...humanValidationFailure(context, [{
       kind: "reach",
       axis: "affordance",
       value: props.target.site,
       feasible: null,
       reason: `the ${inside[0]} would close ${(-inside[1] * 1000).toFixed(1)} mm inside the part`,
       fix: "choose another grip kind or affordance",
-    }], t, chosen.wrist.point);
+    }], t, chosen.wrist.point), warnings };
   const held: IHeldGrasp = {
     point: chosen.wrist.point,
     rotation: chosen.wrist.rotation,
@@ -246,5 +251,5 @@ export function prepareAffordance<Instant extends string>(
     colliders: chosen.colliders,
     variations: [margin.use],
   };
-  return { success: true, value, ...(placedAlong?.warnings === undefined ? {} : { warnings: placedAlong.warnings }) };
+  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
 }

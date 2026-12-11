@@ -5,10 +5,12 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -19,7 +21,7 @@ import {
 } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Admit the displayed bearing site at the placement keys.
@@ -38,7 +40,7 @@ export function admitCustodyRest(
   target: IAutoMovieMotionFrameTarget,
   arrival: number,
   release: number,
-): void {
+): IAutoMovieResult<true, IAutoMovieMotionError, null> {
   const limit: number =
     props.attitude ?? AutoMovieEngineFilmTolerance.SITE_ATTITUDE;
   const hand: ReturnType<typeof prepareFrameHumanBone> =
@@ -64,6 +66,7 @@ export function admitCustodyRest(
   const goal: IAutoMovieRigidTransform = prepareHumanFrame(context, target)(
     (): IAutoMovieMotionHumanPosture => bearing,
   ).at(arrival);
+  const errors: IAutoMovieMotionError[] = [];
   for (const time of arrival === release ? [arrival] : [arrival, release]) {
     const posture: IAutoMovieMotionHumanPosture =
       time === arrival ? bearing : read(time);
@@ -76,8 +79,9 @@ export function admitCustodyRest(
       goal.position,
     );
     if (distance > AutoMovieEngineFilmTolerance.SITE)
-      throw createHumanMotionAbort({
+      errors.push(toHumanMotionError({
         kind: "reach",
+        performer: context.subject,
         axis: "target",
         value: distance,
         feasible: {
@@ -88,18 +92,22 @@ export function admitCustodyRest(
         },
         reason: `the fitted bearing site misses the support at ${time} s`,
         fix: "move the support within reach or use a grip that can seat the prop",
-      });
+      }, context.offset + time, achieved.position));
     const degrees: number =
       (AutoMovieEngineQuaternion.angle(achieved.rotation, goal.rotation) * 180) /
       Math.PI;
     if (degrees > limit)
-      throw createHumanMotionAbort({
+      errors.push(toHumanMotionError({
         kind: "reach",
+        performer: context.subject,
         axis: "attitude",
         value: degrees,
         feasible: { kind: "range", minimum: 0, maximum: limit, unit: "deg" },
         reason: `the fitted bearing site exceeds the attitude bound at ${time} s`,
         fix: "use a grip that can seat the prop at the requested attitude or allow a wider turn",
-      });
+      }, context.offset + time, achieved.position));
   }
+  return errors.length === 0
+    ? { success: true, value: true }
+    : { success: false, value: null, errors };
 }

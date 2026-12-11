@@ -147,14 +147,29 @@ export function custodyPlace<Instant extends string>(
     ...reached.value.base,
     reached.value.part,
   ]);
-  if (rest)
-    admitCustodyRest(
+  const seated = rest
+    ? admitCustodyRest(
       AutoMovieMotionHumanAuthoring.over(context, [reach]),
       props,
       goal.target,
       props.phases.time(props.time),
       end,
-    );
+    )
+    : undefined;
+  const reachedWarnings: readonly IAutoMovieMotionError[] = [
+    ...(reached.warnings ?? []),
+    ...(seated?.warnings ?? []),
+  ];
+  if (seated?.success === false) return reachedWarnings.length === 0
+    ? seated
+    : { ...seated, warnings: reachedWarnings };
+  const placed = prepareHumanCustodyPlaced(
+    context, props.prop, props.target, props.bond, end / motionEnd, context.offset + end,
+  );
+  const placedWarnings: readonly IAutoMovieMotionError[] = [...reachedWarnings, ...(placed.warnings ?? [])];
+  if (!placed.success) return reachedWarnings.length === 0
+    ? placed
+    : { ...placed, warnings: placedWarnings };
   const supporting = support === undefined
     ? undefined
     : AutoMovieMotionHumanGrip.on(
@@ -170,7 +185,7 @@ export function custodyPlace<Instant extends string>(
           },
     );
   const warnings: readonly IAutoMovieMotionError[] = [
-    ...(reached.warnings ?? []),
+    ...placedWarnings,
     ...(supporting?.warnings ?? []),
   ];
   const findings = warnings.length === 0 ? {} : { warnings };
@@ -188,12 +203,7 @@ export function custodyPlace<Instant extends string>(
     prepareHumanPart({
       contacts: [humanCustodyGrip(held.side, props.prop, 0, end / motionEnd)],
       defaults: read === undefined ? [] : [read.use],
-      ...prepareHumanCustodyPlaced(
-        context,
-        props.prop,
-        props.target,
-        props.bond,
-      )(end / motionEnd),
+      ...placed.value,
     }),
   ]);
   return { success: true, value, ...findings };

@@ -45,8 +45,8 @@ import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../body-kine
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { preparePose as autoMovieMotionHumanAuditTanglePreparePose } from "../collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
+import { readMotionHumanHeld } from "../compose/motionHumanHeld";
+import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
@@ -91,11 +91,13 @@ export function planHumanHeldSupport(
   const leadBone: AutoMovieHumanoidBone = `${props.side}Hand`;
   const requested: readonly AutoMovieHumanoidBone[] = [leadBone];
   const readLead: IHumanPoseBones = preparePoseBones(body, requested);
-  const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
+  const holding = readMotionHumanHeld(
     context,
     props.side,
     props.prop,
   );
+  if (!holding.success) return holding;
+  const held: IAutoMovieMotionHumanHeld.IHeld = holding.value;
   const socket: IAutoMovieVector3 = humanHandPrepareOffset(
     body,
     props.side,
@@ -107,14 +109,10 @@ export function planHumanHeldSupport(
   const prop: ReturnType<typeof context.prop>["prop"] = context.prop(
     props.prop,
   ).prop;
-  const target: ReturnType<typeof HumanGraspTarget> = HumanGraspTarget(
-    prop,
-    props.handle,
-  );
-  const length: number =
-    prop.affordances?.find(
-      ({ id }: IAutoMovieAffordance): boolean => id === props.handle,
-    )?.length ?? 0;
+  const handle = prop.affordances?.find(({ id }: IAutoMovieAffordance): boolean => id === props.handle);
+  const grasp = prepareHumanGraspTargetModel(prop, handle ?? props.handle, context.offset + span.ready);
+  if (!grasp.success) return grasp;
+  const length: number = handle?.length ?? 0;
   const placed: ReturnType<typeof prepareHumanGraspHand> =
     prepareHumanGraspHand(body, other);
   const palm: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
@@ -162,7 +160,7 @@ export function planHumanHeldSupport(
   const wrist: IAutoMovieResolvedBone =
     visible[AutoMovieEngineBoneIndex[leadBone]]!;
   const presentedTool: IAutoMovieRigidTransform = tool(wrist);
-  const used: IAutoMovieMotionHumanGrasp.ITarget = target.at(presentedTool);
+  const used: IAutoMovieMotionHumanGrasp.ITarget = grasp.value.at(presentedTool);
   const holding: IHeldSupportMaterial[] = readHeldSupportHandMaterial(
     body,
     visible,

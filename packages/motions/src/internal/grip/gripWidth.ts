@@ -9,7 +9,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
+import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
 import { WIDTHS } from "./WIDTHS";
 import { defaulted } from "./defaulted";
 import { readProp } from "./readProp";
@@ -57,14 +57,8 @@ export function gripWidth(
       fix: "name an affordance the prop declares",
     }]);
   if ((reader.prop.shapes ?? []).length !== 0) {
-    const grip = prepareHumanGripOnAt(context, context.body, {
-      subject: target.entity!,
-      affordance: target.site,
-      side: props.side,
-      ...(props.grip === undefined ? {} : { kind: props.grip }),
-      bend: { x: 0, y: 0, z: 0 },
-    })(context.offset);
-    return { success: true, value: grip.aperture };
+    const grip = prepareHumanGraspTargetModel(reader.prop, declared, context.offset);
+    return grip.success ? { ...grip, value: grip.value.width } : grip;
   }
   const mechanism: IAutoMovieMotionHumanDefault.Key | undefined =
     WIDTHS[declared.kind];

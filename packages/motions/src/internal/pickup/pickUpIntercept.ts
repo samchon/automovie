@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
+import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
 import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
@@ -196,16 +196,18 @@ export function pickUpIntercept(
         t,
       );
   }
+  const grasp = prepareHumanGraspTargetModel(prop.prop, context.params.handle, context.offset + closeAt);
+  if (!grasp.success) return grasp;
   const value: IPickUpInterceptResult = {
     target: placePickUpTargetAlongGrip(
       context,
-      HumanGraspTarget(prop.prop, context.params.handle).at(to),
+      grasp.value.at(to),
     ),
     frame: to,
     time: closeAt,
     velocity: { ...velocity, y: 0 },
   };
-  return { success: true, value };
+  return { ...grasp, value };
 }
 
 /**

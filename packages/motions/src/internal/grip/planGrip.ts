@@ -534,15 +534,14 @@ export function planGrip<Instant extends string>(
       start: props.time,
       end: props.release ?? "after",
     }).claims;
-  const placed: Pick<IAutoMovieMotionHumanPreparedPart, "wears" | "mounts"> =
-    props.place === undefined
-      ? { wears: [], mounts: [] }
-      : prepareHumanCustodyPlaced(
-          context,
-          prop!,
-          props.place.target,
-          props.place.bond,
-        )(release! / duration);
+  const placement = props.place === undefined
+    ? undefined
+    : prepareHumanCustodyPlaced(
+      context, prop!, props.place.target, props.place.bond, release! / duration, context.offset + release!,
+    );
+  if (placement?.success === false) return finish(placement);
+  if (placement?.warnings !== undefined) warnings.push(...placement.warnings);
+  const placed = placement?.value ?? { wears: [], mounts: [] };
   const value = joinHumanParts([
     reach,
     close,
