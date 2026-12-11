@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieFluidDomain, IAutoMovieServiceNode, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieFluidDomain,
+  IAutoMovieServiceNode,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { cellOf } from "./cellOf";
 
 const DOMAIN: Pick<IAutoMovieFluidDomain, "id" | "grid"> = {
@@ -33,7 +39,7 @@ void test("refuses a node off the lattice", (): void => {
     assert.equal(result.success, false);
     assert.equal(result.value, null);
     assert.equal(result.errors.length, 1);
-    const finding = result.errors[0]!;
+    const finding: IAutoMovieConstraintError = result.errors[0]!;
     assert.equal(finding.path, PATH);
     assert.equal(finding.kind, "range");
     assert.deepEqual(finding.value, point);

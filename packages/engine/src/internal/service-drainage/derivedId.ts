@@ -1,6 +1,8 @@
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFluidDomain,
+  IAutoMovieFluidDrain,
+  IAutoMovieFluidSource,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -13,7 +15,9 @@ export function derivedId(
 ): IAutoMovieResult<string, IAutoMovieConstraintError, null> {
   const id: string = `${zone}/${port}`;
   const collection: "sources" | "drains" = kind === "source" ? "sources" : "drains";
-  const conflict: number = domain[collection].findIndex((entry): boolean => entry.id === id);
+  const conflict: number = domain[collection].findIndex(
+    (entry: IAutoMovieFluidSource | IAutoMovieFluidDrain): boolean => entry.id === id,
+  );
   if (conflict !== -1)
     return {
       success: false,
