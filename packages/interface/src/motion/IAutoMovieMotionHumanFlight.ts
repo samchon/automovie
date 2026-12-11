@@ -1,6 +1,8 @@
 import type { IAutoMovieResolveContactEvents } from "../geometry/IAutoMovieResolveContactEvents";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieMotionError } from "../validation/IAutoMovieMotionError";
+import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
 import type { IAutoMovieHumanPostureRotation } from "./IAutoMovieHumanPostureRotation";
 import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
@@ -17,7 +19,6 @@ import type { IAutoMovieMotionHumanFlightRotated } from "./IAutoMovieMotionHuman
 import type { IAutoMovieMotionHumanFlightTethered } from "./IAutoMovieMotionHumanFlightTethered";
 import type { IAutoMovieMotionHumanFlightTurns } from "./IAutoMovieMotionHumanFlightTurns";
 import type { IAutoMovieMotionHumanFlightVelocity } from "./IAutoMovieMotionHumanFlightVelocity";
-import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
@@ -680,8 +681,15 @@ export namespace IAutoMovieMotionHumanFlight {
     /** The centre of mass's velocity at take-off, world metres per second. */
     velocity: IAutoMovieVector3;
 
-    /** Where the feet land; the take-off's own level when absent. */
+    /** Where the body lands; the take-off's own level when absent. */
     land?: IAutoMovieMotionFrameTarget;
+
+    /**
+     * The landing height datum. `feet` uses the soles. `body` uses the
+     * lowest posed exterior for an arrival on a mat, where `landOnMat`
+     * identifies the part that actually hits the face. `feet` when absent.
+     */
+    landing?: "feet" | "body";
 
     /**
      * When the feet leave, seconds from the action's start: the flight leaves
@@ -693,9 +701,7 @@ export namespace IAutoMovieMotionHumanFlight {
   }
 
   /** `measureRotate`'s result. */
-  export type IRotateMeasure =
-    | IAutoMovieMotionHumanFlightRotated
-    | IAutoMovieMotionHumanMeasureFailure;
+  export type IRotateMeasure = IAutoMovieValidation<IAutoMovieMotionHumanFlightRotated, IAutoMovieMotionError>;
 
   /**
    * A somersaulting and twisting flight (`AutoMovieMotionHumanFlight.rotate`).
@@ -749,9 +755,7 @@ export namespace IAutoMovieMotionHumanFlight {
   }
 
   /** `measureFall`'s result. */
-  export type IFallMeasure =
-    | IAutoMovieMotionHumanFlightFallen
-    | IAutoMovieMotionHumanMeasureFailure;
+  export type IFallMeasure = IAutoMovieValidation<IAutoMovieMotionHumanFlightFallen, IAutoMovieMotionError>;
 
   /** The measured path and its placement on the prepared exit clock. */
   export interface IPreparedFall {
@@ -853,9 +857,7 @@ export namespace IAutoMovieMotionHumanFlight {
   }
 
   /** `measureLeap`'s result. */
-  export type ILeapMeasure =
-    | IAutoMovieMotionHumanFlightLeapt
-    | IAutoMovieMotionHumanMeasureFailure;
+  export type ILeapMeasure = IAutoMovieValidation<IAutoMovieMotionHumanFlightLeapt, IAutoMovieMotionError>;
 
   /**
    * A leap from a moving support (`AutoMovieMotionHumanFlight.leap`).
@@ -894,9 +896,7 @@ export namespace IAutoMovieMotionHumanFlight {
   }
 
   /** `measureTether`'s result. */
-  export type ITetherMeasure =
-    | IAutoMovieMotionHumanFlightTethered
-    | IAutoMovieMotionHumanMeasureFailure;
+  export type ITetherMeasure = IAutoMovieValidation<IAutoMovieMotionHumanFlightTethered, IAutoMovieMotionError>;
 
   /**
    * A fall on an elastic cord (`AutoMovieMotionHumanFlight.tether`).

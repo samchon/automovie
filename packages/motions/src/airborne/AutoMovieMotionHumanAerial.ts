@@ -15,6 +15,7 @@ import { AutoMovieMotionHumanFlight } from "../authoring/AutoMovieMotionHumanFli
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { aerialCanopyDescent } from "../internal/aerial/aerialCanopyDescent";
 import { aerialPlatformDive } from "../internal/aerial/aerialPlatformDive";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
 /** Airborne action templates that use the performer's current exit frame. */
@@ -197,7 +198,7 @@ export namespace AutoMovieMotionHumanAerial {
       velocity,
       ...(p.to === undefined ? {} : { land: p.to }),
     };
-    const measured = AutoMovieMotionHumanRefusal.unwrap(
+    const measured = requireHumanValidation(
       AutoMovieMotionHumanFlight.measureRotate(over, {
         ...turn,
         release: launch.time("flight"),

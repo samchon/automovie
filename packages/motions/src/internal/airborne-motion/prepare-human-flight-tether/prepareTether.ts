@@ -93,7 +93,7 @@ export function prepareTether(
       fix: "raise the staged root and anchor or revise the virtual cord",
     });
   return {
-    measure: { success: true, taut, lowest, drop: length + deepest },
+    measure: { taut, lowest, drop: length + deepest },
     entry,
     level,
     free: prepareHumanFlightTetherPrepareFree(entryState),

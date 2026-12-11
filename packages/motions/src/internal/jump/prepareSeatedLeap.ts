@@ -111,7 +111,7 @@ export function prepareSeatedLeap(
     z: arrived.z - geometry.touched.z,
   };
   return {
-    measure: { success: true, duration, velocity, landing },
+    measure: { duration, velocity, landing },
     entry,
     geometry,
     flight,

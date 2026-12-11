@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanFlight,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFlightRotation } from "../airborne-motion/prepareHumanFlightRotation";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * Read a turning flight's seconds, angular momentum and apex for this body.
@@ -13,11 +13,5 @@ export function flightMeasureRotate(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanFlight.IMeasureRotate,
 ): IAutoMovieMotionHumanFlight.IRotateMeasure {
-  try {
-    return prepareHumanFlightRotation(context, props).measure;
-  } catch (error) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-    const { kind, axis, value, feasible, reason, fix } = error;
-    return { success: false, kind, axis, value, feasible, reason, fix };
-  }
+  return readHumanValidation(context, () => prepareHumanFlightRotation(context, props).measure, props.release);
 }

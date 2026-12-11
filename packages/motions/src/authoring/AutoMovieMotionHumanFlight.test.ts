@@ -54,6 +54,7 @@ import {
 import {
   prepareHumanFlightFeetFirstWaterEntry,
 } from "../internal/airborne-motion/prepareHumanFlightFeetFirstWaterEntry";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 import { JUMP_PUSH_DESCENT } from "../internal/jump/JUMP_PUSH_DESCENT";
 import { jumpLandingHeading } from "../internal/jump/jumpLandingHeading";
 import { ZERO } from "../internal/reference-frames/ZERO";
@@ -93,10 +94,10 @@ describe("fall", () => {
       {},
       { at: { x: 3, y: 2400, z: -2 } },
     );
-    const near: IAutoMovieMotionHumanFlightFallen = AutoMovieMotionHumanRefusal.unwrap(
+    const near: IAutoMovieMotionHumanFlightFallen = requireHumanValidation(
       AutoMovieMotionHumanFlight.measureFall(short, { drag }),
     );
-    const far: IAutoMovieMotionHumanFlightFallen = AutoMovieMotionHumanRefusal.unwrap(
+    const far: IAutoMovieMotionHumanFlightFallen = requireHumanValidation(
       AutoMovieMotionHumanFlight.measureFall(high, { drag }),
     );
     const shortDrop: number = short.entry.posture.root.y;
@@ -113,7 +114,7 @@ describe("fall", () => {
       drag: areaPerAcceleration / canopyTerminal ** 2,
       inflation,
     };
-    const measured: IAutoMovieMotionHumanFlightFallen = AutoMovieMotionHumanRefusal.unwrap(
+    const measured: IAutoMovieMotionHumanFlightFallen = requireHumanValidation(
       AutoMovieMotionHumanFlight.measureFall(high, { drag, canopy }),
     );
     const expectedOpen: number = (terminal / g) * Math.acosh(Math.exp((g * (highDrop - height)) / terminal ** 2));
@@ -223,8 +224,8 @@ describe("fall", () => {
       high,
       { drag, canopy: { ...canopy, height: 1 } },
     );
-    assert.ok(!missed.success && missed.kind === "reach" && missed.axis === "land" &&
-      !tooLow.success && tooLow.kind === "parameter" && tooLow.axis === "canopy.height", "measure returns the landing miss and low-opening refusals");
+    assert.ok(!missed.success && missed.errors[0]?.kind === "reach" && missed.errors[0]?.path === "land" &&
+      !tooLow.success && tooLow.errors[0]?.kind === "parameter" && tooLow.errors[0]?.path === "canopy.height", "measure returns the landing miss and low-opening refusals");
     const badOpen: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
       () =>
@@ -1478,11 +1479,10 @@ describe("flight neutral", () => {
       stiffness: body.massModel.mass * omega ** 2,
       damping: 0,
     };
-    const measure: IAutoMovieMotionHumanFlight.ITetherMeasure = AutoMovieMotionHumanFlight.measureTether(
+    const measure = requireHumanValidation(AutoMovieMotionHumanFlight.measureTether(
       context,
       props,
-    );
-    if (!measure.success) throw new Error(measure.reason);
+    ));
     const taut: number = Math.sqrt(2 * slack / g);
     const equilibrium: number = g / omega ** 2;
     const extension: number = equilibrium + Math.hypot(equilibrium, g * taut / omega);
@@ -1528,7 +1528,7 @@ describe("flight neutral", () => {
       context,
       { ...props, stiffness: props.stiffness / 100 },
     );
-    assert.ok(!offAxis.success && offAxis.axis === "anchor" && !below.success && below.axis === "anchor", "both adjacent refusals identify the anchor");
+    assert.ok(!offAxis.success && offAxis.errors[0]?.path === "anchor" && !below.success && below.errors[0]?.path === "anchor", "both adjacent refusals identify the anchor");
   }
 
   /**
@@ -1755,11 +1755,10 @@ describe("flight neutral", () => {
     };
     const push: IAutoMovieVector3 = { ...ZERO, x: 0.1 };
     const start: number = 0.2;
-    const measured: IAutoMovieMotionHumanFlight.ILeapMeasure = AutoMovieMotionHumanFlight.measureLeap(
+    const measured = requireHumanValidation(AutoMovieMotionHumanFlight.measureLeap(
       context,
       { seat, push, time: start },
-    );
-    if (!measured.success) throw new Error(measured.reason);
+    ));
     assert.ok(nclose(measured.velocity.x, 1, 1e-7) && nclose(measured.velocity.y, 0, 1e-7), "release adds the push to the seat's rate");
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -1798,7 +1797,7 @@ describe("flight neutral", () => {
     const timing = captureRefusal(AutoMovieMotionHumanRefusal, () =>
       AutoMovieMotionHumanFlight.leap(context, { ...props, start: "hold" }),
     );
-    assert.ok(!other.success && other.axis === "seat" && timing?.axis === "time", "a wrong support and conflicting cue are refused");
+    assert.ok(!other.success && other.errors[0]?.path === "seat" && timing?.axis === "time", "a wrong support and conflicting cue are refused");
   }
 
   function prepareRead<Instant extends string>(
@@ -2744,7 +2743,7 @@ describe("flight transitions", () => {
       somersaults: -1,
       velocity,
     };
-    const measured: IAutoMovieMotionHumanFlightRotated = AutoMovieMotionHumanRefusal.unwrap(
+    const measured: IAutoMovieMotionHumanFlightRotated = requireHumanValidation(
       AutoMovieMotionHumanFlight.measureRotate(context, props),
     );
     const g: number = AutoMovieEngineGravity.STANDARD;
@@ -2841,7 +2840,7 @@ describe("flight transitions", () => {
         velocity: turning.velocity,
         depth: 90,
       });
-    const still: IAutoMovieMotionHumanFlightRotated = AutoMovieMotionHumanRefusal.unwrap(
+    const still: IAutoMovieMotionHumanFlightRotated = requireHumanValidation(
       AutoMovieMotionHumanFlight.measureRotate(context, turning),
     );
     const early = captureRefusal(AutoMovieMotionHumanRefusal, () =>
@@ -2851,7 +2850,7 @@ describe("flight transitions", () => {
       ),
     );
     assert.deepEqual(early?.axis, "end", "the still stance's flight is not the one the push releases");
-    const released: IAutoMovieMotionHumanFlightRotated = AutoMovieMotionHumanRefusal.unwrap(
+    const released: IAutoMovieMotionHumanFlightRotated = requireHumanValidation(
       AutoMovieMotionHumanFlight.measureRotate(
         AutoMovieMotionHumanAuthoring.over(context, [launch(still.duration)]),
         { ...turning, release: clock(still.duration).time("flight") },

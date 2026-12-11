@@ -26,6 +26,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { prepareHumanFloorRest } from "../body-kinematics/prepareHumanFloorRest";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
@@ -91,10 +92,15 @@ export function prepareHumanFlightRotation(
   const twist: number = props.twists ?? 0;
   const frame: IAutoMovieQuaternion | undefined =
     props.axis === "sagittal" ? FLIGHT_ROTATION_SIDEWAYS : undefined;
-  // The endpoint shape reopens into the launch joints. Place that shape at
-  // the requested terminal attitude to recover its foot-to-centre height.
+  // The endpoint shape reopens into the launch joints. Its terminal
+  // attitude determines the chosen bearing height relative to the centre.
+  const rest = target !== undefined && props.landing === "body" ? prepareHumanFloorRest(body) : undefined;
+  const lower = rest === undefined ? lowerFoot : (orientation: IAutoMovieQuaternion): number => {
+    const posed = rest({ ...flat, ...humanPostureHeadingAngles(orientation), limbs: {} });
+    return -posed.floor - AutoMovieEngineQuaternion.rotateVector(orientation, firstCentre).y;
+  };
   const drop: number =
-    target === undefined ? 0 : origin.y - target.y + lowerFoot(requested());
+    target === undefined ? 0 : origin.y - target.y + lower(requested());
   const discriminant: number = velocity.y ** 2 + 2 * g * drop;
   if (discriminant < 0) refuseLanding(discriminant);
   const landingSpeed: number = Math.sqrt(discriminant);
@@ -185,7 +191,7 @@ export function prepareHumanFlightRotation(
     );
     const miss: number = Math.hypot(
       terminal.x - target.x,
-      arrived.y + lowerFoot(orientation) - target.y,
+      arrived.y + lower(orientation) - target.y,
       terminal.z - target.z,
     );
     if (miss > AutoMovieEngineFilmTolerance.SITE) refuseLanding(miss);
@@ -205,7 +211,6 @@ export function prepareHumanFlightRotation(
         );
   return {
     measure: {
-      success: true,
       duration,
       momentum: AutoMovieEngineVector3.length(solved.momentum),
       apex: velocity.y * apex - (g / 2) * apex ** 2,

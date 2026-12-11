@@ -144,7 +144,6 @@ export function prepare(
   }
   return {
     measure: {
-      success: true,
       open,
       land: end,
       terminal,
