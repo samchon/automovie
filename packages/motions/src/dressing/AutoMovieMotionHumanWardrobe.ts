@@ -61,12 +61,12 @@ export namespace AutoMovieMotionHumanWardrobe {
    * @param context The performer's entry state and the staged prop reader.
    * @param props The held jacket and its carrying hand.
    * @returns The measured approach and the command for placing its custody cues.
-   * @throws {AutoMovieMotionHumanRefusal} If the named hand does not hold a rigid jacket with a wear socket and both sleeve openings.
+   * @throws {Error} If the named hand does not hold a rigid jacket with a wear socket and both sleeve openings.
    */
   export function prepareJacketSeat(
     context: IAutoMovieMotionHumanActionContext,
     props: IJacketOn,
-  ): IPreparedJacketSeat {
+  ): ReturnType<typeof prepareWardrobeJacketSeat> {
     return prepareWardrobeJacketSeat(context, props);
   }
 
@@ -80,12 +80,12 @@ export namespace AutoMovieMotionHumanWardrobe {
    *
    * @param context The staged jacket, entered grip and wearer.
    * @returns The prepared collar placement and hand recovery.
-   * @throws {AutoMovieMotionHumanRefusal} For missing custody or garment sites, a soft jacket, or an unreachable placement.
+   * @throws {Error} For missing custody or garment sites, a soft jacket, or an unreachable placement.
    * @mechanics delegated
    */
   export function jacketOn(
     context: IAutoMovieMotionHumanActionContext<IJacketOn>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareWardrobeJacketOn> {
     return prepareWardrobeJacketOn(context);
   }
 
@@ -169,12 +169,12 @@ export namespace AutoMovieMotionHumanWardrobe {
    *
    * @param context The hat, hand and manner.
    * @returns The hat row of {@link dress}, including the custody transfer.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link dress}.
+   * @throws {Error} As {@link dress}.
    * @mechanics delegated
    */
   export function dressHat(
     context: IAutoMovieMotionHumanActionContext<IDressRow>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof wardrobeDressHat> {
     return wardrobeDressHat(context);
   }
 
@@ -183,12 +183,12 @@ export namespace AutoMovieMotionHumanWardrobe {
    *
    * @param context The glasses, hand and manner.
    * @returns The glasses row of {@link dress}, including the custody transfer.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link dress}.
+   * @throws {Error} As {@link dress}.
    * @mechanics delegated
    */
   export function dressGlasses(
     context: IAutoMovieMotionHumanActionContext<IDressRow>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof wardrobeDressGlasses> {
     return wardrobeDressGlasses(context);
   }
 
@@ -224,7 +224,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    *
    * @param context The performer, helmet and authored phase lengths.
    * @returns The prepared lift, descent and wear.
-   * @throws {AutoMovieMotionHumanRefusal} For unordered phases, incompatible
+   * @throws {Error} For unordered phases, incompatible
    *   shell or entry grips, or an obstructed or unreachable path.
    * @mechanics delegated
    */
@@ -246,7 +246,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    *
    * @param context The dresser, held loop, recipient and authored phases.
    * @returns The prepared placement and transfer of custody.
-   * @throws {AutoMovieMotionHumanRefusal} For unordered phases, incompatible
+   * @throws {Error} For unordered phases, incompatible
    *   entry grips or loop geometry, a moving recipient, or an obstructed or
    *   unreachable path.
    * @mechanics delegated
@@ -303,7 +303,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    *
    * @param context The staged garment, working side and phase lengths.
    * @returns The prepared passage, decisive at its completion.
-   * @throws {AutoMovieMotionHumanRefusal} For an unordered passage,
+   * @throws {Error} For an unordered passage,
    *   incompatible garment, missing custody or support, or unreachable fit.
    * @see https://sites.cc.gatech.edu/gvu/people/faculty/greg.turk/paper_pages/2015_animating_human_dressing/index.html
    * @mechanics delegated
@@ -335,7 +335,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    *
    * @param context The occurrence with the held prop, item, hand and manner.
    * @returns The prepared action and the wear that starts at `stroke`.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` for a missing hold or
+   * @throws {Error} `affordance` for a missing hold or
    *   wear site, or for hat mode on a prop with both `hold` and `brace`
    *   sidewalls. `reach` when either hand cannot fit its goal.
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC6851484/
@@ -343,7 +343,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function dress(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDress.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareWardrobeHeadwear> {
     return prepareWardrobeHeadwear(context);
   }
 
@@ -361,7 +361,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    *
    * @param context The occurrence with the staged garment, side and zip row.
    * @returns The prepared reach, grip, release and persistent slider drive.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `side` for an
+   * @throws {Error} `affordance` on `side` for an
    *   occupied or supporting hand or on `opening` for an incompatible zip.
    *   `reach` when the hand cannot fit the slider and `parameter` for an
    *   invalid drive or slider state.
