@@ -125,6 +125,23 @@ export function prepareHumanArmTrajectoryEvaluate(
   const probes: readonly ISpeedProbe[] = c.still ? [] : PROBES;
   const namePair: ReturnType<typeof prepareNameArmTrajectoryPair> =
     prepareNameArmTrajectoryPair(c);
+  function sweepReason(
+    arm: number,
+    frame: number,
+    time: number,
+    witness: IHumanArmTrajectorySweepSwept,
+    short: number,
+    material: boolean,
+  ): string {
+    const name: string = namePair(arm, frame, witness.probe, witness.shape);
+    const after: string = time.toFixed(3);
+    if (Number.isFinite(short))
+      return `${name} swept ${short.toFixed(1)} mm deep after ${after} s`;
+    const shape: string = c.frames[arm]![frame]!.shapes[witness.shape]?.shape.kind ?? "unknown";
+    const { lower, clear, start, to, near }: IHumanArmTrajectorySweepSwept = witness;
+    const witnessKind: string = material ? "material" : shape;
+    return `${name} has a nonfinite ${witnessKind} sweep after ${after} s (limit ${lower} m, clearance ${clear} m, shape distance ${near.distance} m, chord [${start.x}, ${start.y}, ${start.z}] to [${to.x}, ${to.y}, ${to.z}])`;
+  }
   const arms: readonly IArm[] = c.setups.map(
     (setup: IAutoMovieMotionHumanArmGeometry.ISetup, a: number): IArm => {
       const native: boolean = (c.material?.parts[a] ?? -1) >= 0;
@@ -475,8 +492,7 @@ export function prepareHumanArmTrajectoryEvaluate(
               sweep.from,
               sweep.other,
               0,
-              (): string =>
-                `${namePair(a, k, sweep.probe, sweep.shape)} swept ${short.toFixed(1)} mm deep after ${times[sweep.from]!.toFixed(3)} s`,
+              (): string => sweepReason(a, k, times[sweep.from]!, sweep, short, false),
             );
         }
         swept[a]![k] = sweeps;
@@ -676,8 +692,7 @@ export function prepareHumanArmTrajectoryEvaluate(
                 k,
                 next,
                 0,
-                (): string =>
-                  `${namePair(a, k, sweep.probe, sweep.shape)} swept ${short.toFixed(1)} mm deep after ${times[k]!.toFixed(3)} s`,
+                (): string => sweepReason(a, k, times[k]!, sweep, short, true),
               );
           }
           swept[a]![k] = [...swept[a]![k]!, ...found];

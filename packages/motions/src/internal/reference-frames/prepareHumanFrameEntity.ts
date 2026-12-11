@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IEntityReader } from "./IEntityReader";
+import type { IEntityBinding } from "./IEntityBinding";
 import type { EntityStage } from "./EntityStage";
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";
 import { prepareAimedFrameTarget } from "./prepareAimedFrameTarget";
@@ -154,7 +155,7 @@ export function prepareHumanFrameEntity(
     }
     case "worn": {
       let read: IEntityReader | undefined;
-      return (binding): IEntityReader => {
+      return (binding: IEntityBinding): IEntityReader => {
         read ??= prepareWornFrameTarget(context, target)(binding);
         return read;
       };

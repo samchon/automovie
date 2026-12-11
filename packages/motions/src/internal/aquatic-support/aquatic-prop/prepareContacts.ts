@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -12,6 +13,7 @@ import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHuma
 import type { IContact as IAquaticPropContact } from "./IContact";
 import type { IWanted as IAquaticPropWanted } from "./IWanted";
 import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { readHumanObjectArticulation } from "../../object-articulation/readHumanObjectArticulation";
 
 /**
  * Prepare the required named affordances of a carrier, read on the carrier's
@@ -29,7 +31,8 @@ export function prepareContacts(
   carrier: IAutoMovieMotionHumanPropReader,
   wanted: readonly IAquaticPropWanted[],
 ): (t: number, driven?: Readonly<Record<string, number>>) => IAquaticPropContact[] {
-  const site = AutoMovieMotionHumanObject.articulateSite(carrier.prop);
+  const site: IAutoMovieMotionHumanProp["articulateSite"] =
+    AutoMovieMotionHumanObject.articulateSite(carrier.prop);
   const resting: readonly IAutoMovieAffordance[] =
     carrier.prop.affordances ?? [];
   const slots: number[] = wanted.map(({ id }: IAquaticPropWanted): number =>
@@ -71,8 +74,8 @@ export function prepareContacts(
     // Read the full posed contacts once for an opaque provider or to
     // explain a refusal.
     const all: readonly IAutoMovieAffordance[] =
-      (posed !== undefined && projected.includes(undefined)
-        ? carrier.prop.articulate?.(posed).affordances
+      (posed !== undefined && projected.includes(undefined) && carrier.prop.articulate !== undefined
+        ? readHumanObjectArticulation(carrier.prop, posed).value.affordances
         : undefined) ?? resting;
     return wanted.map(({ id, kind }: IAquaticPropWanted, i: number): IAquaticPropContact => {
       const affordance: IAutoMovieAffordance | undefined =

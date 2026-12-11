@@ -5,10 +5,12 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieArchetypeError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanStageProp,
   IAutoMovieMotionHumanStrikingAdvance,
   IAutoMovieMotionHumanStrikingBlade,
@@ -39,6 +41,8 @@ import {
   type IHumanStagePropBeatVector,
 } from "./humanStagePropBeat";
 import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { readHumanObjectArticulation } from "../../object-articulation/readHumanObjectArticulation";
 
 /**
  * A held digital prop display law. `stroke` is the authored screen beat,
@@ -247,14 +251,23 @@ function heldAtStroke(
   )
     return held;
   const reader: ReturnType<typeof context.prop> = context.prop(held.prop);
-  const posed:
-    | ReturnType<NonNullable<typeof reader.prop.articulate>>
-    | undefined = reader.prop.articulate?.(
-      reader.state?.(context.offset + stroke) ?? {},
-    );
-  return posed === undefined
-    ? held
-    : { ...held, affordances: posed.affordances };
+  if (reader.prop.articulate === undefined) return held;
+  const time: number = context.offset + stroke;
+  const posed: IAutoMovieMotionHumanProp.ArticulationResult =
+    readHumanObjectArticulation(reader.prop, reader.state?.(time) ?? {});
+  const findings: readonly IAutoMovieArchetypeError[] =
+    (posed.success ? posed.warnings : posed.errors) ?? [];
+  for (const source of findings)
+    context.notice?.(toHumanMotionError({
+      kind: "affordance",
+      axis: source.path,
+      value: source.value,
+      feasible: source.feasible,
+      reason: source.reason,
+      fix: source.fix,
+      source,
+    }, source.location?.filmTime ?? time, source.location?.point, source.severity));
+  return { ...held, affordances: posed.value.affordances };
 }
 
 /**
