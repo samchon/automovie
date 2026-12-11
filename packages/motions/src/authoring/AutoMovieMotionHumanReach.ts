@@ -388,8 +388,9 @@ export namespace AutoMovieMotionHumanReach {
    *
    * @param context The occurrence's context.
    * @param props The hand, palm frame, arrival and departure instants and clasp.
-   * @returns The arm and finger tracks.
-   * @throws {Error} For an unordered clock or an
+   * @returns The arm and finger tracks, or preparation findings. A failed
+   *   pump retains the admitted open-palm approach.
+   *   Returns findings for an unordered clock or an
    *   unreachable palm frame (axis `palm`); with a clasp, for a hold of no
    *   length, a pump count that is not a whole number of at least 1 (axis
    *   `clasp.pump.count`), an amplitude not above 0, or a raised or lowered
@@ -402,7 +403,7 @@ export namespace AutoMovieMotionHumanReach {
   export function openPalmReturn<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IOpenPalmReturn<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareHumanOpenPalmReturn<Instant>> {
     return prepareHumanOpenPalmReturn(context, props);
   }
 
