@@ -18,6 +18,6 @@ Use the checklists for source review and verification. Record actual check resul
 
 ## Editing the checklists
 
-Adding, renaming or removing an H2 requires an authorized migration of its Evidence references.
+When the user authorizes a checklist heading change, check the existing review links that name its anchor.
 
 The common, design and implementation checklists also ship to productions. Word each item so it holds in any codebase.
