@@ -63,8 +63,6 @@ export const SCENES_GESTURES: readonly IScene[] = [
   scene(
     {
       id: "powder-room",
-      // The face self-care actions have no public template until #4913.
-      refusedUntil: 4913,
       title: "Powder room",
       summary:
         "Two guests freshen up side by side: lipstick and cream, a nose blown and eyes rubbed.",
@@ -100,8 +98,6 @@ export const SCENES_GESTURES: readonly IScene[] = [
   scene(
     {
       id: "snapshot",
-      // Taking the photograph has no public template until #4912.
-      refusedUntil: 4912,
       title: "Snapshot",
       summary:
         "A tourist photographs a friend twice as she poses, then waves her over to see the shot.",

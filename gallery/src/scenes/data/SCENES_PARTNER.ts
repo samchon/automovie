@@ -701,8 +701,6 @@ export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
       id: "into-a-car",
-      // Checking the phone has no public template until #4912.
-      refusedUntil: 4912,
       title: "Into a car",
       summary:
         "A driver and a passenger open the front doors, duck in to sit and nod.",

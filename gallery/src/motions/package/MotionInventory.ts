@@ -401,6 +401,15 @@ export namespace MotionInventory {
       handToFace: "handToFace",
       rubEyes: "rubEyes",
       checkWatch: "checkWatch",
+      checkPhone: "checkPhone",
+      photograph: "photograph",
+      selfie: "selfie",
+      smoke: "smoke",
+      lightCigarette: "lightCigarette",
+      applyLipstick: "applyLipstick",
+      applyCream: "applyCream",
+      blowNose: "blowNose",
+      fanSelf: "fanSelf",
     },
     AutoMovieMotionHumanFingerActs: {
       text: "text",
@@ -630,6 +639,7 @@ export namespace MotionInventory {
       relayPass: "relayPass",
       baseball: "baseball",
       header: "header",
+      parkourVault: "parkourVault",
     },
     AutoMovieMotionHumanStageFight: {
       slap: "slap",
@@ -640,6 +650,7 @@ export namespace MotionInventory {
       stagePalmStrike: "stagePalmStrike",
       stageHeadbutt: "stageHeadbutt",
       stageProp: "stageProp",
+      propCue: "propCue",
     },
     AutoMovieMotionHumanStandingTransitions: {
       takeAKnee: "takeAKnee",
@@ -753,6 +764,7 @@ export namespace MotionInventory {
     AutoMovieMotionHumanUtensilTasks: {
       snip: "snip",
       pinchChopsticks: "pinchChopsticks",
+      scoop: "scoop",
       cutWithKnifeAndFork: "cutWithKnifeAndFork",
       sweep: "sweep",
       mop: "mop",

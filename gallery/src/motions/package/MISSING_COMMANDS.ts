@@ -10,17 +10,7 @@
  */
 export const MISSING_COMMANDS = {
   // Daily life and handling.
-  checkPhone: 4912,
-  photograph: 4912,
-  selfie: 4912,
-  smoke: 4913,
-  lightCigarette: 4913,
-  applyLipstick: 4913,
-  applyCream: 4913,
-  blowNose: 4913,
-  fanSelf: 4913,
   tiptoe: 4914,
-  mopTwoHanded: 4918,
   jacketOn: 4974,
   approachCart: 4975,
 

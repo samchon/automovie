@@ -151,8 +151,6 @@ export const SCENES_DAILY: readonly IScene[] = [
       setting: "everyday",
       roles: { ana: "friend", ben: "friend", cal: "latecomer" },
       needs: [],
-      // checkPhone has no public template until #4912.
-      refusedUntil: 4912,
       featured: 5,
     },
     "cafe",
@@ -297,8 +295,6 @@ export const SCENES_DAILY: readonly IScene[] = [
       setting: "everyday",
       roles: { gus: "smoker", hal: "colleague" },
       needs: [],
-      // smoke and lightCigarette have no public template until #4913.
-      refusedUntil: 4913,
     },
     "smoke",
     [
@@ -361,14 +357,12 @@ export const SCENES_DAILY: readonly IScene[] = [
       setting: "everyday",
       roles: { ivy: "photographer", jay: "tourist", kit: "tourist" },
       needs: [],
-      // photograph, selfie and checkPhone have no public template until #4912.
-      refusedUntil: 4912,
     },
     "tourists",
     [
       person("ivy", "f2", -1, 0, 0, [
         act("stroll", { to: to(-1, 2) }),
-        act("gesture", { kind: "wave", count: 6 }),
+        act("fanSelf"),
         act("pickUp", {
           prop: "camera",
           handle: "grip",
@@ -380,7 +374,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("jay", "m1", 0, -0.5, 0, [
         act("stroll", { to: to(0, 1.6) }),
         act("selfie"),
-        act("gesture", { kind: "wave", count: 6 }),
+        act("fanSelf"),
       ]),
       person("kit", "f1", 1, 0, 0, [
         act("stroll", { to: to(1, 2.2) }),
@@ -437,8 +431,6 @@ export const SCENES_DAILY: readonly IScene[] = [
         sue: "passer-by",
       },
       needs: [],
-      // checkPhone has no public template until #4912.
-      refusedUntil: 4912,
     },
     "fright",
     [

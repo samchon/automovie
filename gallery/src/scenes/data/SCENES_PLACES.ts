@@ -162,8 +162,6 @@ export const SCENES_PLACES: readonly IScene[] = [
       setting: "everyday",
       roles: { ada: "host", bea: "friend" },
       needs: [],
-      // checkPhone has no public template until #4912.
-      refusedUntil: 4912,
     },
     "doorway",
     [

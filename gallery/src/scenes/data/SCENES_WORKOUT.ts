@@ -51,7 +51,6 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { ann: "member", bud: "member", cid: "member" },
       needs: [],
-      refusedUntil: 4913,
     },
     "dumbbell-corner",
     [
