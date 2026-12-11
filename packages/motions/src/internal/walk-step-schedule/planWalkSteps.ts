@@ -226,8 +226,11 @@ export function planWalkSteps(
     : prepareAlong(headingAt, heading);
   // The heading faced at a floor point, nearest the starting heading.
   // Callers read it only with a facing; without one it keeps that heading.
+  const faced: ReturnType<typeof prepareFaced> | undefined =
+    facing === undefined ? undefined : prepareFaced(context, facing, yaw0);
+  if (faced?.success === false) return faced;
   const faced$: (point: IAutoMovieVector3, t: number) => number =
-    facing === undefined ? (): number => yaw0 : prepareFaced(facing, yaw0);
+    faced?.value ?? ((): number => yaw0);
   const ending: number =
     facing === undefined
       ? unwrap(input.face ?? (still ? heading : headingAt(D)), along$(D))

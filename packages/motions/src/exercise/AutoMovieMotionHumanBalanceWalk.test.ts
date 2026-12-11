@@ -9,6 +9,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
@@ -24,12 +25,12 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanPerformance,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("exercise balance walk plan", () => {
   async function checkFootwork(): Promise<void> {
@@ -51,7 +52,7 @@ describe("exercise balance walk plan", () => {
         props: [on],
       });
       const plan: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanBalanceWalk.lineWalk(context);
+        requireMotionValue(AutoMovieMotionHumanBalanceWalk.lineWalk(context));
       assert.deepStrictEqual(plan.decisive, "footfall1", `${support} decisive event`);
       assert.ok(nclose(plan.end, 2) &&
           nclose(plan.events.find(({ name }) => name === "footfall1")!.time, 0.75) &&
@@ -72,7 +73,7 @@ describe("exercise balance walk plan", () => {
             nclose(plan.contacts[i]!.start * plan.end, start!) &&
             nclose(plan.contacts[i]!.end * plan.end, end!),
           ), `${support} planted windows`);
-      assert.deepStrictEqual(refusal(() =>
+      assert.deepStrictEqual(refusal(
           AutoMovieMotionHumanBalanceWalk.lineWalk({
             ...context,
             params: { ...params, steps: [params.steps[1]!, params.steps[0]] },
@@ -150,7 +151,7 @@ describe("exercise balance walk plan", () => {
       props: [on],
     });
     const plan: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanBalanceWalk.lineWalk(braced);
+      requireMotionValue(AutoMovieMotionHumanBalanceWalk.lineWalk(braced));
     assert.deepStrictEqual({ contacts: plan.contacts, ends: plan.ends }, {
         contacts: (["leftFoot", "rightFoot"] as const).map((part) => ({
           part,
@@ -163,7 +164,7 @@ describe("exercise balance walk plan", () => {
         ends: { kind: "standing" },
       }, "two retained contacts on the beam and a standing exit");
     assert.ok(nclose(plan.events.find(({ name }) => name === "firstLift")!.time, 0.25), "keyed support publishes the silent phase's correction at 0.25 s");
-    assert.deepStrictEqual(refusal(() =>
+    assert.deepStrictEqual(refusal(
         AutoMovieMotionHumanBalanceWalk.lineWalk({
           ...braced,
           params: {
@@ -182,12 +183,12 @@ describe("exercise balance walk plan", () => {
     };
     const options = { at: on.frame.position, props: [on, pole] };
     const held: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanBalanceWalk.lineWalk(
+      requireMotionValue(AutoMovieMotionHumanBalanceWalk.lineWalk(
         motionActionContext(body, params, {
           ...options,
           holds: { left: pole.subject, right: pole.subject },
         }),
-      );
+      ));
     assert.deepStrictEqual(held.contacts.filter(({ kind }) => kind === "grip"), (["leftHand", "rightHand"] as const).map((part) => ({
         part,
         kind: "grip" as const,
@@ -212,14 +213,16 @@ describe("exercise balance walk plan", () => {
           },
         ],
       }, "pole custody and stance are retained at the terminal cut");
-    assert.deepStrictEqual(refusal(() =>
+    const unheld: ReturnType<typeof AutoMovieMotionHumanBalanceWalk.lineWalk> =
         AutoMovieMotionHumanBalanceWalk.lineWalk(
           motionActionContext(body, params, {
             ...options,
             holds: { left: pole.subject },
           }),
-        ),
-      ), ["affordance", "prop"], "one hand cannot supply the bilateral pole grip");
+        );
+    assert.deepStrictEqual(refusal(unheld), ["affordance", "prop"], "one hand cannot supply the bilateral pole grip");
+    assert.ok(!unheld.success && unheld.value !== null);
+    assert.deepStrictEqual(unheld.value.contacts, held.contacts.filter(({ kind }) => kind !== "grip"));
   }
 
   function steps(
@@ -297,10 +300,9 @@ describe("exercise balance walk plan", () => {
     };
   }
 
-  function refusal(run: () => unknown): readonly (string | undefined)[] {
-    const error: HumanMotionAbort | null =
-      captureRefusal(isHumanMotionAbort, run);
-    return [error?.kind, error?.axis];
+  function refusal(result: ReturnType<typeof AutoMovieMotionHumanBalanceWalk.lineWalk>): readonly string[] {
+    const error: IAutoMovieMotionError = readMotionFinding(result);
+    return [error.kind, error.axis];
   }
 
   const PHASES: readonly IAutoMovieMotionHumanPhases.IPhase[] = [

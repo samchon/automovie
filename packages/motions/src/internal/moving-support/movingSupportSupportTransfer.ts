@@ -1,8 +1,10 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -28,7 +30,7 @@ export function movingSupportSupportTransfer(
     kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
   });
   if (!settled.success) return settled;
-  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"lift" | "lead" | "boarded">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "lift", length: approach, fixed: true, event: false },
       { name: "lead", length: transfer, fixed: true, event: false },
@@ -40,6 +42,8 @@ export function movingSupportSupportTransfer(
       },
     ],
   });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<"start" | "lift" | "lead" | "boarded" | "end"> = clock.value;
   const boarded: ReturnType<typeof AutoMovieMotionHumanStep.board> = AutoMovieMotionHumanStep.board(context, {
     ...destinations,
     phases,
@@ -47,26 +51,33 @@ export function movingSupportSupportTransfer(
     time: "lead",
     end: "boarded",
   });
-  return prepareHumanSupportedAction(context, phases, boarded, (base) => {
-    const landed: readonly IAutoMovieMotionHumanPreparedContact[] =
-      base.contacts.filter(({ kind, end }) => kind === "plant" && end === 1);
-    const left: IAutoMovieMotionHumanPreparedContact["support"] | undefined =
-      landed.find(({ part }) => part === "leftFoot")?.support;
-    const right: IAutoMovieMotionHumanPreparedContact["support"] | undefined =
-      landed.find(({ part }) => part === "rightFoot")?.support;
-    const riding: boolean =
-      left?.kind === "prop" &&
-      right?.kind === "prop" &&
-      left.subject === right.subject &&
-      context.entry.holds.left === undefined &&
-      context.entry.holds.right === undefined;
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [],
-      decisive: "boarded",
-      family: "supportTransfer",
-      interrupts: riding ? TRANSFER_CUTS : {},
-    });
-  });
+  return prepareHumanSupportedAction(
+    context,
+    phases,
+    clock.warnings === undefined
+      ? boarded
+      : { ...boarded, warnings: [...clock.warnings, ...(boarded.warnings ?? [])] },
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
+      const landed: readonly IAutoMovieMotionHumanPreparedContact[] =
+        base.contacts.filter(({ kind, end }) => kind === "plant" && end === 1);
+      const left: IAutoMovieMotionHumanPreparedContact["support"] | undefined =
+        landed.find(({ part }) => part === "leftFoot")?.support;
+      const right: IAutoMovieMotionHumanPreparedContact["support"] | undefined =
+        landed.find(({ part }) => part === "rightFoot")?.support;
+      const riding: boolean =
+        left?.kind === "prop" &&
+        right?.kind === "prop" &&
+        left.subject === right.subject &&
+        context.entry.holds.left === undefined &&
+        context.entry.holds.right === undefined;
+      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases,
+        base,
+        parts: [],
+        decisive: "boarded",
+        family: "supportTransfer",
+        interrupts: riding ? TRANSFER_CUTS : {},
+      });
+    },
+  );
 }

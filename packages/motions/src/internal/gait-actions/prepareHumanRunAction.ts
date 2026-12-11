@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRun,
+  IAutoMovieMotionHumanStep,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -21,14 +22,14 @@ import { GAIT_YIELDS } from "../locomotion/GAIT_YIELDS";
 export function prepareHumanRunAction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRun.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  const run = AutoMovieMotionHumanStep.gait(context, { gait: context.params.pace ?? "run" });
+  const run: ReturnType<typeof AutoMovieMotionHumanStep.gait> = AutoMovieMotionHumanStep.gait(context, { gait: context.params.pace ?? "run" });
   if (!run.success && run.value === null) return { ...run, value: null };
-  const base: IAutoMovieMotionHumanPreparedPart = run.value!;
+  const base: IAutoMovieMotionHumanStep.IGaitPart = run.value!;
   const phases: IAutoMovieMotionHumanPhases<"travel" | "start" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "travel", length: base.end, fixed: true, event: false }],
     });
-  return prepareHumanSupportedAction(context, phases, run, (admitted) =>
+  return prepareHumanSupportedAction(context, phases, run, (admitted: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
     AutoMovieMotionHumanAuthoring.prepareResult(context, {
       interrupts: RUN_INTERRUPTS, yields: GAIT_YIELDS,
       phases,

@@ -16,7 +16,7 @@ export function baseMeasureScoot(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IMeasureScoot,
 ): IAutoMovieResult<IAutoMovieMotionHumanBase.IScootMeasure, IAutoMovieMotionError, null> {
-  const admitted = shiftTravel(context.body.measure.thigh, props.by);
+  const admitted: ReturnType<typeof shiftTravel> = shiftTravel(context.body.measure.thigh, props.by);
   if (!admitted.success) return admitted;
   return { success: true, value: {
     slide: slideSeconds(admitted.value),

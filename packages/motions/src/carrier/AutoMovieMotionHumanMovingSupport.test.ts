@@ -11,6 +11,7 @@ import {
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionFrameSample,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
@@ -27,13 +28,12 @@ import {
   AutoMovieMotionHumanMovingSupport,
   AutoMovieMotionHumanPosture,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Check transfer onto a moving deck and stance carried by it.
@@ -177,7 +177,7 @@ describe("carrier moving support ride", () => {
       supports,
     });
     const ride: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanMovingSupport.ride(context);
+      requireMotionValue(AutoMovieMotionHumanMovingSupport.ride(context));
     assert.deepEqual([
         ride.end,
         ride.events.find(({ name }) => name === "riding")?.time,
@@ -239,10 +239,8 @@ describe("carrier moving support ride", () => {
       { kind: "ground" },
       { kind: "prop", subject: "other" },
     ] as const) {
-      const refusal: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () =>
-          AutoMovieMotionHumanMovingSupport.ride({
+      const refusal: IAutoMovieMotionError = readMotionFinding(
+        AutoMovieMotionHumanMovingSupport.ride({
             ...context,
             entry: {
               ...context.entry,
@@ -250,26 +248,22 @@ describe("carrier moving support ride", () => {
             },
           }),
       );
-      assert.deepEqual([refusal?.kind, refusal?.axis], ["base", "carrier"], `the ${support.kind} mismatch refuses the ride`);
+      assert.deepEqual([refusal.kind, refusal.axis], ["base", "carrier"], `the ${support.kind} mismatch refuses the ride`);
     }
-    const occupied: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanMovingSupport.ride({
+    const occupied: IAutoMovieMotionError = readMotionFinding(
+      AutoMovieMotionHumanMovingSupport.ride({
           ...context,
           entry: { ...context.entry, holds: { left: "bag" } },
         }),
     );
-    assert.deepEqual([occupied?.kind, occupied?.axis], ["affordance", "hands"], "a held hand is refused");
-    const zero: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanMovingSupport.ride({
+    assert.deepEqual([occupied.kind, occupied.axis], ["affordance", "hands"], "a held hand is refused");
+    const zero: IAutoMovieMotionError = readMotionFinding(
+      AutoMovieMotionHumanMovingSupport.ride({
           ...context,
           params: { ...params, duration: 0 },
         }),
     );
-    assert.deepEqual([zero?.kind, zero?.axis], ["parameter", "duration"], "a zero duration is refused");
+    assert.deepEqual([zero.kind, zero.axis], ["parameter", "duration"], "a zero duration is refused");
   }
 
   test("Check transfer onto a moving deck and stance carried by it", async () => {

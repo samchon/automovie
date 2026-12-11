@@ -152,11 +152,13 @@ export function prepare(
     props.profile === undefined
       ? undefined
       : AutoMovieMotionHumanVariation.profile(context, props.profile);
-  const gait: IAutoMovieMotionHumanWalkGait = prepareStepLocomotionTravelGait(
+  const selected: ReturnType<typeof prepareStepLocomotionTravelGait> = prepareStepLocomotionTravelGait(
     context,
     props,
     profile,
   );
+  if (!selected.success) return selected;
+  const gait: IAutoMovieMotionHumanWalkGait = selected.value;
   const turning: IAutoMovieMotionHumanWalkGait =
     gait.swing <= 1 ? gait : walkWalking(WALK_FROUDE.normal);
   const mediumPrepared: ReturnType<typeof prepareStepMedium> = prepareStepMedium(context, props.medium ?? []);

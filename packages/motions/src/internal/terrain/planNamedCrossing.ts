@@ -64,7 +64,7 @@ export function planNamedCrossing(
     );
     return vault.success ? vault.value : vault;
   }
-  return readHumanValidation(context, () => prepareFlight(request));
+  return prepareFlight(request);
 
   function crossingFrame(): IHumanFramePrepared {
     return prepareHumanFrame({
@@ -75,20 +75,24 @@ export function planNamedCrossing(
 
   function prepareFlight(
     request: Exclude<IAutoMovieMotionHumanCrossing.IParams, { kind: "step" | "vault" }>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
     const frame: IHumanFramePrepared = crossingFrame();
 
-    const landing: ILanding =
+    const prepared: IAutoMovieResult<ILanding, IAutoMovieMotionError, null> = readHumanValidation(context, (): ILanding =>
       request.kind === "gap"
         ? prepareGapLanding(context, frame)(request)
-        : prepareObstacleLanding(context, frame)(request.obstacle);
-    const flown: IAutoMovieMotionHumanActionPlan = planJump({
+        : prepareObstacleLanding(context, frame)(request.obstacle));
+    if (!prepared.success) return prepared;
+    const landing: ILanding = prepared.value;
+    const jumped: ReturnType<typeof planJump> = planJump({
       ...context,
       params: {
         ...landing.params,
         ...(request.apex === undefined ? {} : { apex: request.apex }),
       },
     });
+    if (!jumped.success) return jumped;
+    const flown: IAutoMovieMotionHumanActionPlan = jumped.value;
 
     // The take-off foot bears on the departure deck, not the floor.
     const departure: string | undefined =
@@ -114,22 +118,30 @@ export function planNamedCrossing(
           };
     const airborne: IAutoMovieMotionHumanActionPlan["airborne"] = flown.airborne;
     if (plan.flight === undefined || airborne === undefined) {
-      prepareCrossingClearance(context, landing.subjects)(plan);
-      return plan;
+      const cleared: IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> = readHumanValidation(context, (): IAutoMovieMotionHumanActionPlan => {
+        prepareCrossingClearance(context, landing.subjects)(plan);
+        return plan;
+      });
+      return jumped.warnings === undefined ? cleared : { ...cleared, warnings: jumped.warnings };
     }
 
     // The flight's rotation is set by the performance after planning; the
     // displayed body is only known, and checked, once it is.
     return {
-      ...plan,
-      airborne: (
-        turn: Parameters<
-          NonNullable<IAutoMovieMotionHumanActionPlan["airborne"]>
-        >[0],
-      ): void => {
-        airborne(turn);
-        // Told once, so the fixtures are read, and refused, only here.
-        prepareCrossingClearance(context, landing.subjects)(plan);
+      ...jumped,
+      value: {
+        ...plan,
+        airborne: (
+          turn: Parameters<typeof airborne>[0],
+        ): ReturnType<typeof airborne> => {
+          const turned: ReturnType<typeof airborne> = airborne(turn);
+          if (!turned.success) return turned;
+          const cleared: ReturnType<typeof airborne> = readHumanValidation(context, (): IAutoMovieMotionHumanActionPlan.Read => {
+            prepareCrossingClearance(context, landing.subjects)({ ...plan, posture: turned.value });
+            return turned.value;
+          });
+          return turned.warnings === undefined ? cleared : { ...cleared, warnings: turned.warnings };
+        },
       },
     };
   }

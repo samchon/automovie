@@ -1,8 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetRoot,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -17,13 +20,15 @@ export function prepareAuthoredBalanceWalk(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanBalanceWalk.Params>,
 ): ReturnType<typeof prepareHumanSupportedAction> {
   const params: AutoMovieMotionHumanBalanceWalk.Params = context.params;
-  const phases: IAutoMovieMotionHumanPhases<string> =
-    AutoMovieMotionHumanPhases.sequence(context, { phases: params.phases });
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, { phases: params.phases });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
   const on: IAutoMovieMotionFrameTargetRoot = {
     type: "root",
     entity: params.on,
   };
-  const support =
+  const support: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> =
     params.type === "footwork"
       ? AutoMovieMotionHumanBase.footwork(context, {
           phases,
@@ -51,31 +56,39 @@ export function prepareAuthoredBalanceWalk(
         });
   const pole: string | undefined =
     params.type === "footwork" ? params.pole : undefined;
-  return prepareHumanSupportedAction(context, phases, support, (base) => AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  return prepareHumanSupportedAction(
+    context,
     phases,
-    base,
-    parts:
-      pole === undefined
-        ? []
-        : [
-            AutoMovieMotionHumanCustody.carry(context, {
-              phases,
-              prop: pole,
-              sides: ["left", "right"],
-              start: "start",
-              end: "end",
-            }),
+    clock.warnings === undefined
+      ? support
+      : { ...support, warnings: [...clock.warnings, ...(support.warnings ?? [])] },
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
+      AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases,
+        base,
+        parts:
+          pole === undefined
+            ? []
+            : [
+                AutoMovieMotionHumanCustody.prepareCarry(context, {
+                  phases,
+                  prop: pole,
+                  sides: ["left", "right"],
+                  start: "start",
+                  end: "end",
+                }),
+              ],
+        interrupts: {
+          balanceWalk: [
+            {
+              window: { start: 1, end: 1 },
+              kind: "inertialize",
+              entry: 0,
+              keep: pole === undefined ? ["stanceFoot"] : ["stanceFoot", "grip"],
+            },
           ],
-    interrupts: {
-      balanceWalk: [
-        {
-          window: { start: 1, end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          keep: pole === undefined ? ["stanceFoot"] : ["stanceFoot", "grip"],
         },
-      ],
-    },
-    ...(params.type === "footwork" ? { decisive: "footfall1" } : {}),
-  }));
+        ...(params.type === "footwork" ? { decisive: "footfall1" } : {}),
+      }),
+  );
 }

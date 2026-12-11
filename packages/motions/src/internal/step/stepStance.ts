@@ -46,7 +46,7 @@ export function stepStance(
       continue;
     }
     const limb: IAutoMovieMotionHumanReach.Limb = carried.value;
-    const reach: IAutoMovieResult<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasureFrame>, IAutoMovieMotionError, null> = readHumanValidation(context, () =>
+    const reach: IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasuredFrame, IAutoMovieMotionError, null> = readHumanValidation(context, (): IAutoMovieMotionHumanReach.IMeasuredFrame =>
       AutoMovieMotionHumanReach.prepareMeasureFrame(context, {
         limb,
         side:
@@ -59,7 +59,7 @@ export function stepStance(
       errors.push(...reach.errors);
       continue;
     }
-    const { measured, frame } = reach.value;
+    const { measured, frame }: IAutoMovieMotionHumanReach.IMeasuredFrame = reach.value;
     const point: IAutoMovieVector3 = frame.position;
     const dx: number = point.x - entry.root.x;
     const dz: number = point.z - entry.root.z;

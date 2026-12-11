@@ -1,8 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -12,19 +15,27 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanMovingSupport } from "../../carrier/AutoMovieMotionHumanMovingSupport";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { INTERRUPTS } from "./INTERRUPTS";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Ride a moving deck while standing on both feet.
  */
 export function movingSupportRide(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanMovingSupport.IRide>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { carrier, duration, sway }: AutoMovieMotionHumanMovingSupport.IRide = context.params;
-  AutoMovieMotionHumanEntry.base(context, ["standing"]);
-  AutoMovieMotionHumanEntry.planted(context);
+  const stood: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  if (!stood.success) return stood;
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  if (!planted.success) return planted;
   const left: IAutoMovieMotionHumanEntryState.ISupport | null =
     AutoMovieMotionHumanEntry.support(context, "leftFoot");
   const right: IAutoMovieMotionHumanEntryState.ISupport | null =
@@ -37,42 +48,44 @@ export function movingSupportRide(
     left.support.subject !== carrier ||
     right.support.subject !== carrier
   )
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "base",
       axis: "carrier",
       value: carrier,
       reason: "both feet must enter planted on the named carrier",
       fix: "stage both feet on that carrier before the ride",
-    });
-  AutoMovieMotionHumanEntry.free(context, { side: "left", axis: "hands" });
-  AutoMovieMotionHumanEntry.free(context, { side: "right", axis: "hands" });
+    }], 0, context.entry.posture.root);
+  for (const side of ["left", "right"] as const) {
+    const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: "hands" });
+    if (!free.success) return free;
+  }
+  if (!(duration > 0))
+    return createHumanRangeRefusal("duration", duration, {
+      kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
+    }, (finding: IHumanMotionAbortProps): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =>
+      humanValidationFailure(context, [finding]));
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "riding" | "rideEnd" | "end"
   > = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       {
         name: "riding",
-        length: HumanMotionBound.above(
-          "duration",
-          duration,
-          0,
-          "s",
-        ),
+        length: duration,
         fixed: true,
       },
     ],
     names: { end: "rideEnd" },
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.stand(context, {
+  const support: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> = readHumanValidation(context,
+    (): IAutoMovieMotionHumanPreparedPart => AutoMovieMotionHumanBase.stand(context, {
       phases,
       on: carrier,
       ...(sway === undefined ? {} : { sway }),
-    }),
-    parts: [],
-    decisive: "riding",
-    family: "rideMovingSupport",
-    interrupts: INTERRUPTS,
-  });
+    }));
+  return prepareHumanSupportedAction(context, phases, support,
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
+      AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases, base, parts: [], decisive: "riding",
+        family: "rideMovingSupport", interrupts: INTERRUPTS,
+      }));
 }

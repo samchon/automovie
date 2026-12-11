@@ -4,15 +4,14 @@ import type {
   IAutoMovieMotionHumanExercise,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTerrain } from "../../terrain/AutoMovieMotionHumanTerrain";
 import { GET_UP_POSES } from "../floor-support/recovery/GET_UP_POSES";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Plan a set of step-ups onto the action's raised surface, one foot moved
@@ -31,8 +30,7 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
  *   feet, and the set.
  * @param count Whole repetitions.
  * @param tempo The spans.
- * @returns The prepared set.
- * @throws {Error} `parameter` on a missing `on`, or a
+ * @returns The prepared set or `parameter` findings on a missing `on`, or a
  *   tempo with a pause at the bottom or a move of no seconds; and the support
  *   planner's refusals.
  */
@@ -40,19 +38,30 @@ export function prepareStepUp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanExercise.IParams>,
   count: number,
   tempo: IAutoMovieMotionHumanExercise.ITempo,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanTerrain.support> {
   const { on, side, balance, manner } = context.params;
   if (on === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "on",
       value: null,
       reason: "a step-up steps onto a raised surface",
       fix: "name the surface the set steps onto, such as a box's top",
     });
-  HumanMotionBound.within("tempo.bottomPauseDuration", tempo.bottomPauseDuration, 0, 0, "s");
-  const up: number = HumanMotionBound.above("tempo.concentricDuration", tempo.concentricDuration, 0, "s") / 2;
-  const down: number = HumanMotionBound.above("tempo.eccentricDuration", tempo.eccentricDuration, 0, "s") / 2;
+  const pause: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("tempo.bottomPauseDuration", tempo.bottomPauseDuration, {
+    kind: "range", minimum: 0, maximum: 0, unit: "s",
+  });
+  if (!pause.success) return pause;
+  const rising: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("tempo.concentricDuration", tempo.concentricDuration, {
+    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
+  });
+  if (!rising.success) return rising;
+  const lowering: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("tempo.eccentricDuration", tempo.eccentricDuration, {
+    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
+  });
+  if (!lowering.success) return lowering;
+  const up: number = rising.value / 2;
+  const down: number = lowering.value / 2;
   const lead: Part = `${side ?? "right"}Foot`;
   const trail: Part = lead === "rightFoot" ? "leftFoot" : "rightFoot";
   const climb: IAutoMovieMotionHumanLieDown.IPose = climbing(side ?? "right");
@@ -69,7 +78,7 @@ export function prepareStepUp(
     },
   ).flat();
   // The performer's clock times each move, the manner varying it.
-  const clock: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence<string>(context, {
+  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> = AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
     phases: moves.map(
       (_, i: number): IAutoMovieMotionHumanPhases.IPhase<string> => ({
         name: `move${i}`,
@@ -78,8 +87,10 @@ export function prepareStepUp(
     ),
     ...(manner === undefined ? {} : { manner }),
   });
+  if (!timing.success) return timing;
+  const clock: IAutoMovieMotionHumanPhases<string> = timing.value;
   const stances: IAutoMovieMotionHumanSupport.IStance[] = moves.map(
-    (move, i: number): IAutoMovieMotionHumanSupport.IStance => ({
+    (move: Omit<IAutoMovieMotionHumanSupport.IStance, "duration">, i: number): IAutoMovieMotionHumanSupport.IStance => ({
       ...move,
       duration: AutoMovieMotionHumanPhases.span(
         clock,
@@ -88,10 +99,11 @@ export function prepareStepUp(
       ),
     }),
   );
-  return AutoMovieMotionHumanTerrain.support({
+  const placed: ReturnType<typeof AutoMovieMotionHumanTerrain.support> = AutoMovieMotionHumanTerrain.support({
     ...context,
     params: { stances, on, ...(balance === undefined ? {} : { balance }) },
   });
+  return timing.warnings === undefined ? placed : { ...placed, warnings: [...timing.warnings, ...(placed.warnings ?? [])] };
 }
 
 type Part = IAutoMovieMotionHumanSupport.Part;

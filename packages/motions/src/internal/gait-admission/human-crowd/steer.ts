@@ -72,10 +72,15 @@ export function steer(
     (m: IAutoMovieMotionHumanEnsemble.IMember): boolean =>
       (groups.get(m.index)?.[0]?.index ?? m.index) === m.index,
   );
-  const placement: ICrowdPlacement[] = leaders.map(
-    (leader: IAutoMovieMotionHumanEnsemble.IMember): ICrowdPlacement =>
-      prepareCrowdPlacement(groups.get(leader.index) ?? [leader]),
-  );
+  const placement: ICrowdPlacement[] = [];
+  for (const leader of leaders) {
+    const placed: ReturnType<typeof prepareCrowdPlacement> = prepareCrowdPlacement(
+      groups.get(leader.index) ?? [leader],
+      request.start,
+    );
+    if (!placed.success) return placed;
+    placement.push(placed.value);
+  }
   const agents: IAutoMovieCrowdAgent[] = leaders.map(
     (m: IAutoMovieMotionHumanEnsemble.IMember, i: number): IAutoMovieCrowdAgent => {
       const { at, radius }: ICrowdPlacement = placement[i]!;
