@@ -299,18 +299,18 @@ export namespace AutoMovieEngineSchedule {
    * @param laws The production's callbacks and cue tracks.
    * @returns The same schedule as `resolve` on success. Each failure exposes a
    *   typed finding with the authored site and its diagnosis or thrown value.
+   *   Its value keeps every completed placement, or is null when none played.
    */
   export function resolveResult(
     composition: IAutoMovieComposition,
     laws: IAutoMovieScheduleLaws,
-  ): IAutoMovieResult.ISuccess<IAutoMovieSchedule, PlacementError> | IAutoMovieResult.IFailure<null, PlacementError> {
-    try {
-      return { success: true, value: place(composition, laws) };
-    } catch (error) {
-      if (error instanceof Failure) return { success: false, value: null, errors: [error.finding] };
-      throw error;
-    }
+  ): PlacementResult {
+    return place(composition, laws);
   }
+
+  /** A completed placement or the genuine schedule placed before an error. */
+  export type PlacementResult = IAutoMovieResult.ISuccess<IAutoMovieSchedule, PlacementError>
+    | IAutoMovieResult.IFailure<IAutoMovieSchedule | null, PlacementError>;
 
   /** A schedule's entry with its subject's place among the subjects. */
   interface ISubjectEntry {
@@ -342,7 +342,7 @@ export namespace AutoMovieEngineSchedule {
   function place(
     composition: IAutoMovieComposition,
     laws: IAutoMovieScheduleLaws,
-  ): IAutoMovieSchedule {
+  ): PlacementResult {
     function callback<A extends unknown[], R>(
       axis: IPlacementCallbackError["axis"],
       law: (...args: A) => R,
@@ -400,7 +400,21 @@ export namespace AutoMovieEngineSchedule {
       demandAnchor(walk, anchor);
     walk.demand = (subject: string): IAutoMovieScheduleContext.Demand =>
       demand(walk, subject);
-    const end: number = preparePlace(walk, composition)(0);
+    try {
+      const end: number = preparePlace(walk, composition)(0);
+      return { success: true, value: readSchedule(walk, end) };
+    } catch (error) {
+      if (!(error instanceof Failure)) throw error;
+      return {
+        success: false,
+        value: walk.entries.length === 0 ? null : readSchedule(walk, 0),
+        errors: [error.finding],
+      };
+    }
+  }
+
+  /** Materialize only entries whose schedule callbacks finished. */
+  function readSchedule(walk: IWalking, end: number): IAutoMovieSchedule {
     const sorted: IAutoMovieScheduleEntry[] = [...walk.entries].sort(
       (a: IAutoMovieScheduleEntry, b: IAutoMovieScheduleEntry): number =>
         a.start - b.start || a.index - b.index,

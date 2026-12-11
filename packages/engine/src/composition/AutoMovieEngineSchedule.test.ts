@@ -485,6 +485,8 @@ describe("AutoMovieEngineSchedule.resolveResult index events", (): void => {
     };
     const diagnosis = AutoMovieEngineSchedule.resolveResult(group, dependent);
     assert.ok(!diagnosis.success);
+    assert.equal(diagnosis.value?.end, 2);
+    assert.deepEqual(diagnosis.value?.entries.map(({ intent }) => intent), [kick]);
     const placement = diagnosis.errors[0]!;
     assert.ok(placement.cause === "schedule" && placement.diagnostic.code === "index" &&
       placement.site.placement === alignment && placement.site.slot === 2 &&
@@ -497,6 +499,7 @@ describe("AutoMovieEngineSchedule.resolveResult index events", (): void => {
       },
     });
     assert.ok(!callback.success);
+    assert.deepEqual(callback.value, diagnosis.value);
     const failure = callback.errors[0]!;
     assert.ok(failure.cause === "callback" && failure.axis === "instants" &&
       failure.value === payload && failure.site.placement === alignment &&
@@ -584,6 +587,8 @@ describe("AutoMovieEngineSchedule realized anchors", (): void => {
     const composition = AutoMovieEngineComposition.parallel(lead, alignment);
     const missing = AutoMovieEngineSchedule.resolveResult(composition, laws);
     assert.ok(!missing.success);
+    assert.equal(missing.value?.end, 4);
+    assert.deepEqual(missing.value?.entries.map(({ intent }) => intent), [lead]);
     const placement = missing.errors[0]!;
     assert.ok(placement.cause === "schedule");
     assert.equal(placement.diagnostic.code, "index");

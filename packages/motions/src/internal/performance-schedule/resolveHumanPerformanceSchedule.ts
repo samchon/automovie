@@ -244,7 +244,7 @@ export function resolveHumanPerformanceSchedule(
     if (!(refusal instanceof AutoMovieMotionHumanRefusal)) throw refusal;
     recordHumanRefusal(self, refusal, finding.site.start);
   }
-  return buildFallbackSchedule(self);
+  return result.value ?? buildFallbackSchedule(self);
 
   function diagnose(
     error: IAutoMovieScheduleLaws.IUnplaced,
