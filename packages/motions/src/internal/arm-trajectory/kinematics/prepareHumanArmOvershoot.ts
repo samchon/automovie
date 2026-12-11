@@ -103,11 +103,6 @@ interface ISample {
 }
 
 /**
- * An opaque fixed-geometry reader with no retained point or distance.
- */
-type IDistanceReader = AutoMovieEnginePhysics.ISegmentDistance;
-
-/**
  * Candidates read against one unchanged room. A hinged fit reads every
  * candidate: the near shapes and the axis samples are the call's own, and the
  * room's distance readers are prepared once, one a shape in the room's order.
@@ -249,7 +244,7 @@ interface IShapeReader {
   /**
    * Its distance to a segment.
    */
-  distance: IDistanceReader;
+  distance: AutoMovieEnginePhysics.SegmentDistance;
 
   /**
    * Whether a point lies beyond a bound outside its framed shape.

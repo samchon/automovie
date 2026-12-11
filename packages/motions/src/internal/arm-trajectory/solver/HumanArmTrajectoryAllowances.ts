@@ -515,14 +515,14 @@ export function HumanArmTrajectoryAllowances(
         ): (Float64Array | undefined)[] => {
           const theirs: IAutoMovieMotionHumanArmGeometry.IShape[] =
             prepareHumanArmColliderReaders(frames[1 - a]![k]!)(held[1 - a]!);
-          const distances: readonly AutoMovieEnginePhysics.ISegmentDistance[] = theirs.map(
+          const distances: readonly AutoMovieEnginePhysics.SegmentDistance[] = theirs.map(
             ({ shape, pose }) => AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose),
           );
           return meeting[a]!.map((meets: boolean, own: number): Float64Array | undefined =>
             meets
               ? Float64Array.from(
                   distances,
-                  (distance: AutoMovieEnginePhysics.ISegmentDistance): number => {
+                  (distance: AutoMovieEnginePhysics.SegmentDistance): number => {
                     let deepest: number = 0;
                     ownArm.probes.forEach(
                       (
