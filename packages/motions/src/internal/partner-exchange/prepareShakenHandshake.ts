@@ -5,11 +5,7 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPerformerReader,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -25,7 +21,9 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import type { AutoMovieMotionHumanExchange } from "../../handling/AutoMovieMotionHumanExchange";
 import { HANDSHAKE_FREQUENCY } from "./HANDSHAKE_FREQUENCY";
 import { HANDSHAKE_INTERRUPTS } from "./HANDSHAKE_INTERRUPTS";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Prepare one partner's shake: the palm reaches the shared clasp, the digits
@@ -39,28 +37,30 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
  */
 export function prepareShakenHandshake(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExchange.IHandshakeParams>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { partner }: AutoMovieMotionHumanExchange.IHandshakeParams = context.params;
   const count: number = context.params.count ?? 2;
   if (!Number.isInteger(count) || count < 1)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "count",
       value: count,
       feasible: { kind: "range", minimum: 1, maximum: null, unit: "cycles" },
       reason: "a shake pumps a whole number of cycles, at least one",
       fix: "give a whole number of pump cycles of 1 or more",
-    });
+    }, context.offset);
   const pump: number = count / HANDSHAKE_FREQUENCY;
-  const [initiator, responder] =
+  const [initiator, responder]: readonly [string, string] =
     context.subject < partner
       ? [context.subject, partner]
       : [partner, context.subject];
   // Both partners shake one hand: the named one, else the initiator's
   // dominant hand, which both read alike.
+  const initiating: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPerformerReader>> | undefined =
+    initiator === context.subject ? undefined : readHumanValidation(context, () => context.performer(initiator));
+  if (initiating?.success === false) return initiating;
   const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
-    initiator === context.subject ? context : context.performer(initiator),
-    context.params.hand,
+    initiating?.value ?? context, context.params.hand,
   );
   const roles: IAutoMovieMotionHumanMeeting.IShareRole[] = [
     { name: "initiator", subject: initiator, side },
@@ -83,21 +83,10 @@ export function prepareShakenHandshake(
   const dwell: number = AutoMovieMotionHumanMeeting.dwell(meeting);
   const peak: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "grip.preshapePeak" });
-  const phases: IAutoMovieMotionHumanPhases<
-    | "start"
-    | "approach"
-    | "preshape"
-    | "ready"
-    | "clasp"
-    | "shakeEnd"
-    | "relax"
-    | "end"
-    | "gripClosed"
-    | "release"
-  > = AutoMovieMotionHumanPhases.sequence<
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
     "approach" | "preshape" | "ready" | "clasp" | "shakeEnd" | "relax",
     "gripClosed" | "release"
-  >(context, {
+  >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       {
         name: "approach",
@@ -118,21 +107,27 @@ export function prepareShakenHandshake(
     ],
     names: { clasp: "gripClosed", relax: "release" },
   });
+  if (!clock.success) return withContactWarnings(clock, result);
+  const phases: typeof clock.value = clock.value;
   const own: string = context.subject === initiator ? "initiator" : "responder";
   const other: string = own === "initiator" ? "responder" : "initiator";
   const frame: IAutoMovieRigidTransform = meeting.frames[own]!;
-  const reader: IAutoMovieMotionHumanPerformerReader =
-    context.performer(partner);
-  const posture: IAutoMovieMotionHumanPosture | undefined =
-    reader.posture?.(context.offset);
+  const observed: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPerformerReader>> =
+    initiating ?? readHumanValidation(context, () => context.performer(partner));
+  if (!observed.success) return withContactWarnings(observed, result, clock);
+  const reader: IAutoMovieMotionHumanPerformerReader = observed.value;
+  const enteredPartner: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPosture | undefined>> =
+    readHumanValidation(context, () => reader.posture?.(context.offset));
+  if (!enteredPartner.success) return withContactWarnings(enteredPartner, result, clock);
+  const posture: IAutoMovieMotionHumanPosture | undefined = enteredPartner.value;
   if (posture === undefined)
-    throw createHumanMotionAbort({
+    return withContactWarnings(refuseHumanMotion({
       kind: "participant",
       axis: "partner",
       value: partner,
       reason: `the posture ${partner} enters the handshake on is not placed yet`,
       fix: "place the partner's earlier actions first, as AutoMovieMotionHumanChain.pair does",
-    });
+    }, context.offset), result, clock);
   const clasped: IAutoMovieMotionHumanMeeting.IClasped =
     AutoMovieMotionHumanMeeting.clasp({
       side,
@@ -151,46 +146,48 @@ export function prepareShakenHandshake(
   ): IAutoMovieMotionHumanPosture {
     return { ...entered, joints: { ...entered.joints, ...joints } };
   }
-  return { ...result, value: AutoMovieMotionHumanAuthoring.prepare(context, {
+  const arm: ReturnType<typeof AutoMovieMotionHumanReach.arm> =
+    AutoMovieMotionHumanReach.arm(context, {
+      phases,
+      side,
+      // The pump strokes the clasp frame from the meeting: the palm meets
+      // it at `ready`, pumps until `shakeEnd`, and holds it to `relax`.
+      stages: [
+        {
+          type: "stroke",
+          effector: { type: "hand", side, surface: "palm" },
+          stroke: {
+            type: "meeting",
+            meeting,
+            amplitude: meeting.amplitude ?? 0,
+          },
+          count,
+          start: "clasp",
+          end: "shakeEnd",
+        },
+        {
+          type: "goal",
+          goal: {
+            effector: { type: "hand", side, surface: "palm" },
+            target: { type: "world", transform: frame },
+            align: "frame",
+            track: "frozen",
+          },
+          start: "relax",
+        },
+      ],
+      back: "end",
+    });
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "handshake",
     phases,
     base: AutoMovieMotionHumanBase.entered(context, {
       phases,
-      releaseArm: side,
+      ...(arm.success ? { releaseArm: side } : {}),
     }),
     parts: [
-      AutoMovieMotionHumanReach.arm(context, {
-        phases,
-        side,
-        // The pump strokes the clasp frame from the meeting: the palm meets
-        // it at `ready`, pumps until `shakeEnd`, and holds it to `relax`.
-        stages: [
-          {
-            type: "stroke",
-            effector: { type: "hand", side, surface: "palm" },
-            stroke: {
-              type: "meeting",
-              meeting,
-              amplitude: meeting.amplitude ?? 0,
-            },
-            count,
-            start: "clasp",
-            end: "shakeEnd",
-          },
-          {
-            type: "goal",
-            goal: {
-              effector: { type: "hand", side, surface: "palm" },
-              target: { type: "world", transform: frame },
-              align: "frame",
-              track: "frozen",
-            },
-            start: "relax",
-          },
-        ],
-        back: "end",
-      }),
-      AutoMovieMotionHumanPose.keys(context, {
+      arm,
+      ...(arm.success ? [AutoMovieMotionHumanPose.keys(context, {
         phases,
         channels: [side === "left" ? "leftHand" : "rightHand"],
         keys: [
@@ -201,10 +198,11 @@ export function prepareShakenHandshake(
           { time: "relax", posture: digits(clasped.fingers), stop: true },
           { time: "end", posture: entered },
         ],
-      }),
+      })] : []),
     ],
     interrupts: HANDSHAKE_INTERRUPTS,
-  }) };
+  });
+  return withContactWarnings(prepared, result, clock);
 }
 
 /*

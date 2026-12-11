@@ -10,7 +10,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareHumanHighFive } from "./prepareHumanHighFive";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 
 describe("prepareHumanHighFive", () => {
   test("reaches the shared meeting frame at 'meet', holds through 'rebound', and opens stand/touch/walk cuts", async () => {
@@ -53,16 +53,13 @@ describe("prepareHumanHighFive", () => {
     assert.ok(prepared.interrupts?.touch !== undefined);
     assert.ok(prepared.interrupts?.walk !== undefined);
 
-    assert.throws(
-      () =>
-        prepareHumanHighFive(
-          motionActionContext<IAutoMovieMotionHumanHighFive.IParams>(
-            body,
-            { partner: "bob", kind: "fist", hand: "right", at: { x: 0, y: 1.5, z: 3.5 } },
-            { subject: "ann", meeting: () => ({ success: true, value: meeting }) },
-          ),
-        ),
-      isHumanMotionAbort,
+    const refused: ReturnType<typeof prepareHumanHighFive> = prepareHumanHighFive(
+      motionActionContext<IAutoMovieMotionHumanHighFive.IParams>(
+        body,
+        { partner: "bob", kind: "fist", hand: "right", at: { x: 0, y: 1.5, z: 3.5 } },
+        { subject: "ann", meeting: () => ({ success: true, value: meeting }) },
+      ),
     );
+    assert.equal(readMotionFinding(refused).kind, "reach");
   });
 });

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHandover,
   IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -13,6 +14,8 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import type { AutoMovieMotionHumanExchange } from "../../handling/AutoMovieMotionHumanExchange";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { HANDOVER_INTERRUPTS } from "./HANDOVER_INTERRUPTS";
 import { RETAINED_OFFER_CUTS } from "./RETAINED_OFFER_CUTS";
 import { prepareOfferMeeting } from "./prepareOfferMeeting";
@@ -33,6 +36,9 @@ export function prepareHandover(
     context,
     context.params.hand,
   );
+  const receiver: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPerformerReader>> =
+    readHumanValidation(context, () => context.performer(to));
+  if (!receiver.success) return receiver;
   const result: ReturnType<typeof prepareOfferMeeting> = prepareOfferMeeting(
     context,
     prop,
@@ -42,7 +48,7 @@ export function prepareHandover(
       name: "receiver",
       subject: to,
       side: AutoMovieMotionHumanDominance.hand(
-        context.performer(to),
+        receiver.value,
         context.params.receiverHand,
       ),
     },
@@ -50,13 +56,15 @@ export function prepareHandover(
   if (!result.success) return result;
   const meeting: IAutoMovieMotionHumanMeeting.IShared = result.value;
   const transfers: boolean = outcome === "transfer";
-  const phases: ReturnType<typeof prepareOfferPhases> = prepareOfferPhases(
+  const clock: ReturnType<typeof prepareOfferPhases> = prepareOfferPhases(
     context,
     meeting,
     outcome,
     { contact: "offered", release: "offerEnd" },
     transfers,
   );
+  if (!clock.success) return withContactWarnings(clock, result);
+  const phases: typeof clock.value = clock.value;
   const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "handOver",
     phases,
@@ -76,6 +84,5 @@ export function prepareHandover(
     decisive: "offered",
     interrupts: transfers ? HANDOVER_INTERRUPTS : RETAINED_OFFER_CUTS,
   });
-  const warnings: readonly IAutoMovieMotionError[] = [...(result.warnings ?? []), ...(prepared.warnings ?? [])];
-  return warnings.length === 0 ? prepared : { ...prepared, warnings };
+  return withContactWarnings(prepared, result, clock);
 }

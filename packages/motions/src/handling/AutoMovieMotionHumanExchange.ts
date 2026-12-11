@@ -81,9 +81,8 @@ export namespace AutoMovieMotionHumanExchange {
    * is absent, and the giving hand the giver's when `giverHand` is absent.
    *
    * @param context The occurrence and the giver's corresponding offer.
-   * @returns The prepared receiving role.
-   * @throws {Error} For a missing grip or partner, or
-   *   a meeting or withdrawn reach beyond reach.
+   * @returns The prepared receiving role or findings for a missing grip or
+   *   partner, or a meeting or withdrawn reach beyond reach.
    * @mechanics delegated
    */
   export function receive(
@@ -122,8 +121,7 @@ export namespace AutoMovieMotionHumanExchange {
    * in a shake and the offerer in an offer.
    *
    * @param context The occurrence, partner, hand, pump count and outcome.
-   * @returns The prepared part.
-   * @throws {Error} `parameter` (axis `count`) for a
+   * @returns The prepared part, or `parameter` (axis `count`) for a
    *   pump count that is not a whole number of at least 1; `participant` for a
    *   missing partner or one whose entry posture is not placed yet; `reach`
    *   for a meeting or palm goal beyond reach from the entry support.

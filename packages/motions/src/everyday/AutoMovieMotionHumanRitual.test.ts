@@ -50,9 +50,9 @@ describe("AutoMovieMotionHumanRitual sign of the cross plan", () => {
         ["forehead", "sternum", "shoulderRight", "shoulderLeft"],
       ],
     ] as const) {
-      const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanRitual.signOfCross(
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanRitual.signOfCross(
         motionActionContext(body, params),
-      );
+      ));
       const touched: { name: string; time: number }[] = plan.events.filter(
         ({ name }) => (order as readonly string[]).includes(name),
       );

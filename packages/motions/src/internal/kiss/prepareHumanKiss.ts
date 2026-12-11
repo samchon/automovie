@@ -1,12 +1,10 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanKiss,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionError,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanKissAction } from "./prepareHumanKissAction";
 
 /**
@@ -16,9 +14,9 @@ import { prepareHumanKissAction } from "./prepareHumanKissAction";
  */
 export function prepareHumanKiss(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const result: ReturnType<typeof prepareHumanKissAction> = prepareHumanKissAction(context);
   return result.success
-    ? { ...result, value: AutoMovieMotionHumanAuthoring.prepare(context, { ...result.value, family: "kiss" }) }
+    ? withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, { ...result.value, family: "kiss" }), result)
     : result;
 }

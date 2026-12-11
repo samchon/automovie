@@ -27,14 +27,12 @@ export namespace AutoMovieMotionHumanRitual {
    *
    * @param context The occurrence, the signing hand (the right when absent)
    *   and the rite (Latin when absent).
-   * @returns The prepared reach, the four touches and the return.
-   * @throws {Error} `reach` when the hand cannot reach a
-   *   region.
+   * @returns The prepared reach, the four touches and the return, or `reach` findings for an unreachable region.
    * @mechanics delegated
    */
   export function signOfCross(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRitual.ISignOfCross>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof touchSignOfCross> {
     return touchSignOfCross(context);
   }
 

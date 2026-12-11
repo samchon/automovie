@@ -40,7 +40,7 @@ export function prepareHumanTouchAction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
   duration?: number,
 ): ReturnType<typeof act> {
-  const prepared = act(context, duration);
+  const prepared: ReturnType<typeof act> = act(context, duration);
   if (!prepared.success) return prepared;
   return {
     ...prepared,

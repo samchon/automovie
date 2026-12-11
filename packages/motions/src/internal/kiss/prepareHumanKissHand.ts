@@ -16,7 +16,9 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import type { HumanKissInstant } from "./HumanKissInstant";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * A shared hand kiss: the presenter's hand and the kisser's mouth meet on the
@@ -26,7 +28,11 @@ export function prepareHumanKissHand(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
   hold: number,
   turn: number,
-): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepare, IAutoMovieMotionError, null> {
+): IAutoMovieResult<
+  IAutoMovieMotionHumanAuthoring.IPrepareResult & Pick<IAutoMovieMotionHumanAuthoring.IPrepare, "phases">,
+  IAutoMovieMotionError,
+  null
+> {
   const p: IAutoMovieMotionHumanKiss.IParams = context.params;
   const side: AutoMovieHumanSide | undefined =
     p.region === "handBackLeft"
@@ -67,8 +73,8 @@ export function prepareHumanKissHand(
     type: "world",
     transform: meeting.frames[role]!,
   };
-  const phases: IAutoMovieMotionHumanPhases<HumanKissInstant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "contact" | "part", "ready" | "relax">> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "approach", length: meeting.time, fixed: true, event: false },
         {
@@ -81,13 +87,15 @@ export function prepareHumanKissHand(
       ],
       names: { contact: "ready", part: "relax" },
     });
-  return { ...met, value: {
+  if (!clock.success) return withContactWarnings(clock, met);
+  const phases: IAutoMovieMotionHumanPhases<HumanKissInstant> = clock.value;
+  return withContactWarnings({ success: true, value: {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     decisive: "contact",
     parts: [
       kisses
-        ? AutoMovieMotionHumanTrunk.head(context, {
+        ? readHumanValidation(context, () => AutoMovieMotionHumanTrunk.head(context, {
             phases,
             goal: {
               effector: { type: "head", point: "mouth" },
@@ -100,7 +108,7 @@ export function prepareHumanKissHand(
             end: "end",
             lean: true,
             ...(turn === 0 ? {} : { turn }),
-          })
+          }), phases.time("contact"))
         : AutoMovieMotionHumanReach.arm(context, {
             phases,
             side,
@@ -121,5 +129,5 @@ export function prepareHumanKissHand(
             shape: "flat",
           }),
     ],
-  } };
+  } }, met, clock);
 }

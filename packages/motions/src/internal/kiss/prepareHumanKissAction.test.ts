@@ -55,7 +55,7 @@ function legs(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
   act: Exclude<ReturnType<typeof prepareHumanKissAction>["value"], null>,
 ): { knee: number; ankle: number } {
-  const read = AutoMovieMotionHumanEvaluator.prepareRead(context.body, AutoMovieMotionHumanAuthoring.prepare(context, act));
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(context.body, requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, act)));
   const { joints } = read(act.phases.time("contact"), [], undefined, context.entry.posture);
   const entry = context.entry.posture.joints;
   return {

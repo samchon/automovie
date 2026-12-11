@@ -25,9 +25,7 @@ export namespace AutoMovieMotionHumanTouch {
    *
    * @param context The occurrence with its touch parameters.
    * @param repetition The fixed seconds per repetition for a measured touch row.
-   * @returns The prepared touch, with its contact and release events.
-   * @throws {Error} When the touch parameters or reach
-   *   cannot be admitted.
+   * @returns The prepared touch with contact and release events, or findings for its parameters or reach.
    * @mechanics delegated
    */
   export function touch(
@@ -40,8 +38,7 @@ export namespace AutoMovieMotionHumanTouch {
   /**
    * Bring the lips to a partner's region, or share a presented-hand kiss.
    * @param context The performer, partner, region, hold and optional role.
-   * @returns The prepared approach, contact and parting.
-   * @throws {Error} For an unreachable region or invalid hand role.
+   * @returns The prepared approach, contact and parting, or findings for an unreachable region or invalid hand role.
    * @mechanics delegated
    */
   export function kiss(
@@ -81,9 +78,7 @@ export namespace AutoMovieMotionHumanTouch {
    *
    * @param context The occurrence, with the partner, variant, hand, prop,
    *   window and point bound.
-   * @returns The prepared meeting.
-   * @throws {Error} As the meeting refuses the roles or
-   *   their reach.
+   * @returns The prepared meeting or findings for its roles, reach or held prop.
    * @mechanics delegated
    */
   export function highFive(
@@ -97,8 +92,7 @@ export namespace AutoMovieMotionHumanTouch {
    * row of {@link touch}.
    *
    * @param context The occurrence with the touch's remaining parameters.
-   * @returns The prepared reach, hold and return.
-   * @throws {Error} As {@link touch}.
+   * @returns The prepared reach, hold and return, or the findings from {@link touch}.
    * @mechanics delegated
    */
   export function handOnHeart(
@@ -121,8 +115,7 @@ export namespace AutoMovieMotionHumanTouch {
    * {@link blownKissSend} sweeps the open hand forward after it.
    *
    * @param context The occurrence with the touch's remaining parameters.
-   * @returns The prepared reach, tap and return.
-   * @throws {Error} As {@link touch}.
+   * @returns The prepared reach, tap and return, or the findings from {@link touch}.
    * @mechanics delegated
    */
   export function blownKiss(
@@ -147,8 +140,7 @@ export namespace AutoMovieMotionHumanTouch {
    * segment proportions, as Winter tabulates them).
    *
    * @param context The occurrence with the touch's remaining parameters.
-   * @returns The prepared sweep, hold and return.
-   * @throws {Error} As {@link touch}.
+   * @returns The prepared sweep, hold and return, or the findings from {@link touch}.
    * @mechanics delegated
    */
   export function blownKissSend(
