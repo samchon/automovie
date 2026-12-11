@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieRecoveryCameraView,
   IAutoMovieRecoveryMapJointResult,
   IAutoMovieRecoveryMapLandmark,
   IAutoMovieRecoveryMapObservation,
   IAutoMovieRecoveryMapPose,
 } from "@automovie/interface";
 
+import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";
 import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryCameraChart";
 import { refineRecoveryCameraMap } from "./refineRecoveryCameraMap";
@@ -15,7 +17,7 @@ describe("refineRecoveryCameraMap", (): void => {
   // Three generating cameras in the unit-baseline gauge see six points at their
   // exact pixels: 18 observations over 11 camera columns.
   const fixture = createRecoveryMapNumericalFixture();
-  const intrinsics: number[][] = fixture.input.views.map((view) => createRecoveryCameraChart(view).matrix);
+  const intrinsics: number[][] = fixture.input.views.map((view: IAutoMovieRecoveryCameraView): number[] => requireRecoveryValue(createRecoveryCameraChart(view)).matrix);
   const { policy, budget } = fixture.input;
   function landmarks(offset: number = 0, count: number = 6): IAutoMovieRecoveryMapLandmark[] {
     return Array.from(

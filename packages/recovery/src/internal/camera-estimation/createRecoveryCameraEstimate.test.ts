@@ -27,8 +27,8 @@ describe("createRecoveryCameraEstimate", (): void => {
     budget: fixture.input.seedBudget,
   };
   const charts: [IAutoMovieRecoveryCameraChartCreation.IResult, IAutoMovieRecoveryCameraChartCreation.IResult] = [
-    createRecoveryCameraChart(input.views[0]),
-    createRecoveryCameraChart(input.views[1]),
+    requireRecoveryValue(createRecoveryCameraChart(input.views[0])),
+    requireRecoveryValue(createRecoveryCameraChart(input.views[1])),
   ];
   const truth: IAutoMovieRecoveryMapPose = fixture.poses[1];
 

@@ -13,7 +13,7 @@ import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
 describe("fitRecoveryResectionConsensus", (): void => {
   const fixture = createRecoveryMapNumericalFixture();
-  const chart: IAutoMovieRecoveryCameraChartCreation.IResult = createRecoveryCameraChart(fixture.input.views[2]);
+  const chart: IAutoMovieRecoveryCameraChartCreation.IResult = requireRecoveryValue(createRecoveryCameraChart(fixture.input.views[2]));
   const truth: IAutoMovieRecoveryMapPose = fixture.poses[2];
 
   function fit(pixels: [number, number][]): IAutoMovieRecoveryResectionConsensus {

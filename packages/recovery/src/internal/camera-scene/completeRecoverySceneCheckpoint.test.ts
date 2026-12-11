@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryLinkedTrack,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoverySceneCheckpoint,
   IAutoMovieRecoverySceneWork,
 } from "@automovie/interface";
 
+import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { createRecoverySceneNumericalFixture } from "../test/recovery/createRecoverySceneNumericalFixture";
 import { admitRecoveryCameraScene } from "../camera-estimation/admitRecoveryCameraScene";
 import { linkRecoveryCameraTracks } from "../image-descriptors/linkRecoveryCameraTracks";
@@ -16,7 +18,7 @@ describe("completeRecoverySceneCheckpoint", (): void => {
   // With the generating poses of views 0-2 the 48 points seen twice among
   // them are proposed and fit; points 48-71 have one registered view.
   const fixture = createRecoverySceneNumericalFixture();
-  const charts = admitRecoveryCameraScene(fixture.input);
+  const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = requireRecoveryValue(admitRecoveryCameraScene(fixture.input));
   const tracks: IAutoMovieRecoveryLinkedTrack[] = linkRecoveryCameraTracks(fixture.features, fixture.pairs, fixture.input.budget).tracks;
   const poses: (IAutoMovieRecoveryMapPose | null)[] = fixture.poses.map((pose: IAutoMovieRecoveryMapPose, at: number) => (at < 3 ? pose : null));
   function ledger(): IAutoMovieRecoverySceneWork {

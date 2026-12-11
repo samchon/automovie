@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPairEstimate,
   IAutoMovieRecoveryLinkedTrack,
   IAutoMovieRecoveryMapPose,
@@ -17,7 +18,7 @@ describe("initializeRecoverySceneSeed", (): void => {
   // Views zero and one share points 0-23 of the visibility chain, and the
   // second camera sits at a unit baseline from the first.
   const fixture = createRecoverySceneNumericalFixture();
-  const charts = admitRecoveryCameraScene(fixture.input);
+  const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = requireRecoveryValue(admitRecoveryCameraScene(fixture.input));
   const tracks: IAutoMovieRecoveryLinkedTrack[] = linkRecoveryCameraTracks(fixture.features, fixture.pairs, fixture.input.budget).tracks;
   const truth: IAutoMovieRecoveryMapPose = fixture.poses[1];
   function seed(pairs: readonly IAutoMovieRecoveryTrackPair[]): IAutoMovieRecoveryCameraPairEstimate {

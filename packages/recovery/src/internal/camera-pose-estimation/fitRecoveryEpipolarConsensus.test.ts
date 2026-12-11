@@ -12,8 +12,8 @@ import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
 describe("fitRecoveryEpipolarConsensus", (): void => {
   const fixture = createRecoveryMapNumericalFixture();
-  const first: IAutoMovieRecoveryCameraChartCreation.IResult = createRecoveryCameraChart(fixture.input.views[0]);
-  const second: IAutoMovieRecoveryCameraChartCreation.IResult = createRecoveryCameraChart(fixture.input.views[1]);
+  const first: IAutoMovieRecoveryCameraChartCreation.IResult = requireRecoveryValue(createRecoveryCameraChart(fixture.input.views[0]));
+  const second: IAutoMovieRecoveryCameraChartCreation.IResult = requireRecoveryValue(createRecoveryCameraChart(fixture.input.views[1]));
 
   function fit(firstPoints: [number, number][], secondPoints: [number, number][]): IAutoMovieRecoveryEpipolarConsensusFitting.IResult {
     return requireRecoveryValue(fitRecoveryEpipolarConsensus(

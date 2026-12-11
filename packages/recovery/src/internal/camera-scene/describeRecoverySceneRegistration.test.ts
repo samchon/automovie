@@ -19,7 +19,7 @@ describe("describeRecoverySceneRegistration", (): void => {
   const scene: IAutoMovieRecoveryCameraSceneEstimate = requireRecoveryValue(createRecoveryCameraScene(
     fixture.input,
     fixture.features,
-    admitRecoveryCameraScene(fixture.input),
+    requireRecoveryValue(admitRecoveryCameraScene(fixture.input)),
     fixture.pairs,
     fixture.comparisons,
     (): undefined => undefined,

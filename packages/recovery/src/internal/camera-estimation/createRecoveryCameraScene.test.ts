@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryFeasibleJointOptions } from "@automovie/interface";
+import type { IAutoMovieRecoveryCameraChartCreation, IAutoMovieRecoveryFeasibleJointOptions } from "@automovie/interface";
 
 import { createRecoveryConflictingSceneFixture } from "../test/recovery/createRecoveryConflictingSceneFixture";
 import { createRecoverySceneNumericalFixture } from "../test/recovery/createRecoverySceneNumericalFixture";
@@ -16,7 +16,7 @@ describe("createRecoveryCameraScene", (): void => {
     const result = requireRecoveryValue(createRecoveryCameraScene(
       fixture.input,
       fixture.features,
-      admitRecoveryCameraScene(fixture.input),
+      requireRecoveryValue(admitRecoveryCameraScene(fixture.input)),
       fixture.pairs,
       fixture.comparisons,
       (): undefined => undefined,
@@ -80,7 +80,7 @@ describe("createRecoveryCameraScene", (): void => {
     const result = requireRecoveryValue(createRecoveryCameraScene(
       fixture.input,
       fixture.features,
-      admitRecoveryCameraScene(fixture.input),
+      requireRecoveryValue(admitRecoveryCameraScene(fixture.input)),
       fixture.pairs,
       fixture.comparisons,
       (): undefined => undefined,
@@ -106,7 +106,7 @@ describe("createRecoveryCameraScene", (): void => {
 
   test("preserves scene checkpoints and defaults through explicit routing", (): void => {
     const fixture = createRecoverySceneNumericalFixture();
-    const charts = admitRecoveryCameraScene(fixture.input);
+    const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = requireRecoveryValue(admitRecoveryCameraScene(fixture.input));
     function request(): IAutoMovieRecoveryFeasibleJointOptions {
       return {
         directionBudget: { maxIterations: 10000, maxEntries: 25000, maxWork: 10000000000 },

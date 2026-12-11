@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryLinkedTrack,
   IAutoMovieRecoveryMapLandmark,
   IAutoMovieRecoveryMapPose,
@@ -23,7 +24,7 @@ describe("growRecoverySceneLandmarks", (): void => {
   // 48-71 by views 2-4. With the generating poses of views 0-2 registered, the
   // first two groups have at least two registered observations.
   const fixture = createRecoverySceneNumericalFixture();
-  const charts = admitRecoveryCameraScene(fixture.input);
+  const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = requireRecoveryValue(admitRecoveryCameraScene(fixture.input));
   const tracks: IAutoMovieRecoveryLinkedTrack[] = linkRecoveryCameraTracks(fixture.features, fixture.pairs, fixture.input.budget).tracks;
   const poses: (IAutoMovieRecoveryMapPose | null)[] = fixture.poses.map((pose: IAutoMovieRecoveryMapPose, at: number) => (at < 3 ? pose : null));
   function ledger(): IAutoMovieRecoverySceneWork {

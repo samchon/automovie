@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapEstimate,
   IAutoMovieRecoveryImageFeaturesMatching,
   IAutoMovieRecoveryMapLandmark,
@@ -17,7 +18,7 @@ describe("createRecoveryCameraMap", (): void => {
   // Three prescribed cameras in the first camera's unit-baseline gauge see
   // forty nonplanar points; feature i is point i in every view.
   const fixture = createRecoveryMapNumericalFixture();
-  const charts = admitRecoveryCameraMap(fixture.input);
+  const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = requireRecoveryValue(admitRecoveryCameraMap(fixture.input));
 
   function matches(first: number, second: number, count: number): IAutoMovieRecoveryImageFeaturesMatching.IResult {
     return fixture.pixels[first].slice(0, count).map((pixel: [number, number], at: number) => ({
