@@ -21,7 +21,6 @@ import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
 import { PlaygroundChain } from "../../playground/package/PlaygroundChain";
 import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
 import { PlaygroundMotionRefusal } from "../../playground/package/PlaygroundMotionRefusal";
-import { PlaygroundObjects } from "../../playground/package/PlaygroundObjects";
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
 import { playgroundWaterLaw } from "../../playground/package/playgroundWaterLaw";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
@@ -29,7 +28,7 @@ import type { IPlaygroundRefusal } from "../../playground/structures/IPlayground
 import type { IPlaygroundTimeline } from "../../playground/structures/IPlaygroundTimeline";
 import type { IPlaygroundVerdicts } from "../../playground/structures/IPlaygroundVerdicts";
 import { SceneTrack } from "../../scenes/SceneTrack";
-import { SceneArchetype } from "../../scenes/package/SceneArchetype";
+import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { ITake } from "../structures/ITake";
 import type { ITakeRequest } from "../structures/ITakeRequest";
 import type { ITakeResponse } from "../structures/ITakeResponse";
@@ -88,9 +87,9 @@ export namespace TakeCompute {
       if (request.kind === "verdicts") {
         const report = verdicts(request.composition);
         return {
-          response: report.success
-            ? { kind: "verdicts", id: request.id, verdicts: report.value }
-            : { kind: "refusal", id: request.id, value: null, refusal: admissionRefusals(report.errors, report.warnings) },
+          response: report.value === null
+            ? { kind: "refusal", id: request.id, value: null, refusal: admissionRefusals(report.errors, report.warnings) }
+            : { kind: "verdicts", id: request.id, verdicts: report.value },
           transfer: [],
         };
       }
@@ -208,10 +207,15 @@ export namespace TakeCompute {
     const started: number = observe === undefined ? 0 : performance.now();
     let prepared: number = 0;
     let sampling: boolean = false;
-    let refused: IPlaygroundRefusal | undefined;
+    const errors: IAutoMovieError[] = [];
+    const warnings: IAutoMovieError[] = [];
     const waterTimes: number[] = [];
     const sampleErrors: IAutoMovieError[] = [];
     const sampleWarnings: IAutoMovieError[] = [];
+    const refuse = (): IRefusedTake => ({
+      refusal: admissionRefusals([...errors, ...sampleErrors], [...warnings, ...sampleWarnings]),
+      value: null,
+    });
     const sampleFindings = new Set<string>();
     const sample = (finding: IAutoMovieError): void => {
       const witness = `${finding.domain}:${finding.kind}:${finding.location?.subject}:${finding.path}:${finding.reason}`;
@@ -221,9 +225,10 @@ export namespace TakeCompute {
     };
     try {
       const waterSetup = playgroundWaterLaw.oceans(composition);
+      warnings.push(...(waterSetup.warnings ?? []));
       if (!waterSetup.success) {
-        refused = admissionRefusals(waterSetup.errors, waterSetup.warnings);
-        if (!preview) return { refusal: refused, value: null };
+        errors.push(...waterSetup.errors);
+        if (!preview) return refuse();
       }
       const oceans = waterSetup.value;
       const result = PlaygroundPerformance.prepare(
@@ -231,12 +236,10 @@ export namespace TakeCompute {
         oceans,
         sample,
       );
+      warnings.push(...(result.warnings ?? []));
       if (!result.success) {
-        refused = admissionRefusals(
-          [...(refused?.errors ?? []), ...result.errors],
-          [...(refused?.warnings ?? []), ...(result.warnings ?? [])],
-        );
-        if (!preview || result.value === null) return { refusal: refused, value: null };
+        errors.push(...result.errors);
+        if (!preview || result.value === null) return refuse();
       }
       const built = result.value;
       if (observe !== undefined) prepared = performance.now();
@@ -245,7 +248,7 @@ export namespace TakeCompute {
         ? undefined
         : prepareTakeTextiles(built, objects);
       const readers: ((seconds: number) => SceneTrack.IPlacement[])[] =
-        objects.map(propReader(built.performance, composition.performers, sample));
+        objects.map(propReader(built.performance, built.models, sample));
       const lastFrame: number = AutoMovieRenderFrameGrid.last(duration, fps);
       // Each body's rest bones and carrier offsets are the same at every
       // frame, so they are prepared once per figure.
@@ -284,30 +287,21 @@ export namespace TakeCompute {
       const water: ITake.IWater[] = [];
       for (const { law, object, surface } of oceans.values()) {
         const preparedWater = playgroundWaterLaw(law, object, duration, undefined, surface);
+        warnings.push(...(preparedWater.warnings ?? []));
         if (!preparedWater.success) {
-          const errors = [...(refused?.errors ?? []), ...preparedWater.errors];
-          const warnings = [...(refused?.warnings ?? []), ...(preparedWater.warnings ?? [])];
-          refused = admissionRefusals(errors, warnings);
-          if (!preview) return { refusal: refused, value: null };
-          continue;
+          errors.push(...preparedWater.errors);
+          if (!preview) return refuse();
         }
+        if (preparedWater.value === null) continue;
         const sampledWater = preparedWater.value(waterTimes);
+        warnings.push(...(sampledWater.warnings ?? []));
         if (!sampledWater.success) {
-          refused = admissionRefusals(
-            [...(refused?.errors ?? []), ...sampledWater.errors],
-            [...(refused?.warnings ?? []), ...(sampledWater.warnings ?? [])],
-          );
-          if (!preview) return { refusal: refused, value: null };
+          errors.push(...sampledWater.errors);
+          if (!preview) return refuse();
         }
         water.push(sampledWater.value);
       }
-      if (sampleErrors.length > 0) {
-        refused = admissionRefusals(
-          [...(refused?.errors ?? []), ...sampleErrors],
-          [...(refused?.warnings ?? []), ...sampleWarnings],
-        );
-        if (!preview) return { refusal: refused, value: null };
-      }
+      if (!preview && sampleErrors.length > 0) return refuse();
       const sampled: number = observe === undefined ? 0 : performance.now();
       // Only the fitted costume pieces need their wearer's measure on the client.
       const fitted: Set<string> = new Set(
@@ -349,19 +343,24 @@ export namespace TakeCompute {
         ...(water.length === 0 ? {} : { water }),
         ...(textiles === undefined ? {} : { textiles: textiles.tracks }),
         timeline: timeline(built.performance, composition),
+        ...(warnings.length === 0 && sampleWarnings.length === 0
+          ? {} : { warnings: [...warnings, ...sampleWarnings] }),
       };
-      if (refused !== undefined) return { refusal: refused, value: take };
+      if (errors.length !== 0 || sampleErrors.length !== 0) return { ...refuse(), value: take };
       retain?.(built.performance);
       return take;
     } catch (error) {
       const failure = refusal(error, sampling ? "sampling the human take" : "preparing the human take");
-      const warnings = [...(refused?.warnings ?? []), ...(failure.warnings ?? [])];
+      const prior = errors.length === 0 && sampleErrors.length === 0 ? undefined : refuse().refusal;
+      const findings = [...warnings, ...sampleWarnings, ...(failure.warnings ?? [])];
       return {
-        refusal: refused === undefined ? failure : {
-          ...refused,
-          message: `${refused.message}\n${failure.message}`,
-          errors: [...(refused.errors ?? []), ...(failure.errors ?? [])],
-          ...(warnings.length === 0 ? {} : { warnings }),
+        refusal: {
+          ...(prior === undefined ? failure : {
+            ...prior,
+            message: `${prior.message}\n${failure.message}`,
+            errors: [...(prior.errors ?? []), ...(failure.errors ?? [])],
+          }),
+          ...(findings.length === 0 ? {} : { warnings: findings }),
         },
         value: null,
       };
@@ -375,7 +374,7 @@ export namespace TakeCompute {
    */
   function propReader(
     performance: AutoMovieMotionHumanPerformance,
-    performers: readonly IPlaygroundComposition.IPerformer[],
+    models: ReadonlyMap<string, SceneArchetype.Model>,
     observe: PlaygroundConstraintRefusal.ObserveSample,
   ): (
     object: IPlaygroundComposition.IObject,
@@ -389,10 +388,7 @@ export namespace TakeCompute {
       const driven: boolean =
         Object.keys(stateAt(performance.end)).length !== 0;
       const model: SceneArchetype.Model | null = driven
-        ? SceneArchetype.model(
-            object,
-            PlaygroundObjects.measure(object, performers),
-          )
+        ? models.get(subject) ?? null
         : null;
       const moving: Set<string> = new Set(
         model?.affordances.flatMap(
@@ -456,7 +452,7 @@ export namespace TakeCompute {
    */
   export function verdicts(
     composition: IPlaygroundComposition,
-  ): IAutoMovieResult<IPlaygroundVerdicts, IAutoMovieError, null> {
+  ): IAutoMovieResult<IPlaygroundVerdicts, IAutoMovieError, IPlaygroundVerdicts | null> {
     const key: string = JSON.stringify(composition);
     if (last?.key !== key) {
       last = null;
@@ -467,7 +463,7 @@ export namespace TakeCompute {
     const { performance } = last;
     const report: IAutoMovieMotionHumanVerdicts.IReport =
       AutoMovieMotionHumanVerdicts.read(performance);
-    return { success: true, value: {
+    const value: IPlaygroundVerdicts = {
       clean: report.clean,
       text: AutoMovieMotionHumanVerdicts.describe(report),
       findings: report.findings.map(
@@ -478,7 +474,11 @@ export namespace TakeCompute {
           seconds: finding.time,
         }),
       ),
-    } };
+      ...(report.errors === undefined ? {} : { errors: report.errors }),
+    };
+    return report.errors === undefined || report.errors.length === 0
+      ? { success: true, value }
+      : { success: false, value, errors: report.errors };
   }
 
   /** A figure's rest bones and the order its placements come in. */

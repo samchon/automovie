@@ -1,5 +1,6 @@
 import type {
   IAutoMovieBodyMeasure,
+  IAutoMovieError,
   IAutoMovieFluidSpraySample,
   IAutoMovieFluidSurface,
   IAutoMovieHumanBindBone,
@@ -56,6 +57,9 @@ export interface ITake {
 
   /** Each performer's placed actions and their named instants on the film clock. */
   timeline: IPlaygroundTimeline;
+
+  /** Non-blocking findings retained through playback and baking. */
+  warnings?: readonly IAutoMovieError[];
 }
 export namespace ITake {
   /** A still basin or moving wave with optional spray sampled in film order. */

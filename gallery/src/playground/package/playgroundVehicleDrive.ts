@@ -35,9 +35,7 @@ import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
  * @param trajectory The trajectory its root follows.
  * @param subject The placed subject named in a refusal.
  * @param surface The carrier's moving support surface, when authored.
- * @returns The ride reader.
- * @throws {Error} With the refusal's reason and fix when the trajectory or the
- *   vehicle law refuses it.
+ * @returns The prepared ride or the trajectory or vehicle findings.
  */
 export function playgroundVehicleDrive(
   model: IAutoMovieModel,
@@ -61,8 +59,9 @@ export function playgroundVehicleDrive(
     }),
     subject,
   );
-  if (!planned.success) return { ...planned, value: null };
-  return { ...planned, value: playgroundVehicleDrive.ride(planned.value) };
+  const warnings = [...(route.warnings ?? []), ...(planned.warnings ?? [])];
+  if (!planned.success) return { ...planned, value: null, warnings };
+  return { ...planned, value: playgroundVehicleDrive.ride(planned.value), warnings };
 }
 
 export namespace playgroundVehicleDrive {

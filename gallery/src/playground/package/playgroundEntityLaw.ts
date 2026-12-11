@@ -16,10 +16,8 @@ import {
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieArticulatedRig,
-  IAutoMovieConstraintError,
   IAutoMovieEntity,
   IAutoMovieError,
-  IAutoMovieErrorFeasible,
   IAutoMovieLinkBody,
   IAutoMovieModelPart,
   IAutoMovieMotionEntityPlan,
@@ -50,17 +48,6 @@ import type { IPlaygroundEntityLaw } from "../structures/IPlaygroundEntityLaw";
 import { playgroundSail } from "./playgroundSail";
 
 /** Constraint findings that provide an authored axis or range. */
-interface IEntityConstraintFinding extends IAutoMovieConstraintError {
-  axis?: string;
-  feasible?: IAutoMovieErrorFeasible | null;
-  cause?: string;
-}
-
-/** An entity motion finding with its originating constraint cause. */
-interface IEntityMotionFinding extends IAutoMovieMotionError {
-  cause: string;
-}
-
 /** Bind storable arguments to the public law and prepare its displayed model. */
 export function playgroundEntityLaw(
   law: IPlaygroundEntityLaw,
@@ -70,14 +57,16 @@ export function playgroundEntityLaw(
 ): playgroundEntityLaw.IPlan {
   const placed = (): IAutoMovieRigidTransform => playgroundEntityLaw.placement(object);
   const shape = (): IAutoMovieEntity => ({ ...AutoMovieEngineEntity.fromModel(model), id: object.subject });
-  function motionFinding(
-    error: IEntityConstraintFinding,
-  ): IEntityMotionFinding {
+  function locate(finding: IAutoMovieError, at: IAutoMovieRigidTransform): IAutoMovieError {
+    if (finding.domain !== "constraint") return finding;
     return {
-      ...error, cause: error.cause ?? error.kind,
-      domain: "motion", kind: "parameter", performer: object.subject, act: law.name, instance: 0,
-      axis: error.axis ?? error.path, feasible: error.feasible ?? null,
-      location: { point: placed().position, ...error.location, subject: object.subject },
+      ...finding,
+      location: {
+        subject: object.subject,
+        act: law.name,
+        point: at.position,
+        ...finding.location,
+      },
     };
   }
   function drawResult<Link extends string>(
@@ -93,10 +82,8 @@ export function playgroundEntityLaw(
     return {
       ...plan,
       ...(frame === undefined ? {} : { start: 0, end, instants: [], at: () => frame }),
-      ...(result.success ? {} : { errors: result.errors.map((error) =>
-        error.domain === "constraint" ? motionFinding(error) : error) }),
-      ...(result.warnings === undefined ? {} : { warnings: result.warnings.map((warning) =>
-        warning.domain === "constraint" ? motionFinding(warning) : warning) }),
+      ...(result.success ? {} : { errors: result.errors.map((error) => locate(error, placedRoot)) }),
+      ...(result.warnings === undefined ? {} : { warnings: result.warnings.map((warning) => locate(warning, placedRoot)) }),
     };
   }
   switch (law.name) {

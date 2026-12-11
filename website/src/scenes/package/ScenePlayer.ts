@@ -401,7 +401,7 @@ export namespace ScenePlayer {
     frame(record.camera.view);
 
     const errors = refusal?.errors ?? [];
-    const warnings = refusal?.warnings ?? [];
+    const warnings = take.warnings ?? refusal?.warnings ?? [];
     const overlay = [...errors, ...warnings].some(({ location }) => location?.point !== undefined)
       ? AutoMovieRenderInspectionOverlay.createDiagnosticOverlay()
       : undefined;
@@ -414,12 +414,15 @@ export namespace ScenePlayer {
       fps: track.fps,
       timeline: take.timeline,
       ...(refusal === undefined ? {} : { refusal }),
+      ...(warnings.length === 0 ? {} : { warnings }),
       ...(overlay === undefined ? {} : {
         render: (width: number, height: number, draw: () => void): void => {
           overlay.render({
             scene, filmTime, width, height, stroke: 2, render: draw,
             holdMotionWitnesses: true,
-            validation: { success: false, value: take, errors, warnings },
+            validation: errors.length === 0
+              ? { success: true, value: take, warnings }
+              : { success: false, value: take, errors, warnings },
           });
         },
       }),

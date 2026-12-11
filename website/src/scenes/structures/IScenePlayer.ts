@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 
 import type { IPlaygroundRefusal, IPlaygroundTimeline, IScene } from "@automovie/gallery";
+import type { IAutoMovieError } from "@automovie/interface";
 
 /** A computed take, ready to be posed at any second and drawn. */
 export interface IScenePlayer {
@@ -22,7 +23,10 @@ export interface IScenePlayer {
   /** The SDK findings retained by a drawable authoring preview. */
   refusal?: IPlaygroundRefusal;
 
-  /** Draw a preview's diagnostic witnesses around one raster draw. */
+  /** Non-blocking findings from the played take. */
+  warnings?: readonly IAutoMovieError[];
+
+  /** Draw the diagnostic witnesses around one raster draw. */
   render?: (width: number, height: number, draw: () => void) => void;
 
   /** The middle of the action, world metres, which the camera orbits. */

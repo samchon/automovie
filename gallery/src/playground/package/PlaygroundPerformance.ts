@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 
+import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundBodies } from "./PlaygroundBodies";
 import { PlaygroundChain } from "./PlaygroundChain";
@@ -42,6 +43,9 @@ export namespace PlaygroundPerformance {
     /** Each performer's body, in the composition's order. */
     figures: IFigure[];
 
+    /** The models admitted when placing the props. */
+    models: ReadonlyMap<string, SceneArchetype.Model>;
+
     /** The native soft domains admitted with the placed props. */
     textiles?: NonNullable<IAutoMovieMotionHumanPerformance.IInput["props"]>;
   }
@@ -52,16 +56,16 @@ export namespace PlaygroundPerformance {
     oceans?: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
     observe?: PlaygroundConstraintRefusal.ObserveSample,
   ): IAutoMovieResult<IBuilt, IAutoMovieError, IBuilt | null> {
-    const prepared = oceans === undefined
-      ? playgroundWaterLaw.oceans(composition)
-      : { success: true as const, value: oceans };
+    if (oceans !== undefined) return prepareWithWater(composition, oceans, observe);
+    const prepared = playgroundWaterLaw.oceans(composition);
     const performance = prepareWithWater(composition, prepared.value, observe);
-    if (prepared.success) return performance;
+    const warnings = [...(prepared.warnings ?? []), ...(performance.warnings ?? [])];
+    if (prepared.success) return { ...performance, warnings };
     return {
       success: false,
       value: performance.value,
       errors: [...prepared.errors, ...(performance.success ? [] : performance.errors)],
-      warnings: [...(prepared.warnings ?? []), ...(performance.warnings ?? [])],
+      warnings,
     };
   }
 
@@ -89,7 +93,12 @@ export namespace PlaygroundPerformance {
     );
     if (!held.success) return held;
     const placed = playgroundObjectInstants.placed(composition, held.value.performance);
-    if (!placed.success) return { ...placed, value: held.value };
+    if (!placed.success)
+      return {
+        ...placed,
+        value: held.value,
+        warnings: [...(held.warnings ?? []), ...(placed.warnings ?? [])],
+      };
     return once(placed.value, oceans, observe);
   }
 
@@ -165,6 +174,7 @@ export namespace PlaygroundPerformance {
     const value: IBuilt = {
       performance: result.value,
       figures,
+      models,
       ...(textiles.length === 0 ? {} : { textiles }),
     };
     const warnings = [...(staged.warnings ?? []), ...(node.warnings ?? []), ...(result.warnings ?? [])];

@@ -26,6 +26,7 @@ import type { IPlaygroundComposition } from "../playground/structures/IPlaygroun
 import { SCENES_DAILY } from "../scenes/data/SCENES_DAILY";
 import type { IScene } from "../scenes/structures/IScene";
 import type { checkSceneTakes } from "./checkSceneTakes";
+import { requireSceneResult } from "./requireSceneResult";
 
 /** The face contact allowance in metres from the kiss law. */
 const FACE: number = 0.005;
@@ -166,7 +167,7 @@ function checkTake(
   }
   for (const { first: a, second: b } of PAIRS) {
     const audit: IAutoMovieMotionHumanAuditMeasure =
-      AutoMovieMotionHumanVerdicts.partner(
+      requireSceneResult(AutoMovieMotionHumanVerdicts.partner(
         {
           end: film.end,
           bones: (subject) => film.bones(subject),
@@ -176,7 +177,7 @@ function checkTake(
         },
         { subject: a, body: body(film, a) },
         { subject: b, body: body(film, b) },
-      ).worst;
+      )).worst;
     assert(
       audit.value <= TOUCH,
       audit.where + " penetrates by " + audit.value + " m",

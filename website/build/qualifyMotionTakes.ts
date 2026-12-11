@@ -293,6 +293,7 @@ function qualify(id: string): void {
       joins: joined,
       verdicts: {
         clean: verdicts.clean,
+        ...(verdicts.errors === undefined ? {} : { errors: verdicts.errors }),
         findings: verdicts.findings.map(
           ({
             check,

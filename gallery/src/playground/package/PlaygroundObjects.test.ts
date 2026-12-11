@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
+import { nclose } from "@automovie/config";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanProp,
@@ -8,6 +9,8 @@ import { describe, test } from "vitest";
 
 import { MotionInventory } from "../../motions/package/MotionInventory";
 import { SceneBuild } from "../../scenes/data/SceneBuild";
+import { SCENES_ASSISTANCE } from "../../scenes/data/SCENES_ASSISTANCE";
+import { SCENES_BLADES } from "../../scenes/data/SCENES_BLADES";
 import { formatSceneChain } from "../../scenes/formatSceneChain";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import { TakeCompute } from "../../takes/package/TakeCompute";
@@ -79,17 +82,16 @@ describe("PlaygroundObjects", (): void => {
       "each cuirass hangs on its own body",
     );
 
-    assert.throws(
-      (): unknown =>
-        PlaygroundObjects.props(
-          [
-            ...objects,
-            SceneBuild.fitted("ser-mail", "mail", "ser", "chest"),
-          ],
-          performers,
-        ),
-      /two fitted pieces on chest/,
+    const duplicate = PlaygroundObjects.props(
+      [...objects, SceneBuild.fitted("ser-mail", "mail", "ser", "chest")],
+      performers,
     );
+    assert(!duplicate.success && duplicate.value === null);
+    const [finding] = duplicate.errors;
+    assert(finding);
+    assert.equal(finding.path, "worn.slot");
+    assert.equal(finding.location?.subject, "ser-mail");
+    assert.match(finding.reason, /two fitted pieces on chest/);
   });
 
   /**
@@ -176,9 +178,55 @@ describe("PlaygroundObjects", (): void => {
       frames: [],
       formats: [],
     });
-    assert.match(code, /const result = archetypes\.AutoMovieArchetypeArmour\.create\(/);
-    assert.match(code, /if \(!\w+Admission\.success\) return \w+Admission;/);
-    assert.match(code, /return result\.value;/);
+    assert.match(code, /const cuirass = readResult\(archetypes\.AutoMovieArchetypeArmour\.create\(/);
+    assert.match(code, /if \(cuirass === null\) return unavailable\(\);/);
+    assert.match(code, /const serCostume = readResult\(archetypes\.AutoMovieArchetypeArmour\.assembleCostumeArmour\(/);
     assert.match(code, /pieces: \{ chest: cuirass \}/);
+  });
+
+  test("places a floor aid through its last realized station", (): void => {
+    const composition = SCENES_ASSISTANCE.find(({ id }) => id === "walking-with-cane")?.composition;
+    const aid = composition?.objects?.[0];
+    const walker = composition?.performers[0];
+    assert(aid && walker);
+    const action = SceneBuild.act("aidWalk", {
+      kind: "cane", prop: aid.subject,
+      stations: [{ x: 0, z: 0.18, duration: 1 }, { x: 0, z: 0.36, duration: 0 }],
+    });
+    const placed = PlaygroundObjects.props([aid], [{ ...walker, actions: [action] }]);
+    assert(!placed.success && placed.value !== null);
+    const [finding] = placed.errors;
+    assert(finding?.domain === "motion" && finding.kind === "parameter");
+    assert.equal(finding.path, "stations[1].duration");
+    assert.equal(finding.location?.subject, aid.subject);
+    const track = placed.value.props?.[0]?.motion;
+    assert(track);
+    assert(nclose(track(3).position.z - track(0).position.z, 0.18, 1e-9));
+    assert.deepEqual(track(4), track(3));
+
+    const unbound = PlaygroundObjects.props([aid], [{ ...walker, actions: [] }]);
+    assert(!unbound.success && unbound.value !== null);
+    assert.equal(unbound.errors[0]?.path, "aidWalk.subject");
+    assert.equal(unbound.value.props?.[0]?.motion, undefined);
+  });
+
+  test("keeps a free prop when the authored carrier site is absent", (): void => {
+    const composition = SCENES_BLADES.find(({ id }) => id === "sword-drill")?.composition;
+    const objects = composition?.objects;
+    const stored = objects?.find(({ subject }) => subject === "swordA");
+    assert(composition && objects && stored?.sheath);
+    const blade: IPlaygroundComposition.IObject = { ...stored, sheath: { ...stored.sheath, mouth: "absent" } };
+    const result = PlaygroundObjects.props(
+      objects.map((object) => object === stored ? blade : object),
+      composition.performers,
+    );
+    assert(!result.success && result.value !== null);
+    const [finding] = result.errors;
+    assert(finding?.domain === "motion" && finding.kind === "affordance");
+    assert.equal(finding.path, "mouth");
+    assert.equal(finding.value, "absent");
+    const staged = result.value.props?.find(({ subject }) => subject === blade.subject);
+    assert(staged);
+    assert.equal(staged.mounted, undefined);
   });
 });

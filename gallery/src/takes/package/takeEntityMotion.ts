@@ -102,10 +102,8 @@ export function takeEntityMotion(
       law.subjects.map(modelFor),
     );
     warnings.push(...(preparedGroup.warnings ?? []));
-    if (!preparedGroup.success) {
-      errors.push(...preparedGroup.errors);
-      continue;
-    }
+    if (!preparedGroup.success) errors.push(...preparedGroup.errors);
+    if (preparedGroup.value === null) continue;
     const group = preparedGroup.value;
     if (group.length !== law.subjects.length)
       throw new Error(`${law.name} did not prepare one plan per subject`);
@@ -128,7 +126,7 @@ export function takeEntityMotion(
     warnings.push(...(clothSetup.warnings ?? []));
     if (!clothSetup.success) errors.push(...clothSetup.errors);
   }
-  const cloth = clothSetup?.success ? clothSetup.value : undefined;
+  const cloth = clothSetup?.value ?? undefined;
   if (cloth !== undefined && motion.cloth !== undefined) {
     if (plans.has(motion.cloth.subject))
       throw new Error(`Entity ${motion.cloth.subject} has more than one displayed law`);
@@ -249,6 +247,7 @@ export function takeEntityMotion(
     ...(fabric === undefined ? {} : { cloth: fabric }),
     ...(fractures.length === 0 ? {} : { fractures }),
     timeline: { duration: motion.end, tracks },
+    ...(warnings.length === 0 ? {} : { warnings }),
   };
   observe?.(prepared - started, sampled - prepared, performance.now() - sampled);
   return errors.length === 0

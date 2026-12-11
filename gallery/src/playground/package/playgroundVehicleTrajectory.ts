@@ -158,7 +158,7 @@ export function playgroundVehicleTrajectory(
     };
     if (
       shown !== model &&
-      keyed.length === 0 &&
+      keyed.size === 0 &&
       Object.keys(given).every(
         (articulation: string): boolean =>
           shown.state[articulation] === given[articulation],

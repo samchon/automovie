@@ -5,6 +5,7 @@ import { type ReactElement, useEffect, useState } from "react";
 import { SITE_BASE } from "../../SITE_BASE";
 import { PlaygroundAddress } from "@automovie/gallery";
 import type { IPlaygroundComposition, IPlaygroundRefusal, IScene } from "@automovie/gallery";
+import type { IAutoMovieError } from "@automovie/interface";
 import type { SceneClock } from "../../scenes/SceneClock";
 import type { IScenePlayer } from "../../scenes/structures/IScenePlayer";
 import { SceneView } from "../scenes/SceneView";
@@ -77,6 +78,7 @@ function SavedPlayer(props: {
   const clock: SceneClock = useSceneClock();
   const [ready, setReady] = useState<boolean>(false);
   const [refusal, setRefusal] = useState<IPlaygroundRefusal | undefined>();
+  const [warnings, setWarnings] = useState<readonly IAutoMovieError[]>([]);
   const [scene] = useState<IScene>(
     (): IScene => ({
       id: "saved-take",
@@ -93,7 +95,7 @@ function SavedPlayer(props: {
       needs: [],
     }),
   );
-  const findings = [...(refusal?.errors ?? []), ...(refusal?.warnings ?? [])];
+  const findings: IAutoMovieError[] = [...(refusal?.errors ?? []), ...warnings];
   return (
     <TransportKeys clock={clock} label="Saved take player">
       <SceneView
@@ -107,12 +109,15 @@ function SavedPlayer(props: {
           clock.fps = player.fps;
           setReady(true);
           setRefusal(player.refusal);
+          setWarnings(player.warnings ?? []);
         }}
       />
       {ready ? <Transport clock={clock} /> : null}
-      {refusal === undefined ? null : (
+      {refusal === undefined && findings.length === 0 ? null : (
         <div role="status">
-          <p className="am-danger-text">Preview with motion errors</p>
+          {refusal === undefined ? <p>Motion warnings</p> : (
+            <p className="am-danger-text">Preview with motion errors</p>
+          )}
           {findings.length > 0 ? (
             <ul>
               {findings.map((error, index) => (
@@ -123,7 +128,7 @@ function SavedPlayer(props: {
                 </li>
               ))}
             </ul>
-          ) : <p>{refusal.message}</p>}
+          ) : <p>{refusal?.message}</p>}
         </div>
       )}
     </TransportKeys>

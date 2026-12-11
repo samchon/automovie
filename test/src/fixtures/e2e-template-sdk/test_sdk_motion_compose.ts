@@ -124,6 +124,8 @@ export function test_sdk_motion_compose(): void {
   const body: IAutoMovieMotionHumanBody = sdkBody("a");
 
   const started: number = performance.now();
+  const beats = AutoMovieMotionHumanCue.beats({ bpm: 90, count: 16 });
+  if (!beats.success) throw new Error(beats.errors.map(({ reason }) => reason).join("\n"));
   const take: AutoMovieMotionHumanPerformance =
     new AutoMovieMotionHumanPerformance({
       seed: "sdk-compose",
@@ -144,7 +146,7 @@ export function test_sdk_motion_compose(): void {
         },
       ],
       composition,
-      cues: { score: AutoMovieMotionHumanCue.beats({ bpm: 90, count: 16 }) },
+      cues: { score: beats.value },
       layers: {
         a: [
           { type: "wholeFilm", layer: AutoMovieMotionHumanSecondary.breath() },

@@ -7,7 +7,7 @@ import {
   AutoMovieEngineRigidTransform,
   type IAutoMovieEngineMotionPlan,
 } from "@automovie/engine";
-import type { IAutoMovieError, IAutoMovieResult, IAutoMovieMotionError, IAutoMovieMotionPose, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieError, IAutoMovieResult, IAutoMovieMotionPose, IAutoMovieRigidTransform } from "@automovie/interface";
 import { AutoMovieMotionFlock, AutoMovieMotionRail, AutoMovieMotionTraffic, AutoMovieMotionVehicle } from "@automovie/motions";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundEntityGroupLaw } from "../structures/IPlaygroundEntityGroupLaw";
@@ -19,7 +19,7 @@ import { playgroundLeggedMove } from "./playgroundLeggedMove";
 export function playgroundEntityGroupLaw(
   law: IPlaygroundEntityGroupLaw,
   models: readonly SceneArchetype.Model[],
-): IAutoMovieResult<readonly playgroundEntityLaw.IPlan[], IAutoMovieError, null> {
+): IAutoMovieResult<readonly playgroundEntityLaw.IPlan[], IAutoMovieError, readonly playgroundEntityLaw.IPlan[] | null> {
   switch (law.name) {
     case "AutoMovieMotionVehicle.tow": {
       if (models.length !== 2)
@@ -60,29 +60,19 @@ export function playgroundEntityGroupLaw(
     }
     case "AutoMovieMotionFlock.birds": {
       const { guide, ...params } = law.params;
-      const course = AutoMovieEngineMotionFlight.prepare(guide);
-      const result = AutoMovieMotionFlock.birds({ ...params, guide: course.value });
       const subject = law.subjects[0] ?? "flock";
-      const admitted = PlaygroundConstraintRefusal.located(result, subject);
-      if (!admitted.success) return {
-        ...admitted,
-        value: null,
-        errors: course.success ? admitted.errors : [...course.errors, ...admitted.errors],
+      const course = PlaygroundConstraintRefusal.located(AutoMovieEngineMotionFlight.prepare(guide), subject);
+      const flock = PlaygroundConstraintRefusal.located(
+        AutoMovieMotionFlock.birds({ ...params, guide: course.value }),
+        subject,
+      );
+      const warnings = [...(course.warnings ?? []), ...(flock.warnings ?? [])];
+      if (!flock.success) return {
+        ...flock, value: null, warnings,
+        errors: [...(course.success ? [] : course.errors), ...flock.errors],
       };
-      const prepared = admitted.value.agents.map((plan) => fromFrame(plan));
-      if (!course.success && prepared[0] !== undefined) {
-        const errors = course.errors.map((error): IAutoMovieMotionError => ({
-          ...error,
-          domain: "motion",
-          kind: "reach",
-          performer: subject,
-          act: law.name,
-          instance: 0,
-          location: { ...error.location, subject },
-        }));
-        prepared[0] = { ...prepared[0], errors };
-      }
-      return { ...admitted, value: prepared };
+      const value: playgroundEntityLaw.IPlan[] = flock.value.agents.map((plan) => fromFrame(plan));
+      return course.success ? { success: true, value, warnings } : { ...course, value, warnings };
     }
     case "AutoMovieMotionFlock.school": {
       const result = AutoMovieMotionFlock.school(law.params);

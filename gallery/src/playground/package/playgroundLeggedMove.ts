@@ -38,9 +38,7 @@ import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
  * @param animal The quadruped archetype at rest.
  * @param trajectory The trajectory its root follows.
  * @param subject The placed animal's identity in the composition.
- * @returns The ride reader.
- * @throws {Error} With the refusal's reason and fix when the trajectory or the
- *   legged law refuses it.
+ * @returns The prepared ride or the trajectory or gait findings.
  */
 export function playgroundLeggedMove(
   animal: archetypes.AutoMovieArchetype<string, string>,
@@ -124,7 +122,7 @@ export namespace playgroundLeggedMove {
     const restLinks = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
     const hip: number = restLinks.leftHindFemur.position.y;
     const dimensions: Readonly<Partial<Record<string, number>>> = animal.dimensions;
-    const moved = AutoMovieMotionLegged.move({
+    const moved = PlaygroundConstraintRefusal.located(AutoMovieMotionLegged.move({
       table: archetypes.AutoMovieArchetypeQuadruped.species(animal).table,
       body: {
         withers: dimensions.withersHeight!,
@@ -135,9 +133,10 @@ export namespace playgroundLeggedMove {
       trajectory: planned.value,
       entity,
       neck: "neck",
-    });
-    if (!moved.success) return { ...moved, value: null };
-    return { ...moved, value: { plan: moved.value.plan, prepared, restLinks } };
+    }), subject);
+    const warnings = [...(planned.warnings ?? []), ...(moved.warnings ?? [])];
+    if (!moved.success) return { ...moved, value: null, warnings };
+    return { ...moved, value: { plan: moved.value.plan, prepared, restLinks }, warnings };
   }
 }
 

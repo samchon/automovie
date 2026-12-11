@@ -410,6 +410,8 @@ export async function monkeyTraverse(): Promise<void> {
     });
     for (const finding of seamVerdict.findings.filter(({ check }) => check === "jump" || check === "turn"))
       failures.push(`${finding.where} fails ${finding.check} at ${finding.time} s: ${finding.value} exceeds ${finding.limit}`);
+    for (const { path, reason } of seamVerdict.errors ?? [])
+      failures.push(`${path}: ${reason}`);
 
     const continuing = resumed.motion.contacts;
     const duration = resumed.motion.end;

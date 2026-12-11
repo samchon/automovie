@@ -1,15 +1,12 @@
 import { AutoMovieArchetypeArmour, AutoMovieArchetypeFrame } from "@automovie/archetypes";
 import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieBodyMeasure,
   IAutoMovieConstraintError,
   IAutoMovieError,
   IAutoMovieResult,
-  IAutoMovieMotionHumanAidWalk,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanSheath,
 } from "@automovie/interface";
 import * as motions from "@automovie/motions";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
@@ -60,9 +57,7 @@ export namespace PlaygroundObjects {
    *   track `<subject>:gaits`, and each trajectory ride's other instants (`depart`,
    *   `stop` and the rest) as the cue track `<subject>:trajectory`.
    * @param oceans The prepared surfaces available to hull trajectories.
-   * @returns One prop per object; undefined when there are none.
-   * @throws {Error} When objects are placed but the installed package cannot
-   *   place them, or a producer is not exported.
+   * Keeps placed props available when a route or attachment cannot be realized.
    */
   export function props(
     objects: readonly IPlaygroundComposition.IObject[],
@@ -168,9 +163,8 @@ export namespace PlaygroundObjects {
             human.textile(object.subject, rest, placement(object), object.soft), object.subject,
           );
           warnings.push(...(textile.warnings ?? []));
-          if (textile.success) return textile.value;
-          errors.push(...textile.errors);
-          return flat();
+          if (!textile.success) errors.push(...textile.errors);
+          return textile.value ?? flat();
         }
         const travel: playgroundVehicleTrajectory.ITrajectory | undefined = travelOf(object.subject);
         if (travel !== undefined && travel.gaits.length > 0)
@@ -178,22 +172,31 @@ export namespace PlaygroundObjects {
         if (travel !== undefined && travel.instants.length > 0)
           gaits[`${object.subject}:trajectory`] = travel.instants;
         const placed: IPlacement = placement(object);
-        const aid: IAutoMovieMotionHumanAidWalk | undefined =
-          playgroundAidWalkAction(object, performers);
-        if (
-          aid !== undefined &&
-          (travel !== undefined || object.fixed || object.worn)
-        )
-          throw new Error(
-            "A floor aid must be a movable placed prop with one route.",
-          );
+        const aid = playgroundAidWalkAction(object, performers);
+        if (!aid.success) errors.push(...aid.errors);
+        let motion: IAutoMovieMotionHumanProp["motion"] = travel?.placement;
+        if (aid.success && aid.value !== undefined) {
+          if (object.trajectory !== undefined || object.tow !== undefined || object.fixed === true || object.worn !== undefined)
+            errors.push(PlaygroundConstraintRefusal.finding(
+              object.subject, "aidWalk", object.aidWalk,
+              "A floor aid must be a movable placed prop with one route.",
+              "Remove the other placement or route from the floor aid.",
+            ));
+          else {
+            const track = PlaygroundConstraintRefusal.located(
+              motions.AutoMovieMotionHumanLocomotion.prepareAidTrack(human.prepareFrame()(placed), aid.value),
+              object.subject,
+            );
+            warnings.push(...(track.warnings ?? []));
+            if (!track.success) errors.push(...track.errors);
+            motion = track.value ?? undefined;
+          }
+        }
         const prop: IAutoMovieMotionHumanProp = human.prop(
           object.subject,
           rest,
           placed,
-          aid === undefined
-            ? travel?.placement
-            : motions.AutoMovieMotionHumanLocomotion.prepareAidTrack(human.prepareFrame()(placed), aid),
+          motion,
           travel?.contact,
           travel?.tracks,
           travel?.model,
@@ -232,7 +235,7 @@ export namespace PlaygroundObjects {
           ));
           return;
         }
-        const staged: IAutoMovieMotionHumanSheath.IStaging =
+        const staging = PlaygroundConstraintRefusal.located(
           motions.AutoMovieMotionProp.sheathe(
             made[carrier]!,
             made[index]!,
@@ -242,9 +245,14 @@ export namespace PlaygroundObjects {
               handle: object.sheath.handle,
               clearance: object.sheath.clearance,
             },
-          );
-        made[carrier] = staged.carrier;
-        made[index] = staged.blade;
+          ),
+          object.subject,
+        );
+        warnings.push(...(staging.warnings ?? []));
+        if (!staging.success) errors.push(...staging.errors);
+        if (staging.value === null) return;
+        made[carrier] = staging.value.carrier;
+        made[index] = staging.value.blade;
       },
     );
     const value: IPrepared = { props: made, models };
@@ -300,7 +308,7 @@ export namespace PlaygroundObjects {
           motions.AutoMovieMotionHumanObject.prepareSeat(
             rest,
             id,
-            object.trajectory !== undefined ||
+            object.trajectory !== undefined || object.tow !== undefined ||
               declared?.footrests !== undefined ||
               declared?.handholds !== undefined
               ? subject
@@ -310,7 +318,7 @@ export namespace PlaygroundObjects {
         );
         warnings.push(...(seat.warnings ?? []));
         if (seat.success) return seat.value(placed);
-        errors.push(...seat.errors.map((finding) => ({ ...finding, path })));
+        errors.push(...seat.errors);
         return undefined;
       }
       const finding: IAutoMovieConstraintError = PlaygroundConstraintRefusal.finding(
@@ -345,26 +353,6 @@ export namespace PlaygroundObjects {
   }
 
   /**
-   * The body measure an object is built to: its wearer's, for a costume piece
-   * fitted to its wearer (`IPlaygroundComposition.IWornFitted`); none for any
-   * other object.
-   *
-   * @param object The placed object.
-   * @param performers The composition's performers.
-   * @returns The wearer's measure, or undefined.
-   * @throws {Error} When the composition does not perform the wearer.
-   */
-  export function measure(
-    object: IPlaygroundComposition.IObject,
-    performers: readonly IPlaygroundComposition.IPerformer[],
-  ): IAutoMovieBodyMeasure | undefined {
-    return SceneArchetype.fits(object)
-      ? PlaygroundBodies.get(wearer(object.worn.subject, performers).body).body
-          .measure
-      : undefined;
-  }
-
-  /**
    * Each costume piece fitted to its wearer, built and worn, by its subject:
    * every fitted piece of one wearer bound together on that wearer's body
    * (`AutoMovieArchetypeArmour.assembleCostumeArmour`), each built to that
@@ -396,22 +384,29 @@ export namespace PlaygroundObjects {
         if (!SceneArchetype.fits(object) || object.worn.subject !== subject)
           continue;
         if (pieces[object.worn.slot] !== undefined)
-          throw new Error(
-            `${subject} wears two fitted pieces on ${object.worn.slot}; a fitting takes one a slot`,
-          );
+          return {
+            success: false,
+            value: null,
+            warnings,
+            errors: [PlaygroundConstraintRefusal.finding(
+              object.subject, "worn.slot", object.worn.slot,
+              `${subject} wears two fitted pieces on ${object.worn.slot}; a fitting takes one a slot.`,
+              "Give this wearer one fitted piece per slot.",
+            )],
+          };
         const built = PlaygroundConstraintRefusal.located(
           SceneArchetype.prepare(object, body.measure), object.subject,
         );
-        if (!built.success) return built;
         warnings.push(...(built.warnings ?? []));
+        if (!built.success) return { ...built, warnings };
         pieces[object.worn.slot] = built.value as AutoMovieArchetypeArmour.IAssemblyModel;
       }
       const assembled = PlaygroundConstraintRefusal.located(
         AutoMovieArchetypeArmour.assembleCostumeArmour({ subject, body, pieces }),
         subject,
       );
-      if (!assembled.success) return assembled;
       warnings.push(...(assembled.warnings ?? []));
+      if (!assembled.success) return { ...assembled, warnings };
       for (const piece of assembled.value) {
         // A piece split by bones comes back as segment models, not itself.
         if (!Object.values(pieces).includes(piece.model))

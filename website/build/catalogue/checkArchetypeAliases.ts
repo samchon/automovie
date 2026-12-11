@@ -929,10 +929,10 @@ export function checkArchetypeAliases(): void {
   );
   assert.match(
     mountedCode,
-    /declare const h0Ride: \{/,
+    /declare const h0Ride: archetypes\.AutoMovieArchetypeRide\.IRide<string, string>;/,
   );
   assert.match(mountedCode, /cues\["h0:gaits"\] = h0Gaits/);
-  assert.match(mountedCode, /^  cues,$/m);
+  assert.match(mountedCode, /^\s+cues,$/m);
   const fitted = GalleryArchetype.build(
     GalleryAddress.decode(
       "?subject=createStageFittedCarrier&seed=7",
@@ -1217,7 +1217,7 @@ function checkFormattedArchetypes(
     "formatted scene must import the archetype SDK",
   );
   const requested: ReadonlySet<string> = new Set<string>(bindings);
-  const admissions = new Set(bindings.map((name) => `${name}Admission`));
+  const setup = new Set<string>(["errors", "warnings", "unavailable"]);
   const prepared = formatted.statements
     .filter(ts.isVariableStatement)
     .flatMap((statement) => [...statement.declarationList.declarations])
@@ -1244,15 +1244,15 @@ function checkFormattedArchetypes(
   const source: string = [
     sdkImport.getText(formatted),
     "export const built = (() => {",
-    ...statements.filter((statement) =>
-      ts.isIfStatement(statement) && ts.isReturnStatement(statement.thenStatement)
-        ? statement.thenStatement.expression !== undefined &&
-          admissions.has(statement.thenStatement.expression.getText(formatted))
-        : ts.isVariableStatement(statement) && statement.declarationList.declarations.some(
+    ...statements.filter((statement): boolean => {
+      if (ts.isFunctionDeclaration(statement)) return statement.name?.text === "readResult";
+      if (ts.isIfStatement(statement) && ts.isBinaryExpression(statement.expression) &&
+          ts.isIdentifier(statement.expression.left)) return requested.has(statement.expression.left.text);
+      return ts.isVariableStatement(statement) && statement.declarationList.declarations.some(
           (declaration) => ts.isIdentifier(declaration.name) &&
-            (requested.has(declaration.name.text) || admissions.has(declaration.name.text)),
-        ),
-    ).map((statement) => statement.getText(formatted)),
+            (requested.has(declaration.name.text) || setup.has(declaration.name.text)),
+        );
+    }).map((statement) => statement.getText(formatted)),
     `return { success: true, value: [${bindings.join(", ")}] };`,
     "})();",
   ].join("\n");

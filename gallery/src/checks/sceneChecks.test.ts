@@ -68,6 +68,30 @@ test("a saved route previews a moving prefix with its blocking witness", (): voi
   reader.read(hips * SceneTrack.STRIDE, decoded);
   const travel = Math.abs(decoded.position.z - start);
   assert(travel > 0.25 && travel < 3, `the displayed route travels only its feasible prefix (${travel} m)`);
+  assert(!response.value.timeline.tracks.some(({ spans }) =>
+    spans.some(({ events }) => events.some(({ name }) => name === "arrive")),
+  ), "the blocked destination did not produce an arrival cue");
+});
+
+test("an admitted take keeps its warning witness through baking", (): void => {
+  const { act, person } = SceneBuild;
+  const composition: IPlaygroundComposition = {
+    version: 3,
+    seed: "standing-warning",
+    performers: [person("walker", "m1", 0, 0, 0, [act("stand", { hold: 0.5, sway: 0.4 })])],
+    mutuals: [],
+  };
+  const { response } = TakeCompute.answer({ kind: "take", id: 42, composition, fps: 12 });
+  assert(response.kind === "take");
+  assert.equal(response.take.duration, 0.5);
+  for (const take of [response.take, BakedTake.decode(BakedTake.encode(response.take))]) {
+    const [warning] = take.warnings ?? [];
+    assert(warning?.domain === "motion" && warning.severity === "warning");
+    assert.equal(warning.axis, "sway");
+    assert.equal(warning.value, 0.4);
+    assert.equal(warning.location?.subject, "walker");
+    assert(warning.location.point !== undefined);
+  }
 });
 
 describe("sceneChecks.CHECKS", () => {
