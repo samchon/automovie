@@ -632,10 +632,10 @@ export namespace IAutoMovieMotionHumanStep {
     /** The schedule's last landing, in seconds from the first lift. */
     end: number;
 
-    /** Place this schedule in the action's clock. */
+    /** Place this schedule in the action's clock, retaining its entered pose on refusal. */
     place<Instant extends string>(
       window: ILocomoteWindow<Instant>,
-    ): IAutoMovieMotionHumanPreparedPart;
+    ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null>;
   }
 
   /**

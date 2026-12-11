@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -9,9 +10,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareSupportAssist } from "../body-kinematics/prepareSupportAssist";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { type ISupportStepKey } from "../locomotion/ISupportStepKey";
 import { type ISupportStepped } from "../locomotion/ISupportStepped";
 import { type ISupportTrajectoryStaged } from "../locomotion/ISupportTrajectoryStaged";
@@ -40,7 +44,6 @@ import { prepareSupportTrajectoryLevels } from "./prepareSupportTrajectoryLevels
 import { supportContactPlacements } from "./supportContactPlacements";
 import { supportContactsByIdentity } from "./supportContactsByIdentity";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Plan a support sequence.
@@ -64,7 +67,7 @@ export function planSupport(
     events: readonly IAutoMovieMotionEvent[],
     stances: readonly IAutoMovieMotionHumanBase.ISupportStanceEvents[],
   ) => IAutoMovieMotionEvent[],
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   // Each contact marked by the stance it was set down in.
   const authored: readonly IAutoMovieMotionHumanSupport.IStance[] =
@@ -80,7 +83,7 @@ export function planSupport(
           ],
     );
   if (stances.length === 0)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "stances",
       value: 0,
@@ -95,13 +98,12 @@ export function planSupport(
   // between postures at an unbounded speed.
   for (let i: number = first; i < stances.length; ++i) {
     const { duration }: ISupportContactStance = stances[i]!;
-    if (duration !== undefined)
-      HumanMotionBound.above(
-        "seconds",
-        duration,
-        0,
-        "s",
-      );
+    if (duration !== undefined) {
+      const admitted = admitHumanNumericRange("seconds", duration, {
+        kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
+      });
+      if (!admitted.success) return admitted;
+    }
   }
 
   // The posture the body enters with, by its joint angles: the preference
@@ -195,8 +197,10 @@ export function planSupport(
     );
   }
 
-  const paired: ReturnType<typeof prepareSupportAssist> =
-    prepareSupportAssist(context);
+  const assistance = prepareSupportAssist(context);
+  if (!assistance.success && (assistance.value === null || assistance.value.phases <= first))
+    return { ...assistance, value: null };
+  const { read: paired, phases: available } = assistance.value!;
   const floor: ReturnType<typeof prepareSupportFloor> = prepareSupportFloor(
     body,
     context.entry,
@@ -293,7 +297,7 @@ export function planSupport(
   let time: number = 0;
   const events: IAutoMovieMotionHumanBase.ISupportStanceEvents[] | undefined =
     eventsOf === undefined ? undefined : [];
-  for (let i: number = first; i < stances.length; ++i) {
+  for (let i: number = first; i < Math.min(stances.length, available); ++i) {
     const stance: ISupportContactStance = stances[i]!;
     const move: number = stance.duration ?? SUPPORT_SECONDS;
     const located: SupportStepLocated = locate(i, ends[i]!);
@@ -451,7 +455,8 @@ export function planSupport(
     opening === undefined ? entry : preferred,
     trajectory,
   );
-  return events === undefined
-    ? plan
-    : { ...plan, events: eventsOf!(plan.events, events) };
+  return {
+    ...assistance,
+    value: events === undefined ? plan : { ...plan, events: eventsOf!(plan.events, events) },
+  };
 }

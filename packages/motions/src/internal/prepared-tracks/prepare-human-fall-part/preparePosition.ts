@@ -4,8 +4,10 @@ import {
   AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieVector3,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanFallPath as IPrepareHumanFallHumanFallPath } from "../../human-reaction/fall/prepare-human-fall/IHumanFallPath";
@@ -21,11 +23,11 @@ export function preparePosition(
   end: number,
   required: readonly number[],
   lift: AutoMovieEngineMotionKeyCurve.IPrepared | undefined,
-): IAutoMovieMotionHumanPreparedCurve {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedCurve | null> {
   const states: Map<number, ReturnType<IPrepareHumanFallHumanFallPath["at"]>> = new Map();
   let coefficients: number[] = [];
   const lifts: Map<number, ILift> = new Map();
-  const times: readonly number[] = placeHumanKeys({
+  const placed = placeHumanKeys({
     times: required,
     error: (keys: readonly number[]): ((t: number) => number) => {
       coefficients = [];
@@ -58,7 +60,8 @@ export function preparePosition(
       };
     },
   });
-  return { times, width: 3, degree: 3, coefficients };
+  if (!placed.success && placed.value === null) return { ...placed, value: null };
+  return { ...placed, value: { times: placed.value!, width: 3, degree: 3, coefficients } };
 
   function state(time: number): ReturnType<IPrepareHumanFallHumanFallPath["at"]> {
     const prior: ReturnType<IPrepareHumanFallHumanFallPath["at"]> | undefined = states.get(

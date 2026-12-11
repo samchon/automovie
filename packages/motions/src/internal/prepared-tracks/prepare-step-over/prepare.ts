@@ -1,30 +1,37 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { IPrepared as IStepOverPrepared } from "../../body-kinematics/step-over/IPrepared";
 import { plan as stepOverPlan } from "../../body-kinematics/step-over/plan";
 import type { IClock as IStepOverPathClock } from "../../foot-support/step-over-path/IClock";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IObstacle as IHumanObstacleObstacle } from "../../obstacle-clearance/human-obstacle/IObstacle";
 import { prepareTracks as prepareStepOverPrepareTracks } from "./prepareTracks";
 import { readObstacle as prepareStepOverReadObstacle } from "./readObstacle";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepare the authored crossing from the existing obstacle and swing laws. */
 export function prepare<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   { phases, times, obstacle: subject, lead, onto }: IAutoMovieMotionHumanStep.IOver<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
-  const start: number = phases.time(times.leadToeOff);
-  const leadLand: number = phases.time(times.leadContact);
-  const trailLift: number = phases.time(times.trailToeOff);
-  const end: number = phases.time(times.trailContact);
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
+  const clockRead = readHumanValidation(context, () => ({
+    start: phases.time(times.leadToeOff),
+    leadLand: phases.time(times.leadContact),
+    trailLift: phases.time(times.trailToeOff),
+    end: phases.time(times.trailContact),
+  }));
+  if (!clockRead.success) return clockRead;
+  const { start, leadLand, trailLift, end } = clockRead.value;
   if (start < 0 || leadLand <= start || trailLift < leadLand ||
     end <= trailLift || phases.end < end)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "times",
       value: end,
@@ -33,7 +40,7 @@ export function prepare<Instant extends string>(
     });
   if (context.entry.base.kind !== "standing" ||
     !context.entry.feet.left.planted || !context.entry.feet.right.planted)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "base",
       axis: "base",
       value: context.entry.base.kind,
@@ -45,11 +52,9 @@ export function prepare<Instant extends string>(
     leading: { start, end: leadLand },
     trailing: { start: trailLift, end },
   };
-  const obstacle: IHumanObstacleObstacle = prepareStepOverReadObstacle(
-    context,
-    subject,
-  );
-  const plan: IStepOverPrepared = stepOverPlan(
+  const planned = readHumanValidation(context, (): IStepOverPrepared => {
+    const obstacle: IHumanObstacleObstacle = prepareStepOverReadObstacle(context, subject);
+    return stepOverPlan(
     {
       ...context,
       params: {
@@ -60,9 +65,11 @@ export function prepare<Instant extends string>(
     },
     clock,
     obstacle,
-  );
-  return prepareHumanPart({
-    tracks: prepareStepOverPrepareTracks(context, plan, [
+    );
+  });
+  if (!planned.success) return planned;
+  const plan = planned.value;
+  const fitted = prepareStepOverPrepareTracks(context, plan, [
       0,
       start,
       (start + leadLand) / 2,
@@ -71,9 +78,16 @@ export function prepare<Instant extends string>(
       (trailLift + end) / 2,
       end,
       phases.end,
-    ]),
-    events: plan.events,
-    contacts: plan.contacts,
-    ends: { kind: "standing" },
+  ]);
+  if (!fitted.success && fitted.value === null) return { ...fitted, value: null };
+  const tracks = fitted.value!;
+  const available = fitted.success ? 1 : tracks.end / phases.end;
+  const value = prepareHumanPart({
+    tracks: tracks.tracks,
+    events: fitted.success ? plan.events : plan.events.filter(({ time }) => time <= tracks.end),
+    contacts: fitted.success ? plan.contacts : plan.contacts.flatMap((contact) =>
+      contact.start > available ? [] : [{ ...contact, end: Math.min(available, contact.end) }]),
+    ...(fitted.success ? { ends: { kind: "standing" } } : {}),
   });
+  return { ...fitted, value };
 }

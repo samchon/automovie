@@ -10,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { prepareAdmitHumanLimbGoal } from "./prepareAdmitHumanLimbGoal";
 import { prepareAdmitHumanLimbReach } from "./prepareAdmitHumanLimbReach";
@@ -58,7 +59,7 @@ export function prepareApplyHumanLimbFit(
   ): IAutoMovieSeededChainFit =>
     solve({
       pose,
-      goal: admitReach(pose, admitGoal(goal)),
+      goal: requireHumanValidation(admitReach(pose, admitGoal(goal))),
       placed,
       rival,
       near,

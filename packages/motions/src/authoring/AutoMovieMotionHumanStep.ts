@@ -140,7 +140,7 @@ export namespace AutoMovieMotionHumanStep {
   export function over<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IOver<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareStepOverPrepare<Instant>> {
     return prepareStepOverPrepare(context, props);
   }
 
@@ -184,15 +184,14 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param context The occurrence's context and displayed standing entry.
    * @param props The phases, landing instant, stepping side and distance in metres.
-   * @returns The prepared crossing part.
-   * @throws {Error} `base` for an entry without two
+   * @returns The prepared crossing part, or a `base` finding for an entry without two
    *   uncrossed flat ground plants, `parameter` for a nonpositive distance
-   *   or landing second, or `reach` on `by` for an unreachable footprint.
+   *   or landing second, or `reach` for an unreachable footprint.
    */
   export function cross<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ICross<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareStepCross<Instant>> {
     return prepareStepCross(context, props);
   }
 
@@ -236,15 +235,14 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param context The occurrence's context and displayed standing entry.
    * @param props The phases, leading side, travel in metres and instants.
-   * @returns The prepared lunge part.
-   * @throws {Error} `base` for an entry without two
+   * @returns The prepared lunge part, or a `base` finding for an entry without two
    *   standing ground plants, `parameter` for nonpositive travel or unordered
-   *   instants, or `reach` on `travel` if the leg goals cannot be reached.
+   *   instants, or `reach` for an unreachable leg goal.
    */
   export function lunge<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ILunge<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareStepLunge<Instant>> {
     return prepareStepLunge(context, props);
   }
 
@@ -304,16 +302,13 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param context The occurrence and its displayed entry.
    * @param props The destination, pace, facing and carriage choices.
-   * @returns The walk's phases and prepared base.
-   * @throws {Error} `parameter` on `limp.share` outside
-   *   (0, 0.2], `width` outside (0, 0.4] or `unevenness` outside [0, 4], which
-   *   each move the walk onto the gait clock; otherwise as {@link gait} or
-   *   {@link prepareLocomote} refuses.
+   * @returns The phases and base, or the finding with any prepared walking
+   *   prefix. A limp share lies in (0, 0.2]. Width and unevenness are nonnegative.
    */
   export function prepareWalk(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWalkParams,
-  ): IAutoMovieMotionHumanStep.IPreparedWalk {
+  ): IAutoMovieResult<IAutoMovieMotionHumanStep.IPreparedWalk, IAutoMovieMotionError, IAutoMovieMotionHumanStep.IPreparedWalk | null> {
     return stepPrepareWalk(context, props);
   }
 
@@ -684,7 +679,7 @@ export namespace AutoMovieMotionHumanStep {
   export function locomote<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ILocomote<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
     return stepLocomote<Instant>(context, props);
   }
 
@@ -725,13 +720,13 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param context The occurrence's context.
    * @param props The locomotion's route and parameters, as in {@link locomote}.
-   * @returns The schedule's end in local seconds and its placement command.
-   * @throws {Error} As {@link locomote} refuses.
+   * @returns The schedule's end in local seconds and its placement command, or
+   *   the finding with any usable prefix of the schedule.
    */
   export function prepareLocomote(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IMeasureLocomote,
-  ): IAutoMovieMotionHumanStep.IPreparedLocomotion {
+  ): IAutoMovieResult<IAutoMovieMotionHumanStep.IPreparedLocomotion, IAutoMovieMotionError, IAutoMovieMotionHumanStep.IPreparedLocomotion | null> {
     return stepPrepareLocomote(context, props);
   }
 

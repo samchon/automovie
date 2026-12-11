@@ -46,6 +46,12 @@ export interface IAutoMovieMotionMeetingKind {
   ): Record<string, IAutoMovieVector3>;
 
   /**
+   * A placement whose geometry can refuse a shared contact. A failure may hold
+   * already prepared contact points. Timing must accept those partial points.
+   */
+  placeResult?(roles: readonly IAutoMovieMotionMeetingRole[]): IAutoMovieMotionMeetingKind.IPlacementResult;
+
+  /**
    * Place oriented anatomical contacts once from the complete pair, giving
    * their world points, outward normals and any fitted turns.
    */
@@ -76,6 +82,13 @@ export interface IAutoMovieMotionMeetingKind {
 
 /** The contact surface a meeting reads. */
 export namespace IAutoMovieMotionMeetingKind {
+  /** A set of admitted points and the cause that stopped its preparation. */
+  export type IPlacementResult = IAutoMovieResult<
+    Record<string, IAutoMovieVector3>,
+    IAutoMovieMotionError,
+    Record<string, IAutoMovieVector3> | null
+  >;
+
   /**
    * A contact's world point and outward normal before the meeting grants solid
    * contact.

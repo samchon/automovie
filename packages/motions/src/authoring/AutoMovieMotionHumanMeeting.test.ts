@@ -1783,7 +1783,7 @@ describe("meeting mixed rig link", () => {
     const distance: number = 0.8;
     const speed: number = 1.05;
     const followingStride: number = (leaderBody.measure.hipHeight / followerBody.measure.hipHeight) ** 0.75;
-    const leadingWalk = AutoMovieMotionHumanStep.locomote(leader, {
+    const leadingWalk = requireMotionValue(AutoMovieMotionHumanStep.locomote(leader, {
       phases: leadingClock,
       mode: "walk",
       speed,
@@ -1792,7 +1792,7 @@ describe("meeting mixed rig link", () => {
       armSwing: 0,
       start: "walk",
       end: "end",
-    });
+    }));
     const raised: IAutoMovieMotionHumanPosture = {
       ...leader.entry.posture,
       joints: { leftLowerArm: [65, 0, 0] },
@@ -1851,10 +1851,10 @@ describe("meeting mixed rig link", () => {
       start: "walk",
       end: "end",
     } as const;
-    const followingWalk = AutoMovieMotionHumanStep.locomote(follower, {
+    const followingWalk = requireMotionValue(AutoMovieMotionHumanStep.locomote(follower, {
       ...gait,
       lead: "right",
-    });
+    }));
     const reaching: IAutoMovieMotionHumanPosture = {
       ...follower.entry.posture,
       joints: {
@@ -1900,10 +1900,10 @@ describe("meeting mixed rig link", () => {
         z: follower.entry.posture.root.z - openingLeader.root.z,
       },
     };
-    const wrongFoot = AutoMovieMotionHumanStep.locomote(follower, {
+    const wrongFoot = requireMotionValue(AutoMovieMotionHumanStep.locomote(follower, {
       ...gait,
       lead: "left",
-    });
+    }));
     const mismatch = AutoMovieMotionHumanMeeting.prepareLinkPair({
       ...pairInput,
       follower: { ...pairInput.follower, walk: wrongFoot },

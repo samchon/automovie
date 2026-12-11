@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStep,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -19,6 +18,9 @@ import type { ICross as ICurtsyCrossCross } from "../curtsy/curtsy-cross/ICross"
 import { curtsyCross } from "../curtsy/curtsyCross";
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { prepareHumanFootSole } from "../foot-support/prepareHumanFootSole";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
 import { prepareMotionIntervalLinear } from "../phase-clock/prepareMotionIntervalLinear";
 import {
@@ -28,8 +30,6 @@ import { admitStepGround } from "../prepared-tracks/prepare-step-footwork/admitS
 import { prepare as prepareStepFootworkPrepare } from "../prepared-tracks/prepare-step-footwork/prepare";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Place the outgoing cross from curtsy.ts (e18bc0389) on its supporting floor.
@@ -39,11 +39,20 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
 export function prepareStepCross<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   { phases, time, side, by }: IAutoMovieMotionHumanStep.ICross<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
-  admitStepGround(context);
-  HumanMotionBound.above("by", by, 0, "m");
-  const land: number = phases.time(time);
-  HumanMotionBound.above("time", land, 0, "s");
+): ReturnType<typeof prepareStepFootworkPrepare> {
+  const ground = admitStepGround(context);
+  if (!ground.success) return ground;
+  const distance = admitHumanNumericRange("by", by, {
+    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m",
+  });
+  if (!distance.success) return distance;
+  const clock = readHumanValidation(context, () => phases.time(time));
+  if (!clock.success) return clock;
+  const land: number = clock.value;
+  const landing = admitHumanNumericRange("time", land, {
+    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
+  });
+  if (!landing.success) return landing;
   const leave: number = (18 / 35) * land;
   const front: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const support: IAutoMovieMotionHumanFoot.IPlacement = context.entry.feet[front];
@@ -79,7 +88,7 @@ export function prepareStepCross<Instant extends string>(
     (frontAnkle.x - rearAnkle.x) * sign <= 0 ||
     heights.some((height): boolean => height - floor > AutoMovieEngineFilmTolerance.SITE)
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "base",
       axis: "base",
       value: context.entry.base.kind,

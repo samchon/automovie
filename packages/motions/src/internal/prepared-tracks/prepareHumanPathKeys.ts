@@ -1,4 +1,4 @@
-import type { IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { prepareHumanPathError } from "../action-preparation/prepareHumanPathError";
 import type { IHumanPathKey } from "./IHumanPathKey";
@@ -14,11 +14,13 @@ export function prepareHumanPathKeys(
   path: (t: number) => IAutoMovieRigidTransform,
   stops: readonly number[],
   required: readonly number[] = stops,
-): IHumanPathKey[] {
-  return prepareKeyHumanPath(path, stops)(
-    placeHumanKeys({
-      times: required,
-      error: prepareHumanPathError(path, stops),
-    }),
-  );
+): IAutoMovieResult<IHumanPathKey[], IAutoMovieMotionError, IHumanPathKey[] | null> {
+  const placed = placeHumanKeys({
+    times: required,
+    error: prepareHumanPathError(path, stops),
+  });
+  const read = prepareKeyHumanPath(path, stops);
+  return placed.success
+    ? { ...placed, value: read(placed.value) }
+    : { ...placed, value: placed.value === null ? null : read(placed.value) };
 }

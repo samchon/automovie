@@ -103,6 +103,8 @@ export function motionMeetingMet(
   const surfaces:
     | Record<string, IAutoMovieMotionMeetingKind.ISurface>
     | undefined = solid ? kind.surfaces?.(ordered) : undefined;
+  const placed = solid && surfaces === undefined ? kind.placeResult?.(ordered) : undefined;
+  if (placed?.success === false && placed.value === null) return { ...placed, value: null };
   let world: Record<string, IAutoMovieVector3>;
   let normals: Record<string, IAutoMovieVector3> | undefined;
   let turns: Record<string, number> | undefined;
@@ -120,7 +122,8 @@ export function motionMeetingMet(
       normals[name] = turned(surface.normal);
       if (surface.turn !== undefined) (turns ??= {})[name] = surface.turn;
     }
-  } else if (solid && kind.place !== undefined) world = kind.place(ordered);
+  } else if (placed?.value != null) world = placed.value;
+  else if (solid && kind.place !== undefined) world = kind.place(ordered);
   else {
     world = {};
     for (const [name, place] of Object.entries(kind.contacts))
@@ -175,12 +178,12 @@ export function motionMeetingMet(
     relax: window?.end ?? relaxed!.end + shift,
   };
   const tabletop: ReturnType<NonNullable<IAutoMovieMotionMeetingKind["tabletop"]>> | undefined =
-    kind.tabletop?.(ordered, instants);
+    placed?.success === false ? undefined : kind.tabletop?.(ordered, instants);
 
   // A coupling is the kind's, from the ordered roles, and only when every
   // role is present.
   const coupling: IAutoMovieMotionCoupling | undefined =
-    solid && tabletop?.success !== false && kind.couple !== undefined
+    solid && placed?.success !== false && tabletop?.success !== false && kind.couple !== undefined
       ? kind.couple(ordered, instants)
       : undefined;
   const local: (world: IAutoMovieVector3) => IAutoMovieVector3 =
@@ -203,12 +206,14 @@ export function motionMeetingMet(
         subject: r.subject,
       }),
     ),
-    solid: solid && tabletop?.success !== false,
+    solid: solid && placed?.success !== false && tabletop?.success !== false,
     ...(coupling === undefined ? {} : { coupling }),
   };
-  return tabletop?.success === false
-    ? { ...tabletop, value: meeting }
-    : { success: true, value: meeting, ...(tabletop?.warnings === undefined ? {} : { warnings: tabletop.warnings }) };
+  const warnings = [...(placed?.warnings ?? []), ...(tabletop?.warnings ?? [])];
+  const notes = warnings.length === 0 ? {} : { warnings };
+  if (placed?.success === false) return { ...placed, value: meeting, ...notes };
+  if (tabletop?.success === false) return { ...tabletop, value: meeting, ...notes };
+  return { success: true, value: meeting, ...notes };
 
   function refuse(
     finding: IHumanMotionAbortProps,

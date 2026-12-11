@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareStepShuffleLocomotion } from "../locomotion-shuffle/prepareStepShuffleLocomotion";
 import type { IStepLocomotion as IPrepareStepLocomotionStepLocomotion } from "../step-authoring/prepare-step-locomotion/IStepLocomotion";
 import { prepare as prepareStepLocomotionPrepare } from "../step-authoring/prepare-step-locomotion/prepare";
@@ -17,33 +19,33 @@ export function prepareLocomotion(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IMeasureLocomote,
   opening?: number,
-): IAutoMovieMotionHumanStep.IPreparedLocomotion {
-  if (props.mode === "shuffle")
-    return prepareStepShuffleLocomotion(context, props);
-  const prepared = prepareStepLocomotionPrepare(
+): IAutoMovieResult<IAutoMovieMotionHumanStep.IPreparedLocomotion, IAutoMovieMotionError, IAutoMovieMotionHumanStep.IPreparedLocomotion | null> {
+  if (props.mode === "shuffle") {
+    const shuffle = readHumanValidation(context, () => prepareStepShuffleLocomotion(context, props));
+    return shuffle.success ? shuffle.value : shuffle;
+  }
+  const read = readHumanValidation(context, () => prepareStepLocomotionPrepare(
     context,
     props,
     opening,
-  );
-  for (const warning of prepared.warnings ?? []) context.notice?.(warning);
-  if (!prepared.success) for (const finding of prepared.errors) context.notice?.(finding);
-  const stepped: IPrepareStepLocomotionStepLocomotion | undefined = prepared.success
-    ? prepared.value
-    : prepared.value ?? { end: 0, stages: [] };
-  if (stepped !== undefined)
+  ));
+  if (!read.success) return read;
+  const prepared = read.value;
+  if (!prepared.success)
+    return { ...prepared, value: prepared.value === null ? null : steps(prepared.value) };
+  if (prepared.value !== undefined) return { ...prepared, value: steps(prepared.value) };
+  return readHumanValidation(context, () => {
+    const plan: IHumanWalkPlan = planHumanWalk(context, props);
+    return {
+      end: plan.end,
+      place: (window) => placeWalk(context, plan, props, window, opening ?? window.phases.time(window.start)),
+    } satisfies IAutoMovieMotionHumanStep.IPreparedLocomotion;
+  });
+
+  function steps(stepped: IPrepareStepLocomotionStepLocomotion): IAutoMovieMotionHumanStep.IPreparedLocomotion {
     return {
       end: stepped.end,
-      place: <Instant extends string>(
-        window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
-      ): IAutoMovieMotionHumanPreparedPart =>
-        placeStepped(context, stepped, window, opening ?? window.phases.time(window.start)),
+      place: (window) => placeStepped(context, stepped, window, opening ?? window.phases.time(window.start)),
     };
-  const plan: IHumanWalkPlan = planHumanWalk(context, props);
-  return {
-    end: plan.end,
-    place: <Instant extends string>(
-      window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
-    ): IAutoMovieMotionHumanPreparedPart =>
-      placeWalk(context, plan, props, window, opening ?? window.phases.time(window.start)),
-  };
+  }
 }

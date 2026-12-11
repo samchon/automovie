@@ -1,11 +1,13 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCoupled,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEffectorHand,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -23,7 +25,7 @@ import { prepareSupportWalk } from "./prepareSupportWalk";
  */
 export function humanCoupledSupportedWalk(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoupled.ISupportedWalk>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { helper, second } = context.params;
   const drawn = (
     side: AutoMovieHumanSide,
@@ -67,7 +69,7 @@ export function humanCoupledSupportedWalk(
     distance: Math.max(left.travel, right.travel),
     target: 0,
   }).duration;
-  const { phases, walk } = prepareSupportWalk(
+  const support = prepareSupportWalk(
     context,
     "helped",
     [
@@ -76,6 +78,14 @@ export function humanCoupledSupportedWalk(
     ],
     need,
   );
+  if (!support.success && support.value === null) return { ...support, value: null };
+  const { phases, walk } = support.value!;
+  if (!support.success) return {
+    ...support,
+    value: AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: { ...phases, events: () => [] }, base: walk, parts: [], interrupts: {},
+    }),
+  };
   const arm = (
     side: AutoMovieHumanSide,
     goal: IAutoMovieMotionHumanEffectorGoal,
@@ -86,7 +96,7 @@ export function humanCoupledSupportedWalk(
     beneath: walk,
     recourse: [],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: walk,
     parts: [
@@ -97,4 +107,5 @@ export function humanCoupledSupportedWalk(
     ],
     interrupts: {},
   });
+  return { ...support, value };
 }

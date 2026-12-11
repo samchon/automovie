@@ -1,10 +1,12 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCoupled,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -21,10 +23,10 @@ import { prepareSupportWalk } from "./prepareSupportWalk";
  */
 export function humanCoupledSupportingWalk(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoupled.ISupportingWalk>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { of: helped, beside, side } = context.params;
   const near: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const { phases, walk } = prepareSupportWalk(
+  const support = prepareSupportWalk(
     context,
     side === "left" ? "helper" : "second",
     [
@@ -33,6 +35,14 @@ export function humanCoupledSupportingWalk(
     ],
     0,
   );
+  if (!support.success && support.value === null) return { ...support, value: null };
+  const { phases, walk } = support.value!;
+  if (!support.success) return {
+    ...support,
+    value: AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: { ...phases, events: () => [] }, base: walk, parts: [], interrupts: {},
+    }),
+  };
   const far: IAutoMovieMotionHumanMeeting.ILinkHold = {
     effector: { type: "hand", side, surface: "grip" },
     on: { type: "site", site: side === "left" ? "wristLeft" : "wristRight" },
@@ -72,22 +82,18 @@ export function humanCoupledSupportingWalk(
     side === "left"
       ? { left: approach(side, far), right: approach(near, close) }
       : { left: approach(near, close), right: approach(side, far) };
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
+  const reached = AutoMovieMotionHumanReach.both(context, arms);
+  const linked = AutoMovieMotionHumanMeeting.link(
+    AutoMovieMotionHumanAuthoring.over(context, [walk]),
+    { phases, partner: helped, holds: [far, close], role: "lead", start: "walk" },
+  );
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases: linked.success ? phases : { ...phases, events: () => [] },
     base: walk,
-    parts: [
-      AutoMovieMotionHumanReach.both(context, arms),
-      AutoMovieMotionHumanMeeting.link(
-        AutoMovieMotionHumanAuthoring.over(context, [walk]),
-        {
-          phases,
-          partner: helped,
-          holds: [far, close],
-          role: "lead",
-          start: "walk",
-        },
-      ),
-    ],
+    parts: linked.value === null ? [reached] : [reached, linked.value],
     interrupts: {},
   });
+  const warnings = [...(support.warnings ?? []), ...(linked.warnings ?? [])];
+  const notes = warnings.length === 0 ? {} : { warnings };
+  return linked.success ? { success: true, value, ...notes } : { ...linked, value, ...notes };
 }

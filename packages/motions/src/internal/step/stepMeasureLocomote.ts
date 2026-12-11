@@ -20,8 +20,10 @@ export function stepMeasureLocomote(
   props: IAutoMovieMotionHumanStep.IMeasureLocomote,
 ): IAutoMovieMotionHumanStep.ILocomoteMeasure {
   const read = readHumanValidation(context, (): IAutoMovieMotionHumanStep.ILocomoteMeasure => {
-    if (props.mode === "shuffle")
-      return { success: true, value: prepareStepShuffleLocomotion(context, props).measure() };
+    if (props.mode === "shuffle") {
+      const shuffle = prepareStepShuffleLocomotion(context, props);
+      return shuffle.success ? { ...shuffle, value: shuffle.value.measure() } : shuffle;
+    }
     const stepped = prepareStepLocomotionPrepare(
       context,
       props,

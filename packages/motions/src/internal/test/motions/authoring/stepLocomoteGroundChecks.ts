@@ -19,6 +19,7 @@ import {
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanStep,
 } from "../../../../index";
+import { requireMotionValue } from "../requireMotionValue";
 import assert from "node:assert/strict";
 
 import { nclose } from "@automovie/config";
@@ -70,12 +71,12 @@ export namespace stepLocomoteGroundChecks {
     route: IAutoMovieMotionHumanStep.IMeasureLocomote,
   ): void {
     const flat: IAutoMovieMotionHumanStep.IPreparedLocomotion =
-      AutoMovieMotionHumanStep.prepareLocomote(context, route);
+      requireMotionValue(AutoMovieMotionHumanStep.prepareLocomote(context, route));
     const level: IAutoMovieMotionHumanStep.IPreparedLocomotion =
-      AutoMovieMotionHumanStep.prepareLocomote(context, {
+      requireMotionValue(AutoMovieMotionHumanStep.prepareLocomote(context, {
         ...route,
         ground: { height: () => 0 },
-      });
+      }));
     assert.ok(nclose(flat.end, level.end));
     const before: (t: number) => IAutoMovieResolvedBones = prepareBones(
       context,
@@ -115,7 +116,7 @@ export namespace stepLocomoteGroundChecks {
       });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
-      base: planned.place({ phases, start: "start", end: "hold" }),
+      base: requireMotionValue(planned.place({ phases, start: "start", end: "hold" })),
       parts: [],
     });
   }

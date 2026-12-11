@@ -355,15 +355,12 @@ export namespace AutoMovieMotionHumanSocial {
    *
    * @param context The helped person's context: the helpers' subjects and the
    *   seconds walked; the helpers stand placed as the act opens.
-   * @returns The prepared drape and walk.
-   * @throws {Error} `parameter` on `duration` for no
-   *   positive seconds; `reach` on a wrist its arm cannot lay on the helper's
-   *   neck; and as `AutoMovieMotionHumanStep.locomote` refuses the walk.
+   * @returns The prepared drape and walk, or the finding and any placed walk.
    * @mechanics delegated
    */
   export function supportedWalk(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoupled.ISupportedWalk>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof humanCoupledSupportedWalk> {
     return humanCoupledSupportedWalk(context);
   }
 
@@ -388,16 +385,12 @@ export namespace AutoMovieMotionHumanSocial {
    *
    * @param context The helper's context: the helped person, the other helper,
    *   the side and the seconds walked.
-   * @returns The prepared holds and walk.
-   * @throws {Error} `parameter` on `duration` for no
-   *   positive seconds; `participant` when the helped person has not been
-   *   placed; as `AutoMovieMotionHumanMeeting.link` refuses a hold; and as
-   *   `AutoMovieMotionHumanStep.locomote` refuses the walk.
+   * @returns The prepared holds and walk, or the finding and any placed walk.
    * @mechanics delegated
    */
   export function supportingWalk(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoupled.ISupportingWalk>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof humanCoupledSupportingWalk> {
     return humanCoupledSupportingWalk(context);
   }
 

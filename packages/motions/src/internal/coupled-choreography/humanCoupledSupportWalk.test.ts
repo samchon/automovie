@@ -20,14 +20,12 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanPerformance,
-  HumanMotionAbort,
   AutoMovieMotionHumanSocial,
 } from "../../index";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import type { HumanCoupledSupportWalkRole } from "./HumanCoupledSupportWalkRole";
 import { humanCoupledSupportWalk } from "./humanCoupledSupportWalk";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A walk supported between two helpers, played as a scene plays it.
@@ -203,21 +201,16 @@ describe("coupled support walk", () => {
 
   test("refuses a supported walk of no seconds", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    assert.throws(
-      () =>
-        AutoMovieMotionHumanSocial.supportingWalk(
-          motionActionContext<IAutoMovieMotionHumanCoupled.ISupportingWalk>(body, {
-            duration: 0,
-            of: CAST.helped,
-            beside: CAST.second,
-            side: "left",
-          }),
-        ),
-      (error: unknown) =>
-        isHumanMotionAbort(error) &&
-        error.kind === "parameter" &&
-        error.axis === "duration",
-      "a walk of 0 s refuses on its duration",
+    const result = AutoMovieMotionHumanSocial.supportingWalk(
+      motionActionContext<IAutoMovieMotionHumanCoupled.ISupportingWalk>(body, {
+        duration: 0,
+        of: CAST.helped,
+        beside: CAST.second,
+        side: "left",
+      }),
     );
+    assert.ok(!result.success && result.value === null);
+    assert.equal(result.errors[0]?.kind, "parameter");
+    assert.equal(result.errors[0]?.axis, "duration", "a walk of 0 s refuses on its duration");
   });
 });
