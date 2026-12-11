@@ -19,6 +19,7 @@ import { prepareWalkLegAnkleRange } from "../locomotion/prepareWalkLegAnkleRange
 import { prepareWalkReachSwingPrepareFlexion } from "../locomotion/prepareWalkReachSwingPrepareFlexion";
 import { walkReachPrepareSwing } from "../locomotion/walkReachPrepareSwing";
 import { prepareHumanKeyReader } from "../prepared-tracks/prepareHumanKeyReader";
+import { LEFT } from "../reference-frames/LEFT";
 import { ZERO } from "../reference-frames/ZERO";
 import { type IWalkFootEnd } from "../walk-foot-contacts/IWalkFootEnd";
 import { type IWalkFootSwing } from "../walk-foot-contacts/IWalkFootSwing";
@@ -34,24 +35,22 @@ import type { IHumanWalkPrint } from "../walk-footprints/IHumanWalkPrint";
 import type { IHumanWalkStep } from "../walk-footprints/IHumanWalkStep";
 import type { IHumanWalkBearing } from "./IHumanWalkBearing";
 import type { IHumanWalkFootTracks } from "./IHumanWalkFootTracks";
+import type { IWalkFootRate } from "./prepare-human-walk-foot-tracks/IWalkFootRate";
 import type { IWalkFootSpan } from "./prepare-human-walk-foot-tracks/IWalkFootSpan";
 import type { IWalkSwingPelvis } from "./prepare-human-walk-foot-tracks/IWalkSwingPelvis";
 import { bake } from "./prepare-human-walk-foot-tracks/bake";
 import { preparePivot } from "./prepare-human-walk-foot-tracks/preparePivot";
 import { prepareTerrainClearance } from "./prepare-human-walk-foot-tracks/prepareTerrainClearance";
 import { stepsBackward } from "./prepare-human-walk-foot-tracks/stepsBackward";
-import { LEAST } from "./prepare-human-walk/LEAST";
 
 /**
  * Prepare native walk foot tracks on the planned footfalls.
  *
  * The heel and toe each hold their own world point while the ankle pitches.
  * The swing joins those same placements and clears the floor, limiting the
- * pitch against the already keyed hip while preserving the sole trajectory.
- * A swinging ankle stays within the leg's reach of that hip, its knee bent at
- * least `LEAST` degrees: where the swing, still gathering speed after toe-off,
- * would trail further behind the travelling hip, the ankle is carried forward
- * at its own height, as the thigh's swing carries it.
+ * pitch against the planned hip while preserving the sole trajectory. The
+ * root's following stage lowers the pelvis against these baked foot paths
+ * to preserve the available knee flexion.
  * All geometry is baked before the evaluator closes the leg.
  *
  * @param body The measured body and its canonical sole geometry.
@@ -75,6 +74,11 @@ export function prepareHumanWalkFootTracks(
     prepareHumanFootOffset(body, side, "toe");
   const ball: ReturnType<typeof prepareHumanFootOffset> =
     prepareHumanFootOffset(body, side, "ball");
+  const toeSocket = body.surfaces.sockets[side === "left" ? "toeLeft" : "toeRight"];
+  // With counter-rotating toes the socket's vector beyond the toe joint is
+  // stationary in world space. Only the ankle-to-joint lever turns.
+  const toeLever: IAutoMovieVector3 =
+    toeSocket.bone === `${side}Foot` ? toe(0) : prepareHumanFootOffset(body, side, "mtp")(0);
   const offsets: Record<IAutoMovieMotionHumanFoot.Socket, (toes: number) => IAutoMovieVector3> =
     { heel, ball, toe };
   const lever: number = Math.max(
@@ -88,26 +92,6 @@ export function prepareHumanWalkFootTracks(
     prepareWalkLegAnkleRange(body);
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const measure: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const reach: number = Math.sqrt(
-    measure.thigh ** 2 +
-      measure.shank ** 2 +
-      2 * measure.thigh * measure.shank * Math.cos((LEAST * Math.PI) / 180),
-  );
-  // The foot with its ankle brought within reach of the hip, horizontally.
-  function reachable(hipAt: IAutoMovieVector3, foot: IWalkFootEnd): IWalkFootEnd {
-    const x: number = foot.ankle.x - hipAt.x;
-    const z: number = foot.ankle.z - hipAt.z;
-    const drop: number = hipAt.y - foot.ankle.y;
-    const apart: number = Math.hypot(x, z);
-    if (apart < 1e-9 || apart * apart + drop * drop <= reach * reach || drop >= reach)
-      return foot;
-    const scale: number = Math.sqrt(reach * reach - drop * drop) / apart;
-    return {
-      ...foot,
-      ankle: { x: hipAt.x + x * scale, y: foot.ankle.y, z: hipAt.z + z * scale },
-    };
-  }
   return (plan, hip, pelvis, start, end): IHumanWalkFootTracks => {
     const terrain: IHumanWalkPlan["ground"] = plan.ground;
     const clearanceAt: IWalkFootSwing["clearanceAt"] =
@@ -167,24 +151,39 @@ export function prepareHumanWalkFootTracks(
       const pushAt: number = Math.max(time, step.lifts - 0.4 * plan.period);
       onHeel(pushAt, down);
       let from: IWalkFootEnd = down;
+      let leave: IWalkFootRate | undefined;
       if (step.lifts > pushAt) {
         const rock: (pitch: number) => IWalkFootEnd =
           preparePivot(down, footprint, toe, true);
+        const middle: number = 0.5;
+        const rate: number = (LEAVING - RISING) / (1 - middle);
         const pitch: (u: number) => readonly number[] = prepareHumanKeyReader({
           type: "scalar",
           keys: [
             { type: "stop", time: 0, value: 0 },
-            { type: "pass", time: 0.5, value: RISING },
-            { type: "stop", time: 1, value: LEAVING },
+            { type: "pass", time: middle, value: RISING },
+            { type: "velocity", time: 1, value: LEAVING, velocity: rate },
           ],
         });
+        from = rock(LEAVING);
+        const plantarflexion: number = rate / (step.lifts - pushAt);
+        leave = {
+          ankle: AutoMovieEngineQuaternion.rotateVector(
+            from.rotation,
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.cross(toeLever, LEFT),
+              (plantarflexion * Math.PI) / 180,
+            ),
+          ),
+          plantarflexion,
+        };
         spans.push({
           start: pushAt,
           end: step.lifts,
           read: (u: number): IWalkFootEnd => rock(pitch(u)[0]!),
+          lastRate: leave,
         });
         plant(pushAt, step.lifts, "toe");
-        from = rock(LEAVING);
       }
       const landing: IWalkFootEnd = flat(step, step.lands);
       const range: ReturnType<typeof ankleRange> = ankleRange(step.yaw);
@@ -212,7 +211,10 @@ export function prepareHumanWalkFootTracks(
           from,
           to,
           end: span,
-          velocity: ZERO,
+          velocity: leave?.ankle ?? ZERO,
+          ...(leave === undefined ? {} : {
+            rates: { pitch: -leave.plantarflexion, toes: leave.plantarflexion },
+          }),
           lift: WALK_NATIVE_SWING_LIFT,
           settles: true,
           impact: false,
@@ -225,14 +227,6 @@ export function prepareHumanWalkFootTracks(
         offsets[lowest(from).socket];
       const arrival: (toes: number) => IAutoMovieVector3 =
         offsets[lowest(to).socket];
-      spans.push({
-        start: step.lifts,
-        end: step.lands,
-        read: (u: number): IWalkFootEnd =>
-          u === 0 || u === 1 || flexion !== undefined
-            ? sample(u)
-            : reachable(hip(step.lifts + u * span), sample(u)),
-      });
       const sample: (u: number) => IWalkFootEnd = (u: number): IWalkFootEnd => {
         if (u === 0) return from;
         if (u === 1) return to;
@@ -280,6 +274,12 @@ export function prepareHumanWalkFootTracks(
           }),
         };
       };
+      spans.push({
+        start: step.lifts,
+        end: step.lands,
+        read: sample,
+        ...(leave === undefined ? {} : { firstRate: leave }),
+      });
       footprint = step;
       time = step.lands;
     }

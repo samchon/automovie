@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A tether refusal.
@@ -7,8 +7,8 @@ export function refuseHumanTether(
   axis: string,
   value: string | number,
   reason: string,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "parameter",
     axis,
     value,

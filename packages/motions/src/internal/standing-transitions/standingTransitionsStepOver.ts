@@ -2,8 +2,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionParams,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
 import {
@@ -23,14 +21,18 @@ export function standingTransitionsStepOver(
   context: IAutoMovieMotionHumanActionContext<
     IAutoMovieMotionHumanActionParams["stepOver"]
   >,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const {
     obstacle,
     manner,
     ...landing
   }: IAutoMovieMotionHumanActionParams["stepOver"] = context.params;
-  const { lead, trail }: IAutoMovieMotionHumanStep.IOverMeasure =
-    AutoMovieMotionHumanStep.measureOver(context, { obstacle });
+  const measured = AutoMovieMotionHumanStep.measureOver(context, {
+      obstacle,
+      ...(landing.lead === undefined ? {} : { lead: landing.lead }),
+  });
+  if (!measured.success) return measured;
+  const { lead, trail }: typeof measured.value = measured.value;
   const phases: IAutoMovieMotionHumanPhases<StepOverInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       ...(manner === undefined ? {} : { manner }),
@@ -42,7 +44,7 @@ export function standingTransitionsStepOver(
         { name: "trailContact", length: SETTLE },
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanStep.over(context, {
       ...landing,
@@ -58,4 +60,7 @@ export function standingTransitionsStepOver(
     parts: [],
     interrupts: STEP_OVER_CUTS,
   });
+  return measured.warnings === undefined
+    ? prepared
+    : { ...prepared, warnings: [...measured.warnings, ...(prepared.warnings ?? [])] };
 }

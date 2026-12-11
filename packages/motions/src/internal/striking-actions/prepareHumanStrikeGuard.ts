@@ -4,7 +4,8 @@ import type {
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -28,30 +29,28 @@ import {
 import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/AutoMovieMotionHumanPhases";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { GUARD_FORM } from "./prepare-human-strike-guard/GUARD_FORM";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Takes the stance, then holds its guard through the authored window. */
 export function prepareHumanStrikeGuard(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGuard.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const p: IAutoMovieMotionHumanGuard.IParams = context.params;
-  const duration: number = AutoMovieMotionHumanRefusal.Bound.least(
-    "duration",
-    p.duration ?? 1,
-    GUARD_FORM,
-    "s",
-  );
+  const window: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("duration", p.duration ?? 1, {
+    kind: "range", minimum: GUARD_FORM, maximum: null, unit: "s",
+  });
+  if (!window.success) return window;
+  const duration: number = window.value;
   const lead: AutoMovieHumanSide | undefined =
     p.stance === undefined
       ? undefined
       : p.stance === "orthodox"
         ? "left"
         : "right";
-  const phases: IAutoMovieMotionHumanPhases<"form" | "set" | "start" | "end"> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"form" | "set">> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       ...(p.manner === undefined ? {} : { manner: p.manner }),
       phases: [
         { name: "form", length: GUARD_FORM, event: false },
@@ -61,8 +60,9 @@ export function prepareHumanStrikeGuard(
         },
       ],
     });
-  const stance: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanGuard.take(context, {
+  if (!clock.success) return clock;
+  const phases: typeof clock.value = clock.value;
+  const prepared: ReturnType<typeof AutoMovieMotionHumanGuard.take<"form" | "set" | "start" | "end">> = AutoMovieMotionHumanGuard.take(context, {
       phases,
       start: "start",
       end: "set",
@@ -71,7 +71,20 @@ export function prepareHumanStrikeGuard(
         ? {}
         : { facing: AutoMovieMotionHumanFrame.of(context, { target: p.facing }) }),
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  if (!prepared.success) {
+    if (prepared.value === null) return withContactWarnings({ ...prepared, value: null }, clock);
+    const available: IAutoMovieMotionHumanPhases<"form" | "start" | "end"> = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "form", length: prepared.value.end, fixed: true, event: false }],
+    });
+    const prefix: typeof available = { ...available, events: (): [] => [] };
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases: prefix,
+      base: AutoMovieMotionHumanBase.entered(context, { phases: prefix }),
+      parts: [withContactWarnings(prepared, clock)],
+    });
+  }
+  const stance: typeof prepared.value = prepared.value;
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [
         { target: "guard", window: "anytime", blend: 0.15 },
@@ -79,12 +92,16 @@ export function prepareHumanStrikeGuard(
         { target: "kick", window: "anytime", blend: 0.1 },
         { target: "defend", window: "anytime", blend: 0.1 },
         { target: "step", window: "anytime", blend: 0.1 },
+        { target: "knee", window: "anytime", blend: 0.1 },
+        { target: "closeStrike", window: "anytime", blend: 0.1 },
+        { target: "footStrike", window: "anytime", blend: 0.1 },
       ],
     }),
+    family: "guard",
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
-      stance,
+      withContactWarnings(prepared, clock),
       AutoMovieMotionHumanGuard.hold(
         AutoMovieMotionHumanAuthoring.over(context, [stance]),
         {

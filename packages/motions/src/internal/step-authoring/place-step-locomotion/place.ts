@@ -10,7 +10,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
-import { admitStepMovingOpening } from "../prepare-step-locomotion-turn/admitStepMovingOpening";
 import type { IStepLocomotionStage as IPlaceStepLocomotionStepLocomotionStage } from "./IStepLocomotionStage";
 import { placeEvents as placeStepLocomotionPlaceEvents } from "./placeEvents";
 
@@ -20,9 +19,9 @@ export function place(
   stages: readonly IPlaceStepLocomotionStepLocomotionStage[],
   arrival: number,
   end: number,
+  arrives: boolean,
 ): IAutoMovieMotionHumanPreparedPart {
   const first: IPlaceStepLocomotionStepLocomotionStage = stages[0]!;
-  if (first.moving === true) admitStepMovingOpening(first.start);
   const last: IPlaceStepLocomotionStepLocomotionStage = stages.at(-1)!;
   const stageAt: (t: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAfter(
@@ -53,7 +52,7 @@ export function place(
     hands: (["left", "right"] as const).filter((side) =>
       stages.some(({ plan }) => plan.hands?.includes(side)),
     ),
-    events: placeStepLocomotionPlaceEvents(stages, last),
+    events: placeStepLocomotionPlaceEvents(stages, last, arrives),
     contacts: stages.flatMap((stage, index): IAutoMovieMotionHumanContactWindow[] => {
       const { start, plan }: IPlaceStepLocomotionStepLocomotionStage = stage;
       const boundary: number = stages[index + 1]?.start ?? end;

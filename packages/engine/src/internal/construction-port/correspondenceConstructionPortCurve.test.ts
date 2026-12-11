@@ -9,14 +9,14 @@ describe("correspondenceConstructionPortCurve", () => {
   const surface: IAutoMovieSolidSurface = {
     name: "cylinder",
     orientation: 1,
-    jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => ({
+    jet: (u, v) => ({ success: true, value: {
       p: [Math.cos(v), Math.sin(v), u],
       u: [0, 0, 1],
       v: [-Math.sin(v), Math.cos(v), 0],
       uu: [0, 0, 0],
       uv: [0, 0, 0],
       vv: [-Math.cos(v), -Math.sin(v), 0],
-    }),
+    } }),
   };
   const child: IAutoMovieConstructionSplitBand.ISide = { surface, station: 0, into: 1 };
   // A loop of radius 2 about the rail whose first chord is short.

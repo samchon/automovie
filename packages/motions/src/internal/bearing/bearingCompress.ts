@@ -7,24 +7,27 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionInfluence,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanTrackBase } from "../prepared-tracks/prepareHumanTrackBase";
 import { readHumanBodySurfaceFrame } from "../reference-frames/readHumanBodySurfaceFrame";
 import { siteOf } from "./siteOf";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Yield the chest wall along its surface normal under a moving contact.
@@ -32,9 +35,9 @@ import { siteOf } from "./siteOf";
 export function bearingCompress<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBearing.ICompress<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   if (props.depth <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "depth",
       value: props.depth,
@@ -47,42 +50,42 @@ export function bearingCompress<Instant extends string>(
       },
       reason: `the chest cannot yield ${props.depth} m`,
       fix: "give a positive depth in metres",
-    });
+    }, context.offset);
   const limit: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "compress.limit" });
   const most: number = limit.value * context.body.measure.chestDepth;
   if (props.depth > most)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "depth",
       value: props.depth,
       feasible: { kind: "range", minimum: 0, maximum: most, unit: "m" },
       reason: `the chest yields at most ${most.toFixed(3)} m`,
       fix: "give a depth within the chest's yield",
-    });
+    }, context.offset);
 
-  const influence: IAutoMovieMotionInfluence = props.phases.influence({
-    start: props.start,
-    end: props.end,
-  });
+  const window: ReturnType<typeof readHumanValidation<IAutoMovieMotionInfluence>> =
+    readHumanValidation(context, (): IAutoMovieMotionInfluence => props.phases.influence({
+      start: props.start,
+      end: props.end,
+    }));
+  if (!window.success) return window;
+  const influence: IAutoMovieMotionInfluence = window.value;
   const start: number = influence.start;
-  try {
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.by })(start);
-  } catch (error: unknown) {
-    if (
-      error instanceof AutoMovieMotionHumanRefusal &&
-      error.kind !== "participant" &&
-      error.kind !== "affordance"
-    )
-      throw error;
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "participant",
-      axis: "by",
-      value: props.by,
-      reason: error instanceof Error ? error.message : String(error),
-      fix: "name a pressing contact the performance places",
-    });
-  }
+  const contact: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> = readHumanValidation(
+    context,
+    (): IAutoMovieRigidTransform => AutoMovieMotionHumanFrame.prepareAt(context, { target: props.by })(start),
+    start,
+  );
+  if (!contact.success)
+    return {
+      ...contact,
+      errors: contact.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError =>
+        error.kind === "participant" || error.kind === "affordance"
+          ? { ...error, axis: "by", path: "by", source: error }
+          : error,
+      ),
+    };
 
   const site: IAutoMovieMotionFrameTargetSite | null = siteOf(props.site);
   const own: IAutoMovieHumanoidSurfaces.IFrame | undefined =
@@ -97,16 +100,18 @@ export function bearingCompress<Instant extends string>(
     point = { ...own.point };
     inward = AutoMovieEngineVector3.scale(own.normal, -1);
   } else {
-    const pressed: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
+    const pressed: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> = readHumanValidation(
       context,
-      { target: props.site },
-    )(start);
+      (): IAutoMovieRigidTransform => AutoMovieMotionHumanFrame.prepareAt(context, { target: props.site })(start),
+      start,
+    );
+    if (!pressed.success) return pressed;
     const carried: IAutoMovieRigidTransform =
       AutoMovieMotionHumanFrame.prepareAt(context, {
         target: { type: "link", link: bone },
       })(start);
     const local: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareRelative(carried)(pressed);
+      AutoMovieEngineRigidTransform.prepareRelative(carried)(pressed.value);
     point = local.position;
     inward = AutoMovieEngineQuaternion.rotateVector(local.rotation, {
       x: 0,
@@ -115,7 +120,7 @@ export function bearingCompress<Instant extends string>(
     });
   }
   const input: string = `bearing.compress ${props.start}-${props.end}`;
-  return prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: [
       {
         ...prepareHumanTrackBase(humanInfluenceKeys(influence)),
@@ -133,4 +138,5 @@ export function bearingCompress<Instant extends string>(
     inputs: [{ name: input, target: props.by }],
     defaults: [limit.use],
   });
+  return { success: true, value };
 }

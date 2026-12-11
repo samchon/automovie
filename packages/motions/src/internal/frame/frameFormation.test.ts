@@ -3,8 +3,8 @@ import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { frameFormation } from "./frameFormation";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
@@ -67,7 +67,7 @@ test("frameFormation spreads an arc's ends symmetrically and seats one place on 
 });
 
 test("frameFormation refuses a fractional or empty count and a spacing at or below zero", () => {
-  assert.throws(() => frameFormation({ shape: "line", count: 1.5, spacing: 1, center: ORIGIN }), AutoMovieMotionHumanRefusal);
-  assert.throws(() => frameFormation({ shape: "line", count: 0, spacing: 1, center: ORIGIN }), AutoMovieMotionHumanRefusal);
-  assert.throws(() => frameFormation({ shape: "line", count: 2, spacing: 0, center: ORIGIN }), AutoMovieMotionHumanRefusal);
+  assert.throws(() => frameFormation({ shape: "line", count: 1.5, spacing: 1, center: ORIGIN }), isHumanMotionAbort);
+  assert.throws(() => frameFormation({ shape: "line", count: 0, spacing: 1, center: ORIGIN }), isHumanMotionAbort);
+  assert.throws(() => frameFormation({ shape: "line", count: 2, spacing: 0, center: ORIGIN }), isHumanMotionAbort);
 });

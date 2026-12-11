@@ -4,6 +4,8 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieEnvironmentModule,
+  IAutoMovieError,
+  IAutoMovieResult,
   IAutoMoviePlanarPoint,
   IAutoMovieTerrainRecipe,
   IAutoMovieTransform,
@@ -31,10 +33,17 @@ export function prepareTerrainGradePad(
   family: string,
   name: string,
   pad: IAutoMovieTerrainRecipe.IPad,
-): ITerrainGradePad {
+): IAutoMovieResult<ITerrainGradePad, IAutoMovieError, null> {
   const id: string = `${context.id}/${family}/${name}`;
-  const frame: IAutoMovieTransform =
-    pad.at === undefined ? context.frame : context.anchor(pad.at);
+  const placed = pad.at === undefined ? undefined : context.anchor(pad.at);
+  const reference = typeof pad.height === "object" && pad.height.anchor !== undefined
+    ? (pad.height.anchor === pad.at ? placed : context.anchor(pad.height.anchor))
+    : undefined;
+  const anchors = reference === placed ? [placed] : [placed, reference];
+  const errors = [...new Set(anchors.flatMap((result) => result?.success === false ? result.errors : []))];
+  const warnings = [...new Set(anchors.flatMap((result) => result?.warnings ?? []))];
+  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+  const frame: IAutoMovieTransform = placed?.value ?? context.frame;
   if (frame.rotation.x !== 0 || frame.rotation.z !== 0)
     throw new Error(`Terrain grade "${id}" requires an upright pad frame.`);
   const outline: IAutoMoviePlanarPoint[] = pad.outline.map(
@@ -78,11 +87,11 @@ export function prepareTerrainGradePad(
         ? context.frame.translation.y + pad.height
         : pad.height.type === "local"
           ? context.frame.translation.y + pad.height.height
-          : context.anchor(pad.height.anchor).translation.y;
+          : reference!.value!.translation.y;
   const shoulder: number = pad.shoulder ?? 1;
   if (shoulder <= 0)
     throw new Error(
       `Terrain grade "${id}" requires a height and positive shoulder.`,
     );
-  return { id, outline, height, shoulder, cut: pad.cut ?? false };
+  return { success: true, value: { id, outline, height, shoulder, cut: pad.cut ?? false }, warnings };
 }

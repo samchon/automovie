@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { readOriginalHumanF1RootLevels } from "../f1-native-root-level/readOriginalHumanF1RootLevels";
+import { humanResultReason } from "../../result/humanResultReason";
 
 /** Original source controls and exact existing operator correspondence, prepared once without lofting. */
 export function humanF1NativeRootLawCalibrate(
@@ -50,7 +51,7 @@ export function humanF1NativeRootLawCalibrate(
     input.correspondence,
   );
   if (!phasesResult.success)
-    throw new Error(input.name + ": original " + phasesResult.reason);
+    throw new Error(input.name + ": original " + humanResultReason(phasesResult));
   const phases: number[] = phasesResult.value;
   const child: AutoMovieVector3Tuple[] = phases.map(
     (phase: number): AutoMovieVector3Tuple =>

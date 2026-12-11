@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
   AutoMovieRecoveryCurveData,
   AutoMovieRecoveryCurveFormat,
   IAutoMovieRecoveryDefaultObservationOptions,
@@ -10,8 +11,12 @@ import type {
   IAutoMovieRecoverySourceLineage,
 } from "@automovie/interface";
 
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
+import { recoveryCancellation } from "../cancellation/recoveryCancellation";
+import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import {
   convertRecoveryCurveBundle,
 } from "../curve-conversion/convertRecoveryCurveBundle";
@@ -57,8 +62,7 @@ export function observeRecovery(
   input: IAutoMovieRecoveryInput,
   options: IAutoMovieRecoveryOptions = {},
 ): IAutoMovieRecoveryResult<unknown> {
-  const operator: IAutoMovieRecoveryResult<never>["operator"] =
-    "legacy-contour-v1";
+  const operator: IAutoMovieRecoveryResult<never>["operator"] = "contour-v1";
   const cancellation: IRecoveryCancellation = {
     probe: options.cancelled,
     requested: false,
@@ -66,39 +70,40 @@ export function observeRecovery(
   };
   try {
     if (pollRecoveryCancellation(cancellation))
-      return {
-        operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: ["Cancelled before observation"],
-      };
+      return interruptedRecovery(operator, recoveryCancellation("mesh-observation"));
 
-    const value: IAutoMovieRecoveryMeshSections =
+    const extracted: ReturnType<typeof extractRecoveryMeshSections> =
       extractRecoveryMeshSections(
         input,
-        (phase: string, completed: number, total: number): void => {
+        (phase: string, completed: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus => {
           if (pollRecoveryCancellation(cancellation))
-            throw new Error("Observation cancelled");
+            return recoveryCancellation(phase);
           options.onProgress?.(phase, completed, total);
+          return pollRecoveryCancellation(cancellation) ? recoveryCancellation(phase) : undefined;
         },
         options.sectionLimit,
         options.onSourceLineage === undefined
           ? undefined
-          : (observation: IAutoMovieRecoverySourceLineage): void => {
+          : (observation: IAutoMovieRecoverySourceLineage): AutoMovieRecoveryBudgetCallback.ICheckpointStatus => {
               if (pollRecoveryCancellation(cancellation))
-                throw new Error("Observation cancelled");
+                return recoveryCancellation("source-lineage");
               options.onSourceLineage!(observation);
-              if (pollRecoveryCancellation(cancellation))
-                throw new Error("Observation cancelled");
+              return pollRecoveryCancellation(cancellation) ? recoveryCancellation("source-lineage") : undefined;
             },
       );
+    function coefficients(value: IAutoMovieRecoveryMeshSections): unknown {
+      return options.curveFormat === undefined || options.curveFormat === "bezier"
+        ? value
+        : convertRecoveryCurveBundle(value, options.curveFormat);
+    }
+    if (!extracted.success)
+      return interruptedRecovery(operator, {
+        ...extracted,
+        value: extracted.value === null ? null : coefficients(extracted.value),
+      });
+    const value: IAutoMovieRecoveryMeshSections = extracted.value;
     if (pollRecoveryCancellation(cancellation))
-      return {
-        operator,
-        success: false,
-        type: "cancelled",
-        diagnostics: ["Cancelled before publication"],
-      };
+      return interruptedRecovery(operator, { ...recoveryCancellation("mesh-publication"), value: coefficients(value) });
     const partial: boolean =
       value.coverage?.complete === false ||
       value.topologyGaps.length > 0 ||
@@ -109,24 +114,28 @@ export function observeRecovery(
           report.isolatedContactsMm.length > 0 ||
           report.diagnostics.length > 0,
       );
-    return {
+    const complete = completeRecovery(
       operator,
-      success: true,
-      type: partial ? "partial" : "complete",
-      value:
-        options.curveFormat === undefined || options.curveFormat === "bezier"
-          ? value
-          : convertRecoveryCurveBundle(value, options.curveFormat),
-      diagnostics: value.diagnostics.slice(),
-    };
+      partial ? "partial" : "complete",
+      coefficients(value),
+      value.diagnostics.slice(),
+    );
+    const findings = value.reports.flatMap((report, index) =>
+      (report.findings ?? []).map((finding) => ({
+        ...finding,
+        path: finding.path.replace(/^\$input/, `$input.sections[${index}]`),
+      })),
+    );
+    return complete.success && findings.length > 0
+      ? { ...complete, success: false, type: "partial", errors: findings }
+      : complete;
   } catch (failure: unknown) {
-    return {
+    return terminateRecovery(
       operator,
-      success: false,
-      type: cancellation.requested ? "cancelled" : "failed",
-      diagnostics: [
+      "failed",
+      [
         failure instanceof Error ? failure.message : String(failure),
       ],
-    };
+    );
   }
 }

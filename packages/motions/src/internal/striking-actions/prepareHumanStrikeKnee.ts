@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanKnee,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -16,6 +16,9 @@ import {
 import {
   AutoMovieMotionHumanBase,
 } from "../../authoring/AutoMovieMotionHumanBase";
+import {
+  AutoMovieMotionHumanCut,
+} from "../../authoring/AutoMovieMotionHumanCut";
 import {
   AutoMovieMotionHumanDefaults,
 } from "../../authoring/AutoMovieMotionHumanDefaults";
@@ -43,27 +46,25 @@ import {
 import {
   AutoMovieMotionHumanWeapon,
 } from "../../authoring/AutoMovieMotionHumanWeapon";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import {
   KNEE_DELIVERY_SHARE,
 } from "./prepare-human-strike-knee/KNEE_DELIVERY_SHARE";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /** Prepares a staged knee action against the admitted target. */
 export function prepareHumanStrikeKnee(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKnee.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanKnee.IParams = context.params;
   if (p.at.kind === "none")
-    throw new AutoMovieMotionHumanRefusal({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "at",
       value: p.at.kind,
       reason: "a knee strike lands on something within the thigh's reach",
       fix: "aim the knee at a person, a prop or a point",
-    });
+    }]);
   const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(
     context,
   );
@@ -75,10 +76,11 @@ export function prepareHumanStrikeKnee(
       facing: "entry",
     },
   );
-  const kick: number = AutoMovieMotionHumanVariation.quantity(context, {
-    range: STRIKING_RANGES.kickDelivery,
-  }).value;
-  const [delivery] = AutoMovieMotionHumanPhases.partition(kick, [
+  const kick: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, {
+      range: STRIKING_RANGES.kickDelivery,
+    });
+  const [delivery] = AutoMovieMotionHumanPhases.partition(kick.value, [
     KNEE_DELIVERY_SHARE,
   ]);
   const [lift, drive] = AutoMovieMotionHumanPhases.partition(
@@ -99,9 +101,11 @@ export function prepareHumanStrikeKnee(
     ],
     names: { start: "launch", end: "recovered" },
   });
-  // The knee reaches only as far as its thigh: from beyond it, the stance
+  // The knee lies a thigh's length from its hip: from beyond that the stance
   // steps in by what the thigh lacks before the knee drives, as a stepping
-  // punch does by what the arm lacks.
+  // punch does by what the arm lacks, and from nearer it steps back. The foot
+  // farther along the travel moves first: the lead stepping in, the rear
+  // stepping back.
   const travel: IAutoMovieVector3 = AutoMovieMotionHumanGuard.advance(context, {
     side,
     effector: { type: "knee", side },
@@ -117,7 +121,6 @@ export function prepareHumanStrikeKnee(
         AutoMovieMotionHumanStep.shuffle(context, {
           phases,
           travel,
-          first: stance.lead,
           start: "start",
           end: "drive",
         }),
@@ -135,7 +138,7 @@ export function prepareHumanStrikeKnee(
       ? lacking +
         AutoMovieMotionHumanDefaults.number(context, { key: "contact.point" }).value
       : 0;
-  const lean: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanTrunk.lean(
+  const lean: ReturnType<typeof AutoMovieMotionHumanTrunk.lean<string>> = AutoMovieMotionHumanTrunk.lean(
     context,
     {
       phases,
@@ -152,11 +155,19 @@ export function prepareHumanStrikeKnee(
       fall: AutoMovieMotionHumanPhases.span(phases, "impact", "end"),
     },
   );
+  if (!lean.success) return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [...body, lean] });
   const over: IAutoMovieMotionHumanActionContext =
-    AutoMovieMotionHumanAuthoring.over(context, [base, ...body, lean]);
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    interrupts: {},
-    phases,
+    AutoMovieMotionHumanAuthoring.over(context, [base, ...body, lean.value]);
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    // The knee recoils while the opponent's next strike is read: a defence
+    // takes over from the impact.
+    interrupts: AutoMovieMotionHumanCut.table({
+      rows: [{ target: "defend", window: { start: "impact", end: 1 }, blend: 0.1 }],
+    }),
+    family: "knee",
+    // The delivery draw shapes the lift and drive lengths; report it with
+    // the recoil draw the impact phase already tracks.
+    phases: { ...phases, uses: [kick.use, ...(phases.uses ?? [])] },
     base,
     parts: [
       ...body,

@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropDrive,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The drives of a held tool's articulations across a span of the work.
@@ -39,7 +39,7 @@ export function prepareHeldStrokeDrives(
         );
       const travel: number | undefined = site?.travel;
       if (site === undefined || travel === undefined)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "affordance",
           axis: "drive",
           value: d.articulation,
@@ -48,7 +48,7 @@ export function prepareHeldStrokeDrives(
           fix: "name an articulation the held prop declares with its travel",
         });
       if (d.to < 0 || d.to > travel)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: "drive",
           value: d.to,

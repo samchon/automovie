@@ -12,7 +12,6 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { prepareDisplayHumanPosture } from "../body-kinematics/prepareDisplayHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -26,6 +25,7 @@ import type { ISupportStationKey } from "./ISupportStationKey";
 import { SUPPORT_STATION_STEP } from "./SUPPORT_STATION_STEP";
 import { SUPPORT_STATION_TOLERANCE } from "./SUPPORT_STATION_TOLERANCE";
 import { packSupportStationPose } from "./packSupportStationPose";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Project a stationary support interval onto the points it keeps. Independent
@@ -138,7 +138,7 @@ export function prepareSupportStationInterval(
       const placed = display(result.posture);
       const error: number = miss(placed);
       if (error > SUPPORT_STATION_TOLERANCE)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "stances",
           value: 1000 * error,

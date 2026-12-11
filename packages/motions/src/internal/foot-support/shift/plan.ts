@@ -5,6 +5,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -12,10 +13,10 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanShift,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareArms as seatedHandsPrepareArms } from "../../body-kinematics/seated-hands/prepareArms";
 import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
@@ -32,7 +33,9 @@ import { HUMAN_FOOT_BEARING } from "../HUMAN_FOOT_BEARING";
 import { prepareStandFeet } from "../prepareStandFeet";
 import { prepareStandingLegs } from "../prepareStandingLegs";
 import { UNWEIGHT as SHIFT_UNWEIGHT } from "./UNWEIGHT";
+import { slideSeconds } from "./slideSeconds";
 import { travel as shiftTravel } from "./travel";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * Shifting along a bench while seated: the seat socket slides sideways along
@@ -67,9 +70,11 @@ import { travel as shiftTravel } from "./travel";
  */
 export function plan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanShift.IParams>,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   const body: IAutoMovieMotionHumanBody = context.body;
-  const by: number = shiftTravel(body.measure.thigh, context.params.by);
+  const admitted = shiftTravel(body.measure.thigh, context.params.by);
+  if (!admitted.success) return admitted;
+  const by = admitted.value;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const origin: IAutoMovieVector3 = seatedPrepareSocket(body)(entry);
   const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -80,21 +85,21 @@ export function plan(
 
   // The shift pushes off the feet planted on the floor, which a high seat takes off it.
   if (seatedPreparePerched(body)(context.entry, origin, under))
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "base",
       axis: "base",
       value: "a high seat",
       feasible: { kind: "alternatives", values: ["rise", "sit"] },
       reason: `a seated shift edges along on both planted feet, and this seat holds a foot off the floor`,
       fix: "get off the seat and sit down again where the shift would end",
-    });
+    }, context.entry.time, origin);
   const goal: IAutoMovieVector3 = prepareHumanFramePoint({
     origin,
     yaw: entry.yaw,
   })({ x: by, y: 0, z: 0 });
   const travelX: number = goal.x - origin.x;
   const travelZ: number = goal.z - origin.z;
-  const slide: number = 0.6 + Math.abs(by);
+  const slide: number = slideSeconds(by);
   const duration: number = slide + (context.params.hold ?? 0.5);
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
@@ -113,7 +118,7 @@ export function plan(
     );
   const support: IAutoMovieMotionHumanContactWindow.ISupport =
     entered?.support ?? humanSupportFrameContact(context, "seat");
-  const named: IPrepareSeatedMaterialSeat | undefined =
+  const materialSeat: ReturnType<typeof prepareSeatedMaterial> | undefined =
     support.kind === "prop" && support.point !== undefined
       ? prepareSeatedMaterial(context, {
           at: origin,
@@ -122,6 +127,9 @@ export function plan(
           point: support.point,
         })
       : undefined;
+  if (materialSeat?.success === false) return materialSeat;
+  const named: IPrepareSeatedMaterialSeat | undefined = materialSeat?.value;
+  const sampling: { failure?: ReturnType<typeof refuseHumanMotion> } = {};
   const correction: ((t: number) => number[]) | undefined =
     named === undefined
       ? undefined
@@ -130,30 +138,36 @@ export function plan(
           end: slide,
           marks: [lift, set],
           sample: (t: number): readonly number[] => {
+            if (sampling.failure !== undefined) return [0];
+            const posture = raw(t);
             const bearing:
               | IAutoMovieMotionHumanContactWindow.IMaterial
-              | undefined = named.bearing(raw(t), context.offset + t);
-            if (bearing === undefined)
-              throw prepareSeatedMaterialRefusal(
+              | undefined = named.bearing(posture, context.offset + t);
+            if (bearing === undefined) {
+              sampling.failure = refuseHumanMotion(prepareSeatedMaterialRefusal(
                 "seat",
                 support.kind === "prop" ? support.point : undefined,
-              );
+              ), context.offset + t, posture.root);
+              return [0];
+            }
             return [-bearing.clearance / named.vertical];
           },
           tolerance: { kind: "absolute", absolute: 0.0005 },
           step: 1 / 120,
         });
+  if (sampling.failure !== undefined) return sampling.failure;
+  const terminal = named === undefined ? undefined : placed(slide);
   const end: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-    named?.bearing(placed(slide), context.offset + slide);
+    terminal === undefined ? undefined : named!.bearing(terminal, context.offset + slide);
   if (
     named !== undefined &&
     (end === undefined || Math.abs(end.clearance) > HUMAN_FOOT_BEARING)
   )
-    throw prepareSeatedMaterialRefusal(
+    return refuseHumanMotion(prepareSeatedMaterialRefusal(
       "seat",
       support.kind === "prop" ? support.point : undefined,
-    );
-  return {
+    ), context.offset + slide, terminal?.root);
+  const value: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     // A shift slides along the seat it was entered on and stays seated on
     // it (a base transition declares the base it ends in).
@@ -202,6 +216,7 @@ export function plan(
     ],
     posture: (t: number): IAutoMovieMotionHumanPosture => read(free, t),
   };
+  return { success: true, value };
 
   /**
    * Socket and leg goals before the finite seat's height correction.

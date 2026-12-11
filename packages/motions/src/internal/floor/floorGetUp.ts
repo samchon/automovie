@@ -1,5 +1,7 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanGetUp,
   IAutoMovieMotionHumanPhases,
@@ -17,16 +19,19 @@ import { RISE_ROUTES } from "./RISE_ROUTES";
  */
 export function floorGetUp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGetUp.IParams>,
-): IAutoMovieMotionHumanPrepared {
-  const entry: IAutoMovieMotionHumanBase.RiseEntry =
-    AutoMovieMotionHumanBase.floorRiseEntry(context);
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+  const admitted = AutoMovieMotionHumanBase.floorRiseEntry(context);
+  if (!admitted.success) return admitted;
+  const entry: typeof admitted.value = admitted.value;
   const supine: boolean = entry === "supine";
-  const pattern: IAutoMovieMotionHumanGetUp.Pattern = supine
-    ? (context.params.pattern ?? "symmetric")
-    : "rotation";
+  const pattern: IAutoMovieMotionHumanGetUp.Pattern = entry === "seated"
+    ? "symmetric"
+    : supine ? (context.params.pattern ?? "symmetric") : "rotation";
   const whole: readonly IRiseStageInternal[] = RISE_ROUTES[pattern];
+  // The floor-seated actor plants both feet in the first loaded stance before
+  // lifting the seat. The entered leg placement can be long, crossed or folded.
   const route: readonly IRiseStageInternal[] =
-    entry === "low" ? whole.slice(3) : supine ? whole : whole.slice(1);
+    entry === "low" ? whole.slice(3) : entry === "prone" ? whole.slice(1) : whole;
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       ...(context.params.manner === undefined
@@ -43,18 +48,7 @@ export function floorGetUp(
         { name: route.at(-1)!.event, length: 0 },
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    interrupts: {
-      any: [
-        {
-          window: { start: "standing", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-        },
-      ],
-    },
-    phases,
-    base: AutoMovieMotionHumanBase.getUp(context, {
+  const base = AutoMovieMotionHumanBase.getUp(context, {
       phases,
       start: "rising",
       route: route.map(
@@ -64,7 +58,22 @@ export function floorGetUp(
         }),
       ),
       ...(context.params.lead === undefined ? {} : { lead: context.params.lead }),
-    }),
+  });
+  if (!base.success) {
+    if (base.value === null) return { ...base, value: null };
+    const prepared = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "rise", length: base.value.end, fixed: true, event: false }],
+    });
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases: prepared, base, parts: [],
+    });
+  }
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    interrupts: {
+      any: [{ window: { start: "standing", end: 1 }, kind: "inertialize", entry: 0 }],
+    },
+    phases,
+    base,
     decisive: "standing",
     parts: [],
   });

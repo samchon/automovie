@@ -1,10 +1,11 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanTypeText,
+  IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
 import type { BoardContext } from "./BoardContext";
 import { placeBoard as humanTypingPassagePlaceBoard } from "./placeBoard";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * The keyboard a prop declares, where it stands at the action's start: its
@@ -12,16 +13,18 @@ import { placeBoard as humanTypingPassagePlaceBoard } from "./placeBoard";
  * side, where `AutoMovieArchetypeKeyboard.create` puts the typist.
  * Parameter context: The action's context.
  * Parameter subject: The keyboard's prop subject.
- * Returns: The home row's middle and the typist's heading.
- * When the prop declares no `homeRow` or `keys`, or
- * its key field is narrower than the letter rows.
+ * Returns the home row's middle and the typist's heading, or a finding when
+ * the keyboard has no suitable key field.
  */
 export function board(
   context: Pick<IAutoMovieMotionHumanActionContext, BoardContext>,
   subject: string,
-): IAutoMovieMotionHumanTypeText.IBoard {
+): ReturnType<typeof humanTypingPassagePlaceBoard> {
+  const prop: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPropReader>> =
+    readHumanValidation(context, () => context.prop(subject));
+  if (!prop.success) return prop;
   return humanTypingPassagePlaceBoard(
-    context.prop(subject),
+    prop.value,
     subject,
     context.offset,
   );

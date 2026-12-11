@@ -87,7 +87,12 @@ export function admitHumanGroupPhases(
           speed,
         );
     if (travel === undefined || angular === undefined)
-      throw refuse(axis, { a, b, start, end }, "the displayed paths have no finite relative travel bound");
+      throw refuse(
+        axis,
+        { a, b, start, end },
+        "the displayed paths have no finite relative travel bound",
+        { subject: a, time: start, point: left.read(start).root },
+      );
     const margin: IMargin = previous === active ? closing! : read(start);
     closing = read(end);
     certify(travel, angular, start, end, margin);
@@ -160,6 +165,7 @@ export function admitHumanGroupPhases(
           axis,
           { a, b, from, to, distance, swing, margin },
           "the displayed paths cannot certify the contact phase to the film resolution",
+          { subject: a, time: from, point: left.read(from).root },
         );
       const mid: IMargin = read(middle);
       certify(travel, angular, from, middle, margin);

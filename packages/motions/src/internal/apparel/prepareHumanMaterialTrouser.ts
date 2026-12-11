@@ -8,6 +8,8 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
@@ -53,28 +55,28 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
   props: IAutoMovieMotionHumanReach.IThread<Instant>,
   material: IAutoMovieMotionHumanReach.IThreadTrouserMaterial<Instant>,
   times: ITrouserTimes,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { body, entry, offset } = context;
   const { trouser } = material;
   const { ready, opening, crossing, clear, end } = times;
   if (props.limb !== "leftLeg" && props.limb !== "rightLeg")
-    refuse("parameter", "limb", props.limb, "a trouser passage moves one leg");
+    return refuse("parameter", "limb", props.limb, "a trouser passage moves one leg");
   if (entry.base.kind !== "seated" || context.carrier !== undefined)
-    refuse("base", "base", entry.base.kind, "the trouser passage requires a stationary seated entry");
+    return refuse("base", "base", entry.base.kind, "the trouser passage requires a stationary seated entry");
   if (props.direction === "off" || props.held !== undefined)
-    refuse("affordance", "opening", props.opening, "don the trousers with the grip already in the material solve");
+    return refuse("affordance", "opening", props.opening, "don the trousers with the grip already in the material solve");
   if (offset < 0 || offset + end > material.end)
-    refuse("parameter", "times", end, "place the whole course inside the prepared material span");
+    return refuse("parameter", "times", end, "place the whole course inside the prepared material span");
 
   const domain = context.prop(props.garment).prop.soft;
   if (domain === undefined || "lattice" in domain || props.opening === trouser.cuff ||
     domain.rims?.[props.opening] === undefined || domain.rims[trouser.cuff] === undefined)
-    refuse("affordance", "opening", props.opening, "name distinct waist and cuff rims on the indexed cloth");
+    return refuse("affordance", "opening", props.opening, "name distinct waist and cuff rims on the indexed cloth");
   const waistMarker: number = domain.rims[props.opening]!;
   if (!domain.anchors.some(({ particle, binding }): boolean =>
     particle === waistMarker && binding?.kind === "actor-bone" &&
     (binding.bone === "leftHand" || binding.bone === "rightHand")))
-    refuse("affordance", "opening", props.opening, "bind the named waistband particle to the holding hand");
+    return refuse("affordance", "opening", props.opening, "bind the named waistband particle to the holding hand");
 
   const side: AutoMovieHumanSide = props.limb === "leftLeg" ? "left" : "right";
   const legBones: ReadonlySet<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>(
@@ -85,7 +87,7 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
     domain.colliders.some((collider): boolean => collider.kind === "body-capsule" &&
       collider.actor === context.subject &&
       (legBones.has(collider.capsule.from) || legBones.has(collider.capsule.to))))
-    refuse("affordance", "opening", props.opening, "solve the trouser opening independently of the threading leg");
+    return refuse("affordance", "opening", props.opening, "solve the trouser opening independently of the threading leg");
 
   const rims: ReadonlyMap<string, readonly number[]> = prepareHumanPerformanceSoftRims(
     domain,
@@ -93,18 +95,22 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
   const waistIndices: readonly number[] = rims.get(props.opening)!;
   const cuffIndices: readonly number[] = rims.get(trouser.cuff)!;
   if (cuffIndices.includes(waistMarker))
-    refuse("affordance", "opening", trouser.cuff, "the cuff must be a different material boundary from the waistband");
+    return refuse("affordance", "opening", trouser.cuff, "the cuff must be a different material boundary from the waistband");
   const waistAtOpening: readonly number[] = trouser.particles(offset + opening);
   const cuffAtCrossing: readonly number[] = trouser.particles(
     offset + crossing,
   );
-  const waist = measureHumanThreadOpening(
+  const waistReading = measureHumanThreadOpening(
     waistIndices.map((index) => vertex(waistAtOpening, index)),
   );
+  if (!waistReading.success) return waistReading;
+  const waist = waistReading.value;
   const cuffRim: readonly IAutoMovieVector3[] = cuffIndices.map((index) =>
     vertex(cuffAtCrossing, index),
   );
-  const cuff = measureHumanThreadOpening(cuffRim);
+  const cuffReading = measureHumanThreadOpening(cuffRim);
+  if (!cuffReading.success) return cuffReading;
+  const cuff = cuffReading.value;
   const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
   const forwardFromWaist: IAutoMovieVector3 = vector.subtract(
     cuff.centre,
@@ -121,7 +127,7 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
   );
   const inlet: number = separation / alignment;
   if (vector.dot(cuff.normal, waist.normal) >= 0 || inlet >= 0)
-    refuse("affordance", "opening", props.opening, "the waist must face outward before the selected cuff");
+    return refuse("affordance", "opening", props.opening, "the waist must face outward before the selected cuff");
 
   const { ankle, rotation } = entry.feet[side];
   const toes: number | undefined = entry.posture.joints[`${side}Toes`]?.[0];
@@ -135,7 +141,7 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
     localForward,
   );
   if (vector.dot(axis, forward) <= 0)
-    refuse("affordance", "opening", trouser.cuff, "stage the cuff ahead of the seated foot");
+    return refuse("affordance", "opening", trouser.cuff, "stage the cuff ahead of the seated foot");
   const localCentre: IAutoMovieVector3 = vector.mean([toe, heel]);
   const offsetFromAnkle: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rotation,
@@ -184,7 +190,7 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
           : trouser.particles(offset + time),
     ]),
   );
-  const tube: ITrouserTube = prepareTube(
+  const fitted = prepareTube(
     domain.indices,
     waistIndices,
     cuffIndices,
@@ -192,6 +198,8 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
     offset,
     clothKeys,
   );
+  if (!fitted.success) return fitted;
+  const tube: ITrouserTube = fitted.value;
 
   const bend: IAutoMovieVector3 =
     preparePlacePreparedBone(body, `${side}LowerLeg`)(entry.posture).position;
@@ -251,7 +259,7 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
       });
     });
   if (probes.length === 0)
-    refuse("affordance", "limb", props.limb, "the threading leg needs physical shapes for its clearance");
+    return refuse("affordance", "limb", props.limb, "the threading leg needs physical shapes for its clearance");
   const checks: number[] = samples.flatMap((time, index) =>
     index === 0 ? [time] : [(samples[index - 1]! + time) / 2, time],
   );
@@ -303,18 +311,18 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
     count: blocked.length,
   };
   if (footMisses.length !== 0)
-    refuse("reach", "times", { footMisses, wallMisses }, "the displayed foot cannot cross the trouser openings toe first");
+    return refuse("reach", "times", { footMisses, wallMisses }, "the displayed foot cannot cross the trouser openings toe first");
   if (blocked.length !== 0) {
     const first = blocked[0]!;
     const last = blocked.at(-1)!;
-    refuse(
+    return refuse(
       "affordance",
       "opening",
       wallMisses,
       `the displayed leg intersects the cloth at ${blocked.length} checks: ${first.bone}/${first.shape} at face ${first.face}, ${first.gap.toFixed(4)} m at ${first.time.toFixed(3)} s; last ${last.bone}/${last.shape} at face ${last.face}, ${last.gap.toFixed(4)} m at ${last.time.toFixed(3)} s`,
     );
   }
-  return prepareHumanPart({
+  const value = prepareHumanPart({
     tracks: [track],
     events: [
       { name: "opening", time: opening },
@@ -322,4 +330,5 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
       { name: "clear", time: clear },
     ],
   });
+  return { success: true, value };
 }

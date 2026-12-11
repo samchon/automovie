@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanOnTop } from "./prepareHumanOnTop";
+import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
 
 const origin = { x: 0, y: 0, z: 0 };
 const unit = { x: 1, y: 1, z: 1 };
@@ -22,7 +23,7 @@ function deck(rotation: IAutoMovieQuaternion, height: number) {
   return {
     offset: 4,
     prop(subject: string): IAutoMovieMotionHumanPropReader {
-      if (subject !== "deck") throw new Error("missing prop");
+      if (subject !== "deck") throw refuseHumanMissing("prop", subject, ["deck"]);
       return {
         frame: read,
         prop: {
@@ -67,4 +68,10 @@ test("refuses vertical, missing and misnamed tops", (): void => {
       point: { x: 1, y: 0.5, z: 2 },
     }));
   }
+});
+
+test("prop binding propagates a broken placement callback", () => {
+  const fault = new Error("broken placement callback");
+  const bound = prepareHumanOnTop({ offset: 0, prop: () => { throw fault; } }, { prop: "deck" });
+  assert.throws(() => bound({ time: 0, point: origin }), (caught) => caught === fault);
 });

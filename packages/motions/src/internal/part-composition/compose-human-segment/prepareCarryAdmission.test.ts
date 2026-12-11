@@ -8,10 +8,10 @@ import {
 import type { IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareCarryAdmission } from "./prepareCarryAdmission";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareCarryAdmission", () => {
   const pose: IAutoMoviePose = { skeleton: "human", root: null, joints: [] };
@@ -50,7 +50,7 @@ describe("prepareCarryAdmission", () => {
       () =>
         admit("left", { frame: "chest", position: { ...position, y: position.y - off } }, pose),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "reach" &&
         error.axis === "carry" &&
         Math.abs((error.value as number) - HUMAN_ARM_TRAJECTORY_TOLERANCE * 3) < 1e-6,

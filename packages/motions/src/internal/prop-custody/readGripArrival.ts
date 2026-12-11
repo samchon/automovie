@@ -4,7 +4,9 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -16,7 +18,7 @@ export function readGripArrival(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
   closed: number,
-): IAutoMovieVector3 {
+): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
   // Preparing the placed action can already see its own grip on the
   // outgoing side. Keep all three frame samples strictly on the incoming
   // side, including after the grip time's conversion to the film clock.
@@ -35,6 +37,6 @@ export function readGripArrival(
     AutoMovieEngineVector3.length(sample.angularVelocity) > 1e-9 ||
     AutoMovieEngineVector3.length(velocity) <= 1e-9
   )
-    refuseMovingGrip(closed, "the closing site must translate without turning");
-  return velocity;
+    return refuseMovingGrip(context, closed, "the closing site must translate without turning");
+  return { success: true, value: velocity };
 }

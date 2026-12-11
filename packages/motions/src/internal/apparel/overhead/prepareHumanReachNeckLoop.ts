@@ -1,39 +1,42 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
 import { prepareHumanOverHeadBrace } from "../../prepared-track-sampling/prepareHumanOverHeadBrace";
 import { HUMAN_NECK_LOOP_IDENTITY as IDENTITY } from "./HUMAN_NECK_LOOP_IDENTITY";
-import type { IHumanNeckLoopCourse as ILoopCourse } from "./IHumanNeckLoopCourse";
 import { prepareHumanNeckLoopCourse as course } from "./prepareHumanNeckLoopCourse";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Carry the ring on a fixed, certified course and transfer it to the wearer. */
 export function prepareHumanReachNeckLoop<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPlaceOverHead.IReach<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const lifted: number = props.phases.time(props.times.lifted);
   const placed: number = props.phases.time(props.times.placed);
   const release: number = props.phases.time(props.times.release);
   if (
     lifted <= 0 || placed <= lifted || release < placed || release > props.phases.end
   )
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "times",
       value: [lifted, placed, release],
       reason: "the loop must lift, descend, then release within the action",
       fix: "give separate times for the lift and descent and a release after placement",
     });
-  const route: ILoopCourse = course(context, props);
+  const staged = course(context, props);
+  if (!staged.success) return staged;
+  const route = staged.value;
   const releasedEarly: boolean = route.path.released;
   const duration: number = placed - lifted;
   const clearSeconds: number = (duration * route.path.lengths[1]!) / route.lowering;
@@ -67,7 +70,7 @@ export function prepareHumanReachNeckLoop<Instant extends string>(
     ],
   });
   const poses: readonly IAutoMovieRigidTransform[] = route.path.frames;
-  const bearing: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.share(
+  const bearing: ReturnType<typeof AutoMovieMotionHumanCustody.share> = AutoMovieMotionHumanCustody.share(
     context,
     {
       phases,
@@ -92,11 +95,16 @@ export function prepareHumanReachNeckLoop<Instant extends string>(
       ],
     },
   );
-  return joinHumanParts([
-    ...(route.bothHeld
-      ? []
-      : [prepareHumanOverHeadBrace(context, route.other, poses[1]!, lifted, bearing)]),
-    bearing,
+  const warnings: IAutoMovieMotionError[] = [...(staged.warnings ?? []), ...(bearing.warnings ?? [])];
+  if (!bearing.success) return { ...bearing, warnings };
+  const braced: ReturnType<typeof prepareHumanOverHeadBrace> | undefined = route.bothHeld
+    ? undefined
+    : prepareHumanOverHeadBrace(context, route.other, poses[1]!, lifted, bearing.value);
+  warnings.push(...(braced?.warnings ?? []));
+  if (braced?.success === false) return { ...braced, warnings };
+  const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
+    ...(braced === undefined ? [] : [braced.value]),
+    bearing.value,
     prepareHumanPart({
       events: [
         { name: "lifted", time: lifted },
@@ -114,4 +122,5 @@ export function prepareHumanReachNeckLoop<Instant extends string>(
       }],
     }),
   ]);
+  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
 }

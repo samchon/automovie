@@ -14,12 +14,8 @@ import {
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanTouch,
 } from "../index";
-import {
-  assertTakeClean,
-} from "../internal/test/motions/authoring/assertTakeClean";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   AutoMovieArchetypeBag,
@@ -33,6 +29,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanTouch,
+  IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieScheduleCue,
@@ -40,6 +37,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { flinch } from "../internal/human-reaction/contact-response/flinch";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 /** A right fingertip touch reaches its own shoulder's nearest named patch. */
 describe("touch self shoulder", () => {
@@ -125,7 +124,122 @@ describe("touch self shoulder", () => {
       gap <= 0.01,
       `the displayed fingertip misses the right shoulder by ${(gap * 1000).toFixed(1)} mm at ${film.toFixed(3)} s. Fingertip ${JSON.stringify(fingertip.point)}, patch ${JSON.stringify(contact)}`,
     );
-    assertTakeClean("the right fingertip reaches its own shoulder", take);
+  });
+});
+
+/**
+ * A self touch that names no hand picks it by the region (#4869).
+ *
+ * 1. A palm held on the forehead is the dominant hand's: a right-hander's
+ *    right palm and a left-hander's left palm lie within 10 mm of the
+ *    forehead at the hold's middle, the other palm a hand length or more
+ *    from it.
+ * 2. A palm held on the left forearm is the right hand's, and the left
+ *    forearm is presented to it: at the hold's middle the forearm's middle
+ *    lies more than half a forearm ahead of the hips, and the right palm
+ *    within 10 mm of it.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the region, the dominance, the hand each picks, the presented arm and the instant read.
+ * @evidence contracts/development/testing.md#behavioral-verification Drives the public Chain and Performance from a standing body and measures only the displayed palms against the body's own surface regions.
+ * @evidence contracts/development/testing.md#independent-expectations The hand follows from the stated dominance and the region's side, the 10 mm reach from the hold's contact, and the presented forearm's place from the body's own forearm length, not from the plan.
+ */
+describe("touch self hand by region", () => {
+  async function held(
+    region: "forehead" | "forearmLeft",
+    hand: "left" | "right",
+  ): Promise<{
+    body: IAutoMovieMotionHumanBody;
+    shown: ReturnType<AutoMovieMotionHumanPerformance["pose"]>;
+    film: number;
+  }> {
+    const body = await humanFixtureBody("m-average");
+    const take = new AutoMovieMotionHumanPerformance({
+      seed: "self-hand",
+      performers: [
+        {
+          subject: "a",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          dominance: { hand },
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      props: [],
+      composition: AutoMovieMotionHumanChain.subject("a")
+        .play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 0.3 },
+        })
+        .play({
+          name: "touch",
+          template: AutoMovieMotionHumanTouch.touch,
+          params: { target: { kind: "self", region }, kind: "hold", hold: 0.4 },
+        }).node,
+    });
+    const touch = take.segments("a").find(({ name }) => name === "touch")!;
+    const at = (name: string): number =>
+      touch.motion.events.find((event) => event.name === name)!.time;
+    return {
+      body,
+      shown: take.pose("a"),
+      film: touch.offset + (at("ready") + at("relax")) / 2,
+    };
+  }
+  function surface(
+    body: IAutoMovieMotionHumanBody,
+    region: "forehead" | "forearmLeft",
+    pose: IAutoMoviePose,
+  ): IAutoMovieVector3 {
+    const frame = body.surfaces.regions[region];
+    const bones = body.poseResolution.prepareBones([frame.bone]).map(pose);
+    return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      frame,
+    )(bones[AutoMovieEngineBoneIndex[frame.bone]]!).point;
+  }
+  function palm(
+    body: IAutoMovieMotionHumanBody,
+    side: "left" | "right",
+    pose: IAutoMoviePose,
+  ): IAutoMovieVector3 {
+    return AutoMovieMotionHumanHandFrame.prepareOfPose(body, side, "palm")(pose)
+      .point;
+  }
+
+  test("A forehead hold is the dominant hand's", async () => {
+    for (const hand of ["right", "left"] as const) {
+      const { body, shown, film } = await held("forehead", hand);
+      const pose = shown(film);
+      const forehead = surface(body, "forehead", pose);
+      const other = hand === "right" ? "left" : "right";
+      const on = AutoMovieEngineVector3.distance(palm(body, hand, pose), forehead);
+      const off = AutoMovieEngineVector3.distance(palm(body, other, pose), forehead);
+      assert.ok(
+        on <= 0.01,
+        `a ${hand}-hander's ${hand} palm is ${(on * 1000).toFixed(1)} mm off the forehead at ${film.toFixed(3)} s`,
+      );
+      assert.ok(
+        off >= body.measure.hand,
+        `a ${hand}-hander's ${other} palm is ${(off * 1000).toFixed(1)} mm from the forehead at ${film.toFixed(3)} s`,
+      );
+    }
+  });
+
+  test("A forearm hold presents the forearm to the other hand", async () => {
+    const { body, shown, film } = await held("forearmLeft", "right");
+    const pose = shown(film);
+    const forearm = surface(body, "forearmLeft", pose);
+    const hips = body.rest[AutoMovieEngineBoneIndex.hips]!;
+    assert.ok(
+      forearm.z - hips.z > body.measure.forearm / 2,
+      `the left forearm's middle is ${((forearm.z - hips.z) * 1000).toFixed(1)} mm ahead of the hips at ${film.toFixed(3)} s`,
+    );
+    const gap = AutoMovieEngineVector3.distance(palm(body, "right", pose), forearm);
+    assert.ok(
+      gap <= 0.01,
+      `the right palm is ${(gap * 1000).toFixed(1)} mm off the left forearm at ${film.toFixed(3)} s`,
+    );
   });
 });
 
@@ -282,8 +396,9 @@ describe("touch partner takes", () => {
    *
    * Two m-average performers face each other 0.45 m apart after a 0.4 s stand.
    * `a` kisses `b`'s right cheek: the kiss publishes `ready` (the lips
-   * arrive) before `relax` (they leave), the displayed lips reach the cheek
-   * within 5 mm during the hold, and the take passes the take verdicts.
+   * arrive) before `relax` (they leave), and the displayed lips reach the
+   * cheek within 5 mm during the hold. Take-wide verdicts belong to the bake
+   * and the e2e template (#5009).
    */
   test("A cheek kiss between two standing partners, staged through the public chain", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -313,14 +428,14 @@ describe("touch partner takes", () => {
       ),
     );
     assert.ok(separation <= AutoMovieEngineFilmTolerance.SITE, `the displayed lips reach the cheek at ${held.toFixed(3)} s (${(separation * 1000).toFixed(1)} mm)`);
-    assertTakeClean("the cheek kiss", kissed);
   });
 
   /**
    * A shoulder pat between two standing partners, staged through the public chain.
    *
    * `a` pats `b`'s left shoulder: the touch publishes `ready` before
-   * `relax`, and the take passes the take verdicts.
+   * `relax`. Take-wide verdicts belong to the bake and the e2e template
+   * (#5009).
    */
   test("A shoulder pat between two standing partners, staged through the public chain", { timeout: 300_000 }, async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -337,7 +452,6 @@ describe("touch partner takes", () => {
       }),
     );
     ordered(entryOf(patted, "touch"));
-    assertTakeClean("the shoulder pat", patted);
   });
 });
 
@@ -359,7 +473,7 @@ describe("touch hold rail", () => {
    */
   test("A touch's hold of a rail takes it as a grip does: the hand closes its digits on the bar's surface instead of resting flat on it, and leaves the rail where it stands", async () => {
     const body = await humanFixtureBody("m-average");
-    const rail = AutoMovieArchetypeBar.create({ kind: "rail" });
+    const rail = requireArchetypeFixture(AutoMovieArchetypeBar.create({ kind: "rail" }));
     const bar: IAutoMovieAffordance = rail.affordance("bar");
     const at: IAutoMovieVector3 = { x: 0, y: 0, z: 0.35 };
     const film: AutoMovieMotionHumanPerformance =
@@ -401,8 +515,8 @@ describe("touch hold rail", () => {
       });
 
     // 1. The digits on the bar, midway through the hold.
-    const ready: number = film.time({ of: "hold", event: "ready" });
-    const relax: number = film.time({ of: "hold", event: "relax" });
+    const ready: number = requireHumanValidation(film.time({ of: "hold", event: "ready" }));
+    const relax: number = requireHumanValidation(film.time({ of: "hold", event: "relax" }));
     const mid: number = (ready + relax) / 2;
     const radius: number = (bar.aperture ?? 0) / 2;
     const axis: { y: number; z: number } = {
@@ -472,12 +586,12 @@ describe("touch observed prop", () => {
    */
   test("A hand can follow observed prop motion without redirecting its prior reach", async () => {
     const body = await humanFixtureBody("m-average");
-    const tote = AutoMovieArchetypeBag.create({
+    const tote = requireArchetypeFixture(AutoMovieArchetypeBag.create({
       kind: "tote",
       width: 0.3,
       height: 0.27,
       depth: 0.15,
-    });
+    }));
     const origin: IAutoMovieVector3 = { x: -0.17, y: 0.98, z: 0.34 };
     const frame = body.surfaces.regions.indexTipRight;
     const placeTip =
@@ -571,14 +685,14 @@ describe("touch observed prop", () => {
       };
     }
     function contact(take: ITake): number {
-      return take.performance.time({ of: "reach", event: "strokeEnd" });
+      return requireHumanValidation(take.performance.time({ of: "reach", event: "strokeEnd" }));
     }
     function meetsSite(scene: ITake): boolean {
       return scene.gap(contact(scene)) <= CONTACT;
     }
     const baseline = take(undefined);
-    const start = baseline.performance.time({ of: "reach", event: "start" });
-    const ready = baseline.performance.time({ of: "reach", event: "ready" });
+    const start = requireHumanValidation(baseline.performance.time({ of: "reach", event: "start" }));
+    const ready = requireHumanValidation(baseline.performance.time({ of: "reach", event: "ready" }));
     const stationary = take("observed");
     assert.deepStrictEqual(contact(stationary), contact(baseline), "stationary contact");
     assert.deepStrictEqual(AutoMovieEngineVector3.distance(
@@ -598,7 +712,7 @@ describe("touch observed prop", () => {
       const scene: ITake = take("observed", cue, -0.06, undefined, (t) => {
         latestRead = Math.max(latestRead, t);
       });
-      assert.deepStrictEqual(scene.performance.time({ of: "reach", event: "ready" }), ready, "the moved prop does not retime the original approach");
+      assert.deepStrictEqual(requireHumanValidation(scene.performance.time({ of: "reach", event: "ready" })), ready, "the moved prop does not retime the original approach");
       const miss: number = scene.gap(contact(scene));
       if (miss > CONTACT) {
         const expected: IAutoMovieResolvedBone = baseline.wrist(
@@ -636,24 +750,20 @@ describe("touch observed prop", () => {
     }
 
     const earlyCut = take("observed", late, -1.1, "early");
-    assert.ok(earlyCut.performance.time({ of: "withdraw", event: "start" }) < late, "the early cut plays the withdrawal before the tote moves");
+    assert.ok(requireHumanValidation(earlyCut.performance.time({ of: "withdraw", event: "start" })) < late, "the early cut plays the withdrawal before the tote moves");
     assert.throws(() => contact(earlyCut), Error, "a cut discards the unplayed contact");
     const exact = take("observed", late, -0.06, "contact");
-    assert.deepStrictEqual(contact(exact), exact.performance.time({ of: "withdraw", event: "start" }), "the exact cut retains the contact");
+    assert.deepStrictEqual(contact(exact), requireHumanValidation(exact.performance.time({ of: "withdraw", event: "start" })), "the exact cut retains the contact");
     assert.ok(meetsSite(exact), "contact at the cut still lands");
     for (const cut of [undefined, "contact"] as const) {
-      let refused: boolean = false;
-      try {
-        take("observed", late, -1.1, cut);
-      } catch (error: unknown) {
-        refused =
-          error instanceof AutoMovieMotionHumanRefusal &&
+      const refused: boolean = take("observed", late, -1.1, cut).performance.errors.some(
+        (error): boolean =>
           error.kind === "reach" &&
           error.axis === "region" &&
           typeof error.value === "number" &&
           error.value > 0.5 &&
-          error.reason.includes("strokeEnd");
-      }
+          error.reason.includes("strokeEnd"),
+      );
       assert.ok(refused, "a played unreachable contact refuses");
     }
   });

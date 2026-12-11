@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBalance } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Name the requested part when the action cannot balance it on its actual
@@ -10,7 +10,7 @@ export function unsupported(
   part: IAutoMovieMotionHumanBalance.Part,
   reason: string,
 ): never {
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis: "balance.by",
     value: part,

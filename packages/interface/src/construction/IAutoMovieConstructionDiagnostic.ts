@@ -1,3 +1,5 @@
+import type { IAutoMovieError } from "../errors/IAutoMovieError";
+
 /**
  * A premise a construction node could not keep, recorded instead of failing the
  * whole solid.
@@ -22,4 +24,7 @@ export interface IAutoMovieConstructionDiagnostic {
 
   /** The message with its station, parameter and numbers. */
   detail: string;
+
+  /** Original operation findings associated with this premise. */
+  findings?: readonly IAutoMovieError[];
 }

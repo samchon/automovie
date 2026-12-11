@@ -29,7 +29,10 @@ export function prepareTranslation(
         friction,
         velocity: ZERO,
       });
-    if (!slide.success) throw planeRefusal(slide.fix, slide.value);
+    if (!slide.success) {
+      const finding = slide.errors[0]!;
+      throw planeRefusal(finding.fix, finding.value);
+    }
     return prepareParabolas(
       root,
       duration,
@@ -93,7 +96,10 @@ export function prepareTranslation(
       start: 0,
       end: duration,
     });
-  if (!slide.success) throw planeRefusal(slide.fix, slide.value);
+  if (!slide.success) {
+    const finding = slide.errors[0]!;
+    throw planeRefusal(finding.fix, finding.value);
+  }
   const plan: AutoMovieEnginePhysicalProp.ISlidePlan = slide.value;
   if (plan.rest < Infinity)
     throw velocityRefusal(entered, "the Engine's slide comes to permanent rest on this plane");

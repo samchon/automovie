@@ -1,12 +1,14 @@
 import type {
+  IAutoMovieResult,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceDirected,
-  IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Locate the impulse quadrant in the body's heading.
@@ -17,21 +19,18 @@ import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 export function readHumanForceDirection(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanForce.IDirectionProps,
-):
-  | IAutoMovieMotionHumanForceDirected
-  | IAutoMovieMotionHumanMeasureFailure {
+): IAutoMovieResult<IAutoMovieMotionHumanForceDirected, IAutoMovieMotionError, null> {
   const { impulse } = props;
   const size: number = Math.hypot(impulse.x, impulse.z);
   if (size === 0)
-    return {
-      success: false,
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "impulse",
       value: impulse,
       feasible: null,
       reason: "a vertical or zero impulse has no heading on the floor",
       fix: "give the impulse a horizontal component",
-    };
+    }], props.time);
   const posture: IAutoMovieMotionHumanPosture =
     prepareHumanBeneath(context)(props.time ?? 0);
   const yaw: number = (posture.yaw * Math.PI) / 180;
@@ -47,5 +46,5 @@ export function readHumanForceDirection(
         : angle > 0
           ? "left"
           : "right";
-  return { success: true, toward, angle, size };
+  return { success: true, value: { toward, angle, size } };
 }

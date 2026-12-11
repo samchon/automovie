@@ -5,13 +5,13 @@ import type {
   IAutoMovieMotionFrameTarget,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareResolvedContactFreedomMirror } from "./prepareResolvedContactFreedomMirror";
 import { prepareResolvedContactFreedomPoint } from "./prepareResolvedContactFreedomPoint";
 import { prepareResolvedContactFreedomRotation } from "./prepareResolvedContactFreedomRotation";
 import { readResolvedContactFreedomResidualAxes } from "./readResolvedContactFreedomResidualAxes";
 import { readResolvedContactFreedomTurnAxis } from "./readResolvedContactFreedomTurnAxis";
 import { requireResolvedContactFreedom } from "./requireResolvedContactFreedom";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const world: IAutoMovieMotionFrameTarget = {
   type: "world",
@@ -25,7 +25,7 @@ const unresolved: [IAutoMovieMotionContactFreedom, string][] = [
 /** Whether a call refuses an unresolved freedom on the given axis. */
 function refuses(axis: string): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === "parameter" &&
     error.axis === axis &&
     error.value === world;

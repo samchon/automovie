@@ -83,6 +83,9 @@ export interface IGesturePlanningScope {
   /** The shared clock for the base and the active gesture. */
   phases: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant>;
 
+  /** Whether this gesture owns the clock and can grow its span by tempo. */
+  stretches: boolean;
+
   /**
    * The plan's events.
    */
@@ -107,7 +110,13 @@ export interface IGesturePlanningScope {
   direct: readonly AutoMovieHumanoidBone[];
 
   /**
-   * The channels the gesture claims from its carrier.
+   * The channels the gesture claims from its carrier or the parts beneath it.
    */
   claimed: AutoMovieMotionHumanChannel[];
+
+  /**
+   * Whether the body under the gesture is parts prepared beneath it, with no
+   * carrier: the gesture writes only the channels it claims.
+   */
+  layered: boolean;
 }

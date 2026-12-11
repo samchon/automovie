@@ -3,6 +3,7 @@ import type {
 } from "@automovie/interface";
 
 import { findHumanPerson } from "../action-placement";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import {
   prepareAvailableHumanReadTime,
 } from "../frame-composition/prepareAvailableHumanReadTime";
@@ -33,7 +34,8 @@ export function prepareHumanPerformanceWhen(
 ): (t: number) => number {
   const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
     findHumanPerson(self, subject);
-  return person === undefined
-    ? prepareMissingHumanPerformanceRead(self, subject)
-    : prepareAvailableHumanReadTime(self, person, axis, met);
+  if (person === undefined) return prepareMissingHumanPerformanceRead(self, subject);
+  const read: ReturnType<typeof prepareAvailableHumanReadTime> =
+    prepareAvailableHumanReadTime(self, person, axis, met);
+  return (t: number): number => requireHumanValidation(read(t));
 }

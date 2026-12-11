@@ -3,11 +3,13 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
@@ -22,13 +24,14 @@ import type { ILanding } from "./ILanding";
 export function prepareObstacleLanding(
   context: IAutoMovieMotionHumanActionContext,
   frame: IHumanFramePrepared,
-): (obstacle: string) => ILanding {
+): (obstacle: string) => IAutoMovieResult<ILanding, IAutoMovieMotionError, null> {
   const beyond: number = BEYOND * context.body.measure.footLength;
-  return (obstacle: string): ILanding => {
+  return (obstacle: string): IAutoMovieResult<ILanding, IAutoMovieMotionError, null> => {
     const reader: IAutoMovieMotionHumanPropReader = context.prop(obstacle);
     const shapes: readonly IAutoMoviePhysicalShape[] = reader.prop.shapes ?? [];
     if (shapes.length === 0)
-    throw crossingSurfaceRefusal(
+    return crossingSurfaceRefusal(
+      context,
       "obstacle",
       obstacle,
       "the object has no collision shapes to cross",
@@ -66,12 +69,13 @@ export function prepareObstacleLanding(
     ),
   );
     if (near <= 0 || far <= near || left >= 0 || right <= 0)
-    throw crossingSurfaceRefusal(
+    return crossingSurfaceRefusal(
+      context,
       "obstacle",
       obstacle,
       "the named shape must span the path ahead",
     );
-    return {
+    return { success: true, value: {
       params: {
         to: frame.point({
           x: 0,
@@ -80,6 +84,6 @@ export function prepareObstacleLanding(
         }),
       },
       subjects: [obstacle],
-    };
+    } };
   };
 }

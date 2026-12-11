@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanInterruptRow,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CUT_WINDOWS } from "./HUMAN_CUT_WINDOWS";
 import { readHumanCutBlendSeconds } from "./readHumanCutBlendSeconds";
 import { requireHumanCutShare } from "./requireHumanCutShare";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Validate and default one declared interrupt row. */
 export function prepareHumanCutRow(
@@ -25,7 +25,7 @@ export function prepareHumanCutRow(
     typeof window.end === "number" &&
     window.end < window.start
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "window.end",
       value: window.end,
@@ -43,7 +43,7 @@ export function prepareHumanCutRow(
       ? readHumanCutBlendSeconds(props.blend)
       : props.blend;
   if (duration !== undefined && duration < 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "blend",
       value: duration,

@@ -10,8 +10,8 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAuthoredHumanHeadPlacement } from "./prepareAuthoredHumanHeadPlacement";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 
 test("tries each tip attitude once on an overlapping key and never solves its free fit twice", async () => {
   // Two performers with the same rigid trunk, neck and head stand on the
@@ -51,8 +51,7 @@ test("tries each tip attitude once on an overlapping key and never solves its fr
     },
   };
   const phases = AutoMovieMotionHumanPhases.of(context, { approach: 0.4, hold: 0.4, release: 0.4 });
-  assert.throws(
-    () =>
+  const result: ReturnType<typeof prepareAuthoredHumanHeadPlacement> =
       prepareAuthoredHumanHeadPlacement(context, {
         phases,
         start: "start",
@@ -64,12 +63,12 @@ test("tries each tip attitude once on an overlapping key and never solves its fr
           target: { type: "site", entity: "partner", site: "forehead" },
           align: "contact",
         },
-      }),
-    (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
-      error.axis === "goal.target" &&
-      error.message.includes("the head colliders still overlap"),
-  );
+      });
+  assert.equal(result.value, null);
+  const error: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
+  assert.equal(error.axis, "goal.target");
+  assert.equal(error.location?.filmTime, context.offset + 0.4);
+  assert.match(error.reason, /the head colliders still overlap/);
   const solves: string[] = work
     .filter(({ operation }) => operation.startsWith("AutoMovieEngineMotionChain."))
     .map(({ operation }) => operation);

@@ -17,6 +17,7 @@ import type {
 import type { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMovieMotionHumanContactFreedom";
 import { humanContactFreedomAxis } from "../contact-freedom/humanContactFreedomAxis";
 import type { HumanLimbFitPolicy } from "../limb-chain-placement/HumanLimbFitPolicy";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { HumanLimbVanishedRefusal } from "../limb-chain-placement/HumanLimbVanishedRefusal";
 import { prepareAdmitHumanLimbGoal } from "../limb-chain-placement/prepareAdmitHumanLimbGoal";
 import { prepareAdmitHumanLimbReach } from "../limb-chain-placement/prepareAdmitHumanLimbReach";
@@ -90,7 +91,7 @@ export function prepareFitHumanLimb(
     near?: IAutoMovieSwivelNear,
   ): IAutoMovieSeededChainFit =>
     rolled(
-      admitReach(pose, admitGoal(attached)),
+      requireHumanValidation(admitReach(pose, admitGoal(attached))),
       (goal: IAutoMovieHumanLimbGoal): IAutoMovieSeededChainFit =>
         solve({ pose, goal, placed, rival, near }),
     );

@@ -4,9 +4,9 @@ import { beforeAll, test } from "vitest";
 
 import { indexHumanPerformanceView } from "../../test/motions/indexHumanPerformanceView";
 import { standingPerformanceState } from "../../test/motions/standingPerformanceState";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { reader } from "./reader";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** The timing `alpha` agreed for a handshake: reach 0–1 s, shake 1–2 s. */
 const AGREED: IAutoMovieMotionJointTiming = {
@@ -53,7 +53,7 @@ test("refuses a need the partner's agreed phase cannot give from the role's set-
         { name: "reach", least: 0.6 },
       ]),
     (error: unknown): boolean => {
-      assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+      assert.ok(isHumanMotionAbort(error));
       assert.equal(error.kind, "participant");
       assert.equal(error.axis, "roles");
       assert.equal(error.value, "beta");

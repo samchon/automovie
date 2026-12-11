@@ -1,12 +1,8 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanContactWindow,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import type { IBaseFootSupports } from "./IBaseFootSupports";
-import { admitBaseFootSupport } from "./admitBaseFootSupport";
+import { prepareBasePhaseSupport } from "./prepareBasePhaseSupport";
 
 /**
  * Admit only supports that can retain world-space plants when time is remapped.
@@ -22,26 +18,5 @@ export function admitBasePhaseSupport(
   context: IAutoMovieMotionHumanActionContext,
   end: number,
 ): IBaseFootSupports {
-  const { feet }: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
-  if (!feet.left.planted || !feet.right.planted)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "base",
-      axis: "base",
-      value: "unplanted foot",
-      reason: "the transition starts on two foot plants",
-      fix: "plant both feet before the transition",
-    });
-  const left: IAutoMovieMotionHumanContactWindow.ISupport =
-    humanSupportFrameContact(context, "leftFoot");
-  const right: IAutoMovieMotionHumanContactWindow.ISupport =
-    humanSupportFrameContact(context, "rightFoot");
-  admitBaseFootSupport(context, end, left);
-  if (
-    left.kind !== right.kind ||
-    (left.kind !== "ground" &&
-      right.kind !== "ground" &&
-      left.subject !== right.subject)
-  )
-    admitBaseFootSupport(context, end, right);
-  return { left, right };
+  return requireHumanValidation(prepareBasePhaseSupport(context, end));
 }

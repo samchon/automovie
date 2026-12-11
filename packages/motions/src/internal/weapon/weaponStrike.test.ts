@@ -16,6 +16,8 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 /** A lead straight punch's peak fist speed, novice to elite (Liu et al. 2022). */
 const PEAK: IAutoMovieMotionHumanVariation.IRange = {
@@ -54,7 +56,7 @@ describe("weaponStrike", async () => {
   };
 
   test("a feint offers its limb from the delivery to the shown point, carrying no record", () => {
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanWeapon.strike(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanWeapon.strike(
       context,
       {
         phases,
@@ -67,7 +69,7 @@ describe("weaponStrike", async () => {
         time: "impact",
         end: "end",
       },
-    );
+    ));
     const tail: number = AutoMovieMotionHumanDefaults.number(context, {
       key: "weapon.tail",
     }).value;
@@ -78,5 +80,69 @@ describe("weaponStrike", async () => {
       assert.ok(Math.abs(weapon.end - (phases.time("impact") + tail)) < 1e-9);
       assert.equal(weapon.record, undefined);
     }
+  });
+
+  test("an extension offers its limb with the record of the point it planned", () => {
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanWeapon.strike(
+      context,
+      {
+        phases,
+        limb: "rightArm",
+        effector: { type: "hand", side: "right", surface: "fist" },
+        target,
+        outcome: { type: "extend" },
+        peak: PEAK,
+        start: "delivery",
+        time: "impact",
+        end: "end",
+      },
+    ));
+    assert.ok(part.events.some((event) => event.name === "extended"));
+    assert.ok(part.weapons.length > 0, "the limb's capsules are offered");
+    // A limb offers one record, on its first capsule.
+    const records = part.weapons.flatMap((weapon) => (weapon.record === undefined ? [] : [weapon.record()]));
+    assert.equal(records.length, 1, "the limb records its strike once");
+    assert.equal(records[0]!.status, "reached", "the planned point is reached");
+    assert.equal(records[0]!.stop(phases.end), undefined, "nothing in its line stops it");
+  });
+
+  test("a limb strike with no peak speed refuses on `peak`", () => {
+    const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanWeapon.strike(context, {
+          phases,
+          limb: "rightArm",
+          effector: { type: "hand", side: "right", surface: "fist" },
+          target,
+          outcome: { type: "land" },
+          start: "delivery",
+          time: "impact",
+          end: "end",
+    }));
+    assert.deepEqual([finding?.kind, finding?.axis], ["parameter", "peak"]);
+  });
+
+  test("a landing whose laid wrist lies past the arm refuses on `target` with the distance", () => {
+    const far: IAutoMovieMotionFrameTarget = {
+      type: "world",
+      transform: {
+        position: { x: shoulder.x, y: shoulder.y, z: shoulder.z + 1.2 },
+        rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+      },
+    };
+    const arm: number = context.body.measure.upperArm + context.body.measure.forearm;
+    const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanWeapon.strike(context, {
+          phases,
+          limb: "rightArm",
+          effector: { type: "hand", side: "right", surface: "fist" },
+          target: far,
+          outcome: { type: "land" },
+          peak: PEAK,
+          start: "delivery",
+          time: "impact",
+          end: "end",
+    }));
+    assert.ok(
+      finding?.kind === "reach" && finding.axis === "target" &&
+      typeof finding.value === "number" && finding.value > arm,
+    );
   });
 });

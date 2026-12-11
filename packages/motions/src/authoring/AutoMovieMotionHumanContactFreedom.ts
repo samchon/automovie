@@ -59,7 +59,7 @@ export namespace AutoMovieMotionHumanContactFreedom {
    * The projection API follows OMPL `Constraint::project` (`8aac764`,
    * `src/ompl/base/Constraint.h`).
    *
-   * @throws {AutoMovieMotionHumanRefusal} Resolve a named slab or path first.
+   * @throws {Error} Resolve a named slab or path first.
    */
   export function prepareRotation(
     freedom?: IAutoMovieMotionContactFreedom,
@@ -77,7 +77,7 @@ export namespace AutoMovieMotionHumanContactFreedom {
    * world contact and rotation. The site's geometry prepares once. With
    * no site rotation or no translation freedom, each read returns the site.
    *
-   * @throws {AutoMovieMotionHumanRefusal} Resolve a named slab or path first.
+   * @throws {Error} Resolve a named slab or path first.
    */
   export function preparePoint(
     site: IAutoMovieVector3,
@@ -97,7 +97,7 @@ export namespace AutoMovieMotionHumanContactFreedom {
    * initial turn. Compare Jolt `SwingTwistConstraint`'s constraint frame and
    * twist limit getters (`7f019b7`, `Jolt/Physics/Constraints/SwingTwistConstraint.h`).
    *
-   * @throws {AutoMovieMotionHumanRefusal} Resolve a named slab or path first.
+   * @throws {Error} Resolve a named slab or path first.
    */
   export function turnAxis(
     freedom?: IAutoMovieMotionContactFreedom,
@@ -111,7 +111,7 @@ export namespace AutoMovieMotionHumanContactFreedom {
    * Undefined means every axis for a fixed or absent freedom. An empty list
    * means no fixed residual axis, as for a cone with bounded swing.
    *
-   * @throws {AutoMovieMotionHumanRefusal} Resolve a named slab or path first.
+   * @throws {Error} Resolve a named slab or path first.
    */
   export function residualAxes(
     freedom?: IAutoMovieMotionContactFreedom,
@@ -125,7 +125,7 @@ export namespace AutoMovieMotionHumanContactFreedom {
    * A read reflects the freedom's limb-frame directions, reverses signed
    * turn bounds and negates the slab bias. Cone inclinations keep their bounds.
    *
-   * @throws {AutoMovieMotionHumanRefusal} The reader needs a resolved freedom.
+   * @throws {Error} The reader needs a resolved freedom.
    */
   export function prepareMirror(
     flip: (direction: IAutoMovieVector3) => IAutoMovieVector3,

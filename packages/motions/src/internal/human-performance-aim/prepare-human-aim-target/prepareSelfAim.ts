@@ -9,9 +9,9 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { HumanAimReader } from "../HumanAimReader";
 import { readHumanRegionTangent } from "./readHumanRegionTangent";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The aim at the performer's own region.
@@ -26,7 +26,7 @@ export function prepareSelfAim(
     readHumanRegionTangent(own.body, name, tangent);
   if (region === undefined)
     return (): never => {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "target.region",
       value: name,

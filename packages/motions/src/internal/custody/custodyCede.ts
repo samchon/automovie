@@ -1,14 +1,16 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { transferEvent } from "./transferEvent";
@@ -20,7 +22,7 @@ import { transferEvent } from "./transferEvent";
 export function custodyCede<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.ICede<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const time: number = props.phases.time(props.time);
   const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
   const film: number = context.offset + time;
@@ -34,25 +36,29 @@ export function custodyCede<Instant extends string>(
         ? "right"
         : undefined;
   if (side === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "prop",
       value: props.prop,
       reason: "neither hand holds the prop to release",
       fix: "enter the transfer holding the prop",
-    });
+    }, film);
   if (
     props.to === context.subject ||
     reader.gripClosesAt?.(props.to, film) !== true
   )
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "participant",
       axis: "to",
       value: props.to,
       reason: `${props.to} has no placed grip closing on "${props.prop}" at ${film} s`,
       fix: "place the partner's take first and match its closure second",
-    });
-  return joinHumanParts([
+    }, film);
+  const events: ReturnType<typeof transferEvent> = transferEvent(
+    props.phases.events(), "released", time, film,
+  );
+  if (!events.success) return events;
+  const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
     AutoMovieMotionHumanHand.shape(context, {
       phases: props.phases,
       side,
@@ -63,7 +69,8 @@ export function custodyCede<Instant extends string>(
       contacts: [
         humanCustodyGrip(side, props.prop, 0, time / props.phases.end, true),
       ],
-      events: transferEvent(props.phases.events(), "released", time),
+      events: events.value,
     }),
   ]);
+  return { ...events, value };
 }

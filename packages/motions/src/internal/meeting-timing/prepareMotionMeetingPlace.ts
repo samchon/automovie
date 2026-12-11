@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * The meeting of an action two or more performers do together: one frame with
@@ -29,7 +29,7 @@ import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoi
  * @param meeting The meeting.
  * @param contact The contact's name.
  * @returns The place where the performer stands, solid when the meeting is.
- * @throws {AutoMovieMotionHumanRefusal} A `parameter` refusal on `contact` that lists the
+ * @throws {Error} A `parameter` refusal on `contact` that lists the
  * meeting's contacts, on a contact the meeting lacks.
  */
 export function prepareMotionMeetingPlace(
@@ -42,7 +42,7 @@ export function prepareMotionMeetingPlace(
   if (local === undefined)
     return (): never => {
     const names: string[] = Object.keys(meeting.contacts);
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "contact",
       value: contact,

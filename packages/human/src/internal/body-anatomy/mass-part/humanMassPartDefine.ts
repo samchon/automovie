@@ -16,6 +16,7 @@ import { humanSiteDefinitionOf } from "../../calibration/site-definition/humanSi
 import { humanConstructionViewDirection } from "../../construction/construction-view/humanConstructionViewDirection";
 import { humanConstructionViewPoint } from "../../construction/construction-view/humanConstructionViewPoint";
 import { humanMassSourceRebase } from "../mass-source/humanMassSourceRebase";
+import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Prepare the same original scalar/axis/parent definition without drawing a
@@ -48,7 +49,7 @@ export function humanMassPartDefine(
       input.centre[0],
       input.centre[1],
     );
-    if (!original.success) return fail(original.reason);
+    if (!original.success) return fail(humanResultReason(original));
     j = original.value;
   }
   const orientation: 1 | -1 | undefined =

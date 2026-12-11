@@ -1,3 +1,5 @@
+import type { IHumanStrokeStroked } from "../internal/repeat-placement/IHumanStrokeStroked";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
@@ -9,6 +11,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -35,15 +38,15 @@ import {
   AutoMovieMotionHumanMeeting,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanRepeat,
 } from "../index";
 import {
   prepareMotionMeeting,
 } from "../internal/meeting-timing/prepareMotionMeeting";
 import {
-  prepareHumanReachTrajectoryArm,
-} from "../internal/reach-placement/prepareHumanReachTrajectoryArm";
+  prepareHumanReachTrajectoryArmResult,
+} from "../internal/reach-placement/prepareHumanReachTrajectoryArmResult";
+import type { IHumanStrokeArm } from "../internal/repeat-placement/IHumanStrokeArm";
 import type {
   IHumanStrokeClock,
 } from "../internal/repeat-placement/IHumanStrokeClock";
@@ -62,8 +65,10 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * `AutoMovieMotionHumanRepeat.of` strokes an arm on top of the hold beneath
@@ -199,7 +204,7 @@ describe("repeat arm", () => {
     const segment = AutoMovieEngineVector3.prepareLerp(A.point, B);
 
     // 1. A between stroke over the hold.
-    const between = AutoMovieMotionHumanRepeat.of(context, {
+    const between: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanRepeat.of(context, {
       phases,
       stroke: {
         type: "between",
@@ -213,7 +218,7 @@ describe("repeat arm", () => {
       start: "wave",
       end: "rest",
       events: "w",
-    });
+    }));
     const waved = act(between);
     function draw(key: string): number {
       return between.variations?.find((use) => use.key === key)?.value ?? NaN;
@@ -270,7 +275,7 @@ describe("repeat arm", () => {
 
     // 3. A twist about the palm's normal.
     const twisted = act(
-      AutoMovieMotionHumanRepeat.of(context, {
+      requireMotionValue(AutoMovieMotionHumanRepeat.of(context, {
         phases,
         stroke: {
           type: "twist",
@@ -280,7 +285,7 @@ describe("repeat arm", () => {
         count: 3,
         start: "wave",
         end: "rest",
-      }),
+      })),
     );
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(A.normal);
     const turnAboutNormal = AutoMovieEngineQuaternion.prepareAxisAngle(normal);
@@ -354,24 +359,24 @@ describe("repeat joint", () => {
           { name: "rest", length: 0.4, fixed: true },
         ],
       });
-    const part = AutoMovieMotionHumanRepeat.of(context, {
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanRepeat.of(context, {
       phases,
       stroke: { type: "joint", angles: { neck: [NOD, 0, 0] } },
       count: 3,
       start: "nod",
       end: "rest",
       events: "nod",
-    });
+    }));
     const plan = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base,
       parts: [part],
     });
-    const clock: IHumanStrokeClock = humanStrokeClock(context, {
+    const clock: IHumanStrokeClock = requireMotionValue(humanStrokeClock(context, {
       count: 3,
       start: 0.4,
       end: 1.6,
-    });
+    }));
 
     const readClock = prepareHumanStrokeAt(clock);
     const evaluate = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
@@ -409,15 +414,15 @@ describe("repeat joint", () => {
         },
       }) as const;
     assert.ok(nclose(
-        AutoMovieMotionHumanRepeat.length(context, {
+        requireMotionValue(AutoMovieMotionHumanRepeat.length(context, {
           stroke: { type: "slide", goal: world(0), along: { x: 1, y: 0, z: 0 }, travel: 0.14 },
           count: 3,
-        }),
+        })),
         (3 * 2 * 0.14) / (2 * 0.14 * 2.1),
         1e-12,
       ) &&
         nclose(
-          AutoMovieMotionHumanRepeat.length(context, {
+          requireMotionValue(AutoMovieMotionHumanRepeat.length(context, {
             stroke: {
               type: "between",
               from: { effector: { type: "hand", side: "right" }, target: world(0) },
@@ -425,7 +430,7 @@ describe("repeat joint", () => {
             },
             count: 4,
             speed: 0.5,
-          }),
+          })),
           (4 * 2 * 0.3) / 0.5,
           1e-12,
         ), "a stroke lasts its cycles' excursions out and back over the pace");
@@ -436,17 +441,18 @@ describe("repeat joint", () => {
       from: { effector: { type: "hand", side: "right" }, target: world(0) },
       to: { effector: { type: "hand", side: "right" }, target: world(0.3) },
     } as const;
-    assert.ok(AutoMovieMotionHumanRepeat.start(context, { stroke: between }) ===
+    assert.ok(requireMotionValue(AutoMovieMotionHumanRepeat.start(context, { stroke: between })) ===
         between.from.target &&
         JSON.stringify(
-          AutoMovieMotionHumanRepeat.start(context, {
+          requireMotionValue(AutoMovieMotionHumanRepeat.start(context, {
             stroke: { type: "slide", goal: world(0.1), along: "line", travel: 0.1 },
-          }),
+          })),
         ) === JSON.stringify(world(0.1)), "a stroke starts at its first goal");
 
     // 4. Refusals.
-    const refused = (axis: string, run: () => unknown): boolean =>
-      captureRefusal(AutoMovieMotionHumanRefusal, run)?.axis === axis;
+    function refused(axis: string, run: () => Parameters<typeof readMotionFinding>[0]): boolean {
+      return readMotionFinding(run()).axis === axis;
+    }
     const twist = {
       type: "twist",
       effector: { type: "hand", side: "right" },
@@ -512,7 +518,7 @@ describe("repeat joint orbit", () => {
       ],
     });
     const count: number = 3;
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanRepeat.of(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanRepeat.of(
       context,
       {
         phases,
@@ -527,7 +533,7 @@ describe("repeat joint orbit", () => {
         envelope: "sine2",
         events: "rollPeak",
       },
-    );
+    ));
     const plan: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanAuthoring.prepare(context, {
         phases,
@@ -599,9 +605,9 @@ describe("repeat joint orbit", () => {
 });
 
 /**
- * A meeting stroke (a handshake's pump): each role's contact frame moved
- * along world up by the amplitude times the swing, on one clock every role
- * shares.
+ * A meeting stroke (a handshake's pump): each role's contact frame centred
+ * on the joined contact by the amplitude's sine along world up, on one clock
+ * every role shares.
  *
  * Scenarios, over a reader that places the wrist on each goal's origin, for
  * two roles of one shared meeting:
@@ -610,21 +616,22 @@ describe("repeat joint orbit", () => {
  *    performers and seeds, lay the same equal cycles, read no draw, and lift
  *    their contacts by the same amount at every second, so the joined hands
  *    move as one.
- * 2. The lift is the amplitude times the minimum-jerk swing of equal cycles:
- *    0 at every bound, the amplitude at every turn, and only along world up.
+ * 2. The lift is the amplitude times the sine of equal cycles: 0 at every
+ *    bound, the amplitude a quarter in and its opposite three quarters in,
+ *    and only along world up.
  * 3. Events `pump<n>` lie at the turns of the equal cycles.
  * 4. `start` is the role's contact frame, and `length` paces the amplitude
  *    out and back per cycle.
  * 5. A performer the meeting places in no role is refused on
  *    `stroke.meeting` with `participant`, and a stroke with no point on
  *    `effector`.
- * 6. Standing partners 0.6 m apart share a 25 mm downward pump within both
- *    wrist spans. A shoulder gap between the reserved and unreserved limits
+ * 6. Standing partners 0.6 m apart share a 25 mm pump about the joined
+ *    contact within both wrist spans, at its bounds and both extremes. A shoulder gap between the reserved and unreserved limits
  *    is refused with the reserved limit reported.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the shared clock, the lift, the events, the start, the length and the refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Prepares meeting strokes through the generator and the public Repeat members on two performers' contexts. Resolves the handshake through Meeting.share and reads both real wrist goals.
- * @evidence contracts/development/testing.md#independent-expectations Computes the minimum-jerk lifts, the reserved shoulder gap from the waist plane's intersection with each reach sphere, and the span of each two-link wrist chain.
+ * @evidence contracts/development/testing.md#independent-expectations Computes the sine lifts, the reserved shoulder gap from the waist plane's intersection with each reach sphere, and the span of each two-link wrist chain.
  */
 describe("repeat meeting", () => {
   /** The window: four pumps from 1 s to 3 s. */
@@ -663,7 +670,7 @@ describe("repeat meeting", () => {
       own: IHandshaker,
       other: IHandshaker,
     ): IAutoMovieMotionHumanMeeting.IShared {
-      return AutoMovieMotionHumanMeeting.share(
+      return requireMotionValue(AutoMovieMotionHumanMeeting.share(
         {
           ...own.context,
           meeting: (kind) =>
@@ -677,7 +684,7 @@ describe("repeat meeting", () => {
             side: "right" as const,
           })),
         },
-      );
+      ));
     }
     const amplitude: number = 0.025;
     const gap: number = 0.6;
@@ -706,8 +713,8 @@ describe("repeat meeting", () => {
       gap + Math.sqrt(excess ** 2 - delta.x ** 2) - delta.z,
       180,
     );
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refused: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => share(a, far),
     );
     assert.ok(refused?.kind === "reach" &&
@@ -726,14 +733,14 @@ describe("repeat meeting", () => {
       assert.deepEqual(amplitude, meeting.amplitude, "the meeting gives each role the 25 mm pump reserve");
       const start: number = meeting.time;
       const end: number = meeting.meeting.instants.relax;
-      const { hold } = humanStrokeArm(own.context, {
+      const { hold }: IHumanStrokeStroked = requireMotionValue(humanStrokeArm(own.context, {
         stroke: { type: "meeting", meeting, amplitude: -meeting.amplitude! },
         effector: { type: "hand", side: "right" },
         count: 1,
         start,
         end,
-        reader: (goal: IAutoMovieMotionHumanEffectorGoal) =>
-          prepareHumanReachTrajectoryArm(own.context, {
+        reader: (goal: IAutoMovieMotionHumanEffectorGoal): ReturnType<typeof prepareHumanReachTrajectoryArmResult> =>
+          prepareHumanReachTrajectoryArmResult(own.context, {
             side: "right",
             goal,
             shape: "relaxed",
@@ -743,11 +750,16 @@ describe("repeat meeting", () => {
             uses: [],
             variations: [],
           }),
-      });
-      // The wrist traverses a line segment between the base and turn goals.
+      }));
+      // The palm pumps along world up about the joined contact by the
+      // stroke's signed amplitude times the sine of the cycle's ratio
+      // (`prepareStrokeRead`): -25 mm a quarter in, +25 mm three quarters in.
+      const span: number = end - start;
       const keys: readonly (readonly [number, number])[] = [
         [start, point.y],
-        [(start + end) / 2, point.y - amplitude],
+        [start + span / 4, point.y - amplitude],
+        [start + span / 2, point.y],
+        [start + (3 * span) / 4, point.y + amplitude],
         [end, point.y],
       ];
       for (const [time, y] of keys) {
@@ -768,7 +780,7 @@ describe("repeat meeting", () => {
     }
   }
 
-  test("A meeting stroke (a handshake's pump): each role's contact frame moved along world up by the amplitude times the swing, on one clock every role shares", async () => {
+  test("A meeting stroke (a handshake's pump): each role's contact frame centred on the joined contact by the amplitude's sine along world up, on one clock every role shares", async () => {
     const body = await humanFixtureBody("m-average");
     const contextOf = (
       subject: string,
@@ -803,15 +815,14 @@ describe("repeat meeting", () => {
       meeting: shared,
       amplitude: AMPLITUDE,
     };
-    const reader =
-      (context: IAutoMovieMotionHumanActionContext<object>) =>
-      (goal: IAutoMovieMotionHumanEffectorGoal) =>
-      (_posture: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieHumanLimbGoal => {
-        const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, { target: goal.target })(
-          seconds,
-        ).position;
-        return { point, bend: { x: point.x, y: point.y - 0.3, z: point.z } };
-      };
+    const reader = (context: IAutoMovieMotionHumanActionContext<object>): IHumanStrokeArm["reader"] =>
+      (goal: IAutoMovieMotionHumanEffectorGoal): ReturnType<IHumanStrokeArm["reader"]> => ({
+        success: true,
+        value: (_posture: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieHumanLimbGoal => {
+          const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, { target: goal.target })(seconds).position;
+          return { point, bend: { x: point.x, y: point.y - 0.3, z: point.z } };
+        },
+      });
     const prepare = (context: IAutoMovieMotionHumanActionContext<object>) =>
       humanStrokeArm(context, {
         stroke,
@@ -822,8 +833,8 @@ describe("repeat meeting", () => {
         events: "pump",
         reader: reader(context),
       });
-    const a = prepare(giver);
-    const b = prepare(taker);
+    const a: IHumanStrokeStroked = requireMotionValue(prepare(giver));
+    const b: IHumanStrokeStroked = requireMotionValue(prepare(taker));
     const lift = (
       stroked: typeof a,
       context: IAutoMovieMotionHumanActionContext<object>,
@@ -834,12 +845,13 @@ describe("repeat meeting", () => {
         stroked.hold.read(context.entry.posture, t).point,
         origin,
       );
-    const jerk = (u: number): number => u * u * u * (10 - 15 * u + 6 * u * u);
-    const swing = (t: number): number => {
+    // The centred pump (`IOpenPalmPump`): a sine on the equal cycles, at rest
+    // on the clasp at every cycle bound, its extremes at each quarter.
+    const centred = (t: number): number => {
       if (t <= AT || t >= UNTIL) return 0;
       const period: number = (UNTIL - AT) / COUNT;
       const share: number = ((t - AT) % period) / period;
-      return share < 0.5 ? jerk(2 * share) : jerk(2 - 2 * share);
+      return Math.sin(2 * Math.PI * share);
     };
     const times: number[] = [0.5, 1, 1.13, 1.25, 1.61, 2, 2.37, 2.75, 3, 3.4];
 
@@ -858,13 +870,16 @@ describe("repeat meeting", () => {
     assert.ok(times.every((t: number): boolean =>
         vclose(
           lift(a, giver, shared.frames.giver!.position, t),
-          { x: 0, y: AMPLITUDE * swing(t), z: 0 },
+          { x: 0, y: AMPLITUDE * centred(t), z: 0 },
           1e-12,
         ),
       ) &&
-        [1.25, 1.75, 2.25, 2.75].every((t: number): boolean =>
+        [1.125, 1.625, 2.125, 2.625].every((t: number): boolean =>
           nclose(lift(a, giver, shared.frames.giver!.position, t).y, AMPLITUDE, 1e-12),
-        ), "the lift is the amplitude times the swing of equal cycles, along up");
+        ) &&
+        [1.375, 1.875, 2.375, 2.875].every((t: number): boolean =>
+          nclose(lift(a, giver, shared.frames.giver!.position, t).y, -AMPLITUDE, 1e-12),
+        ), "the lift is the amplitude's centred sine on equal cycles, along up");
 
     // 3. Events at the turns.
     assert.ok(a.events.length === COUNT &&
@@ -877,36 +892,32 @@ describe("repeat meeting", () => {
     // 4. Start and length.
     const speed: number = 0.5;
     assert.ok(vclose(
-        AutoMovieMotionHumanFrame.prepareAt(taker, { target: AutoMovieMotionHumanRepeat.start(taker, { stroke }) })(0).position,
+        AutoMovieMotionHumanFrame.prepareAt(taker, { target: requireMotionValue(AutoMovieMotionHumanRepeat.start(taker, { stroke })) })(0).position,
         shared.frames.taker!.position,
         1e-12,
       ) &&
         nclose(
-          AutoMovieMotionHumanRepeat.length(giver, {
+          requireMotionValue(AutoMovieMotionHumanRepeat.length(giver, {
             stroke,
             count: COUNT,
             speed,
-          }),
+          })),
           (COUNT * 2 * AMPLITUDE) / speed,
           1e-12,
         ), "a meeting stroke starts at the role's contact and is paced by its amplitude");
 
     // 5. Refusals.
     const stranger = contextOf("c", "elite");
-    const outside = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-      prepare(stranger),
-    );
+    const outside: IAutoMovieMotionError = readMotionFinding(prepare(stranger));
     assert.ok(outside?.kind === "participant" &&
         outside.axis === "stroke.meeting" &&
-        captureRefusal(AutoMovieMotionHumanRefusal, () =>
-          humanStrokeArm(giver, {
+        readMotionFinding(humanStrokeArm(giver, {
             stroke,
             count: COUNT,
             start: AT,
             end: UNTIL,
             reader: reader(giver),
-          }),
-        )?.axis === "effector", "a performer in no role and a pointless stroke are refused");
+          }))?.axis === "effector", "a performer in no role and a pointless stroke are refused");
 
     checkHandshakeReserve(body);
   });

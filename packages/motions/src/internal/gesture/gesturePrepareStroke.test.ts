@@ -15,9 +15,11 @@ import { AutoMovieMotionHumanEvaluator } from "../../index";
 import type { humanFixture } from "../test/human/fixtures/humanFixture";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { preparePaceHumanMotion } from "../action-placement/preparePaceHumanMotion";
 import { prepareFrame as prepareHandFrame } from "../hand-placement/human-hand/prepareFrame";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { TRANSPORT_SPEED } from "../human-gesture/human-gesture-stroke/TRANSPORT_SPEED";
 import { gesturePrepareStroke } from "./gesturePrepareStroke";
 
@@ -33,14 +35,20 @@ async function stroke(
 }> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, params);
-  const { motion } = preparePaceHumanMotion((paced) => {
-    const prepared: IAutoMovieMotionHumanGesture.IPreparedStroke = gesturePrepareStroke(paced, params);
-    return AutoMovieMotionHumanAuthoring.prepare(paced, {
-      phases: { ...prepared.phases, events: () => [] },
-      base: prepared.bind(prepared.phases).part,
-      parts: [],
-    });
-  })(context);
+  const { motion: outcome } = preparePaceHumanMotion((
+    paced: IAutoMovieMotionHumanActionContext,
+  ): ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPrepared>> =>
+    readHumanValidation(paced, (): IAutoMovieMotionHumanPrepared => {
+      const prepared: IAutoMovieMotionHumanGesture.IPreparedStroke =
+        requireMotionValue(gesturePrepareStroke(paced, params));
+      return AutoMovieMotionHumanAuthoring.prepare(paced, {
+        phases: { ...prepared.phases, events: () => [] },
+        base: requireMotionValue(prepared.bind(prepared.phases)).part,
+        parts: [],
+      });
+    }),
+  )(context);
+  const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(outcome);
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   const display = motionActionContext.prepareDisplay(body);
   return {

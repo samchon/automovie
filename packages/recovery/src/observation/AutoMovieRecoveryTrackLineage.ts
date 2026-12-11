@@ -1,8 +1,8 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryCameraMapPolicy,
-  IAutoMovieRecoveryCameraPairEstimate,
   IAutoMovieRecoveryCameraSceneInput,
   IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryImageFeaturesMatching,
@@ -75,8 +75,8 @@ export namespace AutoMovieRecoveryTrackLineage {
     charts: readonly IAutoMovieRecoveryCameraChartCreation.IResult[],
     pairs: readonly IAutoMovieRecoveryTrackPair[],
     tracks: IAutoMovieRecoveryTrackLinkage["tracks"],
-    checkpoint: (phase: string, completed: number, total: number) => void,
-  ): IAutoMovieRecoveryCameraPairEstimate {
+    checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
+  ): ReturnType<typeof initializeRecoverySceneSeed> {
     return initializeRecoverySceneSeed(
       input,
       features,

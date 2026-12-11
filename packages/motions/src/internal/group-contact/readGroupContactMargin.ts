@@ -82,11 +82,13 @@ export function readGroupContactMargin(
     if (distance > site || dot >= 0)
       throw refuse(
         axis, { a, b, time, distance }, "the displayed contact points must coincide and face each other",
+        { subject: a, time, point: p.point },
       );
     const held: number | undefined = material.get(edge);
     if (held === undefined)
       throw refuse(
         axis, { a, b, time }, "the named regions have no corresponding material contact",
+        { subject: a, time, point: p.point },
       );
     margin = Math.min(margin, held, site - distance);
     if (offset === undefined)
@@ -134,6 +136,7 @@ export function readGroupContactMargin(
             distance,
           },
           "the placed bodies interpenetrate beyond the film bound",
+          { subject: a, time, point: x.pose.position },
         );
       margin = Math.min(margin, distance + skin);
       if (distance <= site)

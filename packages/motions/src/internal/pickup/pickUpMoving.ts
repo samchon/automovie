@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { pickUpIntercept } from "./pickUpIntercept";
 import { planMovingPickUpGrasp } from "./planMovingPickUpGrasp";
 
@@ -33,5 +34,6 @@ function planPickUpMoving(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUpMoving>,
 ): IAutoMovieMotionHumanActionPlan {
   const { closeAt } = context.params;
-  return planMovingPickUpGrasp(context, pickUpIntercept(context, closeAt));
+  const interception: NonNullable<Extract<ReturnType<typeof pickUpIntercept>, { success: true }>["value"]> = requireHumanValidation(pickUpIntercept(context, closeAt));
+  return requireHumanValidation(planMovingPickUpGrasp(context, interception));
 }

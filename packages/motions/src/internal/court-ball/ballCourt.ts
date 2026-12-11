@@ -6,11 +6,10 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -38,10 +37,8 @@ import {
 import {
   AutoMovieMotionHumanTrunk,
 } from "../../authoring/AutoMovieMotionHumanTrunk";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import { BALL_SPORT_INTERRUPTS } from "../ball-sport/BALL_SPORT_INTERRUPTS";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import type { BallCourtInstant } from "./BallCourtInstant";
 import type { IBallCourtHandTarget } from "./IBallCourtHandTarget";
@@ -54,6 +51,7 @@ import { headingTurn } from "./ball-court/headingTurn";
 import { ballCourtClock } from "./ballCourtClock";
 import { ballCourtSphere } from "./ballCourtSphere";
 import { prepareBallCourtHand } from "./prepareBallCourtHand";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Plan a planted basketball or handball phrase on the same clock as its
@@ -85,12 +83,19 @@ import { prepareBallCourtHand } from "./prepareBallCourtHand";
  * @param kind The selected court phrase.
  * @returns Planted motion with named beats and, for a release, a grip window
  * and the one prop launch.
- * @throws {AutoMovieMotionHumanRefusal} When the spherical prop or required aim is unavailable.
  */
 export function ballCourt(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IParams>,
   kind: Kind,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const result: ReturnType<typeof readHumanValidation<ReturnType<typeof prepare>>> = readHumanValidation(context, () => prepare(context, kind));
+  return result.success ? result.value : result;
+}
+
+function prepare(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IParams>,
+  kind: Kind,
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { body, params }: typeof context = context;
   const row: (typeof PHRASES)[Kind] = PHRASES[kind];
   const dribble: boolean = kind === "dribbleRelease";
@@ -98,27 +103,30 @@ export function ballCourt(
   const hands: readonly AutoMovieHumanSide[] = one
     ? [AutoMovieMotionHumanDominance.hand(context, params.hand)]
     : ["left", "right"];
-  const phases: IAutoMovieMotionHumanPhases<BallCourtInstant> =
-    ballCourtClock(context, row);
+  const clock: ReturnType<typeof ballCourtClock> = ballCourtClock(context, row);
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<BallCourtInstant> = clock.value;
   const target: IAutoMovieVector3 | undefined = params.at;
   const prop: string | undefined = params.prop;
   if (prop === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "prop",
       value: prop,
       reason: `${kind} releases a real prop`,
       fix: "name the ball the performer is holding",
-    });
+    }, context.entry.time);
   if (!dribble && target === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "at",
       value: target,
       reason: `${kind} needs an aim point`,
       fix: "give a world point for the flight or its first floor contact",
-    });
-  const ball: IBallCourtSphere = ballCourtSphere(context, prop, hands);
+    }, context.entry.time);
+  const admitted: ReturnType<typeof ballCourtSphere> = ballCourtSphere(context, prop, hands);
+  if (!admitted.success) return admitted;
+  const ball: IBallCourtSphere = admitted.value;
   const radius: number = ball.sphere.radius;
   const arm: number = body.measure.upperArm + body.measure.forearm;
 
@@ -252,18 +260,20 @@ export function ballCourt(
     context.entry.holds[side] === prop;
   const carriers: readonly AutoMovieHumanSide[] = hands.filter(holding);
   const extend: boolean = kind === "setShot" || kind === "handballThrow";
-  const arms: IAutoMovieMotionHumanPreparedPart[] = hands.map(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart =>
-      AutoMovieMotionHumanReach.arm(context, {
+  const arms: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = hands.map(
+    (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPartOutcome => {
+      const arm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(context, {
         phases,
         side,
         stages: stages(side),
         back: "end",
         shape: "flat",
         recourse: [],
-      }),
+      });
+      return arm.success ? { ...arm, value: arm.value.part } : arm;
+    },
   );
-  const parts: IAutoMovieMotionHumanPreparedPart[] = [
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [
     // The knees give over the preparation and rise at the throw or return.
     AutoMovieMotionHumanTrunk.crouch(context, {
       phases,
@@ -289,8 +299,8 @@ export function ballCourt(
         track: "frozen",
       }),
     );
-  parts.push(
-    AutoMovieMotionHumanCustody.launch(context, {
+  if (parts.every((part): boolean => !("success" in part) || part.success)) parts.push(
+    AutoMovieMotionHumanCustody.prepareLaunch(context, {
       phases,
       prop,
       sides: carriers,
@@ -298,11 +308,15 @@ export function ballCourt(
       aim: aim(context, ball, kind, row, target),
     }),
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts,
     decisive: "stroke",
     interrupts: BALL_SPORT_INTERRUPTS,
   });
+  return clock.warnings === undefined ? prepared : {
+    ...prepared,
+    warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+  };
 }

@@ -1,12 +1,11 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareHumanShuffle } from "../locomotion-shuffle/prepareHumanShuffle";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
+import { stepShuffleResult } from "./stepShuffleResult";
 
 /**
  * One fighting-stance step that keeps the stance: the foot nearer the
@@ -18,10 +17,7 @@ export function stepShuffle<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IShuffle<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
-  const clearance: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "step.clearance" });
-  return {
-    ...prepareHumanShuffle(context, props, clearance.value),
-    defaults: [clearance.use],
-  };
+  const shuffled: ReturnType<typeof stepShuffleResult> = stepShuffleResult(context, props);
+  for (const warning of shuffled.warnings ?? []) context.notice?.(warning);
+  return requireHumanValidation(shuffled);
 }

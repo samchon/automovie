@@ -9,13 +9,12 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { captureRefusal } from "../../test/motions/captureRefusal";
+import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../../authoring/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../../perform/AutoMovieMotionHumanEvaluator";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
@@ -54,7 +53,7 @@ describe("motionHumanGetUp", async () => {
   test("rises through sitting and a squat over the phases and ends standing", () => {
     const risen = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
-      base: prepareHumanPlan(rise(context, route)),
+      base: prepareHumanPlan(requireMotionValue(rise(context, route))),
       parts: [],
     });
     assert.ok(nclose(risen.end, phases.end, 1e-9));
@@ -72,8 +71,12 @@ describe("motionHumanGetUp", async () => {
   });
 
   test("refuses a standing entry on its base and a route not ending stood", () => {
-    assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () => rise(motionActionContext(body, {}), route))?.axis, "base");
-    const short = captureRefusal(AutoMovieMotionHumanRefusal, () => rise(context, route.slice(0, 2)));
+    const standing = rise(motionActionContext(body, {}), route);
+    assert.ok(!standing.success && standing.value === null);
+    assert.equal(standing.errors[0]?.axis, "base");
+    const interrupted = rise(context, route.slice(0, 2));
+    assert.ok(!interrupted.success && interrupted.value === null);
+    const short = interrupted.errors[0];
     assert.deepEqual([short?.kind, short?.axis, short?.value], ["parameter", "route", "squat"]);
   });
 });

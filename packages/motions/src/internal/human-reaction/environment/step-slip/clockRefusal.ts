@@ -1,9 +1,7 @@
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
-export function clockRefusal(reason: string, value: number): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+export function clockRefusal(reason: string, value: number): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "parameter",
     axis: "end",
     value,

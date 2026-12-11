@@ -9,16 +9,17 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -27,6 +28,7 @@ import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { humanReachTrajectoryOwn } from "./humanReachTrajectoryOwn";
 import { BODY_ROLLS } from "./prepare-human-grip-body-goal/BODY_ROLLS";
 import { prepareHumanReachTrajectoryArm } from "./prepareHumanReachTrajectoryArm";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Fit the palm to a body site at closure. A body site's tangent frame labels
@@ -38,7 +40,7 @@ export function prepareHumanGripBodyGoal<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanGrip.IOn<Instant>,
   time: number,
-): IAutoMovieMotionHumanEffectorGoal {
+): IAutoMovieResult<IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionError, null> {
   const { body, entry } = context;
   const side: AutoMovieHumanSide = props.side;
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
@@ -55,16 +57,16 @@ export function prepareHumanGripBodyGoal<Instant extends string>(
   };
   // A partner's position can recruit the base through Reach.arm. A self site
   // rides the body and needs a roll resolved against that body's contact pose.
-  if (on === undefined) return base;
+  if (on === undefined) return { success: true, value: base };
   const chain = body.chains[limb]!.chain;
   if (on === chain.upper || on === chain.lower || on === chain.effector)
-    throw new AutoMovieMotionHumanRefusal({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "target",
       value: props.target.site,
       reason: `the ${limb} would have to follow a site on its own moving chain`,
       fix: "use the other hand to grip this site",
-    });
+    }], time);
   const beneath: IAutoMovieMotionHumanActionContext =
     props.beneath === undefined
       ? context
@@ -123,14 +125,14 @@ export function prepareHumanGripBodyGoal<Instant extends string>(
         AutoMovieEngineQuaternion.rotateVector(key.rotation!, palm.normal),
       ) >= normalLimit
     )
-      return goal;
+      return { success: true, value: goal };
   }
-  throw new AutoMovieMotionHumanRefusal({
+  return humanValidationFailure(context, [{
     kind: "reach",
     axis: "target",
     value: props.target.site,
     feasible: null,
     reason: `the ${limb} cannot seat its palm on ${props.target.site} at ${time} s with its wrist and elbow in range`,
     fix: "bring the site into the hand's reach or stage the body to expose the site",
-  });
+  }], time);
 }

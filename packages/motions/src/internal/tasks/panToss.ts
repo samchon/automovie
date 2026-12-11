@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPanToss,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -18,8 +17,8 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Tossing food in a held sauté pan, standing at the stove (America's Test
@@ -38,8 +37,8 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
  */
 export function panToss(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPanToss.IParams>,
-): IAutoMovieMotionHumanPrepared {
-  return AutoMovieMotionHumanAuthoring.prepare(context, planPanToss(context));
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, planPanToss(context));
 }
 
 /**
@@ -120,10 +119,10 @@ const CATCH_TIME: IAutoMovieMotionHumanVariation.IRange = tossed(
 
 function planPanToss(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPanToss.IParams>,
-): Parameters<typeof AutoMovieMotionHumanAuthoring.prepare>[1] {
+): Parameters<typeof AutoMovieMotionHumanAuthoring.prepareResult>[1] {
   const params: IAutoMovieMotionHumanPanToss.IParams = context.params;
   const side: AutoMovieHumanSide = params.hand ?? "right";
-  const tosses: number = AutoMovieMotionHumanRefusal.Bound.whole(
+  const tosses: number = HumanMotionBound.whole(
     "tosses",
     params.tosses ?? 2,
   );

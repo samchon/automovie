@@ -186,7 +186,12 @@ export namespace IAutoMovieMotionPhases {
     /** Seconds the weight takes to fall from the peak; 0.1 of the window when absent. */
     fall?: number;
 
-    /** The weight held between the ramps, in [0, 1]; 1 when absent. */
+    /**
+     * The weight held between the ramps, in [0, 1]; 1 when absent.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     peak?: number;
   }
 }

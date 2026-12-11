@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { manipulateHeld } from "./manipulateHeld";
 import { manipulateLaw } from "./manipulateLaw";
 import { planManipulateAction } from "./planManipulateAction";
@@ -31,9 +32,11 @@ export const humanManipulateThumbText: IAutoMovieMotionHumanActionLaw<
     plan: (
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanManipulate.IParams>,
     ): IAutoMovieMotionHumanActionPlan =>
-      context.carrier === undefined
-        ? planManipulateAction(context)
-        : manipulateHeld(context),
+      requireHumanValidation(
+        context.carrier === undefined
+          ? planManipulateAction(context)
+          : manipulateHeld(context),
+      ),
   },
   { hand: "right", digit: "thumb" },
 );

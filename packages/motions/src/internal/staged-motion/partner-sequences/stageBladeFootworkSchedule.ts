@@ -10,12 +10,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { motionClock } from "../../phase-clock/motionClock";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import type { IStageBladeFootworkScheduleProfile } from "./IStageBladeFootworkScheduleProfile";
 import type { IStageBladeFootworkScheduleSchedule } from "./IStageBladeFootworkScheduleSchedule";
 import type { Window } from "./Window";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * A blade set's footwork schedule between two floor marks: the style's profile
@@ -41,7 +41,7 @@ export function stageBladeFootworkSchedule(
 ): IStageBladeFootworkScheduleSchedule {
   const profile: IStageBladeFootworkScheduleProfile = PROFILES[params.style];
   const stature: number = measure.stature;
-  const distance: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const distance: number = HumanMotionBound.within(
     "distance",
     params.distance ?? profile.travel * stature,
     0,
@@ -49,7 +49,7 @@ export function stageBladeFootworkSchedule(
     "m",
     "minimum",
   );
-  const end: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const end: number = HumanMotionBound.above(
     "duration",
     params.duration ??
       profile.duration * Math.sqrt(measure.hipHeight / REFERENCE_HIP),
@@ -91,7 +91,7 @@ export function stageBladeFootworkSchedule(
   if (params.propCue !== undefined)
     instants.push({
       name: "propCue",
-      time: end * AutoMovieMotionHumanRefusal.Bound.within("propCue", params.propCue, 0, 1),
+      time: end * HumanMotionBound.within("propCue", params.propCue, 0, 1),
     });
   return {
     profile,

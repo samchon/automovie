@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanSelfAction,
@@ -20,7 +19,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { motionManner } from "../phase-clock/motionManner";
 import { RECOVERY_CUTS } from "./RECOVERY_CUTS";
 import { ROLL_BONES } from "./ROLL_BONES";
@@ -28,6 +27,7 @@ import type { IHumanSelfActionPlace } from "./self-action/IHumanSelfActionPlace"
 import type { IHumanSelfActionRaise } from "./self-action/IHumanSelfActionRaise";
 import { SELF_ACTION_RAISES } from "./self-action/SELF_ACTION_RAISES";
 import { selfActionGoal } from "./self-action/selfActionGoal";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * A whole-body self action while standing (`IAutoMovieMotionHumanSelfAction`).
@@ -52,17 +52,22 @@ import { selfActionGoal } from "./self-action/selfActionGoal";
  * recovery.
  *
  * @param context The entry posture and the selected action.
- * @returns The action's window, its stroke cues and recovery cut.
- * @throws {AutoMovieMotionHumanRefusal} If the count is not a positive whole
- *   number, or an arm cannot reach its place.
+ * @returns The window, stroke cues and recovery cut, or the findings from
+ *   admitting the count, timing, orbit or reach.
  */
 export function planHumanSelfAction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSelfAction.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { kind, manner }: IAutoMovieMotionHumanSelfAction.IParams = context.params;
+  const rolling: boolean = kind === "neckRoll" || kind === "shoulderRoll";
+  const pump: boolean = kind === "fistPump";
+  const count: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", context.params.count ?? (rolling ? 2 : pump ? 3 : 1), {
+    kind: "range", minimum: 1, maximum: null, unit: "", whole: true,
+  });
+  if (!count.success) return count;
   if (kind === "neckRoll" || kind === "shoulderRoll")
-    return roll(context, kind, manner);
-  return raise(context, SELF_ACTION_RAISES[kind], kind === "fistPump");
+    return roll(context, kind, manner, count.value);
+  return raise(context, SELF_ACTION_RAISES[kind], pump, count.value);
 }
 
 /** A roll's instants. */
@@ -81,13 +86,11 @@ function roll(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSelfAction.IParams>,
   kind: "neckRoll" | "shoulderRoll",
   manner: IAutoMovieMotionManner | undefined,
-): IAutoMovieMotionHumanPrepared {
-  const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
-    "count",
-    context.params.count ?? 2,
-  );
-  const phases: IAutoMovieMotionHumanPhases<SelfInstant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  count: number,
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
+    Exclude<SelfInstant, "start" | "end">
+  >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
       ...(manner === undefined ? {} : { manner }),
       phases: [
         { name: "prepare", length: 0.4, event: false },
@@ -96,7 +99,15 @@ function roll(
         { name: "recover", length: 0.4 },
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  if (!timed.success) return timed;
+  const phases: IAutoMovieMotionHumanPhases<SelfInstant> = timed.value;
+  const orbit: ReturnType<typeof AutoMovieMotionHumanRepeat.jointOrbit> = AutoMovieMotionHumanRepeat.jointOrbit({
+    bones: ROLL_BONES[kind],
+    flexion: 0.25,
+    abduction: 0.25,
+  });
+  if (!orbit.success) return withContactWarnings(orbit, timed);
+  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     family: "selfAction",
@@ -110,26 +121,19 @@ function roll(
         start: "strokeStart",
         end: "strokeEnd",
         events: "rollPeak",
-        stroke: AutoMovieMotionHumanRepeat.jointOrbit({
-          bones: ROLL_BONES[kind],
-          flexion: 0.25,
-          abduction: 0.25,
-        }),
+        stroke: orbit.value,
       }),
     ],
-  });
+  }), timed, orbit);
 }
 
 function raise(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSelfAction.IParams>,
   raised: IHumanSelfActionRaise,
   pump: boolean,
-): IAutoMovieMotionHumanPrepared {
+  count: number,
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanSelfAction.IParams = context.params;
-  const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
-    "count",
-    p.count ?? (pump ? 3 : 1),
-  );
   const sides: readonly AutoMovieHumanSide[] = raised.both
     ? ["left", "right"]
     : [AutoMovieMotionHumanDominance.hand(context, p.hand)];
@@ -150,11 +154,10 @@ function raise(
         })(0).travel,
     ),
   );
-  const rise: IAutoMovieMotionHumanVariation.IAccurate =
-    AutoMovieMotionHumanVariation.transport(context, {
-      distance: travel,
-      target: 0,
-    });
+  const travelled: ReturnType<typeof AutoMovieMotionHumanVariation.transport> =
+    AutoMovieMotionHumanVariation.transport(context, { distance: travel, target: 0 });
+  if (!travelled.success) return travelled;
+  const rise: IAutoMovieMotionHumanVariation.IAccurate = travelled.value;
   // A yawn's stretch rises and comes down languidly, each over a share of the
   // yawn unless the skill's transport is longer, and holds for the rest.
   const yawn: readonly IAutoMovieMotionHumanDefault.IValued[] =
@@ -182,8 +185,8 @@ function raise(
   // A swept arm passes its via halfway up and halfway down.
   const via: IHumanSelfActionPlace | null = raised.via;
   const leg: number = via === null ? lift : lift / 2;
-  const phases: IAutoMovieMotionHumanPhases<RaiseInstant> =
-    AutoMovieMotionHumanPhases.sequence<Exclude<RaiseInstant, "start" | "end">>(
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Exclude<RaiseInstant, "start" | "end">>> =
+    AutoMovieMotionHumanPhases.sequenceResult<Exclude<RaiseInstant, "start" | "end">>(
       context,
       {
         ...(p.manner === undefined ? {} : { manner: p.manner }),
@@ -205,6 +208,8 @@ function raise(
         ],
       },
     );
+  if (!timed.success) return withContactWarnings(timed, travelled);
+  const phases: IAutoMovieMotionHumanPhases<RaiseInstant> = timed.value;
   const drop: number = 0.2 * motionManner(context, p.manner).extent;
   const arm = (
     side: AutoMovieHumanSide,
@@ -248,13 +253,14 @@ function raise(
       back: "end",
     };
   };
-  const part: IAutoMovieMotionHumanPreparedPart = raised.both
+  const reached: ReturnType<typeof AutoMovieMotionHumanReach.both> = raised.both
     ? AutoMovieMotionHumanReach.both(context, {
         left: arm("left"),
         right: arm("right"),
       })
     : AutoMovieMotionHumanReach.arm(context, arm(sides[0]!));
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const part: IAutoMovieMotionHumanPreparedPart | null = reached.value;
+  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     family: "selfAction",
@@ -262,16 +268,17 @@ function raise(
     interrupts: RECOVERY_CUTS,
     overlay: true,
     parts: [
-      {
-        ...part,
-        defaults: [
-          ...part.defaults,
-          ...yawn.map(
-            (valued: IAutoMovieMotionHumanDefault.IValued) => valued.use,
-          ),
-        ],
-        variations: [...part.variations, ...rise.uses],
+      part === null ? reached : {
+        ...reached,
+        value: {
+          ...part,
+          defaults: [
+            ...part.defaults,
+            ...yawn.map((valued: IAutoMovieMotionHumanDefault.IValued): IAutoMovieMotionHumanDefault.IValued["use"] => valued.use),
+          ],
+          variations: [...part.variations, ...rise.uses],
+        },
       },
     ],
-  });
+  }), travelled, timed);
 }

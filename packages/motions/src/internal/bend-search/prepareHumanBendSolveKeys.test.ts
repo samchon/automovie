@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBendSolve } from "./prepareHumanBendSolve";
 import { prepareHumanBendSolveKeys } from "./prepareHumanBendSolveKeys";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("fits fixed wrist keys against one shared posture and returns independent sampled hints", async (): Promise<void> => {
   const body = await humanFixtureBody("m-average");
@@ -96,7 +96,7 @@ test("rejects a repeated or descending second before reading a wrist or pose", (
         noPreset,
       ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "keys[1].time",
       String(second),

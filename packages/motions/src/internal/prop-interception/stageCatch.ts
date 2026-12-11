@@ -46,5 +46,8 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
   }),
   plan: (
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCatchObject.IStageParams>,
-  ): IAutoMovieMotionHumanCatchObject.IPlan => prepareStageCatch(context).plan,
+  ): ReturnType<IAutoMovieMotionHumanCatchObject.IStageLaw["plan"]> => {
+    const fitted = prepareStageCatch(context);
+    return fitted.success ? { ...fitted, value: fitted.value.plan } : fitted;
+  },
 };

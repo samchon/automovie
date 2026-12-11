@@ -33,8 +33,8 @@ import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepa
 import { composeMotionHumanAction } from "../../internal/phase-clock/composeMotionHumanAction";
 import { motionClock } from "../../internal/phase-clock/motionClock";
 import { prepareMotionIntervalProgress } from "../../internal/phase-clock/prepareMotionIntervalProgress";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A law's arm goal, written afresh at every second of its plan, planned instead
@@ -166,7 +166,7 @@ export function trajectoryArmGoal(
               selected(choice, true).prepare?.();
               return true;
             } catch (error: unknown) {
-              if (error instanceof AutoMovieMotionHumanRefusal) return undefined;
+              if (isHumanMotionAbort(error)) return undefined;
               throw error;
             }
           },
@@ -445,7 +445,7 @@ function lay(
     },
   );
   // Read by the base only after the span, once the composition exists.
-  const composed = composeMotionHumanAction({
+  const composition = composeMotionHumanAction({
     base,
     clock: motionClock(
       plan.end,
@@ -458,6 +458,15 @@ function lay(
     ),
     primitives,
   });
+  for (const warning of composition.warnings ?? []) props.context.notice?.(warning);
+  if (!composition.success)
+    for (const finding of composition.errors) props.context.notice?.(finding);
+  const composed = composition.value;
+  if (composed === null) {
+    const kept = props.base ?? plan;
+    const { prepare: _prepare, ...initial } = kept;
+    return { ...initial, readOutgoing: kept.posture };
+  }
   const outgoing: IAutoMovieMotionHumanActionPlan = {
     ...composed,
     posture: composed.prepareOutgoing(),

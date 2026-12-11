@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanGuard,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -47,9 +46,10 @@ export namespace AutoMovieMotionHumanGuard {
    *
    * @param context The occurrence and the authored steps.
    * @returns The phrase's phases, entry base and prepared parts.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` for a nonpositive or
+   * @throws {Error} `parameter` for a nonpositive or
    *   fractional step count, a turn outside ±90 degrees per step, or a length
-   *   outside the stance length. A zero length needs a turn or a lead change.
+   *   that opens the stance past the legs' longest step. A zero length needs a
+   *   turn or a lead change.
    */
   export function prepareStep(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStep.IParams>,
@@ -99,14 +99,13 @@ export namespace AutoMovieMotionHumanGuard {
    *
    * @param context The occurrence's context, whose entry stands the feet.
    * @param props The phases, the window, the lead, the facing and the bounce.
-   * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
+   * @returns The stance or the fitted prefix and the findings that stopped it.
    */
   export function take<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGuard.ITake<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanGuardTake<Instant>(context, props);
+  ): ReturnType<typeof prepareHumanGuardTake<Instant>> {
+    return prepareHumanGuardTake(context, props);
   }
 
   /**
@@ -141,13 +140,12 @@ export namespace AutoMovieMotionHumanGuard {
    * @param context The occurrence's context, whose entry feet decide the
    *   default lead.
    * @param props The phases, the window, the lead, the style and the arms.
-   * @returns The part: one limb track per held arm.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
+   * @returns One limb track per held arm, or the timing or fitting findings.
    */
   export function hold<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGuard.IHold<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareHumanGuardHold<Instant>> {
     return prepareHumanGuardHold<Instant>(context, props);
   }
 
@@ -159,7 +157,9 @@ export namespace AutoMovieMotionHumanGuard {
    * so any stature and any stance width read their own. The lead is the foot
    * that stands farther along the entry's heading; a square stance (the feet
    * within 2 cm of level across the heading) leads with the left, and its
-   * line is the heading's forward.
+   * line is the heading's forward. Only feet that bear stand the stance: with
+   * one foot planted and the other lifted (a chambered kick), the lifted foot
+   * leads, the line is the heading's forward and the length is 0.
    *
    * Refusals: none. Skill and seed change nothing here.
    *
@@ -245,9 +245,16 @@ export namespace AutoMovieMotionHumanGuard {
   }
 
   /**
-   * Read how far the stance steps in for a hand to reach a target: along the
-   * floor toward it by what the arm lacks, at most the stance's length, and
-   * nothing where the hand reaches it already.
+   * Read how far the stance steps for a striking limb to meet its target as
+   * `AutoMovieMotionHumanWeapon.strike` lays it, the striking surface on the
+   * target: along the floor toward it, the least level travel that brings the
+   * end joint that goal lays within the limb's reach (bent by a stated
+   * flexion), or that sets an elbow or a knee exactly its upper segment from
+   * its root, closing on a far target and backing off a near one. A hand or a
+   * foot that reaches already travels nothing. Where no level travel sets the
+   * limb (a target above or below its reach), the travel is the nearest level
+   * approach, and the strike refuses what is left. At most the stance's length
+   * either way.
    *
    * Use it as the travel of `AutoMovieMotionHumanStep.shuffle`, which lands a
    * foot the entry left in the air even for no travel. No refusal. Skill and

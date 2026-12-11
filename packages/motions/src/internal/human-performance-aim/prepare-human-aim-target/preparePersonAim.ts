@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { findHumanPersonSlot } from "../../action-placement/findHumanPersonSlot";
 import { prepareHumanPerformanceBones } from "../../human-performance-reading/prepareHumanPerformanceBones";
 import { prepareHumanPerformanceWhen } from "../../human-performance-reading/prepareHumanPerformanceWhen";
@@ -18,6 +17,7 @@ import type { IHumanPerformanceState } from "../../performance-state/IHumanPerfo
 import type { HumanAimReader } from "../HumanAimReader";
 import { prepareSelfAim } from "./prepareSelfAim";
 import { readHumanRegionTangent } from "./readHumanRegionTangent";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The aim at another performer's region, or at one's own.
@@ -71,7 +71,7 @@ export function preparePersonAim(
   return (t: number): IAutoMovieMotionHumanPerformanceAim.IResult => {
     const perceived: number = when(t - HUMAN_PERCEPTION_REACTION);
     if (region === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "target.region",
         value: target.region,

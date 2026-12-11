@@ -43,36 +43,38 @@ describe("AutoMovieEngineMotionWarp.admit", (): void => {
         2,
         limits,
       ),
-      { success: true },
+      { success: true, value: { translation: { x: 0, y: 0, z: 0.3 }, yaw: 10 } },
       "a warp within both limits is admitted",
     );
 
     // 2.
-    const far:
-      | AutoMovieEngineMotionWarp.IAdmitted
-      | AutoMovieEngineMotionWarp.IRefused = AutoMovieEngineMotionWarp.admit(
+    const far: AutoMovieEngineMotionWarp.IAdmission = AutoMovieEngineMotionWarp.admit(
         { translation: { x: 0.3, y: 0, z: 0.4 }, yaw: -20 },
         2,
         limits,
       );
     assert.ok(
       far.success === false &&
-        far.type === "stretch" &&
-        Math.abs(far.asked - 0.5) <= 1e-12 &&
-        Math.abs(far.limit - 0.4) <= 1e-12,
+        far.errors[0]!.cause === "stretch" &&
+        Math.abs(far.errors[0]!.asked - 0.5) <= 1e-12 &&
+        Math.abs(far.errors[0]!.limit - 0.4) <= 1e-12,
       "a stretch beyond the limit is refused with both amounts",
     );
 
     // 3.
-    assert.deepEqual(
-      AutoMovieEngineMotionWarp.admit(
+    const turned: AutoMovieEngineMotionWarp.IAdmission = AutoMovieEngineMotionWarp.admit(
         { translation: { x: 0, y: 0, z: 0.1 }, yaw: -20 },
         2,
         limits,
-      ),
-      { success: false, type: "turn", asked: 20, limit: 15 },
+    );
+    assert.ok(
+      !turned.success &&
+        turned.errors[0]!.cause === "turn" &&
+        turned.errors[0]!.asked === 20 &&
+        turned.errors[0]!.limit === 15,
       "a turn beyond the limit is refused",
     );
+    assert.deepEqual(turned.value, { translation: { x: 0, y: 0, z: 0 }, yaw: 0 });
 
     assert.deepEqual(
       AutoMovieEngineMotionWarp.admit(
@@ -80,7 +82,7 @@ describe("AutoMovieEngineMotionWarp.admit", (): void => {
         2,
         limits,
       ),
-      { success: true },
+      { success: true, value: { translation: { x: 0, y: 0.4, z: 0 }, yaw: -15 } },
       "both exact limits are admitted",
     );
   });

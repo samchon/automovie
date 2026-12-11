@@ -1,15 +1,16 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { defaulted } from "../grip/defaulted";
@@ -23,6 +24,7 @@ import { digitBones } from "./digitBones";
 import { prepareSolidsAt } from "./prepareSolidsAt";
 import { prepareWristAt } from "./prepareWristAt";
 import { vector } from "./vector";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Closes the hand's digits on a site at an instant, holds them, and opens
@@ -33,7 +35,7 @@ export function handClose<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanHand.IClose<Instant>,
   approach: (IAutoMovieMotionHumanHand.IAperture) | undefined,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const closure: IAutoMovieMotionHumanDefault.INumbered = defaulted(
     context,
     "grip.closure",
@@ -51,14 +53,14 @@ export function handClose<Instant extends string>(
   if (approach === undefined && props.open !== undefined) {
     const opensAt: number = props.phases.time(props.open.start);
     if (!(opensAt < closed))
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "open.from",
         value: opensAt,
         feasible: { kind: "range", minimum: 0, maximum: closed, unit: "s", open: "maximum" },
         reason: `the hand would start opening at ${opensAt.toFixed(3)} s, not before it closes at ${closed.toFixed(3)} s`,
         fix: "open the hand at an instant before the one it closes at",
-      });
+      }, context.offset + closed);
   }
   const preshape: IAutoMovieMotionHumanDefault.INumbered | undefined =
     approach === undefined && props.open !== undefined
@@ -77,11 +79,14 @@ export function handClose<Instant extends string>(
     props.end === undefined
       ? props.phases.end
       : Math.min(props.phases.end, opened + opening.value);
-  const solids: ISolids = prepareSolidsAt(
+  const fitted: ReturnType<typeof prepareSolidsAt> = prepareSolidsAt(
     context,
     props.target,
     props.side,
-  )(closed);
+    closed,
+  );
+  if (!fitted.success) return fitted;
+  const solids: ISolids = fitted.value;
   const entry: IAutoMovieMotionHumanPosture["joints"] =
     context.entry.posture.joints;
   const bones: readonly AutoMovieHumanoidBone[] = digitBones(props.side);
@@ -106,11 +111,15 @@ export function handClose<Instant extends string>(
   const target: IAutoMovieMotionHumanPosture["joints"] = {};
   for (const bone of bones)
     if (solved[bone] !== undefined) target[bone] = solved[bone]!;
-  const peak: number | undefined =
+  const timed: ReturnType<typeof aperturePeak> | undefined =
     aperture === undefined
       ? undefined
-      : aperturePeak(aperture, entry, target, closed, closure.value);
-  return prepareHumanPart({
+      : aperturePeak(aperture, entry, target, closed, closure.value, context.offset + closed);
+  const warnings: readonly IAutoMovieMotionError[] = [...(fitted.warnings ?? []), ...(timed?.warnings ?? [])];
+  const metadata: Pick<typeof fitted, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  if (timed?.success === false) return { ...timed, ...metadata };
+  const peak: number | undefined = timed?.value;
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: (Object.keys(target) as AutoMovieHumanoidBone[]).map(
       (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint => {
         const held: DigitAngles = target[bone]!;
@@ -177,4 +186,5 @@ export function handClose<Instant extends string>(
       ...(preshape === undefined ? [] : [preshape.use]),
     ],
   });
+  return { success: true, value, ...metadata };
 }

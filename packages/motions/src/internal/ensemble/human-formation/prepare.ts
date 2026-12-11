@@ -1,11 +1,12 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFormation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { ILaid as IHumanFormationPathLaid } from "../human-formation-path/ILaid";
 import { lay as humanFormationPathLay } from "../human-formation-path/lay";
 import { prepareFormationTrajectoryFrame } from "../prepareFormationTrajectoryFrame";
@@ -17,6 +18,7 @@ import { TURN as HUMAN_FORMATION_TURN } from "./TURN";
 import { count as humanFormationCount } from "./count";
 import { local as humanFormationLocal } from "./local";
 import { place as humanFormationPlace } from "./place";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * Formations: validating one, and reading where each member's slot stands at a
@@ -32,27 +34,34 @@ import { place as humanFormationPlace } from "./place";
  * speed matching (`walkStation`).
  */
 
-/**
- * Prepare a formation for reading: a path frame is laid once
- * (`HumanFormationPath.lay`, at the frame's acceleration and turn or
- * `ACCELERATION` and `TURN`), and the frame and slots are then read from it.
- *
- * @param formation The formation.
- * @returns The prepared formation.
- * @throws {AutoMovieMotionHumanRefusal} When a path frame cannot be laid.
- */
-export function prepare(
+/** Prepare the formation and retain any usable path-frame prefix. */
+export function admitFormation(
   formation: IAutoMovieMotionHumanFormation,
-): IHumanFormationPrepared {
+  read?: IAutoMovieMotionHumanFormation.Reader,
+): IAutoMovieResult<IHumanFormationPrepared, IAutoMovieMotionError, IHumanFormationPrepared | null> {
   const f: IAutoMovieMotionHumanFormation.IFrame = formation.frame;
-  const laid: IHumanFormationPathLaid | null =
+  if (f.kind === "guide" && read === undefined)
+    return refuseHumanMotion({
+      kind: "participant",
+      axis: "frame",
+      value: f.subject,
+      reason: `the formation follows ${f.subject}, whose placed path is read only while the performance places its members`,
+      fix: "read the slot from a law's context, or give the formation a fixed or path frame",
+    });
+  const trajectory: ReturnType<typeof prepareFormationTrajectoryFrame> | undefined =
+    f.kind === "trajectory" ? prepareFormationTrajectoryFrame(f) : undefined;
+  if (trajectory?.success === false) return trajectory;
+  const pathResult: ReturnType<typeof humanFormationPathLay> | undefined =
     f.kind === "path"
       ? humanFormationPathLay(
           f,
           f.acceleration ?? HUMAN_FORMATION_ACCELERATION,
           f.turn ?? HUMAN_FORMATION_TURN,
         )
-      : null;
+      : undefined;
+  if (pathResult?.success === false && pathResult.value === null)
+    return { ...pathResult, value: null };
+  const laid: IHumanFormationPathLaid | null = pathResult?.value ?? null;
   // The frame by its kind, chosen once: a fixed, path or trajectory frame
   // reads no guide; a guide frame reads the guide's placed root.
   const frame: IHumanFormationPrepared["frame"] =
@@ -65,20 +74,11 @@ export function prepare(
         ? (t: number): IAutoMovieMotionHumanFormation.IFrameResult =>
             laid!.at(t)
         : f.kind === "trajectory"
-          ? prepareFormationTrajectoryFrame(f)
+          ? trajectory!.value
           : (
               t: number,
-              read?: IAutoMovieMotionHumanFormation.Reader,
             ): IAutoMovieMotionHumanFormation.IFrameResult => {
-              if (read === undefined)
-                throw new AutoMovieMotionHumanRefusal({
-                  kind: "participant",
-                  axis: "frame",
-                  value: f.subject,
-                  reason: `the formation follows ${f.subject}, whose placed path is read only while the performance places its members`,
-                  fix: "read the slot from a law's context, or give the formation a fixed or path frame",
-                });
-              const root: IAutoMovieMotionHumanActionContext.IRoot = read(
+              const root: IAutoMovieMotionHumanActionContext.IRoot = read!(
                 f.subject,
                 t,
               );
@@ -92,14 +92,8 @@ export function prepare(
       formation,
       index,
     );
-    return (
-      t: number,
-      read?: IAutoMovieMotionHumanFormation.Reader,
-    ): IAutoMovieMotionHumanFormation.ISlot => {
-      const origin: IAutoMovieMotionHumanFormation.IFrameResult = frame(
-        t,
-        read,
-      );
+    return (t: number): IAutoMovieMotionHumanFormation.ISlot => {
+      const origin: IAutoMovieMotionHumanFormation.IFrameResult = frame(t);
       return {
         at: humanFormationPlace(origin, spot),
         heading: origin.heading + spot.facing,
@@ -123,7 +117,6 @@ export function prepare(
       start: number,
       end: number,
       step: number = HUMAN_FORMATION_SAMPLE,
-      read?: IAutoMovieMotionHumanFormation.Reader,
     ): IAutoMovieMotionHumanFormation.ISample[] => {
       if (end <= start || step <= 0)
         throw new RangeError(
@@ -134,7 +127,7 @@ export function prepare(
       const samples: IAutoMovieMotionHumanFormation.ISample[] = [];
       for (let k: number = 0; k <= last; ++k) {
         const t: number = k === last ? end : start + k * step;
-        const at: IAutoMovieVector3 = humanFormationPlace(frame(t, read), spot);
+        const at: IAutoMovieVector3 = humanFormationPlace(frame(t), spot);
         samples.push({ time: t, x: at.x, y: at.y, z: at.z });
       }
       return samples;
@@ -146,7 +139,7 @@ export function prepare(
   ) => {
     const slots: number = humanFormationCount(formation);
     if (members.length > slots)
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "members",
         value: members.length,
@@ -154,18 +147,16 @@ export function prepare(
         reason: `${members.length} members cannot take distinct slots of ${slots}`,
         fix: "give the formation a slot for every member",
       });
-    if (rule === "order")
-      return (): number[] =>
-        members.map((_: IAutoMovieVector3, i: number): number => i);
+    if (rule === "order") {
+      const order: number[] = members.map((_: IAutoMovieVector3, i: number): number => i);
+      return { success: true, value: (): number[] => order.slice() };
+    }
     const readers: ReturnType<IHumanFormationPrepared["slot"]>[] = [];
     for (let s: number = 0; s < slots; ++s) readers.push(slot(s));
-    return (
-      t: number,
-      read?: IAutoMovieMotionHumanFormation.Reader,
-    ): number[] => {
+    const nearest: (t: number) => number[] = (t: number): number[] => {
       const points: IAutoMovieVector3[] = readers.map(
         (at: ReturnType<IHumanFormationPrepared["slot"]>): IAutoMovieVector3 =>
-          at(t, read).at,
+          at(t).at,
       );
       return AutoMovieEngineMath.assignMinimumCost(
         members.map((m: IAutoMovieVector3): number[] =>
@@ -175,6 +166,7 @@ export function prepare(
         ),
       );
     };
+    return { success: true, value: nearest };
   };
   const end: number | null =
     f.kind === "path"
@@ -182,5 +174,6 @@ export function prepare(
       : f.kind === "trajectory"
         ? (f.samples[f.samples.length - 1]?.time ?? null)
         : null;
-  return { formation, end, frame, slot, path, assign };
+  const value: IHumanFormationPrepared = { formation, end, frame, slot, path, assign };
+  return pathResult === undefined ? { success: true, value } : { ...pathResult, value };
 }

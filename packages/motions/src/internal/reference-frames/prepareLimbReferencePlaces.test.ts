@@ -24,8 +24,8 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
+import type { HumanFrameAtResult } from "./HumanFrameAtResult";
 
 const origin = { x: 0, y: 0, z: 0 };
 const up = { x: 0, y: 1, z: 0 };
@@ -193,10 +193,14 @@ test("leaves missing sides and a carrying leg to the typed target refusal", asyn
     [{ type: "place", name: "clasp" }, "target.side", "clasp"],
     [{ type: "place", name: "carry", side: "left", limb: "leg" }, "target.limb", "leg"],
   ];
-  for (const [target, axis, value] of cases) assert.throws(
-    () => prepareHumanFrameReader(context, target)().at(0),
-    (error) => error instanceof AutoMovieMotionHumanRefusal &&
-      error.kind === "parameter" && error.axis === axis && error.value === value &&
-      error.feasible === null,
-  );
+  for (const [target, axis, value] of cases) {
+    const refused: ReturnType<HumanFrameAtResult> =
+      prepareHumanFrameReader(context, target)().atResult(0);
+    assert.equal(refused.success, false);
+    assert.equal(refused.value, null);
+    assert.equal(refused.errors[0]?.kind, "parameter");
+    assert.equal(refused.errors[0]?.axis, axis);
+    assert.equal(refused.errors[0]?.value, value);
+    assert.equal(refused.errors[0]?.feasible, null);
+  }
 });

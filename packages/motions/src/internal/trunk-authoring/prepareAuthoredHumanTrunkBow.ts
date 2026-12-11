@@ -1,12 +1,13 @@
 import { AutoMovieEngineMotionStack } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrunk,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
@@ -16,13 +17,16 @@ import { prepareHumanTrunkPoseTip } from "../trunk-pose/prepareHumanTrunkPoseTip
 import type { IInfluenceKeyTime } from "./IInfluenceKeyTime";
 import { influenceKeyTimes } from "./influenceKeyTimes";
 import { prepareHumanTrunkLedInfluence } from "./prepareHumanTrunkLedInfluence";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Bows from the hips: the body above the hip joints pitches forward about
  * them, the hips move `back`, the legs keep their goals, and the head stays
  * on the trunk's line.
  *
- * @throws {AutoMovieMotionHumanRefusal} `parameter` on `angle` when it is not
+ * @returns The fitted bow, or a parameter finding on `angle` when it is not
  *   positive (fix: give a positive pitch), or when it passes the hip flexion
  *   the planted legs leave at the bow's opening, including any lead, with
  *   `feasible` that flexion (fix: bow less, or stand the feet nearer under
@@ -31,15 +35,17 @@ import { prepareHumanTrunkLedInfluence } from "./prepareHumanTrunkLedInfluence";
 export function prepareAuthoredHumanTrunkBow<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTrunk.IBow<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
-  const { influence, variations } = prepareHumanTrunkLedInfluence(
-    context,
-    props,
-    props.phases.influence(props),
-  );
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  const timed: ReturnType<typeof readHumanValidation<ReturnType<typeof prepareHumanTrunkLedInfluence>>> =
+    readHumanValidation(context, (): ReturnType<typeof prepareHumanTrunkLedInfluence> =>
+      prepareHumanTrunkLedInfluence(context, props, props.phases.influence(props)),
+    );
+  if (!timed.success) return timed;
+  const { influence, variations }: ReturnType<typeof prepareHumanTrunkLedInfluence> = timed.value;
+  const filmTime: number = context.offset + influence.start;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   if (props.angle <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "angle",
       value: props.angle,
@@ -52,14 +58,14 @@ export function prepareAuthoredHumanTrunkBow<Instant extends string>(
       },
       reason: `a bow of ${props.angle} degrees is not positive`,
       fix: "give a positive pitch",
-    });
+    }, filmTime);
   const back: number = props.back ?? 0;
   const stance: (t: number) => IAutoMovieMotionHumanPosture =
     prepareReadHumanStance(context);
   const opening: IAutoMovieMotionHumanPosture = stance(influence.start);
   const room: number = prepareHumanTrunkPosePelvisRoom(body)(opening);
   if (props.angle * influence.peak > room)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "angle",
       value: props.angle,
@@ -72,12 +78,12 @@ export function prepareAuthoredHumanTrunkBow<Instant extends string>(
       },
       reason: `the planted legs leave the hips ${room.toFixed(1)} degrees of flexion, short of the ${(props.angle * influence.peak).toFixed(1)} asked`,
       fix: "bow less, or stand the feet nearer under the hips",
-    });
+    }, filmTime);
   const tip: ReturnType<typeof prepareHumanTrunkPoseTip> =
     prepareHumanTrunkPoseTip(body);
   const weighted: (t: number) => number =
     AutoMovieEngineMotionStack.prepareWeight(influence);
-  return prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: prepareHumanChange(
       context,
       influenceKeyTimes(influence, false).map(
@@ -96,4 +102,5 @@ export function prepareAuthoredHumanTrunkBow<Instant extends string>(
     ),
     variations,
   });
+  return withContactWarnings({ success: true, value }, timed);
 }

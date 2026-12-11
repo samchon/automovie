@@ -1,10 +1,12 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSwimStroke,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -66,8 +68,10 @@ import { period as swimStrokePeriod } from "./period";
 export function plan(
   props: IAutoMovieMotionHumanSwimStroke.IPlanProps,
   supineClearance?: number,
-): IAutoMovieMotionHumanActionPlan {
-  const seconds: number = swimStrokePeriod(props.stroke, props.tempo);
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
+  const timed: ReturnType<typeof swimStrokePeriod> = swimStrokePeriod(props.stroke, props.tempo);
+  if (!timed.success) return timed;
+  const seconds: number = timed.value;
   const key: ReturnType<typeof prepareExerciseKeyFrom> =
     prepareExerciseKeyFrom(props.body);
   const stroke: IAutoMovieMotionHumanSwimStroke.IStroke =
@@ -177,9 +181,7 @@ export function plan(
     );
   };
   return {
-    end: duration,
-    events,
-    contacts: [],
-    posture,
+    ...timed,
+    value: { end: duration, events, contacts: [], posture },
   };
 }

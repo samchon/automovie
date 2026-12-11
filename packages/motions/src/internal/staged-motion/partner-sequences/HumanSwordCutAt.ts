@@ -72,7 +72,7 @@ export function HumanSwordCutAt(
       const a: IAutoMovieMotionHumanSword.IAim = humanSwordAim(
         context,
         s,
-        s.tool.length - back,
+        back,
       );
       const [out, up]: readonly [number, number] =
         HUMAN_SWORD_LINES[context.params.from ?? "above"];

@@ -16,8 +16,8 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { captureRefusal } from "../test/motions/captureRefusal";
 
 import type { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { everydayPointAt } from "./everydayPointAt";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("everydayPointAt", () => {
   test("points at 0.75 s, relaxes at 1.5 s, aims the index at the target and refuses a holding hand", async () => {
@@ -62,8 +62,8 @@ describe("everydayPointAt", () => {
         ["rightFoot", "plant"],
       ],
     );
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         everydayPointAt({
           ...entry,

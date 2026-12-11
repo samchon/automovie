@@ -4,18 +4,18 @@ import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IQuadrupedRideClockClock } from "../quadruped-placement/IQuadrupedRideClockClock";
-import type { IQuadrupedRideClockTimingReader } from "../quadruped-placement/IQuadrupedRideClockTimingReader";
-import type { IQuadrupedStridePlanMoved } from "../quadruped-gait/IQuadrupedStridePlanMoved";
+import type { QuadrupedRideClockTimingReader } from "../quadruped-placement/QuadrupedRideClockTimingReader";
 import type { IQuadrupedStridePlanPlan } from "../quadruped-gait/IQuadrupedStridePlanPlan";
 import type { IQuadrupedStridePlanPreparedStride } from "../quadruped-gait/IQuadrupedStridePlanPreparedStride";
 import { archetypeTrajectoryPlan } from "../test/archetypes/archetypeTrajectoryPlan";
 import type { IEquineJumpCandidate } from "./IEquineJumpCandidate";
 import type { IEquineJumpFlight } from "./IEquineJumpFlight";
 import type { IEquineJumpRequest } from "./IEquineJumpRequest";
-import type { IEquineJumpTrial } from "./IEquineJumpTrial";
+import type { PrepareEquineJumpTrial } from "./PrepareEquineJumpTrial";
 import { planEquineJump } from "./planEquineJump";
 import { takeoffEquineJump } from "./takeoffEquineJump";
 
@@ -28,7 +28,7 @@ const PLAN: AutoMovieArchetypeTrajectory.IPlan = archetypeTrajectoryPlan(
 );
 
 const TIMING: AutoMovieArchetypeQuadrupedGait.ITiming = { stride: 0.6, deviation: 0.05, duty: 0.4, hindDuty: 0.35 };
-const READ: IQuadrupedRideClockTimingReader = () => TIMING;
+const READ: QuadrupedRideClockTimingReader = () => TIMING;
 const CLOCK: IQuadrupedRideClockClock = {
   start: 0,
   end: 10,
@@ -81,12 +81,15 @@ const BALL: IAutoMovieModelPart = {
   transform: { translation: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
 };
 
-function trial(plan: IQuadrupedStridePlanPlan): (moved: readonly IQuadrupedStridePlanMoved[], flight: IEquineJumpFlight | undefined) => IEquineJumpTrial {
-  return (): IEquineJumpTrial => ({
-    strides: plan,
-    clock: CLOCK,
-    centre: { x: 0, y: 0.9, z: 0 },
-    sample: (seconds: number) => ({ parts: [BALL], placement: PLAN.at(seconds).placement }),
+function trial(plan: IQuadrupedStridePlanPlan): PrepareEquineJumpTrial {
+  return (): ReturnType<PrepareEquineJumpTrial> => ({
+    success: true,
+    value: {
+      strides: plan,
+      clock: CLOCK,
+      centre: { x: 0, y: 0.9, z: 0 },
+      sample: (seconds: number) => ({ parts: [BALL], placement: PLAN.at(seconds).placement }),
+    },
   });
 }
 
@@ -95,7 +98,7 @@ const REQUEST: IEquineJumpRequest = { index: 2, start: 0, end: 40, clearance: 0.
 
 describe("planEquineJump", (): void => {
   test("takes off from one of the leg's canter strides before the rail, holding a flight", (): void => {
-    const flight: IEquineJumpFlight = planEquineJump("Horse", REQUEST, PLAN, trial(CANTER));
+    const flight: IEquineJumpFlight = requireArchetypeFixture(planEquineJump("Horse", REQUEST, PLAN, trial(CANTER)));
     assert.ok(flight.hold.duration > 0);
     assert.ok(PLAN.at(CANTER.secondsAt(flight.takeoff)).distance < 20);
     const candidates: IEquineJumpCandidate[] = [];
@@ -108,16 +111,16 @@ describe("planEquineJump", (): void => {
 
   test("refuses a leg with no leaded stride to take off from", (): void => {
     const walk: IQuadrupedStridePlanPlan = strides(() => ({ gait: "walk", lead: "left", timing: READ }));
-    assert.throws((): unknown => planEquineJump("Horse", REQUEST, PLAN, trial(walk)), (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === "legs[2].equineFootwork");
+    assertArchetypeRefused(planEquineJump("Horse", REQUEST, PLAN, trial(walk)), { axis: "legs[2].equineFootwork" });
   });
 
   test("refuses a leg whose lead changes every stride", (): void => {
     const changing: IQuadrupedStridePlanPlan = strides((index: number) => ({ gait: "canter", lead: index % 2 === 0 ? "left" : "right", timing: READ }));
-    assert.throws((): unknown => planEquineJump("Horse", REQUEST, PLAN, trial(changing)), AutoMovieArchetypeRefusal);
+    assertArchetypeRefused(planEquineJump("Horse", REQUEST, PLAN, trial(changing)), { axis: "legs[2].equineFootwork" });
   });
 
   test("refuses a rail every takeoff clears without a flight", (): void => {
     // The ball's lowest point is 0.9 m and the rail 0.5 m: no candidate needs a hold.
-    assert.throws((): unknown => planEquineJump("Horse", { ...REQUEST, obstacles: [{ from: 20, to: 20.2, top: 0.5 }] }, PLAN, trial(CANTER)), AutoMovieArchetypeRefusal);
+    assertArchetypeRefused(planEquineJump("Horse", { ...REQUEST, obstacles: [{ from: 20, to: 20.2, top: 0.5 }] }, PLAN, trial(CANTER)), { axis: "legs[2].equineFootwork" });
   });
 });

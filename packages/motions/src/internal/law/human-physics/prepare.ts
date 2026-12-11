@@ -19,6 +19,13 @@ export function prepare(
   offset: number,
   timing: IHumanPhysicsTiming,
   resolve?: IAutoMovieMotionHumanActionContext.Instant,
+  notice?: IAutoMovieMotionHumanActionContext["notice"],
 ): IAutoMovieMotionHumanBalance.Window {
-  return prepareWindow(humanPhysicsShift(params, law), offset, timing, resolve);
+  const request = humanPhysicsShift(params, law);
+  const fitted = request.success ? prepareWindow(request.value, offset, timing, resolve) : request;
+  if (notice !== undefined) {
+    for (const warning of fitted.warnings ?? []) notice(warning);
+    if (!fitted.success) for (const finding of fitted.errors) notice(finding);
+  }
+  return fitted.value;
 }

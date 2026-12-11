@@ -4,8 +4,8 @@ import { beforeAll, test } from "vitest";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitBasePhaseSupport } from "./admitBasePhaseSupport";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 let standing: IAutoMovieMotionHumanActionContext;
 beforeAll(async (): Promise<void> => {
@@ -31,6 +31,6 @@ test("refuses a transition that does not start on two planted feet", () => {
   assert.throws(
     (): unknown => admitBasePhaseSupport(lifted, 1),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal && error.kind === "base" && error.axis === "base",
+      isHumanMotionAbort(error) && error.kind === "base" && error.axis === "base",
   );
 });

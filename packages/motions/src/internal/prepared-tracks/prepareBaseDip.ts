@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { admitBasePhaseSupport } from "../phase-clock/admitBasePhaseSupport";
@@ -25,6 +24,8 @@ import { band as sitPlaceBand } from "../vehicle-transfers/sit-place/band";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
 import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
+import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Prepare the planted part of the curtsy in everyday/internal/curtsy.ts.
@@ -42,14 +43,14 @@ export function prepareBaseDip<Instant extends string>(
   const deepest: number = phases.time(times.deepest);
   const end: number = phases.time(times.end);
   if (start < 0 || deepest <= start || end <= deepest || phases.end < end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "times",
       value: { start, deepest, end },
       reason: "the descent and return each need positive time",
       fix: "order the three instants within the phases",
     });
-  const depth: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const depth: number = HumanMotionBound.above(
     "depth",
     props.depth,
     0,
@@ -146,7 +147,7 @@ export function prepareBaseDip<Instant extends string>(
         ),
       });
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach") throw error;
+      if (!(isHumanMotionAbort(error)) || error.kind !== "reach") throw error;
       throw depthRefusal(error.reason);
     }
   }
@@ -166,8 +167,8 @@ export function prepareBaseDip<Instant extends string>(
     };
   }
 
-  function depthRefusal(reason: string): AutoMovieMotionHumanRefusal {
-    return new AutoMovieMotionHumanRefusal({
+  function depthRefusal(reason: string): HumanMotionAbort {
+    return createHumanMotionAbort({
       kind: "reach",
       axis: "depth",
       value: depth,

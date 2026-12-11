@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanCloseStrike,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import {
@@ -41,34 +40,32 @@ import {
 import {
   AutoMovieMotionHumanWeapon,
 } from "../../authoring/AutoMovieMotionHumanWeapon";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import { CLOSE_TURN } from "./prepare-human-close-strike/CLOSE_TURN";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /** Prepares the selected close-range staged action and recovery. */
 export function prepareHumanCloseStrike(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCloseStrike.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanCloseStrike.IParams = context.params;
   if (p.feint !== undefined && (p.feint <= 0 || p.feint >= 1))
-    throw new AutoMovieMotionHumanRefusal({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "feint",
       value: p.feint,
       feasible: { kind: "range", minimum: 0, maximum: 1, unit: "", open: "both" },
       reason: `a feint shows ${p.feint} of the delivery`,
       fix: "give a feint share between 0 and 1",
-    });
+    }]);
   if (p.at.kind === "none")
-    throw new AutoMovieMotionHumanRefusal({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "at",
       value: p.at.kind,
       reason: "a close strike lands on something within the forearm's length",
       fix: "aim the strike at a person, a prop or a point",
-    });
+    }]);
   const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(
     context,
   );
@@ -113,13 +110,15 @@ export function prepareHumanCloseStrike(
     CLOSE_TURN[p.technique][p.arm === "lead" ? "lead" : "rear"],
     stance.rear,
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [
         { target: "closeStrike", window: { start: "impact", end: 1 }, blend: 0.12 },
         { target: "punch", window: { start: "impact", end: 1 }, blend: 0.12 },
+        { target: "defend", window: { start: "impact", end: 1 }, blend: 0.1 },
       ],
     }),
+    family: "closeStrike",
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -131,7 +130,6 @@ export function prepareHumanCloseStrike(
               target,
               outcome:
                 p.feint !== undefined ? { type: "feint", share: p.feint } : { type: "land" },
-              peak: STRIKING_RANGES.punchPeak,
               start: "drive",
               time: "impact",
               end: "end",

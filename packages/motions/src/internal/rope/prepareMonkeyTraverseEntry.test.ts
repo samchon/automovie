@@ -1,3 +1,4 @@
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -12,19 +13,22 @@ import type {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { preparedMotion } from "../test/motions/preparedMotion";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { UP } from "../reference-frames/UP";
 import { stagedHangHoldName } from "../suspension-exercise/stagedHangHoldName";
+import type { IMonkeyTraverseEntry } from "./prepare-monkey-traverse-entry/IMonkeyTraverseEntry";
 import { prepareMonkeyTraverseEntry } from "./prepareMonkeyTraverseEntry";
+import type { IOn } from "./rope-holds/IOn";
 import { on as ropeHoldsOn } from "./rope-holds/on";
+import type { ILine } from "./rope-line/ILine";
 import { read as ropeLineRead } from "./rope-line/read";
 
 describe("prepareMonkeyTraverseEntry", () => {
@@ -59,8 +63,8 @@ describe("prepareMonkeyTraverseEntry", () => {
       {},
       { at: { x: 0, y: 0, z: 0 }, yaw: 90, props: [rope] },
     );
-    const line = ropeLineRead(setupCtx, "rope", "line");
-    const holds = ropeHoldsOn(setupCtx, "rope", "line");
+    const line: ILine = requireMotionValue(ropeLineRead(setupCtx, "rope", "line"));
+    const holds: IOn = requireMotionValue(ropeHoldsOn(setupCtx, "rope", "line"));
 
     const rhTarget = holds.at({ x: 0.45, y: 2.2, z: 0 }, { x: 0, y: -1, z: 0 });
     const lhTarget = holds.at({ x: 0.25, y: 2.2, z: 0 }, { x: 0, y: -1, z: 0 });
@@ -73,7 +77,7 @@ describe("prepareMonkeyTraverseEntry", () => {
     const hangPrepared = AutoMovieMotionHumanAuthoring.prepare(setupCtx, {
       phases,
       base: {
-        ...AutoMovieMotionHumanBase.hang(setupCtx, {
+        ...requireMotionValue(AutoMovieMotionHumanBase.hang(setupCtx, {
           phases,
           stances: [
             {
@@ -86,7 +90,7 @@ describe("prepareMonkeyTraverseEntry", () => {
               ],
             },
           ],
-        }),
+        })),
         ends: { kind: "hanging" },
       },
       parts: [],
@@ -202,23 +206,25 @@ describe("prepareMonkeyTraverseEntry", () => {
       line: "line",
       along: 1.2,
     };
-    const entered = prepareMonkeyTraverseEntry(contCtx, route, line);
+    const entered: IMonkeyTraverseEntry = requireMotionValue(
+      prepareMonkeyTraverseEntry(contCtx, route, line),
+    );
     assert.ok(nclose(entered.hands.right.station, shownRightHand.x - line.low.x, 0.02));
     assert.ok(nclose(entered.feet.left.station, shownLeftFoot.x - line.low.x, 0.02));
 
-    assert.throws(
-      () =>
+    assert.equal(
+      readMotionFinding(
         prepareMonkeyTraverseEntry(
           contCtx,
           { ...route, along: -1.2 },
           line,
         ),
-      (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "along",
+      ).axis,
+      "along",
     );
 
-    assert.throws(
-      () =>
+    assert.equal(
+      readMotionFinding(
         prepareMonkeyTraverseEntry(
           {
             ...contCtx,
@@ -231,8 +237,8 @@ describe("prepareMonkeyTraverseEntry", () => {
           route,
           line,
         ),
-      (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "cut",
+      ).axis,
+      "cut",
     );
   });
 });

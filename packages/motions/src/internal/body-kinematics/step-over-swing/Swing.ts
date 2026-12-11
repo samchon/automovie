@@ -15,16 +15,18 @@ import type { IPlan as IStepOverPathPlan } from "../../foot-support/step-over-pa
  * Parameter toes: Each foot's toe extension, degrees.
  * Parameter hips: Both hip joints after the support lowering.
  * Parameter channels: The channels demanded of the plan.
- * Parameter leadLift: The continuous lead clearance after its preparation.
- * Parameter measureLead: Refit a probe starting at that prepared height.
+ * Parameter lift: Each foot's continuous clearance after its preparation.
+ * Parameter measure: Refit one probe starting at that prepared height.
  * Parameter leadToe: The toe extension that shares the prepared lead clock.
+ * Parameter observed: Height added above the fit's current unraised ankle.
  * Returns: The corrected posture.
  */
 export type Swing = (
   channels?: readonly AutoMovieMotionHumanChannel[],
-  leadLift?: (t: number) => number,
-  measureLead?: boolean,
+  lift?: Readonly<Record<AutoMovieHumanSide, (t: number) => number>>,
+  measure?: AutoMovieHumanSide,
   leadToe?: (t: number) => number,
+  observed?: (height: number) => void,
 ) => (
   posture: IAutoMovieMotionHumanPosture,
   t: number,

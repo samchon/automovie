@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapEstimate,
   IAutoMovieRecoveryImageFeaturesMatching,
   IAutoMovieRecoveryMapLandmark,
@@ -11,12 +12,13 @@ import type {
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";
 import { admitRecoveryCameraMap } from "./admitRecoveryCameraMap";
 import { createRecoveryCameraMap } from "./createRecoveryCameraMap";
+import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
 describe("createRecoveryCameraMap", (): void => {
   // Three prescribed cameras in the first camera's unit-baseline gauge see
   // forty nonplanar points; feature i is point i in every view.
   const fixture = createRecoveryMapNumericalFixture();
-  const charts = admitRecoveryCameraMap(fixture.input);
+  const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = requireRecoveryValue(admitRecoveryCameraMap(fixture.input));
 
   function matches(first: number, second: number, count: number): IAutoMovieRecoveryImageFeaturesMatching.IResult {
     return fixture.pixels[first].slice(0, count).map((pixel: [number, number], at: number) => ({
@@ -40,7 +42,7 @@ describe("createRecoveryCameraMap", (): void => {
     });
   }
   function create(seedMatches: number): IAutoMovieRecoveryCameraMapEstimate {
-    return createRecoveryCameraMap(fixture.input, fixture.features, charts, pairs(seedMatches), 0, (): void => {});
+    return requireRecoveryValue(createRecoveryCameraMap(fixture.input, fixture.features, charts, pairs(seedMatches), 0, (): undefined => undefined));
   }
   function near(actual: readonly number[], expected: readonly number[], tolerance: number): boolean {
     return actual.length === expected.length && actual.every((value: number, at: number): boolean => Math.abs(value - expected[at]) <= tolerance);

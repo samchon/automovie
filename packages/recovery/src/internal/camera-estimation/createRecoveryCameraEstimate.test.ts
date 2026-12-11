@@ -11,6 +11,7 @@ import type {
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";
 import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryCameraChart";
 import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
+import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
 describe("createRecoveryCameraEstimate", (): void => {
   // The first camera is the world frame and the second sits at a unit
@@ -26,8 +27,8 @@ describe("createRecoveryCameraEstimate", (): void => {
     budget: fixture.input.seedBudget,
   };
   const charts: [IAutoMovieRecoveryCameraChartCreation.IResult, IAutoMovieRecoveryCameraChartCreation.IResult] = [
-    createRecoveryCameraChart(input.views[0]),
-    createRecoveryCameraChart(input.views[1]),
+    requireRecoveryValue(createRecoveryCameraChart(input.views[0])),
+    requireRecoveryValue(createRecoveryCameraChart(input.views[1])),
   ];
   const truth: IAutoMovieRecoveryMapPose = fixture.poses[1];
 
@@ -44,7 +45,7 @@ describe("createRecoveryCameraEstimate", (): void => {
   }
 
   function estimate(count: number): IAutoMovieRecoveryCameraPairEstimate {
-    return createRecoveryCameraEstimate(input, fixture.features.slice(0, 2), matches(count), charts, (): void => {});
+    return requireRecoveryValue(createRecoveryCameraEstimate(input, fixture.features.slice(0, 2), matches(count), charts, (): undefined => undefined));
   }
 
   test("qualifies the generating relative pose from exact correspondences", (): void => {
@@ -62,15 +63,15 @@ describe("createRecoveryCameraEstimate", (): void => {
 
   test("refuses fewer than eight appearance matches before any geometry", (): void => {
     let checkpoints: number = 0;
-    const result: IAutoMovieRecoveryCameraPairEstimate = createRecoveryCameraEstimate(
+    const result: IAutoMovieRecoveryCameraPairEstimate = requireRecoveryValue(createRecoveryCameraEstimate(
       input,
       fixture.features.slice(0, 2),
       matches(7),
       charts,
-      (): void => {
+      (): undefined => {
         checkpoints++;
       },
-    );
+    ));
     assert.deepEqual([result.success, result.refusalReasons, result.consensus, result.pose], [false, ["insufficient-appearance-matches"], null, null]);
     assert.equal(result.matches.length, 7, "the tentative matches are still reported");
     assert.equal(checkpoints, 0);

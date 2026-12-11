@@ -7,9 +7,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { fixedFastenProp } from "./fixedFastenProp";
+import { readMotionFinding } from "../../test/motions/readMotionFinding";
+import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
 const FIXED: IAutoMovieMotionHumanProp = {
   subject: "cabinet",
@@ -40,7 +41,7 @@ function context(prop: IAutoMovieMotionHumanProp): {
 describe("fixedFastenProp", () => {
   test("reads a fixed rigid prop's own reader", () => {
     const { context: at, reader } = context(FIXED);
-    assert.equal(fixedFastenProp(at, "cabinet", "fastener.pull"), reader);
+    assert.equal(requireMotionValue(fixedFastenProp(at, "cabinet", "fastener.pull")), reader);
   });
 
   test("refuses a prop that is not fixed or that moves, is worn, mounted or soft", () => {
@@ -52,13 +53,11 @@ describe("fixedFastenProp", () => {
       { ...FIXED, mounted: {} as IAutoMovieMotionHumanProp.IMounted },
       { ...FIXED, soft: {} as IAutoMovieMotionHumanProp.ISoftDomain },
     ] satisfies IAutoMovieMotionHumanProp[])
-      assert.throws(
-        (): unknown => fixedFastenProp(context(prop).context, "cabinet", "fastener.button"),
-        (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+      assert.ok(((error: ReturnType<typeof readMotionFinding>): boolean =>
           error.kind === "affordance" &&
           error.axis === "fastener.button" &&
-          error.value === "cabinet",
-      );
+          error.value === "cabinet")(readMotionFinding(
+        fixedFastenProp(context(prop).context, "cabinet", "fastener.button"),
+      )));
   });
 });

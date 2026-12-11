@@ -1,3 +1,5 @@
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
@@ -23,9 +25,7 @@ import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -186,16 +186,14 @@ describe("balance", () => {
     assert.ok(margin(-0.2) < measured.margin, "a backward velocity closes on the heels' edge");
     assert.ok(margin(0.5) > margin(1) && margin(1) > margin(3) && margin(3) < 0, "a faster forward velocity lowers the margin until it leaves the support");
     assert.deepEqual([
-        AutoMovieMotionHumanBalance.lateralShift(context, 0.01),
-        AutoMovieMotionHumanBalance.lateralShift(context, -0.01),
+        requireMotionValue(AutoMovieMotionHumanBalance.lateralShift(context, 0.01)),
+        requireMotionValue(AutoMovieMotionHumanBalance.lateralShift(context, -0.01)),
       ], [
         { toward: { type: "heading", azimuth: 90 }, shift: 0.01 },
         { toward: { type: "heading", azimuth: -90 }, shift: 0.01 },
       ], "opposite standing shifts keep their travel and mirror their heading");
-    const outOfStance: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () => AutoMovieMotionHumanBalance.lateralShift(context, 0.5),
-    );
+    const outOfStance: ReturnType<typeof readMotionFinding> =
+      readMotionFinding(AutoMovieMotionHumanBalance.lateralShift(context, 0.5));
     assert.deepEqual([outOfStance?.kind, outOfStance?.axis], ["parameter", "by"], "reject a lateral shift beyond the stance");
 
     // 4: poise.
@@ -213,15 +211,13 @@ describe("balance", () => {
       x: still.centre.x + 0.02,
     };
     const poised: IAutoMovieMotionHumanBalance.IPoised =
-      AutoMovieMotionHumanBalance.poise(context, { posture: family, over, axis });
+      requireMotionValue(AutoMovieMotionHumanBalance.poise(context, { posture: family, over, axis }));
     const poisedCentre: IAutoMovieVector3 = centre({
       posture: poised.posture,
     }).centre;
     assert.ok(Math.abs(poisedCentre.x - over.x) <= POISE_TOLERANCE, "the poised member's centre lies over the point");
     assert.deepEqual(sampled.get(poised.share), 1, "the returned posture reuses its final trial");
-    const unpoised: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () =>
+    const unpoised: ReturnType<typeof readMotionFinding> = readMotionFinding(
         AutoMovieMotionHumanBalance.poise(context, {
           posture: family,
           over: { ...over, x: still.centre.x + 2 },
@@ -253,17 +249,17 @@ describe("balance", () => {
     }
     const base: ReadPosture = act(context, []);
     const kept: ReadPosture = act(context, [
-      AutoMovieMotionHumanBalance.keep(context, {
+      requireMotionValue(AutoMovieMotionHumanBalance.keep(context, {
         phases,
         start: "on",
         end: "off",
-      }),
+      })),
     ]);
     let unchanged: boolean = true;
     for (let t: number = 0; t <= phases.end + 1e-12; t += 0.1)
       unchanged &&= vclose(kept(t).root, base(t).root, 1e-9);
     assert.ok(unchanged, "keeping a balanced stance changes nothing");
-    assert.ok(AutoMovieMotionHumanBalance.keep(context, { window: null }).tracks.length === 0, "a null declared window writes no tracks");
+    assert.ok(requireMotionValue(AutoMovieMotionHumanBalance.keep(context, { window: null })).tracks.length === 0, "a null declared window writes no tracks");
     const toppled: IAutoMovieMotionHumanActionContext = motionActionContext(
       body,
       {},
@@ -274,32 +270,25 @@ describe("balance", () => {
         },
       },
     );
-    const offSupport: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () =>
-        act(toppled, [
-          AutoMovieMotionHumanBalance.keep(toppled, {
-            phases,
-            start: "on",
-            end: "off",
-          }),
-        ]),
-    );
+    const declined: ReturnType<typeof AutoMovieMotionHumanBalance.keep> =
+      AutoMovieMotionHumanBalance.keep(toppled, { phases, start: "on", end: "off" });
+    const offSupport: ReturnType<typeof readMotionFinding> = readMotionFinding(declined);
+    assert.equal(declined.value, null);
+    assert.equal(offSupport.location?.filmTime, toppled.offset + on);
     assert.ok(offSupport?.kind === "base" &&
         offSupport.axis === "by" &&
         offSupport.feasible?.kind === "range" &&
         offSupport.feasible.minimum === -RANGE, "a centre far past the feet is refused on by");
 
     // 6: leanInto, closed-form moment balance about the ankles' midpoint.
-    const lean = (force: IAutoMovieMotionHumanBalance.IForce) =>
-      act(context, [
-        AutoMovieMotionHumanBalance.leanInto(context, {
-          phases,
-          force,
-          start: "on",
-          end: "off",
-        }),
-      ]);
+    function leaning(force: IAutoMovieMotionHumanBalance.IForce): ReturnType<typeof AutoMovieMotionHumanBalance.leanInto> {
+      return AutoMovieMotionHumanBalance.leanInto(context, {
+        phases, force, start: "on", end: "off",
+      });
+    }
+    function lean(force: IAutoMovieMotionHumanBalance.IForce): ReadPosture {
+      return act(context, [requireMotionValue(leaning(force))]);
+    }
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const feet = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
     const feetAt = (t: number) => {
@@ -370,13 +359,13 @@ describe("balance", () => {
     // first angle and toward the body's right as the second.
     const trunkLean = (force: IAutoMovieMotionHumanBalance.IForce) =>
       act(context, [
-        AutoMovieMotionHumanBalance.leanInto(context, {
+        requireMotionValue(AutoMovieMotionHumanBalance.leanInto(context, {
           phases,
           force,
           start: "on",
           end: "off",
           by: "trunk",
-        }),
+        })),
       ]);
     const hat: number =
       0.678 * 0.626 * (body.measure.shoulderHeight - body.measure.hipHeight);
@@ -435,12 +424,9 @@ describe("balance", () => {
       newtons: { x: 0, y: 0, z: -(length * weight) / height },
       at: world({ x: feetAt(on).x, y: hand.y, z: feetAt(on).z }),
     });
-    const tooFar: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () => lean(forward(RANGE + 1e-6)),
-    );
-    assert.ok(tooFar?.kind === "base" && tooFar.axis === "force", "a lean beyond the range is refused on force");
-    assert.ok(captureRefusal(AutoMovieMotionHumanRefusal, () => lean(forward(RANGE - 1e-6))) ===
-        null, "a lean just inside the range is accepted");
+    const tooFar: ReturnType<typeof readMotionFinding> = readMotionFinding(leaning(forward(RANGE + 1e-6)));
+    assert.ok(tooFar.kind === "base" && tooFar.axis === "force", "a lean beyond the range is refused on force");
+    assert.equal(tooFar.location?.filmTime, context.offset + on);
+    assert.ok(leaning(forward(RANGE - 1e-6)).success, "a lean just inside the range is accepted");
   });
 });

@@ -3,19 +3,23 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSharedCarry,
   IAutoMovieMotionPropLaunch,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareProp as humanPerformanceHoldPrepareProp } from "../human-contact-windows/human-performance-hold/prepareProp";
 import { prepareReadHumanGrips } from "../human-contact-windows/prepareReadHumanGrips";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { SHARED_CLOCK } from "./admit-human-shared-carry/SHARED_CLOCK";
 import { admitRole } from "./admit-human-shared-carry/admitRole";
-import { refuseHumanSharedCarry } from "./refuseHumanSharedCarry";
+import { sharedCarryFailure } from "./sharedCarryFailure";
 
 /**
  * Admit every declared shared carry against the realized segments and their
@@ -27,6 +31,18 @@ import { refuseHumanSharedCarry } from "./refuseHumanSharedCarry";
 export function admitHumanSharedCarry(
   self: IHumanPerformanceState,
 ): void {
+  const admitted: ReturnType<typeof prepareHumanSharedCarryAdmission> =
+    prepareHumanSharedCarryAdmission(self, self.diagnostics === undefined);
+  if (admitted.success) return;
+  if (self.diagnostics === undefined) requireHumanValidation(admitted);
+  else self.diagnostics.push(...admitted.errors);
+}
+
+/** Remove only declined episodes, retaining the findings for the placed performance. */
+export function prepareHumanSharedCarryAdmission(
+  self: IHumanPerformanceState,
+  stopOnDecline: boolean = false,
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const segments: IAutoMovieMotionHumanSegment[] = [
     ...self.people,
   ].flatMap(
@@ -35,9 +51,31 @@ export function admitHumanSharedCarry(
       ...person.overlays,
     ],
   );
-  for (const { sharedCarry } of self.props)
-    for (const episode of sharedCarry) {
-      for (const role of episode.roles) admitRole(self, episode, role);
+  const errors: IAutoMovieMotionError[] = [];
+  for (const { prop, sharedCarry } of self.props)
+    for (const episode of [...sharedCarry]) {
+      let accepted: boolean = true;
+      for (const role of episode.roles) {
+        const placed: ReturnType<typeof admitRole> = admitRole(self, episode, role, prop.frame.position);
+        if (!placed.success) {
+          if (stopOnDecline) return placed;
+          errors.push(...placed.errors);
+          accepted = false;
+        }
+      }
+      if (accepted) {
+        const matched: ReturnType<typeof admit> = admit(episode, prop.frame.position);
+        if (!matched.success) {
+          if (stopOnDecline) return matched;
+          errors.push(...matched.errors);
+          accepted = false;
+        }
+      }
+      if (!accepted) sharedCarry.splice(sharedCarry.indexOf(episode), 1);
+    }
+  return errors.length === 0 ? { success: true, value: undefined } : { success: false, value: null, errors };
+
+  function admit(episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode, point: IAutoMovieVector3): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
       const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
         prepareReadHumanGrips(self, episode.prop)();
       if (
@@ -59,9 +97,10 @@ export function admitHumanSharedCarry(
               )),
         )
       )
-        refuseHumanSharedCarry(
+        return sharedCarryFailure(
           episode,
           "remove the conflicting carrier from the shared interval",
+          episode.start, point,
         );
       if (
         segments.some((segment: IAutoMovieMotionHumanSegment): boolean =>
@@ -79,9 +118,10 @@ export function admitHumanSharedCarry(
           ),
         )
       )
-        refuseHumanSharedCarry(
+        return sharedCarryFailure(
           episode,
           "place the prop's launch outside the shared interval",
+          episode.start, point,
         );
       const previous: IAutoMovieRigidTransform = humanPerformanceHoldPrepareProp(
         self,
@@ -94,9 +134,11 @@ export function admitHumanSharedCarry(
         AutoMovieEngineQuaternion.angle(previous.rotation, first.rotation) >
           0.001
       )
-        refuseHumanSharedCarry(
+        return sharedCarryFailure(
           episode,
           "begin the prepared path at the prop's displayed closure frame",
+          episode.start, point,
         );
-    }
+      return { success: true, value: undefined };
+  }
 }

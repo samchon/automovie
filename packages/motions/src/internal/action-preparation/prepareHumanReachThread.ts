@@ -1,9 +1,10 @@
 import type {
   AutoMovieMotionHumanChannel,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanMaterialThread } from "../apparel/hands/prepareHumanMaterialThread";
@@ -22,14 +23,14 @@ import { prepareHumanPlan } from "./prepareHumanPlan";
 export function prepareHumanReachThread<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IThread<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const opening: number = props.phases.time(props.times.opening);
   const clear: number = props.phases.time(props.times.clear);
   const end: number = props.phases.end;
-  if (opening <= 0 || clear <= opening || clear > end) throw threadTimes(opening);
+  if (opening <= 0 || clear <= opening || clear > end) return threadTimes(opening);
   if (props.material !== undefined) {
     const ready: number = props.phases.time(props.material.ready);
-    if (ready <= 0 || ready >= opening) throw threadTimes(ready);
+    if (ready <= 0 || ready >= opening) return threadTimes(ready);
     if (props.material.glove !== undefined)
       return prepareHumanMaterialGlove(context, props, props.material, {
         ready, opening, clear, end,
@@ -42,7 +43,7 @@ export function prepareHumanReachThread<Instant extends string>(
       const crossing: number = props.phases.time(
         props.material.trouser.crossing,
       );
-      if (crossing <= opening || crossing >= clear) throw threadTimes(crossing);
+      if (crossing <= opening || crossing >= clear) return threadTimes(crossing);
       return prepareHumanMaterialTrouser(context, props, props.material, {
         ready,
         opening,
@@ -62,20 +63,24 @@ export function prepareHumanReachThread<Instant extends string>(
     return props.direction === "off"
       ? prepareHumanReachRemoveClosedCollar(context, props, { opening, clear, end })
       : prepareHumanReachClosedCollar(context, props, { opening, clear, end });
-  const plan: IAutoMovieMotionHumanActionPlan =
-    props.limb === "leftLeg" || props.limb === "rightLeg"
-      ? prepareHumanReachFootwear(context, props, { opening, clear, end })
-      : prepareSleeve(context, props).plan({ opening, clear, end });
+  const footwear = props.limb === "leftLeg" || props.limb === "rightLeg";
+  const sleeve = footwear ? undefined : prepareSleeve(context, props);
+  if (sleeve !== undefined && !sleeve.success) return sleeve;
+  const placed = sleeve === undefined
+    ? prepareHumanReachFootwear(context, props, { opening, clear, end })
+    : sleeve.value.plan({ opening, clear, end });
+  if (!placed.success) return placed;
   const channels: readonly AutoMovieMotionHumanChannel[] =
     props.limb === "leftLeg" || props.limb === "rightLeg"
       ? ["root", "trunk", "leftLeg", "rightLeg", "leftArm", "rightArm"]
       : props.held === undefined
         ? [props.limb === "leftArm" ? "leftArm" : "rightArm"]
         : ["leftArm", "rightArm"];
-  return prepareHumanPlan(planHumanAction(plan, context), {
+  const value = prepareHumanPlan(planHumanAction(placed.value, context), {
     name: `thread.${props.limb}`,
     channels,
     start: 0,
     end,
   });
+  return { ...placed, value };
 }

@@ -1,11 +1,12 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrace,
   IAutoMovieMotionHumanWipe,
@@ -19,8 +20,11 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { balanced } from "./balanced";
 import { cut } from "./cut";
 
@@ -58,7 +62,7 @@ import { cut } from "./cut";
  */
 export function wipe(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWipe.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const params: IAutoMovieMotionHumanWipe.IParams = context.params;
   const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
     context,
@@ -70,45 +74,56 @@ export function wipe(
     AutoMovieMotionHumanDefaults.number(context, { key });
   const counted: IAutoMovieMotionHumanDefault.INumbered | undefined =
     params.count === undefined ? defaulted("wipe.count") : undefined;
-  const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
+  const turns: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "count",
     params.count ?? counted!.value,
+    { kind: "range", minimum: 1, maximum: null, unit: "", whole: true },
   );
+  if (!turns.success) return humanValidationFailure(context, turns.errors);
   // The circles lie on the aimed surface point, yawed to the entry heading.
-  const frame: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
-    context,
-    {
+  const placement: ReturnType<typeof readHumanValidation<ReturnType<typeof AutoMovieMotionHumanFrame.of>>> = readHumanValidation(context, (): ReturnType<typeof AutoMovieMotionHumanFrame.of> =>
+    AutoMovieMotionHumanFrame.of(context, {
       target: {
         kind: "point",
         at: context.prepareAim(params.on)(context.offset).point,
         frame: "world",
       },
       facing: "entry",
-    },
+    }),
   );
+  if (!placement.success) return placement;
+  const frame: IAutoMovieMotionFrameTarget = placement.value;
   const radius: IAutoMovieMotionHumanDefault.INumbered =
     defaulted("wipe.radiusShare");
   const path: IAutoMovieMotionHumanTrace.IPath = {
     type: "circle",
     radius: radius.value * context.body.measure.forearm,
     start: "near",
-    turns: count,
+    turns: turns.value,
   };
   const palm = { type: "hand", side, surface: "palm" } as const;
-  const start: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanTrace.start(
+  const opening: ReturnType<typeof AutoMovieMotionHumanTrace.start> = AutoMovieMotionHumanTrace.start(
     context,
     { path, frame },
   );
-  const travel: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
-    limb: `${side}Arm`,
-    side,
-    target: start,
-    effector: palm,
-  })(0).travel;
+  if (!opening.success) return opening;
+  const start: IAutoMovieMotionFrameTarget = opening.value;
+  const measured: ReturnType<typeof readHumanValidation<number>> = readHumanValidation(context, (): number =>
+    AutoMovieMotionHumanReach.prepareMeasure(context, {
+      limb: `${side}Arm`,
+      side,
+      target: start,
+      effector: palm,
+    })(0).travel,
+  );
+  if (!measured.success) return measured;
+  const travel: number = measured.value;
   const speed: IAutoMovieMotionHumanDefault.INumbered =
     defaulted("repeat.speed");
-  const phases: IAutoMovieMotionHumanPhases<string> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const length: ReturnType<typeof AutoMovieMotionHumanTrace.length> = AutoMovieMotionHumanTrace.length(context, { path, frame, speed: speed.value });
+  if (!length.success) return length;
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string, string>> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       ...(params.manner === undefined ? {} : { manner: params.manner }),
       phases: [
         {
@@ -118,21 +133,19 @@ export function wipe(
         },
         {
           name: "strokeStart",
-          length: AutoMovieMotionHumanTrace.length(context, {
-            path,
-            frame,
-            speed: speed.value,
-          }),
+          length: length.value,
         },
         { name: "strokeEnd", length: { type: "transport", reach: travel } },
       ],
       names: { strokeStart: "ready", strokeEnd: "relax" },
     });
+  if (!timed.success) return timed;
+  const phases: IAutoMovieMotionHumanPhases<string> = timed.value;
   const support: IAutoMovieMotionHumanContactWindow["support"] =
     params.on.kind === "prop"
       ? { kind: "prop", subject: params.on.subject }
       : { kind: "ground" };
-  const stroke: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(
+  const stroke: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(
     context,
     {
       phases,
@@ -158,36 +171,62 @@ export function wipe(
       shape: "flat",
     },
   );
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
+  const preparedWarnings: readonly IAutoMovieMotionError[] = [...(timed.warnings ?? []), ...(stroke.warnings ?? [])];
+  if (!stroke.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [{ ...stroke, ...(preparedWarnings.length === 0 ? {} : { warnings: preparedWarnings }) }],
+    });
+  const traced: IAutoMovieMotionHumanPreparedPart = joinHumanParts([...stroke.value.base, stroke.value.part]);
   const strokeStart: number = phases.time("strokeStart");
   const strokeEnd: number = phases.time("strokeEnd");
-  const approach: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanReach.trajectory(context, {
-      part: stroke,
-      side,
-      span: {
-        start: phases.time("start"),
-        ready: strokeStart,
-        relax: strokeStart,
-        end: strokeStart,
-      },
+  const approach: ReturnType<typeof AutoMovieMotionHumanReach.trajectory> = AutoMovieMotionHumanReach.trajectory(context, {
+    part: traced,
+    side,
+    span: {
+      start: phases.time("start"),
+      ready: strokeStart,
+      relax: strokeStart,
+      end: strokeStart,
+    },
+  });
+  const approachWarnings: readonly IAutoMovieMotionError[] = [...preparedWarnings, ...(approach.warnings ?? [])];
+  if (!approach.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [{ ...approach, ...(approachWarnings.length === 0 ? {} : { warnings: approachWarnings }) }],
     });
-  const arm: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanReach.trajectory(context, {
-      part: approach,
-      side,
-      span: {
-        start: strokeEnd,
-        ready: strokeEnd,
-        relax: strokeEnd,
-        end: phases.end,
-      },
-    });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const approached: IAutoMovieMotionHumanPreparedPart = approach.value;
+  const withdrawal: ReturnType<typeof AutoMovieMotionHumanReach.trajectory> = AutoMovieMotionHumanReach.trajectory(context, {
+    part: approached,
+    side,
+    span: {
+      start: strokeEnd,
+      ready: strokeEnd,
+      relax: strokeEnd,
+      end: phases.end,
+    },
+  });
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...approachWarnings,
+    ...(withdrawal.success ? (withdrawal.warnings ?? []) : []),
+  ];
+  const arm: IAutoMovieMotionHumanPreparedPart = withdrawal.value;
+  const remaining: ReturnType<typeof balanced> = withdrawal.success
+    ? balanced(context, phases, arm)
+    : [{ ...withdrawal, value: null }];
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base,
     parts: [
-      arm,
+      { success: true, value: arm, ...(warnings.length === 0 ? {} : { warnings }) },
       prepareHumanPart({
+        ...(withdrawal.success ? {} : {
+          events: phases.events().filter(({ time }: IAutoMovieMotionEvent): boolean => time <= strokeEnd),
+        }),
         defaults: [
           ...(counted === undefined ? [] : [counted.use]),
           radius.use,
@@ -203,7 +242,7 @@ export function wipe(
           },
         ],
       }),
-      ...balanced(context, phases, arm),
+      ...remaining,
     ],
     decisive: "strokeStart",
     overlay: true,

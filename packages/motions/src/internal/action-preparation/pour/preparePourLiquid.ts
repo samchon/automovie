@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanPour } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IFlow } from "./IFlow";
 import { volumes } from "./volumes";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare the liquid balance of a pour instance's plan: the volume left in
@@ -35,7 +35,7 @@ export function preparePourLiquid(
   const room: number = params.capacityMl - params.targetMl;
   return (t: number): IAutoMovieMotionHumanPour.ILiquid => {
     if (flow === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "time",
         value: t,

@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanTimedInfluence } from "./prepareHumanTimedInfluence";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Instants `open` at 1 s, `close` at 3 s and `late` at 5 s. */
 const AT = (instant: "open" | "close" | "late"): number => ({ open: 1, close: 3, late: 5 })[instant];
 
 function refuses(axis: string, value: unknown): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === "parameter" &&
     error.axis === axis &&
     error.value === value;
@@ -56,8 +56,8 @@ test("refuses a negative ramp, a fall past the window and a rise past what the f
     (): unknown => prepareHumanTimedInfluence(AT, { start: "open", end: "close", rise: 1.6, fall: 0.5 }),
     (error: unknown): boolean =>
       refuses("rise", 1.6)(error) &&
-      (error as AutoMovieMotionHumanRefusal).feasible !== null &&
-      JSON.stringify((error as AutoMovieMotionHumanRefusal).feasible) ===
+      (error as HumanMotionAbort).feasible !== null &&
+      JSON.stringify((error as HumanMotionAbort).feasible) ===
         JSON.stringify({ kind: "range", minimum: 0, maximum: 1.5, unit: "s" }),
   );
   // Ramps that exactly fill the window are admitted.
@@ -83,9 +83,23 @@ test("fills the window with ramps that meet at an inner instant when the rise is
   );
   const apart: number = instants.impact - instants.start;
   assert.ok(apart > rest, "the case must overshoot its window by rounding");
+  // A rise read apart overshoots only by that rounding: it is admitted and
+  // pinned to the room the fall leaves, so the ramps still meet exactly.
+  assert.deepEqual(
+    prepareHumanTimedInfluence(at, { start: "start", end: "end", rise: apart, fall }),
+    { start: 0.3, end: 1.1, rise: rest, fall, peak: 1 },
+  );
+  // A rise materially past the rest is still refused.
   assert.throws(
-    (): unknown => prepareHumanTimedInfluence(at, { start: "start", end: "end", rise: apart, fall }),
-    refuses("rise", apart),
+    (): unknown => prepareHumanTimedInfluence(at, { start: "start", end: "end", rise: rest + 0.01, fall }),
+    refuses("rise", rest + 0.01),
+  );
+  // A fall that overshoots the window by rounding is pinned to the window
+  // before checking the rise, so a zero rise stays 0 rather than going negative.
+  const wideFall: number = window + Number.EPSILON;
+  assert.deepEqual(
+    prepareHumanTimedInfluence(at, { start: "start", end: "end", rise: 0, fall: wideFall }),
+    { start: 0.3, end: 1.1, rise: 0, fall: window, peak: 1 },
   );
 });
 

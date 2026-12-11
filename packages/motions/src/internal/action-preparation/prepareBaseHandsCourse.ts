@@ -7,10 +7,12 @@ import {
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  type IAutoMovieEngineKernelError,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -21,14 +23,15 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareBaseEntryGrip } from "../grasp/prepareBaseEntryGrip";
@@ -39,6 +42,9 @@ import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import type { IHumanPlan } from "./IHumanPlan";
 import { planHumanAction } from "./planHumanAction";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Prepare continuous support transfers on stationary named overhead holds.
@@ -52,14 +58,15 @@ export function prepareBaseHandsCourse(
   context: IAutoMovieMotionHumanActionContext,
   route: IAutoMovieMotionHumanBaseClimbHands,
   horizon?: number,
-): IHumanPlan {
-  AutoMovieMotionHumanEntry.base(context, ["hanging"]);
+): IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, IHumanPlan | null> {
+  const base = admitHumanEntryBase(context, ["hanging"]);
+  if (!base.success) return base;
   if (route.holds.length < 2)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter", axis: "route.holds", value: route.holds.length,
       reason: "a hand-over-hand course requires at least two holds",
       fix: "give the first grip and at least one next hold",
-    });
+    }, context.offset, context.entry.posture.root);
   const readers: Map<string, IAutoMovieMotionHumanPropReader> = new Map();
   const holds: readonly IHandhold[] = route.holds.map((target, i): IHandhold =>
     bindHold(context, readers, target, i),
@@ -83,12 +90,12 @@ export function prepareBaseHandsCourse(
     handhold.frame.position,
   );
   if (miss > AutoMovieEngineFilmTolerance.SITE)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "reach", axis: "route.holds[0]", value: miss,
       feasible: { kind: "range", minimum: 0, maximum: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
       reason: "the displayed entry grip does not meet the first hold",
       fix: "enter with the first bar held at its named site",
-    });
+    }, context.offset, entered);
 
   const mass: ReturnType<typeof AutoMovieEngineKinematics.prepareAutoMovieMassModel> =
     AutoMovieEngineKinematics.prepareAutoMovieMassModel(body.massModel);
@@ -106,15 +113,21 @@ export function prepareBaseHandsCourse(
       arm: Math.hypot(drop, halfSpan),
       angle: Math.atan2(halfSpan, drop) / AutoMovieEngineQuaternion.DEG2RAD,
     });
+  const locate = (
+    source: IAutoMovieEngineKernelError<AutoMovieEngineMotionBrachiation.RefusalKind>,
+  ): IAutoMovieMotionError =>
+    toHumanMotionError({
+      kind: source.cause === "mode" || source.cause === "reach" ? "reach" : "affordance",
+      axis: source.axis.startsWith("holds") ? `route.${source.axis}` : "route.holds",
+      value: source.value,
+      feasible: source.feasible,
+      reason: source.reason,
+      fix: source.fix,
+      source,
+    }, context.offset, handhold.frame.position, source.severity);
   if (!prepared.success)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: prepared.type === "mode" || prepared.type === "reach" ? "reach" : "affordance",
-      axis: prepared.axis.startsWith("holds") ? `route.${prepared.axis}` : "route.holds",
-      value: prepared.value,
-      ...(prepared.feasible === null ? {} : { feasible: { ...prepared.feasible, kind: "range" } }),
-      reason: "the course cannot sustain a continuous pendulum transfer",
-      fix: prepared.fix,
-    });
+    return { success: false, value: null, errors: prepared.errors.map(locate),
+      ...(prepared.warnings === undefined ? {} : { warnings: prepared.warnings.map(locate) }) };
   const clock: AutoMovieEngineMotionBrachiation.IPlan = prepared.value;
   for (const [subject, reader] of readers) admitStationary(context, subject, reader, horizon ?? clock.end);
 
@@ -221,7 +234,7 @@ export function prepareBaseHandsCourse(
       };
     },
   };
-  return planHumanAction(
+  const walked = planHumanAction(
     trajectoryArmGoal({
       context,
       plan,
@@ -231,6 +244,8 @@ export function prepareBaseHandsCourse(
     }),
     { settled: true },
   );
+  return { success: true, value: walked,
+    ...(prepared.warnings === undefined ? {} : { warnings: prepared.warnings.map(locate) }) };
 
   function side(i: number): AutoMovieHumanSide {
     return i % 2 === 0 ? first : spare;
@@ -284,7 +299,7 @@ function bindHold(
       };
     }
   }
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "affordance",
     axis: `route.holds[${i}]`,
     value: target,
@@ -307,7 +322,7 @@ function admitStationary(
     tracks === undefined && (articulate === undefined || hasArticulations === false)
   );
   if (fixed) return;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "affordance",
     axis: "route.holds",
     value: subject,
@@ -322,7 +337,7 @@ function firstHand(context: IAutoMovieMotionHumanActionContext, first: IHandhold
   for (const side of ["left", "right"] as const) {
     if (entered(side, ({ subject, point }) => subject === first.subject && point === first.site)) return side;
   }
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "base",
     axis: "route.holds[0]",
     value: first.site,

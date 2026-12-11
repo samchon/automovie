@@ -24,6 +24,7 @@ export function weaponDefend(
       ...(props.attack.stretch === undefined
         ? {}
         : { stretch: props.attack.stretch }),
+      ...(props.earliest === undefined ? {} : { earliest: props.earliest }),
     },
     context.random("defence"),
     props.forced,

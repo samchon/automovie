@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanManoeuvre,
@@ -6,11 +7,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_MANOEUVRES } from "../../ensemble/HUMAN_MANOEUVRES";
 import type { IPrepared as IHumanFormationPrepared } from "../../ensemble/human-formation/IPrepared";
 import { local as humanFormationLocal } from "../../ensemble/human-formation/local";
-import { prepare as humanFormationPrepare } from "../../ensemble/human-formation/prepare";
+import { create as admitFormation } from "../../ensemble/human-formation/create";
+import { count as formationCount } from "../../ensemble/human-formation/count";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { rear as humanFormationRear } from "../../ensemble/human-formation/rear";
 import { manoeuvreCrossings } from "../../ensemble/manoeuvreCrossings";
 import { manoeuvreSteered } from "../../ensemble/manoeuvreSteered";
@@ -22,6 +24,7 @@ import type { IWalked } from "./IWalked";
 import type { PlanPartsArrive } from "./PlanPartsArrive";
 import { flanked } from "./flanked";
 import { travelSpeeds } from "./travelSpeeds";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * Manoeuvres planned as each member's own travel, and appended to the members'
@@ -56,7 +59,7 @@ import { travelSpeeds } from "./travelSpeeds";
 export function plan(
   ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble,
   manoeuvre: IAutoMovieMotionHumanManoeuvre,
-): IAutoMovieMotionHumanManoeuvre.IPart[] {
+): IAutoMovieMotionHumanManoeuvre.IResult {
   const rule: IAutoMovieMotionHumanManoeuvre.IRule =
     typeof manoeuvre.rule === "string"
       ? HUMAN_MANOEUVRES[manoeuvre.rule]
@@ -68,7 +71,7 @@ export function plan(
     (rule.path === "oblique" || rule.path === "flank") &&
     manoeuvre.from.blocks.length > manoeuvre.to.blocks.length
   )
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: `${ensemble.input.id}.manoeuvre`,
       value: manoeuvre.from.blocks.length,
@@ -80,16 +83,30 @@ export function plan(
       },
       reason: `a deployment takes column block k to line block k, and the column has ${manoeuvre.from.blocks.length} blocks for the line's ${manoeuvre.to.blocks.length}`,
       fix: "give the line a block for every block of the column",
-    });
+    }, at);
 
   // Where each member stands, and the slot it takes.
-  const column: IHumanFormationPrepared = humanFormationPrepare(manoeuvre.from);
-  const line: IHumanFormationPrepared = humanFormationPrepare(manoeuvre.to);
+  const source: ReturnType<typeof admitFormation> = admitFormation(manoeuvre.from);
+  if (!source.success) return { ...source, value: null };
+  const target: ReturnType<typeof admitFormation> = admitFormation(manoeuvre.to);
+  if (!target.success) return withContactWarnings({ ...target, value: null }, source);
+  const column: IHumanFormationPrepared = source.value;
+  const line: IHumanFormationPrepared = target.value;
+  const capacity: number = formationCount(column.formation);
+  if (members.length > capacity)
+    return withContactWarnings(refuseHumanMotion({
+      kind: "parameter", axis: "from.blocks", value: capacity,
+      reason: "The starting formation has too few member slots.",
+      feasible: { kind: "range", minimum: members.length, maximum: null, unit: "" },
+      fix: "Supply a starting slot for every member.",
+    }, at), source, target);
   const starts: IAutoMovieVector3[] = members.map(
     (m: IAutoMovieMotionHumanEnsemble.IMember): IAutoMovieVector3 =>
       column.slot(m.index)(at).at,
   );
-  const slots: number[] = line.assign(starts, rule.assign)(at);
+  const assigned: ReturnType<typeof line.assign> = line.assign(starts, rule.assign);
+  if (!assigned.success) return withContactWarnings(assigned, source, target);
+  const slots: number[] = assigned.value(at);
   const ends: IAutoMovieMotionHumanFormation.ISlot[] = slots.map(
     (s: number): IAutoMovieMotionHumanFormation.ISlot => line.slot(s)(at),
   );
@@ -107,17 +124,22 @@ export function plan(
   );
 
   // Each way: a wheel's arcs with the stations that keep its line straight, steered, straight, or none.
-  const wheel: IAutoMovieMotionHumanManoeuvreWheel.IWheel | null =
+  const wheeled: ReturnType<typeof manoeuvreWheel> | undefined =
     rule.path === "arc"
       ? manoeuvreWheel(ensemble, manoeuvre, walks, column, line)
-      : null;
+      : undefined;
+  if (wheeled?.success === false) return withContactWarnings(wheeled, source, target, assigned);
+  const wheel: IAutoMovieMotionHumanManoeuvreWheel.IWheel | null = wheeled?.value ?? null;
+  const steered: ReturnType<typeof manoeuvreSteered> | undefined =
+    rule.path === "steered" ? manoeuvreSteered(ensemble, manoeuvre, walks) : undefined;
+  if (steered?.success === false) return withContactWarnings(steered, source, target, assigned, wheeled);
   const flankHeading: number | undefined =
     rule.path === "flank" ? line.frame(at).heading : undefined;
   const ways: IAutoMovieVector3[][] =
     wheel !== null
       ? wheel.ways
-      : rule.path === "steered"
-        ? manoeuvreSteered(ensemble, manoeuvre, walks)
+      : steered !== undefined
+        ? steered.value
         : walks.map((walk: IHumanManoeuvreWalk): IAutoMovieVector3[] =>
             rule.path === "inPlace"
               ? [walk.start]
@@ -209,7 +231,12 @@ export function plan(
     },
   );
   // A wheel's turn is rigid, so no two of its members come closer than they stand.
-  if (rule.path !== "steered" && wheel === null)
-    manoeuvreCrossings(ensemble, parts, speeds, at);
-  return parts;
+  const clearance: ReturnType<typeof manoeuvreCrossings> | undefined =
+    rule.path !== "steered" && wheel === null ? manoeuvreCrossings(ensemble, parts, speeds, at) : undefined;
+  if (clearance?.success === false) return withContactWarnings(clearance, source, target, assigned, wheeled, steered);
+  const warnings: IAutoMovieMotionError[] = [
+    ...(source.warnings ?? []), ...(target.warnings ?? []), ...(assigned.warnings ?? []),
+    ...(wheeled?.warnings ?? []), ...(steered?.warnings ?? []), ...(clearance?.warnings ?? []),
+  ];
+  return { success: true, value: parts, ...(warnings.length === 0 ? {} : { warnings }) };
 }

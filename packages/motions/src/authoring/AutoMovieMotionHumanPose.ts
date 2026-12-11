@@ -25,7 +25,7 @@ import {
 import { poseAdd } from "../internal/pose/poseAdd";
 import { poseAngles } from "../internal/pose/poseAngles";
 import { poseExercise } from "../internal/pose/poseExercise";
-import { poseKeys } from "../internal/pose/poseKeys";
+import { poseKeys, poseKeysResult } from "../internal/pose/poseKeys";
 import { posePrepareCarry } from "../internal/pose/posePrepareCarry";
 import { posePrepareHips } from "../internal/pose/posePrepareHips";
 import { posePrepareLower } from "../internal/pose/posePrepareLower";
@@ -334,7 +334,7 @@ export namespace AutoMovieMotionHumanPose {
    * @param props The phases, the keys, the channels, the support and the
    *   pivot.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `keys` for fewer
+   * @throws {Error} `parameter`: on `keys` for fewer
    *   than two keys (fix: give at least two keys at rising instants); on
    *   `keys[i].time` for an instant not after the one before (fix: order the
    *   keys by their instants); on `keys[i].lying` for a key that states a
@@ -358,6 +358,14 @@ export namespace AutoMovieMotionHumanPose {
     return poseKeys<Instant>(context, props);
   }
 
+  /** Fit the supplied postures or return the first invalid key or interval. */
+  export function keysResult<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanPose.IKeys<Instant>,
+  ): ReturnType<typeof poseKeysResult<Instant>> {
+    return poseKeysResult(context, props);
+  }
+
   /**
    * Prepare exercise postures, bearing windows and an existing one-hand grip.
    *
@@ -375,7 +383,7 @@ export namespace AutoMovieMotionHumanPose {
    * @param context The performer, displayed entry and staged prop readers.
    * @param props Keys and optional supports and load, on one action clock.
    * @returns Prepared tracks, contact windows and the retained hold.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` for invalid key timing,
+   * @throws {Error} `parameter` for invalid key timing,
    *   a free curve outside its joint range or an invalid support window.
    *   `reach` or `base` for an infeasible support fit. `affordance` when the
    *   hand does not hold the load at entry. `participant` for a missing hand.
@@ -383,7 +391,7 @@ export namespace AutoMovieMotionHumanPose {
   export function exercise<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanPose.IExercise<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof poseExercise<Instant>> {
     return poseExercise<Instant>(context, props);
   }
 
@@ -483,7 +491,7 @@ export namespace AutoMovieMotionHumanPose {
    *   angle.
    * @param props The phases, the window and the angles.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`, as the phases'
+   * @throws {Error} `parameter`, as the phases'
    *   influence refuses its window: on `end` when it does not follow `start`, on
    *   `rise` or `fall` when the ramps exceed the window, on `peak` outside 0
    *   to 1 (fix: close the window after it opens, with ramps that fit and a
@@ -527,7 +535,7 @@ export namespace AutoMovieMotionHumanPose {
    *   frame.
    * @param props The phases, the keys and the frame.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `keys` for fewer
+   * @throws {Error} `parameter`: on `keys` for fewer
    *   than two keys (fix: give at least two keys at rising instants); on
    *   `keys[i].time` for an instant not after the one before (fix: order the
    *   keys by their instants); on `keys[i].velocity` for a velocity that
@@ -604,17 +612,17 @@ export namespace AutoMovieMotionHumanPose {
    *     ],
    *     angles: [{ at: [[{ bone: "leftUpperLeg" }], [{ bone: "leftLowerLeg" }], [{ bone: "leftFoot" }]], degrees: frontKnee }],
    *   });
+   *   const posture = set.success ? set.value.posture : context.entry.posture;
    *
    * @param context The occurrence's context; its body is fitted and its entry
    *   seeds the solve.
    * @param props The holds, the angles, the centre, the seed and the hands.
-   * @returns The fitted posture and its draws.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` or `reach`, as above.
+   * @returns The fitted posture and its draws, or findings on the requested fit.
    */
   export function fit(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanPose.IFit,
-  ): IAutoMovieMotionHumanPose.IFitted {
+  ): ReturnType<typeof fitAuthoredHumanPose> {
     return fitAuthoredHumanPose(context, props);
   }
 }

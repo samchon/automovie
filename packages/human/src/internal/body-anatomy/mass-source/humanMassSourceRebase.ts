@@ -15,14 +15,16 @@ import type {
   IAutoMovieHumanMassSource,
   IAutoMovieHumanSourceDefinition,
   IAutoMovieLoftViewSource,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanConstructionViewOf } from "../../construction/construction-view/humanConstructionViewOf";
 import { humanConstructionViewPoint } from "../../construction/construction-view/humanConstructionViewPoint";
 import { humanResultFailure } from "../../result/humanResultFailure";
+import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Keep an original root supported by the same actual parent. Otherwise
@@ -86,17 +88,17 @@ export function humanMassSourceRebase(
     );
   const prepared: IAutoMovieLoftViewSource.IResult | null =
     AutoMovieEngineLoftViewSource.create(original);
-  if (prepared === null || prepared.source === null)
+  if (prepared === null || !prepared.success)
     throw new Error("The original mass root field is unavailable");
-  const valuesResult = AutoMovieEngineLoftViewRead.values(prepared.source, 0);
-  if (!valuesResult.success) throw new Error(valuesResult.reason);
+  const valuesResult = AutoMovieEngineLoftViewRead.values(prepared.value, 0);
+  if (!valuesResult.success) throw new Error(humanResultReason(valuesResult));
   const values = valuesResult.value;
   const rootShape: ReturnType<typeof AutoMovieEngineLoftSectionNative.point> =
     AutoMovieEngineLoftSectionNative.point(values);
   const rootFrame: ReturnType<typeof original.axis.at> = original.axis.at(0);
   function originalContact(
     phi: number,
-  ): IAutoMovieResult<IAutoMovieHumanMassSource.IContact> {
+  ): IAutoMovieResult<IAutoMovieHumanMassSource.IContact, IAutoMovieGeometryError, null> {
     const local: [number, number] = rootShape(phi);
     const point: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
       rootFrame.origin,
@@ -105,7 +107,7 @@ export function humanMassSourceRebase(
         AutoMovieEngineSolidVector.scale(rootFrame.v, local[1]),
       ),
     );
-    const chords: IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[]> =
+    const chords: IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[], IAutoMovieGeometryError, null> =
       connection.parent.chord(point[1], point[2]);
     if (!chords.success) return chords;
     const chord: IAutoMovieHumanGlutealParent.IChord | undefined =
@@ -114,7 +116,13 @@ export function humanMassSourceRebase(
           point[0] > candidate.back.x && point[0] < candidate.front.x,
       );
     return chord === undefined
-      ? humanResultFailure("Original mass root leaves the actual parent")
+      ? humanResultFailure(
+        "Original mass root leaves the actual parent",
+        "$input.connection",
+        phi,
+        "a phase whose mass root lies within its parent",
+        "construction",
+      )
       : { success: true, value: { point, chord } };
   }
   if (
@@ -130,9 +138,9 @@ export function humanMassSourceRebase(
     oldOrigin[0] < connection.rootInterval[1]
   ) {
     for (let k: number = 0; k < 64; k++) {
-      const contact: IAutoMovieResult<IAutoMovieHumanMassSource.IContact> =
+      const contact: IAutoMovieResult<IAutoMovieHumanMassSource.IContact, IAutoMovieGeometryError, null> =
         originalContact((2 * Math.PI * k) / 64);
-      if (!contact.success) throw new Error(contact.reason);
+      if (!contact.success) throw new Error(humanResultReason(contact));
     }
     return {
       ...definition,
@@ -160,7 +168,7 @@ export function humanMassSourceRebase(
   ): IAutoMovieViewPart.IOutline {
     const sourceResult: IAutoMovieViewOutline.IResult =
       AutoMovieEngineViewOutline.create(outline, radial ? { top: oldTop } : {});
-    if (!sourceResult.success) throw new Error(sourceResult.detail);
+    if (!sourceResult.success) throw new Error(humanResultReason(sourceResult));
     const source: IAutoMovieViewOutline.IOutline = sourceResult.value;
     const parameter: IAutoMovieViewPart.IOutline["parameter"] = radial
       ? { type: "root", end: "top", pole: newTop }
@@ -175,7 +183,7 @@ export function humanMassSourceRebase(
     const knots: IAutoMovieViewPart.IKnot[] = source.knots.map(
       (knot: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
         const readResult = AutoMovieEngineViewOutlineRead.at(source, knot.station);
-        if (!readResult.success) throw new Error(readResult.reason);
+        if (!readResult.success) throw new Error(humanResultReason(readResult));
         const read = readResult.value;
         return {
           site:
@@ -203,7 +211,7 @@ export function humanMassSourceRebase(
     };
     const checkResult: IAutoMovieViewOutline.IResult =
       AutoMovieEngineViewOutline.create(result, radial ? { top: newTop } : {});
-    if (!checkResult.success) throw new Error(checkResult.detail);
+    if (!checkResult.success) throw new Error(humanResultReason(checkResult));
     const check: IAutoMovieViewOutline.IOutline = checkResult.value;
     if (radial)
       for (const s of [
@@ -236,7 +244,7 @@ export function humanMassSourceRebase(
     origin: humanConstructionViewPoint(connection.root),
   };
   const frame = AutoMovieEngineConstructionViews.frame(axis);
-  if (!frame.success) throw new Error(frame.reason);
+  if (!frame.success) throw new Error(humanResultReason(frame));
   const part: IAutoMovieViewPart = {
     ...original,
     axis: frame.value,

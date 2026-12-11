@@ -1,11 +1,14 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanSupport,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IStationaryHangOpening } from "../container-opening/IStationaryHangOpening";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHangStaged } from "./IHangStaged";
 import type { IHangStanced } from "./IHangStanced";
 import { hangHoldPart } from "./hangHoldPart";
@@ -18,7 +21,7 @@ export function stanceHangHolds(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IHang<string>,
   opening: IStationaryHangOpening | undefined,
-): IHangStanced {
+): IAutoMovieResult<IHangStanced, IAutoMovieMotionError, null> {
   const stances: IAutoMovieMotionHumanSupport.IStance[] = [];
   const staged: IHangStaged[] = [];
   let opened: number = 0;
@@ -27,9 +30,12 @@ export function stanceHangHolds(
       ? props.stances
       : [{ ...opening, time: "start" }, ...props.stances];
   for (const [i, stance] of course.entries()) {
-    const at: number = props.phases.time(stance.time);
+    const placed: IAutoMovieResult<number, IAutoMovieMotionError, null> =
+      readHumanValidation(context, () => props.phases.time(stance.time));
+    if (!placed.success) return placed;
+    const at: number = placed.value;
     if (at <= opened && !(i === 0 && opening !== undefined && at === 0))
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: `stances[${i}].at`,
         value: stance.time,
@@ -42,24 +48,22 @@ export function stanceHangHolds(
         },
         reason: `"${stance.time}" falls at ${at.toFixed(3)} s, not after ${opened.toFixed(3)} s`,
         fix: "order the stances by their instants",
-      });
+      }, context.offset + at, context.entry.posture.root);
     if (stance.holds.length === 0)
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: `stances[${i}].holds`,
         value: 0,
         reason: "a stance bears on nothing",
         fix: "give each stance at least one hold",
-      });
-    const contacts: IAutoMovieMotionHumanSupport.IContact[] = stance.holds.map(
-      (hold: IAutoMovieMotionHumanBase.IHold, j: number): IAutoMovieMotionHumanSupport.IContact =>
-        holdHangContact(
-          context,
-          hold,
-          `stances[${i}].holds[${j}].target`,
-          staged,
-        ),
-    );
+      }, context.offset + at, context.entry.posture.root);
+    const contacts: IAutoMovieMotionHumanSupport.IContact[] = [];
+    for (const [j, hold] of stance.holds.entries()) {
+      const contact: ReturnType<typeof holdHangContact> =
+        holdHangContact(context, hold, `stances[${i}].holds[${j}].target`, staged);
+      if (!contact.success) return contact;
+      contacts.push(contact.value);
+    }
     stances.push({
       contacts,
       duration: at - opened,
@@ -72,5 +76,5 @@ export function stanceHangHolds(
     });
     opened = at;
   }
-  return { stances, staged, end: opened };
+  return { success: true, value: { stances, staged, end: opened } };
 }

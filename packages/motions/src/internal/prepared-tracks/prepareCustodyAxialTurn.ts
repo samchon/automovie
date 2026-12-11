@@ -6,22 +6,23 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
-import { humanRegripSite } from "../held-regrip/humanRegripSite";
+import { readHumanRegripSite } from "../held-regrip/humanRegripSite";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
@@ -30,20 +31,22 @@ import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IWindow } from "./prepare-custody-axial-turn/IWindow";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Turn a held prop's axis on the spot by laying the wrist about its pivot. */
 export function prepareCustodyAxialTurn(
   context: IAutoMovieMotionHumanActionContext,
   held: IAutoMovieMotionHumanHeld.IHeld,
-  id: string,
+  handle: string | IAutoMovieAffordance,
   degrees: number,
   { start, end, through, motionEnd }: IWindow,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { prop, side }: IAutoMovieMotionHumanHeld.IHeld = held;
-  const site: IAutoMovieAffordance = humanRegripSite(
-    context.prop(prop).prop,
-    id,
-  );
+  const admitted: ReturnType<typeof readHumanRegripSite> = typeof handle === "string"
+    ? readHumanRegripSite(context.prop(prop).prop, handle, context.offset + start)
+    : { success: true as const, value: handle };
+  if (!admitted.success) return admitted;
+  const site: IAutoMovieAffordance = admitted.value;
   const under: ReturnType<typeof prepareHumanBeneath> =
     prepareHumanBeneath(context, motionEnd);
   const wrist: ReturnType<typeof prepareHumanPostureLinkFrame> =
@@ -122,6 +125,7 @@ export function prepareCustodyAxialTurn(
   };
   const lay: ReturnType<typeof prepareLayPreparedLimb> =
     prepareLayPreparedLimb(context.body, track);
+  const errors: IAutoMovieMotionError[] = [];
   for (const [index, key] of keys.entries()) {
     const shown: IAutoMovieRigidTransform = wrist(
       lay(key.time, [], bases[index]!),
@@ -138,13 +142,15 @@ export function prepareCustodyAxialTurn(
       error > AutoMovieEngineFilmTolerance.SITE ||
       angle * 180 / Math.PI > AutoMovieEngineFilmTolerance.SITE_ATTITUDE
     )
-      throw new AutoMovieMotionHumanRefusal({
+      errors.push(toHumanMotionError({
         kind: "reach",
         axis: "move.axis",
-        value: id,
+        value: site.id,
         reason: `the displayed wrist cannot keep the axis and turn at ${key.time} s`,
         fix: "bring the axis closer or turn through a smaller angle",
-      });
+      }, context.offset + key.time, axis.position));
   }
-  return prepareHumanPart({ tracks: [track] });
+  return errors.length === 0
+    ? { success: true, value: prepareHumanPart({ tracks: [track] }) }
+    : { success: false, value: null, errors };
 }

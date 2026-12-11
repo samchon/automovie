@@ -26,11 +26,11 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanReach,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 
 /** Closed index and middle fingers, clinical degrees. */
 const FINGERS: IAutoMovieMotionHumanPosture["joints"] = {
@@ -93,16 +93,16 @@ describe("AutoMovieMotionHumanReach.openPalmReturn clasp", () => {
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(
       body,
       {},
-      { subject: "a", meeting: () => meeting },
+      { subject: "a", meeting: () => ({ success: true, value: meeting }) },
     );
     const shared: IAutoMovieMotionHumanMeeting.IShared =
-      AutoMovieMotionHumanMeeting.share(context, {
+      requireMotionValue(AutoMovieMotionHumanMeeting.share(context, {
         kind: "handshake",
         roles: [
           { name: "initiator", subject: "a", side: "right" },
           { name: "responder", subject: "b", side: "right" },
         ],
-      });
+      }));
     const frame = shared.frames.initiator!;
     const phases = AutoMovieMotionHumanPhases.sequence<"approach" | "ready" | "relax">(
       context,
@@ -114,8 +114,8 @@ describe("AutoMovieMotionHumanReach.openPalmReturn clasp", () => {
         ],
       },
     );
-    const part = (clasp: IAutoMovieMotionHumanReach.IOpenPalmClasp) =>
-      AutoMovieMotionHumanReach.openPalmReturn(context, {
+    function part(clasp: IAutoMovieMotionHumanReach.IOpenPalmClasp): ReturnType<typeof AutoMovieMotionHumanReach.openPalmReturn> {
+      return AutoMovieMotionHumanReach.openPalmReturn(context, {
         side: "right",
         phases,
         time: "ready",
@@ -123,6 +123,7 @@ describe("AutoMovieMotionHumanReach.openPalmReturn clasp", () => {
         frame,
         clasp,
       });
+    }
     const amplitude: number = 0.025;
     const prepared: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanAuthoring.prepare(context, {
@@ -131,7 +132,7 @@ describe("AutoMovieMotionHumanReach.openPalmReturn clasp", () => {
           phases,
           releaseArm: "right",
         }),
-        parts: [part({ fingers: FINGERS, pump: { count: 2, amplitude } })],
+        parts: [requireMotionValue(part({ fingers: FINGERS, pump: { count: 2, amplitude } }))],
       });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, prepared);
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
@@ -176,15 +177,19 @@ describe("AutoMovieMotionHumanReach.openPalmReturn clasp", () => {
       "the digits arrive open",
     );
 
-    for (const [clasp, axis] of [
-      [{ fingers: FINGERS, pump: { count: 1.5, amplitude } }, "clasp.pump.count"],
-      [{ fingers: FINGERS, pump: { count: 0, amplitude } }, "clasp.pump.count"],
-      [{ fingers: FINGERS, pump: { count: 2, amplitude: 0 } }, "clasp.pump.amplitude"],
-      [{ fingers: FINGERS, pump: { count: 2, amplitude: 1.5 } }, "clasp.pump.amplitude"],
-    ] as const)
-      assert.equal(
-        captureRefusal(AutoMovieMotionHumanRefusal, () => part(clasp))?.axis,
-        axis,
-      );
+    for (const [clasp, axis, admitsApproach] of [
+      [{ fingers: FINGERS, pump: { count: 1.5, amplitude } }, "clasp.pump.count", false],
+      [{ fingers: FINGERS, pump: { count: 0, amplitude } }, "clasp.pump.count", false],
+      [{ fingers: FINGERS, pump: { count: 2, amplitude: 0 } }, "clasp.pump.amplitude", false],
+      [{ fingers: FINGERS, pump: { count: 2, amplitude: 1.5 } }, "clasp.pump.amplitude", true],
+    ] as const) {
+      const declined: ReturnType<typeof part> = part(clasp);
+      assert.equal(readMotionFinding(declined).axis, axis);
+      if (!admitsApproach) assert.equal(declined.value, null);
+      else {
+        assert.ok(declined.value !== null && declined.value.tracks.length > 0);
+        assert.ok(declined.value.tracks.every(({ end }): boolean => end === ready));
+      }
+    }
   });
 });

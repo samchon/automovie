@@ -1,15 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRide,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import type { IPlaceRideFeetRetained } from "./IPlaceRideFeetRetained";
 import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
@@ -18,6 +19,7 @@ import type { IPlaceRideFeetSupports } from "./IPlaceRideFeetSupports";
 import { placeRideFeetRetain } from "./placeRideFeetRetain";
 import { enteringBall } from "./placeRideFeetSupports-operations/enteringBall";
 import { placeRideFeetPlacedRideFoot } from "./placeRideFeetSupports-operations/placeRideFeetPlacedRideFoot";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Distinguish acquired supports from an existing plant or pedal.
@@ -25,7 +27,7 @@ import { placeRideFeetPlacedRideFoot } from "./placeRideFeetSupports-operations/
 export function placeRideFeetSupports(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams>,
   support: IAutoMovieMotionHumanPropReader,
-): IPlaceRideFeetSupports {
+): IAutoMovieResult<IPlaceRideFeetSupports, IAutoMovieMotionError, null> {
   const { feet, on, placeFeet }: IAutoMovieMotionHumanRide.IParams =
     context.params;
   const { limbs }: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -40,7 +42,7 @@ export function placeRideFeetSupports(
     const rest: IAutoMovieMotionHumanProp.IPointsEntry | undefined =
       support.prop.points[id];
     if (rest === undefined || goal === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
         kind: "affordance",
         axis: "feet",
         value: id,
@@ -53,11 +55,12 @@ export function placeRideFeetSupports(
             ? `${on} has no point ${id} for the ${side} foot`
             : `the ${side} foot rests on nothing of ${on} when the ride begins`,
         fix: "name one of the support's points, and sit with that foot on its rest first",
-      });
+      }, context.offset);
     if (placeFeet === true) {
-      placed.push(
-        placeRideFeetPlacedRideFoot(context, support, side, id, rest),
-      );
+      const foot: ReturnType<typeof placeRideFeetPlacedRideFoot> =
+        placeRideFeetPlacedRideFoot(context, support, side, id, rest);
+      if (!foot.success) return foot;
+      placed.push(foot.value);
       continue;
     }
     const held: IPlaceRideFeetRetained | undefined = placeRideFeetRetain({
@@ -86,7 +89,7 @@ export function placeRideFeetSupports(
       began,
     );
     if (gap > HUMAN_FOOT_BEARING)
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
         kind: "reach",
         axis: "feet",
         value: gap,
@@ -98,8 +101,8 @@ export function placeRideFeetSupports(
         },
         reason: `the ${side} foot's ball rests ${(1000 * gap).toFixed(1)} mm off ${id} of ${on} when the ride begins, and the ride would keep it there`,
         fix: "sit with the ball of that foot on its rest first, on a seat whose rests that leg reaches",
-      });
+      }, context.offset, began);
     pedals.push({ side, id, began });
   }
-  return { pedals, placed, retained };
+  return { success: true, value: { pedals, placed, retained } };
 }

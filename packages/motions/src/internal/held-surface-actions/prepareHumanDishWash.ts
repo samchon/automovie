@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import {
@@ -22,7 +21,7 @@ import { HOUSEHOLD_END_CUT } from "../household-placement/HOUSEHOLD_END_CUT";
  */
 export function prepareHumanDishWash(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanHousehold.IWashDish>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const {
     sponge, side, dish, contact, far, clear, approachSeconds, outSeconds,
     backSeconds, liftSeconds,
@@ -37,7 +36,7 @@ export function prepareHumanDishWash(
       { name: "scrubEnd", length: liftSeconds, fixed: true },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [

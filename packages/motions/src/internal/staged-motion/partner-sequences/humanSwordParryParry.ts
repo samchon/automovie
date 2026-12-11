@@ -5,10 +5,9 @@ import {
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionEvent,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanStrikingHeld,
@@ -16,10 +15,10 @@ import type {
   IAutoMovieMotionHumanSwordParry,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_FREEDOM_CHOICE_EXACT } from "../../contact-freedom/HUMAN_FREEDOM_CHOICE_EXACT";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { humanContactSeconds } from "../../human-contact-windows/humanContactSeconds";
@@ -49,6 +48,9 @@ import { humanSwordTimingTravel } from "./humanSwordTimingTravel";
 import { isTakenSwordAttack } from "./isTakenSwordAttack";
 import { motionClockPhrase } from "./motionClockPhrase";
 import { prepareHumanSwordParryAside } from "./prepareHumanSwordParryAside";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import type { IStagedBladeLaw } from "../../weapon/IStagedBladeLaw";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Parry: the strong of the blade brought across an incoming blade where its
@@ -56,13 +58,13 @@ import { prepareHumanSwordParryAside } from "./prepareHumanSwordParryAside";
  * meeting beyond the arm is refused on `target`; an attack without a blade on
  * `against`.
  */
-export const humanSwordParryParry: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSwordParry.IParry> =
+export const humanSwordParryParry: IStagedBladeLaw<IAutoMovieMotionHumanSwordParry.IParry> =
   {
     name: "swordParry",
     interrupts: readStrikingHeldInterrupts("stroke"),
     plan: (
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwordParry.IParry>,
-    ): IAutoMovieMotionHumanActionPlan => {
+    ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> => {
       const s: IAutoMovieMotionHumanSword.ISetup = humanSwordSetup(context);
       const held: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
         humanSwordHeld(context, s.tool.side);
@@ -122,7 +124,9 @@ export const humanSwordParryParry: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
       let m: IHumanSwordParryMeet | undefined;
       let chosen: IParryFound | undefined;
       let least: number = Infinity;
-      const meet = prepareHumanSwordParryMeet(context, s, held.point);
+      const meetingReader = prepareHumanSwordParryMeet(context, s, held.point);
+      if (!meetingReader.success) return meetingReader;
+      const meet = meetingReader.value;
       for (const weak of context.params.against === undefined
         ? [HUMAN_SWORD_PARRY_WEAK]
         : HUMAN_SWORD_PARRY_SLIDE) {
@@ -178,7 +182,7 @@ export const humanSwordParryParry: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
         motionClockPhrase({
           prepare: Math.max(0, lead - natural),
           attack: natural,
-          hold: AutoMovieMotionHumanRefusal.Bound.least(
+          hold: HumanMotionBound.least(
             "hold",
             context.params.hold ?? met.stays,
             0,
@@ -209,7 +213,7 @@ export const humanSwordParryParry: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
           held.rotation,
           closed.rotation,
         );
-      return planStrikingBlade(context, {
+      const value = planStrikingBlade(context, {
         tool: s.tool,
         clock,
         ...(AutoMovieEngineVector3.length(met.aside) === 0
@@ -234,6 +238,7 @@ export const humanSwordParryParry: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
         stay: false,
         stop: 1,
       });
+      return { success: true, value };
     },
   };
 
@@ -247,7 +252,7 @@ function prepareHumanSwordParryMeet(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwordParry.IParry>,
   s: IAutoMovieMotionHumanSword.ISetup,
   hand: IAutoMovieVector3,
-): (weak: number) => IHumanSwordParryMeet {
+): IAutoMovieResult<(weak: number) => IHumanSwordParryMeet, IAutoMovieMotionError, null> {
   const p: IAutoMovieMotionHumanSwordParry.IParry = context.params;
   const forward: IAutoMovieVector3 = s.world({ out: 0, up: 0, forward: 1 });
   if (p.against === undefined) {
@@ -266,7 +271,7 @@ function prepareHumanSwordParryMeet(
       context.body.measure;
     const point: IAutoMovieVector3 = { x: 0, y: high ? 1 : -1, z: 0 };
     const edge: number = (outside * m.chestBreadth) / 2 - m.shoulderHalfWidth;
-    return (): IHumanSwordParryMeet => ({
+    const value = (): IHumanSwordParryMeet => ({
       at: AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.add(
           s.shoulder,
@@ -284,19 +289,22 @@ function prepareHumanSwordParryMeet(
       aside: { x: 0, y: 0, z: 0 },
       sweep: 0,
     });
+    return { success: true, value };
   }
 
   // The attacker's blade where the attack is stopped, at its decisive instant.
-  const attack: IAutoMovieMotionHumanPlacedAction = context.action(p.against);
+  const placed = context.action(p.against);
+  if (!placed.success) return placed;
+  const attack = placed.value;
   const theirs: string | undefined = attack.motion.wields?.prop;
   if (theirs === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    return { success: false, value: null, errors: [toHumanMotionError({
       kind: "participant",
       axis: "against",
       value: p.against,
       reason: `${p.against} wields no blade for a parry to meet`,
       fix: "parry the anchor of a cut or a thrust made with a blade, or leave `against` out to drill the parry",
-    });
+    })] };
   const decisive: number =
     humanContactSeconds({
       contact: attack.motion.decisive,
@@ -314,7 +322,7 @@ function prepareHumanSwordParryMeet(
   const tip: IAutoMovieMotionHumanProp["points"][string] | undefined =
     held.prop.points.point;
   if (tip === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    return { success: false, value: null, errors: [toHumanMotionError({
       kind: "affordance",
       axis: "against",
       value: `${theirs}.point`,
@@ -324,7 +332,7 @@ function prepareHumanSwordParryMeet(
       },
       reason: `${theirs} declares no point, so its blade's line is unknown`,
       fix: "parry an attack made with a prop that declares its point",
-    });
+    }, film)] };
   const frame: IAutoMovieRigidTransform = held.frame(film);
   const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     frame.rotation,
@@ -375,7 +383,7 @@ function prepareHumanSwordParryMeet(
       ? AutoMovieEngineVector3.cross(along, forward)
       : lifted,
   );
-  return (weak: number): IHumanSwordParryMeet => {
+  const value = (weak: number): IHumanSwordParryMeet => {
     const middle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       end,
       AutoMovieEngineVector3.scale(along, weak * length),
@@ -408,6 +416,7 @@ function prepareHumanSwordParryMeet(
       sweep,
     };
   };
+  return { success: true, value };
 }
 
 /**

@@ -49,7 +49,7 @@ export function edgeRescueRescuer(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanEdgeRescue.IParams>,
   p: IAutoMovieMotionHumanEdgeRescue.IParams,
   scene: IEdgeRescueScene,
-): IAutoMovieMotionHumanActionPlan {
+): ReturnType<typeof planSupport> {
   const measure: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -279,11 +279,13 @@ export function edgeRescueRescuer(
         : undefined;
     return known === undefined ? context.prepareAim(reference) : () => known;
   };
-  const plan: IAutoMovieMotionHumanActionPlan = planSupport({
+  const result: ReturnType<typeof planSupport> = planSupport({
     ...context,
     params: { stances },
     prepareAim,
   });
+  if (!result.success) return result;
+  const plan: IAutoMovieMotionHumanActionPlan = result.value;
 
   // The shared grip: the right hand on the scene's grip path from the catch to the haul's end.
   const span: number = plan.end;
@@ -341,7 +343,7 @@ export function edgeRescueRescuer(
       start: ratio(scene.caught),
       end: ratio(scene.kneel),
     });
-  return { ...plan, posture, contacts, base: { kind: "kneeling" } };
+  return { ...result, value: { ...plan, posture, contacts, base: { kind: "kneeling" } } };
 }
 
 /**

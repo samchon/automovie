@@ -25,6 +25,7 @@ import { humanFixtureBody } from "./humanFixtureBody";
  */
 export async function standingPerformanceState(
   props: IAutoMovieMotionHumanProp[] = [],
+  options: { sway?: 0 } = {},
 ): Promise<standingPerformanceState.IResult> {
   const performer: IAutoMovieMotionHumanPerformer = {
     subject: "actor",
@@ -35,7 +36,7 @@ export async function standingPerformanceState(
   };
   const stand: IAutoMovieMotionHumanPlaying = {
     name: "stand",
-    params: {},
+    params: options,
     template(context: IAutoMovieMotionHumanActionContext) {
       const phases = AutoMovieMotionHumanPhases.sequence(context, {
         phases: [{ name: "held", length: 1, fixed: true, event: false }],

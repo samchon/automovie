@@ -1,5 +1,7 @@
 import type {
   IAutoMovieEnvironmentModule,
+  IAutoMovieError,
+  IAutoMovieResult,
   IAutoMoviePlanarPoint,
   IAutoMovieTerrainRecipe,
   IAutoMovieVector3,
@@ -30,7 +32,7 @@ export function prepareTerrainGradePath(
   recipe: IAutoMovieTerrainRecipe.IPath,
   base: (point: ITerrainGradePoint) => number,
   padAt: (point: IAutoMoviePlanarPoint) => ITerrainGradePad | undefined,
-): ITerrainGradePath {
+): IAutoMovieResult<ITerrainGradePath, IAutoMovieError, null> {
   const id: string = `${context.id}/paths/${name}`;
   const radius: number = recipe.width / 2;
   const shoulder: number = recipe.shoulder ?? radius;
@@ -45,17 +47,19 @@ export function prepareTerrainGradePath(
       `Terrain path "${id}" requires at least two waypoints, positive widths and any slope limit to be nonnegative.`,
     );
   const fixed: boolean[] = [];
-  const points: IAutoMovieVector3[] = recipe.points.map(
-    (
-      point: IAutoMovieTerrainRecipe.IPathPoint,
-      index: number,
-    ): IAutoMovieVector3 => {
+  const points: IAutoMovieVector3[] = [];
+  const errors: IAutoMovieError[] = [];
+  const warnings: IAutoMovieError[] = [];
+  for (const [index, point] of recipe.points.entries()) {
       const origin: IAutoMovieVector3 = context.frame.translation;
       // A tagged or saved untagged anchor waypoint names its anchor, which a local point never has.
-      const anchored: IAutoMovieVector3 | undefined =
-        point.anchor !== undefined
-          ? context.anchor(point.anchor).translation
-          : undefined;
+      const resolved = point.anchor === undefined ? undefined : context.anchor(point.anchor);
+      warnings.push(...(resolved?.warnings ?? []));
+      if (resolved?.success === false) {
+        errors.push(...resolved.errors);
+        continue;
+      }
+      const anchored: IAutoMovieVector3 | undefined = resolved?.value.translation;
       const x: number =
         point.anchor !== undefined ? anchored!.x : origin.x + point.x;
       const z: number =
@@ -67,9 +71,9 @@ export function prepareTerrainGradePath(
           `Terrain path "${id}" waypoint ${index} conflicts with the level of "${pad.id}".`,
         );
       fixed.push(anchored !== undefined || pad !== undefined);
-      return { x, y, z };
-    },
-  );
+      points.push({ x, y, z });
+  }
+  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
   const segments: ITerrainGradeSegment[] = [];
   for (const [index, from] of points.entries()) {
     const to: IAutoMovieVector3 | undefined = points[index + 1];
@@ -90,5 +94,5 @@ export function prepareTerrainGradePath(
       );
     segments.push({ from, to, length, fromLanding, toLanding });
   }
-  return { id, name, points, fixed, segments, radius, shoulder, maxSlope };
+  return { success: true, value: { id, name, points, fixed, segments, radius, shoulder, maxSlope }, warnings };
 }

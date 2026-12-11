@@ -9,7 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { motionManner } from "../../phase-clock/motionManner";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
@@ -22,6 +21,7 @@ import { humanSwordHeld } from "./humanSwordHeld";
 import { humanSwordSetup } from "./humanSwordSetup";
 import { humanSwordTimingSetting } from "./humanSwordTimingSetting";
 import { motionClockPhrase } from "./motionClockPhrase";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Take a guard and hold it: the hilt reaches the guard's place after the
@@ -37,7 +37,7 @@ export const humanSwordGuardGuard: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
       const s: IAutoMovieMotionHumanSword.ISetup = humanSwordSetup(context);
       const set: number = 0.5 * readStrikingRecoveryFactor(context.skill);
       const duration: number = Math.max(set, context.params.duration ?? 1);
-      AutoMovieMotionHumanRefusal.Bound.least("duration", context.params.duration ?? 1, 0, "s");
+      HumanMotionBound.least("duration", context.params.duration ?? 1, 0, "s");
       const row: (typeof HUMAN_SWORD_GUARD_GUARDS)[IAutoMovieMotionHumanSwordGuard.Guard] =
         HUMAN_SWORD_GUARD_GUARDS[context.params.guard ?? "middle"];
       const hilt: IAutoMovieVector3 = AutoMovieEngineVector3.add(

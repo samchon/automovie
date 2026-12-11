@@ -9,7 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BALANCE_RANGE } from "../balance-authoring/HUMAN_BALANCE_RANGE";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
@@ -23,6 +22,7 @@ import { prepareHumanBalanceOffset } from "./prepareHumanBalanceOffset";
 import { prepareHumanBalanceShift } from "./prepareHumanBalanceShift";
 import { prepareSameStanding } from "./prepareSameStanding";
 import { samePoint } from "./samePoint";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * The lean of a standing body into a hand's work that lies beyond its standing
@@ -166,7 +166,7 @@ export function prepareHumanLeanInto(
         low = degrees;
       }
       if (high === undefined)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "target",
           value: nearest.beyond,

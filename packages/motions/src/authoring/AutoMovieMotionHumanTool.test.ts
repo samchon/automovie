@@ -9,6 +9,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLongTool,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanUseTool,
   IAutoMovieRigidTransform,
@@ -17,13 +18,14 @@ import type {
 
 import {
   AutoMovieMotionHumanFrame,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanTool,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 /**
  * Check tool timing and reach through the direct authoring commands.
@@ -97,8 +99,8 @@ describe("tool cycles", () => {
       holds: { right: "tool" },
       seed: "tool-authoring",
     });
-    const single =
-      AutoMovieMotionHumanTool.cycles(sawing, saw);
+    const single: IAutoMovieMotionHumanPreparedPart =
+      requireMotionValue(AutoMovieMotionHumanTool.cycles(sawing, saw));
     const track = single.tracks.find((candidate) => candidate.type === "posture");
     if (track?.type !== "posture") throw new Error("The cycle must supply its working posture");
     const contacts: number[] = single.events
@@ -132,16 +134,7 @@ describe("tool cycles", () => {
       props: [tool(0.68)],
       holds: { right: "tool" },
     });
-    function outsideReach(error: unknown): boolean {
-      return (
-        error instanceof AutoMovieMotionHumanRefusal &&
-        error.kind === "reach" &&
-        error.axis === "at"
-      );
-    }
-    assert.throws(
-      () => AutoMovieMotionHumanTool.twoHanded(raking, rake),
-      outsideReach,
-    );
+    const error: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanTool.twoHanded(raking, rake));
+    assert.deepEqual([error.kind, error.axis], ["reach", "at"]);
   });
 });

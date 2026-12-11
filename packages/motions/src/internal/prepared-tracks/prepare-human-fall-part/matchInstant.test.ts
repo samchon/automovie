@@ -1,9 +1,8 @@
-
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { matchInstant } from "./matchInstant";
 import { sameInstant } from "./sameInstant";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("matchInstant", () => {
   test("admits one second summed from its phases in either order", () => {
@@ -20,7 +19,7 @@ describe("matchInstant", () => {
     assert.throws(
       () => matchInstant("open", 2.3 + 1e-9, 2.3),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === "open" &&
         error.reason.includes("measured second 2.3"),
     );
@@ -30,13 +29,13 @@ describe("matchInstant", () => {
     assert.throws(
       () => matchInstant("open", 1, undefined),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.reason.includes("no canopy"),
     );
     assert.throws(
       () => matchInstant("open", undefined, 1),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.value === undefined,
     );
   });

@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test, describe } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanAimTrackKeys } from "./IHumanAimTrackKeys";
 import { prepareHumanAimTrack } from "./prepareHumanAimTrack";
 
@@ -20,6 +19,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { nclose } from "@automovie/config";
 import { preparedMotion } from "../test/motions/preparedMotion";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 const KEYS: IHumanAimTrackKeys = {
   start: 0,
   end: 2,
@@ -47,7 +47,7 @@ test("refuses weights that miss a bone, end short of 1 or leave [0, 1]", () => {
     assert.throws(
       () => prepareHumanAimTrack({ ...KEYS, weights }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "weights",
+        isHumanMotionAbort(error) && error.axis === "weights",
     );
   // The ends of the range are admitted.
   assert.equal(prepareHumanAimTrack({ ...KEYS, weights: [0, 1] }).chain[0]!.weight, 0);

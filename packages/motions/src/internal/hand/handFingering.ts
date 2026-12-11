@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanHand,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanTypingFinger } from "../device-touch/IHumanTypingFinger";
 import { humanTypingFinger } from "../device-touch/humanTypingFinger";
 import type { IFingered as IHumanFingeringFingered } from "../piano-playing/human-fingering/IFingered";
@@ -11,6 +10,7 @@ import { fingered as humanFingeringFingered } from "../piano-playing/human-finge
 import { spans as humanFingeringSpans } from "../piano-playing/human-fingering/spans";
 import { TIPS } from "./TIPS";
 import { fingerContacts } from "./fingerContacts";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Choose the digit for each piano note, keystroke or press on a prop.
@@ -30,7 +30,7 @@ export function handFingering<Instant extends string>(
           stroke.key,
         );
         if (finger === undefined)
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "parameter",
             axis: `keystrokes[${note}].key`,
             value: stroke.key,
@@ -44,7 +44,7 @@ export function handFingering<Instant extends string>(
   const pitches: number[] = props.notes.map(
     (note: IAutoMovieMotionHumanHand.INote, i: number): number => {
       if (note.pitch === undefined)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `notes[${i}].pitch`,
           value: i,
@@ -74,7 +74,7 @@ export function handFingering<Instant extends string>(
           ),
         ),
     );
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "notes",
       value: k,

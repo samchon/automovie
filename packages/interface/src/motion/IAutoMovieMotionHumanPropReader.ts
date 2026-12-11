@@ -1,3 +1,6 @@
+import type { IAutoMovieArchetypeError } from "../errors/IAutoMovieArchetypeError";
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
@@ -37,6 +40,11 @@ export interface IAutoMovieMotionHumanPropReader {
    * @returns The named frame's reader at a film second.
    */
   prepareSite?(id: string): (t: number) => IAutoMovieRigidTransform;
+
+  /** Read a named site's material findings and any frame retained at a film second. */
+  prepareSiteResult?(id: string): (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, IAutoMovieRigidTransform | null>;
 
   /**
    * Prepare several named contacts' displayed world frames read together, as
@@ -159,6 +167,9 @@ export namespace IAutoMovieMotionHumanPropReader {
 
     /** Its posed affordances and colliders in that frame. */
     posed: IAutoMovieMotionHumanProp.IPosed;
+
+    /** Findings from the requested articulation, alongside its retained pose. */
+    readonly diagnostics?: readonly IAutoMovieArchetypeError[];
   }
 
   /** Two world frames of the same placed launch before and at interception. */

@@ -1,8 +1,7 @@
 import type {
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
@@ -22,7 +21,7 @@ import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHuman
  */
 export function prepareHumanSewStitch(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTasks.ISewStitch>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const {
     needle, tip, fabric, ready, pierced, underFabric, emerged, drawn,
     insertSeconds, passSeconds, emergeSeconds, drawSeconds, side, digits,
@@ -37,8 +36,22 @@ export function prepareHumanSewStitch(
         { name: "drawn", length: 0, fixed: true },
       ],
     });
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
+  const working: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
+    phases,
+    prop: needle,
+    sides: [side],
+    start: "start",
+    end: "end",
+  });
+  if (!working.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [working],
+    });
   const ratio: (time: number) => number = phases.linear("start", "end");
-  const trace: IAutoMovieMotionHumanPreparedPart =
+  const trace: ReturnType<typeof AutoMovieMotionHumanTrace.along> =
     AutoMovieMotionHumanTrace.along(context, {
       phases,
       start: "start",
@@ -57,20 +70,19 @@ export function prepareHumanSewStitch(
         1,
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base,
     parts: [
-      // The needle hand keeps its needle through the stitch.
-      AutoMovieMotionHumanCustody.carry(context, { phases, prop: needle, sides: [side], start: "start", end: "end" }),
+      working,
       trace,
       // The fingers move on their own keys only when the author gives some;
       // without any, the grip holds as the carry set it.
-      ...(digits.length === 0
+      ...(!trace.success || digits.length === 0
         ? []
         : [
             AutoMovieMotionHumanHand.sequence(
-              AutoMovieMotionHumanAuthoring.over(context, [trace]),
+              AutoMovieMotionHumanAuthoring.over(context, [trace.value]),
               { phases, side, prop: needle, keys: digits },
             ),
           ]),

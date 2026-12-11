@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanRegripSite } from "./humanRegripSite";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const prop = {
   subject: "wrench",
@@ -21,12 +21,12 @@ test("refuses an absent site with the sites the prop declares", () => {
   assert.throws(
     () => humanRegripSite(prop, "blade"),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "affordance" &&
       error.value === "blade" &&
       error.feasible?.kind === "alternatives" &&
       JSON.stringify(error.feasible.values) === JSON.stringify(["handle", "head"]),
   );
   const bare = { subject: "stone" } as unknown as IAutoMovieMotionHumanProp;
-  assert.throws(() => humanRegripSite(bare, "handle"), AutoMovieMotionHumanRefusal);
+  assert.throws(() => humanRegripSite(bare, "handle"), isHumanMotionAbort);
 });

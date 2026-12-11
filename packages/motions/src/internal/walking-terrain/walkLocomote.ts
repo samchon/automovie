@@ -1,6 +1,7 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -10,16 +11,17 @@ import type {
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieMotionManner,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareCarryHumanArmSwing,
 } from "../arm-trajectory/swing/prepareCarryHumanArmSwing";
 import { WALK_STRIDE_RANGE } from "../gait-admission/WALK_STRIDE_RANGE";
 import { type IWalkLocomoteSwingPlaces } from "../locomotion/IWalkLocomoteSwingPlaces";
+import type { IPreparedWalkStation } from "../locomotion/IPreparedWalkStation";
 import { type IWalkPoleCarriageHold } from "../locomotion/IWalkPoleCarriageHold";
 import { WALK_ARM_SWING_RANGE } from "../locomotion/WALK_ARM_SWING_RANGE";
 import { WALK_ELBOWS_RANGE } from "../locomotion/WALK_ELBOWS_RANGE";
@@ -39,8 +41,10 @@ import { walkStationCadenced } from "../locomotion/walkStationCadenced";
 import { walkStationResolve } from "../locomotion/walkStationResolve";
 import { walkWindows } from "../locomotion/walkWindows";
 import { motionManner } from "../phase-clock/motionManner";
+import { prepareHumanTravelAvoidance } from "../travel-clearance/prepareHumanTravelAvoidance";
 import type { IWalkFootEnd } from "../walk-foot-contacts/IWalkFootEnd";
 import { walkSwing } from "../walk-foot-contacts/walkSwing";
+import type { IWalkStationPlan } from "../walk-tempo/IWalkStationPlan";
 import type { IWalkTempoPlan } from "../walk-tempo/IWalkTempoPlan";
 import { walkClock } from "../walk-tempo/walkClock";
 import { walkClockSteps } from "../walk-tempo/walkClockSteps";
@@ -57,6 +61,7 @@ import { preparePeriod } from "./walk-locomote/preparePeriod";
 import { preparePosture } from "./walk-locomote/preparePosture";
 import { prepareStepped } from "./walk-locomote/prepareStepped";
 import { walkLocomoteGroundScheduled } from "./walkLocomoteGroundScheduled";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Plan stepping locomotion in a gait: footprints, their timing, the pelvis and
@@ -72,53 +77,72 @@ export function walkLocomote(
   >,
   gait: IAutoMovieMotionHumanWalkGait,
   lead?: AutoMovieHumanSide,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   // A station is a way read from its slot; without one the context is as given.
-  const context: IAutoMovieMotionHumanActionContext<
-    Omit<IAutoMovieMotionHumanWalkParams, "pace">
-  > = walkStationResolve(given);
-  const body: IAutoMovieMotionHumanBody = context.body;
+  const stationed: ReturnType<typeof walkStationResolve<typeof given.params>> = walkStationResolve(given);
+  if (!stationed.success) return stationed;
+  const { context: resolved, station } = stationed.value;
+  const body: IAutoMovieMotionHumanBody = resolved.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const l: number = m.hipHeight;
   const froude: number = gait.froude;
-  const p: Omit<IAutoMovieMotionHumanWalkParams, "pace"> = context.params;
-  const facing: IAutoMovieMotionHumanWalkFacing.IFacing | undefined = p.facing;
   // The manner's gait factors: its step and swing scale the authored step
   // and arm swing, and its tempo divides the speed at that step, so a weary
   // walk is slower in cadence as well as shorter in step.
   const manner: IAutoMovieMotionManner.IModifiers = motionManner(
-    context,
-    p.manner,
+    resolved,
+    resolved.params.manner,
   );
   const speed: number =
     Math.sqrt(froude * AutoMovieEngineGravity.STANDARD * l) / manner.tempo;
+  const avoidance: ReturnType<typeof prepareHumanTravelAvoidance<typeof resolved.params>> | undefined =
+    resolved.params.avoid === undefined ? undefined : prepareHumanTravelAvoidance(resolved, speed);
+  if (avoidance?.success === false) return avoidance;
+  const prepare: (context: typeof resolved) => IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError, IWalkStationPlan | null> = (context: typeof resolved): IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError, IWalkStationPlan | null> =>
+    planWalk(context, gait, lead, manner, speed, station);
+  return avoidance?.value === undefined
+    ? prepare(resolved)
+    : avoidance.value.select(prepare, (plan) => ({
+        read: plan.horizontalRoot ?? ((t: number) => plan.posture(t).root),
+        end: plan.end,
+        knots: plan.events.map(({ time }): number => time),
+      }));
+}
+
+function planWalk(
+  context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanWalkParams, "pace">>,
+  gait: IAutoMovieMotionHumanWalkGait,
+  lead: AutoMovieHumanSide | undefined,
+  manner: IAutoMovieMotionManner.IModifiers,
+  speed: number,
+  station: IPreparedWalkStation | undefined,
+): IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError, IWalkStationPlan | null> {
+  const body: IAutoMovieMotionHumanBody = context.body;
+  const l: number = body.measure.hipHeight;
+  const froude: number = gait.froude;
+  const p: Omit<IAutoMovieMotionHumanWalkParams, "pace"> = context.params;
+  const facing: IAutoMovieMotionHumanWalkFacing.IFacing | undefined = p.facing;
   const authored: Record<"stride" | "arms", number> = {
     stride: p.stride ?? 1,
     arms: p.armSwing ?? 1,
   };
   const elbows: number = p.elbows ?? 0;
-  AutoMovieMotionHumanRefusal.Bound.within(
-    "stride",
-    authored.stride,
-    WALK_STRIDE_RANGE.minimum,
-    WALK_STRIDE_RANGE.maximum,
-  );
-  AutoMovieMotionHumanRefusal.Bound.within(
-    "armSwing",
-    authored.arms,
-    WALK_ARM_SWING_RANGE.minimum,
-    WALK_ARM_SWING_RANGE.maximum,
-  );
-  AutoMovieMotionHumanRefusal.Bound.within(
-    "elbows",
-    elbows,
-    WALK_ELBOWS_RANGE.minimum,
-    WALK_ELBOWS_RANGE.maximum,
-    "degrees",
-  );
+  const stepLength = admitHumanNumericRange("stride", authored.stride, {
+    ...WALK_STRIDE_RANGE, kind: "range", unit: "",
+  });
+  if (!stepLength.success) return stepLength;
+  const swingArms = admitHumanNumericRange("armSwing", authored.arms, {
+    ...WALK_ARM_SWING_RANGE, kind: "range", unit: "",
+  });
+  if (!swingArms.success) return swingArms;
+  const flexElbows = admitHumanNumericRange("elbows", elbows, {
+    ...WALK_ELBOWS_RANGE, kind: "range", unit: "degrees",
+  });
+  if (!flexElbows.success) return flexElbows;
   const stride: number = authored.stride * manner.step;
   const arms: number = authored.arms * manner.swing;
-  walkClear(context);
+  const clear = walkClear(context);
+  if (!clear.success) return clear;
   // Step length follows the speed actually requested by the manner.
   const effectiveFroude: number = froude / (manner.tempo * manner.tempo);
   const forward: number = stride * l * gait.step(effectiveFroude);
@@ -131,8 +155,7 @@ export function walkLocomote(
   const longest: number = forward * share;
   // A tired member walks slower; a cadenced gait keeps its count (`walkClock.weary`).
   const weary: number = walkClockWeary(context, gait);
-  const { plan: steps, clock }: ReturnType<typeof walkClockSteps> =
-    walkClockSteps(
+  const scheduled: ReturnType<typeof walkClockSteps> = walkClockSteps(
       context,
       {
         body,
@@ -146,10 +169,13 @@ export function walkLocomote(
         period: preparePeriod(context, gait),
         swing: gait.swing,
         gait,
-        ...walkStationCadenced(context, gait, speed * share * weary),
+        ...walkStationCadenced(context, gait, speed * share * weary, station),
       },
       lead,
     );
+  if (!scheduled.success && scheduled.value === null)
+    return { ...scheduled, value: null, warnings: [...(clear.warnings ?? []), ...(scheduled.warnings ?? [])] };
+  const { plan: steps, clock } = scheduled.value!;
   const duration: number = steps.end;
   const claim: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number =
     prepareWalkReachShort(body);
@@ -280,5 +306,17 @@ export function walkLocomote(
   };
 
   // The steps' timing: uneven, entrained to a beat, or kept on a station (`walkClock`).
-  return walkClock(context, planned, gait, clock);
+  const timed: ReturnType<typeof walkClock> = walkClock(context, planned, gait, clock, station);
+  const warnings: IAutoMovieMotionError[] = [...(clear.warnings ?? []), ...(scheduled.warnings ?? []), ...(timed.warnings ?? [])];
+  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  if (scheduled.success && timed.success) return { ...timed, ...notes };
+  return {
+    success: false,
+    value: {
+      ...timed.value,
+      events: timed.value.events.filter(({ name }) => name !== "arrive"),
+    },
+    errors: [...(scheduled.success ? [] : scheduled.errors), ...(timed.success ? [] : timed.errors)],
+    ...notes,
+  };
 }

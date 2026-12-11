@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
 import type { IAutoMovieMotionHumanFollow } from "./IAutoMovieMotionHumanFollow";
 import type { IAutoMovieMotionHumanPerformerReader } from "./IAutoMovieMotionHumanPerformerReader";
 import type { IAutoMovieMotionHumanPreparedTrackBase } from "./IAutoMovieMotionHumanPreparedTrackBase";
@@ -134,7 +135,7 @@ export interface IAutoMovieMotionHumanPreparedPosture
       window: IAutoMovieMotionHumanActionPlan.IDisplayedInterval,
       anchor?: string,
     ) => IAutoMovieMotionHumanPreparedPosture.IRigidTranslation | undefined,
-  ) => void;
+  ) => readonly IAutoMovieMotionError[] | undefined;
 }
 
 /** Related types for the prepared posture track. */

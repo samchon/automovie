@@ -4,6 +4,8 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrunk,
@@ -53,7 +55,7 @@ export function prepareFixedHumanReachLower(
   baseTime: number,
   reach: number,
   read: HumanReachTrajectoryRead,
-) => IAutoMovieMotionHumanPreparedPart | undefined {
+) => IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> | undefined {
   const { body, entry } = context;
   const assemble = prepareAssembleHumanPosture(body);
   const check = prepareCheckHumanReach(body, `${side}Arm`);
@@ -115,7 +117,9 @@ export function prepareFixedHumanReachLower(
       ankle.value,
       "depth.degrees",
     );
-    const { hipRange, dorsiflexion } = angles(0, 0);
+    const neutral: ReturnType<typeof angles> = angles(0, 0, context.offset + time);
+    if (!neutral.success) return neutral;
+    const { hipRange, dorsiflexion } = neutral.value;
     const joints = AutoMovieMotionHumanLimits.of(context).joints;
     const kneeLimit = Math.min(
       hipRange + dorsiflexion,
@@ -186,15 +190,17 @@ export function prepareFixedHumanReachLower(
     }
     for (let knee = step; knee < kneeLimit; knee += step)
       for (const pitch of pitches) {
-        const part = AutoMovieMotionHumanTrunk.crouch(context, {
+        const fitted: ReturnType<typeof AutoMovieMotionHumanTrunk.crouch> = AutoMovieMotionHumanTrunk.crouch(context, {
           ...window,
           depth: { type: "knee", degrees: knee, heels: "flat" },
           pitch,
         });
+        if (!fitted.success) continue;
+        const part: IAutoMovieMotionHumanPreparedPart = fitted.value;
         const posed = beneath(part);
         if (!grips(posed(baseTime))) continue;
         const unplanted = released(part, posed);
-        if (unplanted.size === 0) return part;
+        if (unplanted.size === 0) return fitted;
         const trunk = beneath({
           ...part,
           tracks: part.tracks.filter((track) => track.type !== "limb"),
@@ -214,7 +220,7 @@ export function prepareFixedHumanReachLower(
         };
         const correctedAt = beneath(corrected);
         if (grips(correctedAt(baseTime)) && released(corrected, correctedAt).size === 0) {
-          return corrected;
+          return { ...fitted, value: corrected };
         }
       }
     return undefined;

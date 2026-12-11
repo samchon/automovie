@@ -10,7 +10,6 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPour,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
@@ -18,10 +17,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareCustodyCarry } from "../custody/custodyCarry";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
 import { UP } from "../reference-frames/UP";
 import { planHumanAction } from "./planHumanAction";
@@ -29,6 +28,7 @@ import { volumes } from "./pour/volumes";
 import { pourLipTrajectory } from "./pourLipTrajectory";
 import { prepareHumanPart } from "./prepareHumanPart";
 import { prepareHumanPlan } from "./prepareHumanPlan";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A stationary-base pour: the held source is brought with its lip above a
@@ -45,7 +45,14 @@ import { prepareHumanPlan } from "./prepareHumanPlan";
  */
 export function pour(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPour.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const result: ReturnType<typeof readHumanValidation<ReturnType<typeof prepare>>> = readHumanValidation(context, () => prepare(context));
+  return result.success ? result.value : result;
+}
+
+function prepare(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPour.IParams>,
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanPour.IParams = context.params;
   admit(p, context.tempo ?? 1);
   standing(context);
@@ -64,7 +71,7 @@ export function pour(
       ],
     });
   if (phases.end > 10)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "timing",
       value: phases.end,
@@ -104,23 +111,23 @@ export function pour(
     context,
     phases.end,
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const held = prepareCustodyCarry(context, {
+    phases,
+    prop: p.source,
+    sides: [side],
+    start: "start",
+    end: "end",
+  });
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base:
       context.carrier === undefined
         ? prepareHumanPlan(planHumanAction(base, context))
         : prepareHumanPart({}),
     decisive: "flowStart",
-    parts: [
-      pourLipTrajectory(context, { phases, base, side, lip, outward, receiving }),
-      AutoMovieMotionHumanCustody.carry(context, {
-        phases,
-        prop: p.source,
-        sides: [side],
-        start: "start",
-        end: "end",
-      }),
-    ],
+    parts: held.success
+      ? [held, pourLipTrajectory(context, { phases, base, side, lip, outward, receiving })]
+      : [held],
   });
 }
 
@@ -142,7 +149,7 @@ function admit(p: IAutoMovieMotionHumanPour.IParams, tempo: number): void {
   if (
     stages.some((duration: number): boolean => duration < 0.2 || duration > 3)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "timing",
       value: p.timing,
@@ -152,7 +159,7 @@ function admit(p: IAutoMovieMotionHumanPour.IParams, tempo: number): void {
     });
   const total: number = stages.reduce((sum, duration) => sum + duration, 0);
   if (total > 10 || tempo <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "timing",
       value: p.timing,
@@ -162,7 +169,7 @@ function admit(p: IAutoMovieMotionHumanPour.IParams, tempo: number): void {
       fix: "shorten the stages or give a positive tempo",
     });
   if (p.tilt < 35 || p.tilt > 90)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "tilt",
       value: p.tilt,
@@ -171,7 +178,7 @@ function admit(p: IAutoMovieMotionHumanPour.IParams, tempo: number): void {
       fix: "author a tilt from 35 to 90 degrees",
     });
   if (p.gap < 0.04 || p.gap > 0.18)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "gap",
       value: p.gap,
@@ -196,7 +203,7 @@ function standing(context: IAutoMovieMotionHumanActionContext): void {
     !on("leftFoot") ||
     !on("rightFoot")
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value: context.entry.base.kind,
@@ -308,8 +315,8 @@ function vessel(
   axis: "source" | "target",
   value: string,
   reason: string,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "affordance",
     axis,
     value,

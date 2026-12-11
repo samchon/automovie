@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
@@ -15,13 +16,13 @@ import type {
 
 import {
   AutoMovieMotionHumanHandling,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { HeldToolPlan } from "../internal/test/motions/handling/HeldToolPlan";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("AutoMovieMotionHumanHandling.bring", () => {
   const { IDENTITY, ZERO, heldEntry, prepareToolPoint } = HeldToolPlan;
@@ -88,7 +89,7 @@ describe("AutoMovieMotionHumanHandling.bring", () => {
         props: [pen, paper],
         holds: { right: pen.subject },
       });
-      return { context, motion: AutoMovieMotionHumanHandling.bring(context) };
+      return { context, motion: requireMotionValue(AutoMovieMotionHumanHandling.bring(context)) };
     };
     const brought = (motion: IAutoMovieMotionHumanPrepared): number =>
       motion.events.find((event) => event.name === "brought")!.time;
@@ -127,7 +128,7 @@ describe("AutoMovieMotionHumanHandling.bring", () => {
       [params(0.05, -1), "hold"],
     ] as const)
       assert.equal(
-        captureRefusal(AutoMovieMotionHumanRefusal, () => prepare(bring))?.axis,
+        captureRefusal(isHumanMotionAbort, () => prepare(bring))?.axis,
         axis,
       );
   });

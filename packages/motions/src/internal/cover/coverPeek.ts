@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanCoverPeek,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -18,11 +17,12 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { ICoverFace } from "./ICoverFace";
 import { readCoverWall } from "./readCoverWall";
 import { refuseCoverWall } from "./refuseCoverWall";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * A quick peek past a wall's end: from the standing entry the body above the
@@ -53,8 +53,10 @@ import { refuseCoverWall } from "./refuseCoverWall";
 export function coverPeek(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCover.IParams>,
   p: IAutoMovieMotionHumanCoverPeek,
-): IAutoMovieMotionHumanPrepared {
-  const face: ICoverFace = readCoverWall(context, p.wall, p.face);
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const wall: ReturnType<typeof readCoverWall> = readCoverWall(context, p.wall, p.face);
+  if (!wall.success) return wall;
+  const face: ICoverFace = wall.value;
   const out: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     face.axis,
     p.side === "left" ? -1 : 1,
@@ -76,11 +78,12 @@ export function coverPeek(
   }
   for (const toes of ["leftToes", "rightToes"])
     if (past(entered(toes).position) >= 0)
-      throw refuseCoverWall(
+      return refuseCoverWall(
         "side",
         p.side,
         "a foot is already past the wall's end",
-      );
+        context.offset,
+    );
   // The exposure and the hold the law states, or the defaults table's.
   function given(
     value: number | undefined,
@@ -101,14 +104,15 @@ export function coverPeek(
   )(0.5);
   const shift: number = exposure - past(head);
   if (shift <= 0)
-    throw refuseCoverWall(
+    return refuseCoverWall(
       "side",
       p.side,
       "the head is already past the wall's end",
+      context.offset,
     );
   const height: number = head.y - hips.y;
   if (shift >= height)
-    throw new AutoMovieMotionHumanRefusal({
+    return humanValidationFailure(context, [{
       kind: "reach",
       axis: "exposure",
       value: exposure,
@@ -121,11 +125,11 @@ export function coverPeek(
       },
       reason: "the head cannot tilt that far past the wall's end from here",
       fix: "stand nearer the end or ask less exposure",
-    });
+    }]);
 
   const held: IGiven = given(p.hold, "cover.hold");
-  const phases: IAutoMovieMotionHumanPhases<Instant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Instant>> =
+    AutoMovieMotionHumanPhases.sequenceResult<Instant>(context, {
       phases: [
         {
           name: "out",
@@ -136,6 +140,8 @@ export function coverPeek(
         { name: "peekBack", length: { type: "transport", reach: shift } },
       ],
     });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
   // The tilt points along the out direction from the hips; the gaze looks
   // behind the face from the end, at the head's height.
   const along: IAutoMovieMotionFrameTarget = world(
@@ -147,7 +153,7 @@ export function coverPeek(
       AutoMovieEngineVector3.scale(face.normal, -LOOK),
     ),
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     yields: [],
     phases,
     // The entry stance held still: a peek lasts about a second, too short for
@@ -179,7 +185,7 @@ export function coverPeek(
         ],
       }),
     ],
-  });
+  }), clock);
 }
 
 /**

@@ -5,8 +5,8 @@ import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPhases } 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareStepFollow } from "./prepareStepFollow";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareStepFollow", async () => {
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(
@@ -32,7 +32,7 @@ describe("prepareStepFollow", async () => {
           end: "settle",
         }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "participant" &&
         error.axis === "partner" &&
         error.value === "a",
@@ -50,7 +50,7 @@ describe("prepareStepFollow", async () => {
           end: "end",
         }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "participant" &&
         error.axis === "anchor" &&
         error.value === "missing-walk",

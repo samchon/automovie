@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanProp, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanTetherPoint } from "./prepareHumanTetherPoint";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareHumanTetherPoint", () => {
   const prop: IAutoMovieMotionHumanProp = {
@@ -41,7 +41,7 @@ describe("prepareHumanTetherPoint", () => {
     assert.throws(
       () => read({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === "tether" &&
         error.value === "missing",
     );

@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
   IAutoMovieMotionClockInstant,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBalance,
@@ -12,11 +13,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionManner,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
 import { prepare as humanPhysicsPrepare } from "../../law/human-physics/prepare";
 import { prepareWeightAt } from "../../law/human-physics/prepareWeightAt";
@@ -42,6 +43,7 @@ import type { KneelFootTrajectory } from "./KneelFootTrajectory";
 import type { KneelWriter } from "./KneelWriter";
 import { kneelContacts } from "./kneelContacts";
 import { kneelHands } from "./kneelHands";
+import { kneelThighHands } from "./kneelThighHands";
 import { kneelPhaseSequence } from "./kneelPhaseSequence";
 import { prepareDryKneeSupport } from "./prepareDryKneeSupport";
 import { prepareKneelBalance } from "./prepareKneelBalance";
@@ -49,18 +51,21 @@ import { prepareKneelClock } from "./prepareKneelClock";
 import { prepareKneelPhases } from "./prepareKneelPhases";
 import { prepareKneelWrite } from "./prepareKneelWrite";
 import { solveKneelKeys } from "./solveKneelKeys";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Plan a kneel.
  * Parameter context: The action's context.
- * Parameter hands: Whether to fit the palms on the thighs.
+ * Parameter hands: Whether to fit the palms on the thighs; a hand that holds
+ * a prop at the entry keeps it either way.
  * Returns: The plan.
  * When the hold is negative.
  */
 export function planKneel(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams>,
   hands: "thigh" | "free" = "thigh",
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const kind: IAutoMovieMotionHumanKneel.Kind = context.params.kind ?? "one";
@@ -70,7 +75,10 @@ export function planKneel(
   );
   const hold: number = context.params.hold ?? 1.5;
   const rise: boolean = context.params.rise ?? true;
-  AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
+  const admitted = admitHumanNumericRange(
+    "hold", hold, { kind: "range", minimum: 0, maximum: null, unit: "s" },
+  );
+  if (!admitted.success) return admitted;
   const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
     context,
     context.params.manner,
@@ -79,10 +87,12 @@ export function planKneel(
     { ...context, params: {} },
     k,
   );
+  const opened: ReturnType<typeof standAtDuration> = standAtDuration(1);
+  if (!opened.success) return opened;
   const standing: IAutoMovieMotionHumanPosture =
-    standAtDuration(1).posture(0);
+    opened.value.posture(0);
   const yaw: number = standing.yaw;
-  const solved: IKneelKeys = solveKneelKeys(
+  const placed: ReturnType<typeof solveKneelKeys> = solveKneelKeys(
     body,
     standing,
     kind,
@@ -90,7 +100,10 @@ export function planKneel(
     context.params.at === undefined
       ? undefined
       : context.prepareAim(context.params.at)(0).point,
+    context.offset,
   );
+  if (!placed.success) return placed;
+  const solved: IKneelKeys = placed.value;
   const keys: IKneelKey[] = solved.keys;
   const length: number = m.thigh + m.shank;
   const kneeling: number = AutoMovieEngineVector3.dot(
@@ -138,15 +151,16 @@ export function planKneel(
     context.offset,
     { end: display.end, events: display.events() },
     context.time,
+    context.notice,
   );
   if (window !== null && window.by !== "hips")
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "balance.by",
       value: window.by,
       reason: "kneeling moves the hips along the supporting legs",
       fix: "give hips for balance.by",
-    });
+    }, context.offset, context.entry.posture.root);
   const settled: number = display.time("settled");
   const next: IKneelPhase | undefined =
     phases[
@@ -335,7 +349,9 @@ export function planKneel(
   };
 
   const handParts: IAutoMovieMotionHumanPrimitive[] = [];
-  if (hands === "thigh") {
+  const sides: readonly AutoMovieHumanSide[] =
+    hands === "thigh" ? kneelThighHands(context, kind, k) : [];
+  if (sides.length !== 0) {
     const { hand, open }: IKneelHands = kneelHands({
       context,
       body,
@@ -344,9 +360,6 @@ export function planKneel(
       next,
       duration,
     });
-    // Only the raised thigh is reachable in a half kneel.
-    const sides: readonly AutoMovieHumanSide[] =
-      kind === "one" ? [k === "left" ? "right" : "left"] : ["left", "right"];
     handParts.push(...sides.map(hand), ...sides.map(open));
   }
   const contacts: IAutoMovieMotionHumanContactWindow[] = kneelContacts(
@@ -356,16 +369,20 @@ export function planKneel(
     display,
     k,
   );
-  const base: IAutoMovieMotionHumanActionPlan = standAtDuration(duration);
+  const rested: ReturnType<typeof standAtDuration> = standAtDuration(duration);
+  if (!rested.success) return rested;
+  const base: IAutoMovieMotionHumanActionPlan = rested.value;
   // A kneel that rises leaves the body standing; one that stays down
   // leaves it kneeling (a base transition declares the base it
   // ends in).
-  const trajectory: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+  const composed = composeMotionHumanAction({
     base: { ...base, contacts },
     clock,
     contact: marks[0]!,
     primitives: [kneelBody, ...handParts],
   });
+  if (!composed.success) return composed;
+  const trajectory = composed.value;
   const physics = humanPhysicsDeclared(context.params, window);
   const events = display.events();
   function withHold(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
@@ -391,9 +408,9 @@ export function planKneel(
       yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"],
     });
   }
-  return withHold(
+  return { ...composed, value: withHold(
     context.settled === true
       ? (trajectory.prepare?.() ?? trajectory)
       : trajectory,
-  );
+  ) };
 }

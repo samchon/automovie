@@ -19,9 +19,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { HUMAN_FOOT_SOCKETS } from "../../foot-support/HUMAN_FOOT_SOCKETS";
@@ -36,6 +33,8 @@ import { continuedPlane } from "./step-slip/continuedPlane";
 import { entryRefusal } from "./step-slip/entryRefusal";
 import { planeRefusal } from "./step-slip/planeRefusal";
 import { prepareTranslation } from "./step-slip/prepareTranslation";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /** Carry an already flat-footed stance along the Engine's slip. */
 export function prepareStepSlip<Instant extends string>(
@@ -46,7 +45,7 @@ export function prepareStepSlip<Instant extends string>(
   const { body, entry } = context;
   const duration: number = props.phases.end;
   const sliding: boolean = props.entry === "sliding";
-  const friction: number = AutoMovieMotionHumanRefusal.Bound.least(
+  const friction: number = HumanMotionBound.least(
     "friction",
     props.friction,
     0,
@@ -122,9 +121,12 @@ export function prepareStepSlip<Instant extends string>(
       friction,
       radius: 0,
     });
-  if (!fit.success) throw planeRefusal(fit.fix, fit.value);
+  if (!fit.success) {
+    const finding = fit.errors[0]!;
+    throw planeRefusal(finding.fix, finding.value);
+  }
   if (!fit.value.slips)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "friction",
       value: friction,

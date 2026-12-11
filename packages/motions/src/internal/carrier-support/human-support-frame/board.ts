@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IBoardContext as IHumanSupportFrameBoardContext } from "./IBoardContext";
 import { entered as humanSupportFrameEntered } from "./entered";
 import { prepareAt as humanSupportFramePrepareAt } from "./prepareAt";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse stepping from the ground onto a moving prop faster than the gait can
@@ -30,7 +30,7 @@ export function board(
       .velocity,
   );
   if (moving > speed)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "on",
       value: moving,

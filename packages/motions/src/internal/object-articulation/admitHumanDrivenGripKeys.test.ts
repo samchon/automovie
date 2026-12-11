@@ -6,9 +6,9 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
-import { admitHumanDrivenGripKeys } from "./admitHumanDrivenGripKeys";
+import { verifyHumanDrivenGripKeys } from "./admitHumanDrivenGripKeys";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 
 describe("admitHumanDrivenGripKeys", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -42,7 +42,7 @@ describe("admitHumanDrivenGripKeys", () => {
       command: "unit",
     });
 
-    admitHumanDrivenGripKeys({
+    assert.equal(verifyHumanDrivenGripKeys({
       body,
       track,
       hand: "rightHand",
@@ -50,11 +50,10 @@ describe("admitHumanDrivenGripKeys", () => {
       point: wristBone.worldPosition,
       contact: { x: 0, y: 0, z: 0 },
       rotation: wristBone.worldRotation,
-    });
+    }).success, true);
 
-    assert.throws(
-      () =>
-        admitHumanDrivenGripKeys({
+    assert.equal(
+      readMotionFinding(verifyHumanDrivenGripKeys({
           body,
           track,
           hand: "rightHand",
@@ -66,15 +65,12 @@ describe("admitHumanDrivenGripKeys", () => {
           },
           contact: { x: 0, y: 0, z: 0 },
           rotation: wristBone.worldRotation,
-        }),
-      (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal &&
-        err.axis === "keys[0].contact",
+      })).axis,
+      "keys[0].contact",
     );
 
-    assert.throws(
-      () =>
-        admitHumanDrivenGripKeys({
+    assert.equal(
+      readMotionFinding(verifyHumanDrivenGripKeys({
           body,
           track,
           hand: "rightHand",
@@ -82,10 +78,8 @@ describe("admitHumanDrivenGripKeys", () => {
           point: wristBone.worldPosition,
           contact: { x: 0, y: 0, z: 0 },
           rotation: identity,
-        }),
-      (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal &&
-        err.axis === "keys[0].rotation",
+      })).axis,
+      "keys[0].rotation",
     );
   });
 });

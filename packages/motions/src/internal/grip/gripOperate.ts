@@ -1,30 +1,35 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanOperate,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
-import { plan as operatePlan } from "../arm-targeting/operate/plan";
+import { prepareOperatePlan } from "../arm-targeting/operate/plan";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /**
  * Prepares a complete reach, operation and release with one operating hand.
  */
-export function gripOperate(
+export function prepareGripOperate(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanOperate.IParams,
-): IAutoMovieMotionHumanGrip.IOperation {
-  const action: IAutoMovieMotionHumanActionPlan = operatePlan({
+): IAutoMovieResult<IAutoMovieMotionHumanGrip.IOperation, IAutoMovieMotionError, IAutoMovieMotionHumanGrip.IOperation | null> {
+  const planned: ReturnType<typeof prepareOperatePlan> = prepareOperatePlan({
     ...context,
     params: props,
   });
-  const motion = planHumanAction(action, context);
+  if (planned.value === null) return noHumanMotionValue(planned);
+  const action: IAutoMovieMotionHumanActionPlan = planned.value;
+  const motion: ReturnType<typeof planHumanAction> = planHumanAction(action, context);
   const channels: IAutoMovieMotionHumanActionPlan["channels"] =
     action.channels;
-  return {
+  const value: IAutoMovieMotionHumanGrip.IOperation = {
     ...prepareHumanPlan(
       motion,
       context.carrier === undefined || channels === undefined
@@ -39,6 +44,7 @@ export function gripOperate(
           },
     ),
     end: motion.end,
-    ...(action.contact === undefined ? {} : { decisive: action.contact }),
+    ...(planned.success && action.contact !== undefined ? { decisive: action.contact } : {}),
   };
+  return { ...planned, value };
 }

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IGroupDanceCount } from "./IGroupDanceCount";
 import { countGroupDanceBeats } from "./countGroupDanceBeats";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("countGroupDanceBeats", () => {
   test("counts four beats per conga phrase and eight beats per phrase for other group dances", () => {
@@ -27,7 +27,7 @@ describe("countGroupDanceBeats", () => {
       assert.throws(
         () => countGroupDanceBeats({ kind: "conga", repeats }),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === "repeats",
       );
@@ -35,7 +35,7 @@ describe("countGroupDanceBeats", () => {
     assert.throws(
       () => countGroupDanceBeats({ kind: "line", vary: -0.01 }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "vary",
     );

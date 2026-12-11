@@ -4,8 +4,8 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { defaultsOverride } from "./defaultsOverride";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
@@ -27,7 +27,7 @@ test("defaultsOverride refuses a blank citation and a key overridden twice, nami
   const body: IAutoMovieMotionHumanBody = await BODY;
   assert.throws(
     () => defaultsOverride(motionActionContext(body, {}), { overrides: [{ key: "drive.swing", value: 1, citation: "  " }] }),
-    (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "overrides[0].citation",
+    (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "overrides[0].citation",
   );
   assert.throws(
     () =>
@@ -37,6 +37,6 @@ test("defaultsOverride refuses a blank citation and a key overridden twice, nami
           { key: "drive.swing", value: 2, citation: "b" },
         ],
       }),
-    (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "overrides[1].key",
+    (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "overrides[1].key",
   );
 });

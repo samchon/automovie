@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { test } from "vitest";
 import type { IAutoMovieEnvironmentModule, IAutoMovieTransform } from "@automovie/interface";
 
@@ -19,12 +20,12 @@ const context = (anchors: Record<string, IAutoMovieTransform> = {}, at: IAutoMov
   anchor: (id: string) => {
     const found = anchors[id];
     if (found === undefined) throw new Error(`no anchor ${id}`);
-    return found;
+    return { success: true, value: found };
   },
 });
 
 test("orders numeric and height stops by local height", (): void => {
-  assert.deepEqual(liftStopHeights(context(), { roof: 9, lobby: 0, mezzanine: { type: "height", height: 4.5 } }, 2.1), [
+  assert.deepEqual(requireArchetypeFixture(liftStopHeights(context(), { roof: 9, lobby: 0, mezzanine: { type: "height", height: 4.5 } }, 2.1)), [
     { id: "lobby", height: 0 },
     { id: "mezzanine", height: 4.5 },
     { id: "roof", height: 9 },
@@ -33,7 +34,7 @@ test("orders numeric and height stops by local height", (): void => {
 
 test("reads a sill anchor on the shaft's axis as its height above the shaft origin", (): void => {
   const sill = frame({ x: 10, y: 5.5, z: 5 }, SHAFT.rotation);
-  const [, upper] = liftStopHeights(context({ "deck/sill": sill }), { ground: 0, deck: { type: "anchor", anchor: "deck/sill" } }, 2.1);
+  const [, upper] = requireArchetypeFixture(liftStopHeights(context({ "deck/sill": sill }), { ground: 0, deck: { type: "anchor", anchor: "deck/sill" } }, 2.1));
   assert.equal(upper?.id, "deck");
   assert.ok(upper && Math.abs(upper.height - 3.5) <= 1e-12, `${upper?.height}`);
 });
@@ -47,7 +48,7 @@ test("refuses a sill off the shaft's axis or facing another landing", (): void =
 
 test("refuses stops closer than a door height apart, one stop, a bad name and a tilted shaft", (): void => {
   assert.throws(() => liftStopHeights(context(), { a: 0, b: 2.1 }, 2.1), /^Error: Lift atrium\/lift stops a and b need more than 2\.1 metres between sills for distinct openings\.$/);
-  assert.doesNotThrow(() => liftStopHeights(context(), { a: 0, b: 2.2 }, 2.1));
+  assert.doesNotThrow(() => requireArchetypeFixture(liftStopHeights(context(), { a: 0, b: 2.2 }, 2.1)));
   assert.throws(() => liftStopHeights(context(), { a: 0 }, 2.1), /requires at least two stops/);
   for (const name of ["", " a", "a/b"]) assert.throws(() => liftStopHeights(context(), { [name]: 0, b: 5 }, 2.1), /has an invalid stop name/, JSON.stringify(name));
   const tilted = frame(SHAFT.translation, { x: Math.sin(0.05), y: 0, z: 0, w: Math.cos(0.05) });

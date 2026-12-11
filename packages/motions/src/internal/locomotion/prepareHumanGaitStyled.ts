@@ -7,8 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { planHumanGait } from "../gait-admission/planHumanGait";
-import { WALK_YIELDS } from "./WALK_YIELDS";
+import { GAIT_YIELDS } from "./GAIT_YIELDS";
 import { walkCuts } from "./walkCuts";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * A walk in a gait of its own, under a name: the walk's cuts and yields,
@@ -24,10 +25,13 @@ export function prepareHumanGaitStyled<P extends IAutoMovieMotionHumanGait.IPara
     name,
     family: "walk",
     interrupts: walkCuts,
-    yields: WALK_YIELDS,
+    yields: GAIT_YIELDS,
     plan: (
       context: IAutoMovieMotionHumanActionContext<P>,
-    ): IAutoMovieMotionHumanActionPlan =>
-      planHumanGait(context, { gait: gait(context) }),
+    ): IAutoMovieMotionHumanActionPlan => {
+      const planned = planHumanGait(context, { gait: gait(context) });
+      for (const warning of planned.warnings ?? []) context.notice?.(warning);
+      return requireHumanValidation(planned);
+    },
   };
 }

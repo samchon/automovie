@@ -1,8 +1,8 @@
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Diagnose a note's unusable authored contact times. */
-export function badTiming(axis: string, value: number[], reason: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+export function badTiming(axis: string, value: number[], reason: string): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "parameter",
     axis,
     value,

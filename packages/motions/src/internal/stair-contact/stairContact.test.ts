@@ -243,15 +243,7 @@ describe("stair climb solver", () => {
       const toes: ReturnType<typeof prepareClimbStairsToes> = prepareClimbStairsToes(
         {
           end: 2,
-          prints: {
-            left: [{ print: { level: 0, placement: scheduled } }],
-            right: [
-              {
-                print: { level: 1, placement: scheduled },
-                move: { side: "right", level: 1, start: 0.2, end: 1 },
-              },
-            ],
-          },
+          breaks: { left: [], right: [0.2, 1] },
           frameAt: (seconds: number): IClimbStairsToesFrame => {
             reads.push(seconds);
             return {

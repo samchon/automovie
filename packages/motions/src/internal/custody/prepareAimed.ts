@@ -1,8 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionPropLaunchAimAngle,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,10 +22,13 @@ export function prepareAimed(
   t: number,
   point: IAutoMovieVector3,
   shift?: IAutoMovieVector3,
-) => IPlannedAim {
+) => IAutoMovieResult<IPlannedAim, IAutoMovieMotionError, null> {
   switch (aim.type) {
     case "velocity":
-      return (): IPlannedAim => ({ velocity: { ...aim.velocity } });
+      return (): IAutoMovieResult<IPlannedAim, IAutoMovieMotionError, null> => ({
+        success: true,
+        value: { velocity: { ...aim.velocity } },
+      });
     case "target": {
       const target: (t: number) => IAutoMovieRigidTransform =
         AutoMovieMotionHumanFrame.prepareAt(context, { target: aim.target });
@@ -31,14 +36,17 @@ export function prepareAimed(
         t: number,
         point: IAutoMovieVector3,
         shift?: IAutoMovieVector3,
-      ): IPlannedAim => {
+      ): IAutoMovieResult<IPlannedAim, IAutoMovieMotionError, null> => {
         const arrival: IAutoMovieVector3 = target(t + aim.duration).position;
         const goal: IAutoMovieVector3 = shift === undefined
           ? arrival
           : AutoMovieEngineVector3.add(arrival, shift);
         return {
-          velocity: ballistic(point, goal, aim.duration),
-          aim: { point: goal, duration: aim.duration },
+          success: true,
+          value: {
+            velocity: ballistic(point, goal, aim.duration),
+            aim: { point: goal, duration: aim.duration },
+          },
         };
       };
     }
@@ -49,7 +57,7 @@ export function prepareAimed(
         t: number,
         point: IAutoMovieVector3,
         shift?: IAutoMovieVector3,
-      ): IPlannedAim => {
+      ): IAutoMovieResult<IPlannedAim, IAutoMovieMotionError, null> => {
         const target: IAutoMovieVector3 = aimed(t).position;
         const angle: IAutoMovieMotionPropLaunchAimAngle = {
           type: "angle",
@@ -57,7 +65,11 @@ export function prepareAimed(
           elevation: aim.elevation,
           ...(shift === undefined ? {} : { scattered: AutoMovieEngineVector3.add(target, shift) }),
         };
-        return { velocity: aimHumanCustodyAngle(point, angle), aim: angle };
+        const velocity: ReturnType<typeof aimHumanCustodyAngle> =
+          aimHumanCustodyAngle(point, angle, context.offset + t);
+        return velocity.success
+          ? { ...velocity, value: { velocity: velocity.value, aim: angle } }
+          : velocity;
       };
     }
   }

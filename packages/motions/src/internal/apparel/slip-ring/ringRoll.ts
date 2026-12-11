@@ -3,13 +3,15 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionContactFreedomSlab,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanSlipRing,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
-import { readWardrobeAffordance } from "../hands/readWardrobeAffordance";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The hole's axis in the hand's frame, for the placement owner to free its
@@ -19,19 +21,24 @@ import { readWardrobeAffordance } from "../hands/readWardrobeAffordance";
 export function ringRoll(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSlipRing>,
   side: AutoMovieHumanSide,
-): IAutoMovieMotionContactFreedomSlab | undefined {
+): IAutoMovieResult<IAutoMovieMotionContactFreedomSlab | undefined, IAutoMovieMotionError, null> {
   const held: IAutoMovieMotionHumanCustody.ICustody | null =
     AutoMovieMotionHumanCustody.held(context, {
       prop: context.params.prop,
       time: 0,
     });
-  if (held?.side !== side) return undefined;
-  const wear: IAutoMovieAffordance = readWardrobeAffordance(
-    context.prop(context.params.prop).prop,
-    "wear",
-    "socket",
-  );
-  return {
+  if (held?.side !== side) return { success: true, value: undefined };
+  const wear: IAutoMovieAffordance | undefined = context.prop(context.params.prop).prop
+    .affordances?.find((site) => site.id === "wear" && site.kind === "socket");
+  if (wear === undefined)
+    return refuseHumanMotion({
+      kind: "affordance",
+      axis: "opening",
+      value: "wear",
+      reason: "the wearable does not declare a compatible contact",
+      fix: "use a staged ring with a wear socket",
+    }, context.offset);
+  return { success: true, value: {
     type: "slab",
     normal: AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.multiply(
@@ -40,5 +47,5 @@ export function ringRoll(
       ),
       { x: 0, y: 1, z: 0 },
     ),
-  };
+  } };
 }

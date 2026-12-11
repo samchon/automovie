@@ -1,18 +1,20 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanDressPartner,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The act of dressing a partner (`dressPartner`), with a slack tie from the
@@ -23,10 +25,10 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function planDressPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDressPartner>,
   bond?: IAutoMovieMotionHumanCustody.IBond,
-): IAutoMovieMotionHumanAuthoring.IPrepare {
+): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepareResult, IAutoMovieMotionError, null> {
   const params: IAutoMovieMotionHumanDressPartner = context.params;
   if (params.partner === context.subject)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "participant",
       axis: "partner",
       value: params.partner,
@@ -64,7 +66,7 @@ export function planDressPartner(
         { name: "relax", length: { type: "transport", reach } },
       ],
     });
-  return {
+  return { success: true, value: {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -85,5 +87,5 @@ export function planDressPartner(
       }),
     ],
     decisive: "stroke",
-  };
+  } };
 }

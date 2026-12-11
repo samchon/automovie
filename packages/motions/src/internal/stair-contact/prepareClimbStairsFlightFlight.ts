@@ -6,9 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
-import {
   prepareHumanFootPoint,
 } from "../dance-choreography/prepareHumanFootPoint";
 import {
@@ -17,6 +14,7 @@ import {
 import type { FlightBody } from "./prepare-climb-stairs-flight-flight/FlightBody";
 import type { IFlightToe } from "./prepare-climb-stairs-flight-flight/IFlightToe";
 import { footOf } from "./prepare-climb-stairs-flight-flight/footOf";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /*
  * The flight of stairs a climb is planned on: its shape as the author gives it,
@@ -53,11 +51,11 @@ export function prepareClimbStairsFlightFlight(
   ): IAutoMovieMotionHumanClimbStairsFlight.IFlight => {
     const riser: number = params.riser ?? 0.17;
     const tread: number = params.tread ?? 0.28;
-    const count: number = AutoMovieMotionHumanRefusal.Bound.whole(
+    const count: number = HumanMotionBound.whole(
       "count",
       params.count,
     );
-    AutoMovieMotionHumanRefusal.Bound.within(
+    HumanMotionBound.within(
       "riser",
       riser,
       0,
@@ -65,7 +63,7 @@ export function prepareClimbStairsFlightFlight(
       "m",
       "minimum",
     );
-    AutoMovieMotionHumanRefusal.Bound.least("tread", tread, shallowest, "m");
+    HumanMotionBound.least("tread", tread, shallowest, "m");
     const yaw: number = posture.yaw;
     const left: IAutoMovieHumanLimbGoal = posture.limbs.leftLeg!;
     const right: IAutoMovieHumanLimbGoal = posture.limbs.rightLeg!;

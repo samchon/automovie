@@ -9,6 +9,7 @@ import type {
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
+import type { IHumanFrame } from "../human-performance-reading/IHumanFrame";
 import type { IHumanGroupEndpoint as IEndpoint } from "./IHumanGroupEndpoint";
 import type { IHumanGroupPose as IGroupPose } from "./IHumanGroupPose";
 import type { IHumanGroupShape as IShape } from "./IHumanGroupShape";
@@ -53,7 +54,8 @@ export function prepareHumanGroupPose(
     const shown: number = time <= last ? representative(time) : time;
     const prior: IGroupPose | undefined = poses.get(shown);
     if (prior !== undefined) return prior;
-    const bones: IAutoMovieResolvedBones = resolve(frame(time).pose);
+    const displayed: IHumanFrame = frame(time);
+    const bones: IAutoMovieResolvedBones = resolve(displayed.pose);
     const colliders = place(bones);
     if (colliders.length === 0 || colliders.length !== body.colliders.segments.length)
       throw refuse(axis, subject, "every group member needs its complete displayed colliders");
@@ -66,6 +68,7 @@ export function prepareHumanGroupPose(
     let regions: Map<IEndpoint["region"], ISite> | undefined;
     let ranges: readonly IShapeRange[] | undefined;
     const current: IGroupPose = {
+      root: displayed.posture.root,
       shapes,
       site(endpoint): ISite {
         regions ??= new Map();

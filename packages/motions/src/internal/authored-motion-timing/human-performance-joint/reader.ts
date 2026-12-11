@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionJointTiming,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { cast as humanPerformanceMeetingCast } from "../../human-performance-reading/human-performance-meeting/cast";
 import { place as humanPerformanceMeetingPlace } from "../../human-performance-reading/human-performance-meeting/place";
 import { plays as humanPerformanceMeetingPlays } from "../../human-performance-reading/human-performance-meeting/plays";
@@ -14,6 +13,7 @@ import type { IAgreeMotionJointTimingRole } from "../IAgreeMotionJointTimingRole
 import { agreeMotionJointTiming } from "../agreeMotionJointTiming";
 import type { IJointTimingRecord } from "./IJointTimingRecord";
 import type { IPartner } from "./IPartner";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * The action context's timing reader (`IAutoMovieMotionHumanActionContext.timing`):
@@ -21,14 +21,15 @@ import type { IPartner } from "./IPartner";
  * the meeting cache (`HumanPerformanceMeeting.key`) and agreed by the one
  * agreement a meeting's instants use (`agreeMotionJointTiming`).
  *
- * A role states its needs, then its partners are placed first
- * (`HumanPerformanceMeeting.place`): a partner placed whole states its own
- * needs in its own part and agrees the record from every role stated, and this
- * role reads it back. A partner whose part waits on this one (a cycle) is
- * agreed from its set-out second alone, and its needs are checked when it
- * plans. A role reads a record another role agreed only while the record's
- * last phase still lies ahead of its own start, so a later repeat of the act
- * agrees anew.
+ * A role states its needs, then its partners' earlier actions are placed, up
+ * to this role's start (`HumanPerformanceMeeting.place`). A partner whose part
+ * of the act starts earlier states its own needs in that part and agrees the
+ * record from every role stated, and this role reads it back. Any other
+ * partner, one whose part starts with this one or waits on it, is agreed from
+ * its set-out second alone, and its needs are checked against the record when
+ * it plans (`fits`), reading this role as finally placed. A role reads a
+ * record another role agreed only while the record's last phase still lies
+ * ahead of its own start, so a later repeat of the act agrees anew.
  */
 
 /**
@@ -99,7 +100,7 @@ export function reader(
         if (need === undefined) continue;
         const given: number = phase.end - Math.max(phase.start, start);
         if (need.least > given + 1e-9)
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "participant",
             axis: "roles",
             value: subject,
@@ -137,7 +138,7 @@ export function reader(
       }),
     );
     self.timings.push({ act, roles: stated });
-    humanPerformanceMeetingPlace(self, others);
+    humanPerformanceMeetingPlace(self, others, start);
     const planned: IAutoMovieMotionJointTiming | undefined = agreed();
     if (planned !== undefined) return fits(planned);
 

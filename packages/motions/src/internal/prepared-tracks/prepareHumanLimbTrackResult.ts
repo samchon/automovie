@@ -1,0 +1,175 @@
+import { AutoMovieEngineMath, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { IAutoMovieMotionError, IAutoMovieMotionHumanPreparedLimb, IAutoMovieResult } from "@automovie/interface";
+
+import { admitHumanLimbSpeed } from "../action-preparation/admitHumanLimbSpeed";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
+import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
+import type { FittedHumanLimbKey } from "./prepare-fit-human-limb-key/FittedHumanLimbKey";
+import { keyHumanLimbPoint } from "./keyHumanLimbPoint";
+import type { IFitted } from "./prepare-human-limb-track/IFitted";
+import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
+import { prepareHumanCurve } from "./prepareHumanCurve";
+import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
+import { radiansHumanCurve } from "./radiansHumanCurve";
+
+/*
+ * Each key fits from its own pose and goal (fitting.md, "Limbs"), or
+ * reuses its verified fitted seed. The revolving seed uses the key's pole,
+ * in radians about the root-to-end line (AutoMovieEngineHingedArmSwivel).
+ * Playback follows the pole and twist convention of ozz-animation 744eb9d,
+ * include/ozz/animation/runtime/ik_two_bone_job.h.
+ */
+/**
+ * Prepare keyed wrist or ankle goals for closure in world or live-frame space.
+ *
+ * Store the key's place, rotation, swivel and twist. Keep the fitted wrist
+ * for retained material contact, continue the shorter swivel arc through
+ * extension when the fit admits it, and use
+ * an authored position curve or arriving and leaving velocities when given.
+ * Refuse a path above an authored pace.
+ */
+export function prepareHumanLimbTrackResult(
+  props: IHumanLimbTrackKeys,
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> {
+  const fit: ReturnType<typeof prepareFitHumanLimbKey> =
+    prepareFitHumanLimbKey(props, props.keys, props.keys.length > 1);
+  const fittedKeys: FittedHumanLimbKey[] = [];
+  const warnings: IAutoMovieMotionError[] = [];
+  for (const [index, key] of props.keys.entries()) {
+    const reading: ReturnType<typeof fit> = fit(key, index);
+    warnings.push(...(reading.warnings ?? []));
+    if (!reading.success)
+      return { ...reading, ...(warnings.length === 0 ? {} : { warnings }) };
+    fittedKeys.push(reading.value);
+  }
+  for (let from: number = 0; from < fittedKeys.length;) {
+    if (fittedKeys[from]!.continueSwivel === undefined) {
+      ++from;
+      continue;
+    }
+    let to: number = from + 1;
+    while (fittedKeys[to]?.continueSwivel !== undefined) ++to;
+    const before: FittedHumanLimbKey | undefined = fittedKeys[from - 1];
+    const after: FittedHumanLimbKey | undefined = fittedKeys[to];
+    if (before !== undefined && after !== undefined) {
+      const start: number = props.keys[from - 1]!.time;
+      const span: number = props.keys[to]!.time - start;
+      const turn: number = AutoMovieEngineMath.shortestDegrees(after.swivel - before.swivel);
+      if (span > 0)
+        for (let k: number = from; k < to; ++k)
+          fittedKeys[k] = fittedKeys[k]!.continueSwivel!(before.swivel +
+            turn * ((props.keys[k]!.time - start) / span));
+    } else {
+      const swivel: number | undefined = (before ?? after)?.swivel;
+      if (swivel !== undefined)
+        for (let k: number = from; k < to; ++k)
+          fittedKeys[k] = fittedKeys[k]!.continueSwivel!(swivel);
+    }
+    from = to;
+  }
+  const fitted: readonly IFitted[] = props.keys.map(
+    (key: IHumanLimbKey, index: number): IFitted => {
+      const seed: FittedHumanLimbKey = fittedKeys[index]!;
+      const laid: IHumanLimbKey =
+        seed.wrist === undefined
+          ? key
+          : {
+              ...key,
+              goal: {
+                ...key.goal,
+                point: seed.wrist.position,
+                rotation: seed.wrist.rotation,
+              },
+            };
+      return {
+        key: laid,
+        type: key.type === "stop" ? "stop" : "pass",
+        time: key.time,
+        rotation: laid.goal.rotation,
+        swivel: seed.swivel,
+        twist: seed.twist ?? 0,
+        ...(seed.wristAngles === undefined ? {} : { wristAngles: seed.wristAngles }),
+      };
+    },
+  );
+  const placed: ReturnType<NonNullable<IHumanLimbTrackKeys["positionResult"]>> | undefined = props.positionResult?.(props.keys);
+  warnings.push(...(placed?.warnings ?? []));
+  if (placed?.success === false)
+    return { ...placed, ...(warnings.length === 0 ? {} : { warnings }) };
+  const track: IAutoMovieMotionHumanPreparedLimb = {
+    type: "limb",
+    ...prepareHumanTrackBase(props),
+    limb: props.limb,
+    ...(props.input === undefined ? {} : { input: props.input }),
+    position:
+      placed?.value ?? props.position?.(props.keys) ??
+      prepareHumanCurve({
+        type: "vector",
+        keys: fitted.map(({ key }: IFitted) => keyHumanLimbPoint(key)),
+      }),
+    rotation: prepareHumanCurve({
+      type: "rotation",
+      keys: fitted.map(
+        ({
+          type,
+          time,
+          rotation,
+        }: IFitted): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+          type,
+          time,
+          value: rotation,
+        }),
+      ),
+    }),
+    ...(fitted.every(({ wristAngles }: IFitted): boolean => wristAngles !== undefined)
+      ? {
+          wrist: prepareHumanCurve({
+            type: "vector",
+            keys: fitted.map(({ type, time, wristAngles }: IFitted): AutoMovieEngineMotionKeyCurve.IVectorKey =>
+              ({ type, time, value: wristAngles! }),
+            ),
+          }),
+        }
+      : {}),
+    swivel: radiansHumanCurve(
+      prepareHumanCurve({
+        type: "scalar",
+        angle: true,
+        keys: fitted.map(
+          ({
+            type,
+            time,
+            swivel,
+          }: IFitted): AutoMovieEngineMotionKeyCurve.IKey => ({
+            type,
+            time,
+            value: swivel,
+          }),
+        ),
+      }),
+    ),
+    twist: radiansHumanCurve(
+      prepareHumanCurve({
+        type: "scalar",
+        keys: fitted.map(
+          ({
+            type,
+            time,
+            twist,
+          }: IFitted): AutoMovieEngineMotionKeyCurve.IKey => ({
+            type,
+            time,
+            value: twist,
+          }),
+        ),
+      }),
+    ),
+  };
+  if (props.pace !== undefined) {
+    const admitted: ReturnType<typeof admitHumanLimbSpeed> = admitHumanLimbSpeed(track, props.pace);
+    warnings.push(...(admitted.warnings ?? []));
+    if (!admitted.success)
+      return { ...admitted, ...(warnings.length === 0 ? {} : { warnings }) };
+  }
+  return { success: true, value: track, ...(warnings.length === 0 ? {} : { warnings }) };
+}

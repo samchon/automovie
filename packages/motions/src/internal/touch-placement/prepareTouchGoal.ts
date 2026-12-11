@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareMotionClockWave } from "../phase-clock/prepareMotionClockWave";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
@@ -23,6 +22,7 @@ import { prepareHumanTouchEffectorPad } from "./prepareHumanTouchEffectorPad";
 import { prepareHumanTouchFormTangent } from "./prepareHumanTouchFormTangent";
 import { prepareHumanTouchLaidLie } from "./prepareHumanTouchLaidLie";
 import { prepareHumanTouchUprightTip } from "./prepareHumanTouchUprightTip";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * The goal a touch's arm is carried toward at each second: the effector laid on
@@ -42,7 +42,7 @@ import { prepareHumanTouchUprightTip } from "./prepareHumanTouchUprightTip";
 export function prepareTouchGoal(
   props: IAutoMovieMotionHumanTouch.ITouch,
 ): Pick<IAutoMovieMotionHumanArmCarry.ICarry, "goal" | "prepareChosenGoal"> {
-  AutoMovieMotionHumanRefusal.Bound.whole("count", props.count);
+  HumanMotionBound.whole("count", props.count);
   const { body, clock, side } = props;
   const form: IAutoMovieMotionHumanTouchForm.IForm =
     HUMAN_TOUCH_FORM_FORMS[props.kind];

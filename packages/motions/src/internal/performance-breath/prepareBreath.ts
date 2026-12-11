@@ -11,7 +11,6 @@ import type {
 
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IBreathKey } from "./prepare-breath/IBreathKey";
 import type { IExertionRead } from "./prepare-breath/IExertionRead";
 import type { ITidal } from "./prepare-breath/ITidal";
@@ -21,6 +20,7 @@ import { breaths } from "./prepare-breath/breaths";
 import { prepareCycles } from "./prepare-breath/prepareCycles";
 import { prepareExertion } from "./prepare-breath/prepareExertion";
 import { restingRate } from "./prepare-breath/restingRate";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Breathing as an additive layer: the chest, the upper chest and the lumbar
@@ -81,7 +81,7 @@ export function prepareBreath(
     admitExertion(options.exertion ?? []),
   );
   if (options.rate !== undefined)
-    AutoMovieMotionHumanRefusal.Bound.above(
+    HumanMotionBound.above(
       "rate",
       options.rate,
       0,

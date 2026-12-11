@@ -8,8 +8,8 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { handFacing } from "./handFacing";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
@@ -78,7 +78,7 @@ test("refuses fingers and a palm named along one line", () => {
       assert.throws(
         (): unknown => handFacing({ side, facing }),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === "facing",
       );

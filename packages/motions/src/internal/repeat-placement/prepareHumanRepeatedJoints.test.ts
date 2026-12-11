@@ -5,7 +5,9 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { prepareHumanRepeatedJoints } from "./prepareHumanRepeatedJoints";
 
 describe("prepareHumanRepeatedJoints", () => {
@@ -20,7 +22,7 @@ describe("prepareHumanRepeatedJoints", () => {
       ],
     });
 
-    const swingPart = prepareHumanRepeatedJoints(
+    const swingPart: IAutoMovieMotionHumanPreparedPart = requireMotionValue(prepareHumanRepeatedJoints(
       ctx,
       {
         phases,
@@ -35,7 +37,7 @@ describe("prepareHumanRepeatedJoints", () => {
       },
       0.2,
       1.8,
-    );
+    ));
 
     assert.equal(swingPart.tracks.length, 1);
     const track = swingPart.tracks[0]!;
@@ -52,7 +54,7 @@ describe("prepareHumanRepeatedJoints", () => {
       ["nod1", "nod2"],
     );
 
-    const orbitPart = prepareHumanRepeatedJoints(
+    const orbitPart: IAutoMovieMotionHumanPreparedPart = requireMotionValue(prepareHumanRepeatedJoints(
       ctx,
       {
         phases,
@@ -67,7 +69,7 @@ describe("prepareHumanRepeatedJoints", () => {
       },
       0.2,
       1.8,
-    );
+    ));
     assert.equal(orbitPart.tracks.length, 2);
   });
 });

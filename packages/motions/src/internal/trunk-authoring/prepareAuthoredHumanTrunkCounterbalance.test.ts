@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -15,6 +16,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAuthoredHumanTrunkBow } from "./prepareAuthoredHumanTrunkBow";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { prepareAuthoredHumanTrunkCounterbalance } from "./prepareAuthoredHumanTrunkCounterbalance";
 
 describe("prepareAuthoredHumanTrunkCounterbalance", async () => {
@@ -28,31 +30,31 @@ describe("prepareAuthoredHumanTrunkCounterbalance", async () => {
   });
 
   test("emits no tracks when the stance at the target instant is already balanced over the feet", () => {
-    const part = prepareAuthoredHumanTrunkCounterbalance(context, {
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(prepareAuthoredHumanTrunkCounterbalance(context, {
       phases,
       start: "start",
       time: "contact",
       end: "end",
-    });
+    }));
     assert.deepEqual(part.tracks, []);
     assert.deepEqual(part.defaults, []);
     assert.deepEqual(part.events, []);
   });
 
   test("shifts the hips backward at peak extension under a forward bow and returns at window ends", () => {
-    const bow = prepareAuthoredHumanTrunkBow(context, {
+    const bow: IAutoMovieMotionHumanPreparedPart = requireMotionValue(prepareAuthoredHumanTrunkBow(context, {
       phases,
       start: "start",
       end: "end",
       angle: 55,
-    });
+    }));
     const underBow = AutoMovieMotionHumanAuthoring.over(context, [bow]);
-    const counter = prepareAuthoredHumanTrunkCounterbalance(underBow, {
+    const counter: IAutoMovieMotionHumanPreparedPart = requireMotionValue(prepareAuthoredHumanTrunkCounterbalance(underBow, {
       phases,
       start: "start",
       time: "contact",
       end: "end",
-    });
+    }));
     assert.ok(counter.tracks.length > 0);
 
     const bowedOnly = AutoMovieMotionHumanEvaluator.prepareRead(

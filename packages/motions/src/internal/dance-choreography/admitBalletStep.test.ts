@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IBalletStepAdmitted } from "./IBalletStepAdmitted";
 import { admitBalletStep } from "./admitBalletStep";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("admitBalletStep", () => {
   test("admits default 35-degree turnout, rounds the five foot positions, and accepts single or double turns", () => {
@@ -22,7 +22,7 @@ describe("admitBalletStep", () => {
       assert.throws(
         () => admitBalletStep({ turnout }, 45),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === "turnout" &&
           error.value === turnout,
@@ -32,7 +32,7 @@ describe("admitBalletStep", () => {
       assert.throws(
         () => admitBalletStep({ position }, 45),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === "position" &&
           error.value === position,
@@ -42,7 +42,7 @@ describe("admitBalletStep", () => {
       assert.throws(
         () => admitBalletStep({ turns }, 45),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === "turns" &&
           error.value === turns,

@@ -5,6 +5,10 @@ import type {
   IAutoMovieMotionInterval,
 } from "@automovie/interface";
 
+import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
+import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
+import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { HumanGroupPreparedTranslation } from "./HumanGroupPreparedTranslation";
 import type { IHumanGroupArticulation } from "./IHumanGroupArticulation";
 import type { IHumanGroupEdge as IEdge } from "./IHumanGroupEdge";
@@ -26,11 +30,22 @@ import { readHumanGroupPhaseBoundaries } from "./readHumanGroupPhaseBoundaries";
 import { readHumanGroupTranslationCurve } from "./readHumanGroupTranslationCurve";
 import { refuseHumanGroupContact as refuse } from "./refuseHumanGroupContact";
 import { requireHumanGroupSpan } from "./requireHumanGroupSpan";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+
+/** Planar alignment and the window awaiting group admission. */
+interface IStagedGroup {
+  axis: string;
+  cast: ReadonlyMap<string, IAutoMovieMotionHumanSegment.IPerson>;
+  edges: readonly IEdge[];
+  first: number;
+  last: number;
+}
 
 /** Stage the planar placement and bind the final display admission of each group. */
 export function prepareHumanGroupContacts(
   people: readonly IAutoMovieMotionHumanSegment.IPerson[],
   declarations: readonly IAutoMovieMotionHumanPerformance.IGroupContacts[],
+  state: Pick<IHumanPerformanceState, "diagnostics">,
 ): () => ReadonlyMap<
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanPerformanceState.IGroupContactSpan
@@ -39,17 +54,39 @@ export function prepareHumanGroupContacts(
     people.map((person) => [person.performer.subject, person]),
   );
   const seen = new Set<string>();
-  const groups = declarations.map((declaration, index) => {
-    const axis = `groupContacts[${index}]`;
+  const groups: IStagedGroup[] = [];
+  for (const [index, declaration] of declarations.entries()) {
+    const axis: string = `groupContacts[${index}]`;
+    const declared: readonly string[] = [
+      ...declaration.members,
+      ...declaration.contacts.flatMap(({ a, b }): string[] => [a.subject, b.subject]),
+      ...(declaration.anchor === undefined ? [] : [declaration.anchor]),
+    ];
+    for (const subject of declared)
+      if (!performers.has(subject))
+        throw refuseHumanMissing("performer", subject, [...performers.keys()], axis);
+    try {
+      groups.push(stage(declaration, axis));
+    } catch (error) {
+      if (!(isHumanMotionAbort(error))) throw error;
+      const first = declaration.contacts.reduce<IAutoMovieMotionHumanPerformance.IGroupContact | undefined>(
+        (soonest, edge) => soonest === undefined || edge.start < soonest.start ? edge : soonest,
+        undefined,
+      );
+      const subject: string | undefined = first?.a.subject ?? declaration.members[0];
+      if (subject === undefined) recordHumanRefusal(state, error);
+      else locate(error, subject, Math.max(0, first?.start ?? 0));
+    }
+  }
+
+  function stage(declaration: IAutoMovieMotionHumanPerformance.IGroupContacts, axis: string): IStagedGroup {
     const cast = new Map<string, IAutoMovieMotionHumanSegment.IPerson>();
     for (const subject of declaration.members) {
-      const person = performers.get(subject);
-      if (person === undefined || seen.has(subject))
+      if (seen.has(subject) || cast.has(subject))
         throw refuse(
           axis, subject, "each group member must name a distinct performer",
         );
-      seen.add(subject);
-      cast.set(subject, person);
+      cast.set(subject, performers.get(subject)!);
     }
     if (cast.size < 3)
       throw refuse(axis, cast.size, "group contact requires at least three performers");
@@ -77,8 +114,23 @@ export function prepareHumanGroupContacts(
       throw refuse(axis, [...cast.keys()], "every group member needs a declared contact");
     if (declaration.anchor !== undefined)
       alignHumanGroupRoots(axis, cast, edges, declaration.anchor);
+    for (const subject of cast.keys()) seen.add(subject);
     return { axis, cast, edges, first, last };
-  });
+  }
+
+  function locate(error: HumanMotionAbort, subject: string, time: number, placed = false): void {
+    if (error.performer !== "") {
+      recordHumanRefusal(state, error, time);
+      return;
+    }
+    const person: IAutoMovieMotionHumanSegment.IPerson = performers.get(subject)!;
+    recordHumanRefusal(
+      state,
+      error.locate({ performer: subject, act: "", instance: 0 }),
+      time,
+      placed ? prepareReadHumanFrame(person)(time).posture.root : person.initial.root,
+    );
+  }
   return () => {
     const records = new Map<
       IAutoMovieMotionHumanSegment,
@@ -86,7 +138,17 @@ export function prepareHumanGroupContacts(
         contacts: IAutoMovieMotionHumanPerformanceState.IGroupContact[];
       }
     >();
-    for (const { axis, cast, edges, first, last } of groups) {
+    for (const group of groups) {
+      try {
+        place(group);
+      } catch (error) {
+        if (!(isHumanMotionAbort(error))) throw error;
+        locate(error, group.edges[0]!.a.subject, group.first, true);
+      }
+    }
+    return records;
+
+    function place({ axis, cast, edges, first, last }: IStagedGroup): void {
       const posed = new Map<string, IHumanGroupPlaced>();
       const endpoints = new Map<string, IEndpoint[]>(
         [...cast.keys()].map((subject) => [subject, []]),
@@ -122,7 +184,6 @@ export function prepareHumanGroupContacts(
         );
         const pose: IGroupPose = read(first);
         posed.set(subject, { segment, pose, translation, articulation, read });
-        records.set(segment, { start: first, end: last, contacts: [] });
       }
       const placed: IPlacedEdge[] = edges.map((edge, index) => ({
         ...edge,
@@ -181,13 +242,14 @@ export function prepareHumanGroupContacts(
           first,
           boundaries,
         );
+      for (const { segment } of roles)
+        records.set(segment, { start: first, end: last, contacts: [] });
       for (const edge of placed) {
         const { a, b, start, end } = edge;
         append(posed.get(a.subject)!.segment, a, b, start, end);
         append(posed.get(b.subject)!.segment, b, a, start, end);
       }
     }
-    return records;
 
     function append(
       segment: IAutoMovieMotionHumanSegment,

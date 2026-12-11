@@ -1,7 +1,6 @@
-import type {
-  IAutoMovieTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieTransform } from "@automovie/interface";
+
+import type { IArchetypeTowedLineTail } from "./IArchetypeTowedLineTail";
 
 /*
  * The contact geometry returned by a towed ride sample.
@@ -31,7 +30,5 @@ export interface IArchetypeTowedGeometryTowedSample<Id extends string> {
    * @returns The segment's two world points in the line's order, or undefined
    *   for an id no line has.
    */
-  tail(
-    id: string,
-  ): readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined;
+  tail(id: string): IArchetypeTowedLineTail | undefined;
 }

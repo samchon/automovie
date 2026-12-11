@@ -4,6 +4,8 @@ import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBallSport,
@@ -20,9 +22,6 @@ import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHu
 import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/AutoMovieMotionHumanPhases";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import {
   AutoMovieMotionHumanCourt,
 } from "../../sport/AutoMovieMotionHumanCourt";
@@ -43,7 +42,7 @@ import {
 import {
   composeMotionHumanAction,
 } from "../phase-clock/composeMotionHumanAction";
-import { motionManner } from "../phase-clock/motionManner";
+import { readMotionManner } from "../phase-clock/readMotionManner";
 import { courtStroke } from "../racket-stroke/courtStroke";
 import {
   prepareHumanFramePoint,
@@ -67,8 +66,10 @@ import { PLATFORM } from "./plan-ball-sport/PLATFORM";
 import { REACH } from "./plan-ball-sport/REACH";
 import { READY } from "./plan-ball-sport/READY";
 import { RELEASE } from "./plan-ball-sport/RELEASE";
+import { SET_HAND } from "./plan-ball-sport/SET_HAND";
 import { palmExtent } from "./plan-ball-sport/palmExtent";
 import { throwInRelease } from "./throwInRelease";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Team ball skills. The original stationary dribble, volleyball dig and set,
@@ -88,8 +89,10 @@ import { throwInRelease } from "./throwInRelease";
  * - Dig: in a crouch, both arms reach from the displayed shoulders, nearly
  *   straight, to a platform pointing 40 degrees below the horizontal, the palms
  *   together; the platform lifts 10 degrees at the contact.
- * - Set: in a crouch, both hands stand above the forehead, palms up and forward;
- *   at the contact the legs extend and the hands rise overhead.
+ * - Set: in a crouch, both hands stand above the forehead, palms up, forward
+ *   and in, the fingers up, back and out and the thumbs toward each other (the
+ *   hand frame provisional); at the contact the legs extend and the hands rise
+ *   overhead.
  * - Ready: volleyball's ready stance, held `hold` seconds through `strokeEnd`
  *   with no stroke: in the dribble's crouch, each open hand before the waist
  *   in front of its shoulder, the palms facing each other and the forearms
@@ -106,7 +109,11 @@ import { throwInRelease } from "./throwInRelease";
  */
 export function planBallSport(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IParams>,
-): IAutoMovieMotionHumanActionPlan | IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<
+  IAutoMovieMotionHumanActionPlan | IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionPlan | IAutoMovieMotionHumanPrepared | null
+> {
   const p: IAutoMovieMotionHumanBallSport.IParams = context.params;
   switch (p.kind) {
     case "dribbleRelease":
@@ -137,16 +144,19 @@ export function planBallSport(
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     body.measure;
-  const count: number = AutoMovieMotionHumanRefusal.Bound.whole(
-    "count",
-    p.count ?? 4,
-  );
+  const admittedCount: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", p.count ?? 4, {
+    kind: "range", minimum: 1, maximum: Number.MAX_SAFE_INTEGER, whole: true, unit: "",
+  });
+  if (!admittedCount.success) return admittedCount;
+  const count: typeof admittedCount.value = admittedCount.value;
   const hold: number = p.hold ?? HOLD;
-  AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
-  const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
-    context,
-    p.manner,
-  );
+  const admittedHold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", hold, {
+    kind: "range", minimum: 0, maximum: Number.MAX_VALUE, unit: "s",
+  });
+  if (!admittedHold.success) return admittedHold;
+  const manner: ReturnType<typeof readMotionManner> = readMotionManner(context, p.manner);
+  if (!manner.success) return manner;
+  const modifiers: IAutoMovieMotionManner.IModifiers = manner.value;
   // The ready stance has no stroke: it is held through `strokeEnd`, as the
   // racket's ready position is.
   const attack: number =
@@ -157,8 +167,8 @@ export function planBallSport(
         : p.kind === "ready"
           ? 0
           : 0.25;
-  const phases: IAutoMovieMotionHumanPhases<string> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const phaseResult: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         {
           name: "preparation",
@@ -177,6 +187,8 @@ export function planBallSport(
       ],
       manner: p.manner,
     });
+  if (!phaseResult.success) return phaseResult;
+  const phases: IAutoMovieMotionHumanPhases<string> = phaseResult.value;
   const clock: IAutoMovieMotionClock = phases.clock;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const into: (t: number) => number = clock.envelope(
@@ -235,7 +247,7 @@ export function planBallSport(
   const primitives: IAutoMovieMotionHumanPrimitive[] = [];
 
   // A throw-in's real ball: its grips and its launch.
-  let thrown: ReturnType<typeof throwInRelease> = undefined;
+  let thrown: ReturnType<typeof throwInRelease>["value"] = undefined;
   switch (p.kind) {
     case "dribble": {
       const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
@@ -345,6 +357,16 @@ export function planBallSport(
           lateral: "inside",
           distance: "close",
         });
+        // The set's hand frame, mirrored to this side.
+        const sign: number = side === "left" ? 1 : -1;
+        const facing: IAutoMovieVector3 = {
+          ...SET_HAND.facing,
+          x: sign * SET_HAND.facing.x,
+        };
+        const fingers: IAutoMovieVector3 = {
+          ...SET_HAND.fingers,
+          x: sign * SET_HAND.fingers.x,
+        };
         primitives.push(
           ...humanPlacedArm({
             body,
@@ -360,8 +382,8 @@ export function planBallSport(
                 crown(posture),
                 overhead(posture),
               )(stroke(t)),
-              facing: { x: 0, y: 1, z: 0 },
-              forward: local(posture, { x: 0, y: 0, z: 1 }),
+              facing: local(posture, facing),
+              forward: local(posture, fingers),
             }),
             bend: "raised",
           }),
@@ -464,7 +486,13 @@ export function planBallSport(
         AutoMovieEngineVector3.scale(line, travel),
       );
 
-      thrown = throwInRelease(p, clock, released, RELEASE);
+      const release: ReturnType<typeof throwInRelease> =
+        throwInRelease(p, clock, released, RELEASE, context.offset);
+      if (!release.success) return phaseResult.warnings === undefined ? release : {
+        ...release,
+        warnings: [...phaseResult.warnings, ...(release.warnings ?? [])],
+      };
+      thrown = release.value;
       const delivery = AutoMovieEngineVector3.prepareLerp(drawn, released);
       for (const side of ["left", "right"] as const) {
         const beside: IAutoMovieVector3 = local(entry, {
@@ -502,24 +530,23 @@ export function planBallSport(
       break;
     }
   }
-  const planned: IAutoMovieMotionHumanActionPlan = {
-    ...composeMotionHumanAction({
-      base: humanBaseStill(
-        clock.end,
-        entry,
-        humanBasePlants(),
-      ),
-      clock,
-      primitives,
-      contact: "stroke",
-    }),
-    events: phases.events(),
+  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
+    base: humanBaseStill(clock.end, entry, humanBasePlants()),
+    clock,
+    primitives,
+    contact: "stroke",
+  });
+  const findings: Pick<typeof composed, "warnings"> = phaseResult.warnings === undefined ? {} : {
+    warnings: [...phaseResult.warnings, ...(composed.warnings ?? [])],
   };
-  return thrown === undefined
+  if (!composed.success) return { ...composed, ...findings };
+  const planned: IAutoMovieMotionHumanActionPlan = { ...composed.value, events: phases.events() };
+  const value: IAutoMovieMotionHumanActionPlan = thrown === undefined
     ? planned
     : {
         ...planned,
         contacts: [...planned.contacts, ...thrown.contacts],
         launches: [...(planned.launches ?? []), ...thrown.launches],
       };
+  return { ...composed, value, ...findings };
 }

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { createBareStrikingTool } from "./createBareStrikingTool";
 import type { OfContext } from "./read-striking-held-tool/OfContext";
 import { readStrikingHeldFrame } from "./readStrikingHeldFrame";
@@ -24,5 +25,5 @@ export function readStrikingHeldTool(
 ): IAutoMovieMotionHumanStrikingHeld.ITool {
   if (prop === undefined) return createBareStrikingTool(context.body, side);
   // The prop as the hand holds it, read by the one owner of that frame.
-  return readStrikingHeldFrame(motionHumanHeld(context, side, prop), points);
+  return requireHumanValidation(readStrikingHeldFrame(motionHumanHeld(context, side, prop), points));
 }

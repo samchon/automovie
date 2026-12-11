@@ -1,45 +1,45 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCut,
-  AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanRepeat,
 } from "../../authoring/index";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
 import type { AutoMovieMotionHumanPlay } from "../../play/AutoMovieMotionHumanPlay";
 import { PUMPS } from "./PUMPS";
 import { SIGNS } from "./SIGNS";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Pump a fist three times, then show a selected rock-paper-scissors sign.
  */
 export function playRockPaperScissors(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanPlay.IRockPaperScissors>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { side, sign, flexion, pump } = context.params;
-  AutoMovieMotionHumanEntry.base(context, ["standing", "seated"]);
-  AutoMovieMotionHumanEntry.free(context, { side, axis: "side" });
-  const beat: number = AutoMovieMotionHumanRefusal.Bound.above(
-    "beat",
-    context.params.beat,
-    0,
-    "s",
-  );
-  const hold: number = AutoMovieMotionHumanRefusal.Bound.above(
-    "hold",
-    context.params.hold,
-    0,
-    "s",
-  );
+  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing", "seated"]);
+  if (!entered.success) return entered;
+  const hand: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: "side" });
+  if (!hand.success) return hand;
+  const range = { kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum" } as const;
+  const beatTime: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("beat", context.params.beat, range);
+  const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", context.params.hold, range);
+  if (!beatTime.success || !held.success)
+    return {
+      success: false, value: null,
+      errors: [...(beatTime.success ? [] : beatTime.errors), ...(held.success ? [] : held.errors)],
+    };
+  const beat: number = beatTime.value;
+  const hold: number = held.value;
   const phases: IAutoMovieMotionHumanPhases<
     | "start"
     | "prepare"
@@ -61,7 +61,7 @@ export function playRockPaperScissors(
       { name: "relax", length: beat, fixed: true },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [

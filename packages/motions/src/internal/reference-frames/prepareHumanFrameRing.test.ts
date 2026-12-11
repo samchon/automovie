@@ -8,9 +8,9 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
+import type { HumanFrameAtResult } from "./HumanFrameAtResult";
 
 function close(a: IAutoMovieVector3, b: IAutoMovieVector3): void {
   assert(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < 1e-10);
@@ -48,8 +48,9 @@ test("places the quarter point on a moving circular aperture and faces it outwar
     close(sample.position, position);
     close(AutoMovieEngineQuaternion.rotateVector(sample.rotation, { x: 0, y: 1, z: 0 }), direction);
   }
-  assert.throws(
-    () => prepareHumanFrameReader(context, { type: "ring", of, share: 1.1 })().at(0),
-    (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "target.share",
-  );
+  const refused: ReturnType<HumanFrameAtResult> =
+    prepareHumanFrameReader(context, { type: "ring", of, share: 1.1 })().atResult(0);
+  assert.equal(refused.success, false);
+  assert.equal(refused.value, null);
+  assert.equal(refused.errors[0]?.axis, "target.share");
 });

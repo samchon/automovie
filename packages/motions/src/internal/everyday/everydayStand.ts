@@ -9,9 +9,10 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
 import { STAND_SECONDS } from "../locomotion/STAND_SECONDS";
 import { STAND_SETTLE } from "../locomotion/STAND_SETTLE";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Stand quietly for `hold` seconds (1.5 when absent): both feet planted
@@ -24,7 +25,7 @@ export function everydayStand(
   side: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanPrepared {
   const { hold = STAND_SECONDS, sway, on } = context.params;
-  AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s");
+  HumanMotionBound.above("hold", hold, 0, "s");
   const settle: IAutoMovieMotionHumanPhases.IFittedDuration =
     AutoMovieMotionHumanPhases.fit(hold, STAND_SETTLE);
   const phases: IAutoMovieMotionHumanPhases<
@@ -41,14 +42,7 @@ export function everydayStand(
       any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
     },
     // Parts a simultaneous action can move while the stance holds.
-    yields: [
-      "head",
-      "leftHand",
-      "rightHand",
-      "leftArm",
-      "rightArm",
-      "trunkTurn",
-    ],
+    yields: UPPER_BODY_YIELDS,
     phases,
     base: AutoMovieMotionHumanBase.stand(context, {
       phases,

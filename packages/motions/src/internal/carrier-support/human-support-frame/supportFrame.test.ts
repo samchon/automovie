@@ -11,7 +11,6 @@ import type {
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IAtContext } from "./IAtContext";
 import type { IBoardContext } from "./IBoardContext";
 import { board } from "./board";
@@ -19,6 +18,7 @@ import { contact } from "./contact";
 import { entered } from "./entered";
 import { floor } from "./floor";
 import { prepareAt } from "./prepareAt";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** The identity rotation. */
 const LEVEL = { x: 0, y: 0, z: 0, w: 1 };
@@ -57,7 +57,7 @@ describe("board", () => {
     assert.throws(
       () => board(boarding([]), "fast", GAIT),
       (error: unknown): boolean => {
-        assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+        assert.ok(isHumanMotionAbort(error));
         assert.equal(error.kind, "base");
         assert.equal(error.axis, "on");
         assert.ok(Math.abs(Number(error.value) - (GAIT + 1e-3)) <= 1e-9);

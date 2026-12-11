@@ -7,8 +7,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanRegripLine } from "./prepareHumanRegripLine";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const ROTATION: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const FRAME: IAutoMovieRigidTransform = {
@@ -52,7 +52,7 @@ test("refuses an unknown regrip axis and identifies the available site", () => {
   assert.throws(
     () => prepareHumanRegripLine(PROP, "missing"),
     (error: unknown): boolean => {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) return false;
+      if (!(isHumanMotionAbort(error))) return false;
       assert.equal(error.kind, "affordance");
       assert.equal(error.axis, "move");
       assert.equal(error.value, "missing");

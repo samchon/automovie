@@ -8,12 +8,14 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPour,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -22,7 +24,6 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTargetGoal";
 import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
@@ -30,6 +31,8 @@ import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanActio
 import { UP } from "../reference-frames/UP";
 import { planHumanAction } from "./planHumanAction";
 import { prepareHumanPlan } from "./prepareHumanPlan";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Prepare the held lip's offset and the recipient's stage placements. During
@@ -40,7 +43,7 @@ import { prepareHumanPlan } from "./prepareHumanPlan";
 export function pourLipTrajectory(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPour.IParams>,
   { phases, base, side, lip, outward, receiving }: ILipTrajectory,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const { source, target, gap, tilt } = context.params;
   const ready: number = phases.time("tipStart");
   const flowStart: number = phases.time("flowStart");
@@ -179,7 +182,7 @@ export function pourLipTrajectory(
       effector: { type: "held", prop: source, site: "lip" },
     })(t);
     if (reach.slack < 0)
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
         kind: "reach",
         axis: `stages[${index}].goal.target`,
         value: reach.distance,
@@ -191,9 +194,9 @@ export function pourLipTrajectory(
         },
         reason: "the held lip cannot reach the mouth at that stage",
         fix: "move the recipient nearer or enter with a grip that reaches it",
-      });
+      }, context.offset);
   }
-  const arm: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
     base,
     clock: phases.clock,
     primitives: [
@@ -209,16 +212,18 @@ export function pourLipTrajectory(
       }),
     ],
   });
+  const arm: typeof composed.value = composed.value;
+  if (arm === null) return noHumanMotionValue(composed);
   const plan: ReturnType<typeof planHumanAction> = planHumanAction(
     arm,
     context,
   );
-  return prepareHumanPlan(
+  const value: ReturnType<typeof prepareHumanPlan> = prepareHumanPlan(
     {
       ...plan,
       events: [],
       contacts: plan.contacts.slice(base.contacts.length),
-      hands: [side],
+      ...(composed.success ? { hands: [side] } : {}),
     },
     {
       name: `pour.${side}Arm`,
@@ -227,6 +232,7 @@ export function pourLipTrajectory(
       end: span.end,
     },
   );
+  return { ...composed, value };
 }
 
 /** The source's allowed deviation from its asked up direction, degrees. */

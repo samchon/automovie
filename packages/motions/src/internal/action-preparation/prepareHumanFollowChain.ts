@@ -12,10 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
 import type { IHumanFollow } from "./IHumanFollow";
 import { prepareReadHumanChainTip } from "./prepareReadHumanChainTip";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A driven chain, its joints in the driver's frame as the window opens, its
@@ -31,9 +31,7 @@ export function prepareHumanFollowChain(
 ): IAutoMovieSecondaryChain.IPrepared {
   const local: (point: IAutoMovieVector3) => IAutoMovieVector3 =
     AutoMovieEngineRigidTransform.prepareLocalPoint(opened);
-  const result:
-    | IAutoMovieSecondaryChain.ISuccess
-    | IAutoMovieSecondaryChain.IFailure =
+  const result: IAutoMovieSecondaryChain.IResult =
     AutoMovieEngineMotionSecondary.prepare({
       root: local(links[0]!.position),
       joints: props.chain.map(
@@ -65,11 +63,11 @@ export function prepareHumanFollowChain(
       step: HUMAN_KEY_FINEST,
     });
   if (result.success === false)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "chain",
       value: props.chain,
-      reason: `the chain cannot follow: ${result.reason}`,
+      reason: `the chain cannot follow: ${result.errors.map(({ reason }) => reason).join(". ")}`,
       fix: "name bones whose tips lie apart from their bases",
     });
   return result.value;

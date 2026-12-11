@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionClockPhase } from "@automovie/interface";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Phases laid end to end a number of times, for a movement that repeats (a
@@ -15,7 +15,7 @@ export function motionClockRepeat(
   span: readonly IAutoMovieMotionClockPhase[],
   count: number,
 ): IAutoMovieMotionClockPhase[] {
-  AutoMovieMotionHumanRefusal.Bound.integer("count", count);
+  HumanMotionBound.integer("count", count);
   return Array.from(
     { length: count },
     (_: unknown, i: number): IAutoMovieMotionClockPhase[] =>

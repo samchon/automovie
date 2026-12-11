@@ -3,7 +3,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHandover,
   IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -11,6 +15,8 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import type { AutoMovieMotionHumanExchange } from "../../handling/AutoMovieMotionHumanExchange";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { RECEIVE_INTERRUPTS } from "./RECEIVE_INTERRUPTS";
 import { RECEIVE_TAKEN_CUTS } from "./RECEIVE_TAKEN_CUTS";
 import { prepareOfferMeeting } from "./prepareOfferMeeting";
@@ -23,7 +29,7 @@ import { prepareOfferPhases } from "./prepareOfferPhases";
  */
 export function prepareReceive(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExchange.IReceiveParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { prop, partner, handle }: AutoMovieMotionHumanExchange.IReceiveParams = context.params;
   const outcome: IAutoMovieMotionHumanHandover.Outcome =
     context.params.outcome ?? "transfer";
@@ -31,7 +37,10 @@ export function prepareReceive(
     context,
     context.params.hand,
   );
-  const meeting: IAutoMovieMotionHumanMeeting.IShared = prepareOfferMeeting(
+  const giver: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPerformerReader>> =
+    readHumanValidation(context, () => context.performer(partner));
+  if (!giver.success) return giver;
+  const result: ReturnType<typeof prepareOfferMeeting> = prepareOfferMeeting(
     context,
     prop,
     handle,
@@ -39,20 +48,29 @@ export function prepareReceive(
       name: "giver",
       subject: partner,
       side: AutoMovieMotionHumanDominance.hand(
-        context.performer(partner),
+        giver.value,
         context.params.giverHand,
       ),
     },
     { name: "receiver", subject: context.subject, side },
   );
+  if (!result.success) return result;
+  const meeting: IAutoMovieMotionHumanMeeting.IShared = result.value;
   const transfers: boolean = outcome === "transfer";
-  const phases = prepareOfferPhases(
+  const clock: ReturnType<typeof prepareOfferPhases> = prepareOfferPhases(
     context,
     meeting,
     outcome,
     outcome === "withdraw" ? { contact: "stopped" } : {},
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  if (!clock.success) return withContactWarnings(clock, result);
+  const phases: typeof clock.value = clock.value;
+  const contact: number = phases.time("contact");
+  const offered: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> | undefined = transfers
+    ? readHumanValidation(context, () => context.prop(prop).frame(context.offset + contact), contact)
+    : undefined;
+  if (offered?.success === false) return withContactWarnings(offered, result, clock);
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "receive",
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -64,7 +82,7 @@ export function prepareReceive(
         side,
         meeting,
         outcome,
-        ...(transfers
+        ...(offered !== undefined
           ? {
               // The taken prop stays where the giver offered it until the
               // giver's hand opens, then comes to the carrying place.
@@ -75,9 +93,7 @@ export function prepareReceive(
                     effector: { type: "held", prop },
                     target: {
                       type: "world",
-                      transform: context
-                        .prop(prop)
-                        .frame(context.offset + phases.time("contact")),
+                      transform: offered.value,
                     },
                     align: "frame",
                     track: "frozen",
@@ -102,4 +118,5 @@ export function prepareReceive(
     ],
     interrupts: transfers ? RECEIVE_TAKEN_CUTS : RECEIVE_INTERRUPTS,
   });
+  return withContactWarnings(prepared, result, clock);
 }

@@ -20,12 +20,10 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanVerdicts,
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { captureRefusal } from "../../../internal/motions/captureRefusal";
 import { humanFixtureBody } from "../../../internal/motions/humanFixtureBody";
 import { motionActionContext } from "../../../internal/motions/motionActionContext";
 import { testAffordance } from "../../../internal/motions/testAffordance";
@@ -78,12 +76,14 @@ export async function monkeyTraverse(): Promise<void> {
     ],
   };
   const context = motionActionContext(body, params, { props: [rope] });
-  const handsOnly = AutoMovieMotionHumanBase.prepareRopeTraverse(context, {
+  const course = AutoMovieMotionHumanBase.prepareRopeTraverse(context, {
     ...params,
     kind: "traverse",
     style: "hang",
     along: 0.25,
   });
+  assert.ok(course.success, course.success ? undefined : course.errors.map(({ reason }) => reason).join("\n"));
+  const handsOnly = course.value;
   assert.ok(handsOnly.phases.time("grip") > 0);
   assert.deepEqual(handsOnly.base.contacts.filter(({ end }) => end === 1).map(({ part, kind }) =>
     ({ part, kind })).sort((a, b) => a.part.localeCompare(b.part)), [
@@ -126,9 +126,7 @@ export async function monkeyTraverse(): Promise<void> {
     { kind: "base", axis: "base", context: { ...context, params: remaining } },
   ];
   for (const expected of refusals) {
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-      AutoMovieMotionHumanApparatus.monkeyTraverse(expected.context),
-    );
+    const refusal = attemptRefusal(expected.context);
     assert.equal(refusal?.kind, expected.kind);
     assert.equal(refusal?.axis, expected.axis);
   }
@@ -273,6 +271,27 @@ export async function monkeyTraverse(): Promise<void> {
   inspectResumed(resumed, after);
   assert.deepEqual(failures, []);
 
+  function attemptRefusal(
+    source: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanApparatus.IMonkeyTraverse>,
+  ) {
+    const attempted = AutoMovieMotionHumanPerformance.prepare({
+      seed: "monkey-traverse-admission",
+      performers: [{ subject, body, at: origin, yaw: 0, proficiency: { type: "level", level: "trained" } }],
+      props: [rope],
+      composition: AutoMovieMotionHumanChain.subject(subject).play({
+        name: "monkeyTraverse",
+        params: source.params,
+        template: (context) => AutoMovieMotionHumanApparatus.monkeyTraverse({
+          ...source,
+          notice: context.notice,
+        }),
+      }).node,
+    });
+    assert.ok(!attempted.success);
+    assert.equal(attempted.value.segments(subject).length, 0);
+    return attempted.errors[0];
+  }
+
   function inspectResumed(
     resumed: IAutoMovieMotionHumanSegment,
     after: IAutoMovieMotionHumanSegment,
@@ -337,9 +356,7 @@ export async function monkeyTraverse(): Promise<void> {
       },
     ];
     for (const control of controls) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-        AutoMovieMotionHumanApparatus.monkeyTraverse(control.context),
-      );
+      const refusal = attemptRefusal(control.context);
       assert.equal(refusal?.kind, control.kind);
       assert.equal(refusal?.axis, control.axis);
     }
@@ -395,6 +412,8 @@ export async function monkeyTraverse(): Promise<void> {
     });
     for (const finding of seamVerdict.findings.filter(({ check }) => check === "jump" || check === "turn"))
       failures.push(`${finding.where} fails ${finding.check} at ${finding.time} s: ${finding.value} exceeds ${finding.limit}`);
+    for (const { path, reason } of seamVerdict.errors ?? [])
+      failures.push(`${path}: ${reason}`);
 
     const continuing = resumed.motion.contacts;
     const duration = resumed.motion.end;

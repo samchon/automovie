@@ -33,7 +33,11 @@ export function prepareLiveHumanFrame(
   );
   return {
     at: (before, t): IAutoMovieRigidTransform => read().at(t, before),
+    atResult: (before, t): ReturnType<IHumanLiveFrameReader["atResult"]> =>
+      read().atResult(t, before),
     sample: (before, t): IAutoMovieMotionFrameSample =>
       read().sample(t, before),
+    sampleResult: (before, t): ReturnType<IHumanLiveFrameReader["sampleResult"]> =>
+      read().sampleResult(t, before),
   };
 }

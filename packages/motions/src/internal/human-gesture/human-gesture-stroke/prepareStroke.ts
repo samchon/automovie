@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBalance,
@@ -13,11 +14,13 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTargetGrid,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanVariationPlace,
   IAutoMoviePose,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -37,11 +40,12 @@ import { prepareChinLiftTrack } from "../../human-expression/prepareChinLiftTrac
 import { humanTimingSeconds } from "../../human-reaction/balance/humanTimingSeconds";
 import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
 import { prepare as humanPhysicsPrepare } from "../../law/human-physics/prepare";
-import { unsupported as humanPhysicsUnsupported } from "../../law/human-physics/unsupported";
 import { prepareStand } from "../../locomotion/prepareStand";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
-import { motionManner } from "../../phase-clock/motionManner";
+import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 import { motionHumanVariation } from "../../seeded-variation/motionHumanVariation";
 import { prepareHumanVariationDuration } from "../../seeded-variation/prepareHumanVariationDuration";
 import { prepareVaryHumanVariationPlace } from "../../seeded-variation/prepareVaryHumanVariationPlace";
@@ -76,8 +80,9 @@ import { TRANSPORT_SPEED as HUMAN_GESTURE_STROKE_TRANSPORT_SPEED } from "./TRANS
  * post-stroke hold, and retraction to rest.
  *
  * The feet stay planted and the body stands as the stand law places it;
- * performed over a carrier (a walk, a seat, a ride) the body is the carrier's,
- * instant by instant, and the gesture takes only the parts it moves. Each
+ * performed over a carrier (a walk, a seat, a ride) or over parts prepared
+ * beneath it (a stepping base) the body is theirs, instant by instant, and the
+ * gesture takes only the parts it moves. Each
  * moving hand is an effector goal (gestureStroke), solved by inverse
  * kinematics with a natural elbow hint widened by the gesture and the Effort;
  * the moving arms are planned over the whole gesture as one trajectory
@@ -127,13 +132,13 @@ import { TRANSPORT_SPEED as HUMAN_GESTURE_STROKE_TRANSPORT_SPEED } from "./TRANS
  *
  * @param context The action's context.
  * @returns The plan.
- * @throws {AutoMovieMotionHumanRefusal} On a missing pointing target, a count that is not a
+ * @throws {Error} On a missing pointing target, a count that is not a
  * positive whole number, a negative hold, or a bow outside (0,
  * `DEEPEST_BOW`] degrees.
  */
 export function prepareStroke(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGesture.IParams>,
-): IHumanGestureStrokeStroke {
+): IAutoMovieResult<IHumanGestureStrokeStroke, IAutoMovieMotionError, null> {
   const p: IAutoMovieMotionHumanGesture.IParams = context.params;
   const carriedChinLift: boolean =
     p.kind === "chinLift" && context.carrier !== undefined;
@@ -142,11 +147,13 @@ export function prepareStroke(
     p.effort,
   );
   const rhythm: IGestureStrokeRhythm = GESTURE_STROKE_RHYTHM[p.kind];
-  const { cycles, hold, depth, sides }: IAdmittedGesture = gestureAdmit(
+  const admitted: ReturnType<typeof gestureAdmit> = gestureAdmit(
     p,
     rhythm,
     AutoMovieMotionHumanDominance.hand(context, undefined),
   );
+  if (!admitted.success) return humanValidationFailure(context, admitted.errors);
+  const { cycles, hold, depth, sides }: IAdmittedGesture = admitted.value;
   // Only the wave's free oscillation spends this gain. Its starting place,
   // contact-free stroke duration and ending place are unchanged.
   const frozen: IAutoMovieMotionHumanVariation.IQuantified | undefined =
@@ -173,8 +180,10 @@ export function prepareStroke(
   // This repeat's variation. The arrival its place offset is read from is set
   // once the named place's transport is known (`prepareInput`), so the places
   // are as named until then.
-  const source: IAutoMovieMotionHumanVariation.ISource | undefined =
+  const variation: ReturnType<typeof motionHumanVariation> =
     motionHumanVariation(context, p.manner);
+  if (!variation.success) return variation;
+  const source: IAutoMovieMotionHumanVariation.ISource | undefined = variation.value;
   // A moving hand's stroke input at a second, for the arrival the place
   // offset is read from (absent: the places as named).
   function prepareInput(
@@ -231,12 +240,15 @@ export function prepareStroke(
   }
 
   // The body under the gesture: the carrier's when the gesture is an
-  // overlay, otherwise the stand law's. Each hand starts where the entry
-  // left it and rests where that body's arm hangs.
+  // overlay, the parts' prepared beneath it (`AutoMovieMotionHumanAuthoring
+  // .over`, or those `bind` is given), otherwise the stand law's. Each hand
+  // starts where the entry left it and rests where that body's arm hangs.
   // A one-handed gesture's stand sways in that hand's frame, so a left
   // gesture mirrors a right one.
   // A body not standing on its feet at the entry (seated, kneeling) keeps
   // the base it was entered in: the stand law would stand it up.
+  const over: readonly IAutoMovieMotionHumanPreparedPart[] =
+    context.carrier === undefined ? (context.beneath ?? []) : [];
   const standing: boolean =
     context.entry.base.kind === "standing" &&
     context.entry.supports.length > 0 &&
@@ -245,20 +257,40 @@ export function prepareStroke(
         s: IAutoMovieMotionHumanActionContext["entry"]["supports"][number],
       ): boolean => s.part.endsWith("Foot") && s.kind !== "seat",
     );
-  const probeEnd: number | undefined = carriedChinLift
+  const probe: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"probe">> | undefined = carriedChinLift
     ? undefined
-    : AutoMovieMotionHumanPhases.sequence(context, {
+    : AutoMovieMotionHumanPhases.sequenceResult(context, {
         phases: [{ name: "probe", length: 1, fixed: true }],
-      }).end;
+      });
+  if (probe?.success === false) return probe;
   const stand: ReturnType<typeof prepareStand> | undefined =
-    context.carrier === undefined && standing
+    context.carrier === undefined && over.length === 0 && standing
       ? prepareStand({ ...context, params: {} }, sides[0])
       : undefined;
-  function under(end: number): IAutoMovieMotionHumanActionPlan {
-    return stand === undefined ? humanBaseUnder(context, end) : stand(end);
+  // The parts beneath as the gesture's base: their posture at each second,
+  // with no contact of its own, since the parts declare theirs.
+  function beneathOf(
+    parts: readonly IAutoMovieMotionHumanPreparedPart[],
+    end: number,
+  ): IAutoMovieMotionHumanActionPlan {
+    const read: (t: number) => IAutoMovieMotionHumanPosture =
+      prepareHumanBeneath({ ...context, beneath: parts }, end);
+    return { end, events: [], contacts: [], posture: (t: number) => read(t) };
   }
+  function under(
+    end: number,
+    parts: readonly IAutoMovieMotionHumanPreparedPart[] = over,
+  ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
+    return context.carrier === undefined && parts.length > 0
+      ? { success: true, value: beneathOf(parts, end) }
+      : stand === undefined
+        ? { success: true, value: humanBaseUnder(context, end) }
+        : stand(end);
+  }
+  const starting: ReturnType<typeof under> | undefined = probe === undefined ? undefined : under(probe.value.end);
+  if (starting?.success === false) return starting;
   const at0: IAutoMovieMotionHumanPosture =
-    probeEnd === undefined ? context.entry.posture : under(probeEnd).posture(0);
+    starting?.value.posture(0) ?? context.entry.posture;
   // The bend of the trunk the gesture is entered on, read once: the places
   // of the air ride it (`gestureStroke.bend`).
   const bent: IGestureStrokeBend | undefined =
@@ -317,25 +349,25 @@ export function prepareStroke(
     );
   }
 
-  // The Effort's tempo, slowed by the action's own time scale where it is
-  // replanned to take the time its motion needs (`motionManner`).
-  const T: number = mods.tempo * motionManner(context, undefined).tempo;
+  // Seed the place from the natural arrival. A speed-refusal replan needs
+  // more transport time for the same place and expressive stroke.
+  const transportScale: number = context.tempo ?? 1;
   const distance: number = span(named);
   const travel: IAutoMovieMotionHumanVariationPlace.ITravel | undefined =
     source !== undefined && distance > 0
       ? {
           distance,
-          duration: T * humanTimingTransport(distance),
+          duration: mods.tempo * humanTimingTransport(distance),
         }
       : undefined;
   const input: IGesturePlanningScope["input"] =
     travel === undefined ? named : prepareInput(travel);
   const transport: number = travel === undefined ? distance : span(input);
-  // The retraction keeps the named length; only the preparation varies, so
-  // the stroke's start moves and the stroke's own length does not.
+  // The drawn tempo scales the transports to and from the stroke, so the
+  // stroke's start and the end move and the stroke's own length does not.
   const timed: number =
     pacing.value *
-    T *
+    mods.tempo *
     (p.kind === "bow"
       ? depth / HUMAN_GESTURE_STROKE_BOW_DOWN
       : sides.length === 0
@@ -345,37 +377,33 @@ export function prepareStroke(
   // Each transport lasts at least what its arms need to keep within the
   // audit's travel bound (`gestureHands.reaching`), from the entry to the
   // stroke's start and from its end to rest.
-  const tempo: number = context.tempo ?? 1;
   function arcs(u: number, from: "begin" | "rest"): number {
-    return (
-      tempo *
-      Math.max(
-        0,
-        ...moving.map(
-          (one: IMovingGestureArm): number =>
-            prepareReaching(
-              body,
-              one.side,
-              one[from],
-              one.hand,
-              HUMAN_GESTURE_STROKE_TRANSPORT_SPEED,
-            )(at0, one.stroke(u, input(at0, 0, one.side))),
-        ),
-      )
+    return Math.max(
+      0,
+      ...moving.map(
+        (one: IMovingGestureArm): number =>
+          prepareReaching(
+            body,
+            one.side,
+            one[from],
+            one.hand,
+            HUMAN_GESTURE_STROKE_TRANSPORT_SPEED,
+          )(at0, one.stroke(u, input(at0, 0, one.side))),
+      ),
     );
   }
   // A bow comes up slower than it goes down (Kawabata et al. 2009).
   const back: number = p.kind === "bow"
     ? (timed * HUMAN_GESTURE_STROKE_BOW_DOWN) / HUMAN_GESTURE_STROKE_BOW_UP
     : timed;
-  const retract: number = Math.max(back, arcs(1, "rest"));
-  const prepare: number = Math.max(
+  const retract: number = transportScale * Math.max(back, arcs(1, "rest"));
+  const prepare: number = transportScale * Math.max(
     prepareHumanVariationDuration(source, "prepare")(timed),
     arcs(0, "begin"),
   );
-  const stroke: number = T * cycles * humanTimingSeconds(rhythm.period);
-  const natural: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const stroke: number = mods.tempo * cycles * humanTimingSeconds(rhythm.period);
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<IAutoMovieMotionHumanGesture.Instant>> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "prepare", length: prepare, fixed: true },
         { name: "strokeStart", length: stroke, fixed: true },
@@ -383,9 +411,19 @@ export function prepareStroke(
         { name: "retract", length: retract, fixed: true },
       ],
     });
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(admitted.warnings ?? []), ...(variation.warnings ?? []),
+    ...(probe?.warnings ?? []), ...(starting?.warnings ?? []), ...(clock.warnings ?? []),
+  ];
+  const notices: Pick<ReturnType<typeof prepareStroke>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  if (!clock.success) return { ...clock, ...notices };
+  const natural: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant> = clock.value;
   function bind(
     phases: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant>,
-  ): IBound {
+    beneath: readonly IAutoMovieMotionHumanPreparedPart[] = over,
+  ): ReturnType<IHumanGestureStrokeStroke["bind"]> {
+    const layered: boolean =
+      context.carrier === undefined && beneath.length > 0;
     const events: IAutoMovieMotionEvent[] = phases.events().filter(
       (event: IAutoMovieMotionEvent): boolean =>
         event.name !== "start" && event.name !== "end",
@@ -396,23 +434,33 @@ export function prepareStroke(
       context.offset,
       { end: phases.end, events },
       context.time,
+      context.notice,
     );
     if (window !== null && p.kind !== "bow")
-      humanPhysicsUnsupported(
-        window.by,
-        "only the bow gesture moves the hips under an inclined trunk",
-      );
-    // The carrier already supplies the posture the head track lies over.
+      return humanValidationFailure(context, [{
+        kind: "parameter", axis: "balance.by", value: window.by,
+        reason: "only the bow gesture moves the hips under an inclined trunk",
+        fix: "choose a supported balancing part or omit balance",
+      }]);
+    // The carrier already supplies the posture the head track lies over. The
+    // lift keeps the drawn pace; like every head and shoulder pattern it is
+    // sized by the Effort alone, so the hands' drawn amplitude is not its own.
     if (carriedChinLift) {
       const head: IAutoMovieMotionHumanPreparedJoint | undefined =
         prepareChinLiftTrack(phases, mods.extent);
       if (head !== undefined)
-        return {
-          part: prepareHumanPart({ tracks: [head], events }),
+        return { success: true, value: {
+          part: prepareHumanPart({
+            tracks: [head],
+            events,
+            variations: [pacing.use],
+          }),
           ...humanPhysicsDeclared(p, window),
-        };
+        } };
     }
-    const base: IAutoMovieMotionHumanActionPlan = under(phases.end);
+    const supported: ReturnType<typeof under> = under(phases.end, beneath);
+    if (!supported.success) return supported;
+    const base: IAutoMovieMotionHumanActionPlan = supported.value;
 
     const direct: readonly AutoMovieHumanoidBone[] = Object.keys(
       gestureJointsPrepareAt(p.kind, cycles, 1)(0, 1),
@@ -429,7 +477,7 @@ export function prepareStroke(
       if (!claimed.includes("trunk")) claimed.push("trunk");
     }
 
-    return gesturePlanned({
+    const performed: ReturnType<IHumanGestureStrokeStroke["bind"]> = readHumanValidation(context, (): IBound => gesturePlanned({
       context,
       p,
       body,
@@ -441,9 +489,11 @@ export function prepareStroke(
       moving,
       input,
       phases,
+      stretches: phases === natural,
       events,
+      // The drawn amplitude sizes the hands' strokes only (`prepareInput`).
       variations: [
-        amplitude.use,
+        ...(sides.length === 0 ? [] : [amplitude.use]),
         pacing.use,
         ...(frozen === undefined ? [] : [frozen.use]),
       ],
@@ -451,7 +501,9 @@ export function prepareStroke(
       base,
       direct,
       claimed,
-    });
+      layered,
+    }));
+    return supported.warnings === undefined ? performed : { ...performed, warnings: [...supported.warnings, ...(performed.warnings ?? [])] };
   }
-  return { natural, bind };
+  return { success: true, value: { natural, bind }, ...notices };
 }

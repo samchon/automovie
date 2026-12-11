@@ -35,6 +35,7 @@ import {
 
 import { nclose } from "@automovie/config";
 import { vclose } from "@automovie/config";
+import { requireMotionValue } from "../requireMotionValue";
 
 /** Shared keyboard, clock and displayed keystroke checks. */
 export namespace typingWitness {
@@ -48,10 +49,10 @@ export namespace typingWitness {
   ): void {
     const { body }: IAutoMovieMotionHumanActionContext = context;
     const { phases }: IAutoMovieMotionHumanHand.IType<Instant> = props;
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.type(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanHand.type(
       context,
       props,
-    );
+    ));
     const base: boolean = props.placement === "base";
     assert.deepEqual(part.contacts.map(({ part, kind }) => [part, kind] as const), base
         ? [

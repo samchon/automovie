@@ -26,7 +26,7 @@ import type { IBound } from "./IBound";
 import type { Limb } from "./Limb";
 import { bone } from "./bone";
 import { carrier } from "./carrier";
-import { prepareBound } from "./prepareBound";
+import { readBound } from "./readBound";
 import { prepareDrawn } from "./prepareDrawn";
 
 /**
@@ -78,7 +78,7 @@ export function layer(
       const frame: IAutoMovieRigidTransform =
         target.type === "link"
           ? bone(bones[AutoMovieEngineBoneIndex[carrier(limbs)]]!)
-          : prepareBound(self, wearer, target)(start);
+          : readBound(self, wearer, target, start);
       const local: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
         AutoMovieEngineRigidTransform.prepareCompose(
           AutoMovieEngineRigidTransform.inverse(frame),

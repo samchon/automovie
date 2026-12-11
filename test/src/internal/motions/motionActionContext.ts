@@ -244,12 +244,34 @@ export function motionActionContext<P extends object>(
     },
     offset,
     prepareAim,
-    action: (anchor: string): IAutoMovieMotionHumanPlacedAction =>
-      options.actions?.[anchor] ?? refuse(`placed action ${anchor}`),
+    action: (anchor: string): ReturnType<IAutoMovieMotionHumanActionContext["action"]> => {
+      const value: IAutoMovieMotionHumanPlacedAction | undefined = options.actions?.[anchor];
+      if (value !== undefined) return { success: true, value };
+      return {
+        success: false,
+        value: null,
+        errors: [{
+          domain: "motion",
+          kind: "participant",
+          severity: "error",
+          path: "anchor",
+          performer: subject,
+          act: "",
+          instance: 0,
+          axis: "anchor",
+          feasible: null,
+          value: anchor,
+          expected: "An action placed at the requested anchor.",
+          reason: `A unit context reads no placed action ${anchor}.`,
+          fix: "Supply a placed action for the anchor.",
+          location: { subject, filmTime: offset },
+        }],
+      };
+    },
     performer,
     prop,
     meeting,
-    cue: () => [],
+    cue: (): ReturnType<IAutoMovieMotionHumanActionContext["cue"]> => ({ success: true, value: [] }),
     obstacles: () => [],
     random: motionActionContext.random(seed, subject, "unit", 1),
     series: (channel: string): IAutoMovieMotionHumanActionContext.ISeries => ({

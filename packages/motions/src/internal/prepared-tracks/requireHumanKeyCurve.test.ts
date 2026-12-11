@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { requireHumanKeyCurve } from "./requireHumanKeyCurve";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("retains an admitted curve and carries only the diagnostics a caller can repair", () => {
   const curve = Object.freeze({ read: (seconds: number): number => seconds });
@@ -12,14 +12,23 @@ test("retains an admitted curve and carries only the diagnostics a caller can re
     () =>
       requireHumanKeyCurve({
         success: false,
-        type: "velocity",
-        axis: "keys[1].velocity",
-        value: -3,
-        feasible: { type: "range", minimum: 0, maximum: 4, unit: "m/s" },
-        fix: "set the outgoing rate to zero",
+        value: null,
+        errors: [{
+          domain: "constraint",
+          kind: "range",
+          severity: "error",
+          cause: "velocity",
+          path: "$input.keys[1].velocity",
+          axis: "keys[1].velocity",
+          value: -3,
+          feasible: { kind: "range", minimum: 0, maximum: 4, unit: "m/s" },
+          expected: "a non-negative outgoing rate",
+          reason: "the outgoing tangent reverses the movement",
+          fix: "set the outgoing rate to zero",
+        }],
       }),
     (error: unknown): boolean => {
-      assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+      assert.ok(isHumanMotionAbort(error));
       assert.equal(error.kind, "parameter");
       assert.equal(error.axis, "keys[1].velocity");
       assert.equal(error.value, -3);

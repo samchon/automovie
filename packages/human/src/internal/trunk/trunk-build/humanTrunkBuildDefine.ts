@@ -12,8 +12,9 @@ import type {
   IAutoMovieHumanTrunkTape,
   IAutoMovieHumanTrunkViews,
   IAutoMovieLoftContract,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanMassPartDefine } from "../../body-anatomy/mass-part/humanMassPartDefine";
@@ -27,6 +28,8 @@ import { humanTrunkTapeSolve } from "../trunk-tape/humanTrunkTapeSolve";
 import { HUMAN_TRUNK_VIEW_PART_GAP } from "../trunk-view-part/HUMAN_TRUNK_VIEW_PART_GAP";
 import { HUMAN_TRUNK_VIEW_PART_NAME } from "../trunk-view-part/HUMAN_TRUNK_VIEW_PART_NAME";
 import { humanTrunkViewPartDefine } from "../trunk-view-part/humanTrunkViewPartDefine";
+import { humanResultReason } from "../../result/humanResultReason";
+import { humanResultFailure } from "../../result/humanResultFailure";
 
 /**
  * Prepare the identical two tape passes from original fields, without raw
@@ -200,7 +203,11 @@ function masses(
       const own: IAutoMovieHumanTrunkBuild.IMassLaw =
         side === "left" ? law : mirror(law);
       const name: string = `${kind}.${side}`;
-      const placementResult: IAutoMovieResult<IAutoMovieHumanTrunkMassPlacement.IPlacement> =
+      const placementResult: IAutoMovieResult<
+        IAutoMovieHumanTrunkMassPlacement.IPlacement,
+        IAutoMovieGeometryError,
+        null
+      > =
         humanTrunkMassPlacementOf(part, own.target, kind === "breast" ? 1 : -1);
       if (!placementResult.success) {
         const failed: IAutoMovieHumanSourceRealization = {
@@ -212,7 +219,7 @@ function masses(
               producer: `mass.${name}`,
               level: 3,
               contract: "source placement",
-              detail: placementResult.reason,
+              detail: humanResultReason(placementResult),
             },
           ],
         };
@@ -224,7 +231,11 @@ function masses(
         input.legs?.[side];
       const placement: IAutoMovieHumanTrunkMassPlacement.IPlacement =
         placementResult.value;
-      const connectionResult: IAutoMovieResult<IAutoMovieHumanMassSource.IConnection> =
+      const connectionResult: IAutoMovieResult<
+        IAutoMovieHumanMassSource.IConnection,
+        IAutoMovieGeometryError,
+        null
+      > =
         kind === "breast"
           ? humanBreastConnectionCreate({
               trunk: part,
@@ -242,10 +253,11 @@ function masses(
                 shoulder: own.shoulder,
                 lateral: side === "left" ? 1 : -1,
               })
-            : {
-                success: false,
-                reason: "Gluteal contact requires the identical successful same-leg original",
-              };
+            : humanResultFailure(
+                "Gluteal contact requires the identical successful same-leg original",
+                "$input.leg", { side, available: leg !== undefined },
+                "the admitted original for the same leg", "construction",
+              );
       if (!connectionResult.success) {
         const failed: IAutoMovieHumanSourceRealization = {
           part: null,
@@ -256,7 +268,7 @@ function masses(
               producer: `mass.${name}`,
               level: 3,
               contract: "parent contact",
-              detail: connectionResult.reason,
+              detail: humanResultReason(connectionResult),
             },
           ],
         };

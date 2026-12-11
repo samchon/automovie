@@ -29,7 +29,7 @@ import {
  *
  * Use it at the head of a template, before its phases, in place of comparing
  * the entry state and writing the refusal. A number is checked by
- * `AutoMovieMotionHumanRefusal.Bound`, a prop by `AutoMovieMotionHumanObject`
+ * `HumanMotionBound`, a prop by `AutoMovieMotionHumanObject`
  * (`check`, `site`), and a target's distance by
  * `AutoMovieMotionHumanReach.prepareMeasure`.
  *
@@ -47,7 +47,7 @@ export namespace AutoMovieMotionHumanEntry {
    * @param context The occurrence's context, whose entry is read.
    * @param kinds The bases the act starts from.
    * @returns The base entered on.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `base` for any other base
+   * @throws {Error} `base` on `base` for any other base
    *   (fix: end the preceding action on one of them).
    */
   export function base(
@@ -62,7 +62,7 @@ export namespace AutoMovieMotionHumanEntry {
    *
    * @param context The occurrence's context, whose entry is read.
    * @param sides The feet; both when absent.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `base`, its value the feet
+   * @throws {Error} `base` on `base`, its value the feet
    *   that do not bear (fix: plant them before the act).
    */
   export function planted(
@@ -108,7 +108,7 @@ export namespace AutoMovieMotionHumanEntry {
    * @param props The prop, the hand and the template's input that named them.
    * @returns The holding hand: the one asked for, else the only one, else the
    *   right of two.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `axis`, its value
+   * @throws {Error} `affordance` on `axis`, its value
    *   the prop and its alternatives what the hands hold, when the hand asked
    *   for (either hand when absent) does not hold it (fix: take it up first).
    */
@@ -125,7 +125,7 @@ export namespace AutoMovieMotionHumanEntry {
    * @param context The occurrence's context, whose entry is read.
    * @param props The hand and the template's input that chose it.
    * @returns The hand.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `axis`, its value
+   * @throws {Error} `affordance` on `axis`, its value
    *   the prop the hand holds or the contact it bears on (fix: release it, or
    *   use the other hand).
    */
@@ -142,7 +142,7 @@ export namespace AutoMovieMotionHumanEntry {
    * @param context The occurrence's context.
    * @param props The partner and the template's input that named it.
    * @returns The partner's subject.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` on `axis` when none is
+   * @throws {Error} `participant` on `axis` when none is
    *   named or the performer names itself (fix: name another performer).
    */
   export function partner(

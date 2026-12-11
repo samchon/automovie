@@ -22,13 +22,13 @@ import type {
 
 import {
   AutoMovieMotionHumanContactFreedom,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { IDENTITY } from "../internal/reference-frames/IDENTITY";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A path freedom (`IAutoMovieMotionContactFreedomPath`) resolves at a second
@@ -166,7 +166,7 @@ describe("freedom path", () => {
     } catch (error) {
       refusal = error;
     }
-    assert.ok(refusal instanceof AutoMovieMotionHumanRefusal &&
+    assert.ok(isHumanMotionAbort(refusal) &&
         refusal.kind === "parameter" &&
         refusal.axis === "freedom.along" &&
         refusal.value === path.along, "preparing a projection refuses an unresolved run");
@@ -277,7 +277,7 @@ describe("freedom slab of", () => {
     } catch (error) {
       refusal = error;
     }
-    assert.ok(refusal instanceof AutoMovieMotionHumanRefusal &&
+    assert.ok(isHumanMotionAbort(refusal) &&
         refusal.kind === "parameter" &&
         refusal.axis === "freedom.of" &&
         refusal.value === named.of, "preparing a projection refuses an unresolved slab");

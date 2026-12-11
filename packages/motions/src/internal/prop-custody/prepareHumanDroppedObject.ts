@@ -1,14 +1,12 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
@@ -24,7 +22,7 @@ import { HOUSEHOLD_END_CUT } from "../household-placement/HOUSEHOLD_END_CUT";
  */
 export function prepareHumanDroppedObject(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanHousehold.IDropObject>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { prop, side, holdSeconds, openSeconds }: AutoMovieMotionHumanHousehold.IDropObject = context.params;
   const phases: IAutoMovieMotionHumanPhases<"start" | "hold" | "dropped" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
@@ -33,21 +31,16 @@ export function prepareHumanDroppedObject(
         { name: "dropped", length: openSeconds, fixed: true },
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
-      AutoMovieMotionHumanCustody.launch(context, {
+      AutoMovieMotionHumanCustody.prepareLaunch(context, {
         phases,
         prop,
         sides: [side],
         time: "dropped",
-        aim: {
-          type: "velocity",
-          velocity: AutoMovieMotionHumanFrame.prepareSample(context, {
-            target: { type: "held", prop },
-          })(phases.time("dropped")).velocity,
-        },
+        aim: { type: "inherit" },
       }),
       AutoMovieMotionHumanHand.shape(context, {
         phases,

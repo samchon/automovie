@@ -29,6 +29,7 @@ import {
   prepareHumanLimbReference,
 } from "../../../mobility-aids/crutches/prepareHumanLimbReference";
 import { composeMotionHumanAction } from "../../../phase-clock/composeMotionHumanAction";
+import { requireHumanValidation } from "../../../human-refusal-diagnostics/requireHumanValidation";
 import { motionClock } from "../../../phase-clock/motionClock";
 import type {
   IPrepareHumanKnotTrajectoryTrajectory,
@@ -146,11 +147,11 @@ export function planRecoveredStagger(
     // down as the body settles, each let out further where it would pass
     // into the body by its plan-time carriage (`carriage`, `staggerArms`).
     const arms: IAutoMovieMotionHumanPrimitive = armsOf(carriage);
-    return composeMotionHumanAction({
+    return requireHumanValidation(composeMotionHumanAction({
       base,
       clock,
       primitives: [legs, arms],
-    });
+    }));
   }
   const none = (): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0 });
   const withoutLandings: ReturnType<typeof rock> = rock([]);

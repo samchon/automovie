@@ -5,15 +5,16 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanIntercept,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropLaunch,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_PERFORMANCE_PROP_FLIGHT } from "../../prop-flight/HUMAN_PERFORMANCE_PROP_FLIGHT";
 import type { HumanPropLaunchRead } from "../../prop-flight/HumanPropLaunchRead";
 import type { IHumanPerformancePropFlightReader } from "../../prop-flight/IHumanPerformancePropFlightReader";
@@ -24,18 +25,19 @@ import { STEP } from "./STEP";
 import { TOLERANCE } from "./TOLERANCE";
 import { launched } from "./launched";
 import { sameWindow } from "./sameWindow";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 export function read(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanIntercept.ISolve,
-): IFlight {
+): IAutoMovieResult<IFlight, IAutoMovieMotionError, null> {
   const reader: IHumanPerformancePropFlightReader = context.prop(props.prop);
   if (
     reader.prop.fixed === true ||
     reader.prop.worn !== undefined ||
     reader.prop.motion !== undefined
   )
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "prop",
       value: props.prop,
@@ -44,7 +46,7 @@ export function read(
     });
   const launchAt: IAutoMovieMotionHumanPropReader["launchAt"] = reader.launchAt;
   if (launchAt === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "prop",
       value: props.prop,
@@ -56,7 +58,9 @@ export function read(
   }
   const lo: number = Math.min(props.start, props.time ?? props.start);
   const hi: number = Math.max(props.end, props.time ?? props.end);
-  const launch: IAutoMovieMotionPropLaunch = launched(context, props);
+  const source = launched(context, props);
+  if (!source.success) return source;
+  const launch: IAutoMovieMotionPropLaunch = source.value;
   const count: number = Math.ceil((hi - lo) / STEP);
   function grid(i: number): number {
     return Math.min(hi, lo + i * STEP);
@@ -131,7 +135,7 @@ export function read(
   if (selected === undefined) {
     selected = window(launchAt);
     if (selected === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
         kind: "reach",
         axis: "from",
         value: props.start,
@@ -146,7 +150,7 @@ export function read(
       ? (t: number): IAutoMovieRigidTransform => approach.sample(film(t))
       : (t: number): IAutoMovieRigidTransform => reader.frame(film(t));
   const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = launch.sphere;
-  return {
+  const value: IFlight = {
     launch,
     start,
     end,
@@ -170,4 +174,5 @@ export function read(
           );
     },
   };
+  return { ...source, value };
 }

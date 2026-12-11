@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { prepareHumanBoardSites } from "./prepareHumanBoardSites";
 import { readHumanFrameProp } from "./readHumanFrameProp";
@@ -23,26 +24,26 @@ export function prepareReferenceBoardBindings(
     const board: IAutoMovieMotionHumanPropReader | undefined =
       readHumanFrameProp(context, props.board);
     if (board === undefined)
-      return (): IAutoMovieMotionHumanFrame.IBindingResult => ({
-        success: false,
-        kind: "participant",
-        axis: "board",
-        value: props.board,
-        feasible: null,
-        reason: `the performance has no board named ${props.board}`,
-        fix: "name the board the performer rides",
-      });
-    const read = prepareHumanBoardSites(board, "frontBinding", "rearBinding");
+      return (t: number): IAutoMovieMotionHumanFrame.IBindingResult =>
+        humanValidationFailure(context, [{
+          kind: "participant",
+          axis: "board",
+          value: props.board,
+          feasible: null,
+          reason: `the performance has no board named ${props.board}`,
+          fix: "name the board the performer rides",
+        }], t);
+    const missing: string[] = [];
+    const read = prepareHumanBoardSites(board, "frontBinding", "rearBinding", missing);
     if (read === undefined)
-      return (): IAutoMovieMotionHumanFrame.IBindingResult => ({
-        success: false,
-        kind: "affordance",
-        axis: "board",
-        value: props.board,
-        feasible: null,
-        reason: `${props.board} needs frontBinding and rearBinding sites`,
-        fix: "use a board with both binding sites",
-      });
+      return (t: number): IAutoMovieMotionHumanFrame.IBindingResult =>
+        humanValidationFailure(context, missing.map((site) => ({
+          kind: "affordance",
+          axis: `board.${site}`,
+          value: props.board,
+          reason: `${props.board} has no ${site} binding site`,
+          fix: `use a board with a ${site} site`,
+        })), t);
     const entry = read(offset);
     const feet: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       context.entry.feet.left.ankle,
@@ -59,9 +60,11 @@ export function prepareReferenceBoardBindings(
       const right: IAutoMovieRigidTransform = leftFront ? rear : front;
       return {
         success: true,
-        left: { position: { ...left.position }, rotation: { ...left.rotation } },
-        right: { position: { ...right.position }, rotation: { ...right.rotation } },
-        bite: undefined,
+        value: {
+          left: { position: { ...left.position }, rotation: { ...left.rotation } },
+          right: { position: { ...right.position }, rotation: { ...right.rotation } },
+          bite: undefined,
+        },
       };
     };
   });

@@ -10,9 +10,10 @@ import {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedLimbFrame } from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
 import { reachPoint } from "./reachPoint";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 const identity = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -29,7 +30,7 @@ describe("reachPoint", async () => {
 
   test("aligns the wrist-to-index-knuckle ray along the shoulder-to-target line and refuses reversed times or targets behind the shoulder", () => {
     const targetPoint = { x: -0.2, y: 1.35, z: 1.2 };
-    const part = reachPoint(context, {
+    const part = requireMotionValue(reachPoint(context, {
       phases,
       side: "right",
       times: { point: "pointAt", relax: "relaxAt" },
@@ -37,7 +38,7 @@ describe("reachPoint", async () => {
         type: "world",
         transform: { position: targetPoint, rotation: identity },
       },
-    });
+    }));
 
     assert.deepEqual(part.events, [
       { name: "point", time: 0.6 },
@@ -65,20 +66,18 @@ describe("reachPoint", async () => {
       assert.ok(vclose(aimedFingerDir, expectedDir, 1e-6));
     }
 
-    assert.throws(
-      () =>
-        reachPoint(context, {
+    const timeFinding: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      reachPoint(context, {
           phases,
           side: "right",
           times: { point: "relaxAt", relax: "pointAt" },
           target: { type: "world", transform: { position: targetPoint, rotation: identity } },
-        }),
-      (err: unknown) => err instanceof AutoMovieMotionHumanRefusal && err.axis === "times",
+      }),
     );
+    assert.equal(timeFinding.axis, "times");
 
-    assert.throws(
-      () =>
-        reachPoint(context, {
+    const targetFinding: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      reachPoint(context, {
           phases,
           side: "right",
           times: { point: "pointAt" },
@@ -86,8 +85,8 @@ describe("reachPoint", async () => {
             type: "world",
             transform: { position: { x: 0, y: 1.3, z: -0.5 }, rotation: identity },
           },
-        }),
-      (err: unknown) => err instanceof AutoMovieMotionHumanRefusal && err.axis === "target",
+      }),
     );
+    assert.equal(targetFinding.axis, "target");
   });
 });

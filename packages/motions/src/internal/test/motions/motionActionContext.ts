@@ -34,7 +34,14 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPosture,
 } from "../../../index";
+import type { HumanAimReader } from "../../human-performance-aim/HumanAimReader";
+import { prepareNoneAim } from "../../human-performance-aim/prepare-human-aim-target/prepareNoneAim";
+import { preparePointAim } from "../../human-performance-aim/prepare-human-aim-target/preparePointAim";
+import { prepareSelfAim } from "../../human-performance-aim/prepare-human-aim-target/prepareSelfAim";
 import { readHumanRegionTangent } from "../../human-performance-aim/prepare-human-aim-target/readHumanRegionTangent";
+import { prepareHumanAimPerformer } from "../../human-performance-aim/prepareHumanAimPerformer";
+import { refuseHumanMissing } from "../../human-performance-reading/refuseHumanMissing";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Isolate an action from performance placement.
@@ -74,11 +81,11 @@ export function motionActionContext<P extends object>(
       : undefined;
   const posture: IAutoMovieMotionHumanPosture =
     options.posture ?? standing!.posture(subject)(0);
+  const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
+    AutoMovieMotionHumanPosture.prepareDisplay(body);
   const pose: IAutoMoviePose =
     options.pose ??
-    (standing === undefined
-      ? AutoMovieMotionHumanPosture.prepareDisplay(body)(posture)
-      : standing.pose(subject)(0));
+    (standing === undefined ? display(posture) : standing.pose(subject)(0));
   const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
   const holds: IAutoMovieMotionHumanEntryState["holds"] = options.holds ?? {};
   const carried: motionActionContext.IOptions["carried"] = options.carried;
@@ -156,32 +163,53 @@ export function motionActionContext<P extends object>(
 
   /** Bind a prop when its subject is requested. */
   function prop(name: string): IAutoMovieMotionHumanPropReader {
-    return (
-      props.find(
-        (read: IAutoMovieMotionHumanPropReader): boolean =>
-          read.prop.subject === name,
-      ) ?? refuse(`prop ${name}`)
-    );
+    const read = props.find((candidate) => candidate.prop.subject === name);
+    if (read === undefined)
+      throw refuseHumanMissing("prop", name, props.map(({ prop }) => prop.subject));
+    return read;
   }
 
   /** Bind a partner when its subject is requested. */
   function performer(name: string): IAutoMovieMotionHumanPerformerReader {
-    return (
-      partners.find((other: IPartnerReader): boolean => other.subject === name)
-        ?.reader ?? refuse(`performer ${name}`)
-    );
+    const partner = partners.find((other: IPartnerReader): boolean => other.subject === name);
+    if (partner === undefined)
+      throw refuseHumanMissing("performer", name, partners.map(({ subject }) => subject));
+    return partner.reader;
   }
 
-  /** Attach the target to its fixed point, prop site or partner region. */
+  // The aiming performer as a performance's action context binds them
+  // (`prepareHumanContext`), their bones resolved from a posture's display.
+  const aiming: IAutoMovieMotionHumanPerformanceAim.IOwn =
+    prepareHumanAimPerformer(
+      body,
+      () =>
+        (shown: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
+          body.poseResolution.resolveMap(display(shown)),
+      subject,
+    );
+
+  /**
+   * Attach the target to its fixed point, prop site or partner region. A
+   * point, the performer's own region and no target are read by the
+   * performance's own readers on the entry posture, as an action context
+   * reads them.
+   */
   function prepareAim(
     target: IAutoMovieMotionTarget,
   ): (t: number) => IAutoMovieMotionHumanPerformanceAim.IResult {
-    if (target.kind === "point" && target.frame === "world") {
-      const result: IAutoMovieMotionHumanPerformanceAim.IResult = {
-        point: target.at,
-        normal: { x: 0, y: 1, z: 0 },
-      };
-      return (): IAutoMovieMotionHumanPerformanceAim.IResult => result;
+    if (
+      target.kind === "point" ||
+      target.kind === "self" ||
+      target.kind === "none"
+    ) {
+      const read: HumanAimReader =
+        target.kind === "point"
+          ? preparePointAim(target, aiming)
+          : target.kind === "self"
+            ? prepareSelfAim(aiming, target.region)
+            : prepareNoneAim(target, aiming);
+      return (t: number): IAutoMovieMotionHumanPerformanceAim.IResult =>
+        read(t, posture);
     }
     if (target.kind === "person") {
       const other: IAutoMovieMotionHumanPerformerReader = performer(
@@ -206,7 +234,6 @@ export function motionActionContext<P extends object>(
       return (t: number): IAutoMovieMotionHumanPerformanceAim.IResult =>
         place(readBones(t)[index]!);
     }
-    if (target.kind !== "prop") return refuse(`${target.kind} target`);
     const read: IAutoMovieMotionHumanPropReader = prop(target.subject);
     const local: IAutoMovieMotionHumanProp.IPointsEntry =
       read.prop.points[target.point] ?? refuse(`point ${target.point}`);
@@ -250,12 +277,20 @@ export function motionActionContext<P extends object>(
     },
     offset,
     prepareAim,
-    action: (anchor: string): IAutoMovieMotionHumanPlacedAction =>
-      options.actions?.[anchor] ?? refuse(`placed action ${anchor}`),
+    action: (anchor: string): ReturnType<IAutoMovieMotionHumanActionContext["action"]> => {
+      const value: IAutoMovieMotionHumanPlacedAction | undefined = options.actions?.[anchor];
+      return value === undefined ? refuseHumanMotion({
+        kind: "participant",
+        axis: "anchor",
+        value: anchor,
+        reason: `A unit context reads no placed action ${anchor}`,
+        fix: "Supply a placed action for the anchor.",
+      }) : { success: true, value };
+    },
     performer,
     prop,
     meeting,
-    cue: () => [],
+    cue: (): ReturnType<IAutoMovieMotionHumanActionContext["cue"]> => ({ success: true, value: [] }),
     obstacles: () => [],
     random: motionActionContext.random(seed, subject, "unit", 1),
     series: (channel: string): IAutoMovieMotionHumanActionContext.ISeries => ({

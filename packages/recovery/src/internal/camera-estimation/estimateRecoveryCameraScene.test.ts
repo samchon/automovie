@@ -6,6 +6,7 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
+import { recoveryReasons } from "../test/recoveryReasons";
 import { createRecoverySceneInput } from "../test/recovery/createRecoverySceneInput";
 import { estimateRecoveryCameraScene } from "./estimateRecoveryCameraScene";
 
@@ -16,7 +17,8 @@ describe("estimateRecoveryCameraScene", (): void => {
     return createRecoverySceneInput(1, 1);
   }
   function value(result: IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraSceneEstimate>): IAutoMovieRecoveryCameraSceneEstimate {
-    if (!result.success || result.type !== "partial") throw new Error(`completed partial value required: ${result.diagnostics.join()}`);
+    if (!result.success || result.type !== "partial" || result.value === null)
+      throw new Error(`completed partial value required: ${recoveryReasons(result).join()}`);
     return result.value;
   }
 
@@ -65,11 +67,11 @@ describe("estimateRecoveryCameraScene", (): void => {
       }),
     ];
     assert.deepEqual(
-      outcomes.map((outcome) => [outcome.success, outcome.type, "value" in outcome]),
+      outcomes.map((outcome) => [outcome.success, outcome.type, outcome.value]),
       [
-        [false, "cancelled", false],
-        [false, "cancelled", false],
-        [false, "failed", false],
+        [false, "cancelled", null],
+        [false, "cancelled", null],
+        [false, "failed", null],
       ],
     );
   });
@@ -96,7 +98,9 @@ describe("estimateRecoveryCameraScene", (): void => {
           observed = true;
         },
       });
-      assert.deepEqual([outcome.success, outcome.type, "value" in outcome, observed], [false, "refused", false, false], label);
+      assert.deepEqual([outcome.success, outcome.type, outcome.value, observed], [false, "refused", null, false], label);
+      assert.ok(!outcome.success, label);
+      assert.equal(outcome.errors[0]!.kind, "admission", label);
     }
   });
 

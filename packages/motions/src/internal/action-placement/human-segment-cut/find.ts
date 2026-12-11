@@ -41,8 +41,10 @@ export function find(
     previous.motion.interrupts.any ??
     accepts.any ??
     [];
+  const events: readonly IAutoMovieMotionEvent[] =
+    previous.attempted === true ? [] : previous.motion.events;
   const second: ReturnType<typeof prepareReadHumanTime> =
-    prepareReadHumanTime(previous.motion);
+    prepareReadHumanTime({ ...previous.motion, events });
   const tolerance: number = 1e-9 * previous.motion.end;
   const row: IAutoMovieMotionHumanInterruptRow | undefined = rows.find(
     (r: IAutoMovieMotionHumanInterruptRow): boolean => {
@@ -53,7 +55,7 @@ export function find(
         r.kind === "phase" ? r.marker : undefined;
       return (
         marker === undefined ||
-        previous.motion.events.some(
+        events.some(
           (event: IAutoMovieMotionEvent): boolean =>
             Math.abs(event.time - time) <= tolerance && matches(event.name, marker),
         )

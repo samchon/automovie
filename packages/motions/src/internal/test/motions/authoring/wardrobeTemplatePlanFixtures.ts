@@ -35,6 +35,8 @@ import {
 import assert from "node:assert/strict";
 
 import { motionActionContext } from "../motionActionContext";
+import { requireMotionValue } from "../requireMotionValue";
+import { requireArchetypeFixture } from "../../requireArchetypeFixture";
 
 /** A shoe and the seated entry that holds its rear pull. */
 interface IWardrobeShoeEntry {
@@ -68,13 +70,13 @@ export namespace wardrobeTemplatePlanFixtures {
   ): IWardrobeShoeEntry {
     const local: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "shoe",
-      AutoMovieArchetypeStageFootwear.create({
+      requireArchetypeFixture(AutoMovieArchetypeStageFootwear.create({
         id: "shoe",
         kind: "shoe",
         length: 0.34,
         width: 0.15,
         height: 0.045,
-      }),
+      })),
       { at: ZERO, yaw: 0 },
     );
     const pull: IAutoMoviePhysicalShape | undefined = local.shapes?.find(
@@ -124,13 +126,13 @@ export namespace wardrobeTemplatePlanFixtures {
         phases,
         base: AutoMovieMotionHumanBase.entered(context, { phases }),
         parts: [
-          AutoMovieMotionHumanHand.close(context, {
+          requireMotionValue(AutoMovieMotionHumanHand.close(context, {
             phases,
             side: "left",
             grip: "hook",
             start: "start",
             target: { type: "site", entity: shoe.subject, site: "hold" },
-          }),
+          })),
         ],
       });
     const { joints } = AutoMovieMotionHumanEvaluator.prepareRead(body, closure)(
@@ -183,11 +185,11 @@ export namespace wardrobeTemplatePlanFixtures {
     // At crown + 20 mm the rear ribbon already penetrates the dresser's chest.
     const ribbon: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "medal",
-      AutoMovieArchetypeNecklace.create({
+      requireArchetypeFixture(AutoMovieArchetypeNecklace.create({
         kind: "ribbon",
         length: 0.9,
         breadth: 0.22,
-      }),
+      })),
       { at: { x: 0, y: crown.position.y + 0.04, z: 0.17 }, yaw: 0 },
     );
     const shapes: IAutoMoviePhysicalShape[] = [...ribbon.shapes!];
@@ -251,12 +253,12 @@ export namespace wardrobeTemplatePlanFixtures {
   ): IAutoMovieMotionHumanProp {
     const shell: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "helmet",
-      AutoMovieArchetypeCyclingHelmet.create({
+      requireArchetypeFixture(AutoMovieArchetypeCyclingHelmet.create({
         id: "helmet",
         width: 0.22,
         depth: 0.28,
         height: 0.14,
-      }),
+      })),
       { at: ZERO, yaw: 0 },
     );
     const entry: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(crown)(

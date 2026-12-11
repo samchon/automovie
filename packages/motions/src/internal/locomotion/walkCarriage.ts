@@ -7,6 +7,8 @@ import type {
 
 import { HUMAN_ARM_SWING_PHASES } from "../arm-trajectory/swing/HUMAN_ARM_SWING_PHASES";
 import { prepareHumanArmCarriage } from "../arm-trajectory/swing/prepareHumanArmCarriage";
+import { WALK_FOOT_EVENT } from "../walk-step-schedule/WALK_FOOT_EVENT";
+import { WALK_LANDING_EVENT } from "../walk-step-schedule/WALK_LANDING_EVENT";
 import type { IWalkCarriagePlanEvent as IPlanEvent } from "./IWalkCarriagePlanEvent";
 
 /**
@@ -32,7 +34,7 @@ export function walkCarriage(
   const bounds: number[] = [
     opening,
     ...events
-      .filter((e: IPlanEvent): boolean => /^leftHeelStrike/.test(e.name))
+      .filter((e: IPlanEvent): boolean => e.name.startsWith("left") && WALK_LANDING_EVENT.test(e.name))
       .map((e: IPlanEvent): number => e.time)
       .filter((time: number): boolean => opening < time && time < end),
     end,
@@ -50,7 +52,7 @@ export function walkCarriage(
   // the stride's phases (a run's turning step lifted the thigh into a hanging
   // hand there, 12.6 mm).
   const footfalls: number[] = events
-    .filter((e: IPlanEvent): boolean => /(HeelStrike|ToeOff)\d+$/.test(e.name))
+    .filter((e: IPlanEvent): boolean => WALK_FOOT_EVENT.test(e.name))
     .map((e: IPlanEvent): number => e.time)
     .filter((time: number): boolean => opening < time && time < end)
     .sort((x: number, y: number): number => x - y);

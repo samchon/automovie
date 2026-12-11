@@ -27,7 +27,10 @@ import {
  * The measurement that both declared targets and sampled points use: from the
  * limb's root on the entry posture, or on the posture a caller gives (the body
  * the parts beneath carry at the measured second), where the entry effector
- * is carried by the root's displacement before its travel is read.
+ * is carried by the root's displacement before its travel is read. A caller
+ * that lays an aligned goal gives the end joint it lays on a posture
+ * (`prepareHumanReachLaidEnd`), which is judged instead of the point, on the
+ * posture and on each lean tried; the travel stays the effector's own.
  */
 export function prepareHumanReachMeasuredPoint(
   context: IAutoMovieMotionHumanActionContext,
@@ -35,6 +38,7 @@ export function prepareHumanReachMeasuredPoint(
 ): (
   point: IAutoMovieVector3,
   under?: IAutoMovieMotionHumanPosture,
+  laid?: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3,
 ) => IMeasuredPoint {
   const arm: boolean = props.limb === "leftArm" || props.limb === "rightArm";
   const { limb } = props;
@@ -56,10 +60,13 @@ export function prepareHumanReachMeasuredPoint(
   return (
     point: IAutoMovieVector3,
     under?: IAutoMovieMotionHumanPosture,
+    laid?: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3,
   ): IMeasuredPoint => {
+    const body: IAutoMovieMotionHumanPosture = under ?? posture;
+    const end: IAutoMovieVector3 = laid?.(body) ?? point;
     const root: IAutoMovieVector3 =
-      under === undefined ? shoulder : check(under, point).root;
-    const distance: number = AutoMovieEngineVector3.distance(root, point);
+      under === undefined ? shoulder : check(under, end).root;
+    const distance: number = AutoMovieEngineVector3.distance(root, end);
     const slack: number = reach - distance;
     // The effector rides its root's displacement on the body beneath (a step,
     // a lean), so its travel is the run the limb itself makes.
@@ -82,16 +89,21 @@ export function prepareHumanReachMeasuredPoint(
           step: slack >= 0 ? 0 : -slack,
           travel,
         },
+        root,
+        end,
         uses: read,
       };
     const limit: number = numeric(leaned);
     function short(pitch: number): number {
-      return check(tip(under ?? posture, pitch, 0), point).distance - reach;
+      const tipped: IAutoMovieMotionHumanPosture = tip(body, pitch, 0);
+      return check(tipped, laid?.(tipped) ?? point).distance - reach;
     }
     const left: number = short(limit);
     if (left > 0)
       return {
         measured: { distance, reach, slack, lean: limit, step: left, travel },
+        root,
+        end,
         uses,
       };
     let low: number = 0;
@@ -103,6 +115,8 @@ export function prepareHumanReachMeasuredPoint(
     }
     return {
       measured: { distance, reach, slack, lean: high, step: 0, travel },
+      root,
+      end,
       uses,
     };
   };

@@ -10,6 +10,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
@@ -23,10 +24,10 @@ import type {
   IAutoMovieMotionPropDrive,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
 import { HUMAN_ARM_SWING_PHASES } from "../../arm-trajectory/swing/HUMAN_ARM_SWING_PHASES";
@@ -61,10 +62,10 @@ import { HUMAN_MOUNT_OVER } from "./HUMAN_MOUNT_OVER";
 import type { IHumanMountFoot } from "./IHumanMountFoot";
 import type { IHumanMountOffFootMotion } from "./IHumanMountOffFootMotion";
 import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame";
-import type { IHumanMountOffSupportsOffset } from "./IHumanMountOffSupportsOffset";
+import type { HumanMountOffSupportsOffset } from "./HumanMountOffSupportsOffset";
 import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
 import type { IPrepareMountOffFloorPlaced } from "./IPrepareMountOffFloorPlaced";
-import type { IPrepareMountOffFloorRead } from "./IPrepareMountOffFloorRead";
+import type { PrepareMountOffFloorRead } from "./PrepareMountOffFloorRead";
 import type { TrajectoryHumanLegsSeeded } from "./TrajectoryHumanLegsSeeded";
 import { humanMountHeld } from "./humanMountHeld";
 import type { Frame } from "./humanMountOffPlan-operations/Frame";
@@ -84,6 +85,7 @@ import { prepareMountHangSwing } from "./prepareMountHangSwing";
 import { prepareMountOffFloor } from "./prepareMountOffFloor";
 import { preparePrepareMountHangDrive } from "./preparePrepareMountHangDrive";
 import { prepareSeatedPalms } from "./prepareSeatedPalms";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * Getting off a high seat onto the floor: what `rise` plans where a foot is off
@@ -122,7 +124,7 @@ export function humanMountOffPlan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRise.IParams>,
   entered: IAutoMovieVector3,
   r: number,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const entry: IAutoMovieMotionHumanEntryState = context.entry;
@@ -145,14 +147,14 @@ export function humanMountOffPlan(
 
   // A seat got onto from one side only is got off on that side.
   if (sat?.astride === true && side !== undefined && to !== side)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "to",
       value: to,
       feasible: { kind: "alternatives", values: [side] },
       reason: `this seat is got off on its ${side}, the side it is mounted from, and the rise asks for ${to}`,
       fix: `leave \`to\` out, or give ${side}`,
-    });
+    }, context.offset, entered);
   const sideways: boolean = to !== "front";
   const near: AutoMovieHumanSide = to === "right" ? "right" : "left";
   const leader: AutoMovieHumanSide = sideways
@@ -279,7 +281,7 @@ export function humanMountOffPlan(
         joint.twist ?? 0,
       ];
   const leanAt: number = 0.4 * duration;
-  const seatMotion: IHumanMountOffSupportsOffset | undefined =
+  const seatMotion: HumanMountOffSupportsOffset | undefined =
     carriedSeat === undefined
       ? undefined
       : prepareHumanMountOffSupportsDeparture(carriedSeat, leanAt - seatOff);
@@ -460,7 +462,7 @@ export function humanMountOffPlan(
   // The outgoing material's motion of a foot that was carried.
   function motionOf(
     side: AutoMovieHumanSide,
-  ): IHumanMountOffSupportsOffset | undefined {
+  ): HumanMountOffSupportsOffset | undefined {
     const held: IHumanMountOffFootMotion | undefined = carriedFeet[side];
     if (held === undefined) return undefined;
     const [off, on]: readonly [number, number] = flight[side];
@@ -468,7 +470,7 @@ export function humanMountOffPlan(
   }
   const footMotion: Record<
     AutoMovieHumanSide,
-    IHumanMountOffSupportsOffset | undefined
+    HumanMountOffSupportsOffset | undefined
   > = { left: motionOf("left"), right: motionOf("right") };
   const over: IAutoMovieVector3 = prepareHumanFramePoint({
     origin: start,
@@ -547,7 +549,7 @@ export function humanMountOffPlan(
   // The body getting off with its legs' goals at a second, before the hands.
   function lower(
     t: number,
-    plants?: Readonly<Record<AutoMovieHumanSide, IPrepareMountOffFloorRead>>,
+    plants?: Readonly<Record<AutoMovieHumanSide, PrepareMountOffFloorRead>>,
   ): IAutoMovieMotionHumanPosture {
     const frame: Frame = frameAt(t);
     const needsGoal: boolean = plants === undefined || t < lastLanding;
@@ -669,7 +671,7 @@ export function humanMountOffPlan(
   // observes either thigh.
   const breaks: readonly number[] = [seatOff, ...flight.left, ...flight.right];
   const plants: Readonly<
-    Record<AutoMovieHumanSide, IPrepareMountOffFloorRead>
+    Record<AutoMovieHumanSide, PrepareMountOffFloorRead>
   > = {
     left: prepareMountOffFloor(body, "left", flight.left[1], duration, lower),
     right: prepareMountOffFloor(
@@ -861,7 +863,8 @@ export function humanMountOffPlan(
       ),
     );
   }
-  return returns.length === 0
+  const value: IAutoMovieMotionHumanActionPlan = returns.length === 0
     ? traced
     : { ...traced, drives: [...(traced.drives ?? []), ...returns] };
+  return { success: true, value };
 }

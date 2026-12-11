@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -15,7 +14,7 @@ import { ROPE_LANDING_CUTS } from "./ROPE_LANDING_CUTS";
  */
 export function apparatusRopeSwing(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanApparatus.IRopeSwing>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { release, seconds, ...rope }: AutoMovieMotionHumanApparatus.IRopeSwing = context.params;
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "swing" | "release" | "end" | "relax"
@@ -30,7 +29,7 @@ export function apparatusRopeSwing(
     ],
     names: { end: "relax" },
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanFlight.swing(context, {
       ...rope,

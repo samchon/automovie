@@ -1,12 +1,15 @@
 import type {
   IAutoMovieConstructionOutlineParameter,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
 import * as implementation from "../internal/surface-frame/engineLoftFrameSource";
+import { readGeometryFailureReason } from "../internal/geometry-result/readGeometryFailureReason";
 
 /**
  * Explicit actual-axis ownership of a loft's frame, with the original Hermite
@@ -26,7 +29,8 @@ export namespace AutoMovieEngineLoftFrameSource {
 
   /** Validate a present retained source without changing its meaning. */
   export function validate(layer: IAutoMovieLoftChain.ILayer): void {
-    return implementation.validate(layer);
+    const admitted = implementation.validate(layer);
+    if (!admitted.success) throw new Error(readGeometryFailureReason(admitted));
   }
 
   /**
@@ -38,7 +42,7 @@ export namespace AutoMovieEngineLoftFrameSource {
     b: IAutoMovieLoftChain.ILayer,
     station: number,
     parameter?: IAutoMovieConstructionOutlineParameter,
-  ): IAutoMovieViewAxisJet.IJet | null {
+  ): IAutoMovieResult<IAutoMovieViewAxisJet.IJet | null, IAutoMovieGeometryError, null> {
     return implementation.actual(a, b, station, parameter);
   }
 
@@ -51,7 +55,7 @@ export namespace AutoMovieEngineLoftFrameSource {
     s: number,
     lo: number,
     hi: number,
-  ): IAutoMovieLoftSectionFrame {
+  ): IAutoMovieResult<IAutoMovieLoftSectionFrame, IAutoMovieGeometryError, null> {
     return implementation.frame(chain, s, lo, hi);
   }
 }

@@ -15,13 +15,14 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanBody } from "../test/human/motionHumanBody";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** The average man's left hand at rest, and keys lifting and reaching it. */
 function scene(): {
@@ -69,7 +70,7 @@ function refusal(run: () => unknown): string {
   try {
     run();
   } catch (error: unknown) {
-    assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+    assert.ok(isHumanMotionAbort(error));
     return `${error.kind} ${error.axis}`;
   }
   return "none";
@@ -104,6 +105,51 @@ test("starts the swivel at the first key's own fit, in radians", () => {
     [],
   );
   assert.ok(nclose(track.swivel.coefficients[0]!, (direct.seed!.swivel * Math.PI) / 180, 1e-9));
+});
+
+/** A straight hinge loses its elbow or knee plane and keeps the fitted turn. */
+test("keeps finite swivel through an extended arm and leg between bent keys", () => {
+  const { body } = scene();
+  const resolve = prepareResolveHumanPosture(body);
+  const angle = Math.PI / 180;
+  for (const [limb, middle, end] of [
+    ["rightArm", "rightLowerArm", "rightHand"],
+    ["rightLeg", "rightLowerLeg", "rightFoot"],
+  ] as const) {
+    const bones = preparePoseBones(body, [middle, end]);
+    const track = prepareHumanLimbTrack({
+      body,
+      limb,
+      start: 0,
+      end: 1,
+      command: "straight limb keys",
+      keys: [8, 0, 8].map((bend, index): IHumanLimbKey => {
+        const pose = resolve({
+          root: { x: 0, y: body.measure.hipHeight, z: 0 },
+          yaw: 0, pitch: 0, roll: 0,
+          joints: { [middle]: [bend, 0, 0] },
+          limbs: {},
+        }).pose;
+        const placed = bones(pose);
+        const joint = placed[AutoMovieEngineBoneIndex[end]]!;
+        return {
+          type: index === 1 ? "pass" : "stop",
+          time: index / 2,
+          pose,
+          goal: {
+            point: joint.worldPosition,
+            rotation: joint.worldRotation,
+            bend: placed[AutoMovieEngineBoneIndex[middle]]!.worldPosition,
+            reach: "exact",
+          },
+        };
+      }),
+    });
+    const read = prepareReadPreparedScalar(track.swivel);
+    const straight = read(0.5);
+    const middleOf = (read(0) + read(1)) / 2;
+    assert.ok(Number.isFinite(straight) && Math.abs(straight - middleOf) <= angle, limb);
+  }
 });
 
 test("takes an authored place curve in place of the fitted one", () => {
@@ -176,7 +222,7 @@ test("refuses a goal no elbow lays the hand on by its cause, not a degenerate ch
       }),
     );
   } catch (error: unknown) {
-    assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+    assert.ok(isHumanMotionAbort(error));
     assert.equal(`${error.kind} ${error.axis}`, "reach keys[1].goal");
     assert.ok(!error.reason.includes("degenerate"), error.reason);
     return;

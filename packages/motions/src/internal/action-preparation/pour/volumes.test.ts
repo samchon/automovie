@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieMotionHumanPour } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { volumes } from "./volumes";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** A pour of 200 of 330 ml from a bottle into a glass holding 50 of 250 ml. */
 const POUR: IAutoMovieMotionHumanPour.IParams = {
@@ -44,7 +44,7 @@ test("refuses on transferMl every volume the pour cannot hold", () => {
     assert.throws(
       () => volumes(params),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "transferMl" &&
         error.value === params.transferMl,

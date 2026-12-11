@@ -4,10 +4,12 @@ import type {
   IAutoMovieHumanNamedSource,
   IAutoMovieHumanSourceRealization,
   IAutoMovieLoftContract,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanMassSourceSeed } from "../mass-source/humanMassSourceSeed";
+import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Resolve a declared mass fold only when assembling its actual tree.
@@ -40,7 +42,7 @@ export function humanBodyTreeMassFold(
       detail =
         "The actual mass original or its consumed parent connection is unavailable";
     else {
-      const seed: IAutoMovieResult<IAutoMovieHumanMassSource.ISeed> =
+      const seed: IAutoMovieResult<IAutoMovieHumanMassSource.ISeed, IAutoMovieGeometryError, null> =
         humanMassSourceSeed(source.part, source.massConnection);
       if (seed.success)
         return {
@@ -48,7 +50,7 @@ export function humanBodyTreeMassFold(
           hostFace: seed.value.owner,
           sourceSeed: seed.value,
         };
-      detail = seed.reason;
+      detail = humanResultReason(seed);
     }
   } catch (error: unknown) {
     detail = error instanceof Error ? error.message : String(error);

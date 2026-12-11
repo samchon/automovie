@@ -6,10 +6,10 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanRangeConstraintAxes } from "./humanRangeConstraintAxes";
 import { humanRangeConstraintOf } from "./humanRangeConstraintOf";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Admit a timed narrowing within the registered joint ranges. */
 export function prepareHumanLimitsNarrowing<Instant extends string>(
@@ -19,7 +19,7 @@ export function prepareHumanLimitsNarrowing<Instant extends string>(
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
   if (end < start)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "to",
       value: props.end,
@@ -57,7 +57,7 @@ export function prepareHumanLimitsNarrowing<Instant extends string>(
         (body !== undefined &&
           (asked.minimum < body.minimum || asked.maximum > body.maximum))
       )
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `joints.${bone}.${axis}`,
           value: asked,

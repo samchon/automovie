@@ -8,9 +8,10 @@ import type {
 
 import type { HumanFrameBefore } from "./HumanFrameBefore";
 import type { HumanFrameDelay } from "./HumanFrameDelay";
+import type { HumanFrameAtResult } from "./HumanFrameAtResult";
 import type { HumanPostureAt } from "./HumanPostureAt";
 import type { IEntityReader } from "./IEntityReader";
-import type { IEntityStage } from "./IEntityStage";
+import type { EntityStage } from "./EntityStage";
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";
 import type { IPreparedHumanFrameReader } from "./IPreparedHumanFrameReader";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
@@ -18,6 +19,8 @@ import { prepareFrameTargetTransform } from "./prepareFrameTargetTransform";
 import { prepareHumanFrameEntity } from "./prepareHumanFrameEntity";
 import { prepareHumanFrameScope } from "./prepareHumanFrameScope";
 import { solveHumanFramePlaces } from "./solveHumanFramePlaces";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * Bind an authored target for reads at action seconds.
@@ -30,7 +33,7 @@ export function prepareHumanFrameReader(
   delay?: HumanFrameDelay,
 ): (before?: HumanFrameBefore) => IPreparedHumanFrameReader {
   const solves: IHumanFrameSolves = solveHumanFramePlaces(context, target);
-  const entity: IEntityStage = prepareHumanFrameEntity(context, target, solves);
+  const entity: EntityStage = prepareHumanFrameEntity(context, target, solves);
   const scoped: ReturnType<typeof prepareHumanFrameScope> =
     prepareHumanFrameScope(context, delay);
   const offset: number = context.offset;
@@ -53,18 +56,27 @@ export function prepareHumanFrameReader(
       },
     };
     const read: IEntityReader = entity({ before, scope, delay: delay ?? 0 });
-    const at = prepareFirstHumanBinding(() =>
+    const at: () => HumanFrameAtResult = prepareFirstHumanBinding((): HumanFrameAtResult =>
       prepareFrameTargetTransform(scope, read),
     );
-    const sample = prepareFirstHumanBinding(() => {
-      const motion = AutoMovieEngineMotionFrame.prepareSample(scope, read.shape);
-      return motion(read.fixed ?? read.at);
+    const sample: () => IPreparedHumanFrameReader["sample"] = prepareFirstHumanBinding((): IPreparedHumanFrameReader["sample"] => {
+      const motion: ReturnType<typeof AutoMovieEngineMotionFrame.prepareSample<HumanPostureAt>> =
+        AutoMovieEngineMotionFrame.prepareSample(scope, read.shape);
+      return motion(read.fixed ?? ((film: number, input?: HumanPostureAt): IAutoMovieMotionFrameTarget.IEntity => requireHumanValidation(read.at(film, input))));
     });
+    function atResult(t: number, input?: HumanPostureAt): ReturnType<HumanFrameAtResult> {
+      const placed: ReturnType<typeof readHumanValidation<ReturnType<HumanFrameAtResult>>> =
+        readHumanValidation(context, (): ReturnType<HumanFrameAtResult> => at()(offset + t, input), t);
+      return placed.success ? placed.value : placed;
+    }
     return {
       at: (t: number, input?: HumanPostureAt): IAutoMovieRigidTransform =>
-        at()(offset + t, input),
+        requireHumanValidation(at()(offset + t, input)),
+      atResult,
       sample: (t: number, input?: HumanPostureAt): IAutoMovieMotionFrameSample =>
         sample()(offset + t, input),
+      sampleResult: (t: number, input?: HumanPostureAt): ReturnType<IPreparedHumanFrameReader["sampleResult"]> =>
+        readHumanValidation(context, (): IAutoMovieMotionFrameSample => sample()(offset + t, input), t),
     };
   };
 }

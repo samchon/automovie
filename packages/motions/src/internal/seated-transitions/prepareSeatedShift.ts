@@ -1,8 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanShift,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -17,11 +18,14 @@ import { SHIFT_INTERRUPTS } from "./prepare-seated-shift/SHIFT_INTERRUPTS";
 /** Register a signed seat shift on the planner's own slide and hold clock. */
 export function prepareSeatedShift(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanShift.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   expectHumanBase(context, "seated");
-  const plan: IAutoMovieMotionHumanActionPlan = shiftPlan(context);
-  admitStationarySeat(context, plan.end);
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const planned = shiftPlan(context);
+  if (!planned.success) return planned;
+  const plan = planned.value;
+  const supports = admitStationarySeat(context, plan.end);
+  if (!supports.success) return supports;
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
     phases: AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "shift", length: plan.end, fixed: true, event: false }],
     }),
@@ -31,4 +35,5 @@ export function prepareSeatedShift(
     decisive: "seatContact",
     interrupts: SHIFT_INTERRUPTS,
   });
+  return { ...planned, value };
 }

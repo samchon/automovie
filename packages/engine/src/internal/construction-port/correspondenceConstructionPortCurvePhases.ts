@@ -1,11 +1,14 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitBand,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { railAtConstructionSplitBand } from "../construction-split/railAtConstructionSplitBand";
+import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import type { ICorrespondenceConstructionPortCurveUnwrapped } from "./ICorrespondenceConstructionPortCurveUnwrapped";
 
 /**
@@ -17,25 +20,21 @@ import type { ICorrespondenceConstructionPortCurveUnwrapped } from "./ICorrespon
 export function correspondenceConstructionPortCurvePhases(
   child: IAutoMovieConstructionSplitBand.ISide,
   loop: readonly AutoMovieVector3Tuple[],
-): IAutoMovieResult<number[]> {
+): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   const turn: number = 2 * Math.PI;
   const samples: number = 8 * loop.length;
-  function at(psi: number): AutoMovieVector3Tuple {
-    return [
-      ...(child.surface.point?.(
-        railAtConstructionSplitBand(child, psi),
-        psi,
-      ) ??
-        child.surface.jet(
-          railAtConstructionSplitBand(child, psi),
-          psi,
-        ).p),
-    ];
+  function at(psi: number): ReturnType<typeof solidSurfacePoint> {
+    const station = railAtConstructionSplitBand(child, psi);
+    return station.success
+      ? solidSurfacePoint(child.surface, station.value, psi)
+      : station;
   }
-  const ring: AutoMovieVector3Tuple[] = Array.from(
-    { length: samples },
-    (_: unknown, j: number): AutoMovieVector3Tuple => at((turn * j) / samples),
-  );
+  const ring: AutoMovieVector3Tuple[] = [];
+  for (let j: number = 0; j < samples; ++j) {
+    const point = at((turn * j) / samples);
+    if (!point.success) return point;
+    ring.push([...point.value]);
+  }
 
   // The ring's centroid and its Newell normal (the polygon's area vector).
   let centre: AutoMovieVector3Tuple = [0, 0, 0];
@@ -51,10 +50,7 @@ export function correspondenceConstructionPortCurvePhases(
     area,
   );
   if (normal === null)
-    return {
-      success: false,
-      reason: "the child's rail ring encloses no area",
-    };
+    return refuseGeometry("construction", "the child's rail ring encloses no area");
   const d0: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
     ring[0]!,
     centre,
@@ -69,10 +65,7 @@ export function correspondenceConstructionPortCurvePhases(
     ),
   );
   if (axis === null)
-    return {
-      success: false,
-      reason: "the child's rail ring starts at its centroid",
-    };
+    return refuseGeometry("construction", "the child's rail ring starts at its centroid");
   // Bound after the refusal, so the hoisted readers below see a present axis.
   const e1: AutoMovieVector3Tuple = axis;
   const e2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
@@ -94,7 +87,7 @@ export function correspondenceConstructionPortCurvePhases(
   function unwrap(
     values: number[],
     what: string,
-  ): IAutoMovieResult<ICorrespondenceConstructionPortCurveUnwrapped> {
+  ): IAutoMovieResult<ICorrespondenceConstructionPortCurveUnwrapped, IAutoMovieGeometryError, null> {
     const angles: number[] = [values[0]!];
     for (let j: number = 1; j <= values.length; ++j)
       angles.push(
@@ -103,24 +96,18 @@ export function correspondenceConstructionPortCurvePhases(
     const total: number = angles[values.length]! - angles[0]!;
     const sense: 1 | -1 = total > 0 ? 1 : -1;
     if (Math.abs(Math.abs(total) - turn) >= 1e-6)
-      return {
-        success: false,
-        reason: `the ${what} turns ${total.toFixed(6)} rad round the child's rail centroid, not once`,
-      };
+      return refuseGeometry("construction", `the ${what} turns ${total.toFixed(6)} rad round the child's rail centroid, not once`);
     for (let j: number = 1; j < angles.length; ++j)
       if (sense * (angles[j]! - angles[j - 1]!) <= 0)
-        return {
-          success: false,
-          reason: `the ${what}'s angle round the child's rail centroid is not monotone at ${j - 1}`,
-        };
+        return refuseGeometry("construction", `the ${what}'s angle round the child's rail centroid is not monotone at ${j - 1}`);
     return { success: true, value: { angles, sense } };
   }
-  const rimResult: IAutoMovieResult<ICorrespondenceConstructionPortCurveUnwrapped> = unwrap(
+  const rimResult: IAutoMovieResult<ICorrespondenceConstructionPortCurveUnwrapped, IAutoMovieGeometryError, null> = unwrap(
     ring.map(angle),
     "child's rail ring",
   );
   if (!rimResult.success) return rimResult;
-  const lapResult: IAutoMovieResult<ICorrespondenceConstructionPortCurveUnwrapped> = unwrap(
+  const lapResult: IAutoMovieResult<ICorrespondenceConstructionPortCurveUnwrapped, IAutoMovieGeometryError, null> = unwrap(
     loop.map(angle),
     "loop",
   );
@@ -129,9 +116,8 @@ export function correspondenceConstructionPortCurvePhases(
   const lap: ICorrespondenceConstructionPortCurveUnwrapped = lapResult.value;
 
   // Invert the ring's unwrapped angle at each loop angle: bracket by the samples, then bisect.
-  const found: number[] = lap.angles
-    .slice(0, loop.length)
-    .map((target: number): number => {
+  const found: number[] = [];
+  for (const target of lap.angles.slice(0, loop.length)) {
       const base: number = rim.angles[0]!;
       const x: number =
         base +
@@ -140,16 +126,16 @@ export function correspondenceConstructionPortCurvePhases(
       while (j < samples - 1 && rim.sense * (rim.angles[j + 1]! - x) < 0) ++j;
       let lo: number = (turn * j) / samples;
       let hi: number = (turn * (j + 1)) / samples;
-      function reading(psi: number): number {
-        return rim.angles[j]! + wrap(angle(at(psi)) - rim.angles[j]!);
-      }
       for (let step: number = 0; step < 48; ++step) {
         const mid: number = (lo + hi) / 2;
-        if (rim.sense * (reading(mid) - x) < 0) lo = mid;
+        const point = at(mid);
+        if (!point.success) return point;
+        const reading: number = rim.angles[j]! + wrap(angle(point.value) - rim.angles[j]!);
+        if (rim.sense * (reading - x) < 0) lo = mid;
         else hi = mid;
       }
-      return (lo + hi) / 2;
-    });
+      found.push((lo + hi) / 2);
+  }
 
   // Unwrap along the clock in the correspondence's direction.
   const direction: number = rim.sense * lap.sense;
@@ -159,10 +145,7 @@ export function correspondenceConstructionPortCurvePhases(
       direction *
       ((((direction * (found[k]! - out[k - 1]!)) % turn) + turn) % turn);
     if (!(step !== 0))
-      return {
-        success: false,
-        reason: `the child's rail phase does not advance at column ${k}`,
-      };
+      return refuseGeometry("construction", `the child's rail phase does not advance at column ${k}`);
     out.push(out[k - 1]! + step);
   }
   return { success: true, value: out };

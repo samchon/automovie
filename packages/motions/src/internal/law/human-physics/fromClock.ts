@@ -21,13 +21,20 @@ export function fromClock(
   offset: number,
   clock: IHumanPhysicsClock,
   resolve?: IAutoMovieMotionHumanActionContext.Instant,
+  notice?: IAutoMovieMotionHumanActionContext["notice"],
 ): IAutoMovieMotionHumanBalance.Window {
   const timing: IHumanPhysicsTiming = { end: clock.end, events: [] };
-  return prepareWindow(
-    humanPhysicsShift(params, law),
+  const request = humanPhysicsShift(params, law);
+  const fitted = request.success ? prepareWindow(
+    request.value,
     offset,
     timing,
     resolve,
     (): readonly IAutoMovieMotionEvent[] => clock.events(),
-  );
+  ) : request;
+  if (notice !== undefined) {
+    for (const warning of fitted.warnings ?? []) notice(warning);
+    if (!fitted.success) for (const finding of fitted.errors) notice(finding);
+  }
+  return fitted.value;
 }

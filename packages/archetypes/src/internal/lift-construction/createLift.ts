@@ -2,7 +2,6 @@ import { AutoMovieEngineBuiltEnvironmentWorkflow } from "@automovie/engine";
 import type {
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
-  IAutoMovieSubjectContribution,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
@@ -39,17 +38,20 @@ export function createLift(
   if (props.landingDepth <= 0)
     throw new Error("Lift landing depth must be a positive number of metres.");
   const windows: Map<string, ILiftInterval[]> = prepareLiftSchedule(props);
-  const use: IAutoMovieEnvironmentModule = (
+  const use = (
     context: IAutoMovieEnvironmentModule.IContext,
-  ): IAutoMovieEnvironmentContribution => {
-    const car: ReturnType<typeof createElevatorArchetype> =
-      createElevatorArchetype(props.car, context.seed);
-    const stops: ILiftStopHeightsStop[] = liftStopHeights(
+  ): IAutoMovieEnvironmentModule.IResult => {
+    const admitted = createElevatorArchetype(props.car, context.seed);
+    if (!admitted.success) return admitted;
+    const car = admitted.value;
+    const placed = liftStopHeights(
       context,
       props.stops,
       car.affordance("entrance").height!,
     );
-    const built: IBuildLiftEnvironmentResult = buildLiftEnvironment({
+    if (!placed.success) return { ...placed, warnings: [...(admitted.warnings ?? []), ...(placed.warnings ?? [])] };
+    const stops: ILiftStopHeightsStop[] = placed.value;
+    const built = buildLiftEnvironment({
       context,
       car,
       stops,
@@ -57,17 +59,22 @@ export function createLift(
       landingDepth: props.landingDepth,
       first: props.schedule[0]!,
     });
-    const lowered: IAutoMovieSubjectContribution =
+    const warnings = [...(admitted.warnings ?? []), ...(placed.warnings ?? []), ...(built.warnings ?? [])];
+    if (!built.success) return { ...built, warnings };
+    const assembly: IBuildLiftEnvironmentResult = built.value;
+    const lowered =
       AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(
-        built.environment,
+        assembly.environment,
       );
-    return {
-      ...lowered,
-      anchors: built.anchors,
-      props: built.props,
+    const findings = [...warnings, ...(lowered.warnings ?? [])];
+    if (!lowered.success) return { ...lowered, warnings: findings };
+    const value: IAutoMovieEnvironmentContribution = {
+      ...lowered.value,
+      anchors: assembly.anchors,
+      props: assembly.props,
       objectMotions: [
         liftObjectMotion(
-          built.environment,
+          assembly.environment,
           car,
           stops,
           props.schedule,
@@ -75,6 +82,7 @@ export function createLift(
         ),
       ],
     };
+    return { success: true, value, warnings: findings };
   };
   function transfer(
     crossing: AutoMovieArchetypeEnvironment.ILiftCrossing,

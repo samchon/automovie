@@ -5,10 +5,13 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanJump,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -22,7 +25,6 @@ import type { IFitJumpAbsorptionPath } from "./IFitJumpAbsorptionPath";
 import type { IJumpAirborneShape } from "./IJumpAirborneShape";
 import type { IJumpPhasesScope } from "./IJumpPhasesScope";
 import type { IJumpPushProps } from "./IJumpPushProps";
-import type { IPrepareJumpPostureConstruction } from "./IPrepareJumpPostureConstruction";
 import { JUMP_JOINTS_LANDING } from "./JUMP_JOINTS_LANDING";
 import { prepareFitJumpAbsorption } from "./prepareFitJumpAbsorption";
 import { prepareJumpGroundPosture } from "./prepareJumpGroundPosture";
@@ -42,12 +44,11 @@ import { prepareJumpTouchdownRotation } from "./prepareJumpTouchdownRotation";
  * airborne posture. Read from the plan's context, take-off, landing and
  * flight.
  * Parameter scope: What the plan's phases are built from.
- * Returns: The plan.
- * When the requested rotating landing is incompatible.
+ * Returns: The plan or the touchdown finding that prevents it.
  */
 export function jumpPhases(
   scope: IJumpPhasesScope,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   const {
     context,
     PUSH,
@@ -296,7 +297,18 @@ export function jumpPhases(
   function landed(t: number): IAutoMovieMotionHumanPosture {
     return landingGround(landingDemand(t), undefined, landingArms(t));
   }
-  const prepared: IPrepareJumpPostureConstruction = prepareJumpPosture(
+  const touchdownRequirement: IAutoMovieMotionHumanFlight.ITouchdown | undefined =
+    rotates
+      ? prepareJumpTouchdownRotation(
+          body,
+          caught,
+          caughtCentre,
+          headingChange,
+          context.subject,
+          context.offset + touchdown,
+        )
+      : undefined;
+  const prepared: ReturnType<typeof prepareJumpPosture> = prepareJumpPosture(
     body,
     model,
     shape,
@@ -311,24 +323,20 @@ export function jumpPhases(
     },
     rotation,
     { pushing, landed },
-    rotates
-      ? prepareJumpTouchdownRotation(
-          body,
-          caught,
-          caughtCentre,
-          headingChange,
-          context.subject,
-        )
-      : undefined,
+    touchdownRequirement,
   );
+  if (!prepared.success) return prepared;
   // The takeoff impulse and landing absorption end at settled. The remaining
   // ascent follows the authored return curve from zero velocity.
   return {
-    end,
-    events,
-    contacts,
-    physicalWindow: { start: 0, end: settled },
-    ...prepared.declared,
-    posture: prepared.posture,
+    ...prepared,
+    value: {
+      end,
+      events,
+      contacts,
+      physicalWindow: { start: 0, end: settled },
+      ...prepared.value.declared,
+      posture: prepared.value.posture,
+    },
   };
 }

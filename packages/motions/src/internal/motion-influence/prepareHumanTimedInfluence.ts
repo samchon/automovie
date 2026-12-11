@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_INFLUENCE_RAMP } from "./HUMAN_INFLUENCE_RAMP";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * An influence over two instants, its ramps 0.1 of the window each and its
@@ -16,8 +16,9 @@ import { HUMAN_INFLUENCE_RAMP } from "./HUMAN_INFLUENCE_RAMP";
  * the window exactly when the rise is given as that rest,
  * `AutoMovieMotionHumanPhases.span(phases, start, end) - fall`: the span reads
  * the same instants, so the subtraction is the one made here. Two spans read
- * separately can pass the window by the rounding of their instants and are
- * refused.
+ * separately pass the window by the rounding of their instants, a few ulps;
+ * that rounding is admitted and the ramp pinned to its room, while a
+ * material excess is refused.
  */
 export function prepareHumanTimedInfluence<Instant extends string>(
   at: (instant: Instant) => number,
@@ -27,7 +28,7 @@ export function prepareHumanTimedInfluence<Instant extends string>(
   const end: number = at(spec.end);
   const window: number = end - start;
   if (window <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "end",
       value: spec.end,
@@ -41,14 +42,17 @@ export function prepareHumanTimedInfluence<Instant extends string>(
       reason: `"${spec.end}" falls at ${end} s, not after "${spec.start}" at ${start} s`,
       fix: "close the window at an instant after the one that opens it",
     });
-  const rise: number = spec.rise ?? HUMAN_INFLUENCE_RAMP * window;
-  const fall: number = spec.fall ?? HUMAN_INFLUENCE_RAMP * window;
-  for (const [axis, ramp, room] of [
-    ["fall", fall, window],
-    ["rise", rise, window - fall],
-  ] as const)
+  let rise: number = spec.rise ?? HUMAN_INFLUENCE_RAMP * window;
+  let fall: number = spec.fall ?? HUMAN_INFLUENCE_RAMP * window;
+  // A ramp given as a span read apart from `end - start` rounds a few ulps
+  // past its room; admit no more than that rounding and pin the ramp to its
+  // room, so the ramps still fill the window exactly.
+  const slack: number =
+    8 * Number.EPSILON * Math.max(1, window, Math.abs(start), Math.abs(end));
+  const check = (axis: "fall" | "rise", ramp: number, room: number): number => {
+    if (ramp > room && ramp - room <= slack) return room;
     if (ramp < 0 || ramp > room)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis,
         value: ramp,
@@ -61,9 +65,13 @@ export function prepareHumanTimedInfluence<Instant extends string>(
         reason: `the ramps take ${rise} s and ${fall} s of a ${window} s window`,
         fix: "shorten the ramps to fit the window together",
       });
+    return ramp;
+  };
+  fall = check("fall", fall, window);
+  rise = check("rise", rise, window - fall);
   const peak: number = spec.peak ?? 1;
   if (peak < 0 || peak > 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "peak",
       value: peak,

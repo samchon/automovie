@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanHeadDomeHostLocate } from "./humanHeadDomeHostLocate";
+import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * First bracketed regular contact of the unchanged nominal cap axis and its
@@ -33,11 +34,11 @@ export function humanHeadDomeHostContact(
 ): IAutoMovieHumanHeadDomeHost.IHost {
   const admitted: IAutoMovieLoftViewSource.IResult | null =
     AutoMovieEngineLoftViewSource.create(parent);
-  if (admitted === null || admitted.source === null)
+  if (admitted === null || !admitted.success)
     throw new Error(
       `Dome parent ${parent.name} has no admitted original direct field`,
     );
-  const source: IAutoMovieLoftViewSource.ISource = admitted.source;
+  const source: IAutoMovieLoftViewSource.ISource = admitted.value;
   const first: IAutoMovieLoftSectionFrame = parent.axis.at(source.domain[0]);
   const normal: [number, number, number] = [
     first.v[1] * first.u[2] - first.v[2] * first.u[1],
@@ -123,7 +124,7 @@ export function humanHeadDomeHostContact(
   function readValues(station: number): IAutoMovieLoftViewRead.IValues {
     const reading = AutoMovieEngineLoftViewRead.values(source, station);
     if (!reading.success)
-      throw new Error(`Dome parent ${parent.name}: ${reading.reason}`);
+      throw new Error(`Dome parent ${parent.name}: ${humanResultReason(reading)}`);
     return reading.value;
   }
   const values: IAutoMovieLoftViewRead.IValues | null =

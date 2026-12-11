@@ -6,6 +6,7 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionChain,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLook,
@@ -13,16 +14,18 @@ import type {
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionInfluence,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanChainPlaced } from "../limb-chain-placement/IHumanChainPlaced";
 import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
 import { humanChainBetween } from "../limb-chain-placement/humanChainBetween";
@@ -45,28 +48,33 @@ import { prepareHeldSite } from "./prepareHeldSite";
 export function prepareHumanLookAim<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanLook.IAim<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
-  const influence: IAutoMovieMotionInfluence = props.phases.influence(props);
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  const timed: IAutoMovieResult<IAutoMovieMotionInfluence, IAutoMovieMotionError, null> =
+    readHumanValidation(context, (): IAutoMovieMotionInfluence => props.phases.influence(props));
+  if (!timed.success) return timed;
+  const influence: IAutoMovieMotionInfluence = timed.value;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  const carrier: AutoMovieHumanoidBone =
-    props.effector.type === "bone"
-      ? props.effector.bone
-      : holdingSide(context, props.effector.prop) === "left"
-        ? "leftHand"
-        : "rightHand";
+  let carrier: AutoMovieHumanoidBone;
+  if (props.effector.type === "bone") carrier = props.effector.bone;
+  else {
+    const hand: ReturnType<typeof holdingSide> = holdingSide(context, props.effector.prop);
+    if (!hand.success) return hand;
+    carrier = hand.value === "left" ? "leftHand" : "rightHand";
+  }
   const bones: AutoMovieHumanoidBone[] | null = humanChainBetween(
     body,
     props.root,
     carrier,
   );
   if (bones === null)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
+      performer: context.subject,
       axis: "root",
       value: props.root,
       reason: `${carrier} does not descend from ${props.root}, so no chain from it turns the axis`,
       fix: `name ${carrier} or one of its ancestors as the root`,
-    });
+    }, context.offset + influence.start);
   const chain: IHumanChainPrepared = prepareHumanChain(body, bones);
   const tolerance: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "contact.turn" });
@@ -74,10 +82,12 @@ export function prepareHumanLookAim<Instant extends string>(
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   // A held prop's site, in the carrying hand's frame: read once, at the
   // window's opening, on the posture the act was entered in.
-  const offset: IAutoMovieRigidTransform | undefined =
+  const attached: ReturnType<typeof prepareHeldSite> | undefined =
     props.effector.type === "held"
-      ? prepareHeldSite(context, chain, props.effector, entry)(influence.start)
+      ? prepareHeldSite(context, chain, props.effector, entry, influence.start)
       : undefined;
+  if (attached?.success === false) return attached;
+  const offset: IAutoMovieRigidTransform | undefined = attached?.value;
   const full: number = influence.start + influence.rise;
   const back: number = influence.end - influence.fall;
   const times: number[] = back > full ? [full, back] : [full];
@@ -95,11 +105,18 @@ export function prepareHumanLookAim<Instant extends string>(
     Math.abs(world.y) > VERTICAL
       ? AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(entry), LEFT)
       : UP;
-  const target: (t: number) => IAutoMovieRigidTransform =
-    AutoMovieMotionHumanFrame.prepareAt(context, {
-      target: props.target,
-      delay: props.delay,
-    });
+  type IFrameAt = (t: number) => IAutoMovieRigidTransform;
+  const target: IAutoMovieResult<IFrameAt, IAutoMovieMotionError, null> =
+    readHumanValidation(context, (): IFrameAt => AutoMovieMotionHumanFrame.prepareAt(context, {
+      target: props.target, delay: props.delay,
+    }), influence.start);
+  if (!target.success) return target;
+  const sampleTarget: IFrameAt = target.value;
+  function readTarget(time: number): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+    return readHumanValidation(context, (): IAutoMovieRigidTransform => sampleTarget(time), time);
+  }
+  const frozen: ReturnType<typeof readTarget> | undefined = live ? undefined : readTarget(influence.start);
+  if (frozen?.success === false) return frozen;
   // The chain solved once per key on the entry posture, refused where the
   // axis cannot come within the tolerance of the target.
   const turning: ReturnType<typeof AutoMovieEngineMotionChain.prepareAim> =
@@ -112,28 +129,30 @@ export function prepareHumanLookAim<Instant extends string>(
         tolerance: AutoMovieEngineMotionChain.AIM_TOLERANCE,
       },
     });
-  const fitted: IFitted[] = times.map(
-    (time: number): IFitted => {
+  const fitted: IFitted[] = [];
+  for (const time of times) {
+      const goal: ReturnType<typeof readTarget> = frozen ?? readTarget(time);
+      if (!goal.success) return goal;
       const result: IAutoMovieMotionChain.IAimResult = turning({
         base: placed.base,
         parent: placed.parent,
-        target: target(live ? time : influence.start).position,
+        target: goal.value.position,
         up,
       });
       if (result.residual > tolerance.value)
-        throw new AutoMovieMotionHumanRefusal({
+        return refuseHumanMotion({
           kind: "reach",
+          performer: context.subject,
           axis: "target",
           value: result.residual,
           reason: `at ${time.toFixed(3)} s the chain from ${props.root} turns the axis no nearer than ${result.residual.toFixed(1)} degrees of the target`,
           fix: "start the chain from a joint nearer the trunk, or turn the body toward the target first",
-        });
-      return {
+        }, context.offset + time, goal.value.position);
+      fitted.push({
         time,
         posture: write(entry, placed, result.rotations),
-      };
-    },
-  );
+      });
+  }
   const window: IHumanTrackKeys = humanInfluenceKeys(influence);
   // The live input is this aim's own: its chain, which no other aim of the act
   // turns over the same window, and the second the window opens.
@@ -141,7 +160,7 @@ export function prepareHumanLookAim<Instant extends string>(
   // A live target is followed at every sample: each bone takes an even share
   // of the turn that remains to it, the last one all of it.
   if (live)
-    return prepareHumanPart({
+    return { success: true, value: prepareHumanPart({
       tracks: [
         prepareHumanAimTrack({
           ...window,
@@ -166,8 +185,8 @@ export function prepareHumanLookAim<Instant extends string>(
         },
       ],
       defaults: [tolerance.use],
-    });
-  return prepareHumanPart({
+    }) };
+  return { success: true, value: prepareHumanPart({
     tracks: bones.map(
       (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
         prepareHumanJointTrack({
@@ -188,5 +207,5 @@ export function prepareHumanLookAim<Instant extends string>(
         }),
     ),
     defaults: [tolerance.use],
-  });
+  }) };
 }

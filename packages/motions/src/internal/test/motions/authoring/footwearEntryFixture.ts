@@ -15,6 +15,7 @@ import assert from "node:assert/strict";
 
 import { wardrobeTemplatePlanFixtures } from "./wardrobeTemplatePlanFixtures";
 import { motionActionContext } from "../motionActionContext";
+import { requireMotionValue } from "../requireMotionValue";
 
 /** Prepare a supported seated entry with a displayed grip on the shoe. */
 export function footwearEntryFixture(body: IAutoMovieMotionHumanBody): {
@@ -32,7 +33,7 @@ export function footwearEntryFixture(body: IAutoMovieMotionHumanBody): {
   });
   const sit = AutoMovieMotionHumanAuthoring.prepare(standing, {
     phases: down,
-    base: AutoMovieMotionHumanBase.sitDown(standing, {
+    base: requireMotionValue(AutoMovieMotionHumanBase.sitDown(standing, {
       phases: down,
       times: { contact: "touch", seated: "settle" },
       seat: {
@@ -47,7 +48,7 @@ export function footwearEntryFixture(body: IAutoMovieMotionHumanBody): {
         yaw: 0,
         depth: 0.45,
       },
-    }),
+    })),
     parts: [],
   });
   assert.ok(sit.ends);

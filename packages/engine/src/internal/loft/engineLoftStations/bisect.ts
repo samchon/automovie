@@ -1,4 +1,4 @@
-import type { IAutoMovieLoftChain } from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieLoftChain, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieEngineLoftChain } from "../../../geometry/AutoMovieEngineLoftChain";
 import { PROBES } from "./PROBES";
@@ -15,7 +15,7 @@ export function bisect(
   to: number,
   tolerance: number,
   depth: number = 8,
-): number[] {
+): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   const probes: number[] = Array.from(
     { length: PROBES },
     (_: unknown, i: number): number => (2 * Math.PI * i) / PROBES,
@@ -28,7 +28,7 @@ export function bisect(
     to,
   ];
   const out: number[] = [from];
-  function at(s: number): Ring {
+  function at(s: number): IAutoMovieResult<Ring, IAutoMovieGeometryError, null> {
     return AutoMovieEngineLoftChain.ring(chain, s, probes);
   }
   function split(
@@ -37,12 +37,13 @@ export function bisect(
     level: number,
     ra: Ring,
     rb: Ring,
-  ): void {
+  ): IAutoMovieResult<null, IAutoMovieGeometryError> {
     if (level < depth) {
       const m: number = (a + b) / 2;
-      const rm: Ring = at(m);
+      const rm: IAutoMovieResult<Ring, IAutoMovieGeometryError, null> = at(m);
+      if (!rm.success) return rm;
       let error: number = 0;
-      rm.forEach((p: [number, number, number], i: number): void => {
+      rm.value.forEach((p: [number, number, number], i: number): void => {
         error = Math.max(
           error,
           Math.hypot(
@@ -53,18 +54,21 @@ export function bisect(
         );
       });
       if (error > tolerance) {
-        split(a, m, level + 1, ra, rm);
-        split(m, b, level + 1, rm, rb);
-        return;
+        const left: IAutoMovieResult<null, IAutoMovieGeometryError> = split(a, m, level + 1, ra, rm.value);
+        return left.success ? split(m, b, level + 1, rm.value, rb) : left;
       }
     }
     out.push(b);
+    return { success: true, value: null };
   }
-  let last: Ring = at(marks[0]!);
+  let last: IAutoMovieResult<Ring, IAutoMovieGeometryError, null> = at(marks[0]!);
+  if (!last.success) return last;
   for (let i: number = 1; i < marks.length; i++) {
-    const next: Ring = at(marks[i]!);
-    split(marks[i - 1]!, marks[i]!, 0, last, next);
+    const next: IAutoMovieResult<Ring, IAutoMovieGeometryError, null> = at(marks[i]!);
+    if (!next.success) return next;
+    const interval: IAutoMovieResult<null, IAutoMovieGeometryError> = split(marks[i - 1]!, marks[i]!, 0, last.value, next.value);
+    if (!interval.success) return interval;
     last = next;
   }
-  return out;
+  return { success: true, value: out };
 }

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieMotionHumanCut } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCutRow } from "./prepareHumanCutRow";
 import { prepareHumanCutTable } from "./prepareHumanCutTable";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const walk: IAutoMovieMotionHumanCut.IRow = {
   target: "walk",
@@ -44,7 +44,7 @@ test("refuses the first row whose window overlaps an earlier row of its target",
     assert.throws(
       (): unknown => prepareHumanCutTable({ rows }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "cut" &&
         error.axis === axis,
     );
@@ -55,7 +55,7 @@ test("refuses a bad row by the row's own refusal before any overlap", () => {
     (): unknown =>
       prepareHumanCutTable({ rows: [walk, { ...walk, blend: -1 }] }),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "parameter" &&
       error.axis === "blend",
   );

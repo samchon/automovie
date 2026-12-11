@@ -1,4 +1,14 @@
+import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanRange } from "@automovie/interface";
+import { requireHumanValidation } from "../../human-refusal-diagnostics/requireHumanValidation";
 import { prepareHumanRangeDegrees } from "../../reach-range/prepareHumanRangeDegrees";
+
+function jointGestureDegrees(
+  bone: AutoMovieHumanoidBone,
+  motion: IAutoMovieMotionHumanRange.Motion,
+  amount: IAutoMovieMotionHumanRange.Amount,
+): number {
+  return requireHumanValidation(prepareHumanRangeDegrees(bone, motion)(amount));
+}
 
 /*
  * The joints a gesture moves directly.
@@ -28,17 +38,17 @@ export const ANGLES = {
   /**
    * The head's flexion in a nod.
    */
-  nod: prepareHumanRangeDegrees("head", "flexion")("light"),
+  nod: jointGestureDegrees("head", "flexion", "light"),
 
   /**
    * The head's turn either way in a shake.
    */
-  shake: prepareHumanRangeDegrees("head", "external")("light"),
+  shake: jointGestureDegrees("head", "external", "light"),
 
   /**
    * The girdles' rise in a shrug.
    */
-  shrug: prepareHumanRangeDegrees("leftShoulder", "abduction")({
+  shrug: jointGestureDegrees("leftShoulder", "abduction", {
     level: "half",
     scale: 1.2,
   }),
@@ -46,12 +56,12 @@ export const ANGLES = {
   /**
    * The head's tilt in a shrug.
    */
-  shrugHead: prepareHumanRangeDegrees("head", "abduction")("slight"),
+  shrugHead: jointGestureDegrees("head", "abduction", "slight"),
 
   /**
    * The head's extension in a chin lift.
    */
-  chinLift: prepareHumanRangeDegrees("head", "extension")({
+  chinLift: jointGestureDegrees("head", "extension", {
     level: "light",
     scale: 1.2,
   }),
@@ -59,7 +69,7 @@ export const ANGLES = {
   /**
    * The girdles' retraction in squared shoulders.
    */
-  square: prepareHumanRangeDegrees("leftShoulder", "extension")({
+  square: jointGestureDegrees("leftShoulder", "extension", {
     level: "deep",
     scale: 0.9,
   }),
@@ -67,7 +77,7 @@ export const ANGLES = {
   /**
    * The chest's extension in squared shoulders.
    */
-  squareChest: prepareHumanRangeDegrees("chest", "extension")({
+  squareChest: jointGestureDegrees("chest", "extension", {
     level: "light",
     scale: 0.8,
   }),
@@ -75,7 +85,7 @@ export const ANGLES = {
   /**
    * The chest's flexion in a slump.
    */
-  slumpChest: prepareHumanRangeDegrees("chest", "flexion")({
+  slumpChest: jointGestureDegrees("chest", "flexion", {
     level: "light",
     scale: 1.2,
   }),
@@ -83,7 +93,7 @@ export const ANGLES = {
   /**
    * The spine's flexion in a slump.
    */
-  slumpSpine: prepareHumanRangeDegrees("spine", "flexion")({
+  slumpSpine: jointGestureDegrees("spine", "flexion", {
     level: "slight",
     scale: 0.75,
   }),
@@ -91,7 +101,7 @@ export const ANGLES = {
   /**
    * The head's flexion in a slump.
    */
-  slumpHead: prepareHumanRangeDegrees("head", "flexion")({
+  slumpHead: jointGestureDegrees("head", "flexion", {
     level: "light",
     scale: 0.9,
   }),
@@ -99,7 +109,7 @@ export const ANGLES = {
   /**
    * The girdles' protraction in a slump.
    */
-  slumpGirdle: prepareHumanRangeDegrees("leftShoulder", "flexion")({
+  slumpGirdle: jointGestureDegrees("leftShoulder", "flexion", {
     level: "light",
     scale: 1.3,
   }),
@@ -107,5 +117,5 @@ export const ANGLES = {
   /**
    * The fingers' curl in a beckon.
    */
-  beckon: prepareHumanRangeDegrees("leftIndexProximal", "flexion")("deep"),
+  beckon: jointGestureDegrees("leftIndexProximal", "flexion", "deep"),
 } as const;

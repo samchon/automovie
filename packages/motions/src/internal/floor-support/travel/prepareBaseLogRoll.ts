@@ -1,18 +1,21 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLogRoll,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../../authoring/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHeldBase } from "../../entry-support/prepareHeldBase";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import { poseKeysResult } from "../../pose/poseKeys";
 import { HALF } from "./HALF";
 import { LOG } from "./LOG";
 import { admit } from "./admit";
@@ -22,16 +25,22 @@ import { count } from "./count";
 export function prepareBaseLogRoll(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanLogRoll,
-): IAutoMovieMotionHumanLogRoll.IPrepared {
+): IAutoMovieResult<
+  IAutoMovieMotionHumanLogRoll.IPrepared,
+  IAutoMovieMotionError,
+  Pick<IAutoMovieMotionHumanLogRoll.IPrepared, "phases" | "base"> | null
+> {
   if (context.entry.base.kind !== "lying")
-    throw new AutoMovieMotionHumanRefusal({
+    return humanValidationFailure(context, [{
       kind: "base",
       axis: "toward",
       value: props.toward,
       reason: "a log roll starts lying",
       fix: "lie down first",
-    });
-  const p: IAutoMovieMotionHumanLogRoll = admit(props);
+    }], 0, context.entry.posture.root);
+  const admitted: ReturnType<typeof admit> = admit(props);
+  if (!admitted.success) return admitted;
+  const p: IAutoMovieMotionHumanLogRoll = admitted.value;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const from: IAutoMovieMotionHumanPose.ILying = AutoMovieMotionHumanPose.lain(
     entry,
@@ -54,21 +63,23 @@ export function prepareBaseLogRoll(
   const pelvis: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: { type: "link", link: "hips" },
   })(0).position;
-  const halves: number = count(p, from.turn, step, pelvis, travel);
+  const measured: ReturnType<typeof count> = count(p, from.turn, step, pelvis, travel);
+  if (!measured.success) return measured;
+  const halves: number = measured.value;
   if (!Number.isSafeInteger(halves) || halves < 1 || halves >= 0xffff_ffff)
-    throw new AutoMovieMotionHumanRefusal({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "halfTurns",
       value: halves,
       reason: "a log roll requires a whole number of half turns",
       fix: "give a positive whole count or a closer floor point",
-    });
+    }]);
   const instants: string[] = Array.from(
     { length: halves - 1 },
     (_: unknown, k: number): string => `half${k + 1}`,
   );
-  const phases: IAutoMovieMotionHumanPhases<string> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       ...(p.manner === undefined ? {} : { manner: p.manner }),
       phases: [
         { name: "rolling", length: { type: "range", range: HALF } },
@@ -83,6 +94,8 @@ export function prepareBaseLogRoll(
         { name: "settled", length: 0, still: true },
       ],
     });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
   const keys: IAutoMovieMotionHumanPose.IKey<string>[] = Array.from(
     { length: halves + 1 },
     (_: unknown, k: number): IAutoMovieMotionHumanPose.IKey<string> => ({
@@ -100,7 +113,7 @@ export function prepareBaseLogRoll(
       },
     }),
   );
-  const part: IAutoMovieMotionHumanLogRoll.IPrepared["part"] = AutoMovieMotionHumanPose.keys(
+  const rolled: ReturnType<typeof poseKeysResult> = poseKeysResult(
     context,
     {
       phases,
@@ -118,11 +131,15 @@ export function prepareBaseLogRoll(
       pivot: "hips",
     },
   );
+  const held: IAutoMovieMotionHumanLogRoll.IPrepared["base"] = prepareHeldBase(context, { phases }, "lying");
+  const warnings: readonly IAutoMovieMotionError[] = [...(clock.warnings ?? []), ...(rolled.warnings ?? [])];
+  if (!rolled.success)
+    return { ...rolled, value: { phases, base: held }, ...(warnings.length === 0 ? {} : { warnings }) };
   const base: IAutoMovieMotionHumanLogRoll.IPrepared["base"] = {
-    ...prepareHeldBase(context, { phases }, "lying"),
+    ...held,
     // The rolling collider replaces the initial fixed body contact.
     contacts: [],
     ends: context.entry.base,
   };
-  return { phases, base, part };
+  return { success: true, value: { phases, base, part: rolled.value }, ...(warnings.length === 0 ? {} : { warnings }) };
 }

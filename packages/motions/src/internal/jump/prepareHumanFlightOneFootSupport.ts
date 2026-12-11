@@ -6,6 +6,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidSocket,
@@ -24,7 +26,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanFlightIncoming } from "../airborne-motion/prepareHumanFlightIncoming";
@@ -32,6 +33,7 @@ import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { UP } from "../reference-frames/UP";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
@@ -46,37 +48,51 @@ import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
 import { prepareOneFootLandingCourse } from "./prepareOneFootLandingCourse";
 import { prepareOneFootPushCourse } from "./prepareOneFootPushCourse";
 import { prepareOneFootRocker } from "./prepareOneFootRocker";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Prepare a single displayed support through absorption or ball-pivot push. */
 export function prepareHumanFlightOneFootSupport(
   context: IAutoMovieMotionHumanActionContext,
   props: IOneFootSupport,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { start, end, clockEnd, side, height }: IOneFootSupport = props;
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
-  const bound: typeof AutoMovieMotionHumanRefusal.Bound =
-    AutoMovieMotionHumanRefusal.Bound;
   const takeoff: boolean = props.type === "takeoff";
   const landing: boolean = props.type === "landing";
-  bound.within("start", start, 0, clockEnd, "s");
-  if (props.type === "landing") {
-    bound.within("end", end, start, clockEnd, "s", "minimum");
-    if (props.depth !== undefined) bound.within("depth", props.depth, 0, 130, "deg");
-  } else {
-    bound.within("pivot", props.pivot, start, clockEnd, "s", "both");
-    bound.within("end", end, props.pivot, clockEnd, "s", "minimum");
-    if (props.type === "rebound") bound.above("depth", props.depth, 0, "m");
-    bound.within("heel", props.heel, 0, 45, "deg", "minimum");
-    bound.above("velocity.y", props.velocity.y, 0, "m/s");
+  const ranges = props.type === "landing" ? [
+    ["start", start, 0, clockEnd, "s", undefined],
+    ["end", end, start, clockEnd, "s", "minimum"],
+    ["depth", props.depth, 0, 130, "deg", undefined],
+  ] as const : [
+    ["start", start, 0, clockEnd, "s", undefined],
+    ["pivot", props.pivot, start, clockEnd, "s", "both"],
+    ["end", end, props.pivot, clockEnd, "s", "minimum"],
+    ["depth", props.type === "rebound" ? props.depth : undefined, 0, null, "m", "minimum"],
+    ["heel", props.heel, 0, 45, "deg", "minimum"],
+    ["velocity.y", props.velocity.y, 0, null, "m/s", "minimum"],
+  ] as const;
+  for (const [axis, value, minimum, maximum, unit, open] of ranges) {
+    if (value === undefined) continue;
+    const admitted = admitHumanNumericRange(axis, value, {
+      kind: "range", minimum, maximum, unit, ...(open === undefined ? {} : { open }),
+    });
+    if (!admitted.success) return admitted;
   }
-  const incoming: ReturnType<typeof prepareHumanFlightIncoming> | undefined =
+  const arrivedAt =
     takeoff ? undefined : prepareHumanFlightIncoming(context, start);
+  if (arrivedAt?.success === false) return arrivedAt;
+  const incoming = arrivedAt?.value;
   const posture: IAutoMovieMotionHumanPosture =
     incoming?.posture ?? prepareHumanBeneath(context)(start);
   if (!takeoff && incoming?.motion === undefined && entry.base.kind !== "airborne")
-    throw oneFootReachRefusal("start", start, "touchdown needs a descending displayed approach");
+    return oneFootReachRefusal("start", start, "touchdown needs a descending displayed approach", context.offset + start, posture.root);
   const v0: IAutoMovieVector3 = incoming?.motion?.((pose): IAutoMovieVector3 => pose.root) ?? entry.velocity.linear;
-  if (!takeoff) bound.above("incoming descent", -v0.y, 0, "m/s");
+  if (!takeoff) {
+    const descending = admitHumanNumericRange("incoming descent", -v0.y, {
+      kind: "range", minimum: 0, maximum: null, unit: "m/s", open: "minimum",
+    });
+    if (!descending.success) return descending;
+  }
 
   const foot: AutoMovieHumanoidBone = `${side}Foot`;
   const toes: AutoMovieHumanoidBone = `${side}Toes`;
@@ -113,11 +129,12 @@ export function prepareHumanFlightOneFootSupport(
     UP,
   );
   if (up.y < ONE_FOOT_UP_LIMIT)
-    throw oneFootReachRefusal("support", up.y, "the bearing foot must arrive level");
+    return oneFootReachRefusal("support", up.y, "the bearing foot must arrive level", context.offset + start, ankle.worldPosition);
   for (const socket of plate) {
-    const clearance: number = point(shown, socket).y - height;
+    const shownPoint = point(shown, socket);
+    const clearance: number = shownPoint.y - height;
     if (Math.abs(clearance) > AutoMovieEngineFilmTolerance.SITE)
-      throw oneFootReachRefusal(socket, clearance, "the displayed foot must arrive on its declared plane");
+      return oneFootReachRefusal(socket, clearance, "the displayed foot must arrive on its declared plane", context.offset + start, shownPoint);
   }
 
   const toe: IAutoMovieJointPose | undefined = admitted.joints.find(
@@ -140,7 +157,7 @@ export function prepareHumanFlightOneFootSupport(
     AutoMovieEngineQuaternion.angle(target.rotation, ankle.worldRotation) * 180 / Math.PI > AutoMovieEngineFilmTolerance.SITE_ATTITUDE ||
     AutoMovieEngineQuaternion.rotateVector(target.rotation, UP).y < ONE_FOOT_UP_LIMIT
   ))
-    throw oneFootReachRefusal("target", target.position, "the displayed sole must meet its fixed, level landing target");
+    return oneFootReachRefusal("target", target.position, "the displayed sole must meet its fixed, level landing target", context.offset + start, arrived);
   const fixedSole: IAutoMovieVector3 = target?.position ?? (landing ? { ...arrived, y: height } : arrived);
   const rotation: IAutoMovieRigidTransform["rotation"] = target?.rotation ?? ankle.worldRotation;
   const flat: IAutoMovieMotionHumanFoot.IPlacement = !landing
@@ -166,9 +183,14 @@ export function prepareHumanFlightOneFootSupport(
           prepareHipJoints(body)(posture.root, humanPostureHeading(posture), posture.joints.hips)[side],
           flat.ankle,
         );
-  if (props.type !== "rebound") bound.above("depth", depth, 0, "m");
+  if (props.type !== "rebound") {
+    const compression = admitHumanNumericRange("depth", depth, {
+      kind: "range", minimum: 0, maximum: null, unit: "m", open: "minimum",
+    });
+    if (!compression.success) return compression;
+  }
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const course: IOneFootRootCourse = props.type === "landing"
+  const prepared = props.type === "landing"
     ? prepareOneFootLandingCourse(posture.root, v0, start, end, depth, share)
     : prepareOneFootPushCourse(
         posture.root,
@@ -178,6 +200,8 @@ export function prepareHumanFlightOneFootSupport(
         rocker!(1).placement.ankle.y - flat.ankle.y,
         share,
       );
+  if (!prepared.success) return prepared;
+  const course: IOneFootRootCourse = prepared.value;
   const swing: ReturnType<typeof prepareHumanFlightPushArms> = prepareHumanFlightPushArms(
     posture.joints,
     props.type === "takeoff" && props.arms,
@@ -198,29 +222,38 @@ export function prepareHumanFlightOneFootSupport(
   let terminal: IAutoMoviePose | undefined;
   let compressed: IAutoMovieResolvedBones | undefined;
   for (const time of [start, course.bottom, end]) {
-    // The ordinary limb fit already admits its exact reach before solving.
-    terminal = resolve(read(time)).pose;
+    const fitted: IAutoMovieResult<IAutoMoviePose, IAutoMovieMotionError, null> =
+      readHumanValidation(
+        context,
+        (): IAutoMoviePose => resolve(read(time)).pose,
+        time,
+      );
+    if (!fitted.success) return fitted;
+    terminal = fitted.value;
     const displayed: IAutoMovieResolvedBones = bonesAt(terminal);
     if (time === course.bottom) compressed = displayed;
     const pivot: boolean = !landing && time >= course.bottom;
     const socket: AutoMovieHumanoidSocket = pivot ? ballSocket : soleSocket;
     const fixed: IAutoMovieVector3 = pivot ? fixedBall! : fixedSole;
+    const bearing = point(displayed, socket);
     const error: number = AutoMovieEngineVector3.distance(
-      point(displayed, socket),
+      bearing,
       fixed,
     );
     if (error > AutoMovieEngineFilmTolerance.SITE)
-      throw oneFootReachRefusal(socket, error, "the fitted support must keep its displayed contact");
-    const toeClearance: number = point(displayed, toeSocket).y - height;
+      return oneFootReachRefusal(socket, error, "the fitted support must keep its displayed contact", context.offset + time, bearing);
+    const toePoint = point(displayed, toeSocket);
+    const toeClearance: number = toePoint.y - height;
     if (toeClearance < -AutoMovieEngineFilmTolerance.RIGID)
-      throw oneFootReachRefusal(toeSocket, toeClearance, "the toe must articulate above the floor as the heel rises");
+      return oneFootReachRefusal(toeSocket, toeClearance, "the toe must articulate above the floor as the heel rises", context.offset + time, toePoint);
   }
   // The swing leg keeps its displayed angles, so its lowest world clearance
   // occurs exactly where the root reaches its deepest compression.
   for (const socket of freeSole) {
-    const clearance: number = point(compressed!, socket).y - height;
+    const shownPoint = point(compressed!, socket);
+    const clearance: number = shownPoint.y - height;
     if (clearance <= AutoMovieEngineFilmTolerance.RIGID)
-      throw oneFootReachRefusal(socket, clearance, "the other leg must clear the support throughout compression");
+      return oneFootReachRefusal(socket, clearance, "the other leg must clear the support throughout compression", context.offset + course.bottom, shownPoint);
   }
   const tracks: IAutoMovieMotionHumanPreparedPart["tracks"][number][] = [
     {
@@ -258,7 +291,7 @@ export function prepareHumanFlightOneFootSupport(
     height,
   };
   const plantEnd: number = landing ? end : course.bottom;
-  return prepareHumanPart({
+  const value = prepareHumanPart({
     tracks,
     contacts: [
       { part: foot, kind: "plant", socket: { type: "point", point: sole }, start: start / clockEnd, end: plantEnd / clockEnd, support },
@@ -272,6 +305,7 @@ export function prepareHumanFlightOneFootSupport(
     ...(landing ? { ends: { kind: "standing" as const } }
       : takeoff || end === clockEnd ? { ends: { kind: "airborne" as const } } : {}),
   });
+  return { ...prepared, value };
 
   function point(bones: IAutoMovieResolvedBones, socket: AutoMovieHumanoidSocket): IAutoMovieVector3 {
     const site: IAutoMovieMotionHumanBody["surfaces"]["sockets"][AutoMovieHumanoidSocket] =

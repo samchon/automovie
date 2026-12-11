@@ -7,8 +7,8 @@ import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { everydayHeadTilt } from "./everydayHeadTilt";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("everydayHeadTilt", () => {
   test("lasts the authored seconds, 0.9 when absent, as an overlay", async () => {
@@ -29,7 +29,7 @@ describe("everydayHeadTilt", () => {
       [{ degrees: -25 }, "degrees"],
       [{ degrees: 5, duration: 0.5 }, "seconds"],
     ] as const) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      const refusal = captureRefusal(isHumanMotionAbort, () =>
         everydayHeadTilt(motionActionContext<IAutoMovieMotionHumanHeadTilt>(body, params)),
       );
       assert.equal(refusal?.axis, axis);

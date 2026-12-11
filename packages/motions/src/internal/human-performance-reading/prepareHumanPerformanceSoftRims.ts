@@ -3,8 +3,8 @@ import type {
   IAutoMovieMeshPiece,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Bind selected boundary cycles to stable material indices before playback. */
 export function prepareHumanPerformanceSoftRims(
@@ -37,7 +37,7 @@ export function prepareHumanPerformanceSoftRims(
   for (const [name, particle] of named) {
     const rim: readonly number[] | undefined | null = selected.get(particle);
     if (rim === undefined || rim === null)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: `soft.rims.${name}`,
         value: particle,

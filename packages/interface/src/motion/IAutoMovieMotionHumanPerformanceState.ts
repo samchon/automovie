@@ -15,6 +15,8 @@ import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerf
 import type { IAutoMovieMotionHumanPreparedWeapon } from "./IAutoMovieMotionHumanPreparedWeapon";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanPropFlight } from "./IAutoMovieMotionHumanPropFlight";
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionHumanSharedCarry } from "./IAutoMovieMotionHumanSharedCarry";
 import type { IAutoMovieMotionHumanTether } from "./IAutoMovieMotionHumanTether";
@@ -214,9 +216,12 @@ export namespace IAutoMovieMotionHumanPerformanceState {
 
     /**
      * Its articulations' writers in film order: those of the actions placed so
-     * far, then the final ones once the performance is prepared.
+     * far, then the final ones once the performance is prepared. Settlement
+     * may collect refusals of authored tracks whose start cannot be resolved.
      */
-    writers: () => readonly IAutoMovieMotionHumanPerformanceState.IWriter[];
+    writers: (
+      refuseTrack?: (error: IAutoMovieMotionError) => void,
+    ) => readonly IAutoMovieMotionHumanPerformanceState.IWriter[];
 
     /** Read the writers' travel, absent only for a prop with no writers. */
     travel: (t: number) => Record<string, number> | undefined;
@@ -271,10 +276,10 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     flying?: IAutoMovieMotionHumanPropFlight.IFlight[] | undefined;
 
     /**
-     * A soft prop's solved lattice, solved once when the performance is
-     * prepared; none before, and none for a rigid prop.
+     * The one prepared lattice result and its findings. Absent before solving
+     * and for a rigid prop.
      */
-    soft?: IAutoMovieMotionHumanPerformanceSoft.ISolved;
+    soft?: IAutoMovieResult<IAutoMovieMotionHumanPerformanceSoft.ISolved, IAutoMovieMotionError, IAutoMovieMotionHumanPerformanceSoft.ISolved | null>;
   }
 
   /** The grips that place a prop at one second, in film precedence. */
@@ -304,10 +309,10 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     ): void;
 
     /** Refuse simultaneous root writers once the schedule has cut their spans. */
-    admit(): void;
+    admit(): IAutoMovieResult<null, IAutoMovieMotionError>;
 
     /** Bind the final film spans and their settled endpoints. */
-    settle(): void;
+    settle(): IAutoMovieResult<null, IAutoMovieMotionError>;
 
     /** The settled spans in film order, empty until settlement. */
     spans(): readonly IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan[];

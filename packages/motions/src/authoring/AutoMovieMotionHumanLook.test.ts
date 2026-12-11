@@ -39,17 +39,16 @@ import {
 } from "../internal/striking-timing/human-skill/resolve";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanLook } from "./AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * An aim turns the chain from its root to the bone that carries an axis so
@@ -120,7 +119,7 @@ describe("look aim", () => {
     function build(
       props: Partial<IAutoMovieMotionHumanLook.IAim<IAutoMovieMotionHumanPhases.Instant>>,
     ): IAutoMovieMotionHumanPreparedPart {
-      return AutoMovieMotionHumanLook.aim(context, {
+      return requireMotionValue(AutoMovieMotionHumanLook.aim(context, {
         phases,
         start: "start",
         end: "end",
@@ -135,7 +134,7 @@ describe("look aim", () => {
           },
         },
         ...props,
-      });
+      }));
     }
 
     const part: IAutoMovieMotionHumanPreparedPart = build({});
@@ -196,18 +195,18 @@ describe("look aim", () => {
       );
     assert.deepEqual(shuffled, forward, "shuffled sampling matches forward");
 
-    const root: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const root: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => build({ root: "leftHand" }),
     );
     assert.deepEqual([root?.kind, root?.axis], ["parameter", "root"], "a root the carrier does not descend from is refused");
-    const held: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const held: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => build({ effector: { type: "held", prop: "torch" } }),
     );
     assert.deepEqual([held?.kind, held?.axis], ["affordance", "effector.prop"], "a prop no hand holds is refused");
-    const behind: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const behind: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         build({
           root: "head",
@@ -321,7 +320,7 @@ describe("look at", () => {
       at: (seconds: number) => IAutoMovieMotionHumanPosture;
     } {
       const part: IAutoMovieMotionHumanPreparedPart =
-        AutoMovieMotionHumanLook.at(context, {
+        requireMotionValue(AutoMovieMotionHumanLook.at(context, {
           phases,
           start: "start",
           end: "end",
@@ -330,7 +329,7 @@ describe("look at", () => {
           peak,
           hanging,
           cue,
-        });
+        }));
       const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
         phases,
         base: preparedMotion.part(),
@@ -468,14 +467,14 @@ describe("look at", () => {
         skill: humanSkillResolve({ type: "level", level }, "unit"),
       };
       const part: IAutoMovieMotionHumanPreparedPart =
-        AutoMovieMotionHumanLook.at(skilled, {
+        requireMotionValue(AutoMovieMotionHumanLook.at(skilled, {
           phases: aimed,
           start: "approach",
           end: "end",
           target: world(side(1)),
           recruit: "eyes",
           quiet: { opens: "approach", decisive: "contact" },
-        });
+        }));
       return {
         gaze: AutoMovieMotionHumanVariation.anticipation(skilled, {}).gaze,
         from: Math.min(...part.tracks.map((track) => track.start)),
@@ -641,14 +640,14 @@ describe("sdk published mz", () => {
       },
     ];
     assert.ok(nclose(
-        AutoMovieMotionHumanLook.share({ layers, start: 0, end: 2 }),
+        requireMotionValue(AutoMovieMotionHumanLook.share({ layers, start: 0, end: 2 })),
         0.5,
         0,
       ), "one of two seconds is on the partner");
 
     /** Plan both turns from the same stream. */
     function glances(): IAutoMovieMotionHumanGaze.ILayer[] {
-      return AutoMovieMotionHumanLook.glances({
+      return requireMotionValue(AutoMovieMotionHumanLook.glances({
         subject: "a",
         turns: [
           { speaker: "a", start: 0, end: 4 },
@@ -659,7 +658,7 @@ describe("sdk published mz", () => {
           AutoMovieEngineRandom.deriveSeed("glances"),
         ),
         eyes: 1.6,
-      });
+      }));
     }
 
     const first: IAutoMovieMotionHumanGaze.ILayer[] = glances();

@@ -21,7 +21,7 @@ describe("plantedSpringPrepare", () => {
   });
   test("releases on the unloaded length after compressing, with samples a step apart", () => {
     const plan = plantedSpringPrepare(props);
-    assert.ok(plan.success, plan.success ? "" : plan.reason);
+    assert.ok(plan.success, plan.success ? "" : plan.errors[0]?.reason);
     if (!plan.success) return;
     const { samples, length, end, at } = plan.value;
     assert.equal(length, Math.hypot(1, 4));
@@ -35,7 +35,7 @@ describe("plantedSpringPrepare", () => {
   });
   test("removes the buckling loss from the speed along the strut at the plant", () => {
     const plan = plantedSpringPrepare(props);
-    if (!plan.success) return assert.fail(plan.reason);
+    if (!plan.success) return assert.fail(plan.errors[0]?.reason);
     const along: number = (8 * -1) / Math.hypot(1, 4);
     const lost: number = Math.min(0.5 * 70 * along * along, ((1500 * 1500) / (2 * 4000)) * (along / 8) ** 2);
     const kept: number = Math.sqrt(1 - lost / (0.5 * 70 * 64));

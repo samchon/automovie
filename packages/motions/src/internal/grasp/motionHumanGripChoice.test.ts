@@ -1,3 +1,4 @@
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeCyclingHelmet } from "@automovie/archetypes";
@@ -25,6 +26,7 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -36,8 +38,8 @@ import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHu
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
-import { motionHumanGripChoice } from "./motionHumanGripChoice";
-import { prepareHumanGraspTarget } from "./prepareHumanGraspTarget";
+import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
+import { prepareHumanGripChoice } from "./motionHumanGripChoice";
 
 /** The workbench's height, metres. */
 const BENCH: number = 0.9;
@@ -167,13 +169,13 @@ describe("motionHumanGripChoice", () => {
     // end reverses it.
     const chosen = (rides?: readonly IAutoMovieRigidTransform[]): IAutoMovieVector3 =>
       inWrist(
-        motionHumanGripChoice(context, {
+        requireMotionValue(prepareHumanGripChoice(context, {
           prop: "carton",
           site: "left",
           side: "right",
           time: 0,
           ...(rides === undefined ? {} : { rides }),
-        }).wrist.rotation,
+        })).wrist.rotation,
         axis,
       );
     const declared: IAutoMovieVector3 = chosen();
@@ -218,7 +220,7 @@ describe("motionHumanGripChoice", () => {
                 phases,
                 base: AutoMovieMotionHumanBase.entered(action, { phases }),
                 parts: [
-                  AutoMovieMotionHumanGrip.on(action, {
+                  requireMotionValue(AutoMovieMotionHumanGrip.on(action, {
                     phases,
                     time: "close",
                     side: "right",
@@ -241,7 +243,7 @@ describe("motionHumanGripChoice", () => {
                               },
                             },
                           ],
-                  }),
+                  })),
                 ],
               });
             },
@@ -273,27 +275,26 @@ describe("motionHumanGripChoice", () => {
           props: [
             AutoMovieMotionHumanObject.prop(
               "helmet",
-              AutoMovieArchetypeCyclingHelmet.create({ id: "helmet" }),
+              requireArchetypeFixture(AutoMovieArchetypeCyclingHelmet.create({ id: "helmet" })),
               { at: { x, y: 0.9, z: 0.0458 }, yaw },
             ),
           ],
         },
       );
-      const target: IAutoMovieMotionHumanGrasp.ITarget = prepareHumanGraspTarget(
-        context,
-        "helmet",
-        "hold",
-      )(context.offset);
+      const helmet: ReturnType<typeof context.prop> = context.prop("helmet");
+      const target: IAutoMovieMotionHumanGrasp.ITarget =
+        requireMotionValue(prepareHumanGraspTargetModel(helmet.prop, "hold", context.offset))
+          .at(helmet.frame(context.offset));
       const asked: IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspHand(body, "left")(
         target,
         0,
       );
-      const taken: IAutoMovieMotionHumanHand.IWrist = motionHumanGripChoice(context, {
+      const taken: IAutoMovieMotionHumanHand.IWrist = requireMotionValue(prepareHumanGripChoice(context, {
         prop: "helmet",
         site: "hold",
         side: "left",
         time: 0,
-      }).wrist;
+      })).wrist;
       const turned: number = degrees(asked.rotation, taken.rotation);
       if (holds) assert.ok(turned <= 1e-6, `held grasp turned ${turned} degrees`);
       else
@@ -407,12 +408,12 @@ describe("motionHumanGripChoice", () => {
         {},
         { props: [wallProp] },
       );
-      return motionHumanGripChoice(context, {
+      return requireMotionValue(prepareHumanGripChoice(context, {
         prop: "item",
         site: siteId,
         side: "left",
         time: 0,
-      });
+      }));
     };
     assert.equal(choose("heelLeft", true).fixedWrist, true);
     assert.equal(choose("edge", false).fixedWrist, undefined);

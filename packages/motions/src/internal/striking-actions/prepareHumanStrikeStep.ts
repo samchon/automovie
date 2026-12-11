@@ -21,7 +21,11 @@ export function prepareHumanStrikeStep(
         { target: "punch", window: "anytime", blend: 0.1 },
         { target: "kick", window: "anytime", blend: 0.1 },
         { target: "defend", window: "anytime", blend: 0.1 },
+        { target: "knee", window: "anytime", blend: 0.1 },
+        { target: "closeStrike", window: "anytime", blend: 0.1 },
+        { target: "footStrike", window: "anytime", blend: 0.1 },
       ],
     }),
+    family: "step",
   });
 }

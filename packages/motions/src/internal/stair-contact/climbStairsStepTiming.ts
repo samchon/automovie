@@ -3,11 +3,9 @@ import type {
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
 import { CLIMB_STAIRS_STEP_CADENCE } from "./climb-stairs-step-timing/CLIMB_STAIRS_STEP_CADENCE";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /*
  * The solver behind `AutoMovieMotionHumanStep.climbing` and `climb`: a flight
@@ -38,7 +36,7 @@ export function climbStairsStepTiming(
   body: Pick<IAutoMovieMotionHumanBody, "measure">,
   props: IAutoMovieMotionHumanStep.IClimbing,
 ): { steps: number; period: number } {
-  const count: number = AutoMovieMotionHumanRefusal.Bound.whole(
+  const count: number = HumanMotionBound.whole(
     "count",
     props.count,
   );

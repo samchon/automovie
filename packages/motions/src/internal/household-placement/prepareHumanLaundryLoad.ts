@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import {
@@ -22,7 +21,7 @@ import { HOUSEHOLD_END_CUT } from "./HOUSEHOLD_END_CUT";
  */
 export function prepareHumanLaundryLoad(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanHousehold.ILoadLaundry>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const {
     bundle, side, baseSite, receiving, approachSeconds, dwellSeconds,
     retractSeconds,
@@ -36,7 +35,7 @@ export function prepareHumanLaundryLoad(
       { name: "released", length: retractSeconds, fixed: true },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [

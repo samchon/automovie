@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -7,6 +8,8 @@ import type {
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -39,19 +42,17 @@ import {
 import {
   AutoMovieMotionHumanWeapon,
 } from "../../authoring/AutoMovieMotionHumanWeapon";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import { FOOT_TURN } from "./prepare-human-foot-strike/FOOT_TURN";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Prepares the chosen staged foot action with its contact phase. */
 export function prepareHumanFootStrike(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFootStrike.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const p: IAutoMovieMotionHumanFootStrike.IParams = context.params;
   if (p.at.kind === "none")
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "at",
       value: p.at.kind,
@@ -81,7 +82,7 @@ export function prepareHumanFootStrike(
   const recoil: number = AutoMovieMotionHumanVariation.quantity(context, {
     range: STRIKING_RANGES.kickRecoil,
   }).value;
-  const flight: IAutoMovieMotionHumanFlight.ISolved | undefined =
+  const solved: ReturnType<typeof AutoMovieMotionHumanFlight.solve> | undefined =
     p.jump === true
       ? AutoMovieMotionHumanFlight.solve(context, {
           start: { type: "root" },
@@ -89,6 +90,8 @@ export function prepareHumanFootStrike(
           apex: { type: "leg-length", share: 0.25 },
         })
       : undefined;
+  if (solved?.success === false) return solved;
+  const flight: IAutoMovieMotionHumanFlight.ISolved | undefined = solved?.value;
   const [half] = AutoMovieMotionHumanPhases.partition(
     flight?.duration ?? 0,
     [0.5],
@@ -119,12 +122,22 @@ export function prepareHumanFootStrike(
     kicking,
     p.spin === true ? 1 : 0,
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const base: ReturnType<typeof AutoMovieMotionHumanBase.entered> = AutoMovieMotionHumanBase.entered(context, { phases });
+  const travelled: ReturnType<typeof AutoMovieMotionHumanFlight.arc> | undefined = flight === undefined ? undefined : AutoMovieMotionHumanFlight.arc(context, {
+    phases, start: "hop", end: "land", velocity: flight.velocity,
+  });
+  if (travelled?.success === false)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [travelled] });
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     interrupts: AutoMovieMotionHumanCut.table({
-      rows: [{ target: "footStrike", window: { start: "impact", end: 1 }, blend: 0.12 }],
+      rows: [
+        { target: "footStrike", window: { start: "impact", end: 1 }, blend: 0.12 },
+        { target: "defend", window: { start: "impact", end: 1 }, blend: 0.1 },
+      ],
     }),
+    family: "footStrike",
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base,
     parts: [
       AutoMovieMotionHumanGuard.hold(context, {
         phases,
@@ -151,6 +164,9 @@ export function prepareHumanFootStrike(
         time: "impact",
         end: "end",
         impact: 0.82,
+        // The chamber: the knee bends with its point a thigh's length before
+        // the kicking hip joint, at its height. The root is the rig origin on
+        // the floor, so the joint's rest place over it lifts the point.
         windup: {
           bend: {
             type: "pole",
@@ -158,7 +174,14 @@ export function prepareHumanFootStrike(
               type: "offset",
               of: { type: "root" },
               transform: {
-                position: { x: 0, y: 0, z: context.body.measure.thigh },
+                position: AutoMovieEngineVector3.add(
+                  context.body.rest[
+                    kicking === "left"
+                      ? AutoMovieEngineBoneIndex.leftUpperLeg
+                      : AutoMovieEngineBoneIndex.rightUpperLeg
+                  ]!,
+                  { x: 0, y: 0, z: context.body.measure.thigh },
+                ),
                 rotation: { x: 0, y: 0, z: 0, w: 1 },
               },
             },
@@ -178,16 +201,7 @@ export function prepareHumanFootStrike(
               end: "impact",
             }),
           ]),
-      ...(flight === undefined
-        ? []
-        : [
-            AutoMovieMotionHumanFlight.arc(context, {
-              phases,
-              start: "hop",
-              end: "land",
-              velocity: flight.velocity,
-            }),
-          ]),
+      ...(travelled === undefined ? [] : [travelled]),
     ],
     decisive: "impact",
   });

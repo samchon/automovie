@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { UP as HUMAN_SUPPORT_STEP_DATA_UP } from "../../reference-frames/UP";
 import { HEAD_ON as HUMAN_SUPPORT_STEP_PLANTS_HEAD_ON } from "./HEAD_ON";
 import type { IAssigned as IHumanSupportStepPlantsAssigned } from "./IAssigned";
@@ -25,6 +24,7 @@ import { fit as humanSupportStepPlantsFit } from "./fit";
 import { holds as humanSupportStepPlantsHolds } from "./holds";
 import { local as humanSupportStepPlantsLocal } from "./local";
 import { outside } from "./outside";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * The footprints of a support step (`HumanSupportStep`): which support each of
@@ -207,7 +207,7 @@ export function prepareAssign(
                   footprint,
                 );
                 if (correction === null)
-                  throw new AutoMovieMotionHumanRefusal({
+                  throw createHumanMotionAbort({
                     kind: "reach",
                     axis: "support",
                     value: bearing,

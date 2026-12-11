@@ -7,8 +7,8 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAuthoredHumanPhaseSequence } from "./prepareAuthoredHumanPhaseSequence";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const HIP_SCALED: IAutoMovieMotionHumanPhasesScaled = {
   type: "scaled",
@@ -23,7 +23,7 @@ async function baseContext(): Promise<IAutoMovieMotionHumanActionContext> {
 
 function refuses(axis: string, value: unknown): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === "parameter" &&
     error.axis === axis &&
     error.value === value;

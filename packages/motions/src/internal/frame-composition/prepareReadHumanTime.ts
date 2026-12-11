@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Resolve an authored share or named event to seconds from the action start.
@@ -17,7 +17,7 @@ export function prepareReadHumanTime(
       (each: IAutoMovieMotionEvent): boolean => each.name === instant,
     );
     if (event === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "cut",
         axis: "event",
         value: instant,

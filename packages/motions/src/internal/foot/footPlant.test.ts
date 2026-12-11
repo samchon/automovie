@@ -17,11 +17,11 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { footPlant } from "./footPlant";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 interface IFootFrame {
   point: IAutoMovieVector3;
@@ -150,7 +150,7 @@ void describe("footPlant", () => {
     assert.throws(
       () => footPlant(context, plant("left", 2)),
       (error: unknown) => {
-        assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+        assert.ok(isHumanMotionAbort(error));
         assert.deepEqual([error.kind, error.axis], ["reach", "target"]);
         assert.ok(error.feasible?.kind === "range");
         assert.equal(error.feasible.maximum, length);

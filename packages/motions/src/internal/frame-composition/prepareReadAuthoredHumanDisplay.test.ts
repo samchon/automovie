@@ -30,7 +30,7 @@ describe("prepareReadAuthoredHumanDisplay", () => {
     const body = await humanFixtureBody("m-average");
     const stand: IAutoMovieMotionHumanPlaying = {
       name: "stand",
-      params: {},
+      params: { sway: 0 },
       template(context: IAutoMovieMotionHumanActionContext) {
         const phases = AutoMovieMotionHumanPhases.sequence(context, {
           phases: [{ name: "held", length: 2, fixed: true, event: false }],
@@ -97,7 +97,7 @@ describe("prepareReadAuthoredHumanDisplay", () => {
     const body = await humanFixtureBody("m-average");
     const slide: IAutoMovieMotionHumanPlaying = {
       name: "slide",
-      params: {},
+      params: { sway: 0 },
       template(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
         const end: number = 1;
         const { translation, rotation } = context.entry.pose.root!;

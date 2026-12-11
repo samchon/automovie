@@ -2,12 +2,12 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieMotionJointTiming } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../index";
 
 import type {
   IAgreeMotionJointTimingRole,
 } from "./IAgreeMotionJointTimingRole";
 import { agreeMotionJointTiming } from "./agreeMotionJointTiming";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test(
   "agrees shared phase endings and refuses inconsistent or invalid role timing",
@@ -88,7 +88,7 @@ test(
         return false;
       } catch (error) {
         return (
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === "needs"
         );

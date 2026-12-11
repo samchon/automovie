@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -13,7 +12,7 @@ import { BOUNCE_CUTS } from "./prepare-authored-trampoline-bounce/BOUNCE_CUTS";
 /** Bind the bounce primitive to its authored spring-bed window. */
 export function prepareAuthoredTrampolineBounce(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanApparatus.ITrampolineBounce>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { seconds, ...bed }: AutoMovieMotionHumanApparatus.ITrampolineBounce = context.params;
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "bounce" | "end" | "relax"
@@ -21,7 +20,7 @@ export function prepareAuthoredTrampolineBounce(
     phases: [{ name: "bounce", length: seconds, fixed: true, event: false }],
     names: { end: "relax" },
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanFlight.bounce(context, {
       ...bed,

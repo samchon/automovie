@@ -6,6 +6,7 @@ import {
   type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
@@ -13,13 +14,14 @@ import type {
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedProp,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
 import { prepareCustodyFixtureFrame } from "../../prop-custody/prepareCustodyFixtureFrame";
@@ -33,7 +35,7 @@ export function prepareCourse<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IPush<Instant>,
   setup: ICourseSetup,
-): IPushCourse {
+): IAutoMovieResult<IPushCourse, IAutoMovieMotionError, null> {
   const { start, end, entry, beneath }: ICourseSetup = setup;
   const target: IAutoMovieMotionFrameTarget | undefined =
     props.path === undefined
@@ -62,13 +64,13 @@ export function prepareCourse<Instant extends string>(
     }),
   );
   if (explicit?.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "path",
       value: 0,
       reason: "the carrier's path names no pose",
       fix: "give a path pose or omit the path to carry the entry offset",
-    });
+    }, context.offset + start);
   if (explicit !== undefined) {
     for (const [index, { time }] of explicit.entries())
       if (
@@ -76,13 +78,13 @@ export function prepareCourse<Instant extends string>(
         time > end ||
         (index > 0 && time <= explicit[index - 1]!.time)
       )
-        throw new AutoMovieMotionHumanRefusal({
+        return refuseHumanMotion({
           kind: "parameter",
           axis: `path[${index}].time`,
           value: time,
           reason: "path keys must increase inside the carrier's travel window",
           fix: "order the keys between start and end, with one key per instant",
-        });
+        }, context.offset + time);
   }
   const opening: IAutoMovieRigidTransform | undefined = parent?.(start);
   const localEntry: IAutoMovieRigidTransform =
@@ -98,13 +100,13 @@ export function prepareCourse<Instant extends string>(
       AutoMovieEngineQuaternion.angle(first.rotation, localEntry.rotation) >
         (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180
     )
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "path[0].pose",
         value: first,
         reason: "the carrier's first path pose would jump from its entry placement",
         fix: "start the path at the carrier's entry placement",
-      });
+      }, context.offset + start);
   }
   const keys: readonly ICourseKey[] =
     explicit ?? [{ time: start, pose: localEntry }];
@@ -146,7 +148,7 @@ export function prepareCourse<Instant extends string>(
       .filter((time: number): boolean => start < time && time < end),
     end,
   ];
-  return {
+  const value: IPushCourse = {
     track,
     times,
     ...(input === undefined ? {} : { input }),
@@ -162,4 +164,5 @@ export function prepareCourse<Instant extends string>(
           )(pose);
     },
   };
+  return { success: true, value };
 }

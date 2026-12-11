@@ -5,24 +5,30 @@ import type {
 
 import { filterRecoveryImageGaussian } from "./filterRecoveryImageGaussian";
 
-/** Detect multiscale Harris features in one admitted resident RGB8 chart. */
+/**
+ * Detect multiscale Harris features in one admitted resident RGB8 chart.
+ *
+ * Each feature carries an oriented gradient histogram. The Harris derivative
+ * sigma 1, integration sigma 1.5 and average-gradient orientation sigma 4.5
+ * follow Brown, Szeliski and Winder (2005). The 4 by 4 by 8 trilinear
+ * histogram, its unit normalization and its 0.2 clipping follow Lowe's
+ * descriptor; the detector stays Harris, not full SIFT. The 35-pixel oriented
+ * window, 10-pixel bins and Gaussian sigma 20 are this experiment's declared
+ * descriptor chart.
+ *
+ * @param view The image and its size.
+ * @param policy The detector policy.
+ * @param budget The feature and work budget.
+ * @returns The features, in original integer-pixel-centre coordinates; no
+ *   feature is a verified material identity.
+ * @see https://www.microsoft.com/en-us/research/wp-content/uploads/2005/06/cvpr05.pdf
+ * @see https://www.cs.ubc.ca/~lowe/papers/ijcv04.pdf
+ */
 export function extractRecoveryImageFeatures(
   view: IAutoMovieRecoveryCameraPairInput["views"][number],
   policy: IAutoMovieRecoveryCameraPairInput["policy"],
   budget: IAutoMovieRecoveryCameraPairInput["budget"],
 ): IAutoMovieRecoveryImageFeaturesExtraction.IResult {
-  /**
-   * Observe bounded multiscale Harris points and oriented gradient histograms.
-   * Harris derivative sigma 1, integration 1.5 and average-gradient orientation
-   * sigma 4.5 follow Brown, Szeliski and Winder (2005):
-   * https://www.microsoft.com/en-us/research/wp-content/uploads/2005/06/cvpr05.pdf
-   * A 4_4_8 trilinear histogram, unit normalization and .2 clipping follow Lowe's
-   * descriptor construction, while this remains a Harris detector, not full SIFT:
-   * https://www.cs.ubc.ca/~lowe/papers/ijcv04.pdf The 35-pixel oriented window,
-   * 10-pixel bins and Gaussian sigma 20 define the declared experimental
-   * descriptor chart. All positions return in original integer-pixel-centre
-   * coordinates; no point is a verified material identity.
-   */
   const pyramid: IExtractRecoveryImageFeaturesPyramidItem[] = [];
   let gray: Float64Array = new Float64Array(view.width * view.height);
   for (let pixel: number = 0; pixel < gray.length; pixel++)

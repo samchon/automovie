@@ -1,16 +1,18 @@
 import { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionInterval,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanFallPath as IPrepareHumanFallHumanFallPath } from "../human-reaction/fall/prepare-human-fall/IHumanFallPath";
 import type { IShape } from "./prepare-human-fall-part/IShape";
 import { matchInstant } from "./prepare-human-fall-part/matchInstant";
@@ -27,28 +29,39 @@ export function prepareHumanFallPart<Instant extends string>(
   clock: IAutoMovieMotionInterval,
   entry: IAutoMovieMotionHumanPosture,
   path: IPrepareHumanFallHumanFallPath,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const { phases }: IAutoMovieMotionHumanFlight.IFallWindow<Instant> = props;
   const { start, end }: IAutoMovieMotionInterval = clock;
   const inflated: number | undefined = path.inflated === undefined
     ? undefined
     : start + path.inflated;
-  const open: number | undefined = props.open === undefined
-    ? undefined
-    : phases.time(props.open);
-  if (inflated !== undefined || open !== undefined)
-    matchInstant(
+  const opening = readHumanValidation(undefined, () =>
+    props.open === undefined ? undefined : phases.time(props.open));
+  if (!opening.success) return opening;
+  const open: number | undefined = opening.value;
+  const canopyOpened: number | undefined = path.landed !== false ? open
+    : path.opened === undefined ? (inflated === undefined ? undefined : start + path.measure.open)
+      : start + path.opened;
+  if (path.landed !== false && (inflated !== undefined || open !== undefined)) {
+    const matched = matchInstant(
       "open",
       open,
       inflated === undefined ? undefined : start + path.measure.open,
     );
-  matchInstant("end", end, start + path.measure.land);
+    if (!matched.success) return matched;
+  }
+  const touchdown = matchInstant("end", end, start + path.measure.land);
+  if (!touchdown.success) return touchdown;
 
   let previous: number = -Infinity;
-  const shapes: IShape[] = (props.keys ?? []).map((key, index: number): IShape => {
-    const time: number = phases.time(key.time);
+  const shapes: IShape[] = [];
+  for (const [index, key] of (props.keys ?? []).entries()) {
+    const reading = readHumanValidation(undefined, () => phases.time(key.time));
+    if (!reading.success) return reading;
+    const time: number = reading.value;
+    if (path.landed === false && time > end) continue;
     if (time < start || time > end || time <= previous)
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: `keys[${index}].time`,
         value: time,
@@ -57,14 +70,14 @@ export function prepareHumanFallPart<Instant extends string>(
       });
     previous = time;
     const { lift, yaw, pitch, roll, joints } = key.posture;
-    return {
+    shapes.push({
       time,
       type: key.stop === true ? "stop" : "pass",
       lift: lift * stature,
       heading: humanPostureHeading({ yaw: entry.yaw + yaw, pitch, roll }),
       joints: { ...entry.joints, ...joints },
-    };
-  });
+    });
+  }
   if (shapes[0]?.time !== start)
     shapes.unshift({ time: start, type: "stop", lift: 0, heading: humanPostureHeading(entry), joints: entry.joints });
 
@@ -90,22 +103,25 @@ export function prepareHumanFallPart<Instant extends string>(
   if (inflated !== undefined && !times.some((time: number): boolean => sameInstant(time, inflated)))
     times.push(inflated);
   times.sort((a: number, b: number): number => a - b);
-  const position: IAutoMovieMotionHumanPreparedCurve = preparePosition(
+  const placed = preparePosition(
     path,
     start,
     end,
     times,
     lift,
   );
+  if (!placed.success && placed.value === null) return { ...placed, value: null };
+  const position = placed.value!;
+  const until = placed.success ? end : position.times.at(-1)!;
   const bones: Set<AutoMovieHumanoidBone> = new Set();
   for (const { joints } of shapes)
     for (const bone of Object.keys(joints) as AutoMovieHumanoidBone[]) bones.add(bone);
-  return prepareHumanPart({
+  const value = prepareHumanPart({
     tracks: [
       {
         type: "root",
         start,
-        end,
+        end: until,
         position,
         rotation: prepareHumanCurve({
           type: "rotation",
@@ -116,7 +132,7 @@ export function prepareHumanFallPart<Instant extends string>(
         prepareHumanJointTrack({
           bone,
           start,
-          end,
+          end: until,
           blend: "replace",
           angles: shapes.map(({ time, type, joints }: IShape): AutoMovieEngineMotionKeyCurve.IVectorKey => {
             const [x, y, z] = joints[bone] ?? [0, 0, 0];
@@ -126,13 +142,12 @@ export function prepareHumanFallPart<Instant extends string>(
       ),
     ],
     events: [
-      ...(open === undefined || inflated === undefined ? [] : [
-        { name: "opened", time: open },
-        { name: "inflated", time: inflated },
-      ]),
-      { name: "touchdown", time: end },
-    ],
-    ends: { kind: "airborne" },
+      ...(canopyOpened === undefined ? [] : [{ name: "opened", time: canopyOpened }]),
+      ...(inflated === undefined ? [] : [{ name: "inflated", time: inflated }]),
+      ...(path.landed === false ? [] : [{ name: "touchdown", time: end }]),
+    ].filter(({ time }) => time <= until),
+    ...(placed.success && path.landed !== false ? { ends: { kind: "airborne" } } : {}),
     flights: 1,
   });
+  return { ...placed, value };
 }

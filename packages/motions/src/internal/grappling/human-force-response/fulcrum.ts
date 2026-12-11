@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceResponse,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The thrower and its fulcrum a throw names; refused when either is absent.
@@ -15,7 +15,7 @@ export function fulcrum(
   const by: string | undefined = context.params.partner;
   const region = context.params.fulcrum;
   if (by === undefined || region === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "fulcrum",
       value: region ?? null,

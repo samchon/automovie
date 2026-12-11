@@ -32,7 +32,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanReach,
-  IAutoMovieMotionHumanRefusal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanWork,
   IAutoMovieMotionPropHold,
@@ -54,22 +54,22 @@ import {
   AutoMovieMotionHumanIntercept,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import {
   prepareReadPreparedVector,
 } from "../internal/prepared-track-sampling/prepareReadPreparedVector";
 import { stageCatch } from "../internal/prop-interception/stageCatch";
-import {
-  observeThrownValue,
-} from "../internal/test/motions/authoring/observeThrownValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { preparedCurve } from "../internal/test/motions/preparedCurve";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { stockCourtBall } from "../internal/test/motions/stockCourtBall";
+import { variationBand } from "../internal/test/motions/variationBand";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 
@@ -184,11 +184,11 @@ describe("intercept give", () => {
 
     // 1. A slow ball gives at its own speed.
     const slow: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanIntercept.give(context, {
+      requireMotionValue(AutoMovieMotionHumanIntercept.give(context, {
         phases,
         sides: ["right"],
         intercept: meeting(0.3),
-      });
+      }));
     const slowGoal = trajectory(slow);
     assert.ok(seconds.every((s: number): boolean =>
         // The track's target before the influence weighs it.
@@ -203,11 +203,11 @@ describe("intercept give", () => {
 
     // 2. A fast ball gives no farther than the depth, in any read order.
     const fast: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanIntercept.give(context, {
+      requireMotionValue(AutoMovieMotionHumanIntercept.give(context, {
         phases,
         sides: ["right"],
         intercept: meeting(25),
-      });
+      }));
     const fastGoal = trajectory(fast);
     const cappedSpeed: number = depth / unit(turn);
     const forward: IAutoMovieVector3[] = seconds.map(
@@ -261,27 +261,26 @@ describe("intercept give", () => {
       ), "the give's weight falls over its settling time");
 
     // 4. Refusals.
-    const late: unknown = observeThrownValue(() =>
+    const late: IAutoMovieMotionError = readMotionFinding(
       AutoMovieMotionHumanIntercept.give(context, {
         phases,
         sides: ["right"],
         intercept: meeting(5),
         end: "reach",
       }),
-    ).error;
-    const empty: unknown = observeThrownValue(() =>
+    );
+    const empty: IAutoMovieMotionError = readMotionFinding(
       AutoMovieMotionHumanIntercept.give(initial, {
         phases,
         sides: ["right"],
         intercept: meeting(0.3),
       }),
-    ).error;
-    assert.ok(late instanceof AutoMovieMotionHumanRefusal &&
-        late.kind === "parameter" &&
-        late.axis === "until" &&
-        empty instanceof AutoMovieMotionHumanRefusal &&
-        empty.kind === "parameter" &&
-        empty.axis === "sides[0]", "a give ending at the meeting and a hand with no goal are refused");
+    );
+    assert.deepEqual(
+      [late.kind, late.axis, empty.kind, empty.axis],
+      ["parameter", "until", "parameter", "sides[0]"],
+      "a give ending at the meeting and a hand with no goal are refused",
+    );
   });
 });
 
@@ -413,7 +412,7 @@ describe("intercept solve", () => {
 
     // 1. The earliest meeting against the parabola and the reach bounds.
     const met: IAutoMovieMotionHumanIntercept.IIntercept =
-      AutoMovieMotionHumanIntercept.solve(context, window);
+      requireMotionValue(AutoMovieMotionHumanIntercept.solve(context, window));
     // The reach owner's own measure at the defaults' margin: the slack the
     // meeting must keep (spec §5.5, defect 2: slack ≥ 0 or a refusal).
     const margin: IAutoMovieMotionGoal.IMargin = {
@@ -472,9 +471,9 @@ describe("intercept solve", () => {
 
     // 2. Determinism and the mirrored throw.
     const again: IAutoMovieMotionHumanIntercept.IIntercept =
-      AutoMovieMotionHumanIntercept.solve(context, window);
+      requireMotionValue(AutoMovieMotionHumanIntercept.solve(context, window));
     const mirrored: IAutoMovieMotionHumanIntercept.IIntercept =
-      AutoMovieMotionHumanIntercept.solve(staged(-1, origin), window);
+      requireMotionValue(AutoMovieMotionHumanIntercept.solve(staged(-1, origin), window));
     assert.ok(again.time === met.time &&
         vclose(again.point, met.point, 0) &&
         mirrored.side !== met.side &&
@@ -482,17 +481,19 @@ describe("intercept solve", () => {
 
     // 3. A pinned meeting, and one pinned too early.
     const pinned: IAutoMovieMotionHumanIntercept.IIntercept =
-      AutoMovieMotionHumanIntercept.solve(context, {
+      requireMotionValue(AutoMovieMotionHumanIntercept.solve(context, {
         ...window,
         time: met.time,
-      });
+      }));
     assert.ok(pinned.time === met.time && pinned.side === met.side, "a reachable pinned second is kept");
-    const early: unknown = observeThrownValue(() =>
-      AutoMovieMotionHumanIntercept.solve(context, { ...window, time: 0.1 }),
-    ).error;
-    assert.ok(early instanceof AutoMovieMotionHumanRefusal &&
-        early.kind === "reach" &&
-        early.axis === "at" &&
+    const earlyResult = AutoMovieMotionHumanIntercept.solve(context, { ...window, time: 0.1 });
+    assert.equal(earlyResult.value, null);
+    const early = readMotionFinding(earlyResult);
+    assert.ok(early.kind === "reach" &&
+        early.path === "at" &&
+        early.location?.filmTime === 0.1 &&
+        early.location.point !== undefined &&
+        vclose(early.location.point, path(1, 0.1), 1e-9) &&
         early.feasible?.kind === "range" &&
         early.feasible.minimum !== null &&
         early.feasible.maximum !== null &&
@@ -500,25 +501,21 @@ describe("intercept solve", () => {
         early.feasible.maximum >= met.time, "a pinned second with the ball far away is refused with its feasible span");
 
     // 4. A catcher off the path.
-    const off: unknown = observeThrownValue(() =>
-      AutoMovieMotionHumanIntercept.solve(
-        staged(1, { x: 3, y: 0, z: 0 }),
-        window,
-      ),
-    ).error;
-    assert.ok(off instanceof AutoMovieMotionHumanRefusal &&
-        off.kind === "reach" &&
-        off.axis === "from", "a catcher 3 m off the path is refused on the window");
+    const off = readMotionFinding(AutoMovieMotionHumanIntercept.solve(
+      staged(1, { x: 3, y: 0, z: 0 }),
+      window,
+    ));
+    assert.ok(off.kind === "reach" && off.path === "from", "a catcher 3 m off the path is refused on the window");
 
     const displaced = staged(1, { x: 3, y: 0, z: 0 });
     const time: number = met.time + 0.02;
-    const standing = AutoMovieMotionHumanIntercept.solve(context, {
+    const standing = requireMotionValue(AutoMovieMotionHumanIntercept.solve(context, {
       ...window,
       time,
-    });
+    }));
     const root = displaced.entry.posture.root;
     const heading = displaced.entry.pose.root!.rotation;
-    const carried = AutoMovieMotionHumanIntercept.solve(displaced, {
+    const carried = requireMotionValue(AutoMovieMotionHumanIntercept.solve(displaced, {
       ...window,
       time,
       beneath: preparedMotion.part({
@@ -543,21 +540,17 @@ describe("intercept solve", () => {
           },
         ],
       }),
-    });
+    }));
     assert.ok(carried.time === standing.time &&
         carried.side === standing.side &&
         nclose(carried.reach, standing.reach, 1e-7), "the arriving base carries the shoulder and the travel reference");
 
     // 6. An anchor whose action publishes no launch of the ball.
-    const partner: unknown = observeThrownValue(() =>
-      AutoMovieMotionHumanIntercept.solve(context, {
-        ...window,
-        anchor: "silent",
-      }),
-    ).error;
-    assert.ok(partner instanceof AutoMovieMotionHumanRefusal &&
-        partner.kind === "participant" &&
-        partner.axis === "anchor", "a partner with no launch of the ball is refused");
+    const partner = readMotionFinding(AutoMovieMotionHumanIntercept.solve(context, {
+      ...window,
+      anchor: "silent",
+    }));
+    assert.ok(partner.kind === "participant" && partner.path === "anchor", "a partner with no launch of the ball is refused");
   });
 });
 
@@ -588,15 +581,10 @@ describe("intercept take", () => {
 
   const SPEED: number = 0.3;
 
-  /** Match a refusal by its public fields. */
-  function refusal(
-    kind: IAutoMovieMotionHumanRefusal.Kind,
-    axis: string,
-  ): (thrown: unknown) => boolean {
-    return (thrown: unknown): boolean =>
-      thrown instanceof AutoMovieMotionHumanRefusal &&
-      thrown.kind === kind &&
-      thrown.axis === axis;
+  /** Match a refused take by its public fields. */
+  function refusal(result: ReturnType<typeof AutoMovieMotionHumanIntercept.take>): readonly [IAutoMovieMotionError.Kind, string] {
+    const finding: IAutoMovieMotionError = readMotionFinding(result);
+    return [finding.kind, finding.axis];
   }
 
   test("Take a tennis ball in a rotated frame from the original spherical launch", async () => {
@@ -620,10 +608,10 @@ describe("intercept take", () => {
       "flat",
     );
     const palm: IAutoMovieMotionHumanHand.IFrame = readPalm(initial.entry.pose);
-    const ball = AutoMovieArchetypeSphericalBall.create({
+    const ball = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({
       id: "ball",
       kind: "tennis",
-    });
+    }));
     const shapes = ball.shapes();
     const shape = shapes[0];
     assert.ok(shape?.kind === "sphere");
@@ -712,7 +700,7 @@ describe("intercept take", () => {
     const work: IAutoMovieMotionHumanWork[] = [];
     const context: IAutoMovieMotionHumanActionContext = {
       ...initial,
-      action: (): IAutoMovieMotionHumanPlacedAction => actions,
+      action: () => ({ success: true, value: actions }),
       prop: (): IAutoMovieMotionHumanPropReader => reader,
       work: (entry: IAutoMovieMotionHumanWork): void => {
         work.push(entry);
@@ -725,14 +713,14 @@ describe("intercept take", () => {
       ],
     });
     const meeting: IAutoMovieMotionHumanIntercept.IIntercept =
-      AutoMovieMotionHumanIntercept.solve(context, {
+      requireMotionValue(AutoMovieMotionHumanIntercept.solve(context, {
         prop: "ball",
         anchor: "pass",
         sides: ["right"],
         start: RELEASE,
         end: CONTACT + 0.01,
         time: CONTACT,
-      });
+      }));
     const props: IAutoMovieMotionHumanIntercept.ITake<Instant> = {
       phases,
       prop: "ball",
@@ -743,7 +731,7 @@ describe("intercept take", () => {
     assert.ok(vclose(meeting.point, expected, 1e-12));
     assert.ok(vclose(meeting.velocity, { x: 0, y: 0, z: -SPEED }, 1e-10));
     const part: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanIntercept.take(context, props);
+      requireMotionValue(AutoMovieMotionHumanIntercept.take(context, props));
     assert.equal(part.holds.length, 1);
     const hold = part.holds[0]!;
     assert.equal(hold.prop, "ball");
@@ -810,16 +798,17 @@ describe("intercept take", () => {
     assert.deepEqual(palmAt(CONTACT), closed);
     assert.equal(work.length, completed);
 
-    assert.throws(
-      () =>
+    assert.deepEqual(
+      refusal(
         AutoMovieMotionHumanIntercept.take(context, {
           ...props,
           meeting: { ...meeting, time: CONTACT + 0.001 },
         }),
-      refusal("parameter", "at"),
+      ),
+      ["parameter", "at"],
     );
-    assert.throws(
-      () =>
+    assert.deepEqual(
+      refusal(
         AutoMovieMotionHumanIntercept.take(
           {
             ...context,
@@ -827,23 +816,26 @@ describe("intercept take", () => {
           },
           props,
         ),
-      refusal("channel", "sides[0]"),
+      ),
+      ["channel", "sides[0]"],
     );
-    assert.throws(
-      () =>
+    assert.deepEqual(
+      refusal(
         AutoMovieMotionHumanIntercept.take(context, {
           ...props,
           sides: ["left", "right"],
         }),
-      refusal("affordance", "prop"),
+      ),
+      ["affordance", "prop"],
     );
-    assert.throws(
-      () =>
+    assert.deepEqual(
+      refusal(
         AutoMovieMotionHumanIntercept.take(
           { ...context, prop: () => ({ ...reader, frame: () => reseated }) },
           props,
         ),
-      refusal("reach", "prop"),
+      ),
+      ["reach", "prop"],
     );
   });
 });
@@ -855,7 +847,8 @@ describe("intercept take", () => {
  *
  * 1. A prepared drag-free flight from a 1.28 m centre crosses the receiver's
  *    reachable centre, 1.33 m high and 0.72 m ahead, 0.4 s after release. Both
- *    palms reserve that same launch at interception and share its capture.
+ *    palms reserve that same launch at interception and share its capture,
+ *    and the give lasts the give time the take drew (`catch.giveTime`).
  * 2. At the previous 48 Hz sample neither hand intersects the sphere. At
  *    interception both posed hands are tangent to the material ball.
  * 3. The authoring command publishes the same clock and both captured holds.
@@ -970,7 +963,9 @@ describe("sport stock court receive", () => {
         }),
       }),
     };
-    const plan: IAutoMovieMotionHumanCatchObject.IPlan = stageCatch.plan(staged);
+    const stagedPlan = stageCatch.plan(staged);
+    assert.ok(stagedPlan.success);
+    const plan: IAutoMovieMotionHumanCatchObject.IPlan = stagedPlan.value;
     function at(name: string): number {
       return (
         plan.events.find(
@@ -980,8 +975,18 @@ describe("sport stock court receive", () => {
     }
     const contact: number = at("contact");
     const contactAt: number = start + contact;
-    assert.ok(nclose(contactAt, 0.8, 1e-10) &&
-        nclose(at("secured") - contact, 0.15, 1e-10), "the interception and give land on the prepared flight");
+    // The give lasts the receiver's own give time, drawn for this take.
+    const giveTime: number | undefined = plan.variations?.find(
+      ({ key }: IAutoMovieMotionHumanVariation.IUse): boolean =>
+        key === "catch.giveTime",
+    )?.value;
+    assert.ok(giveTime !== undefined &&
+        nclose(contactAt, 0.8, 1e-10) &&
+        nclose(at("secured") - contact, giveTime, 1e-10), "the interception lands on the prepared flight and the give lasts the drawn give time");
+    // The draw itself lies within the give's declared 0.11 s (novice) to
+    // 0.17 s (elite) and its 20 to 6 % scatter at this receiver's timing skill.
+    const [shortest, longest] = variationBand(staged.skill.axes.timing, 0.11, 0.17, [0.2, 0.06]);
+    assert.ok(shortest <= giveTime! && giveTime! <= longest, `the drawn ${giveTime} s give lies within [${shortest}, ${longest}] s`);
     const holds: readonly IAutoMovieMotionPropHold[] = plan.holds ?? [];
     assert.deepEqual(holds.map(
         (hold: IAutoMovieMotionPropHold): AutoMovieHumanSide => hold.side,
@@ -1043,14 +1048,14 @@ describe("sport stock court receive", () => {
     }
 
     const paired: IAutoMovieMotionHumanIntercept.IPreparedPaired =
-      AutoMovieMotionHumanIntercept.preparePaired(staged, {
+      requireMotionValue(AutoMovieMotionHumanIntercept.preparePaired(staged, {
         partner: "pass",
         ball: "ball",
         intercept,
-      });
+      }));
     const pairedContact: number = paired.phases.time("contact");
     assert.ok(nclose(start + pairedContact, release + intercept, 1e-10) &&
-        nclose(paired.phases.time("secured") - pairedContact, 0.15, 1e-10), "the public command places contact and the turn of the give");
+        nclose(paired.phases.time("secured") - pairedContact, giveTime, 1e-10), "the public command places contact and the turn of the give");
     assert.deepEqual(paired.part.holds.map(({ side }) => side), ["left", "right"], "the public part assigns both palms to the launch");
     assert.ok(paired.part.holds.every(
         (hold: IAutoMovieMotionHumanPreparedHold): boolean =>

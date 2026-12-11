@@ -6,15 +6,18 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
+import type { HumanFrameAtResult } from "./HumanFrameAtResult";
 import { prepareHumanLapFrame } from "./prepareHumanLapFrame";
 import { prepareHumanReferenceUnderFace } from "./prepareHumanReferenceUnderFace";
 
@@ -87,7 +90,7 @@ test("uses one delayed pose for each shuffled lap read", async (): Promise<void>
   assert(demands[0]?.includes("rightLowerLeg"));
   const seconds = [4, 3, 3.5, 3] as const;
   for (const second of seconds) {
-    const actual = read(second);
+    const actual: IAutoMovieRigidTransform = requireMotionValue(read(second));
     close(actual.position, {
       x: second - 0.25 + (left.x + right.x) / 2,
       y: 1 - (left.z + right.z) / 2,
@@ -105,10 +108,14 @@ test("refuses a lap with only a vertical thigh direction", async (): Promise<voi
     before: undefined,
     delay: (film) => (film - 2) / 2,
   });
-  assert.throws(() => read(4), (error) =>
-    error instanceof AutoMovieMotionHumanRefusal &&
-    error.kind === "base" && error.axis === "target.entity" &&
-    error.value === "partner");
+  const result: ReturnType<typeof read> = read(4);
+  assert.equal(result.success, false);
+  const error: IAutoMovieMotionError | undefined = result.errors[0];
+  assert(error);
+  assert.equal(error.kind, "base");
+  assert.equal(error.axis, "target.entity");
+  assert.equal(error.value, "partner");
+  assert.equal(error.location?.filmTime, 4);
   assert.deepEqual(reads, [3]);
 });
 
@@ -143,8 +150,9 @@ test("presents the forearm ahead of the root and requires a side", async (): Pro
       AutoMovieEngineQuaternion.rotateVector(high.rotation, axis),
       1e-7,
     );
-  assert.throws(
-    () => prepareHumanFrameReader(base, { type: "place", name: "presented" })().at(0),
-    (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "target.side",
-  );
+  const result: ReturnType<HumanFrameAtResult> =
+    prepareHumanFrameReader(base, { type: "place", name: "presented" })().atResult(0);
+  assert.equal(result.success, false);
+  assert.equal(result.value, null);
+  assert.equal(result.errors[0]?.axis, "target.side");
 });

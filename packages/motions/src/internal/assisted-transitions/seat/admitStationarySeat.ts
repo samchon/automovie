@@ -1,24 +1,28 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
 } from "@automovie/interface";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /** Check that world-space seat and foot plants survive retiming. */
 export function admitStationarySeat(
   context: IAutoMovieMotionHumanActionContext,
   end: number,
-): void {
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const checked: Set<string> = new Set();
   for (const { part, support } of context.entry.supports) {
     if (part !== "seat" && part !== "leftFoot" && part !== "rightFoot")
       continue;
-    if (support.kind === "prop") check(support.subject);
-    if (support.kind === "person") refuse(support.subject);
+    if (support.kind === "person" || (support.kind === "prop" && !check(support.subject)))
+      return refuse(support.subject);
   }
-  function check(subject: string): void {
-    if (checked.has(subject)) return;
+  return { success: true, value: end };
+
+  function check(subject: string): boolean {
+    if (checked.has(subject)) return true;
     checked.add(subject);
     const reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
     const rests: boolean =
@@ -29,10 +33,10 @@ export function admitStationarySeat(
         reader.prop.mounted === undefined &&
         reader.prop.worn === undefined &&
         reader.prop.held === undefined);
-    if (!rests) refuse(subject);
+    return rests;
   }
-  function refuse(subject: string): never {
-    throw new AutoMovieMotionHumanRefusal({
+  function refuse(subject: string): ReturnType<typeof refuseHumanMotion> {
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "seat",
       value: subject,

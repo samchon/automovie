@@ -17,10 +17,10 @@ import type {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { testAffordance } from "../test/motions/testAffordance";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import { UP } from "../reference-frames/UP";
 import { prepareWearablePlacement } from "./prepareWearablePlacement";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const HALF: number = Math.SQRT1_2;
 // A cap's socket under its crown, its +Y the cap's own; a badge's socket
@@ -77,7 +77,7 @@ describe("prepareWearablePlacement", () => {
     assert.throws(
       (): unknown => prepareWearablePlacement(body, wearable(testAffordance("hold", "handle", CAP.frame.translation)), "crown"),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
         error.axis === "prop" &&
         error.value === "piece",

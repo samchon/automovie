@@ -9,20 +9,21 @@ import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotio
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { requireHumanValidation } from "../../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * Go down backward when the legs give way: sit onto the floor, fall back to
  * lie supine, and stay down.
  *
- * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `hold`) for a
+ * @throws {Error} `parameter` (axis `hold`) for a
  *   negative hold; give 0 or more.
  * @mechanics delegated
  */
 export function knockdown(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKnockdown.IParams>,
 ): IAutoMovieMotionHumanPrepared {
-  const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+  const hold: number = HumanMotionBound.least(
     "hold",
     context.params.hold ?? 1,
     0,
@@ -76,7 +77,7 @@ export function knockdown(
       { name: "down", length: hold, still: true },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return requireHumanValidation(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     physical: true,
     physicalWindow: { start: 0, end: phases.time("down") },
     // A knocked-down performer stays down for the count.
@@ -96,5 +97,5 @@ export function knockdown(
     }),
     parts: [],
     decisive: "seated",
-  });
+  }));
 }

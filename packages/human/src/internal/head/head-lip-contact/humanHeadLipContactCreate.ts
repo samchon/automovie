@@ -11,6 +11,7 @@ import type {
   IAutoMovieLoftViewSource,
   IAutoMovieViewPart,
 } from "@automovie/interface";
+import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Admit one original level field, retaining the actual source and axis.
@@ -22,11 +23,11 @@ export function humanHeadLipContactCreate(
 ): IAutoMovieHumanHeadLipContact.IContact {
   const admitted: IAutoMovieLoftViewSource.IResult | null =
     AutoMovieEngineLoftViewSource.create(parent);
-  if (admitted?.source === null || admitted === null)
+  if (admitted === null || !admitted.success)
     throw new Error(
       "Lip material parent has no admitted original direct field",
     );
-  const source: IAutoMovieLoftViewSource.ISource = admitted.source;
+  const source: IAutoMovieLoftViewSource.ISource = admitted.value;
   const frame: IAutoMovieLoftSectionFrame = parent.axis.at(height);
 
   /**
@@ -36,7 +37,7 @@ export function humanHeadLipContactCreate(
   function field(y: number, z: number): IField {
     const inputsResult = AutoMovieEngineLoftViewRead.values(source, y);
     if (!inputsResult.success)
-      throw new Error(`Lip parent field: ${inputsResult.reason}`);
+      throw new Error(`Lip parent field: ${humanResultReason(inputsResult)}`);
     const inputs = inputsResult.value;
     const plane: IAutoMovieLoftSectionFrame = parent.axis.at(y);
     if (

@@ -4,8 +4,9 @@ import type { IAutoMovieMotionHumanBowViolinParams } from "@automovie/interface"
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBowViolin } from "./prepareHumanBowViolin";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 
 const PARAMS: IAutoMovieMotionHumanBowViolinParams = {
   bow: "bow",
@@ -19,40 +20,24 @@ describe("prepareHumanBowViolin", () => {
   test("refuses an unheld bow, a two-handed bow hold, a non-positive stroke duration, or an undeclared violin", async () => {
     const body = await humanFixtureBody("m-average");
 
-    assert.throws(
-      () => prepareHumanBowViolin(motionActionContext(body, PARAMS)),
-      (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "bow",
-    );
-    assert.throws(
-      () =>
-        prepareHumanBowViolin(
-          motionActionContext(body, PARAMS, {
-            holds: { left: "bow", right: "bow" },
-          }),
-        ),
-      (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "bow holders",
-    );
-    assert.throws(
-      () =>
-        prepareHumanBowViolin(
-          motionActionContext(
-            body,
-            { ...PARAMS, duration: 0 },
-            { holds: { right: "bow" } },
-          ),
-        ),
-      (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "duration",
-    );
+    assert.equal(readMotionFinding(prepareHumanBowViolin(motionActionContext(body, PARAMS))).axis, "bow");
+    const shared: ReturnType<typeof prepareHumanBowViolin> = prepareHumanBowViolin(motionActionContext(body, PARAMS, {
+      holds: { left: "bow", right: "bow" },
+    }));
+    assert.equal(readMotionFinding(shared).axis, "bow holders");
+    const instant: ReturnType<typeof prepareHumanBowViolin> = prepareHumanBowViolin(motionActionContext(
+      body,
+      { ...PARAMS, duration: 0 },
+      { holds: { right: "bow" } },
+    ));
+    assert.equal(readMotionFinding(instant).axis, "duration");
     assert.throws(
       () =>
         prepareHumanBowViolin(
           motionActionContext(body, PARAMS, { holds: { right: "bow" } }),
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "violin",
+        isHumanMotionAbort(error) && error.axis === "violin",
     );
   });
 });

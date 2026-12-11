@@ -1,6 +1,7 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
   AutoMovieHumanPoseProjectionEvaluator,
+  IAutoMovieGeometryError,
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanFootSurface,
@@ -12,6 +13,7 @@ import type {
   IAutoMovieHumanPoseProjection,
   IAutoMovieHumanPreparedKinematics,
   IAutoMovieHumanSkeleton,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
@@ -21,6 +23,7 @@ import { humanFootSurfaceDerive } from "../../foot/foot-surface/humanFootSurface
 import { humanBindingInputsRings } from "../../joint/binding-inputs/humanBindingInputsRings";
 import { humanJointCentresDerive } from "../../joint/joint-centres/humanJointCentresDerive";
 import { humanNeckSurfaceDerive } from "../../neck/neck-surface/humanNeckSurfaceDerive";
+import { humanResultFailure } from "../../result/humanResultFailure";
 import { HUMAN_NEUTRAL_LEVEL } from "../../rest-pose/neutral/HUMAN_NEUTRAL_LEVEL";
 import { humanNeutralDerive } from "../../rest-pose/neutral/humanNeutralDerive";
 import { humanPreparedKinematicsPrepare } from "../prepared-kinematics/humanPreparedKinematicsPrepare";
@@ -35,15 +38,24 @@ import { humanPreparedKinematicsPrepare } from "../prepared-kinematics/humanPrep
 export function humanSkeletonPrepare(
   params: IAutoMovieHumanParameters,
   options: IAutoMovieHumanSkeleton.IPrepareOptions = {},
-): IAutoMovieHumanPoseEvaluator {
+): IAutoMovieResult<IAutoMovieHumanPoseEvaluator, IAutoMovieGeometryError, null> {
   const height: number = humanBodyAnatomyResolve(params).stature;
   if (height <= 0)
-    throw new Error("Human stickman requires a positive stature");
+    return humanResultFailure(
+      "Human stickman requires a positive stature.",
+      "stature",
+      height,
+      "a positive stature",
+    );
 
   // The skeleton is derived from the same calibration the skin is lofted
   // from, the shape law's output for these parameters.
-  const calibration: IAutoMovieHumanBodyCalibration =
-    options.calibration ?? humanBodyLawCalibrate(params).body;
+  let calibration: IAutoMovieHumanBodyCalibration;
+  if (options.calibration === undefined) {
+    const authored = humanBodyLawCalibrate(params);
+    if (!authored.success) return authored;
+    calibration = authored.value.body;
+  } else calibration = options.calibration;
   const mmScale: number = height / calibration.stature;
   const scale: number = mmScale / 1000;
   const footSurface: IAutoMovieHumanFootSurface.IOutput | undefined =
@@ -117,5 +129,5 @@ export function humanSkeletonPrepare(
     ): IAutoMovieHumanPoseProjection =>
       kinematics.evaluate(input, clamp, selection);
   };
-  return evaluate;
+  return { success: true, value: evaluate };
 }

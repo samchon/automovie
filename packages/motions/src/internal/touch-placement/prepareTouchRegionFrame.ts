@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { prepareResolveHumanTarget } from "../reference-frames/prepareResolveHumanTarget";
 import { isHumanTargetTrunk } from "../trunk-pose/isHumanTargetTrunk";
 
@@ -60,9 +61,11 @@ export function prepareTouchRegionFrame(
       };
     }
   }
-  return prepareResolveHumanTarget(
+  const resolve: ReturnType<typeof prepareResolveHumanTarget> = prepareResolveHumanTarget(
     context,
     target,
     HUMAN_TARGET_DEFAULTS.ahead,
   );
+  return (t: number, posture: IAutoMovieMotionHumanPosture): Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal"> =>
+    requireHumanValidation(resolve(t, posture));
 }

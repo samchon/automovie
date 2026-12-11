@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -14,13 +13,15 @@ import {
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
 
 /**
- * Stage the kneeling performer's palms on the supplied contact frames.
+ * Stage the kneeling performer's palms on the supplied contact frames, the
+ * trunk leaning over them as far as the palms need, since the rescuer kneels
+ * beside the casualty with the shoulders brought over the hands.
  *
  * @see https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/adult-basic-life-support-guidelines
  */
 export function prepareHumanCprReach(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTasks.ICprReach>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { leftPalm, rightPalm, reachSeconds, holdSeconds }: AutoMovieMotionHumanTasks.ICprReach =
     context.params;
   const phases: IAutoMovieMotionHumanPhases<
@@ -31,17 +32,20 @@ export function prepareHumanCprReach(
       { name: "handsPlaced", length: holdSeconds, fixed: true },
     ],
   });
-  const base: IAutoMovieMotionHumanPreparedPart =
+  const kneeling: ReturnType<typeof AutoMovieMotionHumanBase.kneel> =
     AutoMovieMotionHumanBase.kneel(context, { phases });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  if (!kneeling.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base: kneeling, parts: [] });
+  const base: IAutoMovieMotionHumanPreparedPart = kneeling.value;
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base,
+    base: { ...kneeling, value: base },
     parts: [
       AutoMovieMotionHumanReach.both(context, {
         left: {
           phases,
           side: "left",
-          recourse: [],
+          recourse: ["lean"],
           stages: [
             {
               type: "goal",
@@ -60,7 +64,7 @@ export function prepareHumanCprReach(
         right: {
           phases,
           side: "right",
-          recourse: [],
+          recourse: ["lean"],
           stages: [
             {
               type: "goal",

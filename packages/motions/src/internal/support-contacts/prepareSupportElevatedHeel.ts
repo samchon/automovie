@@ -8,16 +8,19 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSupport,
   IAutoMoviePose,
+  IAutoMovieResult,
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
 import { prepareHumanMaterialContactPoint } from "../material-contact/geometry/prepareHumanMaterialContactPoint";
@@ -39,7 +42,7 @@ export function prepareSupportElevatedHeel(
   stances: readonly ISupportContactStance[],
   heel: ISupportContactPlaced,
   end: number,
-): IElevatedHeel {
+): IAutoMovieResult<IElevatedHeel, IAutoMovieMotionError, null> {
   const { identity, part, target } = heel;
   const ground: ISupportContactPlaced | undefined = stances[0]!.contacts.find(
     (contact) =>
@@ -65,21 +68,21 @@ export function prepareSupportElevatedHeel(
         !stance.contacts.some((contact) => contact.identity === ground.identity),
     )
   )
-    throw new AutoMovieMotionHumanRefusal({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "stances.heel",
       value: part,
       reason: "an elevated heel needs the same heel and opposite floor foot throughout the stances",
       fix: "keep the elevated heel and the opposite floor foot in every stance",
-    });
-  function refuseFace(reason: string): never {
-    throw new AutoMovieMotionHumanRefusal({
+    }], 0, context.entry.posture.root);
+  function refuseFace(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    return humanValidationFailure(context, [{
       kind: "affordance",
       axis: "stances.heel",
       value: target,
       reason,
       fix: "name a rigid stationary prop's finite face with an elevated origin inside the outline",
-    });
+    }], 0, context.entry.posture.root);
   }
   if (target === undefined || target === "on" || target.kind !== "prop")
     return refuseFace("an elevated heel needs a named material face");
@@ -128,10 +131,10 @@ export function prepareSupportElevatedHeel(
     AutoMovieEngineFilmTolerance.SITE_ATTITUDE *
       AutoMovieEngineQuaternion.DEG2RAD,
   );
-  return {
+  const value: IElevatedHeel = {
     identity,
     aim: { point, normal },
-    check(posture): void {
+    check(posture?: IAutoMovieMotionHumanPosture, time: number = 0): ReturnType<IElevatedHeel["check"]> {
       const pose: IAutoMoviePose =
         posture === undefined ? context.entry.pose : display(posture);
       const shown: IAutoMovieHumanoidSurfaces.IPlaceResult =
@@ -143,13 +146,15 @@ export function prepareSupportElevatedHeel(
         alignment > opposed ||
         onFace(shown.point) === undefined
       )
-        throw new AutoMovieMotionHumanRefusal({
+        return humanValidationFailure(context, [{
           kind: "reach",
           axis: "stances.heel",
           value: { part, gap, alignment },
           reason: `the displayed heel misses the station or fails to face its surface (${gap} m, normal dot ${alignment})`,
           fix: "stage the fixed face where the heel can reach it and oppose its normal",
-        });
+        }], time, shown.point);
+      return { success: true, value: undefined };
     },
   };
+  return { success: true, value };
 }

@@ -5,18 +5,20 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanPickUpMoving,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
+import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
 import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Resolve a mounted prop's closure frame and incoming translation before
@@ -30,18 +32,18 @@ import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";
 export function pickUpIntercept(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUpMoving>,
   closeAt: number,
-): IPickUpInterceptResult {
+): IAutoMovieResult<IPickUpInterceptResult, IAutoMovieMotionError, null> {
   /**
    * Report what the authored closure could not intercept.
    */
-  function refuse(reason: string): never {
-    throw new AutoMovieMotionHumanRefusal({
+  function refuse(reason: string, filmTime: number = context.offset): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "closeAt",
       value: closeAt,
       reason,
       fix: `set closure within ${maximumTime} s and mount an unheld prop directly on a support translating steadily along the floor at up to ${maximumSpeed} m/s`,
-    });
+    }, filmTime);
   }
   if (
     closeAt <= 0 ||
@@ -93,7 +95,7 @@ export function pickUpIntercept(
     "mount rotation",
   );
   if (frames.items.length !== 0)
-    refuse(`the mount frame is invalid: ${frames.items[0]!.expected}`);
+    return refuse(`the mount frame is invalid: ${frames.items[0]!.expected}`);
 
   // Keep the mount's local transform once. A detached object can still carry
   // an initial mount declaration, but its displayed frame no longer follows it.
@@ -129,8 +131,9 @@ export function pickUpIntercept(
     AutoMovieEngineVector3.length(velocity) <= tolerance ||
     AutoMovieEngineVector3.length(velocity) > maximumSpeed + tolerance
   )
-    refuse(
+    return refuse(
       "the mounted prop's translation exceeds the horizontal conveyor bounds",
+      context.offset + closeAt,
     );
   // The callback authors a first-degree translation and constant rotation.
   // Its ends and its middle check that premise, as three points decide a
@@ -148,8 +151,9 @@ export function pickUpIntercept(
     );
     frames.unitQuaternion("prop.rotation", sample.rotation, "prop rotation");
     if (frames.items.length !== 0)
-      refuse(
+      return refuse(
         `the conveyor frame at ${t} s is invalid: ${frames.items[0]!.expected}`,
+        t,
       );
 
     if (
@@ -170,8 +174,9 @@ export function pickUpIntercept(
         ),
       ) > tolerance
     )
-      refuse(
+      return refuse(
         "the prop's displayed frame does not follow its initial mount through closure",
+        t,
       );
     if (
       AutoMovieEngineQuaternion.angle(from.rotation, sample.rotation) >
@@ -186,19 +191,23 @@ export function pickUpIntercept(
         ),
       ) > tolerance
     )
-      refuse(
+      return refuse(
         "the mounted prop's sampled frames turn or depart from uniform translation",
+        t,
       );
   }
-  return {
-    target: placePickUpTargetAlongGrip(
-      context,
-      HumanGraspTarget(prop.prop, context.params.handle).at(to),
-    ),
+  const grasp: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(prop.prop, context.params.handle, context.offset + closeAt);
+  if (!grasp.success) return grasp;
+  const target: ReturnType<typeof placePickUpTargetAlongGrip<IAutoMovieMotionHumanGrasp.ITarget>> = placePickUpTargetAlongGrip(context, grasp.value.at(to));
+  const warnings: readonly IAutoMovieMotionError[] = [...(grasp.warnings ?? []), ...(target.warnings ?? [])];
+  if (!target.success) return warnings.length === 0 ? target : { ...target, warnings };
+  const value: IPickUpInterceptResult = {
+    target: target.value,
     frame: to,
     time: closeAt,
     velocity: { ...velocity, y: 0 },
   };
+  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
 }
 
 /**
@@ -214,7 +223,7 @@ const maximumTime: number = 2;
 /**
  * The record of `IPickUpInterceptResult`'s site.
  */
-type IPickUpInterceptResult = {
+export interface IPickUpInterceptResult {
   /**
    * The grasp, including colliders, at closure.
    */
@@ -231,4 +240,4 @@ type IPickUpInterceptResult = {
    * The support's horizontal velocity in world metres per second.
    */
   velocity: IAutoMovieVector3;
-};
+}

@@ -10,7 +10,6 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { fingerSites } from "../hand-kinematics/fingerSites";
 import { SIDES } from "../reference-frames/SIDES";
 import type { IContactPress } from "./IContactPress";
@@ -18,6 +17,7 @@ import type { IStraightDigit } from "./IStraightDigit";
 import { TIPS } from "./TIPS";
 import { pressWristReader } from "./pressWristReader";
 import { straightDigits } from "./straightDigits";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The digit of each contact, finger by finger and hand by hand, with the hand
@@ -85,7 +85,7 @@ export function fingerContacts(
       free.length === 0 &&
       hand.some(({ digit }: IContactPress): boolean => digit === undefined)
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "digit",
         value: side,

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanTether } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 import { prepareHumanTetherLength } from "./prepareHumanTetherLength";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const ENDS = { from: "reel", to: { prop: "lure", point: "eye" } };
 
@@ -30,7 +30,7 @@ describe("prepareHumanTetherLength", () => {
       assert.throws(
         () => prepareHumanTetherLength({ ...ENDS, id: "line", length: { kind: "free", metres } }),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal && error.axis === "tether" && error.value === metres,
+          isHumanMotionAbort(error) && error.axis === "tether" && error.value === metres,
       );
   });
 });

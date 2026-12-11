@@ -1,5 +1,5 @@
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import type { Prop } from "../../Prop";
+import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 export function admitDisplayPropFrame(state: Prop): void {
   state.display?.refuse?.();
@@ -8,7 +8,7 @@ export function admitDisplayPropFrame(state: Prop): void {
     (state.prop.motion === undefined &&
       state.grips?.some((grip): boolean => grip.mount !== undefined) === true)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop.frame",
       value: state.prop.subject,

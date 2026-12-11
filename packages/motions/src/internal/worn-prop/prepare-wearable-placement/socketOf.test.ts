@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { testAffordance } from "../../test/motions/testAffordance";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { ZERO } from "../../reference-frames/ZERO";
 import { socketOf } from "./socketOf";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const WEAR: IAutoMovieAffordance = testAffordance("wear", "socket", { x: 0.01, y: 0.02, z: -0.01 });
 const HOLD: IAutoMovieAffordance = testAffordance("hold", "handle", ZERO);
@@ -20,7 +20,7 @@ function refused(prop: IAutoMovieMotionHumanProp, values: readonly string[]): vo
     (): unknown => socketOf(prop),
     (error: unknown): boolean => {
       if (
-        !(error instanceof AutoMovieMotionHumanRefusal) ||
+        !(isHumanMotionAbort(error)) ||
         error.kind !== "affordance" ||
         error.axis !== "prop" ||
         error.value !== "hat"

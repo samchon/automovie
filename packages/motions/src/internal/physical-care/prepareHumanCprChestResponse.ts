@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -20,7 +22,7 @@ import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHuman
  */
 export function prepareHumanCprChestResponse(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTasks.ICprChestResponse>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError> {
   const { by, depth, seconds }: AutoMovieMotionHumanTasks.ICprChestResponse = context.params;
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "compressionWindow" | "end"
@@ -29,18 +31,18 @@ export function prepareHumanCprChestResponse(
   });
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.lie(context, { phases });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const response = AutoMovieMotionHumanBearing.compress(context, {
     phases,
-    base,
-    parts: [
-      AutoMovieMotionHumanBearing.compress(context, {
-        phases,
-        site: { type: "site", site: "sternum" },
-        by,
-        depth,
-        start: "compressionWindow",
-        end: "end",
-      }),
-    ],
+    site: { type: "site", site: "sternum" },
+    by,
+    depth,
+    start: "compressionWindow",
+    end: "end",
   });
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases: response.success ? phases : { ...phases, events: () => [] },
+    base,
+    parts: response.success ? [response.value] : [],
+  });
+  return { ...response, value };
 }

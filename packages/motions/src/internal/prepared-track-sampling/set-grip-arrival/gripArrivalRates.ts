@@ -7,11 +7,13 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMoviePose,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -37,7 +39,7 @@ export function gripArrivalRates(
   velocity: IAutoMovieVector3,
   closed: number,
   step: number,
-): IGripArrivalRates {
+): IAutoMovieResult<IGripArrivalRates, IAutoMovieMotionError, null> {
   const { body } = context;
   const under: ReturnType<typeof prepareHumanBeneath> =
     prepareHumanBeneath(context);
@@ -62,8 +64,8 @@ export function gripArrivalRates(
   const closure: IAutoMovieSwivelSeed | null =
     prepareReadHumanLimbSeed(body, track.limb)(shown);
   if (closure === null)
-    return refuseMovingGrip(closed, "the wrist has no hinged fit at the moving key");
-  function at(delta: number, near: IAutoMovieSwivelSeed): IAutoMovieSwivelSeed {
+    return refuseMovingGrip(context, closed, "the wrist has no hinged fit at the moving key");
+  function at(delta: number, near: IAutoMovieSwivelSeed): IAutoMovieSwivelSeed | null {
     context.work?.({
       kind: "fit",
       operation: "fitHumanLimb",
@@ -79,12 +81,12 @@ export function gripArrivalRates(
       undefined,
       { ...near, tolerance: AutoMovieEngineRomTolerance },
     ).seed;
-    if (seed === null || seed.unreached)
-      return refuseMovingGrip(closed, "the wrist cannot keep its attitude through the moving key");
-    return seed;
+    return seed !== null && !seed.unreached ? seed : null;
   }
-  const before: IAutoMovieSwivelSeed = at(-step, closure);
-  const after: IAutoMovieSwivelSeed = at(step, closure);
+  const before: ReturnType<typeof at> = at(-step, closure);
+  const after: ReturnType<typeof at> = before === null ? null : at(step, closure);
+  if (before === null || after === null)
+    return refuseMovingGrip(context, closed, "the wrist cannot keep its attitude through the moving key");
   const scale: number = Math.PI / (360 * step);
   // The wrist has no axial twist channel. The elbow swivel and forearm
   // twist continue its fixed world attitude while the wrist translates.
@@ -96,7 +98,7 @@ export function gripArrivalRates(
       (after.twist ?? 0) - (before.twist ?? 0),
     ),
   };
-  return refineGripArrivalRates(
+  const value: IGripArrivalRates = refineGripArrivalRates(
     context,
     track,
     under,
@@ -107,4 +109,5 @@ export function gripArrivalRates(
     step,
     rates,
   );
+  return { success: true, value };
 }

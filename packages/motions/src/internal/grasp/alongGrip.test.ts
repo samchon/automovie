@@ -6,9 +6,10 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieRigidTransform } from "@autom
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { testAffordance } from "../test/motions/testAffordance";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAuthoredHumanPhaseSequence } from "../phase-clock/prepareAuthoredHumanPhaseSequence";
 import { alongGrip } from "./alongGrip";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 const ID = { x: 0, y: 0, z: 0, w: 1 } as const;
@@ -35,12 +36,12 @@ describe("alongGrip", () => {
       time: "end" as const,
     };
 
-    assert.ok(nclose(alongGrip(context, props, bar, frame, 0, 0), -0.4, 1e-12));
-    assert.ok(nclose(alongGrip(context, props, bar, frame, 0, 0.5), 0, 1e-12));
-    assert.ok(nclose(alongGrip(context, props, bar, frame, 0, 1), 0.4, 1e-12));
+    assert.ok(nclose(requireMotionValue(alongGrip(context, props, bar, frame, 0, 0)), -0.4, 1e-12));
+    assert.ok(nclose(requireMotionValue(alongGrip(context, props, bar, frame, 0, 0.5)), 0, 1e-12));
+    assert.ok(nclose(requireMotionValue(alongGrip(context, props, bar, frame, 0, 1)), 0.4, 1e-12));
 
     // Left shoulder sits at +x > 0, so nearest point along +X bar is positive and clamped to <= 0.4.
-    const nearest: number = alongGrip(context, props, bar, frame, 0, "nearest");
+    const nearest: number = requireMotionValue(alongGrip(context, props, bar, frame, 0, "nearest"));
     assert.ok(nearest > 0 && nearest <= 0.4);
   });
 
@@ -63,24 +64,17 @@ describe("alongGrip", () => {
     };
 
     const pointSite = testAffordance("bar", "handle", { x: 0, y: 1.2, z: 0.3 });
-    assert.throws(
-      () => alongGrip(context, props, pointSite, frame, 0, 0.5),
-      (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
-        error.kind === "parameter" &&
-        error.axis === "along",
-    );
+    const missingLength: ReturnType<typeof readMotionFinding> = readMotionFinding(alongGrip(context, props, pointSite, frame, 0, 0.5));
+    assert.deepEqual([missingLength.kind, missingLength.axis], ["parameter", "along"]);
 
     const bar = testAffordance("bar", "handle", { x: 0, y: 1.2, z: 0.3 }, ID, {
       length: 0.6,
     });
-    for (const share of [-0.01, 1.01])
-      assert.throws(
-        () => alongGrip(context, props, bar, frame, 0, share),
-        (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
-          error.kind === "parameter" &&
-          error.axis === "along",
-      );
+    for (const share of [-0.01, 1.01]) {
+      const result: ReturnType<typeof alongGrip> = alongGrip(context, props, bar, frame, 0, share);
+      const error: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
+      assert.equal(result.value, null);
+      assert.deepEqual([error.kind, error.axis, error.value], ["parameter", "along", share]);
+    }
   });
 });

@@ -8,11 +8,11 @@ import type {
 import {
   AutoMovieMotionHumanDefaults,
 } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFollow } from "../action-preparation/prepareHumanFollow";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
 import { requireHumanSecondaryChain } from "./requireHumanSecondaryChain";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Admit the swinging chain and prepare its driven joint tracks. */
 export function prepareHumanSecondaryFollow<Instant extends string>(
@@ -35,7 +35,7 @@ export function prepareHumanSecondaryFollow<Instant extends string>(
   const hertz: number = props.frequency ?? frequency!.value;
   const ratio: number = props.damping ?? damping!.value;
   if (hertz <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "frequency",
       value: hertz,
@@ -50,7 +50,7 @@ export function prepareHumanSecondaryFollow<Instant extends string>(
       fix: "give a positive natural frequency",
     });
   if (ratio < 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "damping",
       value: ratio,

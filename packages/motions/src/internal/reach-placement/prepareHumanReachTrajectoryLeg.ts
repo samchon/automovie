@@ -5,17 +5,18 @@ import {
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanHandAlignment } from "../hand-kinematics/prepareHumanHandAlignment";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { UP } from "../reference-frames/UP";
@@ -28,12 +29,14 @@ import { soleSocket } from "./prepare-human-reach-trajectory-leg/soleSocket";
 import { prepareFoldHumanReach } from "./prepareFoldHumanReach";
 import { prepareFreeHumanReach } from "./prepareFreeHumanReach";
 import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A leg goal's read: the ankle goal that lays the foot's named sole point on
  * the effector frame, the knee bent toward its hint ahead of the knee along
  * the posture's heading (`AutoMovieMotionHumanBend.prepareKnee`) or toward the
- * named pole.
+ * named pole. A knee or shin goal folds the shank away from the named pole,
+ * or with none to the thigh's back (`prepareFoldHumanReach`).
  * Parameter context: The occurrence's context.
  * Parameter props: The goal and its reading.
  * Returns: The read.
@@ -43,30 +46,32 @@ import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame
 export function prepareHumanReachTrajectoryLeg(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanReachTrajectoryGoal,
-): HumanReachTrajectoryRead {
+): IAutoMovieResult<HumanReachTrajectoryRead, IAutoMovieMotionError, null> {
   const effector: IAutoMovieMotionHumanEffector = props.goal.effector;
   if (
     effector.type !== "foot" &&
     effector.type !== "knee" &&
     effector.type !== "shin"
   )
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
+      performer: context.subject,
       kind: "parameter",
       axis: "goal.effector",
       value: effector.type,
       feasible: { kind: "alternatives", values: ["foot", "knee", "shin"] },
       reason: `a leg's reach puts a foot point, the knee or the shin on its goal, not the ${effector.type}`,
       fix: "name a foot point, the knee or the shin as the effector",
-    });
+    }, context.offset + props.opening);
   if (props.bend !== undefined && props.bend.type !== "pole")
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
+      performer: context.subject,
       kind: "parameter",
       axis: "knee",
       value: props.bend.type,
       feasible: { kind: "alternatives", values: ["pole"] },
       reason: "the bend presets and elbow rules place an elbow, not a knee",
       fix: "name a pole the knee bends toward, or leave the knee to the heading",
-    });
+    }, context.offset + props.opening);
   const pole: IAutoMovieMotionFrameTarget | undefined =
     props.bend?.type === "pole" ? props.bend.target : undefined;
   const knee: ReturnType<typeof prepareKnee> = prepareKnee(
@@ -81,10 +86,10 @@ export function prepareHumanReachTrajectoryLeg(
       "leg",
       effector.type === "shin" ? (effector.at ?? SHIN) : 0,
       prepareHumanReachEffectorFrame(context, props),
-      knee,
+      pole === undefined ? undefined : knee,
     );
     props.uses.push(...folded.uses);
-    return folded.read;
+    return { success: true, value: folded.read };
   }
   const socket: IAutoMovieHumanoidSurfaces.IFrame = soleSocket(
     context,
@@ -101,7 +106,7 @@ export function prepareHumanReachTrajectoryLeg(
   const frame: ReturnType<typeof prepareHumanReachEffectorFrame> =
     prepareHumanReachEffectorFrame(context, props);
   const free = prepareFreeHumanReach(context, props);
-  return (
+  const read: HumanReachTrajectoryRead = (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
   ): IAutoMovieHumanLimbGoal => {
@@ -121,4 +126,5 @@ export function prepareHumanReachTrajectoryLeg(
       ...free(t, at.position, rotation),
     };
   };
+  return { success: true, value: read };
 }

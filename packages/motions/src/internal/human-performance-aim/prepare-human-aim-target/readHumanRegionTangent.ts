@@ -4,8 +4,8 @@ import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The surface frame a tangent offset lays beside a region of a body: the point
@@ -33,7 +33,7 @@ export function readHumanRegionTangent(
   // A socket's point or a phalanx's line is not a surface an offset is laid
   // across; the engine places only a region defined by a ray exit.
   if (!AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceRayed(region))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "target.tangent",
       value: region,

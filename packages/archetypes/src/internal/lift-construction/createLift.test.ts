@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { test } from "vitest";
 import type { IAutoMovieEnvironmentModule } from "@automovie/interface";
 
@@ -73,7 +74,7 @@ test("keys the cab at each stop's height over the schedule's seconds", (): void 
       throw new Error(`no anchor ${id}`);
     },
   };
-  const [clip] = createLift(PROPS)(context).objectMotions ?? [];
+  const [clip] = requireArchetypeFixture(createLift(PROPS)(context)).objectMotions ?? [];
   assert.ok(clip);
   assert.equal(clip.duration, 12);
   const cab = clip.tracks.find((track) => track.channel.kind === "node" && track.channel.path === "translation");

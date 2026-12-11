@@ -1,24 +1,37 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ENTERED_BY } from "./expectHumanBase-operations/ENTERED_BY";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /** Require the entry base declared at the start of the occurrence. */
 export function expectHumanBase(
-context: IAutoMovieMotionHumanActionContext,
-kind: "standing" | "seated" | "kneeling" | "lying",
+  context: IAutoMovieMotionHumanActionContext,
+  kind: "standing" | "seated" | "kneeling" | "lying",
 ): void {
+  const admitted: IAutoMovieResult<undefined, IAutoMovieMotionError, null> =
+    admitExpectedHumanBase(context, kind);
+  if (!admitted.success) requireHumanValidation(admitted);
+}
+
+/** Admit the commanded entry against the displayed base. */
+export function admitExpectedHumanBase(
+  context: IAutoMovieMotionHumanActionContext,
+  kind: "standing" | "seated" | "kneeling" | "lying",
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const entered: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
-  if (entered === kind) return;
-  throw new AutoMovieMotionHumanRefusal({
-  kind: "base",
-  axis: "base",
-  value: entered,
-  feasible: { kind: "alternatives", values: [kind] },
-  reason: `the act needs a ${kind} base, but the body was entered ${entered}`,
-  fix: `perform ${ENTERED_BY.find((entry): boolean => entry.kind === kind)!.by} before this act, or build the act on AutoMovieMotionHumanBase.entered`,
-});
+  if (entered === kind) return { success: true, value: undefined };
+  return refuseHumanMotion({
+    kind: "base",
+    axis: "base",
+    value: entered,
+    feasible: { kind: "alternatives", values: [kind] },
+    reason: `the act needs a ${kind} base, but the body was entered ${entered}`,
+    fix: `perform ${ENTERED_BY.find((entry): boolean => entry.kind === kind)!.by} before this act, or build the act on AutoMovieMotionHumanBase.entered`,
+  }, context.offset, context.entry.posture.root);
 }

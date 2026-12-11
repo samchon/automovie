@@ -1,8 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanJump,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
@@ -35,9 +37,8 @@ export namespace AutoMovieMotionHumanJumping {
    *
    * @param context The occurrence, with the landing point, apex and rotation
    *   bound.
-   * @returns The prepared jump.
-   * @throws {AutoMovieMotionHumanRefusal} `base` when no foot is planted to
-   *   push off from; `reach` on `apex` when the flight cannot reach the
+   * @returns The prepared jump or its findings. Returns `base` when no foot
+   *   is planted to push off from; `reach` on `apex` when the flight cannot reach the
    *   landing, and on `turns` when the rotation cannot land feet first;
    *   `parameter` on `turns` for an incomplete net rotation; `affordance` on
    *   `to` or `on` for a landing the feet cannot bear on.
@@ -46,20 +47,24 @@ export namespace AutoMovieMotionHumanJumping {
    */
   export function jump(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanJump.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
-    const motion: ReturnType<typeof planHumanAction> = planHumanAction(
-      planJump(context),
-      context,
-    );
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
+    const planned: ReturnType<typeof planJump> = planJump(context);
+    if (!planned.success) return planned;
+    const motion: ReturnType<typeof planHumanAction> =
+      planHumanAction(planned.value, context);
     const phases: IAutoMovieMotionHumanPhases<"jump" | "start" | "end"> =
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: [
           { name: "jump", length: motion.end, fixed: true, event: false },
         ],
       });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases: { ...phases, events: () => [] },
-      base: prepareHumanPlan(motion),
+      base: { ...planned, value: prepareHumanPlan(motion) },
       parts: [],
       ...(motion.decisive === undefined ? {} : { decisive: motion.decisive }),
     });

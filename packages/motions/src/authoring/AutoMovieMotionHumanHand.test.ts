@@ -43,7 +43,6 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanSeated,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBox,
@@ -70,8 +69,8 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
+import { readHumanObjectArticulation } from "../internal/object-articulation/readHumanObjectArticulation";
 import {
   spans as humanFingeringSpans,
 } from "../internal/piano-playing/human-fingering/spans";
@@ -92,6 +91,9 @@ import {
   typingWitness,
 } from "../internal/test/motions/authoring/typingWitness";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -101,6 +103,12 @@ import { testAffordance } from "../internal/test/motions/testAffordance";
 import {
   MOTION_HUMAN_PEOPLE,
 } from "../internal/test/people/MOTION_HUMAN_PEOPLE";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+
+function checkedRefusal(result: Parameters<typeof readMotionFinding>[0]): readonly [string, string] {
+  const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
+  return [finding.kind, finding.axis];
+}
 
 /**
  * Close a hook grip at the contact second on the action clock.
@@ -201,13 +209,13 @@ describe("hand close", () => {
     };
 
     /** Bind the isolated action's prop and compose its prepared digit tracks. */
-    function prepare(prop: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanPrepared {
+    function prepare(prop: IAutoMovieMotionHumanProp): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
       const context: IAutoMovieMotionHumanActionContext = motionActionContext(
         body,
         {},
         { offset, posture, props: [prop] },
       );
-      return AutoMovieMotionHumanAuthoring.prepare(context, {
+      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases,
         base: AutoMovieMotionHumanBase.entered(context, { phases }),
         parts: [
@@ -223,14 +231,14 @@ describe("hand close", () => {
       });
     }
 
-    const blocked: IAutoMovieMotionHumanPrepared = prepare({
+    const blocked: IAutoMovieMotionHumanPrepared = requireMotionValue(prepare({
       ...box,
       motion: (t: number): IAutoMovieRigidTransform => ({
         rotation: identity,
         position: { ...wrist, x: wrist.x + 8 * (t - filmContact) },
       }),
-    });
-    const clear: IAutoMovieMotionHumanPrepared = prepare(box);
+    }));
+    const clear: IAutoMovieMotionHumanPrepared = requireMotionValue(prepare(box));
     const readBlocked: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
       AutoMovieMotionHumanEvaluator.prepareRead(body, blocked);
     const readClear: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
@@ -290,11 +298,7 @@ describe("hand close", () => {
       entryFlexion,
     );
 
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () => prepare({ ...box, shapes: [] }),
-    );
-    assert.deepEqual([refused?.kind, refused?.axis], ["affordance", "target"], "a prop with no solid refuses on the target");
+    assert.deepEqual(checkedRefusal(prepare({ ...box, shapes: [] })), ["affordance", "target"], "a prop with no solid refuses on the target");
   });
 });
 
@@ -351,14 +355,14 @@ describe("hand closed", () => {
         phases,
         base: AutoMovieMotionHumanBase.entered(context, { phases }),
         parts: [
-          AutoMovieMotionHumanHand.close(context, {
+          requireMotionValue(AutoMovieMotionHumanHand.close(context, {
             phases,
             side,
             grip,
             target: { type: "site", entity: target.subject, site: "face" },
             start: "contact",
             end: "release",
-          }),
+          })),
         ],
       },
     );
@@ -551,7 +555,7 @@ describe("hand closed hook bar", () => {
   test("A hook grip wraps a thin round bar: the hoop's rim, the canonical hang", () => {
     const hoop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "hoop",
-      AutoMovieArchetypeBasketballHoop.create(),
+      requireArchetypeFixture(AutoMovieArchetypeBasketballHoop.create()),
       { at: { x: 0, y: 0, z: 0.9 }, yaw: 180 },
     );
     const bodies: (readonly [string, IAutoMovieMotionHumanBody])[] = [
@@ -569,12 +573,12 @@ describe("hand closed hook bar", () => {
       );
       for (const site of ["rim", "rimLeft", "rimRight"] as const)
         for (const side of ["left", "right"] as const) {
-          const read = AutoMovieMotionHumanGrip.prepareAt(context, {
+          const read: NonNullable<ReturnType<typeof AutoMovieMotionHumanGrip.prepareAt>["value"]> = requireMotionValue(AutoMovieMotionHumanGrip.prepareAt(context, {
             target: { type: "site", entity: "hoop", site },
             side,
             grip: "hook",
-          });
-          const held: IAutoMovieMotionHumanGrip.IHeld = read(0);
+          }));
+          const held: IAutoMovieMotionHumanGrip.IHeld = requireMotionValue(read(0));
           const gaps: (number | undefined)[] = Object.values(held.closure.gaps);
           assert.ok(gaps.some((gap) => gap !== undefined) &&
               gaps.every((gap) => (gap ?? 0) >= 0), `${name} ${side} hand on ${site}: every closing digit ends on or outside the bar`);
@@ -668,7 +672,7 @@ describe("hand drive held", () => {
           { name: "release", length: 0.2, fixed: true },
         ],
       });
-    function drive(site: string): IAutoMovieMotionHumanPreparedPart {
+    function drive(site: string): ReturnType<typeof AutoMovieMotionHumanHand.driveHeld> {
       return AutoMovieMotionHumanHand.driveHeld(context, {
         phases,
         prop: "tool",
@@ -680,7 +684,7 @@ describe("hand drive held", () => {
         end: "end",
       });
     }
-    const part: IAutoMovieMotionHumanPreparedPart = drive("lever");
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(drive("lever"));
     const [actuation] = part.drives;
     if (actuation === undefined) throw new Error("The held lever has no drive");
     const { times, degree, coefficients } = actuation.travel;
@@ -724,7 +728,7 @@ describe("hand drive held", () => {
         AutoMovieEngineVector3.distance(closed, initial) > contact &&
         vclose(at(0.9 - 1e-6), initial, contact) &&
         vclose(at(0.5), closed, 1e-12), "the displayed pad follows the held lever and returns");
-    assert.deepEqual(captureRefusal(AutoMovieMotionHumanRefusal, () => drive("body"))?.axis, "by.site", "a site that rides nothing refuses");
+    assert.deepEqual(readMotionFinding(drive("body")).axis, "by.site", "a site that rides nothing refuses");
   });
 });
 
@@ -825,14 +829,14 @@ describe("hand fasten", () => {
         opening: target(opening.id),
       },
     };
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.fasten(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanHand.fasten(
       context,
       request,
-    );
-    const reverse: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.fasten(
+    ));
+    const reverse: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanHand.fasten(
       withFixture(fixture, [thumb, index, opening], STROKE, [box], through),
       { ...request, direction: "open" },
-    );
+    ));
     assert.deepEqual(part.contacts.map(({ support }) =>
         support.kind === "prop" ? support.point : undefined,
       ), [thumb.id, index.id], "contacts keep the distinct material site ids");
@@ -847,7 +851,7 @@ describe("hand fasten", () => {
       "right",
       "indexPad",
     );
-    const material = context.prop(FIXTURE).prop.articulate!;
+    const material: IAutoMovieMotionHumanProp = context.prop(FIXTURE).prop;
     const slotPoint = AutoMovieEngineRigidTransform.prepareLocalPoint({
       position: opening.frame.translation,
       rotation,
@@ -874,8 +878,11 @@ describe("hand fasten", () => {
         );
         assert.ok(AutoMovieEngineVector3.distance(moved, pad(shown).point) <= AutoMovieEngineFilmTolerance.SITE, `the pad meets ${face.id} at ${time} s`);
       }
-      const place = AutoMovieEngineRigidTransform.preparePoint(
-        material({ slider: travel }).shapes![0]!.transform,
+      const posed: IAutoMovieMotionHumanProp.ArticulationResult =
+        readHumanObjectArticulation(material, { slider: travel });
+      assert.ok(posed.success);
+      const place: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> = AutoMovieEngineRigidTransform.preparePoint(
+        posed.value.shapes![0]!.transform,
       );
       for (const sign of [-1, 1] as const) {
         const edge: IAutoMovieVector3 = slotPoint(
@@ -886,7 +893,7 @@ describe("hand fasten", () => {
             (time !== APPROACH && time !== DONE || Math.abs(edge.z) > halfExtents.z), `the ${sign} material edge passes the slot at ${time} s`);
       }
     }
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(refusal(
         AutoMovieMotionHumanHand.fasten(
           withFixture(
             fixture,
@@ -950,10 +957,10 @@ describe("hand fasten", () => {
       fastener,
       direction: "open",
     };
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.fasten(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanHand.fasten(
       context,
       request,
-    );
+    ));
     const read: (t: number) => IAutoMoviePose = displayed(context, part);
     const thumbPad = AutoMovieMotionHumanHandFrame.prepareOfPose(
       context.body,
@@ -1013,19 +1020,19 @@ describe("hand fasten", () => {
       skewed,
       "slider",
     );
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(refusal(
         AutoMovieMotionHumanHand.fasten(
           withFixture(fixture, [thumb, slanted], base),
           request,
         ),
       ), ["affordance", "fastener.pull"], "a 9 degree tilt fails the 0.99 opposing projection");
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(refusal(
         AutoMovieMotionHumanHand.fasten(context, {
           ...request,
           fastener: { ...fastener, travel: STROKE + 0.0001 },
         }),
       ), ["parameter", "fastener.travel"], "a travel just beyond the upper stop refuses");
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(refusal(
         AutoMovieMotionHumanHand.fasten(context, { ...request, time: "start" }),
       ), ["parameter", "at"], "the stroke must begin after the approach");
   }
@@ -1089,10 +1096,10 @@ describe("hand fasten", () => {
         opening: target("opening"),
       },
     };
-    const close: IAutoMovieMotionHumanPreparedCurve = AutoMovieMotionHumanHand.fasten(
+    const close: IAutoMovieMotionHumanPreparedCurve = requireMotionValue(AutoMovieMotionHumanHand.fasten(
       context,
       request,
-    ).drives[0]!.travel;
+    )).drives[0]!.travel;
     const openContext: IAutoMovieMotionHumanActionContext = withFixture(
       fixture,
       [face, opening],
@@ -1100,13 +1107,11 @@ describe("hand fasten", () => {
       [sphere],
       sliderAxis,
     );
-    const open: IAutoMovieMotionHumanPreparedCurve = AutoMovieMotionHumanHand.fasten(
+    const open: IAutoMovieMotionHumanPreparedCurve = requireMotionValue(AutoMovieMotionHumanHand.fasten(
       openContext,
       { ...request, direction: "open" },
-    ).drives[0]!.travel;
-    const posed: NonNullable<IAutoMovieMotionHumanProp["articulate"]> = context.prop(
-      FIXTURE,
-    ).prop.articulate!;
+    )).drives[0]!.travel;
+    const material: IAutoMovieMotionHumanProp = context.prop(FIXTURE).prop;
     for (const [time, share] of [
       [2, 1],
       [1.5, 0.5],
@@ -1114,9 +1119,10 @@ describe("hand fasten", () => {
       [1.25, 53 / 512],
       [1.5, 0.5],
     ] as const) {
-      const centre: IAutoMovieVector3 = posed({
-        slider: driveAt(close, time),
-      }).shapes![0]!.transform.position;
+      const posed: IAutoMovieMotionHumanProp.ArticulationResult =
+        readHumanObjectArticulation(material, { slider: driveAt(close, time) });
+      assert.ok(posed.success);
+      const centre: IAutoMovieVector3 = posed.value.shapes![0]!.transform.position;
       const plane: number = AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.subtract(centre, opening.frame.translation),
         sliderAxis,
@@ -1128,7 +1134,7 @@ describe("hand fasten", () => {
       );
       assert.ok(section - opening.radius! <= AutoMovieEngineFilmTolerance.RIGID, `the sphere clears the aperture at ${time} s`);
     }
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(refusal(
         AutoMovieMotionHumanHand.fasten(
           withFixture(
             fixture,
@@ -1148,7 +1154,7 @@ describe("hand fasten", () => {
       reversed,
       "slider",
     );
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(refusal(
         AutoMovieMotionHumanHand.fasten(
           withFixture(fixture, [away, opening], 0, [sphere], sliderAxis),
           request,
@@ -1351,12 +1357,9 @@ describe("hand fasten", () => {
     return { type: "site", entity: FIXTURE, site };
   }
 
-  function refusal(run: () => unknown): readonly [string, string] | null {
-    const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      run,
-    );
-    return error === null ? null : [error.kind, error.axis];
+  function refusal(result: Parameters<typeof readMotionFinding>[0]): readonly [string, string] {
+    const { kind, axis } = readMotionFinding(result);
+    return [kind, axis];
   }
 
   test("Exercise the fixed zipper and button preparations", async () => {
@@ -1546,7 +1549,7 @@ describe("hand fasten turning button", () => {
         affordances,
         shapes: [box],
         articulate: (state): IAutoMovieMotionHumanProp.IPosed => {
-          const posed = project(new Map(Object.entries(state)));
+          const posed = requireArchetypeFixture(project(new Map(Object.entries(state))));
           const moved = AutoMovieArchetypeFrame.move(posed.motion(turn), {
             ...box.transform,
             translation: centre,
@@ -1583,15 +1586,15 @@ describe("hand fasten turning button", () => {
     }
 
     const context: IAutoMovieMotionHumanActionContext = fixture(0.014, true);
-    const close: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.fasten(
+    const close: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanHand.fasten(
       context,
       request,
-    );
+    ));
     const closed: IAutoMovieMotionHumanActionContext = fixture(0.014, false);
-    const open: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.fasten(
+    const open: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanHand.fasten(
       closed,
       { ...request, direction: "open" },
-    );
+    ));
     assert.deepEqual(
       close.drives.map(({ articulation }) => articulation),
       ["slide", "turn"],
@@ -1632,7 +1635,7 @@ describe("hand fasten turning button", () => {
     const openState: (time: number) => Record<string, number> = opening.state(
       SUBJECT,
     );
-    const material = context.prop(SUBJECT).prop.articulate!;
+    const material: IAutoMovieMotionHumanProp = context.prop(SUBJECT).prop;
     const thumbFace: (time: number) => IAutoMovieRigidTransform = closing.site(
       SUBJECT,
       "thumb",
@@ -1677,7 +1680,9 @@ describe("hand fasten turning button", () => {
         assert.ok(nclose(reversed!, STROKE * (1 - share), 1e-10));
         assert.ok(nclose(turned!, ANGLE * (1 - 2 * share), 1e-10));
       }
-      const posed: IAutoMovieMotionHumanProp.IPosed = material(shownTravel);
+      const posed: IAutoMovieMotionHumanProp.ArticulationResult =
+        readHumanObjectArticulation(material, shownTravel);
+      assert.ok(posed.success);
       if (time <= 2) {
         const shown: IAutoMoviePose = pose(time);
         assert.ok(
@@ -1700,7 +1705,7 @@ describe("hand fasten turning button", () => {
         through,
         STROKE * share,
       );
-      assert.ok(vclose(posed.shapes![0]!.transform.position, expected, 1e-9));
+      assert.ok(vclose(posed.value.shapes![0]!.transform.position, expected, 1e-9));
     }
 
     // At share 1/4 the box centre is 6.5 mm behind the plane. On its top
@@ -1712,11 +1717,11 @@ describe("hand fasten turning button", () => {
       Math.abs(z) < box.halfExtents.z && y - 0.003 > AutoMovieEngineFilmTolerance.RIGID,
     );
     assert.ok(box.halfExtents.y - 0.003 < AutoMovieEngineFilmTolerance.RIGID);
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = readMotionFinding(
       AutoMovieMotionHumanHand.fasten(fixture(0.006, true), request),
     );
-    assert.equal(refusal?.kind, "affordance");
-    assert.equal(refusal?.axis, "fastener.opening");
+    assert.equal(refusal.kind, "affordance");
+    assert.equal(refusal.axis, "fastener.opening");
   });
 });
 
@@ -1755,11 +1760,11 @@ describe("hand fingering", () => {
   function refusal(
     run: () => unknown,
   ): Pick<
-    IAutoMovieMotionHumanRefusal,
+    HumanMotionAbort,
     "kind" | "axis" | "value" | "feasible" | "reason" | "fix"
   > | null {
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refused: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       run,
     );
     if (refused === null) return null;
@@ -1998,17 +2003,17 @@ describe("hand instrument", () => {
       instrument: keys,
       notes,
     });
-    assert.ok(measured.success && nclose(measured.duration, 0.625) &&
-      measured.notes[0]!.side === "right" && measured.notes[0]!.digit === "indexPad" &&
-      measured.notes[0]!.site === "key60" && measured.notes[1]!.site === "key64" &&
-      measured.notes[1]!.side === "right" && !measured.notes[1]!.digit!.startsWith("index"), "two sustained notes bind distinct right digits and retain the pad");
+    assert.ok(measured.success && measured.value !== null && nclose(measured.value.duration, 0.625) &&
+      measured.value.notes[0]!.side === "right" && measured.value.notes[0]!.digit === "indexPad" &&
+      measured.value.notes[0]!.site === "key60" && measured.value.notes[1]!.site === "key64" &&
+      measured.value.notes[1]!.side === "right" && !measured.value.notes[1]!.digit!.startsWith("index"), "two sustained notes bind distinct right digits and retain the pad");
     const harp = AutoMovieMotionHumanHand.measureVoice(context, {
       instrument: { type: "strings", prop: "instrument" },
       sides: ["left"],
       notes: [{ pitch: 69, time: 0, duration: 0.75 }],
     });
-    assert.ok(harp.success && harp.notes[0]!.site === "string69" && harp.notes[0]!.side === "left" &&
-      harp.notes[0]!.digit !== undefined && harp.notes[0]!.fret === undefined, "an open string uses its MIDI label and an available digit");
+    assert.ok(harp.success && harp.value !== null && harp.value.notes[0]!.site === "string69" && harp.value.notes[0]!.side === "left" &&
+      harp.value.notes[0]!.digit !== undefined && harp.value.notes[0]!.fret === undefined, "an open string uses its MIDI label and an available digit");
     const fretted: IAutoMovieMotionHumanHand.IVoiceInstrument = {
       type: "fretted",
       prop: "instrument",
@@ -2026,9 +2031,9 @@ describe("hand instrument", () => {
         { pitch: 45, time: 0, duration: 0.5 },
       ],
     });
-    assert.ok(shape.success && shape.notes[0]!.site === "bass" && shape.notes[0]!.fret === 2 &&
-      shape.notes[0]!.digit === "middleTip" && shape.notes[1]!.site === "treble" &&
-      shape.notes[1]!.fret === 0 && shape.notes[1]!.digit === undefined, "the stopped note is two semitones above the bass and the treble stays open");
+    assert.ok(shape.success && shape.value !== null && shape.value.notes[0]!.site === "bass" && shape.value.notes[0]!.fret === 2 &&
+      shape.value.notes[0]!.digit === "middleTip" && shape.value.notes[1]!.site === "treble" &&
+      shape.value.notes[1]!.fret === 0 && shape.value.notes[1]!.digit === undefined, "the stopped note is two semitones above the bass and the treble stays open");
     assert.deepEqual(failure(
         AutoMovieMotionHumanHand.measureVoice(context, {
           instrument: keys,
@@ -2047,6 +2052,18 @@ describe("hand instrument", () => {
           notes: [{ ...notes[0]!, pitch: 39, side: "left" }],
         }),
       ), ["parameter", "notes[0].pitch"], "a pitch below all open strings is outside the tuning");
+    const mixed = AutoMovieMotionHumanHand.measureVoice(context, {
+      instrument: keys,
+      notes: [
+        { pitch: 60, time: 0, duration: -0.1 },
+        { pitch: 128, time: 0.5, duration: 0.25 },
+      ],
+    });
+    assert.ok(!mixed.success);
+    assert.deepEqual(mixed.errors.map(({ path, location }) => [path, location?.filmTime]), [
+      ["notes[0].duration", context.offset],
+      ["notes[1].pitch", context.offset + 0.5],
+    ]);
   }
 
   /**
@@ -2082,10 +2099,10 @@ describe("hand instrument", () => {
         { pitch: 60, time: 0, duration: 0.5, side: "right", digit: "indexTip" },
       ],
     } as const;
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.voice(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanHand.voice(
       context,
       request,
-    );
+    ));
     const at: number = phases.time("beat");
     const release: number = at + 0.5;
     const sample: (time: number) => IAutoMoviePose = displayed(
@@ -2112,7 +2129,7 @@ describe("hand instrument", () => {
       nclose(part.contacts[0]!.start, at / phases.end) &&
       nclose(part.contacts[0]!.end, release / phases.end) &&
       part.drives.length === 1 && part.drives[0]!.articulation === "key60", "the attack, hold and key drive share the score");
-    assert.deepEqual(refusal((): unknown =>
+    assert.deepEqual(checkedRefusal(
         AutoMovieMotionHumanHand.voice(context, {
           ...request,
           notes: [{ ...request.notes[0], duration: 4 }],
@@ -2233,14 +2250,14 @@ describe("hand instrument", () => {
     const notes: readonly IAutoMovieMotionHumanHand.IVoiceNote[] = [
       { pitch: 69, time: 0, duration: 0.5, side: "right", digit: "indexTip" },
     ];
-    const open: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.voice(
+    const open: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanHand.voice(
       context,
       {
         ...base,
         instrument: { type: "strings", prop: "instrument" },
         notes,
       },
-    );
+    ));
     const rightTip = AutoMovieMotionHumanHandFrame.prepareOfPose(
       body,
       "right",
@@ -2248,7 +2265,7 @@ describe("hand instrument", () => {
     );
     assert.ok(AutoMovieEngineVector3.distance(rightTip(displayed(context, phases, open)(at)).point, right) <= CONTACT_BOUND &&
       open.contacts.length === 1 && open.contacts[0]!.start === open.contacts[0]!.end, "the plucking tip touches the harp string on the beat");
-    const fret: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.voice(
+    const fret: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanHand.voice(
       context,
       {
         ...base,
@@ -2262,7 +2279,7 @@ describe("hand instrument", () => {
         },
         notes: [{ ...notes[0]!, pitch: 42 }],
       },
-    );
+    ));
     assert.ok(AutoMovieEngineVector3.distance(
         rightTip(displayed(context, phases, fret)(at)).point,
         { ...right, y: right.y - 0.002 },
@@ -2273,7 +2290,7 @@ describe("hand instrument", () => {
       "indexTip",
     );
     for (const sound of ["pluck", "strum"] as const) {
-      const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.voice(
+      const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanHand.voice(
         context,
         {
           ...base,
@@ -2287,7 +2304,7 @@ describe("hand instrument", () => {
           },
           notes: [{ pitch: 40, time: 0, duration: 0.5 }],
         },
-      );
+      ));
       assert.ok(AutoMovieEngineVector3.distance(leftTip(displayed(context, phases, part)(at)).point, left) <= CONTACT_BOUND &&
         part.contacts.length === 1 && part.contacts[0]!.region === "indexTipLeft", `the opposite hand's index reaches the open string for ${sound}`);
     }
@@ -2349,10 +2366,10 @@ describe("hand instrument", () => {
       end: "back",
       keys,
     } as const;
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.chord(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanHand.chord(
       context,
       request,
-    );
+    ));
     const sample: (time: number) => IAutoMoviePose = displayed(
       context,
       phases,
@@ -2382,13 +2399,13 @@ describe("hand instrument", () => {
         ) && AutoMovieEngineVector3.distance(tips[0]!, tips[1]!) >= restSpread - 2 * travel - 2 * CONTACT_BOUND &&
         clear(shown), `the fingertips follow their distinct targets at ${time}`);
     }
-    assert.deepEqual(refusal((): unknown =>
+    assert.deepEqual(checkedRefusal(
         AutoMovieMotionHumanHand.chord(context, {
           ...request,
           keys: [keys[0]!, { ...keys[1]!, digit: "indexPad" }],
         }),
       ), ["parameter", "keys[1].digit"], "the same finger cannot press twice");
-    assert.deepEqual(refusal((): unknown =>
+    assert.deepEqual(checkedRefusal(
         AutoMovieMotionHumanHand.chord(context, {
           ...request,
           keys: [
@@ -2532,12 +2549,12 @@ describe("hand instrument", () => {
   }
 
   function failure(result: ReturnType<typeof AutoMovieMotionHumanHand.measureVoice>): readonly string[] {
-    return result.success ? [] : [result.kind, result.axis];
+    return result.success ? [] : [result.errors[0]!.kind, result.errors[0]!.axis];
   }
 
   function refusal(call: () => unknown): readonly string[] {
-    const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const error: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       call,
     );
     return error === null ? [] : [error.kind, error.axis];
@@ -2608,15 +2625,6 @@ describe("hand instrument", () => {
 describe("hand press", () => {
   /* The button's declared travel, metres. */
   const DECLARED: number = 0.003;
-
-  /* The kind and axis of the refusal a call throws; null when it returns. */
-  function refusal(run: () => unknown): readonly [string, string] | null {
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      run,
-    );
-    return refused === null ? null : [refused.kind, refused.axis];
-  }
 
   /* The cited keypress duration, seconds (Dhakal et al. 2018, table 3). */
   const HOLD: number = 0.11625;
@@ -2702,7 +2710,7 @@ describe("hand press", () => {
       time: "contact",
     };
     const part: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanHand.press(context, request);
+      requireMotionValue(AutoMovieMotionHumanHand.press(context, request));
     const start: number = phases.time("start");
     const down: number = phases.time("contact");
     const lifts: number = down + HOLD;
@@ -2746,14 +2754,14 @@ describe("hand press", () => {
     assert.ok(below((down + lifts) / 2, travel), "held down until the lift");
     assert.ok(below(up - 1e-6, 0), "back on the key's top at the end");
 
-    assert.deepEqual(refusal((): unknown =>
+    assert.deepEqual(checkedRefusal(
         AutoMovieMotionHumanHand.press(context, {
           ...request,
           start: "contact",
           time: "start",
         }),
       ), ["parameter", "at"], "a fully-down instant not after the start refuses on `at`");
-    assert.deepEqual(refusal((): unknown =>
+    assert.deepEqual(checkedRefusal(
         AutoMovieMotionHumanHand.press(context, {
           ...request,
           travel: 0,
@@ -2788,7 +2796,7 @@ describe("hand press", () => {
     const pressing = (
       surface: IAutoMovieMotionFrameTarget,
       drive: string,
-    ): IAutoMovieMotionHumanPreparedPart =>
+    ): ReturnType<typeof AutoMovieMotionHumanHand.press> =>
       AutoMovieMotionHumanHand.press(holding, {
         ...request,
         target: surface,
@@ -2799,7 +2807,7 @@ describe("hand press", () => {
       entity: "remote",
       site: "button",
     };
-    const driving: IAutoMovieMotionHumanPreparedPart = pressing(button, "button");
+    const driving: IAutoMovieMotionHumanPreparedPart = requireMotionValue(pressing(button, "button"));
     const [driven] = driving.drives;
     if (driven === undefined) throw new Error("The pressed button has no drive");
     const { times, degree, coefficients } = driven.travel;
@@ -2814,8 +2822,8 @@ describe("hand press", () => {
         nclose(coefficients[0]!, 0, EPSILON) &&
         nclose(coefficients[degree + 1]!, DECLARED, EPSILON) &&
         nclose(endValue, 0, EPSILON), "the button driven over the press, rest at its ends and its travel when down");
-    assert.deepEqual(refusal((): unknown => pressing(target, "button")), ["parameter", "target"], "a drive on a target that is not a prop's site refuses on `target`");
-    assert.deepEqual(refusal((): unknown => pressing(button, "lever")), ["affordance", "drive"], "a drive of an articulation the prop lacks refuses on `drive`");
+    assert.deepEqual(checkedRefusal(pressing(target, "button")), ["parameter", "target"], "a drive on a target that is not a prop's site refuses on `target`");
+    assert.deepEqual(checkedRefusal(pressing(button, "lever")), ["affordance", "drive"], "a drive of an articulation the prop lacks refuses on `drive`");
   });
 });
 
@@ -2945,12 +2953,9 @@ describe("hand separating zip", () => {
     );
   }
 
-  function refusal(run: () => unknown): readonly [string, string] | null {
-    const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      run,
-    );
-    return error === null ? null : [error.kind, error.axis];
+  function refusal(result: Parameters<typeof readMotionFinding>[0]): readonly [string, string] {
+    const { kind, axis } = readMotionFinding(result);
+    return [kind, axis];
   }
 
   test("A separating zipper seats its pin before drawing and docks before release", async () => {
@@ -3090,9 +3095,9 @@ describe("hand separating zip", () => {
         radius,
         close ? {} : { pin: pinTravel, pull: STROKE },
       );
-      const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanDressing.separatingZip(
+      const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanDressing.separatingZip(
         placed,
-      );
+      ));
       const expected: readonly string[] = close
         ? ["pinHeld", "pinSeated", "zipClosed"]
         : ["pullHeld", "pullReturned", "pinRemoved"];
@@ -3139,7 +3144,9 @@ describe("hand separating zip", () => {
         const pull: number = STROKE * (close ? second : 1 - first);
         for (const [id, travel] of [["pin", pin], ["pull", pull]] as const)
           assert.ok(nclose(driveAt(motion.drives.find(({ articulation }) => articulation === id)!.travel, time), travel, 1e-10));
-        const material = placed.prop(FIXTURE).prop.articulate!({ pin, pull });
+        const material: IAutoMovieMotionHumanProp.ArticulationResult =
+          readHumanObjectArticulation(placed.prop(FIXTURE).prop, { pin, pull });
+        assert.ok(material.success);
         const pose: IAutoMoviePose = display(
           read(time, [], undefined, placed.entry.posture),
         );
@@ -3152,7 +3159,7 @@ describe("hand separating zip", () => {
             [thumb, "Thumb"],
             [index, "Index"],
           ] as const) {
-            const surface: IAutoMovieAffordance = material.affordances.find(
+            const surface: IAutoMovieAffordance = material.value.affordances.find(
               ({ id: site }) => site === id + name,
             )!;
             const distance: number = AutoMovieEngineVector3.distance(
@@ -3168,7 +3175,7 @@ describe("hand separating zip", () => {
       }
     }
     assert.deepEqual(
-      refusal(() =>
+      refusal(
         AutoMovieMotionHumanDressing.separatingZip(
           context(
             "close",
@@ -3180,7 +3187,7 @@ describe("hand separating zip", () => {
       ["affordance", "pin"],
     );
     assert.deepEqual(
-      refusal(() =>
+      refusal(
         AutoMovieMotionHumanDressing.separatingZip(
           context("close", radius, { pull: 0.001 }),
         ),
@@ -3250,12 +3257,10 @@ describe("hand sequence", () => {
     };
   }
 
-  function refusal(call: () => unknown): readonly [string, string] | null {
-    const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      call,
-    );
-    return error === null ? null : [error.kind, error.axis];
+  function refusal(result: ReturnType<typeof AutoMovieMotionHumanHand.sequence>): readonly [string, string] | null {
+    if (result.success) return null;
+    const [error] = result.errors;
+    return error === undefined ? null : [error.kind, error.path];
   }
 
   interface ICapsule {
@@ -3307,7 +3312,7 @@ describe("hand sequence", () => {
     };
     const touch = { type: "contact", digit: "indexTip", target } as const;
     const pose = { type: "pose", digit: "middle", flexion: [8, 4, 2] } as const;
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.sequence(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanHand.sequence(
       context,
       {
         phases,
@@ -3318,7 +3323,7 @@ describe("hand sequence", () => {
           { time: "move", digits: [pose], stop: true },
         ],
       },
-    );
+    ));
     assert.ok(part.events.length === 1 && part.events[0]!.name === "touched" &&
       nclose(part.events[0]!.time, 0.4, 1e-12) &&
       part.contacts.length === 1 && part.contacts[0]!.region === "indexTipLeft" &&
@@ -3354,7 +3359,7 @@ describe("hand sequence", () => {
       assert.ok(nclose(posture.joints.leftMiddleProximal![0], flexion, 1e-7), `middle finger's key or minimum-jerk midpoint at ${time} s`);
     }
 
-    assert.deepEqual(refusal((): unknown =>
+    assert.deepEqual(refusal(
         AutoMovieMotionHumanHand.sequence(context, {
           phases,
           side: "left",
@@ -3363,7 +3368,7 @@ describe("hand sequence", () => {
           ],
         }),
       ), ["parameter", "keys[0].digits[1]"], "a second spelling of the same digit refuses");
-    assert.deepEqual(refusal((): unknown =>
+    assert.deepEqual(refusal(
         AutoMovieMotionHumanHand.sequence(context, {
           phases,
           side: "left",
@@ -3371,7 +3376,7 @@ describe("hand sequence", () => {
           keys: [{ time: "touch", digits: [touch] }],
         }),
       ), ["affordance", "prop"], "a prop requires custody before the sequence");
-    assert.deepEqual(refusal((): unknown =>
+    assert.deepEqual(refusal(
         AutoMovieMotionHumanHand.sequence(context, {
           phases,
           side: "left",
@@ -3413,17 +3418,10 @@ describe("hand type", () => {
   function expectRefusal(
     label: string,
     expected: readonly [string, string],
-    call: () => unknown,
+    result: Parameters<typeof readMotionFinding>[0],
   ): void {
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      call,
-    );
-    const actual: readonly [string | undefined, string | undefined] = [
-      refusal?.kind,
-      refusal?.axis,
-    ];
-    assert.deepEqual(actual, expected, label);
+    const { kind, axis } = readMotionFinding(result);
+    assert.deepEqual([kind, axis], expected, label);
   }
 
   test("Check the default typing overlay's clock and displayed keystrokes", async () => {
@@ -3440,11 +3438,11 @@ describe("hand type", () => {
       duration: 0.25,
     };
     const straight: IAutoMovieMotionHumanHand.ITypeMeasure =
-      AutoMovieMotionHumanHand.measureType(context, { text });
+      requireMotionValue(AutoMovieMotionHumanHand.measureType(context, { text }));
     const paused: IAutoMovieMotionHumanHand.ITypeMeasure =
-      AutoMovieMotionHumanHand.measureType(context, { text, pauseAfter });
+      requireMotionValue(AutoMovieMotionHumanHand.measureType(context, { text, pauseAfter }));
     const replay: IAutoMovieMotionHumanHand.ITypeMeasure =
-      AutoMovieMotionHumanHand.measureType(context, { text, pauseAfter });
+      requireMotionValue(AutoMovieMotionHumanHand.measureType(context, { text, pauseAfter }));
     assert.ok(replay.times.length === paused.times.length &&
         replay.times.every((time, i) => nclose(time, paused.times[i]!)) &&
         nclose(replay.duration, paused.duration), "the same occurrence replays its keystroke timing");
@@ -3491,28 +3489,27 @@ describe("hand type", () => {
     assert.ok(frameReads.length === 1 &&
         nclose(frameReads[0]!, context.offset + phases.time("typing")), "the frame is read once, when typing starts");
 
-    expectRefusal("empty text", ["parameter", "text"], () =>
+    expectRefusal("empty text", ["parameter", "text"],
       AutoMovieMotionHumanHand.type(context, { ...props, text: "" }),
     );
-    expectRefusal("unknown key", ["parameter", "text"], () =>
+    expectRefusal("unknown key", ["parameter", "text"],
       AutoMovieMotionHumanHand.type(context, { ...props, text: "#" }),
     );
     expectRefusal(
       "pause after the last key",
       ["parameter", "pauseAfter.key"],
-      () =>
-        AutoMovieMotionHumanHand.measureType(context, {
+      AutoMovieMotionHumanHand.measureType(context, {
           text,
           pauseAfter: { key: 3, duration: 1 },
         }),
     );
-    expectRefusal("negative pause", ["parameter", "pauseAfter.seconds"], () =>
+    expectRefusal("negative pause", ["parameter", "pauseAfter.seconds"],
       AutoMovieMotionHumanHand.measureType(context, {
         text,
         pauseAfter: { key: 1, duration: -1 },
       }),
     );
-    expectRefusal("short phase", ["parameter", "typing.end"], () =>
+    expectRefusal("short phase", ["parameter", "typing.end"],
       AutoMovieMotionHumanHand.type(context, {
         ...props,
         phases: typingWitness.typingPhases(context, paused.duration - 0.01, 0.2),
@@ -3523,7 +3520,7 @@ describe("hand type", () => {
       {},
       { props: [{ ...keyboard, affordances: [] }] },
     );
-    expectRefusal("missing home row", ["affordance", "keyboard"], () =>
+    expectRefusal("missing home row", ["affordance", "keyboard"],
       AutoMovieMotionHumanHand.type(missing, props),
     );
     const high: IAutoMovieMotionHumanActionContext = motionActionContext(
@@ -3544,7 +3541,7 @@ describe("hand type", () => {
         ],
       },
     );
-    expectRefusal("keyboard above reach", ["reach", "keyboard"], () =>
+    expectRefusal("keyboard above reach", ["reach", "keyboard"],
       AutoMovieMotionHumanHand.type(high, props),
     );
   });
@@ -3574,7 +3571,7 @@ describe("hand type base", () => {
       ["left", "j", -1.5],
     ] as const) {
       const timing: IAutoMovieMotionHumanHand.ITypeMeasure =
-        AutoMovieMotionHumanHand.measureType(context, { text: letter });
+        requireMotionValue(AutoMovieMotionHumanHand.measureType(context, { text: letter }));
       typingWitness.verifyTyping(
         context,
         {
@@ -3676,10 +3673,10 @@ describe("instrument guitar chord", () => {
         instrument: fixture.instrument,
         notes,
       } as const;
-      const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.voice(
+      const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanHand.voice(
         fixture.context,
         request,
-      );
+      ));
       const display = fixture.display(part);
       const preparationWork: number = fixture.work.length;
       assert(
@@ -3747,7 +3744,7 @@ describe("instrument guitar chord", () => {
         notes: [...notes.slice(0, 3), { ...notes[3], digit: "indexTip" }],
       });
       assert(
-        !collision.success && collision.kind === "reach" && collision.axis === "notes[3]",
+        !collision.success && collision.errors[0]!.kind === "reach" && collision.errors[0]!.axis === "notes[3]",
         "a simultaneous guitar chord cannot reuse the index finger",
       );
     }
@@ -3788,7 +3785,7 @@ describe("instrument guitar contact", () => {
 
   test("Play the stock guitar at its named fret and soundboard contacts", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const guitar: ReturnType<typeof AutoMovieArchetypeGuitar.create> = AutoMovieArchetypeGuitar.create();
+    const guitar = requireArchetypeFixture(AutoMovieArchetypeGuitar.create());
     const string: IAutoMovieAffordance = guitar.affordances.find(
       ({ id }) => id === "string3",
     )!;
@@ -3861,7 +3858,7 @@ describe("instrument guitar contact", () => {
         sound,
         strings: [{ site: "string3", pitch: 55 }],
       };
-      const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.voice(
+      const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanHand.voice(
         context,
         {
           phases,
@@ -3878,7 +3875,7 @@ describe("instrument guitar contact", () => {
             },
           ],
         },
-      );
+      ));
       const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
         phases,
         base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -3918,7 +3915,7 @@ describe("instrument guitar contact", () => {
             { pitch: 61, time: 0, duration: 0.25, digit: "indexTip" },
           ],
         });
-        assert.ok(!chord.success && chord.kind === "reach" && chord.axis === "notes[1]", "a single digit cannot stop two notes of the same chord");
+        assert.ok(!chord.success && chord.errors[0]!.kind === "reach" && chord.errors[0]!.axis === "notes[1]", "a single digit cannot stop two notes of the same chord");
       }
     }
   });
@@ -3969,7 +3966,7 @@ describe("instrument guitar strum envelope", () => {
       notes,
       strums: [strum],
     } as const;
-    const part = AutoMovieMotionHumanHand.voice(fixture.context, request);
+    const part = requireMotionValue(AutoMovieMotionHumanHand.voice(fixture.context, request));
     const display = fixture.display(part);
     const tip = AutoMovieMotionHumanHandFrame.prepareOfPose(
       body,
@@ -4028,15 +4025,15 @@ describe("instrument guitar strum envelope", () => {
       },
     ] as const;
     for (const { notes, strums, axis } of clashes) {
-      const failure = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      const failure: ReturnType<typeof readMotionFinding> = readMotionFinding(
         AutoMovieMotionHumanHand.voice(fixture.context, {
           ...request,
           notes,
           strums,
         }),
       );
-      assert.equal(failure?.kind, "parameter");
-      assert.equal(failure?.axis, axis);
+      assert.equal(failure.kind, "parameter");
+      assert.equal(failure.axis, axis);
     }
   });
 });
@@ -4087,7 +4084,7 @@ describe("instrument pedal timing", () => {
       yaw: 0,
       depth: 0.45,
     };
-    const placed = AutoMovieMotionHumanBase.prepareSeating(initial, { seat });
+    const placed = requireMotionValue(AutoMovieMotionHumanBase.prepareSeating(initial, { seat }));
     const options = {
       posture: placed.read(placed.times.seated),
       base: { kind: "seated", seat } as const,
@@ -4172,7 +4169,7 @@ describe("instrument pedal timing", () => {
         { attack: 0.9, start: 1.1, end: 1.1, released: 1.4, share: 0.5 },
       ],
     } as const;
-    const part = AutoMovieMotionHumanFoot.pedal(context, request);
+    const part = requireMotionValue(AutoMovieMotionHumanFoot.pedal(context, request));
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -4240,22 +4237,22 @@ describe("instrument pedal timing", () => {
       assert(nclose(window.start * phases.end, 0.4, 1e-12));
       assert(nclose(window.end * phases.end, 1.4, 1e-12));
     }
-    const missing = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const missing: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanFoot.pedal(context, {
         ...request,
         presses: [{ start: 0.56, end: 0.62 }],
       }),
     );
-    assert.equal(missing?.kind, "parameter");
-    assert.equal(missing?.axis, "staging");
-    const overlap = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.equal(missing.kind, "parameter");
+    assert.equal(missing.axis, "staging");
+    const overlap: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanFoot.pedal(context, {
         ...request,
         presses: [request.presses[0], { ...request.presses[1], attack: 0.69 }],
       }),
     );
-    assert.equal(overlap?.kind, "parameter");
-    assert.equal(overlap?.axis, "presses[1]");
+    assert.equal(overlap.kind, "parameter");
+    assert.equal(overlap.axis, "presses[1]");
     assert.equal(fits, beforeReads);
   });
 });
@@ -4291,7 +4288,7 @@ describe("instrument piano contact", () => {
 
   test("Voice MIDI pitches on the stock upright piano's ordinal keys", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const piano: ReturnType<typeof AutoMovieArchetypeUprightPiano.create> = AutoMovieArchetypeUprightPiano.create();
+    const piano = requireArchetypeFixture(AutoMovieArchetypeUprightPiano.create());
     const key: IAutoMovieAffordance = piano.affordances.find(
       ({ id }) => id === "key40",
     )!;
@@ -4327,12 +4324,13 @@ describe("instrument piano contact", () => {
         duration: 0.25,
       })),
     });
-    assert.deepEqual(measured.success ? measured.notes.map(({ site }) => site) : measured, ["key1", "key40", "key88"], "stock MIDI pitches bind the ordinal key labels");
+    assert.ok(measured.success && measured.value !== null);
+    assert.deepEqual(measured.value.notes.map(({ site }) => site), ["key1", "key40", "key88"], "stock MIDI pitches bind the ordinal key labels");
     const tooLow = AutoMovieMotionHumanHand.measureVoice(context, {
       instrument,
       notes: [{ pitch: 20, time: 0, duration: 0.25 }],
     });
-    assert.ok(!tooLow.success && tooLow.kind === "parameter" && tooLow.axis === "notes[0].pitch", "the stock piano starts at A0");
+    assert.ok(!tooLow.success && tooLow.errors[0]!.kind === "parameter" && tooLow.errors[0]!.axis === "notes[0].pitch", "the stock piano starts at A0");
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "approach", length: 1, fixed: true },
@@ -4340,7 +4338,7 @@ describe("instrument piano contact", () => {
         { name: "return", length: 0.5, fixed: true },
       ],
     });
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.voice(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanHand.voice(
       context,
       {
         phases,
@@ -4352,7 +4350,7 @@ describe("instrument piano contact", () => {
           { pitch: 60, time: 0, duration: 0.25, side: "right", digit: "indexTip" },
         ],
       },
-    );
+    ));
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -4401,7 +4399,7 @@ describe("instrument voice timing guitar", () => {
 
   test("Cross two stock guitar strings at exact seconds in reverse declaration order", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const guitar: ReturnType<typeof AutoMovieArchetypeGuitar.create> = AutoMovieArchetypeGuitar.create();
+    const guitar = requireArchetypeFixture(AutoMovieArchetypeGuitar.create());
     const board: IAutoMovieAffordance = guitar.affordances.find(
       ({ id }) => id === "body",
     )!;
@@ -4481,7 +4479,7 @@ describe("instrument voice timing guitar", () => {
       },
       notes,
     } as const;
-    const part = AutoMovieMotionHumanHand.voice(context, request);
+    const part = requireMotionValue(AutoMovieMotionHumanHand.voice(context, request));
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -4538,11 +4536,11 @@ describe("instrument voice timing guitar", () => {
       { ...notes[0], fretTiming: { ...notes[0].fretTiming, sound: 0.25 } },
       notes[1],
     ] as const;
-    const simultaneous = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const simultaneous: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanHand.voice(context, { ...request, notes: together }),
     );
-    assert.equal(simultaneous?.kind, "parameter");
-    assert.equal(simultaneous?.axis, "notes[1].fretTiming.sound");
+    assert.equal(simultaneous.kind, "parameter");
+    assert.equal(simultaneous.axis, "notes[1].fretTiming.sound");
   });
 });
 
@@ -4564,7 +4562,7 @@ describe("instrument voice timing piano", () => {
 
   test("Play a piano key with independent contact, depression, hold and release boundaries", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const piano: ReturnType<typeof AutoMovieArchetypeUprightPiano.create> = AutoMovieArchetypeUprightPiano.create();
+    const piano = requireArchetypeFixture(AutoMovieArchetypeUprightPiano.create());
     const key: IAutoMovieAffordance = piano.affordances.find(
       ({ id }) => id === "key40",
     )!;
@@ -4607,14 +4605,14 @@ describe("instrument voice timing piano", () => {
       digit: "indexTip",
       keyTiming: { attack: 0.125, released: 0.625 },
     } as const;
-    const part = AutoMovieMotionHumanHand.voice(context, {
+    const part = requireMotionValue(AutoMovieMotionHumanHand.voice(context, {
       phases,
       start: "start",
       time: "play",
       end: "return",
       instrument,
       notes: [note],
-    });
+    }));
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -4668,7 +4666,7 @@ describe("instrument voice timing piano", () => {
       instrument,
       notes: [{ ...note, duration: 0 }],
     });
-    assert(turn.success && nclose(turn.duration, 0.375, 1e-12));
+    assert(turn.success && turn.value !== null && nclose(turn.value.duration, 0.375, 1e-12));
     const repeated = [
       note,
       { ...note, time: 0.75, keyTiming: { attack: 0.5, released: 1 } },
@@ -4678,7 +4676,7 @@ describe("instrument voice timing piano", () => {
       notes: repeated,
     });
     assert(
-      !overlap.success && overlap.kind === "reach" && overlap.axis === "notes[1]",
+      !overlap.success && overlap.errors[0]!.kind === "reach" && overlap.errors[0]!.axis === "notes[1]",
     );
   });
 });

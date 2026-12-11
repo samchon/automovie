@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieMotionHumanPhases } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionClock } from "../phase-clock/motionClock";
 import { readAuthoredHumanPhases } from "../phase-clock/readAuthoredHumanPhases";
 import { timed } from "./timed";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("places named pose keys at their authored seconds", () => {
   assert.deepEqual(
@@ -18,7 +18,7 @@ test("refuses a single key before reading its instant", () => {
   assert.throws(
     () => timed(phases(), [{ time: "absent" }]),
     (error: unknown): boolean => {
-      assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+      assert.ok(isHumanMotionAbort(error));
       assert.equal(error.axis, "keys");
       assert.equal(error.value, 1);
       assert.deepEqual(error.feasible, {
@@ -37,7 +37,7 @@ test("refuses equal and reversed key seconds with a strict lower bound", () => {
     assert.throws(
       () => timed(phases(), [{ time: "touch" }, { time: instant }]),
       (error: unknown): boolean => {
-        assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+        assert.ok(isHumanMotionAbort(error));
         assert.equal(error.axis, "keys[1].time");
         assert.equal(error.value, instant);
         assert.deepEqual(error.feasible, {

@@ -1,10 +1,12 @@
 import { AutoMovieEngineSeamStation } from "@automovie/engine";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanShoulderRing,
   IAutoMovieHumanTrunkChains,
   IAutoMovieHumanTrunkLandmarks,
   IAutoMovieHumanTrunkSolution,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanShoulderRingPrepareControls } from "../../arm/shoulder-ring/humanShoulderRingPrepareControls";
@@ -25,14 +27,16 @@ import { humanTrunkRowsStations } from "../trunk-rows/humanTrunkRowsStations";
 export function humanTrunkChainsBuild(
   solution: IAutoMovieHumanTrunkSolution,
   sampling: IAutoMovieHumanTrunkChains.ISampling,
-): IAutoMovieHumanTrunkChains.BuildResult {
+): IAutoMovieResult<IAutoMovieHumanTrunkChains.IChains, IAutoMovieGeometryError, null> {
   const l: IAutoMovieHumanTrunkLandmarks = solution.landmarks;
-  const neck: IAutoMovieLoftChain | undefined =
-    solution.neck ?? solution.rawNeck?.();
-  if (neck === undefined)
+  const original: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> | undefined =
+    solution.neck === undefined ? solution.rawNeck?.() : { success: true, value: solution.neck };
+  if (original === undefined)
     throw new Error(
       "The explicit legacy trunk loft has no actual neck supplier",
     );
+  if (!original.success) return original;
+  const neck = original.value;
   if (
     neck.basis !== "spline" ||
     neck.order !== HUMAN_TRUNK_QUADRANT_ORDER
@@ -121,8 +125,11 @@ export function humanTrunkChainsBuild(
     humanShoulderRingPrepareControls(shoulder),
   );
 
-  return [
-    { ...trunk, layers: trunk.layers.slice(0, vault + 1) },
-    { ...upper, layers: upper.layers.slice(vault) },
-  ];
+  return {
+    success: true,
+    value: {
+      trunk: { ...trunk, layers: trunk.layers.slice(0, vault + 1) },
+      upper: { ...upper, layers: upper.layers.slice(vault) },
+    },
+  };
 }

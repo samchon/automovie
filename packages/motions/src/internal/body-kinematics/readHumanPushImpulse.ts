@@ -6,10 +6,11 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceImpulsed,
-  IAutoMovieMotionHumanMeasureFailure,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -18,21 +19,24 @@ import type {
 
 import { prepare as humanForcePrepare } from "../force-exchange/human-force/prepare";
 import { prepareWithin as humanForcePrepareWithin } from "../force-exchange/human-force/prepareWithin";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import {
   prepareAssembleHumanPosture,
 } from "./prepareAssembleHumanPosture";
 import { preparePoseBones } from "./preparePoseBones";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** Integrate the admitted pushes once while preparing a reaction. */
 export function readHumanPushImpulse(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanForce.IImpulseProps,
-): IAutoMovieMotionHumanForceImpulsed | IAutoMovieMotionHumanMeasureFailure {
+): IAutoMovieResult<IAutoMovieMotionHumanForceImpulsed, IAutoMovieMotionError, null> {
+  const findings: IHumanMotionAbortProps[] = [];
   const { start, end } = props;
   if (end <= start)
-    return {
-      success: false,
+    findings.push({
       kind: "parameter",
       axis: "end",
       value: end,
@@ -41,34 +45,36 @@ export function readHumanPushImpulse(
       },
       reason: "the impulse window must have positive duration",
       fix: "end the window after its start",
-    };
+    });
   const subject: string = props.subject ?? context.subject;
   let other: IAutoMovieMotionHumanPerformerReader | undefined;
   if (subject !== context.subject) {
     try {
       other = context.performer(subject);
-    } catch {
-      return {
-        success: false,
+    } catch (error) {
+      if (!(isHumanMotionAbort(error)) ||
+        error.kind !== "participant" || error.axis !== "performer" || error.value !== subject)
+        throw error;
+      findings.push({
         kind: "participant",
         axis: "subject",
         value: subject,
-        feasible: null,
+        feasible: error.feasible,
         reason: "the pushed performer is absent",
         fix: "name a performer of this performance",
-      };
+      });
     }
     if (props.pushes === undefined)
-      return {
-        success: false,
+      findings.push({
         kind: "parameter",
         axis: "pushes",
         value: props.pushes,
         feasible: null,
         reason: "the occurrence reads performance forces only for its own performer",
         fix: "pass the other performer's pushes explicitly",
-      };
+      });
   }
+  if (findings.length !== 0) return humanValidationFailure(context, findings, start);
   const body: IAutoMovieMotionHumanActionContext["body"] = other?.body ?? context.body;
   const pushes: readonly IAutoMovieMotionHumanForce[] =
     props.pushes?.map(humanForcePrepare) ?? context.forces?.(start, end) ?? [];
@@ -139,8 +145,10 @@ export function readHumanPushImpulse(
   }
   return {
     success: true,
-    impulse,
-    velocity: AutoMovieEngineVector3.scale(impulse, 1 / body.massModel.mass),
-    height: weight === 0 ? 0 : weightedHeight / weight,
+    value: {
+      impulse,
+      velocity: AutoMovieEngineVector3.scale(impulse, 1 / body.massModel.mass),
+      height: weight === 0 ? 0 : weightedHeight / weight,
+    },
   };
 }

@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { AutoMovieMotionHumanChannelClaim } from "./AutoMovieMotionHumanChannelClaim";
@@ -191,11 +193,11 @@ export namespace IAutoMovieMotionHumanActionLaw {
      * one: its working point and edge by affordance id.
      *
      * @param points The working point's and the edge's affordance ids.
-     * @returns The tool.
+     * @returns The tool or findings for its requested working points.
      */
     tool(
       points: IAutoMovieMotionHumanStrikingHeld.IPoints,
-    ): IAutoMovieMotionHumanStrikingHeld.ITool;
+    ): IAutoMovieResult<IAutoMovieMotionHumanStrikingHeld.ITool, IAutoMovieMotionError, null>;
 
     /**
      * The posture the earlier action leaves the body in with this grip, its

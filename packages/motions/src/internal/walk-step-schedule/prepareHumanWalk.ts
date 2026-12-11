@@ -214,6 +214,13 @@ export function prepareHumanWalk(
       ];
     },
   );
+  // The direct foot schedule ends at the closing foot's landing. Its planted
+  // end is already the arrival, so both events refer to that same second.
+  const arrival: number = start + plan.end;
+  events.push(
+    { name: "lastFootfall", time: arrival },
+    { name: "arrive", time: arrival },
+  );
   const clearance: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "clearance.armSwing" });
   {

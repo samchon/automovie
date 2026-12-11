@@ -1,5 +1,7 @@
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPreparedContact,
@@ -7,13 +9,13 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionPropLaunch,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
@@ -25,6 +27,7 @@ import { prepareBounced } from "./prepareBounced";
 import { prepareReleased } from "./prepareReleased";
 import { prepareScatter } from "./prepareScatter";
 import { sphered } from "./sphered";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Launches a held prop into flight at an instant: a pass, a shot, a throw, a
@@ -33,18 +36,24 @@ import { sphered } from "./sphered";
 export function custodyLaunch<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.ILaunch<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const release: number = props.phases.time(props.time);
   const motionEnd: number = props.phases.end;
   // The hands take the prop at the entry, or from a rebound of the same act.
   const taken: number =
     props.start === undefined ? 0 : props.phases.time(props.start);
-  if (props.start === undefined)
-    props.sides.forEach((side: AutoMovieHumanSide): void => {
-      motionHumanHeld(context, side, props.prop);
-    });
-  else if (taken >= release)
-    throw new AutoMovieMotionHumanRefusal({
+  const warnings: IAutoMovieMotionError[] = [];
+  function decline(failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    return warnings.length === 0 ? failure : { ...failure, warnings: [...warnings, ...(failure.warnings ?? [])] };
+  }
+  if (props.start === undefined) {
+    for (const side of props.sides) {
+      const held: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(context, side, props.prop);
+      if (!held.success) return decline(held);
+      warnings.push(...(held.warnings ?? []));
+    }
+  } else if (taken >= release)
+    return decline(refuseHumanMotion({
       kind: "parameter",
       axis: "from",
       value: taken,
@@ -57,13 +66,21 @@ export function custodyLaunch<Instant extends string>(
       },
       reason: "the hands would release the prop before they take it",
       fix: "take the prop back at an instant before its release",
-    });
-  const aim: IAutoMovieMotionHumanCustody.IAim<Instant> = props.aim;
-  admitTargetFlight(aim);
+    }, context.offset + taken));
+  const prepareHeld = () => prepareHumanFrame(context, { type: "held", prop: props.prop })(
+    prepareHumanBeneath(context),
+  );
+  const prepared = props.aim.type === "inherit" ? prepareHeld() : undefined;
+  const inherited = prepared?.sample(release);
+  const aim: IAutoMovieMotionHumanCustody.IAim<Instant> = props.aim.type === "inherit"
+    ? { type: "velocity", velocity: inherited!.velocity }
+    : props.aim;
+  const timing: ReturnType<typeof admitTargetFlight> = admitTargetFlight(aim, context.offset + release);
+  if (!timing.success) return decline(timing);
   const back: number | undefined =
     aim.type === "rebound" ? props.phases.time(aim.time) : undefined;
   if (back !== undefined && back <= release)
-    throw new AutoMovieMotionHumanRefusal({
+    return decline(refuseHumanMotion({
       kind: "parameter",
       axis: "aim.at",
       value: back,
@@ -76,23 +93,27 @@ export function custodyLaunch<Instant extends string>(
       },
       reason: "the hand would take the prop back before it is released",
       fix: "take the prop back at an instant after the release",
-    });
+    }, context.offset + back));
   const reboundProp: IAutoMovieMotionHumanProp | undefined =
     aim.type === "rebound" ? context.prop(props.prop).prop : undefined;
   const restitution: number | undefined = reboundProp?.body?.restitution;
   if (aim.type === "rebound" && restitution === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    return decline(refuseHumanMotion({
       kind: "affordance",
       axis: "prop",
       value: props.prop,
       reason: `${props.prop} declares no restitution to bounce back with`,
       fix: "give the prop's model a restitution, or launch it at a target",
-    });
-  const scattered: IScatter = prepareScatter(
+    }, context.offset + release));
+  const scatter: ReturnType<typeof prepareScatter> = prepareScatter(
     context,
     props.prop,
     aim,
-  )(release);
+    release,
+  );
+  if (!scatter.success) return decline(scatter);
+  warnings.push(...(scatter.warnings ?? []));
+  const scattered: IScatter = scatter.value;
   // A ball (one sphere collider on a portable prop) flies and bounces as a
   // ball, spinning off the surface's friction, not as a sliding point.
   const prop: IAutoMovieMotionHumanProp =
@@ -100,11 +121,8 @@ export function custodyLaunch<Instant extends string>(
   const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = sphered(prop);
   // The grip offset comes from entry. The parts beneath pose that grip at
   // the launch and, for a rebound, at the return to the same hand.
-  const heldFrame: (t: number) => IAutoMovieRigidTransform =
-    prepareHumanFrame(context, { type: "held", prop: props.prop })(
-      prepareHumanBeneath(context),
-    ).at;
-  const frame: IAutoMovieRigidTransform = heldFrame(release);
+  const heldAt = (prepared ?? prepareHeld()).at;
+  const frame: IAutoMovieRigidTransform = inherited?.transform ?? heldAt(release);
   const point: IAutoMovieVector3 = frame.position;
   // A world aim uses the sphere's centre while the record keeps its origin.
   const aimed: IAutoMovieVector3 = launchAimPoint(frame, sphere, aim.type);
@@ -113,19 +131,26 @@ export function custodyLaunch<Instant extends string>(
     : props.sides.find(
       (side: AutoMovieHumanSide): boolean => context.entry.holds[side] === props.prop,
     );
-  const flight: IPlannedAim = prepareReleased(
-    context, heldFrame, aim, restitution,
+  const returned: ReturnType<typeof readMotionHumanHeld> | undefined = receiving === undefined ? undefined
+    : readMotionHumanHeld(context, receiving, props.prop);
+  if (returned?.success === false) return decline(returned);
+  warnings.push(...(returned?.warnings ?? []));
+  const preparedFlight: ReturnType<ReturnType<typeof prepareReleased>> = prepareReleased(
+    context, heldAt, aim, restitution,
   )({
     time: release,
     back,
     point: aimed,
     shift: scattered.shift,
-    returning: receiving === undefined ? undefined
-      : motionHumanHeld(context, receiving, props.prop),
+    returning: returned?.value,
     ball: back === undefined || sphere === undefined
       ? undefined
       : prepareBounced(prop.body, sphere)(frame),
   });
+  if (!preparedFlight.success) return decline(preparedFlight);
+  warnings.push(...(preparedFlight.warnings ?? []));
+  const flight: IPlannedAim = preparedFlight.value;
+  const spin = inherited === undefined ? 0 : AutoMovieEngineVector3.length(inherited.angularVelocity);
   const launch: IAutoMovieMotionPropLaunch = {
     prop: props.prop,
     time: release,
@@ -133,8 +158,20 @@ export function custodyLaunch<Instant extends string>(
     ...flight,
     touching: props.sides,
     ...(sphere === undefined ? {} : { sphere }),
+    ...(inherited === undefined ? {} : { rotation: frame.rotation }),
+    ...(inherited === undefined || sphere !== undefined || spin === 0 ? {} : {
+      attitude: {
+        kind: "spin",
+        axis: AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(frame.rotation),
+          AutoMovieEngineVector3.scale(inherited.angularVelocity, 1 / spin),
+        ),
+        rate: (spin * 180) / Math.PI,
+        rotation: frame.rotation,
+      },
+    }),
   };
-  return prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     defaults: scattered.defaults,
     variations: scattered.variations,
     contacts: props.sides.map(
@@ -160,4 +197,5 @@ export function custodyLaunch<Instant extends string>(
             }),
           ),
   });
+  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
 }

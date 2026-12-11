@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -13,25 +15,26 @@ import { prepareWardrobeOverheadPhases } from "./prepareWardrobeOverheadPhases";
 /** Seat the helmet with opposed grips until custody transfers to the head. */
 export function prepareWardrobeDressHelmet(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IHelmet>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const { prop }: AutoMovieMotionHumanWardrobe.IHelmet = context.params;
   const phases: ReturnType<typeof prepareWardrobeOverheadPhases> = prepareWardrobeOverheadPhases(
     context,
     context.params,
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const part = AutoMovieMotionHumanReach.overHead(context, {
+    phases,
+    prop,
+    wear: "wear",
+    times: { lifted: "lifted", placed: "placed", release: "release" },
+  });
+  if (!part.success) return part;
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanReach.overHead(context, {
-        phases,
-        prop,
-        wear: "wear",
-        times: { lifted: "lifted", placed: "placed", release: "release" },
-      }),
-    ],
+    parts: [part.value],
     family: "dress",
     decisive: "release",
     interrupts: WARDROBE_RECOVERY_CUTS,
   });
+  return { ...part, value };
 }

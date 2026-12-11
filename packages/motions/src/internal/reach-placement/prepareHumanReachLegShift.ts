@@ -5,15 +5,16 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanLegChange } from "../action-preparation/prepareHumanLegChange";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanRootChange } from "../action-preparation/prepareHumanRootChange";
@@ -26,6 +27,7 @@ import type { ILegShiftTrajectory } from "./prepare-human-reach-leg-shift/ILegSh
 import type { IReachDisc } from "./prepare-human-reach-leg-shift/IReachDisc";
 import { nearestInDiscs } from "./prepare-human-reach-leg-shift/nearestInDiscs";
 import { reachDisc } from "./prepare-human-reach-leg-shift/reachDisc";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Prepare a level shift and close the opposite leg on its entry plant. */
 export function prepareHumanReachLegShift(
@@ -33,7 +35,7 @@ export function prepareHumanReachLegShift(
   side: AutoMovieHumanSide,
   trajectory: ILegShiftTrajectory,
   actionEnd: number,
-): IAutoMovieMotionHumanPreparedPart | undefined {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart | undefined, IAutoMovieMotionError, null> {
   const standing: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const foot: IAutoMovieMotionHumanActionContext["entry"]["feet"][AutoMovieHumanSide] =
     context.entry.feet[standing];
@@ -73,13 +75,14 @@ export function prepareHumanReachLegShift(
       );
       if (AutoMovieEngineVector3.distance(hips[side], goal) > reach) {
         if (!foot.planted || plant === undefined)
-          throw new AutoMovieMotionHumanRefusal({
+          return refuseHumanMotion({
+            performer: context.subject,
             kind: "base",
             axis: "shift",
             value: standing,
             reason: "a level reaching shift needs the opposite foot planted",
             fix: "plant the other foot before the leg reaches",
-          });
+          }, context.offset + time, goal);
         const reaching: IReachDisc | undefined = reachDisc(
           hips[side],
           goal,
@@ -95,13 +98,14 @@ export function prepareHumanReachLegShift(
             ? undefined
             : nearestInDiscs(reaching, support);
         if (move === undefined)
-          throw new AutoMovieMotionHumanRefusal({
+          return refuseHumanMotion({
+            performer: context.subject,
             kind: "reach",
             axis: "shift",
             value: { time, goal },
             reason: "no level root shift keeps both ankles within reach",
             fix: "bring the goal nearer or set the supporting foot closer",
-          });
+          }, context.offset + time, goal);
         root = AutoMovieEngineVector3.add(base.root, move);
         shifted = true;
       }
@@ -113,7 +117,7 @@ export function prepareHumanReachLegShift(
       changed: { ...base, root },
     });
   }
-  if (!shifted || plant === undefined) return undefined;
+  if (!shifted || plant === undefined) return { success: true, value: undefined };
   const stand: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
     context.body,
     standing,
@@ -126,10 +130,10 @@ export function prepareHumanReachLegShift(
     ...prepareHumanRootChange(changes, trajectory.start, end),
     ...prepareHumanLegChange(context, changes, standing, trajectory.start, end),
   ];
-  return prepareHumanPart({
+  return { success: true, value: prepareHumanPart({
     tracks,
     contacts: [
       { ...plant, start: trajectory.start / actionEnd, end: end / actionEnd },
     ],
-  });
+  }) };
 }

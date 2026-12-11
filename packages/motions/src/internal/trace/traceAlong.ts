@@ -8,12 +8,14 @@ import type {
   IAutoMovieMotionHumanTrace,
   IAutoMoviePose,
   IAutoMovieRigidTransform,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { IHumanTraceSize } from "../trace-placement/IHumanTraceSize";
 import { humanTraceExtremes } from "../trace-placement/humanTraceExtremes";
@@ -28,6 +30,7 @@ import { readHumanTraceSurfaceStops } from "../trace-timing/readHumanTraceSurfac
 import type { IHeld } from "./IHeld";
 import { handOf } from "./handOf";
 import { holdAt } from "./holdAt";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Move a hand surface or a point of a held prop along a path over a window.
@@ -35,16 +38,17 @@ import { holdAt } from "./holdAt";
 export function traceAlong<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTrace.IAlong<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   if (props.effector.type === "held") {
     if (props.contact !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
+        performer: context.subject,
         kind: "parameter",
         axis: "contact",
         value: props.contact,
         reason: "a bearing contact window can name a hand surface only",
         fix: "place the tool's material point with the course and its frame",
-      });
+      }, context.offset);
     return prepareHumanToolTrace(context, {
       effector: props.effector,
       path: props.path,
@@ -59,12 +63,14 @@ export function traceAlong<Instant extends string>(
       command: "AutoMovieMotionHumanTrace.along",
     });
   }
-  const hand: IAutoMovieMotionHumanEffectorHand = handOf(props.effector);
+  const effector: ReturnType<typeof handOf> = handOf(context, props.effector);
+  if (!effector.success) return effector;
+  const hand: IAutoMovieMotionHumanEffectorHand = effector.value;
   const side: AutoMovieHumanSide = hand.side;
   const surface: IAutoMovieMotionHumanHand.Surface = hand.surface ?? "palm";
   const begins: number = props.phases.time(props.start);
   const ends: number = props.phases.time(props.end);
-  const traced: IHumanTraceTimed = prepareHumanTraceTimed(context, {
+  const timing: ReturnType<typeof prepareHumanTraceTimed> = prepareHumanTraceTimed(context, {
     path: props.path,
     frame: props.frame,
     start: begins,
@@ -73,6 +79,8 @@ export function traceAlong<Instant extends string>(
     label: String(props.end),
     ...(props.ratios === undefined ? {} : { ratios: props.ratios }),
   });
+  if (!timing.success) return timing;
+  const traced: IHumanTraceTimed = timing.value;
   const size: IHumanTraceSize = traced.size;
   const readBeneath: (t: number) => IAutoMovieMotionHumanPosture =
     prepareHumanBeneath(context);
@@ -91,13 +99,12 @@ export function traceAlong<Instant extends string>(
   function poseAt(time: number): IAutoMoviePose {
     return assemble?.(beneath(time)).pose ?? context.entry.pose;
   }
-  const frame: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
-    context,
-    props.frame,
-  )(beneath).at;
-  const opening: IAutoMovieRigidTransform = frame(begins);
+  const frame: IHumanFrameReader = prepareHumanFrame(context, props.frame)(beneath);
+  const placed: ReturnType<IHumanFrameReader["atResult"]> = frame.atResult(begins);
+  if (!placed.success) return placed;
+  const opening: IAutoMovieRigidTransform = placed.value;
   const opened: IAutoMoviePose = poseAt(begins);
-  const held: IHeld = holdAt(
+  const holding: ReturnType<typeof holdAt> = holdAt(
     context,
     opened,
     opening,
@@ -105,15 +112,16 @@ export function traceAlong<Instant extends string>(
     surface,
     humanTraceExtremes(traced),
     traced.points.length,
+    begins,
   );
+  if (!holding.success) return holding;
+  const held: IHeld = holding.value;
   const spans: readonly IHumanTracePathSpan[] = prepareHumanTraceSurfaceSpans(traced)(
     begins,
     ends,
   );
   const input: string = side === "left" ? "trace.left" : "trace.right";
-  return prepareHumanPart({
-    tracks: [
-      prepareHumanHandTraceTrack(context, {
+  const track: ReturnType<typeof prepareHumanHandTraceTrack> = prepareHumanHandTraceTrack(context, {
         side,
         surface,
         ...(props.elbow === undefined ? {} : { elbow: props.elbow }),
@@ -127,10 +135,12 @@ export function traceAlong<Instant extends string>(
         beneath,
         pose: (time: number): IAutoMoviePose =>
           time === begins ? opened : poseAt(time),
-        frame: (time: number): IAutoMovieRigidTransform =>
-          time === begins ? opening : frame(time),
-      }),
-    ],
+        frame: (time: number): ReturnType<IHumanFrameReader["atResult"]> =>
+          time === begins ? placed : frame.atResult(time),
+  });
+  if (!track.success) return track;
+  return { ...track, value: prepareHumanPart({
+    tracks: [track.value],
     inputs: [{ name: input, target: props.frame }],
     contacts:
       props.contact === undefined
@@ -141,5 +151,5 @@ export function traceAlong<Instant extends string>(
           )(spans, props.phases.end),
     defaults: traced.uses,
     variations: size.use === undefined ? [] : [size.use],
-  });
+  }) };
 }

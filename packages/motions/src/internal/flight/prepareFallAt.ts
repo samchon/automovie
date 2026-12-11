@@ -1,10 +1,13 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepare as prepareHumanFallPrepare } from "../human-reaction/fall/prepare-human-fall/prepare";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import type { IPreparedFallAt } from "./IPreparedFallAt";
 
@@ -13,12 +16,17 @@ export function prepareFallAt(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanFlight.IMeasureFall,
   start: number,
-): IPreparedFallAt {
-  const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
-    start,
-  );
-  return {
-    entry,
-    path: prepareHumanFallPrepare(context, props, entry.root, start),
+): IAutoMovieResult<IPreparedFallAt, IAutoMovieMotionError, IPreparedFallAt | null> {
+  const entered: IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null> =
+    readHumanValidation(context, (): IAutoMovieMotionHumanPosture =>
+      prepareHumanBeneath(context)(start), start,
+    );
+  if (!entered.success) return entered;
+  const entry: IAutoMovieMotionHumanPosture = entered.value;
+  const fall: ReturnType<typeof prepareHumanFallPrepare> =
+    prepareHumanFallPrepare(context, props, entry.root, start);
+  return !fall.success && fall.value === null ? { ...fall, value: null } : {
+    ...fall,
+    value: { entry, path: fall.value },
   };
 }

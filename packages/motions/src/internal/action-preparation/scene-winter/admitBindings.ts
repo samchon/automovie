@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { BINDING } from "./BINDING";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Refuse a snowboard ride whose entry ankles miss the board's bindings. */
 export function admitBindings(
@@ -30,7 +30,7 @@ export function admitBindings(
           BINDING,
       );
     if (!near)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "on",
         value: binding,

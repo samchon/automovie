@@ -6,6 +6,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
@@ -16,15 +17,17 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
@@ -40,27 +43,33 @@ import { prepareFootCommandFrame } from "./prepareFootCommandFrame";
 export function footSlide<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanFoot.ISlide<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { phases, side }: IAutoMovieMotionHumanFoot.ISlide<Instant> = props;
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
-  forward(props.end, start, end);
+  const window: ReturnType<typeof forward> = forward(context, props.end, start, end);
+  if (!window.success) return window;
   const foot: IAutoMovieMotionHumanEntryState.IFoot = context.entry.feet[side];
   if (!foot.planted)
-    throw new AutoMovieMotionHumanRefusal({
+    return humanValidationFailure(context, [{
       kind: "base",
       axis: "side",
       value: side,
       reason: "a slide needs a foot that already bears on its support",
       fix: "plant the sliding foot before starting the slide",
-    });
-  const frame: IFootCommandFrame = prepareFootCommandFrame(
+    }], start, foot.ankle);
+  const bound: ReturnType<typeof prepareFootCommandFrame> = prepareFootCommandFrame(
     context,
     side,
     "slide",
     start,
   );
-  const opening: IAutoMovieRigidTransform | undefined = frame.at?.(start);
+  if (!bound.success) return bound;
+  const frame: IFootCommandFrame = bound.value;
+  const opened: IAutoMovieResult<IAutoMovieRigidTransform | undefined, IAutoMovieMotionError, null> =
+    readHumanValidation(context, () => frame.at?.(start), start);
+  if (!opened.success) return opened;
+  const opening: IAutoMovieRigidTransform | undefined = opened.value;
   const inverse: IAutoMovieQuaternion | undefined = opening === undefined
     ? undefined
     : AutoMovieEngineQuaternion.inverse(opening.rotation);
@@ -85,13 +94,13 @@ export function footSlide<Instant extends string>(
       displayed.worldPosition.y +
       AutoMovieEngineQuaternion.rotateVector(displayed.worldRotation, offset).y;
     if (Math.abs(height - elevation) > AutoMovieEngineFilmTolerance.RIGID)
-      throw new AutoMovieMotionHumanRefusal({
+      return humanValidationFailure(context, [{
         kind: "base",
         axis: "side",
         value: side,
         reason: `the ${side} ${bearing} is ${(height - elevation).toFixed(3)} m from its support plane`,
         fix: "start with the selected sole part on the support",
-      });
+      }], start, displayed.worldPosition);
   }
   const bend: IAutoMovieVector3 =
     bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition;
@@ -103,13 +112,13 @@ export function footSlide<Instant extends string>(
     ? world
     : AutoMovieEngineQuaternion.rotateVector(inverse, world);
   if (Math.abs(along.y) > AutoMovieEngineFilmTolerance.RIGID)
-    throw new AutoMovieMotionHumanRefusal({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "along",
       value: along.y,
       reason: "the travel has a component normal to the support",
       fix: "give a travel vector along the support plane",
-    });
+    }], start, displayed.worldPosition);
   const local: ((point: IAutoMovieVector3) => IAutoMovieVector3) | undefined =
     opening === undefined
       ? undefined
@@ -127,12 +136,15 @@ export function footSlide<Instant extends string>(
       : AutoMovieEngineQuaternion.multiply(inverse, displayed.worldRotation),
     reach: "exact",
   };
-  const closing: IAutoMovieRigidTransform | undefined = frame.at?.(end);
+  const closed: IAutoMovieResult<IAutoMovieRigidTransform | undefined, IAutoMovieMotionError, null> =
+    readHumanValidation(context, () => frame.at?.(end), end);
+  if (!closed.success) return closed;
+  const closing: IAutoMovieRigidTransform | undefined = closed.value;
   const last: IAutoMoviePose =
     assemble === undefined || beneath === undefined
       ? first
       : assemble(beneath(end)).pose;
-  const track: IAutoMovieMotionHumanPreparedLimb = fitFootCommand(
+  const fitted: ReturnType<typeof fitFootCommand> = fitFootCommand(
     context,
     side,
     "slide",
@@ -157,9 +169,11 @@ export function footSlide<Instant extends string>(
     frame.input,
     AutoMovieEngineVector3.length(along),
   );
+  if (!fitted.success) return fitted;
+  const track: IAutoMovieMotionHumanPreparedLimb = fitted.value;
   const point: IAutoMovieMotionHumanContactWindow.Socket =
     bearing === "sole" ? { type: "point", point: offset } : bearing;
-  return prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: [track],
     inputs: frame.input === undefined ? [] : [frame.input],
     contacts: [
@@ -183,4 +197,5 @@ export function footSlide<Instant extends string>(
       ),
     ],
   });
+  return { ...fitted, value };
 }

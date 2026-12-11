@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareTransverseCurve } from "./prepareTransverseCurve";
+import { isHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 
 /** Knots every half second. */
 const STEP: number = 0.5;
@@ -88,7 +88,7 @@ test("turns the native normal and slope axes by the slope's tangent", () => {
   assert.ok(Math.abs(read(curve, 1, 0.25).z - 0.5625) < 1e-12);
   assert.throws(
     () => prepare(position, velocity, { x: 0, y: 0, z: 1 }),
-    (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "velocity",
+    (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "velocity",
   );
 });
 
@@ -96,6 +96,6 @@ test("refuses an interval whose stated velocity disagrees with its path beyond t
   assert.throws(
     () => prepare((t) => [t, t * t, 0], (t) => [1.01, 2 * t, 0], { x: 0, y: 1, z: 0 }),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal && error.axis === "velocity",
+      isHumanMotionAbort(error) && error.axis === "velocity",
   );
 });

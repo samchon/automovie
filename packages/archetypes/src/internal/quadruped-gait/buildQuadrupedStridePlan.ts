@@ -1,7 +1,9 @@
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { reinBackPhaseEquineFootwork } from "../equine-footing/reinBackPhaseEquineFootwork";
 import type { IQuadrupedRideClockClock } from "../quadruped-placement/IQuadrupedRideClockClock";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { IQuadrupedStridePlanMoved } from "./IQuadrupedStridePlanMoved";
 import type { IQuadrupedStridePlanPlan } from "./IQuadrupedStridePlanPlan";
 import type { IQuadrupedStridePlanPreparedStride } from "./IQuadrupedStridePlanPreparedStride";
@@ -19,10 +21,7 @@ import { shiftQuadrupedGaitChange } from "./shiftQuadrupedGaitChange";
  * @param decide The stride decision.
  * @param initial The stride assumed before the trajectory.
  * @param moved Landings moved by technique planners.
- * @returns The plan.
- * @throws {AutoMovieArchetypeRefusal} Through `admitQuadrupedPhase` for an
- * unrepresentable advance.
- * @throws {RangeError} When moved landings stop a hoof's landings increasing.
+ * @returns The plan or the phase capacity or landing-order finding.
  */
 export function buildQuadrupedStridePlan(
   species: AutoMovieArchetypeQuadruped.ISpecies,
@@ -30,7 +29,7 @@ export function buildQuadrupedStridePlan(
   decide: QuadrupedStridePlanDecide,
   initial: IQuadrupedStridePlanStride,
   moved: readonly IQuadrupedStridePlanMoved[] = [],
-): IQuadrupedStridePlanPlan {
+): AutoMovieArchetype.IAdmission<IQuadrupedStridePlanPlan> {
   const step: number = (clock.movingEnd - clock.start) / QUADRUPED_STRIDE_PLAN_STEPS;
   function prepared(stride: IQuadrupedStridePlanStride): IQuadrupedStridePlanPreparedStride {
     return { ...stride, timing: clock.timing[stride.gait] };
@@ -47,7 +46,7 @@ export function buildQuadrupedStridePlan(
     const current: IQuadrupedStridePlanPreparedStride = strides[Math.floor(
       phases[i]!,
     )]!;
-    const next: number = admitQuadrupedPhase(
+    const advanced: AutoMovieArchetype.IAdmission<number> = admitQuadrupedPhase(
       species.archetype,
       phases[i]!,
       step,
@@ -56,6 +55,8 @@ export function buildQuadrupedStridePlan(
       ).stride,
       QUADRUPED_STRIDE_PLAN_STEPS,
     );
+    if (!advanced.success) return advanced;
+    const next: number = advanced.value;
     for (let n: number = Math.floor(phases[i]!) + 1; n <= next; n++)
       strides[n + 1] = prepared(decide(
         clock.at(
@@ -121,15 +122,23 @@ export function buildQuadrupedStridePlan(
           : phaseQuadrupedGaitArchetype(species, stride, limb))
     );
   }
-  for (const entry of moved)
-    if (
-      landing(entry.limb, entry.index - 1) >= entry.phase ||
-      entry.phase >= landing(entry.limb, entry.index + 1)
-    )
-      throw new RangeError(
-        `A moved ${entry.limb} landing must stay between its neighbours`,
-      );
-  return {
+  for (const [index, entry] of moved.entries()) {
+    const before: number = landing(entry.limb, entry.index - 1);
+    const after: number = landing(entry.limb, entry.index + 1);
+    if (before >= entry.phase || entry.phase >= after)
+      return refuseArchetypeOperation({
+        kind: "parameter",
+        archetype: species.archetype,
+        axis: `gait.landings[${index}].phase`,
+        value: entry.phase,
+        feasible: before < after
+          ? { kind: "range", minimum: before, maximum: after, open: "both", unit: "cycles" }
+          : null,
+        reason: `A moved ${entry.limb} landing must stay between its neighbours`,
+        fix: "Move the landing to a phase strictly between its neighbours.",
+      });
+  }
+  const value: IQuadrupedStridePlanPlan = {
     total: phases[QUADRUPED_STRIDE_PLAN_STEPS]!,
     strideOf,
     phaseAt: (t: number): number => {
@@ -152,4 +161,5 @@ export function buildQuadrupedStridePlan(
       return m;
     },
   };
+  return { success: true, value };
 }

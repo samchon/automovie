@@ -3,6 +3,8 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
@@ -16,8 +18,8 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { requireHatHand } from "./requireHatHand";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Lift a stiff hat briefly by its brim and set it back on the head (Emily
@@ -41,23 +43,24 @@ import { requireHatHand } from "./requireHatHand";
  */
 export function tipHat(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTipHat>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const params: IAutoMovieMotionHumanTipHat = context.params;
   const side: AutoMovieHumanSide = params.hand ?? "right";
-  requireHatHand(
+  const admitted = requireHatHand(
     side,
     side === "left" ? context.entry.holds.left : context.entry.holds.right,
   );
+  if (!admitted.success) return admitted;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(params.prop);
   const worn: IAutoMovieMotionHumanProp["worn"] = reader.prop.worn;
   if (worn?.subject !== context.subject || worn.bone !== "head")
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "prop",
       value: params.prop,
       reason: `${params.prop} is not worn on this performer's head`,
       fix: "stage the hat worn on the performer's head",
-    });
+    }, context.offset);
   const brim: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: params.prop,
@@ -86,16 +89,22 @@ export function tipHat(
     side,
     target: brim,
   })(0).travel;
-  const width: number = AutoMovieMotionHumanGrip.width(context, {
+  const width: ReturnType<typeof AutoMovieMotionHumanGrip.width> = AutoMovieMotionHumanGrip.width(context, {
     target: brim,
     side,
   });
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(admitted.warnings ?? []),
+    ...(width.warnings ?? []),
+  ];
+  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
+  if (!width.success) return { ...width, ...findings };
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         {
           name: "approach",
-          length: { type: "aimed", reach, target: width },
+          length: { type: "aimed", reach, target: width.value },
           event: false,
         },
         // The lift and the reseat each take the free-space movement time of
@@ -106,7 +115,7 @@ export function tipHat(
       ],
       names: { relax: "strokeEnd" },
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "tipHat",
     interrupts: {
       stand: [
@@ -158,4 +167,7 @@ export function tipHat(
     ],
     decisive: "stroke",
   });
+  return warnings.length === 0
+    ? prepared
+    : { ...prepared, warnings: [...warnings, ...(prepared.warnings ?? [])] };
 }

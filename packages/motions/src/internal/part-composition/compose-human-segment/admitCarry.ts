@@ -10,9 +10,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HAND } from "./HAND";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse a carried arm whose hand the fit leaves past the goal tolerance from
@@ -40,7 +40,7 @@ export function admitCarry(
       ),
     ) * 1000;
   if (miss > HUMAN_ARM_TRAJECTORY_TOLERANCE)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "carry",
       value: miss,

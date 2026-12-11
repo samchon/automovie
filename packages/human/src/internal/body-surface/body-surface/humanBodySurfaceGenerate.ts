@@ -1,13 +1,13 @@
 import type {
   IAutoMovieHumanApertureSpan,
-  IAutoMovieHumanBodyApertures,
   IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanBodySurface,
   IAutoMovieHumanConstructionPath,
   IAutoMovieHumanSurfaceContext,
-  IAutoMovieHumanSurfacePole,
   IAutoMovieLoftChain,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
+  IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
 import type { AutoMovieHumanBodySurfaceContact } from "../../../generation/AutoMovieHumanBodySurfaceContact";
@@ -30,6 +30,7 @@ import { humanBodySurfacePolesDomed } from "../body-surface-poles/humanBodySurfa
 import { humanBodySurfaceReadChain } from "../body-surface-read/humanBodySurfaceReadChain";
 import { humanBodySurfaceSolidsDraw } from "../body-surface-solids/humanBodySurfaceSolidsDraw";
 import { humanBodySurfaceSolidsNames } from "../body-surface-solids/humanBodySurfaceSolidsNames";
+import type { IHumanBodySurfaceOpeningSpan } from "./IHumanBodySurfaceOpeningSpan";
 
 /**
  * Loft the whole calibrated body.
@@ -39,25 +40,20 @@ import { humanBodySurfaceSolidsNames } from "../body-surface-solids/humanBodySur
 export function humanBodySurfaceGenerate(
   calibration: IAutoMovieHumanBodyCalibration,
   details: IAutoMovieHumanBodySurface.GenerateDetails = [],
-): IAutoMovieHumanBodySurface.IOutput {
+): IAutoMovieResult<IAutoMovieHumanBodySurface.IOutput, IAutoMovieSolidMesh.IError> {
+  const chains: IAutoMovieHumanSurfaceContext["chains"] = new Map();
+  const indices: IAutoMovieHumanSurfaceContext["indices"] = new Map();
+  calibration.chains.forEach((chain: IAutoMovieLoftChain, index: number): void => {
+    chains.set(chain.name, chain);
+    indices.set(chain.name, index);
+  });
+  const poles: IAutoMovieHumanSurfaceContext["poles"] = new Map();
+  for (const pole of calibration.poles) poles.set(pole.chain + ":" + pole.end, pole);
   const context: IAutoMovieHumanSurfaceContext = {
     mesh: humanLoftMeshCreate(),
-    chains: new Map(
-      calibration.chains.map(
-        (c: IAutoMovieLoftChain): [string, IAutoMovieLoftChain] => [
-          c.name,
-          c,
-        ],
-      ),
-    ),
+    chains,
     events: calibration.events,
-    poles: new Map(
-      calibration.poles.map(
-        (
-          p: IAutoMovieHumanSurfacePole,
-        ): [string, IAutoMovieHumanSurfacePole] => [p.chain + ":" + p.end, p],
-      ),
-    ),
+    poles,
     boundaries: new Map(),
     tolerance: TOLERANCE,
     apertures: humanBodyAperturesPrepare(
@@ -65,17 +61,14 @@ export function humanBodySurfaceGenerate(
       calibration.eyes,
     ),
     details,
-    indices: new Map(
-      calibration.chains.map(
-        (c: IAutoMovieLoftChain, i: number): [string, number] => [c.name, i],
-      ),
-    ),
+    indices,
     coordinates: [],
     roots: new Map(),
     ends: new Map(),
     holes: new Map(),
     rims: new Map(),
   };
+  const errors: IAutoMovieSolidMesh.IError[] = [];
   for (const appendage of calibration.appendages ?? []) {
     const list = context.roots.get(appendage.base) ?? [];
     list.push({
@@ -93,12 +86,9 @@ export function humanBodySurfaceGenerate(
   // (`AutoMovieHumanApertureSpan`); an eye's along its lid band's outer
   // edge, one rim point per lid sample, which the lid band's columns start
   // from. The openings stay listed for the rows refined near them.
-  const spans: [
-    IAutoMovieHumanBodyApertures.IPrepared,
-    IAutoMovieHumanApertureSpan.ISpan,
-  ][] = [];
+  const spans: IHumanBodySurfaceOpeningSpan[] = [];
   for (const opening of context.apertures) {
-    const spanResult: IAutoMovieResult<IAutoMovieHumanApertureSpan.ISpan> =
+    const spanResult: IAutoMovieResult<IAutoMovieHumanApertureSpan.ISpan, IAutoMovieGeometryError, null> =
       humanApertureSpanOf(
         opening,
         opening.aperture.base !== undefined &&
@@ -112,16 +102,25 @@ export function humanBodySurfaceGenerate(
           : calibration.chains,
         calibration.events,
       );
-    if (!spanResult.success)
-      throw new Error(
-        `Opening ${opening.aperture.name} lies on no chain or pair of chains sharing a ring: ${spanResult.reason}`,
-      );
+    if (!spanResult.success) {
+      errors.push(...spanResult.errors);
+      continue;
+    }
     const span: IAutoMovieHumanApertureSpan.ISpan = spanResult.value;
-    if (opening.lid !== null && span.points.length !== opening.edge.length)
-      throw new Error(
-        `Opening ${opening.aperture.name}: ${opening.edge.length - span.points.length} of ${opening.edge.length} lid band edge points have no foot on the skin`,
-      );
-    spans.push([opening, span]);
+    if (opening.lid !== null && span.points.length !== opening.edge.length) {
+      errors.push({
+        domain: "geometry",
+        kind: "surface",
+        severity: "error",
+        path: `apertures.${opening.aperture.name}.edge`,
+        value: span.points.length,
+        expected: `A skin point for all ${opening.edge.length} lid edge points`,
+        reason: "The admitted opening does not cover every lid edge point.",
+        fix: "Fit the lid edge onto the selected skin chains.",
+      });
+      continue;
+    }
+    spans.push({ opening, span });
     for (const [name, loop] of span.loops) {
       const list = context.roots.get(name) ?? [];
       list.push({
@@ -154,28 +153,33 @@ export function humanBodySurfaceGenerate(
 
   // 3a. The solids: every chain a merge names, drawn as trimmed faces and
   // blends with their rails shared.
-  calibration.diagnostics?.push(
-    ...humanBodySurfaceSolidsDraw(context, calibration),
-  );
+  const solid = humanBodySurfaceSolidsDraw(context, calibration);
+  calibration.diagnostics?.push(...solid.value);
+  if (!solid.success) errors.push(...solid.errors);
 
   // 3b. Every appendage joined to its base through its strip, and every
   // opening on a base closed from its trim loop.
-  for (const appendage of calibration.appendages ?? [])
-    humanBodySurfaceLoftJoin(context, appendage);
+  for (const appendage of calibration.appendages ?? []) {
+    const joined = humanBodySurfaceLoftJoin(context, appendage);
+    if (!joined.success) errors.push(...joined.errors);
+  }
   const construction: IAutoMovieHumanConstructionPath[] = [];
-  for (const [opening, span] of spans)
-    construction.push(
-      ...humanBodySurfaceOpeningOpen(
-        context,
-        opening,
-        span,
-        calibration.events,
-      ),
+  for (const { opening, span } of spans) {
+    const opened = humanBodySurfaceOpeningOpen(
+      context,
+      opening,
+      span,
+      calibration.events,
     );
+    if (opened.success) construction.push(...opened.value);
+    else errors.push(...opened.errors);
+  }
   construction.push(...contacts.webs);
 
   const faces: number[] = humanLoftMeshNormals(context.mesh);
-  return {
+  const normals = humanBodySurfaceNormals(calibration, context.coordinates, faces);
+  if (!normals.success) errors.push(...normals.errors);
+  const value: IAutoMovieHumanBodySurface.IOutput = {
     mesh: context.mesh,
     construction,
     rims: context.rims,
@@ -188,11 +192,7 @@ export function humanBodySurfaceGenerate(
           calibration,
           context.coordinates,
           context.mesh.indices,
-          humanBodySurfaceNormals(
-            calibration,
-            context.coordinates,
-            faces,
-          ),
+          normals.value,
         ),
       ),
     ),
@@ -205,6 +205,9 @@ export function humanBodySurfaceGenerate(
       ).fill(Infinity),
     ],
   };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }
 
 /**

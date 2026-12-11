@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionHumanSustainedForce,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { warnHumanRefusal } from "../../human-refusal-diagnostics/warnHumanRefusal";
+import { recordHumanRefusal } from "../../human-refusal-diagnostics/recordHumanRefusal";
 import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 import { film } from "./film";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Every placed action's forces in film seconds, in performer order and then
@@ -29,8 +29,8 @@ export function exerted(
       segment.motion.forces.forEach(
         (force: IAutoMovieMotionHumanForceSustainedInput, k: number): void => {
           if (!performers.includes(force.subject)) {
-            warnHumanRefusal(
-              new AutoMovieMotionHumanRefusal({
+            recordHumanRefusal(state,
+              createHumanMotionAbort({
                 kind: "participant",
                 axis: `forces[${k}].subject`,
                 value: force.subject,

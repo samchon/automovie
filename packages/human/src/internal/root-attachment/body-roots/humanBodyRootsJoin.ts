@@ -1,14 +1,17 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieHumanBodyRoots,
   IAutoMovieHumanLoftMesh,
   IAutoMovieHumanSurfaceAppendage,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanBodyStripControls } from "../../body-anatomy/body-strip/humanBodyStripControls";
 import { humanBodyStripPoint } from "../../body-anatomy/body-strip/humanBodyStripPoint";
 import { humanLoftMeshBand } from "../../loft-sampling/loft-mesh/humanLoftMeshBand";
+import { humanLoftMeshGroup } from "../../loft-sampling/loft-mesh/humanLoftMeshGroup";
 import { humanLoftMeshVertices } from "../../loft-sampling/loft-mesh/humanLoftMeshVertices";
 import { humanBodyRootsNormal } from "./humanBodyRootsNormal";
 import { humanBodyRootsOriented } from "./humanBodyRootsOriented";
@@ -32,6 +35,7 @@ import { humanBodyRootsWrap } from "./humanBodyRootsWrap";
  * @param phases Phase of each end ring vertex.
  * @param hole The base's hole edge, a closed vertex loop of grid vertices.
  * @param holeCharts Chart point `[s, t]` of each hole vertex.
+ * @param group Optional mesh group to start when the strip is admitted.
  */
 export function humanBodyRootsJoin(
   mesh: IAutoMovieHumanLoftMesh.IContext,
@@ -44,7 +48,8 @@ export function humanBodyRootsJoin(
   phases: readonly number[],
   hole: readonly number[],
   holeCharts: IAutoMovieHumanBodyRoots.JoinHoleCharts,
-): void {
+  group?: string,
+): IAutoMovieResult<null, IAutoMovieGeometryError> {
   // The loop's turning sense in the (phase, station) plane: the outward
   // normal is its tangent turned clockwise for a counter-clockwise loop.
   // A loop winding round the cap pole has its hole toward the pole, so
@@ -63,10 +68,12 @@ export function humanBodyRootsJoin(
 
   // Columns: the strip's control rows at each end ring vertex's phase,
   // and the loop's chart point there.
-  const columns: AutoMovieVector3Tuple[][] = phases.map(
-    (u: number): AutoMovieVector3Tuple[] =>
-      humanBodyStripControls(base, appendage, root, u, sense),
-  );
+  const columns: AutoMovieVector3Tuple[][] = [];
+  for (const u of phases) {
+    const column = humanBodyStripControls(base, appendage, root, u, sense);
+    if (!column.success) return column;
+    columns.push(column.value);
+  }
   const charts: [number, number][] = phases.map(
     (u: number): [number, number] => {
       const p: [number, number, number, number] = humanBodyRootsPoint(
@@ -77,6 +84,10 @@ export function humanBodyRootsJoin(
       return [p[0], p[1]];
     },
   );
+  const normal = humanBodyRootsNormal(base, charts[0]![0], charts[0]![1]);
+  if (!normal.success) return normal;
+  const reference = normal.value;
+  if (group !== undefined) humanLoftMeshGroup(mesh, group);
 
   // Rings of the strip from the appendage (w = 0, its own end ring) to
   // the base (w = 1).
@@ -92,11 +103,6 @@ export function humanBodyRootsJoin(
       else coordinates.push(Infinity, Infinity, Infinity);
     rings.push(vertices);
   }
-  const reference: AutoMovieVector3Tuple = humanBodyRootsNormal(
-    base,
-    charts[0]![0],
-    charts[0]![1],
-  );
   for (let k: number = 0; k < STEPS; k++)
     humanBodyRootsOriented(mesh, reference, (): void =>
       humanLoftMeshBand(mesh, rings[k]!, rings[k + 1]!),
@@ -112,6 +118,7 @@ export function humanBodyRootsJoin(
       holeCharts,
     ),
   );
+  return { success: true, value: null };
 }
 
 /**

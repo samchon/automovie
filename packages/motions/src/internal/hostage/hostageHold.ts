@@ -2,12 +2,13 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanHostageHold,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -18,6 +19,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { walkOrigin } from "../step-authoring/prepare-step-locomotion/walkOrigin";
 
 /**
@@ -26,7 +28,7 @@ import { walkOrigin } from "../step-authoring/prepare-step-locomotion/walkOrigin
  */
 export function hostageHold(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHostageHold.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof prepareHumanSupportedAction> {
   const { partner, arm, weapon, back, speed, duration } = context.params;
   // The weapon hand, the dominant one when unnamed; the other arm holds.
   const armed: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
@@ -36,9 +38,7 @@ export function hostageHold(
   const holding: AutoMovieHumanSide = AutoMovieMotionHumanDominance.other(
     armed,
   );
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "reach" | "held" | "loosed" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"reach" | "held" | "loosed">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       {
         name: "reach",
@@ -58,9 +58,11 @@ export function hostageHold(
       { name: "loosed", length: 0.5 },
     ],
   });
-  const base =
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<"start" | "reach" | "held" | "loosed" | "end"> = clock.value;
+  const support: Parameters<typeof prepareHumanSupportedAction>[2] =
     back === undefined || back === 0
-      ? AutoMovieMotionHumanBase.entered(context, { phases })
+      ? { success: true as const, value: AutoMovieMotionHumanBase.entered(context, { phases }) }
       : AutoMovieMotionHumanStep.locomote(context, {
           phases,
           mode: "backpedal",
@@ -77,7 +79,8 @@ export function hostageHold(
           start: "held",
           end: "loosed",
         });
-  const readPartner = AutoMovieMotionHumanFrame.prepareAt(context, {
+  return prepareHumanSupportedAction(context, phases, withContactWarnings(support, clock), (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
+  const readPartner: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: { type: "root", entity: partner },
   });
   const partnerMoves: boolean =
@@ -87,13 +90,13 @@ export function hostageHold(
       readPartner(phases.time("held")).position,
       readPartner(phases.time("loosed")).position,
     ) > 1e-6;
-  const tracking =
+  const tracking: Partial<Pick<Parameters<typeof AutoMovieMotionHumanReach.arm>[1], "beneath" | "keep">> =
     partnerMoves
       ? { beneath: base, keep: { subjects: [] as const } }
       : back !== undefined && back !== 0
         ? { keep: { subjects: [] as const } }
         : {};
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     // Once the arms let go, the holder may leave for anything.
     interrupts: {
       any: [
@@ -140,7 +143,7 @@ export function hostageHold(
       ...(weapon === undefined
         ? []
         : [
-            AutoMovieMotionHumanCustody.carry(context, {
+            AutoMovieMotionHumanCustody.prepareCarry(context, {
               phases,
               prop: weapon.prop,
               sides: [armed],
@@ -176,5 +179,6 @@ export function hostageHold(
           ]),
     ],
     decisive: "held",
+  });
   });
 }

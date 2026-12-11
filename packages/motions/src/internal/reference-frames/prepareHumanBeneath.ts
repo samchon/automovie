@@ -1,4 +1,5 @@
 import type {
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
@@ -21,11 +22,13 @@ import { prepareHumanFrame } from "./prepareHumanFrame";
  * it holds no limb goal.
  *
  * The parts are joined, ordered and their frames prepared once; a second only
- * evaluates them. A known action end admits its terminal sample.
+ * evaluates them. A known action end admits its terminal sample. A
+ * projected reader computes only the declared channels and their dependencies.
  */
 export function prepareHumanBeneath(
   context: IAutoMovieMotionHumanActionContext,
   end: number = Infinity,
+  channels?: readonly AutoMovieMotionHumanChannel[],
 ): (t: number) => IAutoMovieMotionHumanPosture {
   const under: IAutoMovieMotionHumanPosture = humanBeneathPosed(
     context.entry.pose,
@@ -55,7 +58,7 @@ export function prepareHumanBeneath(
       frames.map((frame: IHumanBeneathInput): IAutoMovieMotionFrameSample =>
         frame.sample(t - frame.delay),
       ),
-      undefined,
+      channels,
       under,
     );
 }

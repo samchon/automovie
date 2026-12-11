@@ -14,9 +14,9 @@ import type {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 import { prepareWornGraspKey } from "./prepareWornGraspKey";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const ROTATION = { x: 0, y: 0, z: 0, w: 1 };
 const WORLD: IAutoMovieRigidTransform = {
@@ -61,7 +61,7 @@ test("refuses a held prop that does not declare a wear socket", async () => {
   assert.throws(
     () => prepareWornGraspKey(props),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "affordance" &&
       error.axis === "prop" &&
       error.value === "badge",

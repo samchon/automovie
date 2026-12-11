@@ -4,8 +4,8 @@ import type { IAutoMovieMotionHumanKnockdown, IAutoMovieMotionHumanPrepared } fr
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { knockdown } from "./knockdown";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("knockdown", () => {
   test("collapses through seated/stroke to supine down/relax with physicalWindow ending at down and no outgoing cuts", async () => {
@@ -39,7 +39,7 @@ describe("knockdown", () => {
           motionActionContext<IAutoMovieMotionHumanKnockdown.IParams>(body, { hold: -0.25 }),
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "hold",
     );

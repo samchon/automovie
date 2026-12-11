@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import type { IOn } from "./IOn";
 import { prepareTurnUp } from "./prepareTurnUp";
 
@@ -26,21 +27,23 @@ export function on(
   context: IAutoMovieMotionHumanActionContext,
   rope: string,
   id: string,
-): IOn {
+): ReturnType<typeof readHumanValidation<IOn>> {
   const site: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: rope,
     site: id,
   };
-  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
+  const read: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> = readHumanValidation(context, () => AutoMovieMotionHumanFrame.prepareAt(
     context,
     { target: site },
-  )(0);
+  )(0));
+  if (!read.success) return read;
+  const frame: IAutoMovieRigidTransform = read.value;
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     frame.rotation,
   );
   const turnUp: ReturnType<typeof prepareTurnUp> = prepareTurnUp();
-  return {
+  const value: IOn = {
     at: (
       point: IAutoMovieVector3,
       normal: IAutoMovieVector3,
@@ -56,4 +59,5 @@ export function on(
       },
     }),
   };
+  return { ...read, value };
 }

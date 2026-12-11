@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
 import type { IHumanPreparedMaterialContactSite } from "../material-contact/site/IHumanPreparedMaterialContactSite";
 import { prepareHumanMaterialContact } from "../material-contact/site/prepareHumanMaterialContact";
@@ -35,19 +36,19 @@ export function readHumanFrameWall(
     props.wall,
   );
   if (reader === undefined)
-    return {
-      success: false,
+    return humanValidationFailure(context, [{
       kind: "participant",
       axis: "wall",
       value: props.wall,
       feasible: null,
       reason: `the performance has no wall named ${props.wall}`,
       fix: "name the prop whose face the foot meets",
-    };
+    }], props.time);
 
   const site: IHumanPreparedMaterialContactSite | undefined =
     prepareHumanMaterialContact(reader, "face")(context.offset + props.time);
-  if (site === undefined) return missingHumanFrameWallFace(props.wall);
+  if (site === undefined)
+    return humanValidationFailure(context, [missingHumanFrameWallFace(props.wall)], props.time);
   const face: IHumanMaterialContactFace = site.opening();
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     face.frame.rotation,
@@ -58,7 +59,8 @@ export function readHumanFrameWall(
     normal,
   );
   const horizontalLength: number = AutoMovieEngineVector3.length(horizontal);
-  if (horizontalLength < HUMAN_FRAME_WALL_REFINEMENT_SINE) return missingHumanFrameWallFace(props.wall);
+  if (horizontalLength < HUMAN_FRAME_WALL_REFINEMENT_SINE)
+    return humanValidationFailure(context, [missingHumanFrameWallFace(props.wall)], props.time, face.frame.position);
 
   // wallRunHumanWallRun.before keeps the toe's coordinate along the wall.
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -107,14 +109,13 @@ export function readHumanFrameWall(
     }),
   );
   if (!AutoMovieEnginePlanarGeometry.pointInPolygon({ x: local.x, y: local.z }, outline))
-    return {
-      success: false,
+    return humanValidationFailure(context, [{
       kind: "reach",
       axis: "height",
       value: props.height,
       feasible: null,
       reason: `the point at height ${props.height} m and along offset ${props.along ?? 0} m lies off ${props.wall}'s face`,
       fix: "choose a height and along offset within the face",
-    };
-  return { success: true, frame: frameHumanSurface(position, normal, up) };
+    }], props.time, position);
+  return { success: true, value: frameHumanSurface(position, normal, up) };
 }

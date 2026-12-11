@@ -7,6 +7,7 @@ import type {
 
 import { prepareHumanArmObservationLimbs } from "../arm-observation/prepareHumanArmObservationLimbs";
 import { humanArmPlannedPlanned } from "../arm-pose-planning/humanArmPlannedPlanned";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import type { ITrajectoryHumanElbowPathProps } from "./ITrajectoryHumanElbowPathProps";
 import { trajectoryHumanElbowPathSide } from "./trajectoryHumanElbowPathSide";
 
@@ -45,7 +46,7 @@ export function trajectoryHumanElbowPath(
     const at: IAutoMovieMotionHumanPosture = posture(t);
     return { ...at, limbs: others(at.limbs) };
   }
-  return humanArmPlannedPlanned(
+  const played: ReturnType<typeof humanArmPlannedPlanned> = humanArmPlannedPlanned(
     body,
     {
       start,
@@ -70,5 +71,6 @@ export function trajectoryHumanElbowPath(
       },
     ],
     without,
-  )[0]!;
+  );
+  return requireHumanValidation(played)[0]!;
 }

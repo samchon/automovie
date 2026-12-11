@@ -1,33 +1,31 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanApparatus } from "../../exercise/AutoMovieMotionHumanApparatus";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { ISupport } from "./ISupport";
 import { SUPPORT } from "./SUPPORT";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * Settle onto two fixed gymnastics contacts and retain them.
  */
 export function apparatusHold(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanApparatus.IHold>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { apparatus, left, right, approach, hold, prefer }: AutoMovieMotionHumanApparatus.IHold =
     context.params;
   const support: ISupport = SUPPORT[apparatus];
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "approach" | "supported" | "held" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
+  const admitted = readHumanValidation(context, () => AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       {
         name: "approach",
-        length: AutoMovieMotionHumanRefusal.Bound.above(
+        length: HumanMotionBound.above(
           "approach",
           approach,
           0,
@@ -38,13 +36,15 @@ export function apparatusHold(
       },
       {
         name: "supported",
-        length: AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s"),
+        length: HumanMotionBound.above("hold", hold, 0, "s"),
         fixed: true,
       },
       { name: "held", length: 0 },
     ],
-  });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  }));
+  if (!admitted.success) return admitted;
+  const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "supported" | "held" | "end"> = admitted.value;
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.hang(context, {
       phases,

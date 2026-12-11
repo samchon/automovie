@@ -18,7 +18,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
@@ -45,6 +44,7 @@ import { prepareRoute } from "./prepare-human-base-fly/prepareRoute";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The legacy wire flight's distance clock and foot rocker, prepared as a root
@@ -62,7 +62,7 @@ export function prepareHumanBaseFly<Instant extends string>(
   const end: number = phases.time(props.end);
   const duration: number = end - start;
   if (start < 0 || end <= start || phases.end < end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "end",
       value: end,
@@ -70,7 +70,7 @@ export function prepareHumanBaseFly<Instant extends string>(
       fix: "put the flight's start before its end within the phases",
     });
   if (route.length < 2)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "route",
       value: route.length,
@@ -101,7 +101,7 @@ export function prepareHumanBaseFly<Instant extends string>(
     ? prepareStandPosture(body)({ x: last.x, y: 0, z: last.z }, yaw + turn)
     : undefined;
   if (stance !== undefined && Math.abs(last.y - stance.root.y) > STAND_DROP)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "land",
       value: last.y,

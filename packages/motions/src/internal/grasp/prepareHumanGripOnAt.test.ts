@@ -1,4 +1,4 @@
-import { nclose, throwsError, vclose } from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
@@ -10,16 +10,19 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
+import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
 import type { IHumanGripOnHeld } from "./IHumanGripOnHeld";
 import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
 import { prepareHumanGripOnAt } from "./prepareHumanGripOnAt";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { testAffordance } from "../test/motions/testAffordance";
 
 /**
@@ -94,11 +97,12 @@ describe("prepareHumanGripOnAt", () => {
     let opened: boolean = true;
     for (const side of sides)
       for (const frame of poses) {
-        const held: IHumanGripOnHeld = prepareHumanGripOnAt(
+        const held: IHumanGripOnHeld = requireMotionValue(prepareHumanGripOnAt(
           context(frame),
           body,
-          { subject: "carton", affordance: "rail", side, bend })(0);
-        const target = HumanGraspTarget(prop, "rail").at(frame);
+          { subject: "carton", affordance: "rail", side, bend }))(0);
+        const target: IAutoMovieMotionHumanGrasp.ITarget =
+          requireMotionValue(prepareHumanGraspTargetModel(prop, "rail")).at(frame);
         // 1. The contact lands on the target's point.
         placed &&=
           vclose(
@@ -128,20 +132,18 @@ describe("prepareHumanGripOnAt", () => {
     assert.ok(opened, "the opening is the grasped width");
 
     // 4. A law's grip kind overrides the affordance's.
-    const pinch: IHumanGripOnHeld = prepareHumanGripOnAt(
+    const pinch: IHumanGripOnHeld = requireMotionValue(prepareHumanGripOnAt(
       context(poses[0]!),
       body,
-      { subject: "carton", affordance: "rail", side: "right", kind: "precision", bend })(0);
+      { subject: "carton", affordance: "rail", side: "right", kind: "precision", bend }))(0);
     assert.ok(pinch.goal.freedom?.type === "fixed", "a precision grip on the same handle holds the whole frame");
 
     // 5. An undeclared affordance refuses.
-    assert.ok(throwsError(
-        () =>
-          prepareHumanGripOnAt(
-            context(poses[0]!),
-            body,
-            { subject: "carton", affordance: "lid", side: "left", bend })(0),
-        "lid",
-      ), "an affordance the prop does not declare refuses, naming it");
+    const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(prepareHumanGripOnAt(
+      context(poses[0]!),
+      body,
+      { subject: "carton", affordance: "lid", side: "left", bend },
+    ));
+    assert.match(finding.reason, /lid/, "an affordance the prop does not declare refuses, naming it");
   });
 });

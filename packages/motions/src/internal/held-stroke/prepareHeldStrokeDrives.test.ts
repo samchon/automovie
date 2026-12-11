@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHeldStrokeDrives } from "./prepareHeldStrokeDrives";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A context whose only readable parts are its offset and one prop's reader. */
 function context(
@@ -120,7 +120,7 @@ test("refuses an articulation the prop lacks, one without travel, and a target b
     assert.throws(
       () => prepareHeldStrokeDrives(context(pliers), "tongs", [{ articulation, to }], 1, 0, 1),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.kind === kind && error.axis === "drive",
+        isHumanMotionAbort(error) && error.kind === kind && error.axis === "drive",
     );
   // The travel's own ends are admitted.
   assert.equal(prepareHeldStrokeDrives(context(pliers), "tongs", [{ articulation: "jaw", to: 30 }], 1, 0, 1).length, 1);

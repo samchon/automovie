@@ -7,7 +7,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
@@ -17,6 +16,7 @@ import { POINT_FRAMES } from "./gesture-point/POINT_FRAMES";
 import { SHOULDER } from "./gesture-point/SHOULDER";
 import { STEEP } from "./gesture-point/STEEP";
 import { pointingReach } from "./gesture-point/pointingReach";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * The hand goals of a gesture that need the posed trunk: pointing along the
@@ -40,7 +40,7 @@ import { pointingReach } from "./gesture-point/pointingReach";
  * @param body The body supplying rig, measure and contact geometry.
  * @param side The hand.
  * @returns For the instant's inputs, the goal.
- * @throws {AutoMovieMotionHumanRefusal} Without a target.
+ * @throws {Error} Without a target.
  */
 export function prepareGesturePoint(
   body: IAutoMovieMotionHumanBody,
@@ -58,7 +58,7 @@ export function prepareGesturePoint(
     input: IGestureStrokeInput,
   ): IAutoMovieMotionHumanGestureStroke.IHand => {
     if (input.target === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "target",
         value: undefined,

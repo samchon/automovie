@@ -5,17 +5,18 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPosture,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ZERO } from "../reference-frames/ZERO";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import type { ISeatedLeap } from "./ISeatedLeap";
@@ -23,6 +24,8 @@ import type { ISeatedLeapCarry } from "./ISeatedLeapCarry";
 import { prepareJumpLanding } from "./prepareJumpLanding";
 import { prepareSeatedLeapCarriage } from "./prepareSeatedLeapCarriage";
 import { seatedLeapNoFlight } from "./seatedLeapNoFlight";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Adapt AutoMovie eb9a001caed3a263b994c92a27c0cd49d8ac988f,
@@ -32,10 +35,13 @@ import { seatedLeapNoFlight } from "./seatedLeapNoFlight";
 export function prepareSeatedLeap(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanFlight.IMeasureLeap,
-): ISeatedLeap {
+): IAutoMovieResult<ISeatedLeap, IAutoMovieMotionError, null> {
   const { seat, time, push }: IAutoMovieMotionHumanFlight.IMeasureLeap = props;
   const first: number = Math.max(0, context.entry.time - context.offset);
-  AutoMovieMotionHumanRefusal.Bound.least("time", time, first, "s");
+  const released = admitHumanNumericRange("time", time, {
+    kind: "range", minimum: first, maximum: null, unit: "s",
+  });
+  if (!released.success) return released;
   const support: IAutoMovieMotionHumanEntryState.ISupport | undefined =
     context.entry.supports.find(
       (item: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
@@ -43,11 +49,11 @@ export function prepareSeatedLeap(
     );
   if (context.entry.base.kind !== "seated" || seat.entity === undefined ||
       support?.support.kind !== "prop" || support.support.subject !== seat.entity || support.support.point !== seat.site)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "base", axis: "seat", value: seat,
       reason: "the displayed entry does not bear on this carrying seat",
       fix: "enter from a seated action that names this exact prop site",
-    });
+    }, context.offset + time, context.entry.posture.root);
   const sample: IAutoMovieMotionFrameSample = AutoMovieMotionHumanFrame.prepareSample(context, { target: seat })(
     time,
   );
@@ -93,12 +99,12 @@ export function prepareSeatedLeap(
   const drop: number = entry.root.y - geometry.touched.y;
   const g: number = AutoMovieEngineGravity.STANDARD;
   const discriminant: number = velocity.y ** 2 + 2 * g * drop;
-  if (drop < 0 || discriminant <= 0) throw seatedLeapNoFlight(drop);
+  if (drop < 0 || discriminant <= 0) return seatedLeapNoFlight(drop, context.offset + time, entry.root);
   const descending: number = Math.sqrt(discriminant);
   const duration: number = velocity.y < 0
     ? (2 * drop) / (descending - velocity.y)
     : (velocity.y + descending) / g;
-  if (duration <= 0) throw seatedLeapNoFlight(drop);
+  if (duration <= 0) return seatedLeapNoFlight(drop, context.offset + time, entry.root);
   const flight: ISeatedLeap["flight"] = AutoMovieEngineAir.prepareProjectile({
     origin: entry.root,
     velocity,
@@ -110,8 +116,8 @@ export function prepareSeatedLeap(
     y: 0,
     z: arrived.z - geometry.touched.z,
   };
-  return {
-    measure: { success: true, duration, velocity, landing },
+  return { success: true, value: {
+    measure: { duration, velocity, landing },
     entry,
     geometry,
     flight,
@@ -122,5 +128,5 @@ export function prepareSeatedLeap(
       roll: 0,
       joints: { ...entry.joints, hips: [0, 0, 0] },
     },
-  };
+  } };
 }

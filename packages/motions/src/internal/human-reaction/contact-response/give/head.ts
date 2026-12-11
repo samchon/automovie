@@ -2,9 +2,9 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanGive,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
@@ -35,7 +35,7 @@ export function head(
   contact: IAutoMovieMotionFrameTarget | undefined,
   pull: boolean,
   intensity: number,
-): IAutoMovieMotionHumanPreparedPart[] {
+): IAutoMovieMotionHumanAuthoring.IPartOutcome[] {
   const across: number =
     contact === undefined
       ? 0

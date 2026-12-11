@@ -34,7 +34,7 @@ test("bakes a window without resolving the performance again", async () => {
   const source: AutoMovieMotionHumanPerformance =
     new AutoMovieMotionHumanPerformance(input, [], state);
   let shared: IHumanPerformanceState | undefined;
-  const copy: AutoMovieMotionHumanPerformance = await bakeHumanPlayback(
+  const baked = await bakeHumanPlayback(
     source,
     state,
     input,
@@ -52,6 +52,8 @@ test("bakes a window without resolving the performance again", async () => {
       }
     },
   );
+  assert(baked.success);
+  const copy = baked.value;
   assert.equal(shared, state);
   assert.equal(copy.schedule, source.schedule);
   assert.equal(copy.simulations().length, 1);

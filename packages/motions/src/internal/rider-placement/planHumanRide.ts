@@ -7,18 +7,19 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameSample,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionRide,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
@@ -28,6 +29,7 @@ import { prepareRideFrame } from "./planHumanRide-operations/prepareRideFrame";
 import { prepareRideSample } from "./planHumanRide-operations/prepareRideSample";
 import { rideContacts } from "./planHumanRide-operations/rideContacts";
 import { upTilt } from "./planHumanRide-operations/upTilt";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A carried base's plan: the entry's root in the carrying site's frame, leaning
@@ -36,21 +38,23 @@ import { upTilt } from "./planHumanRide-operations/upTilt";
 export function planHumanRide(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IRide<string>,
-): IHumanPlan {
+): IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, null> {
   if (props.feet !== undefined && props.posture !== "stand")
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "feet",
       value: props.posture,
       reason: `two foot sites carry a standing body, not a ${props.posture} one`,
       fix: "use posture stand with feet, or ride one site without feet",
-    });
+    }, context.offset);
   const { offset: start } = context;
-  const carrier: (t: number) => IAutoMovieRigidTransform = prepareRideFrame(
+  const frame: ReturnType<typeof prepareRideFrame> = prepareRideFrame(
     context,
     prepareHumanFrameScope(context)(),
     props,
   );
+  if (!frame.success) return frame;
+  const carrier: (t: number) => IAutoMovieRigidTransform = frame.value;
   const site: IAutoMovieRigidTransform = carrier(start);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   // The root's frame in the site's frame at the start: site⁻¹ · root.
@@ -80,7 +84,7 @@ export function planHumanRide(
   const sample: (time: number) => IAutoMovieMotionFrameSample =
     prepareRideSample(carrier, share);
   const attitude: number = props.attitude ?? 0;
-  return {
+  const plan: IHumanPlan = {
     end: props.phases.end,
     events: [],
     contacts: rideContacts(context, props),
@@ -124,4 +128,5 @@ export function planHumanRide(
       };
     },
   };
+  return { ...frame, value: plan };
 }

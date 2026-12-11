@@ -2,8 +2,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanClimbStairs,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -11,6 +9,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * Climb a flight of stairs up or down from standing before its first
@@ -18,11 +17,12 @@ import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanSt
  */
 export function terrainClimbStairs(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClimbStairs.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { manner, ...flight }: IAutoMovieMotionHumanClimbStairs.IParams =
     context.params;
-  const climbed: IAutoMovieMotionHumanStep.IClimbed =
-    AutoMovieMotionHumanStep.climbing(context, flight);
+  const measured = readHumanValidation(context, () => AutoMovieMotionHumanStep.climbing(context, flight));
+  if (!measured.success) return measured;
+  const climbed = measured.value;
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       ...(manner === undefined ? {} : { manner }),
@@ -31,7 +31,7 @@ export function terrainClimbStairs(
         { name: "arrived", length: climbed.settle },
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [

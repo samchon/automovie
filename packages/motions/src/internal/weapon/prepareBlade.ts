@@ -1,24 +1,28 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import type { IStagedBladeLaw } from "./IStagedBladeLaw";
 
 /** Plan a blade law once and stage its motion as one fixed phase. */
 export function prepareBlade<P extends object>(
   context: IAutoMovieMotionHumanActionContext,
-  law: IAutoMovieMotionHumanActionLaw<P>,
+  law: IStagedBladeLaw<P>,
   params: P,
-): IAutoMovieMotionHumanAuthoring.IPrepare {
-  const plan: IAutoMovieMotionHumanActionPlan = law.plan({
+): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepare, IAutoMovieMotionError, null> {
+  const planned = law.plan({
     ...context,
     params,
   });
+  if ("success" in planned && !planned.success) return planned;
+  const plan = "success" in planned ? planned.value : planned;
   const motion: ReturnType<typeof planHumanAction> = planHumanAction(
     plan,
     context,
@@ -30,7 +34,7 @@ export function prepareBlade<P extends object>(
   });
   const yields: IAutoMovieMotionHumanActionPlan["yields"] =
     plan.yields ?? law.yields;
-  return {
+  const value: IAutoMovieMotionHumanAuthoring.IPrepare = {
     phases,
     base: prepareHumanPlan(motion),
     parts: [],
@@ -46,4 +50,5 @@ export function prepareBlade<P extends object>(
     ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
     ...(yields === undefined ? {} : { yields }),
   };
+  return { success: true, value };
 }

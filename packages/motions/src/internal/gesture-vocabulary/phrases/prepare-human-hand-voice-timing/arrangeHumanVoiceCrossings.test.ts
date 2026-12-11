@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { captureRefusal } from "../../../test/motions/captureRefusal";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { arrangeHumanVoiceCrossings } from "./arrangeHumanVoiceCrossings";
 import type { ICrossing } from "./ICrossing";
+import { isHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 function axis(chord: ICrossing[], strum: boolean, nextBeat: number): string | undefined {
-  return captureRefusal(AutoMovieMotionHumanRefusal, () => arrangeHumanVoiceCrossings(chord, strum, nextBeat))?.axis;
+  return captureRefusal(isHumanMotionAbort, () => arrangeHumanVoiceCrossings(chord, strum, nextBeat))?.axis;
 }
 
 describe("arrangeHumanVoiceCrossings", () => {

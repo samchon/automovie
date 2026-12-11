@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame";
-import type { IHumanMountOffSupportsRead } from "./IHumanMountOffSupportsRead";
+import type { HumanMountOffSupportsRead } from "./HumanMountOffSupportsRead";
 import { prepareHumanMountOffSupportsFrame } from "./prepareHumanMountOffSupportsFrame";
 
 /**
@@ -19,7 +19,7 @@ export function prepareHumanMountOffSupportsMaterial(
   release: number,
   world: IAutoMovieRigidTransform,
 ): IHumanMountOffSupportsFrame | undefined {
-  const read: IHumanMountOffSupportsRead | undefined =
+  const read: HumanMountOffSupportsRead | undefined =
     name === undefined ? prop.frame.bind(prop) : prop.prepareSite?.(name);
   if (read === undefined) return undefined;
   const fixed: boolean =

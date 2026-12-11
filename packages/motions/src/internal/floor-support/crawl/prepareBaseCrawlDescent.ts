@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
@@ -11,16 +12,18 @@ import type {
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { prepareBasePhasePlan } from "../../action-preparation/prepareBasePhasePlan";
-import { expectHumanBase } from "../../entry-support/expectHumanBase";
+import { admitExpectedHumanBase } from "../../entry-support/expectHumanBase";
+import { prepareStandKeys } from "../../foot-support/prepareStandKeys";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
-import { standEntry } from "../../locomotion/standEntry";
-import { admitBasePhaseSupport } from "../../phase-clock/admitBasePhaseSupport";
+import { STAND_SETTLE } from "../../locomotion/STAND_SETTLE";
+import { prepareBasePhaseSupport } from "../../phase-clock/prepareBasePhaseSupport";
 import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { KNEEL_PHASE_SECONDS } from "../kneeling/KNEEL_PHASE_SECONDS";
@@ -55,24 +58,28 @@ import {
 export function prepareBaseCrawlDescent<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ICrawlDown<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
-  expectHumanBase(context, "standing");
-  const standing: IAutoMovieMotionHumanPosture = standEntry(context);
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  const admitted: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(context, "standing");
+  if (!admitted.success) return admitted;
+  const opening: ReturnType<typeof prepareStandKeys> = prepareStandKeys(context, STAND_SETTLE);
+  if (!opening.success) return opening;
+  const standing: IAutoMovieMotionHumanPosture = opening.value.entry();
   const { body, entry } = context;
   const { phases } = props;
   const start: number = phases.time(props.start);
   const palms: number = phases.time(props.palms);
   const end: number = phases.time(props.end);
   if (start < 0 || palms <= start || end <= palms || phases.end < end)
-    throw new AutoMovieMotionHumanRefusal({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "palms",
       value: palms,
       reason: "the palm landing must be between the start and end of the descent",
       fix: "order start, palms and end within the phases",
-    });
-  const support: Readonly<Record<"left" | "right", IAutoMovieMotionHumanContactWindow.ISupport>> =
-    admitBasePhaseSupport(context, phases.end);
+    }], start);
+  const supported: ReturnType<typeof prepareBasePhaseSupport> = prepareBasePhaseSupport(context, phases.end);
+  if (!supported.success) return supported;
+  const support: typeof supported.value = supported.value;
   if (
     props.posture === "prone" ||
     support.left.kind !== "ground" ||
@@ -80,13 +87,13 @@ export function prepareBaseCrawlDescent<Instant extends string>(
     (support.left.height ?? 0) !== 0 ||
     (support.right.height ?? 0) !== 0
   )
-    throw new AutoMovieMotionHumanRefusal({
+    return humanValidationFailure(context, [{
       kind: "affordance",
       axis: props.posture === "prone" ? "posture" : "support",
       value: props.posture === "prone" ? props.posture : support,
       reason: "this descent transfers onto both knees and palms on the ground plane",
       fix: "use quadruped on the ground or a separate lying transition",
-    });
+    }], start, standing.root);
 
   const m = body.measure;
   const yaw: number = standing.yaw;
@@ -185,7 +192,7 @@ export function prepareBaseCrawlDescent<Instant extends string>(
     events: [],
     base: { kind: "crouched" },
   });
-  return prepareBasePhasePlan(
+  const value: IAutoMovieMotionHumanPreparedPart = prepareBasePhasePlan(
     planHumanAction(plan, context),
     [
       { time: start, source: 0 },
@@ -198,4 +205,5 @@ export function prepareBaseCrawlDescent<Instant extends string>(
       { name: "down", time: end },
     ],
   );
+  return { ...opening, value };
 }

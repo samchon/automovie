@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { towedCartArchetype } from "./towedCartArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 function near(actual: number, expected: number): void {
   assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} is not ${expected}`);
@@ -10,7 +11,7 @@ function near(actual: number, expected: number): void {
 
 describe("towedCartArchetype", (): void => {
   test("trails a two-wheeled cart from its coupling on one axle whose wheels roll on their radius", (): void => {
-    const cart = AutoMovieArchetypeCart.create({ kind: "cart" });
+    const cart = requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "cart" }));
     const sheet = towedCartArchetype(cart);
     assert.equal(sheet.type, "towed");
     const coupling = cart.affordance("coupling").frame.translation;
@@ -27,7 +28,7 @@ describe("towedCartArchetype", (): void => {
   });
 
   test("gives a wagon a turning front axle with its lock and wheels", (): void => {
-    const wagon = AutoMovieArchetypeCart.create({ kind: "wagon" });
+    const wagon = requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "wagon" }));
     const sheet = towedCartArchetype(wagon);
     assert.deepEqual(
       sheet.wheels.map((wheel) => wheel.spin),
@@ -50,8 +51,8 @@ describe("towedCartArchetype", (): void => {
 
   test("refuses a pushed kind, which has no coupling", (): void => {
     assert.throws(
-      () => towedCartArchetype(AutoMovieArchetypeCart.create({ kind: "trolley" })),
-      (error: unknown) => error instanceof AutoMovieArchetypeRefusal && error.axis === "affordance",
+      () => towedCartArchetype(requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "trolley" }))),
+      (error: unknown) => isArchetypeError(error) && error.axis === "affordance",
     );
   });
 });

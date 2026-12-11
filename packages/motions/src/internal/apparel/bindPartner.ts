@@ -1,18 +1,20 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBindPartner,
   IAutoMovieMotionHumanBindPartnerLink,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { partner as admitHumanBindingPartner } from "../law/admit-human-binding/partner";
 import { planDressPartner } from "./planDressPartner";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Bind another performer with a held restraint: handcuffs closed on a wrist and
@@ -32,12 +34,12 @@ import { planDressPartner } from "./planDressPartner";
  */
 export function bindPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBindPartner>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const link: IAutoMovieMotionHumanBindPartnerLink = admitHumanBindingPartner(
     context.params.link,
   );
   if (link.slack < 0)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "link.slack",
       value: link.slack,
@@ -48,7 +50,7 @@ export function bindPartner(
     context.performer(context.params.partner).body.surfaces.regions;
   const worn: AutoMovieHumanoidBone = regions[context.params.region].bone;
   if (link.type === "region" && regions[link.region].bone === worn)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "link.region",
       value: link.region,
@@ -63,9 +65,14 @@ export function bindPartner(
           link: regions[link.region].bone,
         }
       : AutoMovieMotionHumanFrame.of(context, { target: link.target });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    ...planDressPartner(context, { to, length: link.slack }),
+  const planned = planDressPartner(context, { to, length: link.slack });
+  if (!planned.success) return planned;
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    ...planned.value,
     family: "bindPartner",
     interrupts: {},
   });
+  return planned.warnings === undefined
+    ? prepared
+    : { ...prepared, warnings: [...planned.warnings, ...(prepared.warnings ?? [])] };
 }

@@ -33,6 +33,7 @@ export function supportBalance<P extends IHumanPhysicsBalanced>(
     context.offset,
     plan,
     context.time,
+    context.notice,
   );
   if (window === null)
     return { ...plan, ...humanPhysicsDeclared(context.params, null) };

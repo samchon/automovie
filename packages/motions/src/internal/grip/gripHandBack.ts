@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
@@ -6,6 +7,7 @@ import type {
 import type { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareHandBackTurn } from "./prepareHandBackTurn";
 
 /**
@@ -14,10 +16,10 @@ import { prepareHandBackTurn } from "./prepareHandBackTurn";
 export function gripHandBack<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: AutoMovieMotionHumanGrip.IHandBack<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): ReturnType<typeof AutoMovieMotionHumanReach.arm<Instant>> {
   const { phases, side, site, contact, release, back }: AutoMovieMotionHumanGrip.IHandBack<Instant> =
     props;
-  const reached: IAutoMovieMotionHumanPreparedPart =
+  const reached: ReturnType<typeof AutoMovieMotionHumanReach.arm<Instant>> =
     AutoMovieMotionHumanReach.arm(context, {
       phases,
       side,
@@ -42,8 +44,12 @@ export function gripHandBack<Instant extends string>(
         },
       ],
     });
-  const slot: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanSlot.claim(context, {
+  if (!reached.success) return reached;
+  const arm: IAutoMovieMotionHumanPreparedPart = reached.value;
+  const start: number = phases.time(contact);
+  const end: number = phases.time(release);
+  const slot: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPreparedPart>> =
+    readHumanValidation(context, () => AutoMovieMotionHumanSlot.claim(context, {
       phases,
       entity: context.subject,
       site,
@@ -51,19 +57,20 @@ export function gripHandBack<Instant extends string>(
       side,
       start: contact,
       end: release,
-    });
-  const start: number = phases.time(contact);
-  const end: number = phases.time(release);
-  return {
-    ...reached,
-    claims: [...reached.claims, ...slot.claims],
+    }), start);
+  const warnings: readonly IAutoMovieMotionError[] = [...(reached.warnings ?? []), ...(slot.warnings ?? [])];
+  const metadata: Pick<typeof reached, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  if (!slot.success) return { ...slot, ...metadata };
+  const value: IAutoMovieMotionHumanPreparedPart = {
+    ...arm,
+    claims: [...arm.claims, ...slot.value.claims],
     events: [
-      ...reached.events,
+      ...arm.events,
       { name: "grip", time: start },
       { name: "release", time: end },
     ],
     contacts: [
-      ...reached.contacts,
+      ...arm.contacts,
       {
         part: `${side}Hand`,
         kind: "grip",
@@ -79,4 +86,5 @@ export function gripHandBack<Instant extends string>(
       },
     ],
   };
+  return { ...reached, value, ...metadata };
 }

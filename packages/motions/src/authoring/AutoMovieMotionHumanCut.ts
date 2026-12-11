@@ -60,7 +60,7 @@ export namespace AutoMovieMotionHumanCut {
    *   (`inertialize` when absent), entry (0 when absent), what it keeps and
    *   the blend (0.2 s for an inertialized cut when absent).
    * @returns The interrupt row, without the target.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a window share or an
+   * @throws {Error} `parameter` on a window share or an
    *   entry share outside [0, 1] (axis `window.start`, `window.end` or
    *   `entry`; give a share from 0 to 1 or an event name), a window that
    *   closes before it opens (axis `window.end`; close it at or after its
@@ -82,7 +82,7 @@ export namespace AutoMovieMotionHumanCut {
    *
    * @param props The rows.
    * @returns The table typed as `IAutoMovieMotionHumanActionLaw.interrupts`.
-   * @throws {AutoMovieMotionHumanRefusal} `cut` for two rows on one target
+   * @throws {Error} `cut` for two rows on one target
    *   over overlapping windows (axis `rows[i]`; give the target one row per
    *   window, or windows that do not overlap); and whatever {@link row}
    *   refuses for a row.
@@ -109,7 +109,7 @@ export namespace AutoMovieMotionHumanCut {
    *
    * @param props The target, marker, window, blend and what it keeps.
    * @returns The row, for `table`.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `window.start` or
+   * @throws {Error} `parameter` on `window.start` or
    *   `window.end` outside 0 to 1 or reversed: give shares in order; `parameter` on
    *   `blend` below 0: give 0 or more seconds. Placement refuses a source cut
    *   off the marker or a target without the marker.

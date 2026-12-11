@@ -5,6 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanPreparedPart,
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBaseClimbRope,
@@ -26,6 +27,7 @@ import { nclose } from "@automovie/config";
 import { vclose } from "@automovie/config";
 import { humanFixtureBody } from "../humanFixtureBody";
 import { motionActionContext } from "../motionActionContext";
+import { requireMotionValue } from "../requireMotionValue";
 import { testAffordance } from "../testAffordance";
 
 /** Stage a rope course and read its displayed grip and foot contacts. */
@@ -102,13 +104,13 @@ export async function ropeFixture() {
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "course", length: 7, fixed: true, event: false }],
     });
-    const part = AutoMovieMotionHumanBase.climb(context, {
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanBase.climb(context, {
       route: climb,
       phases,
       start: "start",
       end: "end",
       ...(hands === undefined ? {} : { hands }),
-    });
+    }));
     assert.equal(part.ends?.kind, "hanging");
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,

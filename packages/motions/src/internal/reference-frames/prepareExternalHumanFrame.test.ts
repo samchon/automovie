@@ -11,7 +11,6 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareExternalHumanFrame } from "./prepareExternalHumanFrame";
 import { prepareHumanReferenceDistance } from "./prepareHumanReferenceDistance";
 import { prepareHumanReferenceLevel } from "./prepareHumanReferenceLevel";
@@ -119,13 +118,14 @@ test("names the invalid share, coincident aim or parallel roll at the read", asy
     [{ ...middle, share: 1.1 }, "target.share"],
     [{ ...aimed, toward: moving }, "target.toward"],
     [{ ...aimed, toward: world({ x: 3, y: 0, z: 0 }), roll: world(up, yaw(90)) }, "target.roll"],
-  ] as const)
-    assert.throws(
-      () => prepareExternalHumanFrame(context, target).at(0),
-      (error: unknown): boolean => {
-        assert(error instanceof AutoMovieMotionHumanRefusal);
-        assert.equal(error.axis, axis);
-        return true;
-      },
-    );
+  ] as const) {
+    const frame: ReturnType<typeof prepareExternalHumanFrame> =
+      prepareExternalHumanFrame(context, target);
+    for (const result of [frame.atResult(0), frame.sampleResult(0)]) {
+      assert.equal(result.success, false);
+      assert.equal(result.value, null);
+      assert.equal(result.errors[0]?.axis, axis);
+      assert.equal(result.errors[0]?.location?.filmTime, offset);
+    }
+  }
 });

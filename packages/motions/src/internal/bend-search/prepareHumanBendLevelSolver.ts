@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
 import type {
   IHumanBendCarried as ICarried,
@@ -15,6 +14,7 @@ import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
 import {
   prepareSearchHumanBendSearch,
 } from "./prepareSearchHumanBendSearch";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Choose an admitted elbow by target height and its stable tie score. */
 export function prepareHumanBendLevelSolver(
@@ -57,7 +57,7 @@ export function prepareHumanBendLevelSolver(
     );
     if (typeof found !== "string" && found.overshoot === 0) return found.elbow;
     if (fallback !== undefined) return fallback(moment.posture);
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "elbow",
       value,

@@ -1,5 +1,6 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { ICrabWalkRoute } from "./ICrabWalkRoute";
 import { countCrabWalkCycles } from "./countCrabWalkCycles";
 
@@ -7,7 +8,15 @@ import { countCrabWalkCycles } from "./countCrabWalkCycles";
 export function measureCrabWalkRoute(
   to: IAutoMovieVector3,
   stature: number,
-): ICrabWalkRoute {
+): IAutoMovieResult<ICrabWalkRoute, IAutoMovieMotionError, null> {
   const distance: number = Math.hypot(to.x, to.z);
-  return { distance, cycles: countCrabWalkCycles(distance, stature) };
+  if (!Number.isFinite(distance))
+    return refuseHumanMotion({
+      kind: "parameter",
+      axis: "to",
+      value: to,
+      reason: "the crab walk needs a finite horizontal displacement",
+      fix: "give finite X and Z distances in metres",
+    });
+  return { success: true, value: { distance, cycles: countCrabWalkCycles(distance, stature) } };
 }

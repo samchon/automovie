@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IAdmission } from "./IAdmission";
 import { admit } from "./admit";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const DOCK: IAdmission["from"] = { prop: "dock", surface: "deck" };
 const BOAT: IAdmission["to"] = { prop: "boat", surface: "deck" };
@@ -13,7 +13,7 @@ function refused(params: IAdmission): string | undefined {
     admit(params);
     return undefined;
   } catch (error: unknown) {
-    assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+    assert.ok(isHumanMotionAbort(error));
     assert.equal(error.kind, "base");
     return error.axis;
   }

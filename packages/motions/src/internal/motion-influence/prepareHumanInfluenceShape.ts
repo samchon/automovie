@@ -1,9 +1,9 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionPhases } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanInfluenceShapeKey } from "./IHumanInfluenceShapeKey";
 import { prepareHumanInfluenceQuintic } from "./prepareHumanInfluenceQuintic";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A scalar keyed at instants: the first value until the first key, the last
@@ -16,7 +16,7 @@ export function prepareHumanInfluenceShape<Instant extends string>(
   spec: IAutoMovieMotionPhases.IShape<Instant>,
 ): (t: number) => number {
   if (spec.keys.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "keys",
       value: 0,
@@ -33,7 +33,7 @@ export function prepareHumanInfluenceShape<Instant extends string>(
       const time: number = at(key.time);
       const before: number | undefined = earlier[i - 1]?.time;
       if (before !== undefined && time < before)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `keys[${i}].time`,
           value: key.time,

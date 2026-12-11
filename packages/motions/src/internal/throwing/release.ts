@@ -2,8 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanRelease,
 } from "@automovie/interface";
 
@@ -13,7 +12,7 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Letting go: a hand opens on what it holds, and the held prop leaves it.
@@ -36,7 +35,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  */
 export function release(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelease.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
     context,
     context.params.hand,
@@ -46,7 +45,7 @@ export function release(
   const launch: IAutoMovieMotionHumanRelease.IParams["launch"] =
     context.params.launch;
   if (held === undefined && launch === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "hand",
       value: side,
@@ -61,10 +60,10 @@ export function release(
       ],
     });
   const open: number = phases.time("open");
-  const parts: IAutoMovieMotionHumanPreparedPart[] = [];
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [];
   if (held !== undefined && launch?.prop !== held)
     parts.push(
-      AutoMovieMotionHumanCustody.launch(context, {
+      AutoMovieMotionHumanCustody.prepareLaunch(context, {
         phases,
         prop: held,
         sides: [side],
@@ -89,7 +88,7 @@ export function release(
         speed: launch.speed,
       }),
     );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     overlay: true,
     interrupts: {
       any: [

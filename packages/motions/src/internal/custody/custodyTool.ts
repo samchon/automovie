@@ -1,13 +1,15 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Declares the held prop the act works with as a tool: its working point and
@@ -17,7 +19,7 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 export function custodyTool(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.ITool,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const side: AutoMovieHumanSide | undefined =
     props.side ??
     (context.entry.holds.right === props.prop
@@ -26,13 +28,13 @@ export function custodyTool(
         ? "left"
         : undefined);
   if (side === undefined || context.entry.holds[side] !== props.prop)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "prop",
       value: props.prop,
       reason: `${props.prop} does not enter in the working hand`,
       fix: "pick up the tool before declaring its working sites",
-    });
+    }, context.offset);
   const sites: readonly IAutoMovieAffordance[] =
     context.prop(props.prop).prop.affordances ?? [];
   for (const point of [props.tip, props.from, props.edge])
@@ -40,7 +42,7 @@ export function custodyTool(
       point !== undefined &&
       !sites.some(({ id }: IAutoMovieAffordance): boolean => id === point)
     )
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
         kind: "affordance",
         axis: "point",
         value: `${props.prop}.${point}`,
@@ -50,8 +52,8 @@ export function custodyTool(
         },
         reason: `${props.prop} declares no contact named ${point}`,
         fix: "name one of the held tool's working sites",
-      });
-  return prepareHumanPart({
+      }, context.offset);
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     wields: {
       prop: props.prop,
       side,
@@ -60,4 +62,5 @@ export function custodyTool(
       ...(props.edge === undefined ? {} : { edge: props.edge }),
     },
   });
+  return { success: true, value };
 }

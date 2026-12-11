@@ -1,11 +1,13 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanIntercept,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
@@ -22,8 +24,10 @@ import { readHumanNumericDefault as defaulted } from "./readHumanNumericDefault"
 export function prepareHumanReachIntercept(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanIntercept.ISolve,
-): IAutoMovieMotionHumanIntercept.IIntercept {
-  const flight: IFlight = read(context, props);
+): IAutoMovieResult<IAutoMovieMotionHumanIntercept.IIntercept, IAutoMovieMotionError, null> {
+  const prepared = read(context, props);
+  if (!prepared.success) return prepared;
+  const flight: IFlight = prepared.value;
   const placed: readonly IAutoMovieMotionHumanPreparedPart[] =
     context.beneath ?? [];
   const beneath: readonly IAutoMovieMotionHumanPreparedPart[] =
@@ -58,7 +62,7 @@ export function prepareHumanReachIntercept(
     (side: AutoMovieHumanSide): IArm =>
       prepareArm(context, side, flight, margin, carriedAt),
   );
-  return props.time === undefined
+  const result = props.time === undefined
     ? earliest(props, flight, arms, defaults)
     : pinned(
         props.time,
@@ -66,5 +70,8 @@ export function prepareHumanReachIntercept(
         arms,
         defaults,
         props.reachAxis === "partner" ? props.anchor : undefined,
+        context.offset,
       );
+  const warnings: readonly IAutoMovieMotionError[] = [...(prepared.warnings ?? []), ...(result.warnings ?? [])];
+  return { ...result, ...(warnings.length === 0 ? {} : { warnings }) };
 }

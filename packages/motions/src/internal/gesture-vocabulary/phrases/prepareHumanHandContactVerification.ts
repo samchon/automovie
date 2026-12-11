@@ -8,6 +8,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
@@ -19,10 +20,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { readHumanBodySurfaceFrame } from "../../reference-frames/readHumanBodySurfaceFrame";
 import type { INearestPatch } from "./human-hand-contact-verification/INearestPatch";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
 /** Bind a contact check to its displayed hand and target readers. */
 export function prepareHumanHandContactVerification(
@@ -51,7 +52,7 @@ export function prepareHumanHandContactVerification(
   const film: number = context.offset + time;
   const verifyDisplayed: NonNullable<
     IAutoMovieMotionHumanPreparedPosture["verifyDisplayed"]
-  > = (prepareBones, { start, end }): void => {
+  > = (prepareBones, { start, end }): readonly IAutoMovieMotionError[] | undefined => {
     // A cut on the cue plays the contact. An earlier cut abandons it.
     if (film < start || film > end) return;
     const shown: IAutoMovieResolvedBones = prepareBones(requested)(film);
@@ -83,7 +84,7 @@ export function prepareHumanHandContactVerification(
           );
     const miss: number = AutoMovieEngineVector3.distance(actual, expected);
     if (miss > tolerance)
-      throw new AutoMovieMotionHumanRefusal({
+      return [toHumanMotionError({
         kind: "reach",
         performer: context.subject,
         act,
@@ -97,7 +98,8 @@ export function prepareHumanHandContactVerification(
         },
         reason: `the displayed ${side} hand missed the moving target by ${(miss * 1000).toFixed(1)} mm at ${instant} (${film.toFixed(3)} s)`,
         fix,
-      });
+      }, film, actual)];
+    return undefined;
   };
   return prepareHumanPart({
     tracks: [

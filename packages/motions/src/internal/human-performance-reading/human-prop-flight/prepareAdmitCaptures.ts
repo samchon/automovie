@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropFlight,
@@ -7,11 +9,11 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { collectHumanGrips } from "../../prop-custody/collectHumanGrips";
 import { prepareCloses as humanPropCatchHandsPrepareCloses } from "../../prop-interception/human-prop-catch-hands/prepareCloses";
 import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Check each staged grip against the completed, still uncached flight list.
@@ -19,12 +21,12 @@ import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
 export function prepareAdmitCaptures(
   self: IHumanPerformanceState,
   state: IAutoMovieMotionHumanPerformanceState.IPropState,
-): (flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[]) => void {
+): (flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[]) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const { prop }: IAutoMovieMotionHumanPerformanceState.IPropState = state;
   const { subject }: IAutoMovieMotionHumanProp = prop;
   return (
     flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[],
-  ): void => {
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
     let next: number = 0;
     for (const grip of state.grips ?? collectHumanGrips(self, subject, prop)) {
       const caught: IAutoMovieMotionPropHold.ICapture | undefined =
@@ -56,7 +58,7 @@ export function prepareAdmitCaptures(
           (h: IAutoMovieMotionHumanSegment.IHeld): boolean =>
             h.prop === subject && h.start === grip.start && h.caught === caught,
         )!;
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
         kind: "reach",
         performer: grip.subject,
         act: held.source?.name ?? "the film's start",
@@ -64,7 +66,8 @@ export function prepareAdmitCaptures(
         value: subject,
         reason: `the final flight misses the staged interception at ${grip.start} s`,
         fix: "align the published launch and fit the receiving hand on an unobstructed path",
-      });
+      }, grip.start);
     }
+    return { success: true, value: undefined };
   };
 }

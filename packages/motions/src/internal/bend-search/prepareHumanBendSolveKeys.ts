@@ -1,13 +1,13 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
 import type { IHumanBendFixed as IFixed } from "./IHumanBendFixed";
 import type { IHumanBendMoment as IMoment } from "./IHumanBendMoment";
 import {
   prepareHumanBendStrainSolver,
 } from "./prepareHumanBendStrainSolver";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Fit exact wrist keys with a shared prepared posture.
@@ -26,7 +26,7 @@ export function prepareHumanBendSolveKeys(
   );
   for (const [index, time] of times.entries())
     if (index > 0 && time <= times[index - 1]!)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: `keys[${index}].time`,
         value: time,

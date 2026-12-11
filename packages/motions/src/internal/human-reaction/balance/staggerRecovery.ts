@@ -6,7 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { motionManner } from "../../phase-clock/motionManner";
 import { HUMAN_TARGET_DEFAULTS } from "../../reference-frames/HUMAN_TARGET_DEFAULTS";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
@@ -21,6 +20,7 @@ import type { IStaggerRecovery } from "./stagger-recover/IStaggerRecovery";
 import { prepareStaggerRecovery } from "./stagger-recover/prepareStaggerRecovery";
 import type { IAdmittedStagger } from "./stagger-recovery/IAdmittedStagger";
 import type { StaggerFixedEntry } from "./stagger-recovery/StaggerFixedEntry";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Admit a stagger: read its push and lay the recovery that catches it.
@@ -28,14 +28,14 @@ import type { StaggerFixedEntry } from "./stagger-recovery/StaggerFixedEntry";
  * @param context The stagger's context.
  * @returns The push, the entry geometry and the recovery, null when no
  *   `STEPS` recovery steps catch the push.
- * @throws {AutoMovieMotionHumanRefusal} When the speed is not positive or the
+ * @throws {Error} When the speed is not positive or the
  *   manner is out of range.
  */
 export function staggerRecovery(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStagger.IParams>,
 ): IAdmittedStagger {
   const p: IAutoMovieMotionHumanStagger.IParams = context.params;
-  AutoMovieMotionHumanRefusal.Bound.above("speed", p.speed, 0, "m/s");
+  HumanMotionBound.above("speed", p.speed, 0, "m/s");
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const righting: number =
     motionManner(context, p.manner).tempo *
@@ -68,7 +68,7 @@ export function staggerRecovery(
     context.body,
     context.entry,
   );
-  const recovery: IStaggerRecovery | null =
+  const catches: (speed: number) => IStaggerRecovery | null =
     prepareStaggerRecovery(
       context.body,
       context.entry,
@@ -76,6 +76,6 @@ export function staggerRecovery(
       righting,
       true,
       fixed,
-    )(p.speed);
-  return { push, righting, fixed, recovery };
+    );
+  return { push, righting, fixed, recovery: catches(p.speed), catches };
 }

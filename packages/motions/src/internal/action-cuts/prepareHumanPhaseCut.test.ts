@@ -1,8 +1,7 @@
-
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPhaseCut } from "./prepareHumanPhaseCut";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("enters at the marker, keeps the stance foot and blends smoothly unless given", () => {
   assert.deepEqual(prepareHumanPhaseCut({ target: "run", marker: "leftHeelStrike" }), {
@@ -44,7 +43,7 @@ test("refuses what the row it declares refuses", () => {
       (): unknown =>
         prepareHumanPhaseCut({ target: "run", marker: "leftHeelStrike", ...props }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === axis,
     );

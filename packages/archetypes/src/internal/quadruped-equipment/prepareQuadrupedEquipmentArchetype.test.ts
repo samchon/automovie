@@ -7,6 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
 import { DOG_RECIPE_UNITS } from "../quadruped-anatomy/DOG_RECIPE_UNITS";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { prepareQuadrupedEquipmentArchetype } from "./prepareQuadrupedEquipmentArchetype";
 
 // The neck runs (0, 0.6, 0.8) from its root, length 1; the barrel's axis lies
@@ -32,7 +33,7 @@ function ids(params: AutoMovieArchetypeQuadrupedEquipment.IParams): string[] {
     name: "equipment",
     draw: new AutoMovieArchetypeDrawSession<AutoMovieArchetypeQuadrupedBody.Dimension>("equipment", DOG_RECIPE_UNITS, undefined),
   });
-  prepareQuadrupedEquipmentArchetype(RIG, params, "ox").emit(builder);
+  requireArchetypeFixture(prepareQuadrupedEquipmentArchetype(RIG, params, "ox")).emit(builder);
   return builder.build(10).parts.map((part: IAutoMovieModelPart): string => part.id);
 }
 

@@ -16,13 +16,13 @@ import {
   AutoMovieMotionHumanBody,
   AutoMovieMotionHumanLimits,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Pins joint narrowing from the command through the prepared motion and body.
@@ -111,20 +111,20 @@ describe("limits narrow", () => {
     assert.deepEqual(motion.limits, part.limits, "the prepared motion carries the same limit");
 
     /** Capture only the command's typed refusal. */
-    function refused(task: () => unknown): AutoMovieMotionHumanRefusal | null {
-      return captureRefusal(AutoMovieMotionHumanRefusal, task);
+    function refused(task: () => unknown): HumanMotionAbort | null {
+      return captureRefusal(isHumanMotionAbort, task);
     }
 
-    const wider: AutoMovieMotionHumanRefusal | null = refused(() =>
+    const wider: HumanMotionAbort | null = refused(() =>
       narrow({ ...own, flexion: { minimum: 0, maximum: 150 + 1e-6 } }),
     );
-    const lower: AutoMovieMotionHumanRefusal | null = refused(() =>
+    const lower: HumanMotionAbort | null = refused(() =>
       narrow({ ...own, flexion: { minimum: -1e-6, maximum: 150 } }),
     );
-    const empty: AutoMovieMotionHumanRefusal | null = refused(() =>
+    const empty: HumanMotionAbort | null = refused(() =>
       narrow({ ...own, twist: { minimum: 10, maximum: -10 } }),
     );
-    const reversed: AutoMovieMotionHumanRefusal | null = refused(() =>
+    const reversed: HumanMotionAbort | null = refused(() =>
       narrow(middle, "c", "b"),
     );
     assert.deepEqual([

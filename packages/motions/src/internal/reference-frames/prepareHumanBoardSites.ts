@@ -10,6 +10,7 @@ export function prepareHumanBoardSites(
   board: IAutoMovieMotionHumanPropReader,
   first: string,
   second: string,
+  missing?: string[],
 ): ((film: number) => readonly [IAutoMovieRigidTransform, IAutoMovieRigidTransform]) | undefined {
   const sites: readonly IAutoMovieAffordance[] = board.prop.affordances ?? [];
   const a: IAutoMovieAffordance | undefined = sites.find(
@@ -18,7 +19,11 @@ export function prepareHumanBoardSites(
   const b: IAutoMovieAffordance | undefined = sites.find(
     (site) => site.id === second,
   );
-  if (a === undefined || b === undefined) return undefined;
+  if (a === undefined || b === undefined) {
+    if (a === undefined) missing?.push(first);
+    if (b === undefined) missing?.push(second);
+    return undefined;
+  }
   if (board.prepareSites !== undefined) {
     // One call reads a rigid board's frame once for both sites.
     const read = board.prepareSites([first, second]);

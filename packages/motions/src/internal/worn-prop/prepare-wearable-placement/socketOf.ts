@@ -2,8 +2,8 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The wearable's `wear` socket, or the refusal naming the contacts it does
@@ -15,7 +15,7 @@ export function socketOf(prop: IAutoMovieMotionHumanProp): IAutoMovieAffordance 
     (a: IAutoMovieAffordance): boolean => a.id === "wear",
   );
   if (wear === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: prop.subject,

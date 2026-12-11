@@ -14,9 +14,9 @@ import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 /** Keep each mobility plan's clock, events and contacts in its prepared body. */
 export function prepareMobilityPlan<P extends object>(
   context: IAutoMovieMotionHumanActionContext<P>,
-  action: IAutoMovieMotionHumanActionLaw<P>,
+  action: Pick<IAutoMovieMotionHumanActionLaw<P>, "interrupts" | "yields">,
+  plan: IAutoMovieMotionHumanActionPlan,
 ): IAutoMovieMotionHumanPrepared {
-  const plan: IAutoMovieMotionHumanActionPlan = action.plan(context);
   const motion: ReturnType<typeof planHumanAction> = planHumanAction(
     plan,
     context,

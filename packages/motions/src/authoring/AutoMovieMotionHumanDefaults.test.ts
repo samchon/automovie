@@ -4,18 +4,15 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanRefusal,
 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * An act overrides a default only with a citation, and the override holds for
@@ -77,13 +74,13 @@ describe("defaults override", () => {
       overrides: readonly IAutoMovieMotionHumanDefault.IOverride[],
       axis: string,
     ): void {
-      let found: IAutoMovieMotionHumanRefusal | null = null;
+      let found: HumanMotionAbort | null = null;
       try {
         AutoMovieMotionHumanDefaults.override(motionActionContext(body, {}), {
           overrides,
         });
       } catch (error: unknown) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+        if (!(isHumanMotionAbort(error))) throw error;
         found = error;
       }
       assert.ok(found !== null &&
