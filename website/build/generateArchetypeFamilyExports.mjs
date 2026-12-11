@@ -154,7 +154,7 @@ function recordValidatingFactories(source, owner) {
         !declaration.modifiers?.some((item) => item.kind === ts.SyntaxKind.ExportKeyword) ||
         declaration.type === undefined || !ts.isTypeReferenceNode(declaration.type)) continue;
     const result = declaration.type.typeName.getText(source);
-    if (result !== "AutoMovieArchetype.IConstruction" && result !== "IAutoMovieResult") continue;
+    if (result !== "AutoMovieArchetype.IConstruction" && result !== "AutoMovieArchetype.IAdmission" && result !== "IAutoMovieResult") continue;
     const methods = validatingFactories.get(owner.name.text) ?? new Set();
     methods.add(declaration.name.text);
     validatingFactories.set(owner.name.text, methods);

@@ -636,6 +636,7 @@ export namespace MotionInventory {
       seatedHeelBounce: "seatedHeelBounce",
     },
     AutoMovieMotionHumanSocial: {
+      armWrestleRole: "armWrestle",
       whisper: "whisper",
       cheekKiss: "cheekKiss",
       foreheadKiss: "foreheadKiss",

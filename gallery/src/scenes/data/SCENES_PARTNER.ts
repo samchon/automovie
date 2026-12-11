@@ -40,11 +40,10 @@ const SQUADRON: readonly ITrooper[] = [0, 1].flatMap(
 const CHARGE_MOUNT: number = 5;
 
 /** Seconds each trooper rides: the trajectory's walk, trot, canter and gallop. */
-const CHARGE_RIDE: number = 30;
+const CHARGE_RIDE: number = 34;
 
 /**
- * The trumpet's charge, a film second inside the gallop leg, when each trooper
- * brings the sabre from the slope to the engage.
+ * The film second of the trumpet cue and the riders' inert prop display.
  */
 const CHARGE_CUE: number = 31;
 
@@ -612,11 +611,9 @@ export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
       id: "cavalry-charge",
-      // The mounted sabre has no public template until #4946.
-      refusedUntil: 4946,
       title: "Cavalry squadron, walk to charge",
       summary:
-        "A squadron of two ranks advances knee to knee from the walk through the trot and canter to the gallop, each horse taking its gait on the trajectory's marks.",
+        "Two ranks advance from walk to gallop, lifting padded rehearsal props together at the trumpet cue.",
       setting: "ride",
       roles: Object.fromEntries(
         SQUADRON.map((_: ITrooper, k: number): [string, string] => [
@@ -639,21 +636,21 @@ export const SCENES_PARTNER: readonly IScene[] = [
         [
           act("pickUp", { prop: `s${k}`, handle: "grip", hand: "right" }),
           act("sitCarried", { seat: seat(`h${k}`) }),
-          act("rideSeated", {
-            on: `h${k}`,
-            duration: 1,
-            hands: { left: "leftRein" },
-          }),
-          // The sabre law carries the seat itself, at the slope until the charge.
-          act("sabre", {
-            on: `h${k}`,
-            prop: `s${k}`,
-            carry: "slope",
-            cue: "charge",
-            gaits: `h${k}:gaits`,
-            transition: 0.4,
-            duration: CHARGE_RIDE,
-          }),
+          act(
+            "rideSeated",
+            { on: `h${k}`, duration: CHARGE_RIDE, hands: { left: "leftRein" } },
+            { over: [act("propCue", {
+              prop: `s${k}`,
+              hand: "right",
+              pose: {
+                position: { x: -0.28, y: 1.08, z: 0.25 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+              approach: 0.6,
+              hold: 0.5,
+              recover: 0.6,
+            }, { anchor: `display-${k}`, sync: { of: "charge", event: "charge", align: "accent" } })] },
+          ),
         ],
       ),
     ),
@@ -662,8 +659,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
         // Within a clear reach ahead of the standing trooper's right hand.
         object(
           `s${k}`,
-          "createSword",
-          "sabre",
+          "createStagePracticeSwordProp",
+          undefined,
           trooper.x + 0.35,
           trooper.z + 0.1,
           0,

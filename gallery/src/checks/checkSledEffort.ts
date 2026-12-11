@@ -8,6 +8,7 @@ import type { checkSceneTakes } from "./checkSceneTakes";
 export const checkSledEffort: readonly checkSceneTakes.IReader[] = [
   { scene: "stuck-sled", takes: [0, 2], read: press },
   { scene: "trailing-sled", takes: [0, 2], read: drag },
+  { scene: "sled-and-carry", takes: [0, 2], read: workout },
 ];
 
 function press({ performance }: checkSceneTakes.IPlayed): void {
@@ -63,4 +64,21 @@ function handPair(action: IAutoMovieMotionHumanSegment, at: number, expected: "b
     start <= share && share < end && kind === expected && support.kind === "prop" && support.subject === "sled",
   );
   assert.deepEqual(hands.map(({ part }) => part).sort(), ["leftHand", "rightHand"]);
+}
+
+function workout({ performance }: checkSceneTakes.IPlayed): void {
+  const roll = performance.time({ of: "heavy-sled", event: "roll" });
+  const release = performance.time({ of: "heavy-sled", event: "release" });
+  assert(release > roll, "both hands keep hold during the push");
+  const action = performance.segments("yul").find(({ name }) => name === "pushPull");
+  assert(action);
+  const middle = (roll + release) / 2;
+  handPair(action, middle, "grip");
+  const sled = performance.prop("sled");
+  const load = performance.prop("sled-load");
+  const deck = performance.site("sled", "deck");
+  assert(sled(release).position.z - sled(roll).position.z > 1.5, "the loaded sled moves down the lane");
+  for (const time of [roll, middle, release, performance.end])
+    assert(AutoMovieEngineVector3.distance(load(time).position, deck(time).position) <= AutoMovieEngineFilmTolerance.SITE);
+  assert.deepEqual(sled(performance.end), sled(release), "the sled stays where it was released");
 }

@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
 
+import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IScene } from "../structures/IScene";
 import { HUSH } from "./HUSH";
 import { SceneBuild } from "./SceneBuild";
@@ -13,6 +14,9 @@ const PORTRAIT: IAutoMovieMotionFrameTargetSite = {
   entity: "gil",
   site: "face",
 };
+
+/** The actual receiving plane shared by both elbows. */
+const ARM_TABLE = ArchetypeRegistry.build("createTable", { kind: "dining" }).affordance("top");
 
 /** The everyday scenes of emblems, habits and resting poses, and of social mutual actions: hands that talk, care for the face, a photograph, sitting low without a seat, games of the hands and toasts. */
 export const SCENES_GESTURES: readonly IScene[] = [
@@ -315,8 +319,6 @@ export const SCENES_GESTURES: readonly IScene[] = [
   scene(
     {
       id: "arm-wrestle",
-      // Each wrestler's part has no public template until #4945.
-      refusedUntil: 4945,
       title: "Arm wrestle",
       summary:
         "A challenger and a champion size each other up, sit and arm-wrestle; the champion wins.",
@@ -348,7 +350,14 @@ export const SCENES_GESTURES: readonly IScene[] = [
       mutual(
         "armWrestle",
         { one: "tad", other: "uri" },
-        { table: { x: 0, y: 0.736, z: 0 }, winner: "other", pin: 30 },
+        {
+          table: ARM_TABLE.frame.translation,
+          surface: { prop: "table", point: "top" },
+          winner: "other",
+          pin: 30,
+          sway: 6,
+          timing: { approach: 1.25, ready: 0.3, struggle: 3, press: 0.6, hold: 0.5, recover: 1 },
+        },
       ),
     ],
   ),

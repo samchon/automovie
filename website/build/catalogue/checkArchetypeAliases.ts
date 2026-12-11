@@ -541,22 +541,15 @@ export function checkArchetypeAliases(): void {
     ],
   };
   assert.deepEqual(SceneStatus.lacks(savedDevices), []);
-  assert.deepEqual(
-    SceneArchetype.model(savedDevices.objects![0]!),
-    AutoMovieArchetypePhone.create({}, 11),
-  );
-  assert.deepEqual(
-    SceneArchetype.model(savedDevices.objects![1]!),
-    AutoMovieArchetypeCamera.create({}, 12),
-  );
-  assert.deepEqual(
-    SceneArchetype.model(savedDevices.objects![2]!),
-    AutoMovieArchetypeRemote.create({}, 13),
-  );
-  assert.deepEqual(
-    SceneArchetype.model(savedDevices.objects![3]!),
-    AutoMovieArchetypeTablet.create({}, 14),
-  );
+  for (const [index, made] of [
+    [0, AutoMovieArchetypePhone.create({}, 11)],
+    [1, AutoMovieArchetypeCamera.create({}, 12)],
+    [2, AutoMovieArchetypeRemote.create({}, 13)],
+    [3, AutoMovieArchetypeTablet.create({}, 14)],
+  ] as const) {
+    assert(made.success);
+    assert.deepEqual(SceneArchetype.model(savedDevices.objects![index]!), made.value);
+  }
   const savedDevicesCode: string = formatSceneChain(
     savedDevices,
     SceneChainNames.read(savedDevices),

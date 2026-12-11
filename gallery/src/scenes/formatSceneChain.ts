@@ -22,6 +22,7 @@ export function formatSceneChain(
   const body: string[] = [];
   const requiredParts: string[] = [];
   const aidTracks: Set<string> = new Set();
+  let fitsWornRegion: boolean = false;
   function value(v: unknown): string {
     return indent(literal(v, imports), "  ");
   }
@@ -66,6 +67,22 @@ export function formatSceneChain(
         "})();",
       );
     else body.push(`const ${name} = ${call};`);
+    if (o.worn !== undefined && "contact" in o.worn && o.worn.contact !== undefined) {
+      fitsWornRegion = true;
+      const contact = o.worn.contact;
+      body.push(
+        `const ${name}Site = ${name}.affordance(${JSON.stringify(contact.site)}).frame;`,
+        `const ${name}Region = ${wearer(o.worn.subject)}.surfaces.regions[${JSON.stringify(contact.region)}];`,
+        `const ${name}Contact = archetypes.AutoMovieArchetypeFrame.facing(`,
+        `  AutoMovieEngineVector3.add(${name}Region.point, ${value(o.worn.offset.position)}),`,
+        `  AutoMovieEngineVector3.scale(${name}Region.normal, -1),`,
+        `  AutoMovieEngineQuaternion.rotateVector(${value(o.worn.offset.rotation)}, archetypes.AutoMovieArchetypeFrame.axis(${name}Site, "x")),`,
+        ");",
+        `const ${name}Wear = AutoMovieEngineRigidTransform.prepareCompose({ position: ${name}Contact.translation, rotation: ${name}Contact.rotation })(`,
+        `  AutoMovieEngineRigidTransform.inverse({ position: ${name}Site.translation, rotation: ${name}Site.rotation }),`,
+        ");",
+      );
+    }
     body.push(
       o.rotation === undefined
         ? `const ${identifier(o.subject)}At = { at: { x: ${o.x}, y: ${o.y ?? 0}, z: ${o.z} }, yaw: ${o.yaw}${o.fixed === true ? ", fixed: true" : ""} };`
@@ -257,6 +274,8 @@ ${parts.map(({ subject, act }) =>
           : `, mounted: ${indent(literal(o.mounted, imports), "  ")}`;
         if (o.worn === undefined)
           return mount === "" ? `  ${made},` : `  { ...${made}${mount} },`;
+        if ("contact" in o.worn && o.worn.contact !== undefined)
+          return `  { ...${made}${mount}, worn: { subject: ${JSON.stringify(o.worn.subject)}, bone: ${JSON.stringify(o.worn.bone)}, offset: ${name}Wear } },`;
         // A fitted piece is worn where its wearer's fitting binds it.
         return SceneArchetype.fits(o)
           ? `  { ...${made}${mount}, worn: ${identifier(o.worn.subject)}Costume.find((piece) => piece.model === ${name})!.worn },`
@@ -317,6 +336,7 @@ ${parts.map(({ subject, act }) =>
   const header: string[] = [
     `import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance${templates.size === 0 ? "" : ", IAutoMovieMotionHumanTemplate"}${trajectories.length === 0 ? "" : ", IAutoMovieMotionTrajectory, IAutoMovieTransform"} } from "@automovie/interface";`,
     `import { ${[...imports].sort(AutoMovieEngineText.compareCodeUnits).join(", ")} } from "@automovie/motions";`,
+    ...(fitsWornRegion ? ['import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";'] : []),
     ...(objects.length === 0
       ? []
       : ['import * as archetypes from "@automovie/archetypes";']),

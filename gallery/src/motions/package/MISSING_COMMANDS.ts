@@ -19,9 +19,4 @@ export const MISSING_COMMANDS = {
   seatedFold: 4929,
   hurdlerStretch: 4929,
   pnfHamstring: 4929,
-  sledPush: 4944,
-
-  // Fight and combat.
-  armWrestle: 4945,
-  sabre: 4946,
 } as const satisfies Readonly<Record<string, number>>;

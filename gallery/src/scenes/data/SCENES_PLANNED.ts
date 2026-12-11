@@ -2,7 +2,6 @@ import {
   AutoMovieArchetypeCar,
   type AutoMovieArchetypeDoubleScull,
   AutoMovieArchetypePoolEdge,
-  AutoMovieArchetypeSpoon,
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineQuaternion,
@@ -18,6 +17,7 @@ import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { SCENE_FINGERS } from "./SCENE_FINGERS";
 import { TAKE_OFF } from "./TAKE_OFF";
 
 const {
@@ -1245,21 +1245,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         "force exchange through grips: off-balancing, resisting and throwing",
     },
   ),
-  planned(
-    {
-      id: "fingers",
-      title: "Fingers at work",
-      summary:
-        "Touch typing, a piano, a guitar fretted and strummed, writing with a pen, thumb texting, and turning an object in the hand.",
-      setting: "work",
-      needs: [4963],
-    },
-    {
-      cast: "four people; a keyboard, a piano, a guitar, a pen, a phone",
-      pieces:
-        "finger ranges, fingertip surfaces, digit goals, keyed contact sequences, in-hand regrasp",
-    },
-  ),
+  SCENE_FINGERS,
   planned(
     {
       id: "cloth-and-rope",
@@ -1378,7 +1364,7 @@ function dinner(): IScene {
     loaded.position,
     AutoMovieEngineQuaternion.rotateVector(
       loaded.rotation,
-      AutoMovieArchetypeSpoon.create().affordance("face").frame.translation,
+      ArchetypeRegistry.build("createSpoon", {}).affordance("face").frame.translation,
     ),
   );
   return scene(

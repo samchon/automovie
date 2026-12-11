@@ -512,7 +512,7 @@ export namespace TakeCompute {
       act: missing ? error.action : "",
       instance: 0,
       axis: "",
-      value: undefined,
+      value: null,
       feasible: null,
       alternatives: [],
       fix: "",

@@ -112,6 +112,7 @@ export namespace checkVehicleScenes {
       read: readBicycle,
     },
     { scene: "van-and-pickup", takes: [0, 2], read: readLoading },
+    { scene: "cavalry-charge", takes: [0, 2], read: readMountedDisplay },
   ];
 
   /** Scenario 4. */
@@ -125,6 +126,22 @@ export namespace checkVehicleScenes {
       () => PlaygroundPerformance.build(impossible),
       /move during the stopped transfer/,
     );
+  }
+}
+
+/** The carrier advances through the cue and the padded prop stays held. */
+function readMountedDisplay({ performance }: checkSceneTakes.IPlayed): void {
+  const trumpet = performance.time({ of: "charge", event: "charge" });
+  for (const index of [0, 1, 2, 3, 4, 5]) {
+    const accent = performance.time({ of: `display-${index}`, event: "accent" });
+    assert.equal(accent, trumpet);
+    assert.equal(performance.flights(`s${index}`).length, 0);
+    const prop = performance.prop(`s${index}`);
+    const upright = AutoMovieEngineQuaternion.rotateVector(prop(accent).rotation, { x: 0, y: 1, z: 0 });
+    assert(upright.y > 0.8, "the padded display stays upright at the shared cue");
+    const bones = performance.bones(`r${index}`);
+    const hips = AutoMovieEngineBoneIndex.hips;
+    assert(bones(accent)[hips]!.worldPosition.z > bones(accent - 0.5)[hips]!.worldPosition.z);
   }
 }
 

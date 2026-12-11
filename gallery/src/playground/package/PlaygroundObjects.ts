@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeArmour } from "@automovie/archetypes";
+import { AutoMovieArchetypeArmour, AutoMovieArchetypeFrame } from "@automovie/archetypes";
+import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieBodyMeasure,
@@ -130,6 +131,7 @@ export namespace PlaygroundObjects {
               worn: wear(
                 object.worn as IPlaygroundComposition.IWornPlaced,
                 performers,
+                rest,
               ),
             };
       },
@@ -370,9 +372,25 @@ export namespace PlaygroundObjects {
   function wear(
     worn: IPlaygroundComposition.IWornPlaced,
     performers: readonly IPlaygroundComposition.IPerformer[],
+    model: SceneArchetype.Model,
   ): NonNullable<IAutoMovieMotionHumanProp["worn"]> {
     const bone: NonNullable<IAutoMovieMotionHumanProp["worn"]>["bone"] =
       worn.bone as NonNullable<IAutoMovieMotionHumanProp["worn"]>["bone"];
+    if (worn.contact !== undefined) {
+      const body = PlaygroundBodies.get(wearer(worn.subject, performers).body).body;
+      const region = body.surfaces.regions[worn.contact.region];
+      if (region.bone !== bone)
+        throw new Error(`${worn.contact.region} is attached to ${region.bone} and cannot fit a prop on ${bone}`);
+      const { frame: site } = model.affordance(worn.contact.site);
+      const facing = AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.add(region.point, worn.offset.position),
+        AutoMovieEngineVector3.scale(region.normal, -1),
+        AutoMovieEngineQuaternion.rotateVector(worn.offset.rotation, AutoMovieArchetypeFrame.axis(site, "x")),
+      );
+      return { subject: worn.subject, bone, offset: AutoMovieEngineRigidTransform.prepareCompose({
+        position: facing.translation, rotation: facing.rotation,
+      })(AutoMovieEngineRigidTransform.inverse({ position: site.translation, rotation: site.rotation })) };
+    }
     if (worn.hip === undefined)
       return { subject: worn.subject, bone, offset: worn.offset };
     return {

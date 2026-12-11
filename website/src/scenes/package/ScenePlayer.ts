@@ -386,7 +386,7 @@ export namespace ScenePlayer {
           overlay.render({
             scene, filmTime, width, height, stroke: 2, render: draw,
             holdMotionWitnesses: true,
-            validation: { success: false, value: null, errors, warnings },
+            validation: { success: false, value: take, errors, warnings },
           });
         },
       }),

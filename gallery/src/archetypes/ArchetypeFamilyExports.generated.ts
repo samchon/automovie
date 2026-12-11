@@ -483,6 +483,9 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
 
 /** Public construction methods with a typed result. */
 export const ARCHETYPE_VALIDATING_FACTORIES = {
+  AutoMovieArchetypeAircraft: [
+    "create",
+  ],
   AutoMovieArchetypeArmour: [
     "create",
   ],
@@ -498,7 +501,19 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeBall: [
     "create",
   ],
+  AutoMovieArchetypeBar: [
+    "create",
+  ],
   AutoMovieArchetypeBarbell: [
+    "create",
+  ],
+  AutoMovieArchetypeBarrel: [
+    "create",
+  ],
+  AutoMovieArchetypeBaseballBat: [
+    "create",
+  ],
+  AutoMovieArchetypeBasketballHoop: [
     "create",
   ],
   AutoMovieArchetypeBeerTap: [
@@ -510,10 +525,22 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeBench: [
     "create",
   ],
+  AutoMovieArchetypeBicycle: [
+    "create",
+  ],
   AutoMovieArchetypeBird: [
     "create",
   ],
+  AutoMovieArchetypeBoard: [
+    "create",
+  ],
   AutoMovieArchetypeBoat: [
+    "create",
+  ],
+  AutoMovieArchetypeBollard: [
+    "create",
+  ],
+  AutoMovieArchetypeBook: [
     "create",
   ],
   AutoMovieArchetypeBowlingLane: [
@@ -522,7 +549,22 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeBowlingPin: [
     "create",
   ],
+  AutoMovieArchetypeBoxingGlove: [
+    "create",
+  ],
+  AutoMovieArchetypeBroom: [
+    "create",
+  ],
+  AutoMovieArchetypeBugle: [
+    "create",
+  ],
   AutoMovieArchetypeCamel: [
+    "create",
+  ],
+  AutoMovieArchetypeCamera: [
+    "create",
+  ],
+  AutoMovieArchetypeCannon: [
     "create",
   ],
   AutoMovieArchetypeCanoe: [
@@ -532,6 +574,9 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
     "create",
   ],
   AutoMovieArchetypeCar: [
+    "create",
+  ],
+  AutoMovieArchetypeCareItem: [
     "create",
   ],
   AutoMovieArchetypeCarriage: [
@@ -549,6 +594,9 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeChoppingBlock: [
     "create",
   ],
+  AutoMovieArchetypeCigarette: [
+    "create",
+  ],
   AutoMovieArchetypeCleaning: [
     "create",
   ],
@@ -556,6 +604,18 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
     "create",
   ],
   AutoMovieArchetypeClimbingRope: [
+    "create",
+  ],
+  AutoMovieArchetypeClipboard: [
+    "create",
+  ],
+  AutoMovieArchetypeClub: [
+    "create",
+  ],
+  AutoMovieArchetypeComb: [
+    "create",
+  ],
+  AutoMovieArchetypeConsole: [
     "create",
   ],
   AutoMovieArchetypeCord: [
@@ -579,16 +639,37 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeCostumeVambrace: [
     "create",
   ],
+  AutoMovieArchetypeCricketBat: [
+    "create",
+  ],
   AutoMovieArchetypeCricketWicket: [
+    "create",
+  ],
+  AutoMovieArchetypeCrosstie: [
+    "create",
+  ],
+  AutoMovieArchetypeCrowdBarrier: [
     "create",
   ],
   AutoMovieArchetypeCrutch: [
     "create",
   ],
+  AutoMovieArchetypeCue: [
+    "create",
+  ],
   AutoMovieArchetypeCueTable: [
     "create",
   ],
+  AutoMovieArchetypeCyclingHelmet: [
+    "create",
+  ],
   AutoMovieArchetypeDeer: [
+    "create",
+  ],
+  AutoMovieArchetypeDesktopKeyboard: [
+    "create",
+  ],
+  AutoMovieArchetypeDevice: [
     "create",
   ],
   AutoMovieArchetypeDinghy: [
@@ -612,13 +693,28 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeDumbbell: [
     "create",
   ],
+  AutoMovieArchetypeElevator: [
+    "create",
+  ],
   AutoMovieArchetypeExerciseBike: [
+    "create",
+  ],
+  AutoMovieArchetypeExerciseMat: [
     "create",
   ],
   AutoMovieArchetypeFeedingBottle: [
     "create",
   ],
+  AutoMovieArchetypeFieldGoal: [
+    "create",
+  ],
+  AutoMovieArchetypeFieldHockeyStick: [
+    "create",
+  ],
   AutoMovieArchetypeFingerRing: [
+    "create",
+  ],
+  AutoMovieArchetypeFireHydrant: [
     "create",
   ],
   AutoMovieArchetypeFireRing: [
@@ -627,13 +723,28 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeFish: [
     "create",
   ],
+  AutoMovieArchetypeFishingRod: [
+    "create",
+  ],
   AutoMovieArchetypeFlower: [
     "create",
   ],
   AutoMovieArchetypeFoal: [
     "create",
   ],
+  AutoMovieArchetypeForestAxe: [
+    "create",
+  ],
+  AutoMovieArchetypeFork: [
+    "create",
+  ],
+  AutoMovieArchetypeGate: [
+    "create",
+  ],
   AutoMovieArchetypeGlove: [
+    "create",
+  ],
+  AutoMovieArchetypeGoal: [
     "create",
   ],
   AutoMovieArchetypeGolfClub: [
@@ -645,13 +756,43 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeGrass: [
     "create",
   ],
+  AutoMovieArchetypeGroomingBrush: [
+    "create",
+  ],
+  AutoMovieArchetypeGuitar: [
+    "create",
+  ],
+  AutoMovieArchetypeHammer: [
+    "create",
+  ],
   AutoMovieArchetypeHammerThrow: [
+    "create",
+  ],
+  AutoMovieArchetypeHandSaw: [
+    "create",
+  ],
+  AutoMovieArchetypeHandcuffs: [
+    "create",
+  ],
+  AutoMovieArchetypeHandgun: [
+    "create",
+  ],
+  AutoMovieArchetypeHandhold: [
+    "create",
+  ],
+  AutoMovieArchetypeHat: [
     "create",
   ],
   AutoMovieArchetypeHatch: [
     "create",
   ],
   AutoMovieArchetypeHeavyBag: [
+    "create",
+  ],
+  AutoMovieArchetypeHelicopter: [
+    "create",
+  ],
+  AutoMovieArchetypeHighChair: [
     "create",
   ],
   AutoMovieArchetypeHighJump: [
@@ -666,6 +807,9 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeHurdle: [
     "create",
   ],
+  AutoMovieArchetypeIceHockeyStick: [
+    "create",
+  ],
   AutoMovieArchetypeIceSkate: [
     "create",
   ],
@@ -675,10 +819,22 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeInsect: [
     "create",
   ],
+  AutoMovieArchetypeInstrument: [
+    "create",
+  ],
   AutoMovieArchetypeJavelin: [
     "create",
   ],
+  AutoMovieArchetypeJerseyBarrier: [
+    "create",
+  ],
   AutoMovieArchetypeJumpPit: [
+    "create",
+  ],
+  AutoMovieArchetypeJumpRope: [
+    "create",
+  ],
+  AutoMovieArchetypeJumpRopeHandle: [
     "create",
   ],
   AutoMovieArchetypeKayak: [
@@ -696,16 +852,49 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeKettlebell: [
     "create",
   ],
+  AutoMovieArchetypeKeyboard: [
+    "create",
+  ],
+  AutoMovieArchetypeLacrosseCrosse: [
+    "create",
+  ],
+  AutoMovieArchetypeLadle: [
+    "create",
+  ],
+  AutoMovieArchetypeLampPost: [
+    "create",
+  ],
+  AutoMovieArchetypeLandingMat: [
+    "create",
+  ],
+  AutoMovieArchetypeLaptop: [
+    "create",
+  ],
   AutoMovieArchetypeLariat: [
     "create",
   ],
+  AutoMovieArchetypeLectern: [
+    "create",
+  ],
+  AutoMovieArchetypeLighter: [
+    "create",
+  ],
   AutoMovieArchetypeLimber: [
+    "create",
+  ],
+  AutoMovieArchetypeLipstick: [
     "create",
   ],
   AutoMovieArchetypeLoadingTower: [
     "create",
   ],
   AutoMovieArchetypeLongCane: [
+    "create",
+  ],
+  AutoMovieArchetypeLongGun: [
+    "create",
+  ],
+  AutoMovieArchetypeLongTool: [
     "create",
   ],
   AutoMovieArchetypeLure: [
@@ -720,6 +909,12 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeMicrophone: [
     "create",
   ],
+  AutoMovieArchetypeMirror: [
+    "create",
+  ],
+  AutoMovieArchetypeMop: [
+    "create",
+  ],
   AutoMovieArchetypeMovingWalkway: [
     "create",
   ],
@@ -729,10 +924,16 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeNecklace: [
     "create",
   ],
+  AutoMovieArchetypeObstacle: [
+    "create",
+  ],
   AutoMovieArchetypeOvalBall: [
     "create",
   ],
   AutoMovieArchetypeOx: [
+    "create",
+  ],
+  AutoMovieArchetypePaper: [
     "create",
   ],
   AutoMovieArchetypeParallelBars: [
@@ -741,13 +942,31 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypePell: [
     "create",
   ],
+  AutoMovieArchetypePen: [
+    "create",
+  ],
+  AutoMovieArchetypePhone: [
+    "create",
+  ],
   AutoMovieArchetypePlyoBox: [
+    "create",
+  ],
+  AutoMovieArchetypePolearm: [
+    "create",
+  ],
+  AutoMovieArchetypePoloMallet: [
     "create",
   ],
   AutoMovieArchetypePony: [
     "create",
   ],
   AutoMovieArchetypePourVessel: [
+    "create",
+  ],
+  AutoMovieArchetypePracticeBaton: [
+    "create",
+  ],
+  AutoMovieArchetypePram: [
     "create",
   ],
   AutoMovieArchetypePuck: [
@@ -759,16 +978,37 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypePullingBoat: [
     "create",
   ],
+  AutoMovieArchetypePuttingGreen: [
+    "create",
+  ],
   AutoMovieArchetypeQuadruped: [
     "create",
   ],
+  AutoMovieArchetypeRaceRail: [
+    "create",
+  ],
   AutoMovieArchetypeRack: [
+    "create",
+  ],
+  AutoMovieArchetypeRacket: [
+    "create",
+  ],
+  AutoMovieArchetypeRadio: [
+    "create",
+  ],
+  AutoMovieArchetypeRailCarriage: [
     "create",
   ],
   AutoMovieArchetypeRake: [
     "create",
   ],
   AutoMovieArchetypeRamp: [
+    "create",
+  ],
+  AutoMovieArchetypeRelayBaton: [
+    "create",
+  ],
+  AutoMovieArchetypeRemote: [
     "create",
   ],
   AutoMovieArchetypeRhythmicBall: [
@@ -783,6 +1023,9 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeRock: [
     "create",
   ],
+  AutoMovieArchetypeRopeStanchions: [
+    "create",
+  ],
   AutoMovieArchetypeRoundabout: [
     "create",
   ],
@@ -790,6 +1033,12 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
     "create",
   ],
   AutoMovieArchetypeSafe: [
+    "create",
+  ],
+  AutoMovieArchetypeSaloonDoor: [
+    "create",
+  ],
+  AutoMovieArchetypeSandbag: [
     "create",
   ],
   AutoMovieArchetypeScenicParadeBanner: [
@@ -801,19 +1050,55 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeScenicStandard: [
     "create",
   ],
+  AutoMovieArchetypeScrewdriver: [
+    "create",
+  ],
   AutoMovieArchetypeScubaSet: [
     "create",
   ],
   AutoMovieArchetypeSeesaw: [
     "create",
   ],
+  AutoMovieArchetypeShavingRazor: [
+    "create",
+  ],
+  AutoMovieArchetypeShield: [
+    "create",
+  ],
   AutoMovieArchetypeShoppingTrolley: [
+    "create",
+  ],
+  AutoMovieArchetypeShot: [
+    "create",
+  ],
+  AutoMovieArchetypeShovel: [
     "create",
   ],
   AutoMovieArchetypeShrub: [
     "create",
   ],
+  AutoMovieArchetypeShuttlecock: [
+    "create",
+  ],
+  AutoMovieArchetypeSideDrum: [
+    "create",
+  ],
   AutoMovieArchetypeSiegeEngine: [
+    "create",
+  ],
+  AutoMovieArchetypeSignPost: [
+    "create",
+  ],
+  AutoMovieArchetypeSkateboard: [
+    "create",
+  ],
+  AutoMovieArchetypeSki: [
+    "create",
+  ],
+  AutoMovieArchetypeSled: [
+    "create",
+  ],
+  AutoMovieArchetypeSmoking: [
     "create",
   ],
   AutoMovieArchetypeSnake: [
@@ -822,13 +1107,31 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeSnorkel: [
     "create",
   ],
+  AutoMovieArchetypeSnowboard: [
+    "create",
+  ],
+  AutoMovieArchetypeSpacecraft: [
+    "create",
+  ],
+  AutoMovieArchetypeSpectacles: [
+    "create",
+  ],
   AutoMovieArchetypeSphericalBall: [
     "create",
   ],
   AutoMovieArchetypeSpinningRod: [
     "create",
   ],
+  AutoMovieArchetypeSpoon: [
+    "create",
+  ],
   AutoMovieArchetypeSpringboard: [
+    "create",
+  ],
+  AutoMovieArchetypeSqueezeTube: [
+    "create",
+  ],
+  AutoMovieArchetypeStageAtlatl: [
     "create",
   ],
   AutoMovieArchetypeStageFootwear: [
@@ -837,10 +1140,40 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeStageJacket: [
     "create",
   ],
+  AutoMovieArchetypeStagePrimingWire: [
+    "create",
+  ],
+  AutoMovieArchetypeStageSling: [
+    "create",
+  ],
+  AutoMovieArchetypeStageSpongeRammer: [
+    "create",
+  ],
+  AutoMovieArchetypeStageTrailHandspike: [
+    "create",
+  ],
+  AutoMovieArchetypeStageWorm: [
+    "create",
+  ],
+  AutoMovieArchetypeStartingBlock: [
+    "create",
+  ],
+  AutoMovieArchetypeStationery: [
+    "create",
+  ],
+  AutoMovieArchetypeStick: [
+    "create",
+  ],
   AutoMovieArchetypeStillRings: [
     "create",
   ],
   AutoMovieArchetypeStilt: [
+    "create",
+  ],
+  AutoMovieArchetypeStreetFixture: [
+    "create",
+  ],
+  AutoMovieArchetypeSurfboard: [
     "create",
   ],
   AutoMovieArchetypeSwimFin: [
@@ -849,7 +1182,25 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeSwitch: [
     "create",
   ],
+  AutoMovieArchetypeSword: [
+    "create",
+  ],
+  AutoMovieArchetypeTable: [
+    "create",
+  ],
+  AutoMovieArchetypeTableKnife: [
+    "create",
+  ],
+  AutoMovieArchetypeTablet: [
+    "create",
+  ],
+  AutoMovieArchetypeTableware: [
+    "create",
+  ],
   AutoMovieArchetypeTap: [
+    "create",
+  ],
+  AutoMovieArchetypeTennisNet: [
     "create",
   ],
   AutoMovieArchetypeTent: [
@@ -858,13 +1209,73 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeTightrope: [
     "create",
   ],
+  AutoMovieArchetypeTissue: [
+    "create",
+  ],
+  AutoMovieArchetypeTool: [
+    "create",
+  ],
+  AutoMovieArchetypeToothbrush: [
+    "create",
+  ],
+  AutoMovieArchetypeTorch: [
+    "create",
+  ],
+  AutoMovieArchetypeTrafficCone: [
+    "create",
+  ],
   AutoMovieArchetypeTrampoline: [
+    "create",
+  ],
+  AutoMovieArchetypeTransitBus: [
+    "create",
+  ],
+  AutoMovieArchetypeTransitionRack: [
+    "create",
+  ],
+  AutoMovieArchetypeUmbrella: [
     "create",
   ],
   AutoMovieArchetypeUnevenBars: [
     "create",
   ],
+  AutoMovieArchetypeUprightPiano: [
+    "create",
+  ],
+  AutoMovieArchetypeValve: [
+    "create",
+  ],
+  AutoMovieArchetypeVaultingPole: [
+    "create",
+  ],
+  AutoMovieArchetypeVaultingTable: [
+    "create",
+  ],
+  AutoMovieArchetypeViolin: [
+    "create",
+  ],
+  AutoMovieArchetypeVolleyballNet: [
+    "create",
+  ],
   AutoMovieArchetypeWagon: [
+    "create",
+  ],
+  AutoMovieArchetypeWatch: [
+    "create",
+  ],
+  AutoMovieArchetypeWaterPoloBall: [
+    "create",
+  ],
+  AutoMovieArchetypeWaterPoloGoal: [
+    "create",
+  ],
+  AutoMovieArchetypeWeaponLoop: [
+    "create",
+  ],
+  AutoMovieArchetypeWeaponRack: [
+    "create",
+  ],
+  AutoMovieArchetypeWearable: [
     "create",
   ],
   AutoMovieArchetypeWheelbarrow: [

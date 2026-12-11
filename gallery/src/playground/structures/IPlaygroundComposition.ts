@@ -3,6 +3,7 @@ import type {
   AutoMovieArchetypeTrajectory,
 } from "@automovie/archetypes";
 import type {
+  AutoMovieHumanoidRegion,
   IAutoMovieIntent,
   IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanImpulse,
@@ -335,6 +336,9 @@ export namespace IPlaygroundComposition {
      * absent.
      */
     hip?: IPlaygroundComposition.IHip;
+
+    /** Fit an outward prop site against a region on this bone for each body. */
+    contact?: { site: string; region: AutoMovieHumanoidRegion };
   }
 
   /** A carrier's hang at its wearer's hip (`IWornPlaced.hip`). */

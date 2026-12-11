@@ -1,4 +1,4 @@
-import { AutoMovieEngineScheduleCut } from "@automovie/engine";
+import { AutoMovieEngineHumanoidSurfaceRegions, AutoMovieEngineScheduleCut } from "@automovie/engine";
 import type {
   IAutoMovieHumanForceSite,
   IAutoMovieIntent,
@@ -501,6 +501,7 @@ export namespace PlaygroundAddress {
           typeof value.worn.slot === "string" &&
           value.worn.bone === undefined &&
           value.worn.offset === undefined &&
+          value.worn.contact === undefined &&
           value.worn.hip === undefined) ||
         (record(value.worn) &&
           typeof value.worn.subject === "string" &&
@@ -515,6 +516,11 @@ export namespace PlaygroundAddress {
               ).offset.position[k] === "number",
           ) &&
           quaternion(value.worn.offset.rotation) &&
+          (value.worn.contact === undefined ||
+            (value.worn.hip === undefined && record(value.worn.contact) &&
+              typeof value.worn.contact.site === "string" &&
+              typeof value.worn.contact.region === "string" &&
+              Object.hasOwn(AutoMovieEngineHumanoidSurfaceRegions.TABLE, value.worn.contact.region))) &&
           (value.worn.hip === undefined ||
             (record(value.worn.hip) &&
               (value.worn.hip.side === "left" ||

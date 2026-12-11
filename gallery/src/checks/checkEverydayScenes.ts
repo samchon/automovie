@@ -2,6 +2,7 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -15,6 +16,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanFoot,
+  AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanPosture,
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
@@ -55,7 +57,10 @@ const BODIES: readonly number[] = [0, 2];
  * 3. Eve's palm holds her hip between the rise and the wipe.
  * 4. Dinner's food stays on the spoon from its loading cue to the mouth.
  * 5. Ike advances on the forefeet, with each heel clear at its landing.
- * 6. A push far beyond the feet's capture range refuses on the impulse.
+ * 6. Both wrestlers sustain a common clasp and bearings on the table.
+ * 7. The pianist depresses a real key and the writer contacts the paper
+ *    and the moving phone screen at the scheduled instants.
+ * 8. A push far beyond the feet's capture range refuses on the impulse.
  *
  * The filmed scenarios read the office's first take and the two cast
  * combinations for Fall and Rise, Dinner and Sneaking In. The probe reads the refusal.
@@ -67,6 +72,8 @@ export namespace checkEverydayScenes {
     { scene: "fall-and-rise", takes: BODIES, read: checkFall },
     { scene: "dinner", takes: BODIES, read: checkDinner },
     { scene: "sneaking-in", takes: BODIES, read: checkTiptoe },
+    { scene: "arm-wrestle", takes: BODIES, read: checkArmWrestle },
+    { scene: "fingers", takes: BODIES, read: checkFingers },
   ];
 
   /** The balance refusal on both body combinations. */
@@ -104,6 +111,83 @@ export namespace checkEverydayScenes {
         choice.label + " refuses the push beyond capture",
       );
     }
+  }
+}
+
+/** Both elbows bear while the displayed clasp travels with the theatrical pin. */
+function checkArmWrestle({ performance }: checkSceneTakes.IPlayed): void {
+  const challenger = named(performance.segments("tad"), "armWrestle");
+  const champion = named(performance.segments("uri"), "armWrestle");
+  const go = cue(challenger, "go");
+  const pin = cue(challenger, "pin");
+  assert(Math.abs(go - cue(champion, "go")) <= 1e-9);
+  assert(Math.abs(pin - cue(champion, "pin")) <= 1e-9);
+  assert(pin > go);
+  for (const [action, partner] of [[challenger, "uri"], [champion, "tad"]] as const)
+    for (const time of [go, pin]) {
+      const share = (time - action.offset) / action.motion.end;
+      const held = action.motion.contacts.filter(({ start, end }) => start <= share && share < end);
+      assert(held.some(({ kind, part, support }) =>
+        kind === "bear" && part === "rightLowerArm" && support.kind === "prop" && support.subject === "table",
+      ));
+      assert(held.some(({ kind, part, support }) =>
+        kind === "grip" && part === "rightHand" && support.kind === "person" && support.subject === partner,
+      ));
+    }
+  const elbow: number = AutoMovieEngineBoneIndex.rightLowerArm;
+  const subjects = ["tad", "uri"] as const;
+  const palms = subjects.map((subject) =>
+    AutoMovieMotionHumanHandFrame.prepareAt(performance, subject, "right", "palm", "flat"),
+  );
+  const bones = subjects.map((subject) => performance.bones(subject));
+  const set = cue(challenger, "set");
+  const bearings = bones.map((read) => read(set)[elbow]!.worldPosition);
+  const turn = cue(challenger, "turn");
+  for (const time of [set, go, turn, pin]) {
+    assert(
+      AutoMovieEngineVector3.distance(palms[0]!(time).point, palms[1]!(time).point) <=
+        AutoMovieEngineFilmTolerance.SITE,
+      "the displayed right palms stay clasped",
+    );
+    for (const [index, read] of bones.entries())
+      assert(
+        AutoMovieEngineVector3.distance(read(time)[elbow]!.worldPosition, bearings[index]!) <=
+          AutoMovieEngineFilmTolerance.SITE,
+        "the displayed right elbow stays on the tabletop",
+      );
+  }
+}
+
+/** Read the displayed paper, pen, piano key and held screen at contact. */
+function checkFingers({ performance }: checkSceneTakes.IPlayed): void {
+  const write = performance.time({ of: "written-mark", event: "strokeStart" });
+  const paper = performance.site("paper", "face")(write);
+  const nib = performance.site("pen", "face")(write);
+  const normal = (rotation: typeof paper.rotation) =>
+    AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+  const onPlane = (point: typeof paper.position, site: typeof paper): boolean =>
+    Math.abs(AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(point, site.position),
+      normal(site.rotation),
+    )) <= AutoMovieEngineFilmTolerance.SITE;
+  assert(onPlane(nib.position, paper), "the pen nib lands on the writing surface");
+  const start = performance.time({ of: "pen-turn", event: "start" });
+  const turned = performance.time({ of: "pen-turn", event: "regrasped" });
+  const prop = performance.site("pen", "face");
+  const before = prop(start).rotation;
+  const after = prop(turned).rotation;
+  assert(
+    Math.abs(before.x * after.x + before.y * after.y + before.z * after.z + before.w * after.w) < 1 - 1e-6,
+    "the held pen changes its displayed orientation during the regrasp",
+  );
+
+  const note = performance.time({ of: "piano-phrase", event: "note1" });
+  assert(performance.state("piano")(note + 0.125).key40! > 0, "the stock middle C key moves");
+  const thumb = AutoMovieMotionHumanHandFrame.prepareAt(performance, "wri", "right", "thumbPad");
+  const screen = performance.site("phone", "screen");
+  for (const event of ["tap1", "tap2", "tap3"]) {
+    const time = performance.time({ of: "text-reply", event });
+    assert(onPlane(thumb(time).point, screen(time)), "the displayed thumb reaches the held phone");
   }
 }
 
