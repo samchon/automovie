@@ -8,6 +8,7 @@ import type {
   IAutoMovieConstructionSplitBandTrace,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { createConstructionSplitBand } from "../internal/construction-split/createConstructionSplitBand";
@@ -83,7 +84,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
   export function create(
     input: IAutoMovieConstructionSplitBand.IInput,
     trace?: IAutoMovieConstructionSplitBandTrace.Sink,
-  ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IBand> {
+  ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IBand, IAutoMovieGeometryError> {
     return createConstructionSplitBand(input, trace);
   }
 
@@ -115,7 +116,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
     input: IAutoMovieConstructionSplitBand.IFanInput,
     count: number,
     trace?: IAutoMovieConstructionSplitBandTrace.Sink,
-  ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IFan> {
+  ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IFan, IAutoMovieGeometryError> {
     return fanConstructionSplitBand(input, count, trace);
   }
 
@@ -145,7 +146,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
   export function strip(
     name: string,
     loop: readonly AutoMovieVector3Tuple[],
-    near: (k: number, L: number) => IAutoMovieResult<IAutoMovieBlendCrossJet>,
+    near: (k: number, L: number) => IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError>,
     outward: AutoMovieVector3Tuple,
     child: IAutoMovieConstructionSplitBand.ISide,
     crease?: IAutoMovieConstructionSplit.ICrease,
@@ -153,7 +154,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
     ribbons?: "common" | "column",
     profiles?: readonly IAutoMovieConstructionBandProfile64[],
     trace?: IAutoMovieConstructionSplitBandTrace.Sink,
-  ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip> {
+  ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip, IAutoMovieGeometryError> {
     return stripConstructionSplitBand(
       name,
       loop,
@@ -186,7 +187,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
     plain: IAutoMovieConstructionSplitBand.IStrip,
     profiles: readonly IAutoMovieConstructionBandProfile64[],
     normals: IAutoMovieSolidSurface,
-  ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IProfiled> {
+  ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IProfiled, IAutoMovieGeometryError> {
     return profiledConstructionSplitBand(plain, profiles, normals);
   }
 

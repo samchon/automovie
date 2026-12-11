@@ -20,19 +20,19 @@ describe("groundFitPlane", () => {
     const fit = groundFitPlane([p(0, h(0, 0), 0), p(2, h(2, 0), 0), p(0, h(0, 4), 4), p(2, h(2, 4), 4)]);
     assert.ok(fit.success);
     if (!fit.success) return;
-    assert.deepEqual(fit.data.point, { x: 1, y: h(1, 2), z: 2 });
-    assert.ok(Math.abs(fit.data.slope.x - 0.5) < 1e-15 && Math.abs(fit.data.slope.z + 0.25) < 1e-15);
+    assert.deepEqual(fit.value.point, { x: 1, y: h(1, 2), z: 2 });
+    assert.ok(Math.abs(fit.value.slope.x - 0.5) < 1e-15 && Math.abs(fit.value.slope.z + 0.25) < 1e-15);
     const n: number = Math.hypot(0.5, 1, 0.25);
-    assert.ok(Math.abs(fit.data.normal.x + 0.5 / n) < 1e-15);
-    assert.ok(Math.abs(fit.data.normal.y - 1 / n) < 1e-15);
-    assert.ok(Math.abs(fit.data.normal.z - 0.25 / n) < 1e-15);
+    assert.ok(Math.abs(fit.value.normal.x + 0.5 / n) < 1e-15);
+    assert.ok(Math.abs(fit.value.normal.y - 1 / n) < 1e-15);
+    assert.ok(Math.abs(fit.value.normal.z - 0.25 / n) < 1e-15);
   });
   test("fits the least-squares plane, leaving zero-sum residuals", () => {
     const points: IAutoMovieVector3[] = [p(0, 0, 0), p(1, 1, 0), p(0, 0, 1), p(1, 0, 1)];
     const fit = groundFitPlane(points);
     assert.ok(fit.success);
     if (!fit.success) return;
-    const { point, slope } = fit.data;
+    const { point, slope } = fit.value;
     const residual = (q: IAutoMovieVector3): number => q.y - (point.y + slope.x * (q.x - point.x) + slope.z * (q.z - point.z));
     assert.ok(Math.abs(points.reduce((s, q) => s + residual(q), 0)) < 1e-15);
     assert.ok(Math.abs(points.reduce((s, q) => s + residual(q) * (q.x - point.x), 0)) < 1e-15);
@@ -42,10 +42,10 @@ describe("groundFitPlane", () => {
     const fit = groundFitPlane([p(0, 0, 0), p(1, 1, 1), p(2, 2, 2)]);
     assert.ok(fit.success);
     if (!fit.success) return;
-    assert.ok(Math.abs(fit.data.slope.x - 0.5) < 1e-15 && Math.abs(fit.data.slope.z - 0.5) < 1e-15);
+    assert.ok(Math.abs(fit.value.slope.x - 0.5) < 1e-15 && Math.abs(fit.value.slope.z - 0.5) < 1e-15);
   });
   test("keeps a level normal for a single point", () => {
     const fit = groundFitPlane([p(3, 7, -2)]);
-    assert.deepEqual(fit, { success: true, data: { point: p(3, 7, -2), normal: p(-0, 1, -0), slope: { x: 0, z: 0 } } });
+    assert.deepEqual(fit, { success: true, value: { point: p(3, 7, -2), normal: p(-0, 1, -0), slope: { x: 0, z: 0 } } });
   });
 });

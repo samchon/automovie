@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../internal/geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
@@ -10,6 +11,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 
@@ -55,9 +57,9 @@ test("view outline tolerance owns tolerance boundaries for outline reads and rej
     source: IAutoMovieViewOutline.IOutline,
     station: number,
   ): IAutoMovieViewOutline.IReading {
-    const reading: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
+    const reading: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError> =
       AutoMovieEngineViewOutlineRead.at(source, station);
-    if (!reading.success) throw new Error(reading.reason);
+    if (!reading.success) throw new Error(readGeometryFailureReason(reading));
     return reading.value;
   }
   const range: IAutoMovieConstructionOutlineRange = {
@@ -106,11 +108,11 @@ test("view outline tolerance owns tolerance boundaries for outline reads and rej
     [end.value, end.parameter],
     "4.004 reads the endpoint",
   );
-  const far: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
+  const far: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError> =
     AutoMovieEngineViewOutlineRead.at(angle, 4.1);
   assert(
     !far.success &&
-      far.reason.includes("overflows inside the source parameter domain"),
+      readGeometryFailureReason(far).includes("overflows inside the source parameter domain"),
     "4.1 outside the domain",
   );
 });

@@ -32,11 +32,11 @@ describe("stridePreparePlan", () => {
     const plan = stridePreparePlan({ ...base, footfall: { touchdown: 0.25, duty: 0.5 } } as never);
     assert.ok(plan.success);
     if (!plan.success) return;
-    assert.deepEqual(plan.data.stances.map((s) => [s.index, s.start, s.end]), [[0, 0.25, 0.75], [1, 1.25, 1.75], [2, 2.25, 2.75]]);
+    assert.deepEqual(plan.value.stances.map((s) => [s.index, s.start, s.end]), [[0, 0.25, 0.75], [1, 1.25, 1.75], [2, 2.25, 2.75]]);
   });
   test("stops at the first touchdown a stopped cycle never reaches", () => {
     const stopped = { turns: (t: number): number => Math.min(t, 1), when: (turns: number): number => (turns > 1 ? Infinity : turns) };
     const plan = stridePreparePlan({ ...base, cycle: stopped, footfall: { touchdown: 0.5, duty: 0.25 } } as never);
-    assert.deepEqual(plan.success && plan.data.stances.map((s) => [s.index, s.start, s.end]), [[0, 0.5, 0.75]]);
+    assert.deepEqual(plan.success && plan.value.stances.map((s) => [s.index, s.start, s.end]), [[0, 0.5, 0.75]]);
   });
 });

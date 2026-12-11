@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import type {
   IAutoMovieLoftCapSource,
   IAutoMovieLoftChain,
@@ -6,6 +7,7 @@ import type {
   IAutoMovieLoftSectionPhase,
   IAutoMovieLoftViewRead,
   IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { place } from "../../surface-frame/engineLoftFrame/place";
@@ -28,10 +30,10 @@ export function phase(
   const owner: IAutoMovieLoftCapSource.ISource | null =
     capAt(chain, station);
   if (owner === null) return null;
-  const result: IAutoMovieResult<IAutoMovieLoftViewRead.IValues> =
+  const result: IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError> =
     values(chain.nativeSource!.data, station);
   if (!result.success)
-    throw new AutoMovieEngineLoftAdmissionError(result.reason);
+    throw new AutoMovieEngineLoftAdmissionError(readGeometryFailureReason(result));
   const inputs: IAutoMovieLoftViewRead.IValues = result.value;
   const frame: IAutoMovieLoftSectionFrame = owner.axis.at(station);
   const collapsed: boolean =

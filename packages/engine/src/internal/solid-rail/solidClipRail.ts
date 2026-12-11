@@ -1,8 +1,10 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidClip,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineSolidClip } from "../../geometry/AutoMovieEngineSolidClip";
@@ -18,7 +20,7 @@ export function solidClipRail(
   blend: AutoMovieEngineSolidClip.IColumns,
   index: number[],
   count: number,
-): IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[]> {
+): IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[], IAutoMovieGeometryError> {
   const faces: number[] = (
     blend.host.faces ?? blend.host.chart.map((): number => 0)
   ).map((f: number): number => index[f]!);
@@ -122,10 +124,7 @@ export function solidClipRail(
           (gap <= SOLID_CLIP_CROSSING || off[0] <= off[1] + SOLID_CLIP_CROSSING)
         )
           break;
-        return {
-          success: false,
-          reason: `no rail at t ${m}, between the columns at t ${lo} and ${hi} where the rail leaves face ${faces[k]} for face ${next} (its two ends stand ${gap} mm apart and ${off[0]} mm off the seam, which stands ${off[1]} mm off its chord)`,
-        };
+        return refuseGeometry("construction", `no rail at t ${m}, between the columns at t ${lo} and ${hi} where the rail leaves face ${faces[k]} for face ${next} (its two ends stand ${gap} mm apart and ${off[0]} mm off the seam, which stands ${off[1]} mm off its chord)`);
       }
       if (index[r.hostFace] === faces[k]) {
         lo = m;
@@ -136,15 +135,9 @@ export function solidClipRail(
       }
     }
     if (low === null || high === null)
-      return {
-        success: false,
-        reason: `no rail at the column ${low === null ? `t ${lo}` : `t ${hi}`} beside the crossing from face ${faces[k]} to face ${next}`,
-      };
+      return refuseGeometry("construction", `no rail at the column ${low === null ? `t ${lo}` : `t ${hi}`} beside the crossing from face ${faces[k]} to face ${next}`);
     if (index[low.hostFace] !== faces[k] || index[high.hostFace] !== next)
-      return {
-        success: false,
-        reason: `the rail's crossing from face ${faces[k]} to face ${next} lands on faces ${index[low.hostFace]} and ${index[high.hostFace]} (t ${lo} to ${hi})`,
-      };
+      return refuseGeometry("construction", `the rail's crossing from face ${faces[k]} to face ${next} lands on faces ${index[low.hostFace]} and ${index[high.hostFace]} (t ${lo} to ${hi})`);
     const crossing: IAutoMovieSolidClip.IRailPoint = point(
       faces[k]!,
       [low.host[0], low.host[1]],

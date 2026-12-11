@@ -21,8 +21,8 @@ describe("frameAttach", () => {
       parents: [{ frame: (t) => at(t), weight: one }],
     });
     assert.ok(result.success);
-    assert.deepEqual(result.data.offsets[0]!.position, { x: 4, y: 2, z: 0 });
-    assert.deepEqual(result.data.transform(3).position, { x: 7, y: 2, z: 0 });
+    assert.deepEqual(result.value.offsets[0]!.position, { x: 4, y: 2, z: 0 });
+    assert.deepEqual(result.value.transform(3).position, { x: 7, y: 2, z: 0 });
   });
 
   test("blends two parents by weight: equal weights take the midpoint", () => {
@@ -35,7 +35,7 @@ describe("frameAttach", () => {
       ],
     });
     assert.ok(result.success);
-    const frame = result.data.transform(0);
+    const frame = result.value.transform(0);
     assert.deepEqual(frame.position, { x: 1, y: 0, z: 0 });
     assert.ok(Math.abs(Math.abs(frame.rotation.w) - 1) < 1e-15);
   });
@@ -50,7 +50,7 @@ describe("frameAttach", () => {
       ],
     });
     assert.ok(result.success);
-    assert.deepEqual(result.data.transform(0.5).position, { x: 5, y: 0, z: 0 });
+    assert.deepEqual(result.value.transform(0.5).position, { x: 5, y: 0, z: 0 });
   });
 
   test("weights three or more parents by share: 1, 1, 2 at x = 0, 4, 8 meet at 5", () => {
@@ -64,7 +64,7 @@ describe("frameAttach", () => {
       ],
     });
     assert.ok(result.success);
-    const frame = result.data.transform(0);
+    const frame = result.value.transform(0);
     assert.equal(frame.position.x, 5);
     assert.ok(Math.abs(Math.abs(frame.rotation.w) - 1) < 1e-12);
   });
@@ -105,6 +105,6 @@ describe("frameAttach", () => {
       parents: [{ frame: (t) => at(4 * t), weight: one, offset: at(0) }],
     });
     assert.ok(result.success);
-    assert.ok(Math.abs(result.data.sample(1).velocity.x - 4) < 1e-9);
+    assert.ok(Math.abs(result.value.sample(1).velocity.x - 4) < 1e-9);
   });
 });

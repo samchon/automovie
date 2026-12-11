@@ -32,6 +32,6 @@ describe("stridePreparePlace", () => {
     const placed = stridePreparePlace({ ...base, stances: [{ start: 0, end: 1 }, { start: 2, end: 4 }] } as never);
     assert.ok(placed.success);
     if (!placed.success) return;
-    assert.deepEqual(placed.data.stances.map((s) => [s.index, s.position.y, s.position.z]), [[0, 0, 0.5], [1, 0, 3]]);
+    assert.deepEqual(placed.value.stances.map((s) => [s.index, s.position.y, s.position.z]), [[0, 0, 0.5], [1, 0, 3]]);
   });
 });

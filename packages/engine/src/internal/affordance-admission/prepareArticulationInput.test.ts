@@ -17,8 +17,8 @@ const handle = affordance({
 describe("prepareArticulationInput", (): void => {
   test("reads a joint's input through its follow chain to the free degree", (): void => {
     const read = prepareArticulationInput([door, handle], "handle");
-    assert.deepEqual(read(90), { success: true, data: { id: "door", travel: 45 } });
-    assert.deepEqual(read(0), { success: true, data: { id: "door", travel: 0 } });
+    assert.deepEqual(read(90), { success: true, value: { id: "door", travel: 45 } });
+    assert.deepEqual(read(0), { success: true, value: { id: "door", travel: 0 } });
   });
 
   test("an unknown or non-articulating id refuses every value as a bad reference", (): void => {

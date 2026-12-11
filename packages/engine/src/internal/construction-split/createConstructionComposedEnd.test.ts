@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { createConstructionComposedEnd } from "./createConstructionComposedEnd";
@@ -5,6 +6,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionComposedEnd,
   IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 
@@ -28,7 +30,7 @@ function section(
 
 function compose(
   sections: IAutoMovieConstructionComposedEnd.ISection[],
-): IAutoMovieResult<IAutoMovieConstructionComposedEnd.IComposition> {
+): IAutoMovieResult<IAutoMovieConstructionComposedEnd.IComposition, IAutoMovieGeometryError> {
   return createConstructionComposedEnd({
     point: [0, 0, 0],
     normal: [0, 0, 1],
@@ -41,7 +43,7 @@ function admitted(
   sections: IAutoMovieConstructionComposedEnd.ISection[],
 ): IAutoMovieConstructionComposedEnd.IComposition {
   const result = compose(sections);
-  if (!result.success) assert.fail(result.reason);
+  if (!result.success) assert.fail(readGeometryFailureReason(result));
   return result.value;
 }
 
@@ -140,7 +142,7 @@ describe("createConstructionComposedEnd", () => {
     for (const [sections, reason] of cases) {
       const result = compose(sections);
       if (result.success) assert.fail("invalid composed end accepted");
-      assert.match(result.reason, reason);
+      assert.match(readGeometryFailureReason(result), reason);
     }
   });
 });

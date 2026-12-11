@@ -1,6 +1,6 @@
 import type {
   IAutoMovieQuaternion,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -27,7 +27,7 @@ import { prepareSample } from "./prepareSample";
  */
 export function pathPrepare(
   props: AutoMovieEngineMotionPath.IProps,
-): IAutoMovieValidation<AutoMovieEngineMotionPath.IPrepared, AutoMovieEngineMotionPath.IError> {
+): IAutoMovieResult<AutoMovieEngineMotionPath.IPrepared, AutoMovieEngineMotionPath.IError> {
   const points: readonly IAutoMovieVector3[] = props.points;
   const closed: boolean = props.closed ?? false;
   const least: number = closed ? 3 : 2;
@@ -143,7 +143,7 @@ export function pathPrepare(
   );
   return {
     success: true,
-    data: {
+    value: {
       length: bake.length,
       closed,
       at: prepareSample(bake.length, closed, placed),

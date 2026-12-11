@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   IAutoMovieConstructionJoin,
   IAutoMovieConstructionPortCurve,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieSolidJoin,
   IAutoMovieSolidSharedCurve,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidSharedCurve } from "../../geometry/AutoMovieEngineSolidSharedCurve";
@@ -50,10 +52,10 @@ export function createConstructionSharedLoop(
       contract: "shared loop",
       detail: `the count ${node.count} is not a multiple of 4 of at least 8`,
     };
-  const curve: IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve> =
+  const curve: IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve, IAutoMovieGeometryError> =
     curveConstructionPortCurve(loop, node.count, host.faces[face]!.period);
   if (!curve.success)
-    return { success: false, contract: "shared loop", detail: curve.reason };
+    return { success: false, contract: "shared loop", detail: readGeometryFailureReason(curve) };
 
   // The contact: the loop through the host, its foot on the part from the seed's part point when the seed states one.
   const start: [number, number] | undefined =
@@ -83,7 +85,7 @@ export function createConstructionSharedLoop(
   const shared: IAutoMovieSolidSharedCurve.IShared = made.shared;
 
   // The widths, read on the contact: its clock is not the part's phase, so both rails offset square to it.
-  const width: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"]> =
+  const width: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"], IAutoMovieGeometryError> =
     createConstructionWidths(node.partWidth, node.hostWidth, false, {
       curve: shared.curve,
       part,
@@ -91,7 +93,7 @@ export function createConstructionSharedLoop(
       diff: node.kind === "diff",
     });
   if (!width.success)
-    return { success: false, contract: "width", detail: width.reason };
+    return { success: false, contract: "width", detail: readGeometryFailureReason(width) };
   const first: IAutoMovieSolidIntersection.IPoint = shared.curve.points[0]!;
   return {
     success: true,

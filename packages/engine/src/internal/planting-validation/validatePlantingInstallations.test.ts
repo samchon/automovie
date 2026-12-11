@@ -168,7 +168,7 @@ function pond(level: number): IAutoMovieFluidDomain {
 }
 
 test("admits a resolved installation whose canopy stays in its room", () => {
-  assert.deepEqual(validatePlantingInstallations(props()), { success: true, data: undefined });
+  assert.deepEqual(validatePlantingInstallations(props()), { success: true, value: undefined });
 });
 
 test("reports the first canopy corner that leaves the room", () => {
@@ -199,7 +199,7 @@ test("skips the canopy inspection for a space without a volume", () => {
     validatePlantingInstallations(
       props({ environment: environment(0.5), installations: [install({ space: "yard" })] }),
     ),
-    { success: true, data: undefined },
+    { success: true, value: undefined },
   );
 });
 
@@ -385,7 +385,7 @@ test("refuses an aquatic member rooted above, or beside, the free surface", () =
     validatePlantingInstallations(
       props({ installations: [aquatic], clusters: [bed("bed", { x: 0, y: 0.5, z: 0 })], fluidDomains: [pond(0.5)] }),
     ),
-    { success: true, data: undefined },
+    { success: true, value: undefined },
   );
   const beside: IAutoMovieFluidDomain = {
     ...pond(1),

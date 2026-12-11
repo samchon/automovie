@@ -10,7 +10,7 @@ export function catchTrajectory(
   plan: () => IAutoMovieMotionTrajectory.IPlan,
 ): IAutoMovieMotionTrajectory.IResult {
   try {
-    return { success: true, data: plan() };
+    return { success: true, value: plan() };
   } catch (error) {
     if (error instanceof MotionTrajectoryFailure)
       return { success: false, errors: error.errors };

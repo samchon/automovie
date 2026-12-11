@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../internal/geometry-result/readGeometryFailureReason";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -7,6 +8,7 @@ import type {
   IAutoMovieSolidClip,
   IAutoMovieSolidCycle,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidBody, AutoMovieEngineSolidClip } from "../index";
@@ -151,7 +153,7 @@ describe("AutoMovieEngineSolidClip", (): void => {
    */
   test("`AutoMovieEngineSolidClip.rail` lists the host rail of a join and `trim` cuts the host faces along it", (): void => {
     const fixture: Fixture.IFixture = Fixture.create();
-    const readRail: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[]> =
+    const readRail: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[], IAutoMovieGeometryError> =
       AutoMovieEngineSolidClip.rail(
         fixture.body,
         fixture.join,
@@ -159,7 +161,7 @@ describe("AutoMovieEngineSolidClip", (): void => {
         fixture.index,
         fixture.count,
       );
-    if (!readRail.success) throw new Error(`rail: ${readRail.reason}`);
+    if (!readRail.success) throw new Error(`rail: ${readGeometryFailureReason(readRail)}`);
     const rail: IAutoMovieSolidClip.IRailPoint[] = readRail.value;
     assert.equal(rail.length, 48, "points");
     rail.forEach((point: IAutoMovieSolidClip.IRailPoint, k: number): void => {
@@ -210,7 +212,7 @@ describe("AutoMovieEngineSolidClip", (): void => {
     assert.equal(fixture.body.faces[2]!.cycles.length, 0, "blend cycles");
     // 5. A rail across two faces.
     const across: Fixture.IFixture = Fixture.create(true);
-    const readCrossing: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[]> =
+    const readCrossing: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[], IAutoMovieGeometryError> =
       AutoMovieEngineSolidClip.rail(
         across.body,
         across.join,
@@ -219,7 +221,7 @@ describe("AutoMovieEngineSolidClip", (): void => {
         across.count,
       );
     if (!readCrossing.success)
-      throw new Error(`rail across: ${readCrossing.reason}`);
+      throw new Error(`rail across: ${readGeometryFailureReason(readCrossing)}`);
     const crossing: IAutoMovieSolidClip.IRailPoint[] = readCrossing.value;
     assert.equal(crossing.length, 50, "across points");
     const forks: IAutoMovieSolidClip.IRailPoint[] = crossing.filter(
@@ -380,13 +382,13 @@ describe("AutoMovieEngineSolidClip", (): void => {
           [1, 0],
         ],
       };
-      const rail: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[]> =
+      const rail: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[], IAutoMovieGeometryError> =
         AutoMovieEngineSolidClip.rail(body(shared), join, columns, [0, 1], 2);
       if (!accepted) {
-        assert.ok(!rail.success && rail.reason.includes("no rail at t"), name);
+        assert.ok(!rail.success && readGeometryFailureReason(rail).includes("no rail at t"), name);
         continue;
       }
-      if (!rail.success) throw new Error(`${name}: ${rail.reason}`);
+      if (!rail.success) throw new Error(`${name}: ${readGeometryFailureReason(rail)}`);
       assert.deepEqual(rail.value.map(({ faces }) => faces), [[0], [0, 1], [1], [1, 0]], name);
     }
     verifySnap();

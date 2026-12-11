@@ -1,8 +1,10 @@
+import { readGeometryFailureReason } from "../internal/geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieConstructionComposedEnd,
   IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstructionComposedEnd } from "../index";
@@ -80,7 +82,7 @@ describe("AutoMovieEngineConstructionComposedEnd.create", (): void => {
     }
     function compose(
       sections: IAutoMovieConstructionComposedEnd.ISection[],
-    ): IAutoMovieResult<IAutoMovieConstructionComposedEnd.IComposition> {
+    ): IAutoMovieResult<IAutoMovieConstructionComposedEnd.IComposition, IAutoMovieGeometryError> {
       return AutoMovieEngineConstructionComposedEnd.create({
         point: [0, 0, 0],
         normal: [0, 0, 1],
@@ -109,7 +111,7 @@ describe("AutoMovieEngineConstructionComposedEnd.create", (): void => {
     }
 
     const madeResult = compose(base());
-    if (!madeResult.success) throw new Error(`base: ${madeResult.reason}`);
+    if (!madeResult.success) throw new Error(`base: ${readGeometryFailureReason(madeResult)}`);
     const made = madeResult.value;
     const y: number = Math.sqrt(32);
 
@@ -190,7 +192,7 @@ describe("AutoMovieEngineConstructionComposedEnd.create", (): void => {
       ellipse("B", 0, 11, 11, lean(0)),
       ellipse("C", 14, 9, 9, lean(0.2)),
     ]);
-    if (!grownResult.success) throw new Error(`grown: ${grownResult.reason}`);
+    if (!grownResult.success) throw new Error(`grown: ${readGeometryFailureReason(grownResult)}`);
     const grown = grownResult.value;
     const gx: number = (196 + 81 - 121) / 28 - 14;
     const gy: number = Math.sqrt(81 - (gx + 14) ** 2);
@@ -210,7 +212,7 @@ describe("AutoMovieEngineConstructionComposedEnd.create", (): void => {
       ellipse("B", 0, 9, 9, lean(0)),
       ellipse("C", 14, 9, 9, lean(0.2)),
     ]);
-    if (!leanedResult.success) throw new Error(`leaned: ${leanedResult.reason}`);
+    if (!leanedResult.success) throw new Error(`leaned: ${readGeometryFailureReason(leanedResult)}`);
     const leaned = leanedResult.value;
     assert.ok(off(leaned.seams[0]!.normal, [Math.cos(0.25), 0, Math.sin(0.25)]) <= 1e-12, "leaned normal");
     const ovalResult = compose([
@@ -218,7 +220,7 @@ describe("AutoMovieEngineConstructionComposedEnd.create", (): void => {
       ellipse("B", 0, 9, 6, lean(0)),
       ellipse("C", 14, 9, 9, lean(0.2)),
     ]);
-    if (!ovalResult.success) throw new Error(`oval: ${ovalResult.reason}`);
+    if (!ovalResult.success) throw new Error(`oval: ${readGeometryFailureReason(ovalResult)}`);
     const oval = ovalResult.value;
     for (const seam of oval.seams)
       for (const fork of seam.forks) {
@@ -235,7 +237,7 @@ describe("AutoMovieEngineConstructionComposedEnd.create", (): void => {
       word: string,
     ): void {
       const result = compose(sections);
-      assert.ok(!result.success && result.reason.includes(word), `refused ${word}`);
+      assert.ok(!result.success && readGeometryFailureReason(result).includes(word), `refused ${word}`);
     }
     refuses(
       [

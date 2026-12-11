@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   IAutoMovieLoftContract,
   IAutoMovieResult,
@@ -6,6 +7,7 @@ import type {
   IAutoMovieSolidIntersectionWalk,
   IAutoMovieSolidSurface,
   IAutoMovieSolidTraceLaw,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineSolidTraceSolve } from "../../geometry/AutoMovieEngineSolidTraceSolve";
@@ -118,7 +120,7 @@ export function solidIntersectionTraceCreate(
     /*
      * Arc preparation with the unchanged public step constants.
      */
-    const walkedResult: IAutoMovieResult<IAutoMovieSolidIntersectionWalk.IWalk> =
+    const walkedResult: IAutoMovieResult<IAutoMovieSolidIntersectionWalk.IWalk, IAutoMovieGeometryError> =
       solidIntersectionWalkCreate(
         part,
         host,
@@ -130,7 +132,7 @@ export function solidIntersectionTraceCreate(
         closingSteps,
       );
     if (!walkedResult.success)
-      return report("traced loop", walkedResult.reason);
+      return report("traced loop", readGeometryFailureReason(walkedResult));
     const walked: IAutoMovieSolidIntersectionWalk.IWalk = walkedResult.value;
     law = walked.law;
     t0 = 0;
@@ -310,17 +312,17 @@ export function solidIntersectionTraceCreate(
     /*
      * Original ordered part-domain then host-domain observation.
      */
-    const partDomain: IAutoMovieResult<undefined> = solidIntersectionTraceBeyond(
+    const partDomain: IAutoMovieResult<undefined, IAutoMovieGeometryError> = solidIntersectionTraceBeyond(
       part,
       p.s,
     );
-    const domain: IAutoMovieResult<undefined> = !partDomain.success
+    const domain: IAutoMovieResult<undefined, IAutoMovieGeometryError> = !partDomain.success
       ? partDomain
       : solidIntersectionTraceBeyond(host.faces[p.face]!, p.y);
     if (!domain.success)
       return report(
         "inside the layers",
-        `at t ${p.t}: ${domain.reason}; build the part far enough to cross its host inside both chains' layers`,
+        `at t ${p.t}: ${readGeometryFailureReason(domain)}; build the part far enough to cross its host inside both chains' layers`,
       );
   }
 

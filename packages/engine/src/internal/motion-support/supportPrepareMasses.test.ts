@@ -22,7 +22,7 @@ describe("supportPrepareMasses", () => {
     const masses = read((link) => frames[link as "a" | "c"]);
     assert.deepEqual(masses, {
       success: true,
-      data: [
+      value: [
         { mass: 2, centre: { x: 12, y: 0, z: 0 } },
         { mass: 5, centre: { x: 0, y: 1, z: 5 } },
       ],

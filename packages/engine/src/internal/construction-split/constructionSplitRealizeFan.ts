@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandEdge,
@@ -14,6 +15,7 @@ import type {
   IAutoMovieSolidCycle,
   IAutoMovieSolidMesh,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineConstructionSplitEdge } from "../../geometry/AutoMovieEngineConstructionSplitEdge";
@@ -135,7 +137,7 @@ export function constructionSplitRealizeFan(
     );
     const hostBasis: IAutoMovieConstructionSplitCompose.IBasis | null =
       basisConstructionSplitCompose(frame, hostInto);
-    const cutResult: IAutoMovieResult<IConstructionSplitBoundary> | undefined =
+    const cutResult: IAutoMovieResult<IConstructionSplitBoundary, IAutoMovieGeometryError> | undefined =
       node.hostCut === undefined
         ? undefined
         : createConstructionSplitBoundary(
@@ -147,7 +149,7 @@ export function constructionSplitRealizeFan(
             n,
           );
     if (cutResult !== undefined && !cutResult.success)
-      return fail(`host cut: ${cutResult.reason}`);
+      return fail(`host cut: ${readGeometryFailureReason(cutResult)}`);
     const cut: IConstructionSplitBoundary | undefined = cutResult?.value;
     const normal: AutoMovieVector3Tuple | null = cut?.normal ?? endNormal;
     if (normal === null) return fail("the host's end section has no plane");
@@ -170,7 +172,7 @@ export function constructionSplitRealizeFan(
         snapshot,
         walk,
       );
-      if (!made.success) return fail(made.reason);
+      if (!made.success) return fail(readGeometryFailureReason(made));
       admitted = made.value;
       const composed = constructionSplitRealizeCompose(
         node,
@@ -180,7 +182,7 @@ export function constructionSplitRealizeFan(
         hostBasis,
         made.value,
       );
-      if (!composed.success) return fail(`compose: ${composed.reason}`);
+      if (!composed.success) return fail(`compose: ${readGeometryFailureReason(composed)}`);
       derived = composed.value;
     }
 
@@ -250,7 +252,7 @@ export function constructionSplitRealizeFan(
                 ),
                 ...(heading === undefined ? {} : { heading }),
               });
-      if (!made.success) return fail(`seam ${j}: ${made.reason}`);
+      if (!made.success) return fail(`seam ${j}: ${readGeometryFailureReason(made)}`);
       curves.push(made.value);
     }
     const corner: number =
@@ -337,7 +339,7 @@ export function constructionSplitRealizeFan(
         snapshot,
         walk,
       );
-      if (!made.success) return fail(made.reason);
+      if (!made.success) return fail(readGeometryFailureReason(made));
       admitted = made.value;
     }
     const children: IConstructionSplitRealizeFanChildrenItem[] = [];
@@ -350,7 +352,7 @@ export function constructionSplitRealizeFan(
         hostBasis,
         n,
       );
-      if (!read.success) return fail(read.reason);
+      if (!read.success) return fail(readGeometryFailureReason(read));
       const rail: IConstructionSplitRealizeRail = read.value;
       const bandResult = fanConstructionSplitBand(
         {
@@ -384,7 +386,7 @@ export function constructionSplitRealizeFan(
         n,
       );
       if (!bandResult.success)
-        return fail(`band ${child.band}: ${bandResult.reason}`);
+        return fail(`band ${child.band}: ${readGeometryFailureReason(bandResult)}`);
       const band = bandResult.value;
       // A composed end's band reads its loop from its owners between columns too: the host's ring on an arc, the shared seam on a seam.
       const edgeResult: ReturnType<typeof AutoMovieEngineConstructionSplitEdge.carried> | undefined =
@@ -424,7 +426,7 @@ export function constructionSplitRealizeFan(
             );
       // Without a rail or host cut there is no exact edge to refuse.
       if (edgeResult !== undefined && !edgeResult.success)
-        return fail(`band ${child.band}: ${edgeResult.reason}`);
+        return fail(`band ${child.band}: ${readGeometryFailureReason(edgeResult)}`);
       const edge: IAutoMovieConstructionBandEdge | undefined =
         edgeResult === undefined ? undefined : edgeResult.value;
       children.push({

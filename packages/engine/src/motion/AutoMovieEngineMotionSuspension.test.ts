@@ -18,7 +18,7 @@ describe("AutoMovieEngineMotionSuspension.prepare", (): void => {
   ): IAutoMovieMotionSuspension.IPrepared["sample"] {
     const result = AutoMovieEngineMotionSuspension.prepare(props);
     if (!result.success) throw new Error(result.errors[0]!.reason);
-    return result.data.sample;
+    return result.value.sample;
   }
 
   /**

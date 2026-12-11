@@ -145,9 +145,9 @@ describe("AutoMovieEnginePlayback.resolveSequencePlayback", (): void => {
     const cut: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(plan, [shot]);
     if (!cut.success) throw new Error("both plays must retain the handoff");
 
-    assert.ok(nclose(cut.data.runtime, 4.5), "retimed cut runtime");
+    assert.ok(nclose(cut.value.runtime, 4.5), "retimed cut runtime");
     const [fast, slow] = AutoMovieEngineEditorial.sequenceTimeline(
-      cut.data.sequence,
+      cut.value.sequence,
       [shot],
     ).entries;
     assert.ok(nclose(fast!.start, 0) &&
@@ -157,12 +157,12 @@ describe("AutoMovieEnginePlayback.resolveSequencePlayback", (): void => {
         nclose(slow!.played, 4) &&
         nclose(slow!.offset, 0.5), "output spans shrink and stretch while both plays keep the source trim");
     const scrubbed: IAutoMoviePlaybackSample | null =
-      AutoMovieEnginePlayback.resolveSequencePlayback(cut.data.sequence, [shot], 0.75);
+      AutoMovieEnginePlayback.resolveSequencePlayback(cut.value.sequence, [shot], 0.75);
     assert.ok(nclose(scrubbed?.time ?? NaN, 0.625) &&
         nclose(scrubbed?.blend?.time ?? NaN, 2) &&
         nclose(scrubbed?.blend?.alpha ?? NaN, 0.5), "random access samples the same dissolve");
     const replays: IAutoMoviePlaybackEvent[] =
-      AutoMovieEngineEditorial.sequenceEventTimeline(cut.data.sequence, [shot]).filter(
+      AutoMovieEngineEditorial.sequenceEventTimeline(cut.value.sequence, [shot]).filter(
         (event: IAutoMoviePlaybackEvent): boolean => event.id === handoff.id,
       );
     assert.deepEqual(replays.map((event: IAutoMoviePlaybackEvent): number => event.entry), [0, 1], "one handoff per retained play");
@@ -179,7 +179,7 @@ describe("AutoMovieEnginePlayback.resolveSequencePlayback", (): void => {
       [shot],
     );
     if (!legacy.success) throw new Error("unit rates must be admitted");
-    assert.deepEqual(legacy.data.sequence.shots, [entry, entry], "unit rate preserves the entry shape");
+    assert.deepEqual(legacy.value.sequence.shots, [entry, entry], "unit rate preserves the entry shape");
     // The whole placement is compared, so a `playbackRate` field on it is a
     // difference: the two-second trim plays for two seconds from its 0.5 s start.
     const placement: IAutoMoviePlaybackEntry = {
@@ -189,7 +189,7 @@ describe("AutoMovieEnginePlayback.resolveSequencePlayback", (): void => {
       played: 2,
       offset: 0.5,
     };
-    assert.deepEqual(AutoMovieEngineEditorial.sequenceTimeline(legacy.data.sequence, [shot]).entries[0]!, placement, "legacy playback placement has no rate field");
+    assert.deepEqual(AutoMovieEngineEditorial.sequenceTimeline(legacy.value.sequence, [shot]).entries[0]!, placement, "legacy playback placement has no rate field");
 
     for (const playbackRate of [0, -1, Number.MIN_VALUE]) {
       const invalid: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
@@ -210,7 +210,7 @@ describe("AutoMovieEnginePlayback.resolveSequencePlayback", (): void => {
     assert.ok(throwsError(
         (): unknown =>
           AutoMovieEngineEditorial.sequenceTimeline(
-            { ...cut.data.sequence, shots: [{ ...entry, playbackRate: 0 }] },
+            { ...cut.value.sequence, shots: [{ ...entry, playbackRate: 0 }] },
             [shot],
           ),
         "sequence.shots[0].playbackRate",
@@ -270,13 +270,13 @@ describe("AutoMovieEnginePlayback.resolveFromTimeline", (): void => {
     if (!cut.success) throw new Error("Continuous cut was refused.");
 
     const timeline: IAutoMoviePlaybackTimeline = AutoMovieEngineEditorial.sequenceTimeline(
-      cut.data.sequence,
+      cut.value.sequence,
       [shot],
     );
     assert.ok(nclose(timeline.runtime, 2), "two-second runtime");
     for (const seconds of [1.75, 0.75, 0]) {
       const sample: IAutoMoviePlaybackSample = AutoMovieEnginePlayback.resolveFromTimeline(
-        cut.data.sequence,
+        cut.value.sequence,
         timeline,
         seconds,
       );
@@ -286,13 +286,13 @@ describe("AutoMovieEnginePlayback.resolveFromTimeline", (): void => {
     }
 
     const first: IAutoMoviePlaybackSample = AutoMovieEnginePlayback.resolveFromTimeline(
-      cut.data.sequence,
+      cut.value.sequence,
       timeline,
       0.75,
     );
     first.time = 99;
     const repeated: IAutoMoviePlaybackSample = AutoMovieEnginePlayback.resolveFromTimeline(
-      cut.data.sequence,
+      cut.value.sequence,
       timeline,
       0.75,
     );

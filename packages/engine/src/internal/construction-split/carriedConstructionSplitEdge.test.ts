@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { carriedConstructionSplitEdge } from "./carriedConstructionSplitEdge";
@@ -22,7 +23,7 @@ describe("carriedConstructionSplitEdge", () => {
     const turn: number = 2 * Math.PI;
     for (const phases of [[0, 1.2, 3, 4.4], [0, -1.5, -3.1, -4.6]]) {
       const result = carriedConstructionSplitEdge(plane, 10, plane, () => [0, 0, 0], phases);
-      if (!result.success) assert.fail(result.reason);
+      if (!result.success) assert.fail(readGeometryFailureReason(result));
       const edge = result.value;
       phases.forEach((phase: number, index: number): void => {
         const clock: number = index * turn / 4;
@@ -40,6 +41,6 @@ describe("carriedConstructionSplitEdge", () => {
   test("refuses a rail that does not advance with the clock", () => {
     const result = carriedConstructionSplitEdge(plane, 10, plane, () => [0, 0, 0], [0, 0, 0, 0]);
     if (result.success) assert.fail("collapsed phase accepted");
-    assert.match(result.reason, /does not advance with its clock/);
+    assert.match(readGeometryFailureReason(result), /does not advance with its clock/);
   });
 });

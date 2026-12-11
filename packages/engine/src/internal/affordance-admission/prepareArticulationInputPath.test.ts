@@ -13,7 +13,7 @@ const free: IArticulationInputLink = { id: "door", range: range(0, 90), leader: 
 describe("prepareArticulationInputPath", (): void => {
   test("a free degree takes the requested travel inside its range", (): void => {
     const read = prepareArticulationInputPath([free], "door");
-    assert.deepEqual(read(45), { success: true, data: { id: "door", travel: 45 } });
+    assert.deepEqual(read(45), { success: true, value: { id: "door", travel: 45 } });
     const outside = read(91);
     assert.ok(!outside.success);
     assert.deepEqual(
@@ -24,14 +24,14 @@ describe("prepareArticulationInputPath", (): void => {
 
   test("an open bound admits any travel on its side", (): void => {
     const open: IArticulationInputLink = { ...free, range: range(null, null) };
-    assert.deepEqual(prepareArticulationInputPath([open], "door")(-1e9), { success: true, data: { id: "door", travel: -1e9 } });
+    assert.deepEqual(prepareArticulationInputPath([open], "door")(-1e9), { success: true, value: { id: "door", travel: -1e9 } });
   });
 
   test("a reversible follower inverts to its leader's travel", (): void => {
     const handle: IArticulationInputLink = { id: "handle", range: range(0, 1), leader: "door", inverse: (travel) => travel * 90 };
     const read = prepareArticulationInputPath([handle, free], "handle");
-    assert.deepEqual(read(0.5), { success: true, data: { id: "door", travel: 45 } });
-    assert.deepEqual(read(1), { success: true, data: { id: "door", travel: 90 } });
+    assert.deepEqual(read(0.5), { success: true, value: { id: "door", travel: 45 } });
+    assert.deepEqual(read(1), { success: true, value: { id: "door", travel: 90 } });
   });
 
   test("a follower without an inverse, or whose inverse fails, is refused", (): void => {

@@ -1,7 +1,9 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   IAutoMovieFamily,
   IAutoMovieLoftChain,
   IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftAdmissionError } from "../../geometry/AutoMovieEngineLoftAdmissionError";
@@ -20,22 +22,13 @@ export function applyConstructionContinuation(
   hostEnd: "bottom" | "top",
   part: IAutoMovieLoftChain,
   partEnd: "bottom" | "top",
-): IAutoMovieResult<IAutoMovieLoftChain> {
+): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError> {
   if (host.basis !== "spline" || part.basis !== "spline")
-    return {
-      success: false,
-      reason: "both chains must carry spline sections",
-    };
+    return refuseGeometry("construction", "both chains must carry spline sections");
   if (AutoMovieEngineLoftChain.closed(host, hostEnd))
-    return {
-      success: false,
-      reason: `the host's ${hostEnd} end closes in a pole`,
-    };
+    return refuseGeometry("construction", `the host's ${hostEnd} end closes in a pole`);
   if (AutoMovieEngineLoftChain.closed(part, partEnd))
-    return {
-      success: false,
-      reason: `the part's ${partEnd} end closes in a pole`,
-    };
+    return refuseGeometry("construction", `the part's ${partEnd} end closes in a pole`);
 
   // An already shared native boundary keeps both original density-specific
   // representations and every adjacent interval; copying rows cannot do so.
@@ -50,13 +43,10 @@ export function applyConstructionContinuation(
       );
       return reason === null
         ? { success: true, value: part }
-        : { success: false, reason };
+        : refuseGeometry("construction", reason);
     } catch (error: unknown) {
       if (!(error instanceof AutoMovieEngineLoftAdmissionError)) throw error;
-      return {
-        success: false,
-        reason: `Continuation source of ${part.name}: ${error.message}`,
-      };
+      return refuseGeometry("construction", `Continuation source of ${part.name}: ${error.message}`);
     }
   }
   const source: IAutoMovieLoftChain.ILayer =
@@ -79,7 +69,7 @@ export function applyConstructionContinuation(
     !AutoMovieEngineLoftSection.present(part)
   )
     return { success: true, value: { ...part, layers } };
-  const field: IAutoMovieResult<IAutoMovieFamily> =
+  const field: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError> =
     AutoMovieEngineLoftSectionConnect.capture(
       host,
       source.y,
@@ -96,9 +86,6 @@ export function applyConstructionContinuation(
       value: AutoMovieEngineLoftSectionConnect.finish({ ...part, layers }),
     };
   } catch (error: unknown) {
-    return {
-      success: false,
-      reason: `Continuation source of ${part.name}: ${error instanceof Error ? error.message : String(error)}`,
-    };
+    return refuseGeometry("construction", `Continuation source of ${part.name}: ${error instanceof Error ? error.message : String(error)}`);
   }
 }

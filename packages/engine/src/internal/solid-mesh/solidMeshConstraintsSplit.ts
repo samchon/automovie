@@ -1,7 +1,9 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
@@ -14,19 +16,13 @@ export function solidMeshConstraintsSplit(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
   segments: readonly IAutoMovieSolidMeshConstraints.ISegment[],
   period?: number,
-): IAutoMovieResult<IAutoMovieSolidMeshConstraints.IEdge[]> {
+): IAutoMovieResult<IAutoMovieSolidMeshConstraints.IEdge[], IAutoMovieGeometryError> {
   if (period !== undefined && period <= 0)
-    return {
-      success: false,
-      reason: "constraint period must be positive",
-    };
+    return refuseGeometry("mesh", "constraint period must be positive");
   for (const entry of vertices) {
     const [id, point]: [number, Readonly<AutoMovieVector2Tuple>] = entry;
     if (id < 0 || point.length !== 2)
-      return {
-        success: false,
-        reason: `constraint vertex ${id} needs an original nonnegative ID and chart coordinates`,
-      };
+      return refuseGeometry("mesh", `constraint vertex ${id} needs an original nonnegative ID and chart coordinates`);
   }
   // The vertices by first coordinate: a vertex lies on a segment only inside
   // the segment's own range of it, which no lift changes, so each segment
@@ -65,19 +61,13 @@ export function solidMeshConstraintsSplit(
       stored === undefined ||
       (period === undefined && segment.turn !== 0)
     )
-      return {
-        success: false,
-        reason: `constraint ${source} has an unavailable endpoint or invalid turn`,
-      };
+      return refuseGeometry("mesh", `constraint ${source} has an unavailable endpoint or invalid turn`);
     const b: Readonly<AutoMovieVector2Tuple> = [
       stored[0],
       stored[1] + segment.turn * (period ?? 0),
     ];
     if (a[0] === b[0] && a[1] === b[1])
-      return {
-        success: false,
-        reason: `constraint ${source} has no nonzero lifted span`,
-      };
+      return refuseGeometry("mesh", `constraint ${source} has no nonzero lifted span`);
     if (period !== undefined) {
       const magnitude: number = Math.max(
         Math.abs(a[1]),
@@ -90,10 +80,7 @@ export function solidMeshConstraintsSplit(
         Math.abs(b[1] / magnitude - a[1] / magnitude) >
         (period / magnitude) * (1 + 16 * Number.EPSILON)
       )
-        return {
-          success: false,
-          reason: `constraint ${source} must be supplied as single-period primitives`,
-        };
+        return refuseGeometry("mesh", `constraint ${source} must be supplied as single-period primitives`);
     }
     const cuts: ISolidMeshConstraintsCut[] = [
       { id: segment.a, turn: 0, point: a },
@@ -143,10 +130,7 @@ export function solidMeshConstraintsSplit(
         previous.point[1] === cut.point[1]
       ) {
         if (previous.id !== cut.id || previous.turn !== cut.turn)
-          return {
-            success: false,
-            reason: `constraint ${source} has coincident authoritative vertices ${previous.id} and ${cut.id}`,
-          };
+          return refuseGeometry("mesh", `constraint ${source} has coincident authoritative vertices ${previous.id} and ${cut.id}`);
       } else ordered.push(cut);
     }
     for (let k: number = 1; k < ordered.length; k++) {
@@ -214,10 +198,7 @@ export function solidMeshConstraintsSplit(
           AutoMovieEngineConstruction.orientSolidChart(a, b, c) * AutoMovieEngineConstruction.orientSolidChart(a, b, d) < 0 &&
           AutoMovieEngineConstruction.orientSolidChart(c, d, a) * AutoMovieEngineConstruction.orientSolidChart(c, d, b) < 0;
         if (crosses)
-          return {
-            success: false,
-            reason: `subconstraints ${i} and ${j} cross without a supplied shared vertex`,
-          };
+          return refuseGeometry("mesh", `subconstraints ${i} and ${j} cross without a supplied shared vertex`);
       }
     }
   }

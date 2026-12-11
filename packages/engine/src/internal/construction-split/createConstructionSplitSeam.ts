@@ -1,8 +1,10 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitSeam,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
@@ -15,7 +17,7 @@ import { endpointCorrection } from "./endpointCorrection";
 export function createConstructionSplitSeam(
   input: IAutoMovieConstructionSplitSeam.ICreateInput,
   matchCurvature: boolean = false,
-): IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam> {
+): IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam, IAutoMovieGeometryError> {
   const first: IAutoMovieSolidSurface.IJet = input.host.jet(
     input.station,
     input.seam.startPhaseRad,
@@ -33,7 +35,7 @@ export function createConstructionSplitSeam(
     AutoMovieEngineSolidVector.sub(B, A),
   );
   if (axis === null)
-    return { success: false, reason: "the seam's ends coincide" };
+    return refuseGeometry("construction", "the seam's ends coincide");
   // Bound after the refusal, so the hoisted readers below see a present axis.
   const e1: AutoMovieVector3Tuple = axis;
   // The plane's second axis: the declared heading, or the end normal, square to the chord and out of the host.
@@ -48,13 +50,9 @@ export function createConstructionSplitSeam(
     ),
   );
   if (square === null)
-    return {
-      success: false,
-      reason:
-        input.heading === undefined
+    return refuseGeometry("construction", input.heading === undefined
           ? "the host end's normal runs along the chord, so no seam plane stands"
-          : "the seam's heading runs along the chord, so no seam plane stands",
-    };
+          : "the seam's heading runs along the chord, so no seam plane stands");
   const e2: AutoMovieVector3Tuple =
     AutoMovieEngineSolidVector.dot(square, input.normal) < 0
       ? AutoMovieEngineSolidVector.scale(square, -1)
@@ -72,10 +70,7 @@ export function createConstructionSplitSeam(
   const points: [number, number][] = [[0, 0]];
   for (const { alongMm: along, depthMm: depth } of input.knots) {
     if (along < 0 || along > chord)
-      return {
-        success: false,
-        reason: `the seam's knot (${along}, ${depth}) mm stands beyond the chord's span [0, ${chord}] mm`,
-      };
+      return refuseGeometry("construction", `the seam's knot (${along}, ${depth}) mm stands beyond the chord's span [0, ${chord}] mm`);
     points.push([along, depth]);
   }
   points.push([chord, 0]);
@@ -109,11 +104,7 @@ export function createConstructionSplitSeam(
   const start: [number, number] | null = tangent(first, 1);
   const finish: [number, number] | null = tangent(second, -1);
   if (start === null || finish === null)
-    return {
-      success: false,
-      reason:
-        "the host's tangent plane at a fork holds no direction of the seam plane leaving its end",
-    };
+    return refuseGeometry("construction", "the host's tangent plane at a fork holds no direction of the seam plane leaving its end");
 
   // The clamped cubic spline on chord-length parameters: interior
   // derivatives from the C2 condition, ends the unit tangents.
@@ -127,7 +118,7 @@ export function createConstructionSplitSeam(
       ),
   );
   if (!h.every((x: number): boolean => x > 0))
-    return { success: false, reason: "two of the seam's knots coincide" };
+    return refuseGeometry("construction", "two of the seam's knots coincide");
   const D: [number, number][] = [
     start,
     ...Array.from({ length: K - 2 }, (): [number, number] => [0, 0]),
@@ -189,7 +180,7 @@ export function createConstructionSplitSeam(
       ])
     : [0, 0];
   if (begin === null || end === null)
-    return { success: false, reason: "the seam plane cannot carry the host's normal curvature at a fork" };
+    return refuseGeometry("construction", "the seam plane cannot carry the host's normal curvature at a fork");
 
   function correction(
     i: number,

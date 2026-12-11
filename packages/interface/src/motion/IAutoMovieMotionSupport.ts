@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
-import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 
 /**
  * Data contracts of static support: an entity's centre of mass over its link
@@ -21,5 +21,5 @@ export namespace IAutoMovieMotionSupport {
   }
 
   /** World point masses or a combined centre, with any authored mass findings. */
-  export type IResult<Value> = IAutoMovieValidation<Value, IAutoMovieConstraintError>;
+  export type IResult<Value> = IAutoMovieResult<Value, IAutoMovieConstraintError>;
 }

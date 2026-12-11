@@ -20,7 +20,7 @@ function plan(
     AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
   if (!result.success)
     throw new Error(`the trajectory is refused: ${result.errors[0]!.path}: ${result.errors[0]!.reason}`);
-  return result.data;
+  return result.value;
 }
 
 describe("AutoMovieEngineMotionTrajectoryPlanner.plan", (): void => {
@@ -78,7 +78,7 @@ describe("AutoMovieEngineMotionTrajectoryPlanner.plan", (): void => {
       const result: IAutoMovieMotionTrajectory.IResult =
         AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
       if (!result.success) throw new Error(`${result.errors[0]!.path}: ${result.errors[0]!.reason}`);
-      return result.data;
+      return result.value;
     }
     function heading(state: IAutoMovieMotionTrajectory.IState): number {
       const q: IAutoMovieQuaternion = state.placement.rotation;
@@ -269,9 +269,9 @@ describe("AutoMovieEngineMotionTrajectoryPlanner.plan", (): void => {
       ]);
     if (!timed.success) findings.push("the timed trajectory was refused");
     else {
-      if (timed.data.steps.length === 0)
+      if (timed.value.steps.length === 0)
         findings.push("a timed trajectory hides its knot steps");
-      for (const step of timed.data.steps)
+      for (const step of timed.value.steps)
         if (step.before === step.after)
           findings.push(`a step at ${step.time} s does not step`);
     }
@@ -470,7 +470,7 @@ describe("AutoMovieEngineMotionTrajectoryPlanner.timed", (): void => {
         { time: 6, x: 6, z: 9.5 },
       ]);
     if (!result.success) throw new Error(result.errors[0]!.reason);
-    const plan: IAutoMovieMotionTrajectory.IPlan = result.data;
+    const plan: IAutoMovieMotionTrajectory.IPlan = result.value;
     // A central difference over ±h errs by h² / 6 times the third derivative,
     // 1e-10 / 6 · M for M of order one on this smooth cubic, and rounding adds
     // about 2 ε |f| / (2h), 1e-11 for f of order one; the bound of 1e-7
@@ -510,7 +510,7 @@ describe("AutoMovieEngineMotionTrajectoryPlanner.plan", (): void => {
       AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
     if (!result.success)
       throw new Error(`the trajectory is refused: ${result.errors[0]!.path}: ${result.errors[0]!.reason}`);
-    return result.data;
+    return result.value;
   }
 
   /* Forty intervals over the plan's window. */
@@ -714,7 +714,7 @@ describe("AutoMovieEngineMotionTrajectoryPlanner.plan", (): void => {
       AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
     if (result.success === false)
       throw new Error(`${result.errors[0]!.path}: ${result.errors[0]!.reason}`);
-    return result.data;
+    return result.value;
   }
 
   /* The horizontal direction a state faces, the placement's +Z on the floor. */
@@ -894,7 +894,7 @@ describe("AutoMovieEngineMotionTrajectoryPlanner.timed", (): void => {
       AutoMovieEngineMotionTrajectoryPlanner.timed(samples);
     if (result.success === false)
       throw new Error(`${result.errors[0]!.path}: ${result.errors[0]!.reason}`);
-    const plan: IAutoMovieMotionTrajectory.IPlan = result.data;
+    const plan: IAutoMovieMotionTrajectory.IPlan = result.value;
     function x(seconds: number): number {
       return plan.at(seconds).placement.translation.x;
     }

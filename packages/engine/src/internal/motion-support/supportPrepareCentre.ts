@@ -31,7 +31,7 @@ export function supportPrepareCentre(): (
       };
     return {
       success: true,
-      data: { mass, centre: { x: x / mass, y: y / mass, z: z / mass } },
+      value: { mass, centre: { x: x / mass, y: y / mass, z: z / mass } },
     };
   };
 }

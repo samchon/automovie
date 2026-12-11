@@ -62,7 +62,7 @@ export function suspensionPrepare(
     );
     return {
       success: true,
-      data: { sample: prepareHold(body(pitch!, roll!, heave!)) },
+      value: { sample: prepareHold(body(pitch!, roll!, heave!)) },
     };
   }
   const advances: IPrepareAdvance[] = modes.map(
@@ -131,7 +131,7 @@ export function suspensionPrepare(
     );
   return {
     success: true,
-    data: {
+    value: {
       sample: (t: number): IAutoMovieMotionSuspension.ISample => {
         if (t <= start) return opening();
         if (t >= end) return after(t - end);

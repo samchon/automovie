@@ -31,7 +31,7 @@ describe("detectFreeFall", (): void => {
       props({ falling: true }),
       props({ body: null }),
     ])
-      assert.deepEqual(detectFreeFall(quiet), { validation: { success: true, data: undefined }, events: [], trajectory: null });
+      assert.deepEqual(detectFreeFall(quiet), { validation: { success: true, value: undefined }, events: [], trajectory: null });
   });
 
   test("an unsupported body warns at the gravity path and falls along a projectile", (): void => {
@@ -48,7 +48,7 @@ describe("detectFreeFall", (): void => {
 
   test("a center outside the support hull past the margin is unsupported", (): void => {
     const result = detectFreeFall(props({ support: FLOOR, centerOfMass: { x: 3, y: 2, z: 0 }, physicsIntent: "knocked off" }));
-    assert.deepEqual([result.events.length, result.trajectory, result.validation], [1, null, { success: true, data: undefined }]);
+    assert.deepEqual([result.events.length, result.trajectory, result.validation], [1, null, { success: true, value: undefined }]);
   });
 
   test("a negative margin or a nonpositive fall duration is refused alone", (): void => {

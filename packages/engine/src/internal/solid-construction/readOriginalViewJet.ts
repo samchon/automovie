@@ -1,3 +1,5 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import type {
   IAutoMovieAxis,
   IAutoMovieLoftSectionJet,
@@ -7,6 +9,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieSolidSurface,
   IAutoMovieViewAxisJet,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftSectionNative } from "../../geometry/AutoMovieEngineLoftSectionNative";
@@ -29,25 +32,18 @@ export function readOriginalViewJet(
   axis: IAutoMovieAxis,
   station: number,
   phase: number,
-): IAutoMovieResult<IAutoMovieSolidSurface.IJet> {
+): IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError> {
   const readAxis: IAutoMovieAxis["jet"] = axis.jet;
   if (readAxis === undefined)
-    return {
-      success: false,
-      reason:
-        "Original view world2 requires actual axis2, not frame values alone.",
-    };
-  const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =
+    return refuseGeometry("construction", "Original view world2 requires actual axis2, not frame values alone.");
+  const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError> =
     AutoMovieEngineLoftViewRead.jets(source, station);
   if (!inputs.success)
-    return { success: false, reason: `Original view world2: ${inputs.reason}` };
+    return mapGeometryFailureReason(inputs, (reason) => `Original view world2: ${reason}`);
 
   const frame: IAutoMovieViewAxisJet.IJet | null = readAxis.call(axis, station);
   if (frame === null)
-    return {
-      success: false,
-      reason: `Original view world2 has no axis2 at station ${station} mm.`,
-    };
+    return refuseGeometry("construction", `Original view world2 has no axis2 at station ${station} mm.`);
   const rows: number[][] = readOriginalViewJetFrameRows(frame);
 
   // Preparation owns the station's scalars, while frame rows come from this read.
@@ -68,9 +64,6 @@ export function readOriginalViewJet(
       },
     };
   } catch (error: unknown) {
-    return {
-      success: false,
-      reason: `Original view world2: ${error instanceof Error ? error.message : String(error)}`,
-    };
+    return refuseGeometry("construction", `Original view world2: ${error instanceof Error ? error.message : String(error)}`);
   }
 }

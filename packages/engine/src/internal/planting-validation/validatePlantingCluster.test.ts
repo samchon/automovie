@@ -28,7 +28,7 @@ function refusals(cluster: IAutoMoviePlantingCluster): [string, string, string][
 }
 
 test("admits a cluster on its closed bounds", () => {
-  assert.deepEqual(validatePlantingCluster({ cluster: bed() }), { success: true, data: undefined });
+  assert.deepEqual(validatePlantingCluster({ cluster: bed() }), { success: true, value: undefined });
   assert.deepEqual(
     validatePlantingCluster({
       cluster: bed({
@@ -40,7 +40,7 @@ test("admits a cluster on its closed bounds", () => {
         seed: Number.MAX_SAFE_INTEGER,
       }),
     }),
-    { success: true, data: undefined },
+    { success: true, value: undefined },
   );
 });
 

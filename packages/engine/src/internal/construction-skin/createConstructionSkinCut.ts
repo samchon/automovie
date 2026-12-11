@@ -1,8 +1,11 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSkinCut,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftAdmissionError } from "../../geometry/AutoMovieEngineLoftAdmissionError";
@@ -11,22 +14,19 @@ import type { ICreateConstructionSkinCutSample } from "./ICreateConstructionSkin
 
 export function createConstructionSkinCut(
   input: IAutoMovieConstructionSkinCut.IInput,
-): IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut> {
+): IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut, IAutoMovieGeometryError> {
   const { surface, planes, into }: IAutoMovieConstructionSkinCut.IInput =
     input;
   const turn: number = 2 * Math.PI;
   const m: number = input.samples;
   if (planes.length === 0)
-    return { success: false, reason: "the cut has no plane" };
+    return refuseGeometry("construction", "the cut has no plane");
   if (m < 8)
-    return {
-      success: false,
-      reason: `the cut's ${m} samples are fewer than 8`,
-    };
+    return refuseGeometry("construction", `the cut's ${m} samples are fewer than 8`);
   const ordered: number[] =
     into === 1 ? [...input.stations] : [...input.stations].reverse();
   if (ordered.length < 2)
-    return { success: false, reason: "the face has fewer than two stations" };
+    return refuseGeometry("construction", "the face has fewer than two stations");
   const [low, high]: [number, number] = [
     Math.min(ordered[0]!, ordered[ordered.length - 1]!),
     Math.max(ordered[0]!, ordered[ordered.length - 1]!),
@@ -113,13 +113,10 @@ export function createConstructionSkinCut(
   }
 
   /** Find the first root from the facing end by bracket and bisection. */
-  function bracketed(psi: number): IAutoMovieResult<number> {
+  function bracketed(psi: number): IAutoMovieResult<number, IAutoMovieGeometryError> {
     let before: number = ordered[0]!;
     if (residual(before, psi) >= 0)
-      return {
-        success: false,
-        reason: `at phase ${psi} rad the skin is already inside the cut at the end that faces the band`,
-      };
+      return refuseGeometry("construction", `at phase ${psi} rad the skin is already inside the cut at the end that faces the band`);
     for (let i: number = 1; i < ordered.length; ++i) {
       const here: number = ordered[i]!;
       if (residual(here, psi) > 0) {
@@ -134,23 +131,17 @@ export function createConstructionSkinCut(
       }
       before = here;
     }
-    return {
-      success: false,
-      reason: `at phase ${psi} rad the skin never enters the cut inside its domain [${low}, ${high}] mm`,
-    };
+    return refuseGeometry("construction", `at phase ${psi} rad the skin never enters the cut inside its domain [${low}, ${high}] mm`);
   }
 
   // The admitted roots at the sample phases.
   const table: number[] = [];
   for (let k: number = 0; k < m; ++k) {
     const psi: number = (turn * k) / m;
-    const root: IAutoMovieResult<number> = bracketed(psi);
+    const root: IAutoMovieResult<number, IAutoMovieGeometryError> = bracketed(psi);
     if (!root.success) return root;
     if (into * sample(root.value, psi).Fu <= 0)
-      return {
-        success: false,
-        reason: `at phase ${psi} rad the skin is tangent to the cut`,
-      };
+      return refuseGeometry("construction", `at phase ${psi} rad the skin is tangent to the cut`);
     table.push(root.value);
   }
 
@@ -170,10 +161,10 @@ export function createConstructionSkinCut(
         return Object.is(next, u) ? read : sample(next, psi);
       u = next;
     }
-    const root: IAutoMovieResult<number> = bracketed(psi);
+    const root: IAutoMovieResult<number, IAutoMovieGeometryError> = bracketed(psi);
     if (!root.success)
       throw new AutoMovieEngineLoftAdmissionError(
-        `${surface.name}'s cut: ${root.reason}`,
+        `${surface.name}'s cut: ${readGeometryFailureReason(root)}`,
       );
     return sample(root.value, psi);
   }

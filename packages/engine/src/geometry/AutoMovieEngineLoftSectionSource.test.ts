@@ -1,3 +1,5 @@
+import { readGeometryRefusal } from "../internal/test/engine/geometry/readGeometryRefusal";
+import { readGeometryFailureReason } from "../internal/geometry-result/readGeometryFailureReason";
 import { nclose, throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -10,6 +12,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieViewConic,
   IAutoMovieViewSectionField,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import {
@@ -248,9 +251,9 @@ describe("AutoMovieEngineLoftSectionSource.bind", (): void => {
         new Array<number>(4).fill(curvature),
       );
     });
-    const prepared: IAutoMovieResult<IAutoMovieLoftPhaseSource.ISource> =
+    const prepared: IAutoMovieResult<IAutoMovieLoftPhaseSource.ISource, IAutoMovieGeometryError> =
       AutoMovieEngineLoftPhaseSource.prepare([0, 1], curves);
-    if (!prepared.success) throw new Error(prepared.reason);
+    if (!prepared.success) throw new Error(readGeometryFailureReason(prepared));
     const station: IAutoMovieLoftPhaseSource.IStation =
       AutoMovieEngineLoftPhaseSource.station(prepared.value, 0.5, [0.5, 2]);
     const expected: number[][] = [
@@ -288,10 +291,7 @@ describe("AutoMovieEngineLoftSectionSource.bind", (): void => {
         index === 0 ? { ...quarter, extents: [0, 8] } : quarter,
       ),
     };
-    assert.deepEqual(AutoMovieEngineLoftPhaseSource.prepare([0, 1], [brokenCurve, curves[1]!]), {
-        success: false,
-        reason: "native phase source has malformed quarter data",
-      }, "source refuses a zero half extent");
+    assert.deepEqual(readGeometryRefusal(AutoMovieEngineLoftPhaseSource.prepare([0, 1], [brokenCurve, curves[1]!])), "native phase source has malformed quarter data", "source refuses a zero half extent");
 
     for (const [q, change, reason] of [
       [2, undefined, "no in-domain coordinate"],
@@ -302,9 +302,9 @@ describe("AutoMovieEngineLoftSectionSource.bind", (): void => {
           reason,
         ), "station refuses " + q + " with change " + change);
 
-    const steep: IAutoMovieResult<IAutoMovieLoftPhaseSource.ISource> =
+    const steep: IAutoMovieResult<IAutoMovieLoftPhaseSource.ISource, IAutoMovieGeometryError> =
       AutoMovieEngineLoftPhaseSource.prepare([0, 0.5], curves);
-    if (!steep.success) throw new Error(steep.reason);
+    if (!steep.success) throw new Error(readGeometryFailureReason(steep));
     assert.ok(throwsError(
         () =>
           AutoMovieEngineLoftPhaseSource.station(steep.value, 0.25, [

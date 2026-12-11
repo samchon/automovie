@@ -1,8 +1,10 @@
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieResult,
   IAutoMovieViewOutline,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import type { CapReading } from "./CapReading";
@@ -22,7 +24,7 @@ import { value } from "./value";
 export function values(
   source: IAutoMovieLoftViewSource.ISource,
   station: number,
-): IAutoMovieResult<IAutoMovieLoftViewRead.IValues> {
+): IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError> {
   try {
     structure(source);
     const extents: number[] = source.extents.map(
@@ -91,6 +93,6 @@ export function values(
       );
     return { success: true, value: out };
   } catch (error: unknown) {
-    return { success: false, reason: fault(station, error) };
+    return refuseGeometry("measurement", fault(station, error));
   }
 }

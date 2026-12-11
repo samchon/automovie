@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   IAutoMovieGridSolidMeshGrid,
   IAutoMovieOpenSolidMeshResult,
@@ -5,6 +6,7 @@ import type {
   IAutoMovieSolidMesh,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshPlan,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
@@ -20,9 +22,9 @@ export function solidMeshFace(
   mesh: IAutoMovieSolidMesh.IMesh,
   input: IAutoMovieSolidMesh.IFace,
 ): IAutoMovieSolidMesh.IOpen[] {
-  const grid: IAutoMovieResult<IAutoMovieGridSolidMeshGrid | null> =
+  const grid: IAutoMovieResult<IAutoMovieGridSolidMeshGrid | null, IAutoMovieGeometryError> =
     AutoMovieEngineConstruction.gridSolidMesh(mesh, input);
-  if (!grid.success) return solidMeshRefuse(input, grid.reason);
+  if (!grid.success) return solidMeshRefuse(input, readGeometryFailureReason(grid));
   if (grid.value === null) return [];
   // Bound after the empty-face return, so the hoisted readers below see a
   // present grid.
@@ -98,7 +100,7 @@ export function solidMeshFace(
       projected.set(pair, turn);
     }
   }
-  const opening: IAutoMovieResult<IAutoMovieOpenSolidMeshResult> =
+  const opening: IAutoMovieResult<IAutoMovieOpenSolidMeshResult, IAutoMovieGeometryError> =
     AutoMovieEngineConstruction.openSolidMesh(
       prepared.chart,
       triangles,
@@ -109,7 +111,7 @@ export function solidMeshFace(
       input.stations[input.stations.length - 1]!,
       input.surface.period,
     );
-  if (!opening.success) return solidMeshRefuse(input, opening.reason);
+  if (!opening.success) return solidMeshRefuse(input, readGeometryFailureReason(opening));
   const opened: IAutoMovieOpenSolidMeshResult = opening.value;
   if (opened.partial) {
     if (input.onFailure === undefined)

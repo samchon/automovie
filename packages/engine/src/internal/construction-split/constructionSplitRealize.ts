@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandEdge,
@@ -13,6 +14,7 @@ import type {
   IAutoMovieSolidCycle,
   IAutoMovieSolidMesh,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineConstructionSplitSeam } from "../../geometry/AutoMovieEngineConstructionSplitSeam";
@@ -124,7 +126,7 @@ export function constructionSplitRealize(
     );
     const hostBasis: IAutoMovieConstructionSplitCompose.IBasis | null =
       basisConstructionSplitCompose(frame, hostInto);
-    const cutResult: IAutoMovieResult<IConstructionSplitBoundary> | undefined =
+    const cutResult: IAutoMovieResult<IConstructionSplitBoundary, IAutoMovieGeometryError> | undefined =
       node.hostCut === undefined
         ? undefined
         : createConstructionSplitBoundary(
@@ -136,7 +138,7 @@ export function constructionSplitRealize(
             n,
           );
     if (cutResult !== undefined && !cutResult.success)
-      return fail(`host cut: ${cutResult.reason}`);
+      return fail(`host cut: ${readGeometryFailureReason(cutResult)}`);
     const cut: IConstructionSplitBoundary | undefined = cutResult?.value;
     const normal: AutoMovieVector3Tuple | null = cut?.normal ?? endNormal;
     if (normal === null) return fail("the host's end section has no plane");
@@ -159,7 +161,7 @@ export function constructionSplitRealize(
         snapshot,
         walk,
       );
-      if (!made.success) return fail(made.reason);
+      if (!made.success) return fail(readGeometryFailureReason(made));
       admitted = made.value;
       const composed = constructionSplitRealizeCompose(
         node,
@@ -169,7 +171,7 @@ export function constructionSplitRealize(
         hostBasis,
         made.value,
       );
-      if (!composed.success) return fail(`compose: ${composed.reason}`);
+      if (!composed.success) return fail(`compose: ${readGeometryFailureReason(composed)}`);
       derived = composed.value;
     }
 
@@ -214,20 +216,20 @@ export function constructionSplitRealize(
         },
         matchForks,
       );
-      if (!made.success) return fail(`seam: ${made.reason}`);
+      if (!made.success) return fail(`seam: ${readGeometryFailureReason(made)}`);
       seam = { curve: made.value, corner: node.profile?.corner ?? 0 };
     }
     let exactSeam: IAutoMovieConstructionSplitSeam.ISeam | undefined =
       seam?.curve;
     if (cut !== undefined && exactSeam === undefined) {
-      const straight: IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam> =
+      const straight: IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam, IAutoMovieGeometryError> =
         straightConstructionSplitSeam({
           host,
           station: hostStation,
           seam: { startPhaseRad: a, endPhaseRad: b },
           normal,
         });
-      if (!straight.success) return fail(`seam: ${straight.reason}`);
+      if (!straight.success) return fail(`seam: ${readGeometryFailureReason(straight)}`);
       exactSeam = straight.value;
     }
 
@@ -252,7 +254,7 @@ export function constructionSplitRealize(
         snapshot,
         walk,
       );
-      if (!made.success) return fail(made.reason);
+      if (!made.success) return fail(readGeometryFailureReason(made));
       admitted = made.value;
     }
 
@@ -268,7 +270,7 @@ export function constructionSplitRealize(
         hostBasis,
         n,
       );
-      if (!read.success) return fail(read.reason);
+      if (!read.success) return fail(readGeometryFailureReason(read));
       const rail: IConstructionSplitRealizeRail = read.value;
       const bandResult = createConstructionSplitBand({
         name: child.band,
@@ -289,7 +291,7 @@ export function constructionSplitRealize(
         ...(seam === undefined ? {} : { seam }),
       });
       if (!bandResult.success)
-        return fail(`band ${child.band}: ${bandResult.reason}`);
+        return fail(`band ${child.band}: ${readGeometryFailureReason(bandResult)}`);
       const band = bandResult.value;
       // A composed end's band reads its loop from its owners between columns too: the host's ring on the arc, the shared seam on the chord.
       const exactLoop =
@@ -313,7 +315,7 @@ export function constructionSplitRealize(
           );
       // Without a rail or host cut there is no exact edge to refuse.
       if (edgeResult !== undefined && !edgeResult.success)
-        return fail(`band ${child.band}: ${edgeResult.reason}`);
+        return fail(`band ${child.band}: ${readGeometryFailureReason(edgeResult)}`);
       const edge: IAutoMovieConstructionBandEdge | undefined =
         edgeResult === undefined ? undefined : edgeResult.value;
       const rounded: IAutoMovieSolidSurface =

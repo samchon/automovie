@@ -66,5 +66,5 @@ function prepared(speed: number): IAutoMovieMotionConveyor.IPrepared {
     orientation: { type: "tangent", axis: { x: 1, y: 0, z: 0 } },
   });
   if (!result.success) throw new Error(result.errors[0]!.reason);
-  return result.data;
+  return result.value;
 }

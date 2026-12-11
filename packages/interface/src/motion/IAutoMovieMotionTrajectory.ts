@@ -1,7 +1,7 @@
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
 import type { IAutoMovieErrorRange } from "../validation/IAutoMovieErrorRange";
-import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type {
   IAutoMovieMotionTrajectoryClothoid,
 } from "./IAutoMovieMotionTrajectoryClothoid";
@@ -466,7 +466,7 @@ export namespace IAutoMovieMotionTrajectory {
   /**
    * The result of planning a trajectory or reporting its authored defects.
    */
-  export type IResult = IAutoMovieValidation<IPlan, IError>;
+  export type IResult = IAutoMovieResult<IPlan, IError>;
 
   /** A trajectory constraint and the range of admissible repairs, if known. */
   export interface IError extends IAutoMovieConstraintError {

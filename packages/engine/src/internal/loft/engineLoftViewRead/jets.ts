@@ -1,9 +1,11 @@
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieViewSectionField,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineViewSection } from "../../../geometry/AutoMovieEngineViewSection";
@@ -24,7 +26,7 @@ import { structure } from "./structure";
 export function jets(
   source: IAutoMovieLoftViewSource.ISource,
   station: number,
-): IAutoMovieResult<IAutoMovieLoftViewRead.IJets> {
+): IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError> {
   try {
     structure(source);
     const extents: IAutoMovieViewSectionField.IStationJet[] =
@@ -148,6 +150,6 @@ export function jets(
       );
     return { success: true, value: out };
   } catch (error: unknown) {
-    return { success: false, reason: fault(station, error) };
+    return refuseGeometry("measurement", fault(station, error));
   }
 }

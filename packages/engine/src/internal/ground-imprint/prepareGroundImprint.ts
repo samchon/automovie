@@ -2,7 +2,7 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionGround,
   IAutoMovieMotionInterval,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -45,7 +45,7 @@ import { readNoGroundImprint } from "./readNoGroundImprint";
  */
 export function prepareGroundImprint(
   props: AutoMovieEngineGroundImprint.IProps,
-): IAutoMovieValidation<AutoMovieEngineGroundImprint.IPrepared, IAutoMovieConstraintError> {
+): IAutoMovieResult<AutoMovieEngineGroundImprint.IPrepared, IAutoMovieConstraintError> {
   const { compliance, depth, compression, repose, spacing }: AutoMovieEngineGroundImprint.IMaterial =
     props.material;
   const errors: IAutoMovieConstraintError[] = [];
@@ -264,7 +264,7 @@ export function prepareGroundImprint(
   const ground: IAutoMovieMotionGround = props.ground;
   return {
     success: true,
-    data: {
+    value: {
       at:
         stamps.length === 0
           ? (): IAutoMovieMotionGround => ground

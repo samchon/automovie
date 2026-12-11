@@ -1,3 +1,4 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -9,6 +10,7 @@ import type {
   IAutoMovieSolidMeshLoop,
   IAutoMovieSolidMeshPlan,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftAdmissionError } from "../../geometry/AutoMovieEngineLoftAdmissionError";
@@ -31,25 +33,19 @@ import { gridSolidMeshTouches } from "./gridSolidMeshTouches";
 export function gridSolidMesh(
   mesh: IAutoMovieSolidMesh.IMesh,
   input: IAutoMovieSolidMesh.IFace,
-): IAutoMovieResult<IAutoMovieGridSolidMeshGrid | null> {
+): IAutoMovieResult<IAutoMovieGridSolidMeshGrid | null, IAutoMovieGeometryError> {
   const { surface, stations, phases, loops }: IAutoMovieSolidMesh.IFace = input;
   const period: number | undefined = surface.period;
   if (
     mesh.positions.length % 3 !== 0 ||
     mesh.coordinates.length !== mesh.positions.length
   )
-    return {
-      success: false,
-      reason: "face requires aligned indexed position/chart buffers",
-    };
+    return refuseGeometry("mesh", "face requires aligned indexed position/chart buffers");
   if (
     (period !== undefined && period <= 0) ||
     (surface.orientation !== 1 && surface.orientation !== -1)
   )
-    return {
-      success: false,
-      reason: "face needs a positive period and a declared orientation sign",
-    };
+    return refuseGeometry("mesh", "face needs a positive period and a declared orientation sign");
   if (
     stations.some(
       (value: number, k: number): boolean => k > 0 && value <= stations[k - 1]!,
@@ -58,29 +54,22 @@ export function gridSolidMesh(
       (value: number, k: number): boolean => k > 0 && value <= phases[k - 1]!,
     )
   )
-    return {
-      success: false,
-      reason: "face grid needs strictly increasing coordinates",
-    };
+    return refuseGeometry("mesh", "face grid needs strictly increasing coordinates");
   if (stations.length < 2 || phases.length < 2)
     return { success: true, value: null };
   if (
     period !== undefined &&
     (phases.length < 3 || phases[phases.length - 1]! - phases[0]! >= period)
   )
-    return {
-      success: false,
-      reason:
-        "periodic face needs at least three phases inside one unrepeated period",
-    };
+    return refuseGeometry("mesh", "periodic face needs at least three phases inside one unrepeated period");
   const base: number = mesh.positions.length / 3;
   const chart: Map<number, Readonly<AutoMovieVector2Tuple>> = new Map();
-  const collected: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[]> =
+  const collected: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[], IAutoMovieGeometryError> =
     AutoMovieEngineSolidMeshAuthorities.collect(mesh, loops, chart, period);
   if (!collected.success) return collected;
   const trim: IAutoMovieSolidMeshConstraints.ISegment[] = collected.value;
   const authorityResult: IAutoMovieResult<
-    IAutoMovieSolidMeshConstraints.ISegment[]
+    IAutoMovieSolidMeshConstraints.ISegment[], IAutoMovieGeometryError
   > = AutoMovieEngineSolidMeshAuthorities.domainSegments(
     mesh,
     input,
@@ -101,13 +90,10 @@ export function gridSolidMesh(
         read = surface.jet(u, v);
       } catch (error: unknown) {
         if (error instanceof AutoMovieEngineLoftAdmissionError)
-          return {
-            success: false,
-            reason: `face grid has unavailable source physical2: ${error.message}`,
-          };
+          return refuseGeometry("mesh", `face grid has unavailable source physical2: ${error.message}`);
         throw error;
       }
-      const copied: IAutoMovieResult<IAutoMovieSolidSurface.IJet> = gridSolidMeshCopy(
+      const copied: IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError> = gridSolidMeshCopy(
         read,
       );
       if (!copied.success) return copied;
@@ -128,10 +114,7 @@ export function gridSolidMesh(
   // A grid without second-direction jets has a zero metric, or none at all
   // when it has no first-direction jets either.
   if (second === 0)
-    return {
-      success: false,
-      reason: "face grid has no representable uniform metric",
-    };
+    return refuseGeometry("mesh", "face grid has no representable uniform metric");
   const metric: number = Math.sqrt(second / first);
   const samples: Map<number, IAutoMovieGridSolidMeshSample> = new Map();
   const reserved: Map<number, number> = new Map();
@@ -144,10 +127,7 @@ export function gridSolidMesh(
     const key: string = coordinateKey(point[0], point[1]);
     const known: number | undefined = authorities.get(key);
     if (known !== undefined && known !== id)
-      return {
-        success: false,
-        reason: "face has coincident distinct source authorities",
-      };
+      return refuseGeometry("mesh", "face has coincident distinct source authorities");
     authorities.set(key, id);
   }
   function at(i: number, j: number): number {
@@ -262,10 +242,7 @@ export function gridSolidMesh(
     period !== undefined &&
     dv.some((gap: number): boolean => gap > period / 2)
   )
-    return {
-      success: false,
-      reason: "periodic face grid exceeds the local half-period family",
-    };
+    return refuseGeometry("mesh", "periodic face grid exceeds the local half-period family");
   const kept: boolean[][] = stations.map((u: number, i: number): boolean[] =>
     phases.map((v: number, j: number): boolean =>
       classify(
@@ -461,7 +438,7 @@ export function gridSolidMesh(
       return false;
     return source(u, v);
   }
-  const domain: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[]> =
+  const domain: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[], IAutoMovieGeometryError> =
     domainSolidMesh(chart, barriers, stations, phases, at, period);
   if (!domain.success) return domain;
   const interior: number[] = [];
@@ -473,7 +450,7 @@ export function gridSolidMesh(
         !residual(stations[i]!, phases[j]!)
       )
         continue;
-      const contact: IAutoMovieResult<boolean> =
+      const contact: IAutoMovieResult<boolean, IAutoMovieGeometryError> =
         AutoMovieEngineSolidMeshConstraints.contains(
           chart,
           barriers,

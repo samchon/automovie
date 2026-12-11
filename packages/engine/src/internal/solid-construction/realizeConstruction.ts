@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstruction,
@@ -25,6 +26,7 @@ import type {
   IAutoMovieSolidTrim,
   IAutoMovieViewLoft,
   IAutoMovieViewPart,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftStations } from "../../geometry/AutoMovieEngineLoftStations";
@@ -169,13 +171,13 @@ export function realizeConstruction(
     node: IAutoMovieConstructionView | IAutoMovieConstructionSource,
   ): void {
     try {
-      const part: IAutoMovieResult<IAutoMovieViewPart> =
+      const part: IAutoMovieResult<IAutoMovieViewPart, IAutoMovieGeometryError> =
         partConstructionViews(node, props.sources);
       if (!part.success)
         return report(
           node.name,
           node.type === "source" ? "source" : "axis",
-          part.reason,
+          readGeometryFailureReason(part),
         );
       const loft: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(
         part.value,
@@ -186,9 +188,9 @@ export function realizeConstruction(
       const override: IAutoMovieConstructionState.IOverride | undefined =
         state.overrides.get(node.name);
       if (override !== undefined) {
-        const replaced: IAutoMovieResult<IAutoMovieLoftChain> =
+        const replaced: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError> =
           override.apply(chain);
-        if (!replaced.success) override.error = replaced.reason;
+        if (!replaced.success) override.error = readGeometryFailureReason(replaced);
         else {
           chain = replaced.value;
           override.applied = true;
@@ -293,7 +295,7 @@ export function realizeConstruction(
         .get(node.seed.partFace)!
         .layers.map((l: IAutoMovieLoftChain.ILayer): number => l.y);
       const seedResult: IAutoMovieResult<
-        IAutoMovieSolidIntersection.IInput["seed"]
+        IAutoMovieSolidIntersection.IInput["seed"], IAutoMovieGeometryError
       > = createConstructionSeeds(
         node.seed,
         partSurface,
@@ -302,7 +304,7 @@ export function realizeConstruction(
         face,
         tolerance,
       );
-      if (!seedResult.success) return fail("seed", seedResult.reason);
+      if (!seedResult.success) return fail("seed", readGeometryFailureReason(seedResult));
       const seed: IAutoMovieSolidIntersection.IInput["seed"] = seedResult.value;
       const parameter: IAutoMovieSolidIntersection.IParameter =
         parameterConstructionViews(node.parameter);
@@ -336,14 +338,14 @@ export function realizeConstruction(
           diff: node.kind === "diff",
         };
       }
-      const width: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"]> =
+      const width: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"], IAutoMovieGeometryError> =
         createConstructionWidths(
           node.partWidth,
           node.hostWidth,
           parameter.kind === "phase",
           traced,
         );
-      if (!width.success) return fail("width", width.reason);
+      if (!width.success) return fail("width", readGeometryFailureReason(width));
       input = {
         seed,
         parameter,

@@ -55,7 +55,7 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
     const along = AutoMovieEngineMotionChain.alongCurve;
     const args = {
       links,
-      path: open.data,
+      path: open.value,
       head: (t: number): number => 3 + t,
       twist: (distance: number): number => 120 * distance,
     };
@@ -95,7 +95,7 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
 
     const circuit = along({
       ...args,
-      path: closed.data,
+      path: closed.value,
       head: (t: number): number => t,
     });
     if (!circuit.success) throw new Error(circuit.fix);
@@ -113,7 +113,7 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
     const gap = along({ ...args, links: [{ ...links[0]!, gap: -1 }, links[1]!] });
     const tooLong = [{ link: "a", length: 9 }];
     const openShort = along({ ...args, links: tooLong });
-    const closedShort = along({ ...args, path: closed.data, links: tooLong });
+    const closedShort = along({ ...args, path: closed.value, links: tooLong });
     assert.ok(
       !empty.success &&
         empty.type === "links" &&
@@ -157,7 +157,7 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
     const result: ReturnType<typeof AutoMovieEngineMotionPath.prepare> =
       AutoMovieEngineMotionPath.prepare(props);
     if (!result.success) throw new Error(result.errors[0]!.fix);
-    return result.data;
+    return result.value;
   }
 
   function refuses(
@@ -398,7 +398,7 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
       });
     if (!plan.success) throw new Error("the route must plan");
     const route: AutoMovieEngineMotionPath.IPrepared =
-      AutoMovieEngineMotionPath.fromPlan(plan.data);
+      AutoMovieEngineMotionPath.fromPlan(plan.value);
     const bend: AutoMovieEngineMotionPath.ISample = route.at(5 + Math.PI);
     assert.ok(
       nclose(route.length, 5 + 2 * Math.PI, 1e-9) &&

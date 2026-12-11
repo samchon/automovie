@@ -28,7 +28,7 @@ import {
   type IAutoMoviePerformShotProps,
   type IAutoMoviePerformedShot,
   type IAutoMovieConstraintError,
-  type IAutoMovieValidation,
+  type IAutoMovieResult,
   type IAutoMovieResolvePerformShotTarget,
   type IAutoMovieResumeActorSynthesisRuntime,
   type IAutoMovieShotDefinition,
@@ -164,7 +164,7 @@ export namespace AutoMovieEngineShot {
         (finding: IAutoMovieConstraintViolation): boolean => finding.severity === "error",
       );
     }
-    function failure(): IAutoMovieValidation.IFailure<IAutoMovieConstraintError> {
+    function failure(): IAutoMovieResult.IFailure<IAutoMovieConstraintError> {
       return { success: false, ...foldConstraintFindings(out.items) };
     }
     const formationMotions: readonly IAutoMovieFormationMotion[] =

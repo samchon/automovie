@@ -1,9 +1,11 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionComposedEnd,
   IAutoMovieConstructionSkinCut,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
@@ -15,7 +17,7 @@ export function sectionConstructionComposedEnd(
   cut: IAutoMovieConstructionSkinCut.ICut,
   into: 1 | -1,
   samples: number,
-): IAutoMovieResult<IAutoMovieConstructionComposedEnd.ISection> {
+): IAutoMovieResult<IAutoMovieConstructionComposedEnd.ISection, IAutoMovieGeometryError> {
   let sum: AutoMovieVector3Tuple = [0, 0, 0];
   for (let k: number = 0; k < samples; ++k) {
     const psi: number = (2 * Math.PI * k) / samples;
@@ -28,10 +30,7 @@ export function sectionConstructionComposedEnd(
     sum,
   );
   if (axis === null)
-    return {
-      success: false,
-      reason: `the stations of ${name} have no mean direction across its section`,
-    };
+    return refuseGeometry("construction", `the stations of ${name} have no mean direction across its section`);
   const section: IAutoMovieConstructionComposedEnd.ISection = {
     name,
     axis,

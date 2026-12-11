@@ -2,6 +2,7 @@ import type {
   AutoMovieVector2Tuple,
   IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
@@ -15,7 +16,7 @@ export function solidMeshPlanClear(
   edges: readonly IAutoMovieSolidMeshConstraints.ISegment[],
   candidate: IAutoMovieSolidMeshConstraints.ISegment,
   period: number | undefined,
-): IAutoMovieResult<boolean> {
+): IAutoMovieResult<boolean, IAutoMovieGeometryError> {
   const a: Readonly<AutoMovieVector2Tuple> = vertices.get(candidate.a)!;
   const stored: Readonly<AutoMovieVector2Tuple> = vertices.get(candidate.b)!;
   const b: Readonly<AutoMovieVector2Tuple> = [

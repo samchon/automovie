@@ -1,7 +1,9 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitBand,
   IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
@@ -17,7 +19,7 @@ import type { ICorrespondenceConstructionPortCurveUnwrapped } from "./ICorrespon
 export function correspondenceConstructionPortCurvePhases(
   child: IAutoMovieConstructionSplitBand.ISide,
   loop: readonly AutoMovieVector3Tuple[],
-): IAutoMovieResult<number[]> {
+): IAutoMovieResult<number[], IAutoMovieGeometryError> {
   const turn: number = 2 * Math.PI;
   const samples: number = 8 * loop.length;
   function at(psi: number): AutoMovieVector3Tuple {
@@ -51,10 +53,7 @@ export function correspondenceConstructionPortCurvePhases(
     area,
   );
   if (normal === null)
-    return {
-      success: false,
-      reason: "the child's rail ring encloses no area",
-    };
+    return refuseGeometry("construction", "the child's rail ring encloses no area");
   const d0: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
     ring[0]!,
     centre,
@@ -69,10 +68,7 @@ export function correspondenceConstructionPortCurvePhases(
     ),
   );
   if (axis === null)
-    return {
-      success: false,
-      reason: "the child's rail ring starts at its centroid",
-    };
+    return refuseGeometry("construction", "the child's rail ring starts at its centroid");
   // Bound after the refusal, so the hoisted readers below see a present axis.
   const e1: AutoMovieVector3Tuple = axis;
   const e2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
@@ -94,7 +90,7 @@ export function correspondenceConstructionPortCurvePhases(
   function unwrap(
     values: number[],
     what: string,
-  ): IAutoMovieResult<ICorrespondenceConstructionPortCurveUnwrapped> {
+  ): IAutoMovieResult<ICorrespondenceConstructionPortCurveUnwrapped, IAutoMovieGeometryError> {
     const angles: number[] = [values[0]!];
     for (let j: number = 1; j <= values.length; ++j)
       angles.push(
@@ -103,24 +99,18 @@ export function correspondenceConstructionPortCurvePhases(
     const total: number = angles[values.length]! - angles[0]!;
     const sense: 1 | -1 = total > 0 ? 1 : -1;
     if (Math.abs(Math.abs(total) - turn) >= 1e-6)
-      return {
-        success: false,
-        reason: `the ${what} turns ${total.toFixed(6)} rad round the child's rail centroid, not once`,
-      };
+      return refuseGeometry("construction", `the ${what} turns ${total.toFixed(6)} rad round the child's rail centroid, not once`);
     for (let j: number = 1; j < angles.length; ++j)
       if (sense * (angles[j]! - angles[j - 1]!) <= 0)
-        return {
-          success: false,
-          reason: `the ${what}'s angle round the child's rail centroid is not monotone at ${j - 1}`,
-        };
+        return refuseGeometry("construction", `the ${what}'s angle round the child's rail centroid is not monotone at ${j - 1}`);
     return { success: true, value: { angles, sense } };
   }
-  const rimResult: IAutoMovieResult<ICorrespondenceConstructionPortCurveUnwrapped> = unwrap(
+  const rimResult: IAutoMovieResult<ICorrespondenceConstructionPortCurveUnwrapped, IAutoMovieGeometryError> = unwrap(
     ring.map(angle),
     "child's rail ring",
   );
   if (!rimResult.success) return rimResult;
-  const lapResult: IAutoMovieResult<ICorrespondenceConstructionPortCurveUnwrapped> = unwrap(
+  const lapResult: IAutoMovieResult<ICorrespondenceConstructionPortCurveUnwrapped, IAutoMovieGeometryError> = unwrap(
     loop.map(angle),
     "loop",
   );
@@ -159,10 +149,7 @@ export function correspondenceConstructionPortCurvePhases(
       direction *
       ((((direction * (found[k]! - out[k - 1]!)) % turn) + turn) % turn);
     if (!(step !== 0))
-      return {
-        success: false,
-        reason: `the child's rail phase does not advance at column ${k}`,
-      };
+      return refuseGeometry("construction", `the child's rail phase does not advance at column ${k}`);
     out.push(out[k - 1]! + step);
   }
   return { success: true, value: out };

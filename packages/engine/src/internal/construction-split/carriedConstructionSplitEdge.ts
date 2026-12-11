@@ -1,9 +1,11 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionPortField,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
@@ -19,7 +21,7 @@ export function carriedConstructionSplitEdge(
   rail: (psi: number) => [number, number, number],
   childPhases: readonly number[],
   start?: (clock: number) => IAutoMovieConstructionBandEdge.ILoopJet,
-): IAutoMovieResult<IAutoMovieConstructionBandEdge> {
+): IAutoMovieResult<IAutoMovieConstructionBandEdge, IAutoMovieGeometryError> {
   const n: number = childPhases.length;
   const turn: number = 2 * Math.PI;
   const sense: number = Math.sign(childPhases[n - 1]! - childPhases[0]!);
@@ -34,11 +36,7 @@ export function carriedConstructionSplitEdge(
       (sense > 0 ? 1 + delta.slopes[0] > 0 : 1 - delta.slopes[1] > 0)
     )
   )
-    return {
-      success: false,
-      reason:
-        "the child's phase between the band's columns does not advance with its clock",
-    };
+    return refuseGeometry("construction", "the child's phase between the band's columns does not advance with its clock");
 
   /** Read the child's phase at a band clock with two derivatives. */
   function phase(c: number): [number, number, number] {

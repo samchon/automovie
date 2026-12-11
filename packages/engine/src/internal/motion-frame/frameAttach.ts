@@ -1,7 +1,7 @@
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
@@ -21,7 +21,7 @@ import { weightedQuaternionRow } from "./weightedQuaternionRow";
  */
 export function frameAttach(
   attachment: AutoMovieEngineMotionFrame.IAttachment,
-): IAutoMovieValidation<AutoMovieEngineMotionFrame.IAttached, AutoMovieEngineMotionFrame.IAttachmentError> {
+): IAutoMovieResult<AutoMovieEngineMotionFrame.IAttached, AutoMovieEngineMotionFrame.IAttachmentError> {
   const { child, time, parents } = attachment;
   if (!parents.length)
     return {
@@ -141,7 +141,7 @@ export function frameAttach(
   }
   return {
     success: true,
-    data: {
+    value: {
       offsets,
       transform,
       sample: (t) =>

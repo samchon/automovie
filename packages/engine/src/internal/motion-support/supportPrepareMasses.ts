@@ -52,6 +52,6 @@ export function supportPrepareMasses<Link extends string>(
         centre: spatialFramePreparePoint(frame(link))(centre),
       }),
     );
-    return { success: true, data };
+    return { success: true, value: data };
   };
 }

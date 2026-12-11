@@ -2,7 +2,7 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieErrorRange,
   IAutoMovieMotionVehicle,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { vehiclePrepareAckermann } from "../internal/motion-vehicle/vehiclePrepareAckermann";
@@ -52,7 +52,7 @@ export namespace AutoMovieEngineMotionVehicle {
     >,
   ): (
     path: Pick<IAutoMovieMotionVehicle.IAckermann, "curvature" | "reverse">,
-  ) => IAutoMovieValidation<IAutoMovieMotionVehicle.ISteer, IRadiusError> {
+  ) => IAutoMovieResult<IAutoMovieMotionVehicle.ISteer, IRadiusError> {
     return vehiclePrepareAckermann(props);
   }
 
@@ -310,7 +310,7 @@ export namespace AutoMovieEngineMotionVehicle {
       ISlip,
       "wheelbase" | "track" | "rear" | "front" | "friction" | "peak"
     >,
-  ) => IAutoMovieValidation<ISlipResult, ISlipError> {
+  ) => IAutoMovieResult<ISlipResult, ISlipError> {
     return vehiclePrepareSlip(vehicle);
   }
 }

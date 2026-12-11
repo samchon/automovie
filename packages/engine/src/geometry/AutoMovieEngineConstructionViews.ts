@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
   IAutoMovieViewAxis,
   IAutoMovieViewPart,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { CONSTRUCTION_VIEWS_SCALE } from "../internal/solid-construction/CONSTRUCTION_VIEWS_SCALE";
@@ -43,7 +44,7 @@ export namespace AutoMovieEngineConstructionViews {
   export function part(
     view: IAutoMovieConstructionView | IAutoMovieConstructionSource,
     sources?: ReadonlyMap<string, IAutoMovieViewPart>,
-  ): IAutoMovieResult<IAutoMovieViewPart> {
+  ): IAutoMovieResult<IAutoMovieViewPart, IAutoMovieGeometryError> {
     return partConstructionViews(view, sources);
   }
 
@@ -58,7 +59,7 @@ export namespace AutoMovieEngineConstructionViews {
    */
   export function frame(
     axis: IAutoMovieConstructionAxis,
-  ): IAutoMovieResult<IAutoMovieViewAxis.IAxis> {
+  ): IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError> {
     return frameConstructionViews(axis);
   }
 

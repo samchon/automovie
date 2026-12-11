@@ -1,3 +1,4 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandEdge,
@@ -5,6 +6,7 @@ import type {
   IAutoMovieConstructionPortField,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
@@ -26,7 +28,7 @@ import { periodicConstructionPortField } from "./periodicConstructionPortField";
 
 export function createConstructionPortBand(
   input: IAutoMovieConstructionPortBand.IInput,
-): IAutoMovieResult<IAutoMovieConstructionBandEdge> {
+): IAutoMovieResult<IAutoMovieConstructionBandEdge, IAutoMovieGeometryError> {
   const {
     host,
     curve,
@@ -42,10 +44,7 @@ export function createConstructionPortBand(
     return (turn * k) / n;
   }
   if (field.length !== n || curve.addresses.length !== n)
-    return {
-      success: false,
-      reason: `the band has ${n} columns, ${field.length} factors and ${curve.addresses.length} port points`,
-    };
+    return refuseGeometry("construction", `the band has ${n} columns, ${field.length} factors and ${curve.addresses.length} port points`);
 
   // Each column's cross speeds, the column strip's own ribbons: factor times the column's chord over each side's speed along its direction.
   const sense: number = Math.sign(childPhases[n - 1]! - childPhases[0]!);
@@ -84,22 +83,14 @@ export function createConstructionPortBand(
 
   // Admission from the fields' own bounds: positive speeds and a monotone correspondence.
   if (ga.bounds[0] <= 0 || gb.bounds[0] <= 0)
-    return {
-      success: false,
-      reason:
-        "a side's cross speed between the band's columns is not positive",
-    };
+    return refuseGeometry("construction", "a side's cross speed between the band's columns is not positive");
   if (
     !(
       sense !== 0 &&
       (sense > 0 ? 1 + delta.slopes[0] > 0 : 1 - delta.slopes[1] > 0)
     )
   )
-    return {
-      success: false,
-      reason:
-        "the part's phase between the band's columns does not advance with its clock",
-    };
+    return refuseGeometry("construction", "the part's phase between the band's columns does not advance with its clock");
 
   /** Read the part's phase at a band clock, with two derivatives. */
   function phase(c: number): [number, number, number] {
@@ -131,10 +122,7 @@ export function createConstructionPortBand(
         y0 + curve.semi * Math.min(...products) < host.domain[0] ||
         y0 + curve.semi * Math.max(...products) > host.domain[1]
       )
-        return {
-          success: false,
-          reason: `the band reads the host past its domain inside the port curve between columns ${k} and ${k + 1}`,
-        };
+        return refuseGeometry("construction", `the band reads the host past its domain inside the port curve between columns ${k} and ${k + 1}`);
     }
     if (child.surface.domain !== undefined) {
       const rho: [number, number] = child.rail.range(
@@ -146,10 +134,7 @@ export function createConstructionPortBand(
         rho[0] - Math.max(0, -child.into * reach) < child.surface.domain[0] ||
         rho[1] + Math.max(0, child.into * reach) > child.surface.domain[1]
       )
-        return {
-          success: false,
-          reason: `the band reads the part past its domain on its kept side of its rail between columns ${k} and ${k + 1}`,
-        };
+        return refuseGeometry("construction", `the band reads the part past its domain on its kept side of its rail between columns ${k} and ${k + 1}`);
     }
   }
 

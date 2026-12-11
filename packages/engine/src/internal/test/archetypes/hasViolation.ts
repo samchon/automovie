@@ -1,12 +1,12 @@
 import {
   type AutoMovieViolationKind,
   type IAutoMovieConstraintError,
-  type IAutoMovieValidation,
+  type IAutoMovieResult,
 } from "@automovie/interface";
 
 /** Match a violation kind and path fragment only on an unsuccessful validation. */
 export function hasViolation(
-  v: IAutoMovieValidation<unknown, IAutoMovieConstraintError>,
+  v: IAutoMovieResult<unknown, IAutoMovieConstraintError>,
   kind: AutoMovieViolationKind,
   pathIncludes: string,
 ): boolean {

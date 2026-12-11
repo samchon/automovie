@@ -1,8 +1,10 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   IAutoMovieConstructionPortCurve,
   IAutoMovieConstructionPortField,
   IAutoMovieConstructionPortLoop,
   IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidCycle } from "../../geometry/AutoMovieEngineSolidCycle";
@@ -17,7 +19,7 @@ export function curveConstructionPortCurve(
   loop: IAutoMovieConstructionPortLoop,
   count: number,
   period: number | undefined,
-): IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve> {
+): IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve, IAutoMovieGeometryError> {
   const columns: ICurveConstructionPortCurveColumns = chartConstructionPortCurve(
     loop,
     count,
@@ -27,11 +29,7 @@ export function curveConstructionPortCurve(
       ? constantConstructionPortField(1)
       : periodicConstructionPortField(loop.shape);
   if (share.bounds[0] <= 0)
-    return {
-      success: false,
-      reason:
-        "the port curve's share between columns is not positive everywhere",
-    };
+    return refuseGeometry("construction", "the port curve's share between columns is not positive everywhere");
   const y0: number = loop.centre.station * 1000;
   const p0: number = loop.centre.phase;
   const a: number = loop.semi.stationMetres * 1000;

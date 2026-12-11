@@ -14,10 +14,10 @@ describe("vehiclePrepareSlip", () => {
     const result = vehiclePrepareSlip(car)(path);
     assert.ok(result.success);
     const forward: number = Math.sqrt(1 - (1.2 * 0.05) ** 2);
-    assert.deepEqual(result.data.steer, readAckermannSteer(2.6, 0.75, 0.05, 0.05, forward));
-    assert.equal(result.data.rear, 0);
-    assert.equal(result.data.wheel, 5 * forward);
-    assert.equal(result.data.held, true);
+    assert.deepEqual(result.value.steer, readAckermannSteer(2.6, 0.75, 0.05, 0.05, forward));
+    assert.equal(result.value.rear, 0);
+    assert.equal(result.value.wheel, 5 * forward);
+    assert.equal(result.value.held, true);
   });
 
   test("refuses curvature, grip and drift angle at their feasible bounds", () => {
@@ -45,15 +45,15 @@ describe("vehiclePrepareSlip", () => {
   test("locks the wheels and loses grip under a handbrake on a bend", () => {
     const result = vehiclePrepareSlip(car)({ ...path, handbrake: true });
     assert.ok(result.success);
-    assert.equal(result.data.wheel, 0);
-    assert.equal(result.data.held, false);
+    assert.equal(result.value.wheel, 0);
+    assert.equal(result.value.held, false);
   });
 
   test("slips the rear axle by the drift angle on a straight", () => {
     const result = vehiclePrepareSlip(car)({ ...path, curvature: 0, angle: 10 });
     assert.ok(result.success);
-    assert.ok(nclose(result.data.rear, -10, 1e-12));
-    assert.equal(result.data.held, false);
+    assert.ok(nclose(result.value.rear, -10, 1e-12));
+    assert.equal(result.value.held, false);
   });
 });
 
@@ -80,9 +80,9 @@ describe("vehiclePrepareSlip > chassis", () => {
     const free = slip(STRAIGHT);
     const locked = slip({ ...STRAIGHT, handbrake: true });
     assert.ok(free.success && locked.success);
-    assert.ok(nclose(free.data.steer.mean, -30, TOLERANCE));
-    assert.ok(nclose(free.data.wheel, 2 * Math.sqrt(3), TOLERANCE));
-    assert.equal(locked.data.wheel, 0);
+    assert.ok(nclose(free.value.steer.mean, -30, TOLERANCE));
+    assert.ok(nclose(free.value.wheel, 2 * Math.sqrt(3), TOLERANCE));
+    assert.equal(locked.value.wheel, 0);
   });
 
   test("aligns reversing front tires with their different contact velocities", () => {
@@ -95,7 +95,7 @@ describe("vehiclePrepareSlip > chassis", () => {
       reverse: true,
     });
     assert.ok(result.success);
-    const { steer, wheel, rear, held } = result.data;
+    const { steer, wheel, rear, held } = result.value;
     // A quarter-turn gives front-axle lateral speed -0.1 and longitudinal
     // speeds 1.5 and 0.3 at the two tires.
     const degrees = 180 / Math.PI;
@@ -116,7 +116,7 @@ describe("vehiclePrepareSlip > chassis", () => {
       const expected = ackermann(path);
       const result = slip(path);
       assert.ok(expected.success && result.success);
-      assert.deepEqual(result.data.steer, expected.data);
+      assert.deepEqual(result.value.steer, expected.value);
     }
   });
 

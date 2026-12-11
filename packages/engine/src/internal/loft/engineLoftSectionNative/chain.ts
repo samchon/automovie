@@ -1,7 +1,9 @@
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieLoftViewRead,
   IAutoMovieResult,
   IAutoMovieViewChain,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineViewChain } from "../../../geometry/AutoMovieEngineViewChain";
@@ -15,14 +17,10 @@ import { valued } from "./valued";
  */
 export function chain(
   inputs: IAutoMovieLoftViewRead.IValues,
-): IAutoMovieResult<IAutoMovieViewChain.ISection> {
+): IAutoMovieResult<IAutoMovieViewChain.ISection, IAutoMovieGeometryError> {
   if (!declares(inputs))
-    return {
-      success: false,
-      reason:
-        "the source declares no touch offset or split; it is a four-quarter section",
-    };
-  const input: IAutoMovieResult<IAutoMovieViewChain.IFieldInput> =
+    return refuseGeometry("surface", "the source declares no touch offset or split; it is a four-quarter section");
+  const input: IAutoMovieResult<IAutoMovieViewChain.IFieldInput, IAutoMovieGeometryError> =
     valued(inputs);
   if (!input.success) return input;
   const prepared: IAutoMovieViewChain.ISection = AutoMovieEngineViewChain.of(
@@ -30,5 +28,5 @@ export function chain(
   );
   return prepared.fault === null
     ? { success: true, value: prepared }
-    : { success: false, reason: prepared.fault };
+    : refuseGeometry("surface", prepared.fault);
 }

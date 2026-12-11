@@ -25,8 +25,8 @@ const byId = new Map<string, IAutoMovieAffordance>(
 describe("prepareArticulationInputs", (): void => {
   test("every articulating joint reads through one shared link table", (): void => {
     const read = prepareArticulationInputs(byId);
-    assert.deepEqual(read("door", 45), { success: true, data: { id: "door", travel: 45 } });
-    assert.deepEqual(read("handle", 90), { success: true, data: { id: "door", travel: 45 } });
+    assert.deepEqual(read("door", 45), { success: true, value: { id: "door", travel: 45 } });
+    assert.deepEqual(read("handle", 90), { success: true, value: { id: "door", travel: 45 } });
     const outside = read("door", 91);
     assert.ok(!outside.success);
     assert.deepEqual(

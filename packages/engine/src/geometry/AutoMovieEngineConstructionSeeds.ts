@@ -4,6 +4,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { CONSTRUCTION_SEEDS_GRID } from "../internal/solid-construction/CONSTRUCTION_SEEDS_GRID";
@@ -56,7 +57,7 @@ export namespace AutoMovieEngineConstructionSeeds {
     face: number,
     tolerance: number,
     trace?: IAutoMovieConstructionSeedTrace.Sink,
-  ): IAutoMovieResult<IAutoMovieSolidIntersection.IInput["seed"]> {
+  ): IAutoMovieResult<IAutoMovieSolidIntersection.IInput["seed"], IAutoMovieGeometryError> {
     return createConstructionSeeds(
       seed,
       part,

@@ -1,8 +1,10 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshPlan,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidMeshConstraints } from "../../geometry/AutoMovieEngineSolidMeshConstraints";
@@ -22,14 +24,11 @@ export function legalizeSolidMesh(
     ids: readonly number[],
     charts: readonly [number, number][],
   ) => [number, number],
-): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> {
+): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError> {
   if (scale <= 0)
-    return {
-      success: false,
-      reason: "legalization metric scale must be positive",
-    };
+    return refuseGeometry("mesh", "legalization metric scale must be positive");
   if (period !== undefined && period <= 0)
-    return { success: false, reason: "legalization needs a positive period" };
+    return refuseGeometry("mesh", "legalization needs a positive period");
   const result: IAutoMovieSolidMeshPlan.ITriangle[] = triangles.map(
     (
       triangle: IAutoMovieSolidMeshPlan.ITriangle,
@@ -61,7 +60,7 @@ export function legalizeSolidMesh(
     count(segment.a, segment.b, 1);
   }
   const sides: Map<string, ILegalizeSolidMeshSide[]> = new Map();
-  function attach(triangle: number): IAutoMovieResult<undefined> {
+  function attach(triangle: number): IAutoMovieResult<undefined, IAutoMovieGeometryError> {
     for (let corner: number = 0; corner < 3; corner++) {
       const name: string = solidMeshTriangleEdgeKey(result[triangle]!, corner);
       const owners: ILegalizeSolidMeshSide[] = sides.get(name) ?? [];
@@ -71,10 +70,7 @@ export function legalizeSolidMesh(
       }
       owners.push({ triangle, corner });
       if (owners.length > 2)
-        return {
-          success: false,
-          reason: "legalization needs manifold diagonal incidence",
-        };
+        return refuseGeometry("mesh", "legalization needs manifold diagonal incidence");
       sides.set(name, owners);
     }
     return { success: true, value: undefined };
@@ -95,7 +91,7 @@ export function legalizeSolidMesh(
     }
   }
   for (let triangle: number = 0; triangle < result.length; triangle++) {
-    const attached: IAutoMovieResult<undefined> = attach(triangle);
+    const attached: IAutoMovieResult<undefined, IAutoMovieGeometryError> = attach(triangle);
     if (!attached.success) return attached;
   }
 
@@ -141,10 +137,7 @@ export function legalizeSolidMesh(
     if (occupied?.has(apart) === true || (pairs.get(apart) ?? 0) !== 0)
       continue;
     if (++flips > limit)
-      return {
-        success: false,
-        reason: `legalization exceeded Lawson's ${limit} flips for ${distinct} vertices; the incidence is inconsistent`,
-      };
+      return refuseGeometry("mesh", `legalization exceeded Lawson's ${limit} flips for ${distinct} vertices; the incidence is inconsistent`);
     const first: number = owners[0]!.triangle;
     const second: number = owners[1]!.triangle;
     detach(first);
@@ -152,7 +145,7 @@ export function legalizeSolidMesh(
     result[first] = made[0];
     result[second] = made[1];
     for (const triangle of [first, second]) {
-      const attached: IAutoMovieResult<undefined> = attach(triangle);
+      const attached: IAutoMovieResult<undefined, IAutoMovieGeometryError> = attach(triangle);
       if (!attached.success) return attached;
     }
     for (const triangle of [first, second])

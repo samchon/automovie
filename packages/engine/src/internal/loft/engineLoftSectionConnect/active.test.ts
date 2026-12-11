@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieLoftChain, IAutoMovieLoftSectionConnect, IAutoMovieLoftSectionSourceFamily, IAutoMovieLoftViewRead } from "@automovie/interface";
@@ -22,7 +23,7 @@ const chain = (sectionSpans?: IAutoMovieLoftSectionConnect.ISpan[]): IAutoMovieL
 });
 const bridge = (() => {
   const out = create({ station: 0, inputs }, { station: 5, inputs });
-  if (!out.success) throw new Error(out.reason);
+  if (!out.success) throw new Error(readGeometryFailureReason(out));
   return out.value;
 })();
 const mixed = (field: IAutoMovieLoftSectionSourceFamily, at: IAutoMovieLoftChain.ILayer): IAutoMovieLoftSectionConnect.ISpan => ({

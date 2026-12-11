@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   IAutoMovieLoftContract,
   IAutoMovieResult,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieSolidCycle,
   IAutoMovieSolidJoin,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { carrySolidBlendRail } from "../solid-blending/carrySolidBlendRail";
@@ -236,12 +238,12 @@ export function solidBodyMergeMerge(
   /*
    * Host rail including existing cross-face bisection observations.
    */
-  const railResult: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[]> =
+  const railResult: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[], IAutoMovieGeometryError> =
     solidClipRail(body, join, blend, index, input.count);
   if (!railResult.success)
     return fail(
       "rails",
-      `the host rail's crossing between two faces could not be placed: ${railResult.reason}`,
+      `the host rail's crossing between two faces could not be placed: ${readGeometryFailureReason(railResult)}`,
     );
   const rail: IAutoMovieSolidClip.IRailPoint[] = railResult.value;
 
@@ -353,14 +355,14 @@ export function solidBodyMergeMerge(
   /*
    * Existing clipping reason that triggers the returned-failure rollback.
    */
-  const clipped: IAutoMovieResult<undefined> = solidClipTrim(
+  const clipped: IAutoMovieResult<undefined, IAutoMovieGeometryError> = solidClipTrim(
     body,
     rail,
     blendFace,
     blend.host.kind,
     carried?.start.owner,
   );
-  if (!clipped.success) return fail("trim", clipped.reason);
+  if (!clipped.success) return fail("trim", readGeometryFailureReason(clipped));
   const published: IAutoMovieSolidBlendChain.IBlend =
     guidedSurface === blendSurface
       ? blend

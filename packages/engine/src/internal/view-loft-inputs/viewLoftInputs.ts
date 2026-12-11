@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   AutoMovieViewLoftInputsQuarters,
   AutoMovieViewLoftInputsScalar,
@@ -6,6 +7,7 @@ import type {
   IAutoMovieViewLoftInputsInputs,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineViewOutline } from "../../geometry/AutoMovieEngineViewOutline";
@@ -65,12 +67,12 @@ export function viewLoftInputs(
     }
     const source: IAutoMovieViewOutline.IOutline = prepared;
     return (station: number): number | null => {
-      const value: IAutoMovieResult<number> = AutoMovieEngineViewOutlineRead.value(
+      const value: IAutoMovieResult<number, IAutoMovieGeometryError> = AutoMovieEngineViewOutlineRead.value(
         source,
         station,
       );
       if (!value.success) {
-        report("outline", `${name}: ${value.reason}`);
+        report("outline", `${name}: ${readGeometryFailureReason(value)}`);
         return null;
       }
       return value.value;

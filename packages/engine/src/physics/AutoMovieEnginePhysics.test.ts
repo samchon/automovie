@@ -1218,7 +1218,7 @@ describe("AutoMovieEnginePhysics.prepareImpactRecoil", (): void => {
       AutoMovieEngineValidation.validatePoseResult(pose, ranged),
       {
         success: true,
-        data: undefined,
+        value: undefined,
       },
       "valid",
     );
@@ -1253,7 +1253,7 @@ describe("AutoMovieEnginePhysics.prepareImpactRecoil", (): void => {
         AutoMovieEngineValidation.validatePoseResult(elbow, elbowRig),
         AutoMovieEngineValidation.validatePoseResult(hip, hipRig),
       ],
-      [{ success: true, data: undefined }, { success: true, data: undefined }],
+      [{ success: true, value: undefined }, { success: true, value: undefined }],
       "both valid",
     );
 
@@ -1315,10 +1315,10 @@ describe("AutoMovieEnginePhysics.prepareImpactRecoil", (): void => {
         AutoMovieEngineValidation.validatePoseResult(p, stiff),
       ),
       [
-        { success: true, data: undefined },
-        { success: true, data: undefined },
-        { success: true, data: undefined },
-        { success: true, data: undefined },
+        { success: true, value: undefined },
+        { success: true, value: undefined },
+        { success: true, value: undefined },
+        { success: true, value: undefined },
       ],
       "all valid",
     );

@@ -1,7 +1,7 @@
-import type { IAutoMovieConstraintError, IAutoMovieValidation } from "@automovie/interface";
+import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
 
 /** Locate an empty support list at its entry point. */
-export function refuseEmptyGroundFit(path: string): IAutoMovieValidation.IFailure<IAutoMovieConstraintError> {
+export function refuseEmptyGroundFit(path: string): IAutoMovieResult.IFailure<IAutoMovieConstraintError> {
   return {
     success: false,
     errors: [{

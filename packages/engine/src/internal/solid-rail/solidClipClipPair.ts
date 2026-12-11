@@ -1,8 +1,10 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidClip,
   IAutoMovieSolidCycle,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { solidCyclePiece } from "../solid-cycle/solidCyclePiece";
@@ -29,7 +31,7 @@ export function solidClipClipPair(
     a: IAutoMovieSolidClip.IRailPoint,
     b: IAutoMovieSolidClip.IRailPoint,
   ) => IAutoMovieSolidCycle.INeighbour,
-): IAutoMovieResult<undefined> {
+): IAutoMovieResult<undefined, IAutoMovieGeometryError> {
   const f: IAutoMovieSolidBody.IFace = body.faces[face]!;
   const period: number | undefined = f.surface.period;
   const [e1, x1, e2, x2]: IAutoMovieSolidClip.IRailPoint[] = [
@@ -54,17 +56,11 @@ export function solidClipClipPair(
         p === null,
     )
   )
-    return {
-      success: false,
-      reason: `face ${f.surface.name} has no trim for the rail to cross`,
-    };
+    return refuseGeometry("construction", `face ${f.surface.name} has no trim for the rail to cross`);
   const a: IAutoMovieSolidCycle.ICycle = placed[0]![0];
   const b: IAutoMovieSolidCycle.ICycle = placed[1]![0];
   if (a === b || placed[2]![0] !== b || placed[3]![0] !== a)
-    return {
-      success: false,
-      reason: `the rail's two runs across face ${f.surface.name} do not each join its two trims`,
-    };
+    return refuseGeometry("construction", `the rail's two runs across face ${f.surface.name} do not each join its two trims`);
   /**
    * Walk a trim's arc between crossings, with (`step` 1) or against (-1).
    *
@@ -238,10 +234,7 @@ export function solidClipClipPair(
     }
     if (keeps(two) && !keeps(one)) chosen = two;
     else if (!keeps(one))
-      return {
-        success: false,
-        reason: `neither side of the rail's two runs across face ${f.surface.name} keeps the face past the rail`,
-      };
+      return refuseGeometry("construction", `neither side of the rail's two runs across face ${f.surface.name} keeps the face past the rail`);
   }
   f.cycles.splice(f.cycles.indexOf(a), 1, chosen);
   f.cycles.splice(f.cycles.indexOf(b), 1);

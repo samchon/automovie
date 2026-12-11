@@ -106,7 +106,7 @@ export namespace AutoMovieEngineShotContract {
       phase = "blocking";
       const blocked: IAutoMovieBlockedBeat = blockBeat(
         program.script,
-        authoredStage.data,
+        authoredStage.value,
         program.blocking,
         props.runtime.previous,
       );
@@ -120,10 +120,10 @@ export namespace AutoMovieEngineShotContract {
 
       phase = "stage";
       const prior: IPriorActors | null =
-        blocked.data.previous === null
+        blocked.value.previous === null
           ? null
           : new Map(
-              blocked.data.previous.actors.map(
+              blocked.value.previous.actors.map(
                 (
                   actor: IAutoMovieBeatEndActorState,
                 ): [string, IAutoMovieBeatEndActorState] => [actor.node, actor],
@@ -145,7 +145,7 @@ export namespace AutoMovieEngineShotContract {
           ...(warnings.length === 0 ? {} : { warnings }),
         };
       const staged: IAutoMovieStagedSet = resumePoses(
-        resumedStage.data,
+        resumedStage.value,
         prior,
       );
 
@@ -173,9 +173,9 @@ export namespace AutoMovieEngineShotContract {
           restFrames: props.runtime.restFrames,
           targetAt: props.runtime.targetAt,
           gaits: props.runtime.gaits,
-          blocking: blocked.data.blocking,
+          blocking: blocked.value.blocking,
           shotId: props.shot.id,
-          previous: blocked.data.previous,
+          previous: blocked.value.previous,
           surfaceGraphics: program.surfaceGraphics,
           flames: program.flames,
           fonts: props.runtime.fonts,
@@ -189,12 +189,12 @@ export namespace AutoMovieEngineShotContract {
           ...(warnings.length === 0 ? {} : { warnings }),
         };
 
-      const motions: IAutoMovieMotion[] = Object.values(performed.data.motions);
+      const motions: IAutoMovieMotion[] = Object.values(performed.value.motions);
       const source: IAutoMovieShotSourceOutput = {
         eventSamples: structuredClone(program.eventSamples),
         scene: staged.scene,
         motions,
-        shot: performed.data.shot,
+        shot: performed.value.shot,
       };
       phase = "contract";
       const measured: IAutoMovieRealizeShotContract.IResult = realizeShotContract(
@@ -247,14 +247,14 @@ export namespace AutoMovieEngineShotContract {
         };
 
       phase = "continuity";
-      const replantedNodes: string[] = performed.data.plants.map(
+      const replantedNodes: string[] = performed.value.plants.map(
           (entry: IAutoMoviePerformedShot.IPlant): string =>
             entry.node,
         );
       const continuityProps: IAutoMovieResolveBeatProps = {
         beat: props.shot.contract.beat,
         scene: staged.scene,
-        shot: performed.data.shot,
+        shot: performed.value.shot,
         motions,
         mounts: staged.mounts,
         plants: [
@@ -263,13 +263,13 @@ export namespace AutoMovieEngineShotContract {
               entry: NonNullable<IAutoMovieResolveBeatProps["plants"]>[number],
             ): boolean => replantedNodes.includes(entry.node) === false,
           ),
-          ...performed.data.plants,
+          ...performed.value.plants,
         ],
       };
       return {
         success: true,
         ...(warnings.length === 0 ? {} : { warnings }),
-        data: {
+        value: {
           source,
           continuity: {
             opening: resumeOpeningSnapshot(

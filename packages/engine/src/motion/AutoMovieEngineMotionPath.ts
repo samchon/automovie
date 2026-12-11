@@ -3,7 +3,7 @@ import type {
   IAutoMovieErrorRange,
   IAutoMovieMotionTrajectory,
   IAutoMovieQuaternion,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -125,7 +125,7 @@ export namespace AutoMovieEngineMotionPath {
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieValidation<IPrepared, IError> {
+  ): IAutoMovieResult<IPrepared, IError> {
     return pathPrepare(props);
   }
 

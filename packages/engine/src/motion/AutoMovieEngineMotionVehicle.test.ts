@@ -16,7 +16,7 @@ function steered(
     ...(props.reverse === undefined ? {} : { reverse: props.reverse }),
   });
   if (result.success === false) throw new Error(result.errors[0]!.reason);
-  return result.data;
+  return result.value;
 }
 
 /*

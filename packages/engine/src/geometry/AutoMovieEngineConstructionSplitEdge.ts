@@ -2,6 +2,7 @@ import type {
   IAutoMovieConstructionBandEdge,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import type { ConstructionSplitEdgeVec3 } from "../internal/construction-split/ConstructionSplitEdgeVec3";
@@ -57,7 +58,7 @@ export namespace AutoMovieEngineConstructionSplitEdge {
     rail: (psi: number) => [number, number, number],
     childPhases: readonly number[],
     start?: (clock: number) => IAutoMovieConstructionBandEdge.ILoopJet,
-  ): IAutoMovieResult<IAutoMovieConstructionBandEdge> {
+  ): IAutoMovieResult<IAutoMovieConstructionBandEdge, IAutoMovieGeometryError> {
     return carriedConstructionSplitEdge(
       strip,
       length,

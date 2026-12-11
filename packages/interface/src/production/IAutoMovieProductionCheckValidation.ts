@@ -1,5 +1,5 @@
 import type { IAutoMovieError } from "../validation/IAutoMovieError";
-import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieProductionCheck } from "./IAutoMovieProductionCheck";
 
 /** An authored check that retains a headless SDK validation outcome. */
@@ -24,6 +24,6 @@ export interface IAutoMovieProductionCheckValidation
 export namespace IAutoMovieProductionCheckValidation {
   /** SDK findings and available success or fallback data, serializable to JSON. */
   export type IResult =
-    | IAutoMovieValidation<unknown>
-    | IAutoMovieValidation.IFailure<IAutoMovieError, unknown>;
+    | IAutoMovieResult<unknown>
+    | IAutoMovieResult.IFailure<IAutoMovieError, unknown>;
 }

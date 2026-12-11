@@ -1,3 +1,4 @@
+import { readGeometryRefusal } from "../internal/test/engine/geometry/readGeometryRefusal";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -19,6 +20,7 @@ import type {
   IAutoMovieSolidSurface,
   IAutoMovieVector3,
   IAutoMovieViewPart,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import {
@@ -272,7 +274,7 @@ describe("AutoMovieEngineConstruction.realize", (): void => {
         3,
         1,
       ), { success: true, value: { phi: 0.5, s: 125, y: 250, theta: 1.5, face: 3 } }, "point seed is a tagged value with stations converted to millimetres");
-    assert.deepEqual(AutoMovieEngineConstructionSeeds.create(
+    assert.deepEqual(readGeometryRefusal(AutoMovieEngineConstructionSeeds.create(
         {
           type: "search",
           partFace: "post",
@@ -286,11 +288,8 @@ describe("AutoMovieEngineConstruction.realize", (): void => {
         unused,
         3,
         1,
-      ), {
-        success: false,
-        reason: "search shares 0.2 and 0.2 must lie in [0, 1] and differ",
-      }, "invalid search shares are a tagged premise failure");
-    const widths: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"]> =
+      )), "search shares 0.2 and 0.2 must lie in [0, 1] and differ", "invalid search shares are a tagged premise failure");
+    const widths: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"], IAutoMovieGeometryError> =
       AutoMovieEngineConstructionWidths.create(
         { type: "chord", value: 0.006 },
         { type: "chord", value: 0.008 },
@@ -302,7 +301,7 @@ describe("AutoMovieEngineConstruction.realize", (): void => {
         widths.value.part.type === "sampled" &&
         widths.value.part.width(0) === 6 &&
         widths.value.host(0) === 8, "successful sampled widths retain their values in millimetres");
-    const station: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"]> =
+    const station: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"], IAutoMovieGeometryError> =
       AutoMovieEngineConstructionWidths.create(
         { type: "station", value: 0.125 },
         { type: "chord", value: 0.008 },
@@ -314,15 +313,12 @@ describe("AutoMovieEngineConstruction.realize", (): void => {
         station.value.part.type === "station" &&
         station.value.part.station === 125 &&
         station.value.host(0) === 8, "a phase-parameter width retains the tagged station in millimetres");
-    assert.deepEqual(AutoMovieEngineConstructionWidths.create(
+    assert.deepEqual(readGeometryRefusal(AutoMovieEngineConstructionWidths.create(
         { type: "station", value: 0.1 },
         { type: "station", value: 0.2 },
         false,
         null,
-      ), {
-        success: false,
-        reason: "a station width is the part's only, never the host's",
-      }, "a refused host station remains the first width premise");
+      )), "a station width is the part's only, never the host's", "a refused host station remains the first width premise");
 
     const R: number = 0.03;
     const r: number = 0.015;

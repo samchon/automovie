@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The union covers acting rhythm, archetype, camera, constraint, inspection, motion and route findings. Switching on `domain` exposes each producer's specific fields. The optional film address uses film seconds and world metres.
+The union covers acting rhythm, archetype, camera, constraint, geometry, inspection, motion and route findings. Switching on `domain` exposes each producer's specific fields. The optional film address uses film seconds and world metres.
 
 ## @evidence contracts/development/design.md#principled-representation
 

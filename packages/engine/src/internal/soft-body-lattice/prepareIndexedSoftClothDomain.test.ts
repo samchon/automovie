@@ -65,7 +65,7 @@ test("binds an admitted cloth's integration from its rest pose", () => {
   if (!admitted.success) return;
   const run: ReturnType<
     ReturnType<typeof admitted.data.prepareStepWithBoundaries>
-  > = admitted.data.prepareStepWithBoundaries()(initial);
+  > = admitted.value.prepareStepWithBoundaries()(initial);
   run.advance({ ...initial, step: 1 });
   // Without gravity or wind the rest pose is an equilibrium.
   assert.equal(run.step, 1);
@@ -93,7 +93,7 @@ test("builds the admitted topology once for every later integration", () => {
   const admission: number = reads;
   assert.ok(admission > 0);
   for (let run: number = 0; run < 3; ++run) {
-    const integration = admitted.data.prepareStepWithBoundaries()(initial);
+    const integration = admitted.value.prepareStepWithBoundaries()(initial);
     integration.advance({ ...initial, step: 1 });
   }
   assert.equal(reads, admission);
@@ -103,7 +103,7 @@ test("passes registered external capsules to the integration", () => {
   const admitted: ReturnType<typeof prepareIndexedSoftClothDomain> =
     prepareIndexedSoftClothDomain(triangle());
   if (!admitted.success) throw new Error("expected an admitted cloth");
-  assert.throws(() => admitted.data.prepareStepWithBoundaries(null, ["shin"])(initial), {
+  assert.throws(() => admitted.value.prepareStepWithBoundaries(null, ["shin"])(initial), {
     message:
       'soft body "triangle" moving boundary[0] is missing registered capsule "shin"',
   });

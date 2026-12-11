@@ -1,6 +1,8 @@
+import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import type {
   IAutoMovieResult,
   IAutoMovieViewOutline,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { value as read } from "../../curve/engineViewOutlineRead/value";
@@ -11,7 +13,7 @@ export function value(
   station: number,
   name: string,
 ): number {
-  const result: IAutoMovieResult<number> = read(outline, station);
-  if (!result.success) throw new Error(`${name}: ${result.reason}`);
+  const result: IAutoMovieResult<number, IAutoMovieGeometryError> = read(outline, station);
+  if (!result.success) throw new Error(`${name}: ${readGeometryFailureReason(result)}`);
   return result.value;
 }

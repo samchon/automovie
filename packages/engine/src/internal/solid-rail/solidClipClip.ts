@@ -1,8 +1,10 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidClip,
   IAutoMovieSolidCycle,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { solidCyclePiece } from "../solid-cycle/solidCyclePiece";
@@ -23,7 +25,7 @@ export function solidClipClip(
     a: IAutoMovieSolidClip.IRailPoint,
     b: IAutoMovieSolidClip.IRailPoint,
   ) => IAutoMovieSolidCycle.INeighbour,
-): IAutoMovieResult<SolidClipDisposition> {
+): IAutoMovieResult<SolidClipDisposition, IAutoMovieGeometryError> {
   const f: IAutoMovieSolidBody.IFace = body.faces[face]!;
   const period: number | undefined = f.surface.period;
   const entry: IAutoMovieSolidClip.IRailPoint = run[0]!;
@@ -41,36 +43,24 @@ export function solidClipClip(
     exit,
   );
   if (inPlace === null || outPlace === null)
-    return {
-      success: false,
-      reason: `face ${f.surface.name} has no trim for the rail to cross`,
-    };
+    return refuseGeometry("construction", `face ${f.surface.name} has no trim for the rail to cross`);
   // A run that joins two trims cuts nothing off by itself; `trim` pairs it with the next such run.
   if (inPlace[0] !== outPlace[0]) return { success: true, value: "across" };
   const cycle: IAutoMovieSolidCycle.ICycle = inPlace[0];
   const ia: number = cycle.vertices.indexOf(entry.vertex);
   const ib: number = cycle.vertices.indexOf(exit.vertex);
   if (ia < 0 || ib < 0)
-    return {
-      success: false,
-      reason: `the rail's run on face ${f.surface.name} does not meet its trim at both ends (entry at ${ia}, exit at ${ib})`,
-    };
+    return refuseGeometry("construction", `the rail's run on face ${f.surface.name} does not meet its trim at both ends (entry at ${ia}, exit at ${ib})`);
   const off: IAutoMovieSolidClip.IRailPoint | undefined = run.find(
     (p: IAutoMovieSolidClip.IRailPoint): boolean => !p.chart.has(face),
   );
   if (off !== undefined)
-    return {
-      success: false,
-      reason: `the rail's run on face ${f.surface.name} holds a point at phase ${off.phase} with no chart on that face (faces ${off.faces.join(", ")})`,
-    };
+    return refuseGeometry("construction", `the rail's run on face ${f.surface.name} holds a point at phase ${off.phase} with no chart on that face (faces ${off.faces.join(", ")})`);
   const short: boolean =
     cycle.chart.length !== cycle.vertices.length ||
     cycle.neighbours.length !== cycle.vertices.length;
   if (short)
-    return {
-      success: false,
-      reason: `face ${f.surface.name}'s trim holds ${cycle.vertices.length} vertices, ${cycle.chart.length} chart points and ${cycle.neighbours.length} neighbours`,
-    };
+    return refuseGeometry("construction", `face ${f.surface.name}'s trim holds ${cycle.vertices.length} vertices, ${cycle.chart.length} chart points and ${cycle.neighbours.length} neighbours`);
 
   // The two candidates: the arc from the exit round to the entry, then the
   // run; or the arc from the entry to the exit, then the run backwards.
@@ -191,10 +181,7 @@ export function solidClipClip(
     }
     if (keeps(two) && !keeps(one)) chosen = two;
     else if (!keeps(one))
-      return {
-        success: false,
-        reason: `neither side of the rail's run on face ${f.surface.name} keeps the face past the rail`,
-      };
+      return refuseGeometry("construction", `neither side of the rail's run on face ${f.surface.name} keeps the face past the rail`);
     // Both keep the side past the rail where the run's two crossings lie on a trim whose removed side the run stands outside, as a
     // cut under a port's band runs over the host's skin below the port's hole: one candidate is the hole widened by the cut, the
     // other the cut alone, which would give the face back the hole's whole inside. A cut only takes more of a face away, so the one

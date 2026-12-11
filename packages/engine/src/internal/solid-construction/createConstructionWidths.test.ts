@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { createConstructionWidths } from "./createConstructionWidths";
@@ -75,7 +76,7 @@ describe("createConstructionWidths", () => {
     ];
     for (const [radius, table, expected] of cases) {
       const result = createConstructionWidths(width(table), host, true, cylinderTrace(radius));
-      if (!result.success) assert.fail(result.reason);
+      if (!result.success) assert.fail(readGeometryFailureReason(result));
       const law = result.value.part;
       if (typeof law === "function" || law.type !== "sampled")
         assert.fail("expected a sampled curvature width");
@@ -90,7 +91,7 @@ describe("createConstructionWidths", () => {
     for (const caps of [[0.001, 0.002, 0.003], [0.001, 0, 0.001, 0.001]]) {
       const result = createConstructionWidths(width(caps), host, true, cylinderTrace(100));
       if (result.success) assert.fail("invalid curvature cap accepted");
-      assert.match(result.reason, /curvature caps/);
+      assert.match(readGeometryFailureReason(result), /curvature caps/);
     }
   });
 });

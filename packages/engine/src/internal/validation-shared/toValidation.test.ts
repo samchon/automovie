@@ -36,7 +36,7 @@ describe("toValidation", (): void => {
       return requested;
     });
     assert.ok(result.success);
-    assert.equal(result.data, requested);
+    assert.equal(result.value, requested);
     assert.equal(realized, 1);
     assert.deepEqual(result.warnings?.map(({ path, severity }) => [path, severity]), [
       ["$input.gravity", "warning"],

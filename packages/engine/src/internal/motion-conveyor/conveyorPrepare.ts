@@ -46,7 +46,7 @@ export function conveyorPrepare(
     return refuse(path.length, "the closed path has no length");
   return {
     success: true,
-    data: {
+    value: {
       length,
       ...prepareConveyorFrames({
         segments,

@@ -1,9 +1,11 @@
+import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import type {
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionSourceBinding,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { jets as readJets } from "../engineLoftViewRead/jets";
@@ -18,11 +20,11 @@ export function retain(
     (
       layer: IAutoMovieLoftChain.ILayer,
     ): IAutoMovieLoftSectionSourceBinding => {
-      const jets: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> = readJets(
+      const jets: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError> = readJets(
         data,
         layer.y,
       );
-      return remember(layer, !jets.success ? jets.reason : null);
+      return remember(layer, !jets.success ? readGeometryFailureReason(jets) : null);
     },
   );
   return { ...chain, nativeSource: { kind: "view", data, rows } };

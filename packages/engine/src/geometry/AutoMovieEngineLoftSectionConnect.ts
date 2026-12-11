@@ -3,6 +3,7 @@ import type {
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionConnect,
   IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import * as implementation from "../internal/loft/engineLoftSectionConnect";
@@ -14,7 +15,7 @@ export namespace AutoMovieEngineLoftSectionConnect {
     chain: IAutoMovieLoftChain,
     station: number,
     sign: 1 | -1 = 1,
-  ): IAutoMovieResult<IAutoMovieFamily> {
+  ): IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError> {
     return implementation.capture(chain, station, sign);
   }
 

@@ -3,6 +3,7 @@ import type {
   IAutoMovieConstructionSkinCut,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { createConstructionComposedEnd } from "../internal/construction-split/createConstructionComposedEnd";
@@ -38,7 +39,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
    */
   export function create(
     input: IAutoMovieConstructionComposedEnd.IInput,
-  ): IAutoMovieResult<IAutoMovieConstructionComposedEnd.IComposition> {
+  ): IAutoMovieResult<IAutoMovieConstructionComposedEnd.IComposition, IAutoMovieGeometryError> {
     return createConstructionComposedEnd(input);
   }
 
@@ -60,7 +61,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
     cut: IAutoMovieConstructionSkinCut.ICut,
     into: 1 | -1,
     samples: number,
-  ): IAutoMovieResult<IAutoMovieConstructionComposedEnd.ISection> {
+  ): IAutoMovieResult<IAutoMovieConstructionComposedEnd.ISection, IAutoMovieGeometryError> {
     return sectionConstructionComposedEnd(name, surface, cut, into, samples);
   }
 }

@@ -62,7 +62,7 @@ function refusals(domain: IAutoMoviePlantingDomain): [string, string][] {
 
 test("admits a recipe exactly at its own caps", () => {
   // Branches 1 + 1; leaves floor(4 * 1) + floor(4 * 0.5).
-  assert.deepEqual(validatePlantingDomain({ domain: recipe() }), { success: true, data: undefined });
+  assert.deepEqual(validatePlantingDomain({ domain: recipe() }), { success: true, value: undefined });
 });
 
 test("refuses a fractional seed and an out-of-range level count", () => {
@@ -291,7 +291,7 @@ test("counts no worst case for an out-of-range depth or without foliage", () => 
   ]);
   assert.deepEqual(
     validatePlantingDomain({ domain: recipe({ foliage: null, budget: { maxBranches: 2, maxLeaves: 0 } }) }),
-    { success: true, data: undefined },
+    { success: true, value: undefined },
   );
 });
 

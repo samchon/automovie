@@ -102,7 +102,7 @@ function refusals(validation: IAutoMovieConstraintValidation): [string, string][
 }
 
 test("admits a resolved feature whose lattice stands in its basin", () => {
-  assert.deepEqual(validateWaterFeatures(props()), { success: true, data: undefined });
+  assert.deepEqual(validateWaterFeatures(props()), { success: true, value: undefined });
 });
 
 test("reports the first bed centre outside the basin", () => {

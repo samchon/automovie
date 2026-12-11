@@ -1,6 +1,9 @@
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
 import type {
   IAutoMovieResult,
   IAutoMovieViewOutline,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
@@ -15,18 +18,14 @@ export function supportStations(
   slope: number,
   valueScale: number,
   domain: readonly [number, number],
-): IAutoMovieResult<number[]> {
+): IAutoMovieResult<number[], IAutoMovieGeometryError> {
   if (
     domain.length !== 2 ||
     domain[0] >= domain[1] ||
     domain[0] < outline.domain[0] ||
     domain[1] > outline.domain[1]
   )
-    return {
-      success: false,
-      reason:
-        "affine source support needs coefficients and an increasing closed domain within its source knots",
-    };
+    return refuseGeometry("surface", "affine source support needs coefficients and an increasing closed domain within its source knots");
   const { xs, ys, curvatures }: IAutoMovieViewOutline.IOutline["spline"] =
     outline.spline;
   const result: number[] = [
@@ -71,7 +70,7 @@ export function supportStations(
     }
     let roots: number[];
     if (p?.type === "angle") {
-      const found: IAutoMovieResult<number[]> = AutoMovieEngineConstruction.rootsViewSinPolynomial(
+      const found: IAutoMovieResult<number[], IAutoMovieGeometryError> = AutoMovieEngineConstruction.rootsViewSinPolynomial(
         polynomial,
         x0,
         h,
@@ -79,10 +78,7 @@ export function supportStations(
         interval,
       );
       if (!found.success)
-        return {
-          success: false,
-          reason: `affine source support interval ${i}: ${found.reason}`,
-        };
+        return mapGeometryFailureReason(found, (reason) => `affine source support interval ${i}: ${reason}`);
       roots = found.value;
     } else
       roots = AutoMovieEngineConstruction.rootsViewPolynomial(polynomial).filter(

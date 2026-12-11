@@ -1,7 +1,8 @@
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieResult, IAutoMovieSolidMeshConstraints, IAutoMovieSolidMeshPlan } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieSolidMeshConstraints, IAutoMovieSolidMeshPlan, IAutoMovieGeometryError } from "@automovie/interface";
 
 import { solidMeshPlanTriangulate } from "./solidMeshPlanTriangulate";
 
@@ -33,7 +34,7 @@ describe("solidMeshPlanTriangulate", () => {
       for (const scale of [1, 40]) {
         const label: string = `offset ${offset} scale ${scale}`;
         const { points, constraints } = annulus(offset);
-        const result: IAutoMovieResult<IAutoMovieSolidMeshPlan.IPlan> = solidMeshPlanTriangulate(
+        const result: IAutoMovieResult<IAutoMovieSolidMeshPlan.IPlan, IAutoMovieGeometryError> = solidMeshPlanTriangulate(
           points,
           constraints,
           inside,
@@ -42,7 +43,7 @@ describe("solidMeshPlanTriangulate", () => {
           undefined,
           scale,
         );
-        assert(result.success, result.success ? label : `${label}: ${result.reason}`);
+        assert(result.success, result.success ? label : `${label}: ${readGeometryFailureReason(result)}`);
         // A strip between two n-gons has n + n triangles; the lifted charts tile the 1 x 2 pi annulus.
         assert.equal(result.value.triangles.length, 2 * n, `${label} triangles`);
         let total: number = 0;
@@ -74,7 +75,7 @@ describe("solidMeshPlanTriangulate", () => {
   });
 
   test("refuses a constraint with a missing endpoint", () => {
-    const invalid: IAutoMovieResult<IAutoMovieSolidMeshPlan.IPlan> = solidMeshPlanTriangulate(
+    const invalid: IAutoMovieResult<IAutoMovieSolidMeshPlan.IPlan, IAutoMovieGeometryError> = solidMeshPlanTriangulate(
       new Map<number, readonly [number, number]>([[0, [0, 0]]]),
       [{ a: 0, b: 1, turn: 0 }],
       (): boolean => true,

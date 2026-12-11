@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   IAutoMovieLoftContract,
   IAutoMovieResult,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieSolidRail,
   IAutoMovieSolidRailPartWidth,
   IAutoMovieSolidRailStation,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { solidJoinCrossing } from "../solid-construction/solidJoinCrossing";
@@ -197,9 +199,9 @@ export function solidJoinCompose(
             )
           : [index],
       );
-    const partDomain: IAutoMovieResult<undefined> =
+    const partDomain: IAutoMovieResult<undefined, IAutoMovieGeometryError> =
       solidIntersectionTraceBeyond(input.part, c.rail.s);
-    const domain: IAutoMovieResult<undefined> = !partDomain.success
+    const domain: IAutoMovieResult<undefined, IAutoMovieGeometryError> = !partDomain.success
       ? partDomain
       : solidIntersectionTraceBeyond(
           host.faces[c.rail.hostFace]!,
@@ -208,7 +210,7 @@ export function solidJoinCompose(
     if (!domain.success)
       return fail(
         "inside the layers",
-        `the rails at t ${p.t}: ${domain.reason}`,
+        `the rails at t ${p.t}: ${readGeometryFailureReason(domain)}`,
         [index],
       );
     columns.push(c);

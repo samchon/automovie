@@ -67,7 +67,7 @@ function never(): number {
 test("admits a well-formed lattice", () => {
   assert.deepEqual(inspectSoftBodyDomain({ domain: pair() }, never), {
     success: true,
-    data: undefined,
+    value: undefined,
   });
 });
 
@@ -174,7 +174,7 @@ test("reads an indexed cloth's shortest edge through the given reader", () => {
       read.push(cloth);
       return 1;
     }),
-    { success: true, data: undefined },
+    { success: true, value: undefined },
   );
   assert.equal(read.length, 1);
   // A shortest edge of 1 / 4 m makes the 0.5 s step travel 2 edges.

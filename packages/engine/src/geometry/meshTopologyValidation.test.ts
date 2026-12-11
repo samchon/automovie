@@ -72,7 +72,7 @@ describe("AutoMovieEngineShapeValidation.validateMeshTopology", (): void => {
       );
     }
     function pass(label: string, result: IAutoMovieConstraintValidation): void {
-      return assert.deepEqual(result, { success: true, data: undefined }, label);
+      return assert.deepEqual(result, { success: true, value: undefined }, label);
     }
 
     // 1.

@@ -1,8 +1,10 @@
+import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import type {
   IAutoMovieFamily,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionConnect,
   IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import type { Layer } from "./Layer";
@@ -25,17 +27,17 @@ export function finish(chain: IAutoMovieLoftChain): IAutoMovieLoftChain {
     const b: Layer = chain.layers[index + 1]!;
     if (a.sectionSource === undefined && b.sectionSource === undefined)
       continue;
-    const first: IAutoMovieResult<IAutoMovieFamily> = capture(chain, a.y);
-    const last: IAutoMovieResult<IAutoMovieFamily> = capture(chain, b.y);
-    if (!first.success) throw new Error(first.reason);
-    if (!last.success) throw new Error(last.reason);
-    const law: IAutoMovieResult<IAutoMovieLoftSectionConnect.ISpan> = connect(
+    const first: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError> = capture(chain, a.y);
+    const last: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError> = capture(chain, b.y);
+    if (!first.success) throw new Error(readGeometryFailureReason(first));
+    if (!last.success) throw new Error(readGeometryFailureReason(last));
+    const law: IAutoMovieResult<IAutoMovieLoftSectionConnect.ISpan, IAutoMovieGeometryError> = connect(
       first.value,
       a,
       last.value,
       b,
     );
-    if (!law.success) throw new Error(law.reason);
+    if (!law.success) throw new Error(readGeometryFailureReason(law));
     spans = spans.filter(
       (old: IAutoMovieLoftSectionConnect.ISpan): boolean => {
         const [low, high]: readonly [number, number] = bounds(old);

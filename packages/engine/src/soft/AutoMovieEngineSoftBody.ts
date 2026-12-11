@@ -20,7 +20,7 @@ import {
   type IAutoMovieValidateSoftBodyDomain,
   type IAutoMovieConstraintValidation,
   type IAutoMovieConstraintError,
-  type IAutoMovieValidation,
+  type IAutoMovieResult,
   type IAutoMovieVector3,
   type IAutoMovieViolationAppendSink,
   type IAutoMovieWearableSoftResult,
@@ -730,7 +730,7 @@ export namespace AutoMovieEngineSoftBody {
    */
   export function prepareIndexedSoftClothDomain(
     domain: IAutoMovieIndexedSoftCloth,
-  ): IAutoMovieValidation<IIndexedSoftClothDomain, IAutoMovieConstraintError> {
+  ): IAutoMovieResult<IIndexedSoftClothDomain, IAutoMovieConstraintError> {
     return prepareIndexedSoftClothDomainInternal(domain);
   }
 

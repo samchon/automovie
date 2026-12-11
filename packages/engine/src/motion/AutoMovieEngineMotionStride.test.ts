@@ -41,7 +41,7 @@ function planned(
   const result: IAutoMovieMotionStride.IResult =
     AutoMovieEngineMotionStride.preparePlan(props);
   if (result.success === false) throw new Error(result.errors[0]!.reason);
-  return result.data;
+  return result.value;
 }
 
 describe("AutoMovieEngineMotionStride.preparePlace", (): void => {
@@ -148,7 +148,7 @@ describe("AutoMovieEngineMotionStride.preparePlace", (): void => {
     const groundCount: number = groundReads;
     const carrierCount: number = carrierReads;
     const y: number = 0.2 + 0.004 * gradient;
-    for (const plan of [cyclic.data, authored.data]) {
+    for (const plan of [cyclic.value, authored.value]) {
       assert.equal(plan.stances.length, 2, "keeps exactly two timed stances");
       for (const [index, window] of stances.entries()) {
         const stance: IAutoMovieMotionStride.IStance = plan.stances[index]!;
@@ -238,7 +238,7 @@ describe("AutoMovieEngineMotionStride.preparePlace", (): void => {
         foothold: { ...broad, spacing: 0.02 },
       });
     assert.ok(spaced.success &&
-        vclose(spaced.data.stances[0]!.position, { x: -0.12, y: 0, z: 0.25 }, 1e-12), "the declared spacing reaches the nearest support and breaks the tie by x");
+        vclose(spaced.value.stances[0]!.position, { x: -0.12, y: 0, z: 0.25 }, 1e-12), "the declared spacing reaches the nearest support and breaks the tie by x");
 
     trials = 0;
     const exhausted: ReturnType<typeof AutoMovieEngineMotionStride.preparePlace> =
@@ -324,7 +324,7 @@ describe("AutoMovieEngineMotionStride.preparePlace", (): void => {
         },
       );
     if (!placed.success) throw new Error(placed.errors[0]!.reason);
-    const plan: IAutoMovieMotionStride.IPlan = placed.data;
+    const plan: IAutoMovieMotionStride.IPlan = placed.value;
     assert.ok([1.3, 2.5, 3, 4].every(
         (middle: number, k: number): boolean =>
           nclose(plan.stances[k]!.position.z, 1.5 * middle + 0.5, 1e-12) &&
@@ -354,12 +354,12 @@ describe("AutoMovieEngineMotionStride.preparePlace", (): void => {
           },
         );
       if (!bounded.success) throw new Error(bounded.errors[0]!.reason);
-      const at: IAutoMovieVector3 = bounded.data.stances[0]!.position;
+      const at: IAutoMovieVector3 = bounded.value.stances[0]!.position;
       assert.ok(nclose(at.x, 0.2, 1e-12) && nclose(at.z, 1.95 + 0.5 + shift, 1e-12), `a ${deviation} m range plants ${shift} m off the neutral point (${at.z} m)`);
       const count: number = carrierReads;
       for (const t of [1.3, 1, 1.6, 1.3]) {
         assert.ok(vclose(
-            bounded.data.sample(t).position,
+            bounded.value.sample(t).position,
             { x: 0.2, y: 0, z: 1.95 + 0.5 + shift },
             1e-12,
           ), "retains the bounded plant");
@@ -418,8 +418,8 @@ describe("AutoMovieEngineMotionStride.preparePlace", (): void => {
       );
     if (!windows.success) throw new Error(windows.errors[0]!.reason);
     for (const t of [0, 0.25, 0.5, 0.75, 1, 3.75, 4]) {
-      const authored: IAutoMovieMotionStride.IFoot = windows.data.sample(t);
-      const timed: IAutoMovieMotionStride.IFoot = steady.data.sample(t);
+      const authored: IAutoMovieMotionStride.IFoot = windows.value.sample(t);
+      const timed: IAutoMovieMotionStride.IFoot = steady.value.sample(t);
       assert.ok(authored.stance === timed.stance &&
           authored.planted === timed.planted &&
           nclose(authored.swing, timed.swing, 1e-12) &&
@@ -453,7 +453,7 @@ describe("AutoMovieEngineMotionStride.preparePlace", (): void => {
       [2.5, true, 3, 4.55],
       [2.9, true, 3, 4.55],
     ] as const) {
-      const foot: IAutoMovieMotionStride.IFoot = changing.data.sample(t);
+      const foot: IAutoMovieMotionStride.IFoot = changing.value.sample(t);
       assert.ok(foot.planted === planted &&
           foot.stance === stance &&
           nclose(foot.swing, 0, 1e-12) &&

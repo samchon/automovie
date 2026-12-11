@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionSplitBand, IAutoMovieSolidSurface } from "@automovie/interface";
@@ -50,7 +51,7 @@ describe("createConstructionSplitBand", () => {
 
   test("builds a curved-seam band finer and keeps every refined column of the mesh", () => {
     const out = createConstructionSplitBand({ ...input, seam });
-    assert.ok(out.success, out.success ? "" : out.reason);
+    assert.ok(out.success, out.success ? "" : readGeometryFailureReason(out));
     if (!out.success) return;
     // Columns 22.5 degrees apart refine 16-fold; the kept columns are the mesh's own 16.
     assert.equal(out.value.loop.length, 16);

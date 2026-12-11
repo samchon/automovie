@@ -1,6 +1,6 @@
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -77,7 +77,7 @@ export namespace AutoMovieEnginePlanarSupport {
    */
   export function project(
     props: IProps,
-  ): IAutoMovieValidation<IPose, IError> {
+  ): IAutoMovieResult<IPose, IError> {
     return projectPlanarSupport(props);
   }
 
@@ -91,7 +91,7 @@ export namespace AutoMovieEnginePlanarSupport {
    */
   export function close(
     props: IProps,
-  ): IAutoMovieValidation<IPose, IError> {
+  ): IAutoMovieResult<IPose, IError> {
     return projectPlanarSupport(props, false);
   }
 }

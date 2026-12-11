@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../internal/geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -66,7 +67,7 @@ describe("AutoMovieEngineConstructionSplitSeam.create", (): void => {
         depthMm: depthM * 1000,
       })),
     });
-    if (!made.success) throw new Error(`seam refused: ${made.reason}`);
+    if (!made.success) throw new Error(`seam refused: ${readGeometryFailureReason(made)}`);
     const seam = made.value;
 
     const seamSides: [string, number, boolean][] = [
@@ -168,7 +169,7 @@ describe("AutoMovieEngineConstructionSplitSeam.create", (): void => {
           depthMm: depthM * 1000,
         })),
       });
-    if (!made.success) throw new Error(`seam refused: ${made.reason}`);
+    if (!made.success) throw new Error(`seam refused: ${readGeometryFailureReason(made)}`);
     const seam: IAutoMovieConstructionSplitSeam.ISeam = made.value;
     const A: S.V3 = [S.R, 0, -30];
     const B: S.V3 = [-S.R, 0, -30];
@@ -368,7 +369,7 @@ describe("AutoMovieEngineConstructionSplitSeam.create", (): void => {
           }),
         ),
       });
-    if (!made.success) throw new Error(`run-out seam refused: ${made.reason}`);
+    if (!made.success) throw new Error(`run-out seam refused: ${readGeometryFailureReason(made)}`);
     const ran: IAutoMovieConstructionSplitSeam.ISeam = made.value;
     let nearest: number = Infinity;
     for (let i: number = 0; i <= 4000; ++i)

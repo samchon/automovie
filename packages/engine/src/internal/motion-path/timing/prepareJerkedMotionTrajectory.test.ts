@@ -62,7 +62,7 @@ describe("prepareJerkedMotionTrajectory", () => {
   test("admits marks that end at rest", () => {
     const result = AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory({ speeds: [2, 0] }));
     assert.ok(result.success);
-    assert.equal(result.data.at(result.data.end).speed, 0);
+    assert.equal(result.value.at(result.value.end).speed, 0);
   });
 
   test("refuses a nonpositive cap, a moving start or end and a pause shorter than the ramp", () => {

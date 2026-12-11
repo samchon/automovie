@@ -59,7 +59,7 @@ export function prepareStance(
       return fitted.success
         ? {
             success: true,
-            data: { index, start, end, heading, ...fitted.value },
+            value: { index, start, end, heading, ...fitted.value },
           }
         : {
             success: false,
@@ -82,7 +82,7 @@ export function prepareStance(
     );
     return {
       success: true,
-      data: {
+      value: {
         index,
         start,
         end,

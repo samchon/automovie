@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBlendCrossJet,
@@ -6,6 +7,7 @@ import type {
   IAutoMovieSolidFoot,
   IAutoMovieSolidSurface,
   IAutoMovieSolidTrim,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineSolidTrim } from "../../geometry/AutoMovieEngineSolidTrim";
@@ -54,12 +56,12 @@ export function solidTrimCreate(
         "landmark foot",
         `no foot for landmark ${m} at ${landmarks[m]!.join(", ")}`,
       );
-    const placement: IAutoMovieResult<undefined> =
+    const placement: IAutoMovieResult<undefined, IAutoMovieGeometryError> =
       solidIntersectionTraceBeyond(surface, foot.u);
     if (!placement.success)
       return fail(
         "landmark foot",
-        `landmark ${m}'s foot lies past the face: ${placement.reason}`,
+        `landmark ${m}'s foot lies past the face: ${readGeometryFailureReason(placement)}`,
       );
     feet.push([foot.u, foot.v]);
   }

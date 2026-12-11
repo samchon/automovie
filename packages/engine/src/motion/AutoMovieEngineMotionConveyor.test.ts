@@ -22,7 +22,7 @@ describe("AutoMovieEngineMotionConveyor.prepare", (): void => {
     const result: IAutoMovieMotionConveyor.IResult =
       AutoMovieEngineMotionConveyor.prepare(props);
     if (result.success === false) throw new Error(result.errors[0]!.reason);
-    return result.data;
+    return result.value;
   }
 
   /**

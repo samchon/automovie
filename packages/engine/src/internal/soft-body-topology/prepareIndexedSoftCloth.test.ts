@@ -78,8 +78,8 @@ void test("reads each rest index once across admission and independent integrati
 
   const initial = { step: 0, anchors: [], capsules: [] };
   const next = { ...initial, step: 1 };
-  const first = admitted.data.prepareStepWithBoundaries()(initial);
-  const second = admitted.data.prepareStepWithBoundaries()(initial);
+  const first = admitted.value.prepareStepWithBoundaries()(initial);
+  const second = admitted.value.prepareStepWithBoundaries()(initial);
   const rest = second.read();
   first.advance(next, null, true);
   assert.equal(first.step, next.step);

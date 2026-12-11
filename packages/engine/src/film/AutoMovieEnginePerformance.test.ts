@@ -152,9 +152,9 @@ describe("reference actor synthesis", () => {
       previous,
     });
     assert.ok(result.success);
-    assert.equal(result.data.motions.performer?.duration, 3);
+    assert.equal(result.value.motions.performer?.duration, 3);
     assert.deepEqual(
-      result.data.motions.performer?.keyframes.map(
+      result.value.motions.performer?.keyframes.map(
         (key: IAutoMovieKeyframe): IAutoMoviePose => key.pose,
       ),
       [carried, carried, carried, carried],

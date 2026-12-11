@@ -286,7 +286,7 @@ export namespace AutoMovieEngineStage {
     return {
       success: true,
       ...advice,
-      data: {
+      value: {
         scene: {
           id: staging.scene.id,
           name: staging.scene.name,

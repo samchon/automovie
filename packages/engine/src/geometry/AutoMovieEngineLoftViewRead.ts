@@ -2,6 +2,7 @@ import type {
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import * as implementation from "../internal/loft/engineLoftViewRead";
@@ -15,7 +16,7 @@ export namespace AutoMovieEngineLoftViewRead {
   export function values(
     source: IAutoMovieLoftViewSource.ISource,
     station: number,
-  ): IAutoMovieResult<IAutoMovieLoftViewRead.IValues> {
+  ): IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError> {
     return implementation.values(source, station);
   }
 
@@ -23,7 +24,7 @@ export namespace AutoMovieEngineLoftViewRead {
   export function jets(
     source: IAutoMovieLoftViewSource.ISource,
     station: number,
-  ): IAutoMovieResult<IAutoMovieLoftViewRead.IJets> {
+  ): IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError> {
     return implementation.jets(source, station);
   }
 }

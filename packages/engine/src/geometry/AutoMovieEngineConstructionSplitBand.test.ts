@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../internal/geometry-result/readGeometryFailureReason";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -7,6 +8,7 @@ import type {
   IAutoMovieConstructionSplitBandTrace,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstructionSplitBand as Band } from "../index";
@@ -127,14 +129,14 @@ describe("AutoMovieEngineConstructionSplitBand.strip", (): void => {
       name: string,
       host: Near,
     ): {
-      result: IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip>;
+      result: IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip, IAutoMovieGeometryError>;
       prepared: Prepared;
       passes: Pass[];
       certificates: Minorant[];
       refusals: number;
     } {
       const events: Event[] = [];
-      const result: IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip> =
+      const result: IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip, IAutoMovieGeometryError> =
         Band.strip(
           name,
           loop,
@@ -246,7 +248,7 @@ describe("AutoMovieEngineConstructionSplitBand.strip", (): void => {
           );
         },
       );
-      if (!run.result.success) throw new Error(`${label}: ${run.result.reason}`);
+      if (!run.result.success) throw new Error(`${label}: ${readGeometryFailureReason(run.result)}`);
       const made: IAutoMovieConstructionSplitBand.IStrip = run.result.value;
       assert.deepEqual(made.scale.backward, [], `${label} backward`);
       close(`${label} length`, [made.length], [1]);
@@ -378,7 +380,7 @@ describe("AutoMovieEngineConstructionSplitBand.strip", (): void => {
     exhausted("zero", hole.passes, antipode);
     assert.equal(hole.certificates.length, 1, "zero certificates");
     if (!hole.result.success)
-      throw new Error(`backward zero refused: ${hole.result.reason}`);
+      throw new Error(`backward zero refused: ${readGeometryFailureReason(hole.result)}`);
     const stripWithHole = hole.result.value;
     const certificate: Minorant["result"] = hole.certificates[0]!.result;
     if (!certificate.success)

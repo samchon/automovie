@@ -369,7 +369,7 @@ describe("AutoMovieEngineProp.forgeProp", (): void => {
     const spec: IAutoMoviePropSpec = createDoorPropSpec();
     const forged: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(spec);
     assert.equal(forged.success, true, "articulated prop passes");
-    assert.equal(forged.success === true ? forged.data.node : null, "door", "accepted spec echoed");
+    assert.equal(forged.success === true ? forged.value.node : null, "door", "accepted spec echoed");
 
     const rigid: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp({
       ...spec,
@@ -496,7 +496,7 @@ describe("AutoMovieEngineProp.forgeProp", (): void => {
     assert.equal(forged.success, true, "the door forges");
     if (forged.success !== true) return;
 
-    const articulation: IAutoMoviePropArticulation = forged.data.articulation!;
+    const articulation: IAutoMoviePropArticulation = forged.value.articulation!;
     const open: IAutoMovieResolveOutput = AutoMovieEngineResolve.resolveFrame({
       nodes: articulation.nodes,
       clip: swing(90),
@@ -774,13 +774,13 @@ describe("AutoMovieEngineProp.forgeProp", (): void => {
       createImportedPropSpec(),
     );
     assert.ok(forged.success === true &&
-        forged.data.node === "chair" &&
-        forged.data.modelRef === "chair-model" &&
-        forged.data.model.origin === "imported" &&
-        forged.data.model.body !== null &&
-        forged.data.model.body !== undefined &&
-        nclose(forged.data.model.body.mass, 6, 0) &&
-        forged.data.model.affordances?.[0]?.kind === "stack-top", "an imported chair forges");
+        forged.value.node === "chair" &&
+        forged.value.modelRef === "chair-model" &&
+        forged.value.model.origin === "imported" &&
+        forged.value.model.body !== null &&
+        forged.value.model.body !== undefined &&
+        nclose(forged.value.model.body.mass, 6, 0) &&
+        forged.value.model.affordances?.[0]?.kind === "stack-top", "an imported chair forges");
 
     assert.deepEqual(namedFacts([
         [

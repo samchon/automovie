@@ -1,7 +1,7 @@
 import type {
   IAutoMovieConstraintError,
   IAutoMovieRouteError,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,7 +19,7 @@ import { prepareWalkingCorridor } from "./prepareWalkingCorridor";
 /** Admit the authored mesh and prepare its fixed walking and link queries. */
 export function prepareNavigationMesh(
   props: AutoMovieEngineNavigationMesh.IProps,
-): IAutoMovieValidation<
+): IAutoMovieResult<
   AutoMovieEngineNavigationMesh.IPrepared,
   IAutoMovieConstraintError
 > {
@@ -213,7 +213,7 @@ export function prepareNavigationMesh(
   );
   return {
     success: true,
-    data: {
+    value: {
       polygons: mesh.cells.map((cell: IRectangle): IAutoMovieVector3[] => [
         { ...cell.min, y },
         { x: cell.min.x, y, z: cell.max.z },
@@ -496,7 +496,7 @@ function prepareRoute(
   return (
     from: IAutoMovieVector3,
     to: IAutoMovieVector3,
-  ): IAutoMovieValidation<AutoMovieEngineNavigationMesh.IRoute, IAutoMovieRouteError> => {
+  ): IAutoMovieResult<AutoMovieEngineNavigationMesh.IRoute, IAutoMovieRouteError> => {
     const fromOnMesh: boolean = holds(from);
     const toOnMesh: boolean = holds(to);
     if (!fromOnMesh || !toOnMesh) {
@@ -510,7 +510,7 @@ function prepareRoute(
     if (direct && !hasShortcut)
       return {
         success: true,
-        data: {
+        value: {
           waypoints: [{ ...from }, { ...to }],
           links: [],
           length: directLength,
@@ -521,7 +521,7 @@ function prepareRoute(
       let length: number = 0;
       for (let i: number = 1; i < waypoints.length; ++i)
         length += distance(waypoints[i - 1]!, waypoints[i]!);
-      return { success: true, data: { waypoints, length, links: [] } };
+      return { success: true, value: { waypoints, length, links: [] } };
     }
     const queue: IBinaryMinHeap<IQueueEntry> = createBinaryMinHeap(
       (a: IQueueEntry, b: IQueueEntry): boolean =>
@@ -573,7 +573,7 @@ function prepareRoute(
       if (node === goal)
         return {
           success: true,
-          data: buildRoute(nodes, previous, from, to, goal),
+          value: buildRoute(nodes, previous, from, to, goal),
         };
       for (const edge of graph[node]!) relax(node, edge);
       walk(node, goal, nodes[node]!, to);

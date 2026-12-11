@@ -22,7 +22,7 @@ function lane(id: string, x: number, z: number, endX: number, endZ: number): Tra
     join: "straight",
   });
   if (!path.success) throw new Error(path.errors[0]!.fix);
-  return { id, path: path.data, width: 3, limit: 20 };
+  return { id, path: path.value, width: 3, limit: 20 };
 }
 
 function car(id: string, lane: string, distance: number, speed: number, extra: Partial<Traffic.IVehicle> = {}): Traffic.IVehicle {

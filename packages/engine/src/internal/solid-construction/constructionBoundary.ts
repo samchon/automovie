@@ -1,7 +1,9 @@
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   IAutoMovieFamily,
   IAutoMovieLoftChain,
   IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftSectionConnect } from "../../geometry/AutoMovieEngineLoftSectionConnect";
@@ -34,12 +36,12 @@ export function constructionBoundary(
     return "The native ends have different phase or outward-orientation conventions.";
   const a: IAutoMovieLoftChain.ILayer = constructionBoundaryEnd(host, hostEnd);
   const b: IAutoMovieLoftChain.ILayer = constructionBoundaryEnd(part, partEnd);
-  const firstResult: IAutoMovieResult<IAutoMovieFamily> =
+  const firstResult: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError> =
     AutoMovieEngineLoftSectionConnect.capture(host, a.y, sign);
-  const lastResult: IAutoMovieResult<IAutoMovieFamily> =
+  const lastResult: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError> =
     AutoMovieEngineLoftSectionConnect.capture(part, b.y);
-  if (!firstResult.success) return firstResult.reason;
-  if (!lastResult.success) return lastResult.reason;
+  if (!firstResult.success) return readGeometryFailureReason(firstResult);
+  if (!lastResult.success) return readGeometryFailureReason(lastResult);
   const first: IAutoMovieFamily = firstResult.value;
   const last: IAutoMovieFamily = lastResult.value;
   if (first.kind !== "native" || last.kind !== "native")
@@ -57,8 +59,8 @@ export function constructionBoundary(
 
   const firstFrames = constructionBoundaryFrames(a);
   const lastFrames = constructionBoundaryFrames(b);
-  if (!firstFrames.success) return firstFrames.reason;
-  if (!lastFrames.success) return lastFrames.reason;
+  if (!firstFrames.success) return readGeometryFailureReason(firstFrames);
+  if (!lastFrames.success) return readGeometryFailureReason(lastFrames);
   const fa: ConstructionBoundaryFrameJets = firstFrames.value;
   const fb: ConstructionBoundaryFrameJets = lastFrames.value;
   for (let derivative: number = 0; derivative < 3; derivative++)
@@ -71,8 +73,8 @@ export function constructionBoundary(
     }
   const firstLift = constructionBoundaryLift(a, host.order);
   const lastLift = constructionBoundaryLift(b, part.order);
-  if (!firstLift.success) return firstLift.reason;
-  if (!lastLift.success) return lastLift.reason;
+  if (!firstLift.success) return readGeometryFailureReason(firstLift);
+  if (!lastLift.success) return readGeometryFailureReason(lastLift);
   const la: readonly number[] = firstLift.value;
   const lb: readonly number[] = lastLift.value;
   for (let derivative: number = 0; derivative < 3; derivative++)

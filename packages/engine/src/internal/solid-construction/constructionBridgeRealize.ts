@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   IAutoMovieConstructionBridgeRealize,
   IAutoMovieConstructionNode,
@@ -111,7 +112,7 @@ export function constructionBridgeRealize(
       },
       n,
     );
-    if (!bandResult.success) return fail(bandResult.reason);
+    if (!bandResult.success) return fail(readGeometryFailureReason(bandResult));
     const band: IAutoMovieConstructionSplitBand.IFan = bandResult.value;
     // The one arc covers every column, so every column reads its host phase.
     const phases: number[] = band.phases.map((phi: number | null): number => {

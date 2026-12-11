@@ -35,7 +35,7 @@ test("admits an indexed cloth whose shortest edge bounds the step", () => {
   // Legs of 1 m: the shortest edge is 1, so the travel is 0.5 * 1 / 1.
   assert.deepEqual(validateSoftBodyDomain({ domain: triangle(1) }), {
     success: true,
-    data: undefined,
+    value: undefined,
   });
 });
 

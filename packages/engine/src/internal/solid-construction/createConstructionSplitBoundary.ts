@@ -1,3 +1,4 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSkinCut,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftAdmissionError } from "../../geometry/AutoMovieEngineLoftAdmissionError";
@@ -32,7 +34,7 @@ export function createConstructionSplitBoundary(
   basis: IAutoMovieConstructionSplitCompose.IBasis | null,
   out: 1 | -1,
   count: number,
-): IAutoMovieResult<IConstructionSplitBoundary> {
+): IAutoMovieResult<IConstructionSplitBoundary, IAutoMovieGeometryError> {
   const host: IAutoMovieSolidSurface = face.surface;
   const stations: number[] = chain.layers
     .map((layer: IAutoMovieLoftChain.ILayer): number => layer.y)
@@ -51,13 +53,13 @@ export function createConstructionSplitBoundary(
   let read: (phase: number) => [number, number, number];
   if ("plane" in declared) {
     if (declared.frame === "host" && basis === null)
-      return { success: false, reason: "the host end section has no frame" };
+      return refuseGeometry("construction", "the host end section has no frame");
     const plane: IAutoMovieConstructionSkinCut.IPlane | null = planeConstructionSplitCompose(
       declared.plane,
       declared.frame === "tree" ? null : basis,
     );
-    if (plane === null) return { success: false, reason: "the host cut has no plane normal" };
-    const cut: IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut> = createConstructionSkinCut(
+    if (plane === null) return refuseGeometry("construction", "the host cut has no plane normal");
+    const cut: IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut, IAutoMovieGeometryError> = createConstructionSkinCut(
       {
         surface: host,
         stations,
@@ -70,11 +72,11 @@ export function createConstructionSplitBoundary(
     normal = AutoMovieEngineSolidVector.scale(plane.normal, -1);
     read = cut.value.at;
   } else {
-    if (basis === null) return { success: false, reason: "the host end section has no frame" };
+    if (basis === null) return refuseGeometry("construction", "the host end section has no frame");
     const peak: number =
       declared.riseMetres * CONSTRUCTION_VIEWS_SCALE;
     if (peak <= 0 || peak >= hi - lo)
-      return { success: false, reason: "the host arch reaches outside the regular host stations" };
+      return refuseGeometry("construction", "the host arch reaches outside the regular host stations");
     const origin: number = out === -1 ? lo : hi;
     const height: number = into * peak;
     normal = basis.z;

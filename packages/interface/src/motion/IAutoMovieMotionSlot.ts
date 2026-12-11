@@ -1,6 +1,6 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
-import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 
 /**
  * Where an entity lets another occupy it, and the claims that occupy it: the
@@ -142,5 +142,5 @@ export namespace IAutoMovieMotionSlot {
   }
 
   /** The ledger admits every claim or returns their authored constraints. */
-  export type IAdmission = IAutoMovieValidation<undefined, IError>;
+  export type IAdmission = IAutoMovieResult<undefined, IError>;
 }

@@ -210,5 +210,5 @@ export function planBuiltRoute(
   let length: number = 0;
   for (let index: number = 1; index < waypoints.length; ++index)
     length += spatialDistance(waypoints[index - 1]!, waypoints[index]!);
-  return { success: true, data: { waypoints, legs, length } };
+  return { success: true, value: { waypoints, legs, length } };
 }

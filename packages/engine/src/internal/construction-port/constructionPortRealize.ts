@@ -1,3 +1,5 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBlendCrossJet,
@@ -16,6 +18,7 @@ import type {
   IAutoMovieSolidCycle,
   IAutoMovieSolidMesh,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineConstructionPortBand } from "../../geometry/AutoMovieEngineConstructionPortBand";
@@ -131,7 +134,7 @@ export function constructionPortRealize(
     const curveResult: ReturnType<
       typeof AutoMovieEngineConstructionPortCurve.curve
     > = curveConstructionPortCurve(node.loop, n, host.period);
-    if (!curveResult.success) return fail(curveResult.reason);
+    if (!curveResult.success) return fail(readGeometryFailureReason(curveResult));
     const portCurve: IAutoMovieConstructionPortCurve.ICurve = curveResult.value;
     const { addresses: chart, inward }: IAutoMovieConstructionPortCurve.ICurve =
       portCurve;
@@ -149,7 +152,7 @@ export function constructionPortRealize(
     function near(
       k: number,
       L: number,
-    ): IAutoMovieResult<IAutoMovieBlendCrossJet> {
+    ): IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError> {
       const j: IAutoMovieSolidSurface.IJet = jets[k]!;
       const [du, dv]: [number, number] = inward[k]!;
       const speed: number = AutoMovieEngineSolidVector.norm(
@@ -159,10 +162,7 @@ export function constructionPortRealize(
         ]),
       );
       if (speed <= 0)
-        return {
-          success: false,
-          reason: `column ${k}: the host's chart direction into the port has no speed`,
-        };
+        return refuseGeometry("construction", `column ${k}: the host's chart direction into the port has no speed`);
       return {
         success: true,
         value: AutoMovieEngineSolidRibbon.of(
@@ -201,7 +201,7 @@ export function constructionPortRealize(
       node.ribbons ?? "common",
     );
     if (!bandResult.success)
-      return fail(`band ${node.band}: ${bandResult.reason}`);
+      return fail(`band ${node.band}: ${readGeometryFailureReason(bandResult)}`);
     const band = bandResult.value;
 
     // The band's face: the exact band on both seams (`AutoMovieEngineConstructionPortBand`), the column strip's own values joined round the
@@ -217,7 +217,7 @@ export function constructionPortRealize(
         length: band.length,
         orientation: band.surface.orientation,
       });
-    if (!built.success) return fail(`band ${node.band}: ${built.reason}`);
+    if (!built.success) return fail(`band ${node.band}: ${readGeometryFailureReason(built)}`);
     const exact: IAutoMovieConstructionBandEdge = built.value;
 
     // A profiled band: the exact band carried in by the profiles' displacement, the profiled column strip less the plain one, its
@@ -244,7 +244,7 @@ export function constructionPortRealize(
           );
     // A band without profiles has no profiled result to refuse.
     if (shapedResult !== null && !shapedResult.success)
-      return fail(`band ${node.band}: ${shapedResult.reason}`);
+      return fail(`band ${node.band}: ${readGeometryFailureReason(shapedResult)}`);
     const shaped: IAutoMovieConstructionSplitBand.IProfiled | null =
       shapedResult === null ? null : shapedResult.value;
     const surface: IAutoMovieSolidSurface =

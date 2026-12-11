@@ -21,8 +21,8 @@ describe("prepareFoot", () => {
     ], 0.001);
     assert.ok(planned.success);
     if (!planned.success) return;
-    assert.deepEqual(planned.data.stances.map((s) => s.position.z), [0.5, 2.5]);
-    assert.deepEqual(planned.data.sample(-5), planned.data.sample(0));
-    assert.deepEqual(planned.data.sample(99), planned.data.sample(3));
+    assert.deepEqual(planned.value.stances.map((s) => s.position.z), [0.5, 2.5]);
+    assert.deepEqual(planned.value.sample(-5), planned.value.sample(0));
+    assert.deepEqual(planned.value.sample(99), planned.value.sample(3));
   });
 });

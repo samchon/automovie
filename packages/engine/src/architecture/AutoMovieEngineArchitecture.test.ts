@@ -2336,7 +2336,7 @@ describe("AutoMovieEngineArchitecture.validateMaterialAssembly", (): void => {
   test("validate layer, finish and host-dimension contradictions beside admitted neighbors", (): void => {
     assert.deepEqual(judge(twoLayer()), {
         success: true,
-        data: undefined,
+        value: undefined,
       }, "the baseline stack carries no violation");
 
     assert.deepEqual(namedFacts([

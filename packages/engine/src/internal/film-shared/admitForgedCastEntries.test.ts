@@ -39,8 +39,8 @@ describe("admitForgedCastEntries", (): void => {
       [entry],
     );
     if (!valid.success) throw new Error(JSON.stringify(valid.errors));
-    assert.deepEqual(Object.getOwnPropertyNames(valid.data), [actor.node], "the forged node is emitted as an own key");
-    assert.ok(valid.data[actor.node] === model, "the dictionary reads the admitted model at the literal key");
+    assert.deepEqual(Object.getOwnPropertyNames(valid.value), [actor.node], "the forged node is emitted as an own key");
+    assert.ok(valid.value[actor.node] === model, "the dictionary reads the admitted model at the literal key");
 
     const missing: IAutoMovieForgedCast = admitForgedCastEntries(
       [actor, guest],

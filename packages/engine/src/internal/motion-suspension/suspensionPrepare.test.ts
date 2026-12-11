@@ -19,7 +19,7 @@ describe("suspensionPrepare", () => {
   const prepared = (props: IAutoMovieMotionSuspension.IProps): IAutoMovieMotionSuspension.IPrepared => {
     const result = suspensionPrepare(props);
     assert.ok(result.success);
-    return result.data;
+    return result.value;
   };
 
   test("holds the static offsets −gradient·a_z/g, gradient·a_x/g and −a_y/ω² under a constant load", () => {

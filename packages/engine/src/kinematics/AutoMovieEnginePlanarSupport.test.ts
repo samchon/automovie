@@ -35,15 +35,15 @@ describe("AutoMovieEnginePlanarSupport", (): void => {
     assert.ok(!nominal.success && nominal.errors[0]?.cause === "infeasible");
     const result = Support.project(input);
     assert.ok(result.success);
-    assert.deepEqual(result.data.points[4], { x: 2, y: RADIUS, z: 5 });
-    assert.equal(result.data.bend, -1);
-    assert.notDeepEqual(result.data.directions.slice(2), input.preferred);
-    for (const [i, first] of result.data.points.slice(0, 4).entries()) {
-      const second = result.data.points[i + 1]!;
+    assert.deepEqual(result.value.points[4], { x: 2, y: RADIUS, z: 5 });
+    assert.equal(result.value.bend, -1);
+    assert.notDeepEqual(result.value.directions.slice(2), input.preferred);
+    for (const [i, first] of result.value.points.slice(0, 4).entries()) {
+      const second = result.value.points[i + 1]!;
       near(Math.hypot(second.y - first.y, second.z - first.z), 1);
       assert.ok(Math.min(first.y, second.y) >= RADIUS);
       const turn: number = Math.atan2(second.z - first.z, first.y - second.y) -
-        (i === 0 ? 0 : result.data.directions[i - 1]!);
+        (i === 0 ? 0 : result.value.directions[i - 1]!);
       const limits: Support.IBounds = input.joints[i]!;
       assert.ok(turn >= limits.minimum - 1e-12 && turn <= limits.maximum + 1e-12);
     }
@@ -63,9 +63,9 @@ describe("AutoMovieEnginePlanarSupport", (): void => {
       preferred: [0, 0],
     });
     assert.ok(result.success);
-    near(result.data.points[4].z, Math.sqrt(3) / 2);
-    near(result.data.points[4].y, RADIUS);
-    near(result.data.directions[0], 2 * Math.PI);
+    near(result.value.points[4].z, Math.sqrt(3) / 2);
+    near(result.value.points[4].y, RADIUS);
+    near(result.value.directions[0], 2 * Math.PI);
   });
 
   test("supports the lower axis endpoint of an upward terminal and keeps an explicit lift", (): void => {
@@ -78,8 +78,8 @@ describe("AutoMovieEnginePlanarSupport", (): void => {
       preferred: [0, Math.PI],
     });
     assert.ok(result.success);
-    near(result.data.points[3].y, 0.25 + RADIUS);
-    near(result.data.points[4].y, 1.25 + RADIUS);
+    near(result.value.points[3].y, 0.25 + RADIUS);
+    near(result.value.points[4].y, 1.25 + RADIUS);
   });
 
   test("seats a horizontal cylinder at its radius and rejects a penetrated locked pose", (): void => {
@@ -94,8 +94,8 @@ describe("AutoMovieEnginePlanarSupport", (): void => {
     };
     const posed = Support.close(input);
     assert.ok(posed.success);
-    near(posed.data.points[3].y, RADIUS);
-    near(posed.data.points[4].y, RADIUS);
+    near(posed.value.points[3].y, RADIUS);
+    near(posed.value.points[4].y, RADIUS);
     const penetrated = Support.project({ ...input, root: { ...input.root, y: 3 } });
     assert.ok(!penetrated.success && penetrated.errors[0]?.cause === "infeasible");
   });
@@ -111,8 +111,8 @@ describe("AutoMovieEnginePlanarSupport", (): void => {
       bend: -1,
     });
     assert.ok(result.success);
-    assert.deepEqual(result.data.points[0], result.data.points[2]);
-    near(result.data.points[1].y, 1 + RADIUS);
+    assert.deepEqual(result.value.points[0], result.value.points[2]);
+    near(result.value.points[1].y, 1 + RADIUS);
   });
 
   test("gathers bad input paths and distinguishes beyond-reach terminal placement", (): void => {

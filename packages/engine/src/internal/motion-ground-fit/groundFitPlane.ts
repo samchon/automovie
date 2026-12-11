@@ -63,7 +63,7 @@ export function groundFitPlane(
   const length: number = Math.hypot(sx, 1, sz);
   return {
     success: true,
-    data: {
+    value: {
       point: { x: cx, y: cy, z: cz },
       normal: { x: -sx / length, y: 1 / length, z: -sz / length },
       slope: { x: sx, z: sz },

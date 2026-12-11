@@ -1,3 +1,5 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import type {
   AutoMovieSolidChartVector4,
   AutoMovieVector3Tuple,
@@ -7,6 +9,7 @@ import type {
   IAutoMovieSolidIntersectionWalk,
   IAutoMovieSolidSurface,
   IAutoMovieSolidTraceLaw,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineSolidTraceSolve } from "../../geometry/AutoMovieEngineSolidTraceSolve";
@@ -29,7 +32,7 @@ export function solidIntersectionWalkCreate(
   walkSteps: number,
   walkPoints: number,
   _closingSteps: number,
-): IAutoMovieResult<IAutoMovieSolidIntersectionWalk.IWalk> {
+): IAutoMovieResult<IAutoMovieSolidIntersectionWalk.IWalk, IAutoMovieGeometryError> {
   /*
    * Read the two original surface jets and consistently orient their
    * cross-normal tangent.
@@ -136,10 +139,7 @@ export function solidIntersectionWalkCreate(
     x0[3],
   );
   if (a0 === null || b0 === null)
-    return {
-      success: false,
-      reason: "the seed has no owned regular surface chart",
-    };
+    return refuseGeometry("mesh", "the seed has no owned regular surface chart");
 
   /*
    * Original seed tangent before the existing correction solve.
@@ -151,7 +151,7 @@ export function solidIntersectionWalkCreate(
     ),
   );
   if (t0 === null)
-    return { success: false, reason: "the surfaces touch at the seed" };
+    return refuseGeometry("mesh", "the surfaces touch at the seed");
 
   /*
    * Seed corrected on the original tangent-normal plane.
@@ -166,7 +166,7 @@ export function solidIntersectionWalkCreate(
     tolerance,
   );
   if (seed === null)
-    return { success: false, reason: "no meeting near the seed" };
+    return refuseGeometry("mesh", "no meeting near the seed");
   // Bound after the refusal, so the hoisted walks below see a present start.
   const start: IAutoMovieSolidIntersection.IPoint = seed;
 
@@ -283,7 +283,7 @@ export function solidIntersectionWalkCreate(
    * its twin passes, the twin walking it the other way round.
    */
   const directions: AutoMovieEngineSolidTraceSolve.IDirection[] = [];
-  function around(sense: 1 | -1): IAutoMovieResult<ISolidIntersectionWalkAdaptiveWalk> {
+  function around(sense: 1 | -1): IAutoMovieResult<ISolidIntersectionWalkAdaptiveWalk, IAutoMovieGeometryError> {
     let h: number = stride;
     const points: AutoMovieVector3Tuple[] = [start.point];
     const distances: number[] = [0];
@@ -372,10 +372,7 @@ export function solidIntersectionWalkCreate(
       }
       if (next === null) {
         retain(attempt?.failure?.reason ?? "walk-step-failed");
-        return {
-          success: false,
-          reason: `lost after ${length} mm of the walk, at [${p.point.map((x: number): string => x.toFixed(1)).join(", ")}] mm on host face ${p.face}`,
-        };
+        return refuseGeometry("mesh", `lost after ${length} mm of the walk, at [${p.point.map((x: number): string => x.toFixed(1)).join(", ")}] mm on host face ${p.face}`);
       }
       length += AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(next.point, p.point));
       points.push(next.point);
@@ -397,18 +394,12 @@ export function solidIntersectionWalkCreate(
       );
       if (t === null) {
         retain(attempt?.failure?.reason ?? "singular-tangent");
-        return {
-          success: false,
-          reason: `the surfaces touch ${length} mm along the walk`,
-        };
+        return refuseGeometry("mesh", `the surfaces touch ${length} mm along the walk`);
       }
       T = t;
     }
     retain("walk-step-limit");
-    return {
-      success: false,
-      reason: `the walk does not return to its start in ${walkSteps * count} steps`,
-    };
+    return refuseGeometry("mesh", `the walk does not return to its start in ${walkSteps * count} steps`);
   }
 
   /*
@@ -416,17 +407,14 @@ export function solidIntersectionWalkCreate(
    * walk along it was lost and the other way round closes.
    */
   let sense: 1 | -1 = 1;
-  const forth: IAutoMovieResult<ISolidIntersectionWalkAdaptiveWalk> = around(1);
+  const forth: IAutoMovieResult<ISolidIntersectionWalkAdaptiveWalk, IAutoMovieGeometryError> = around(1);
   let adaptive: ISolidIntersectionWalkAdaptiveWalk;
   if (!forth.success) {
-    const back: IAutoMovieResult<ISolidIntersectionWalkAdaptiveWalk> = around(
+    const back: IAutoMovieResult<ISolidIntersectionWalkAdaptiveWalk, IAutoMovieGeometryError> = around(
       -1,
     );
     if (!back.success)
-      return {
-        success: false,
-        reason: formatSolidTraceFailure(forth.reason, directions),
-      };
+      return mapGeometryFailureReason(forth, (reason) => formatSolidTraceFailure(reason, directions));
     sense = -1;
     adaptive = back.value;
   } else adaptive = forth.value;

@@ -412,11 +412,11 @@ describe("AutoMovieEngineShotContract.compileDefinedShot", (): void => {
     if (first.success === false)
       throw new Error(JSON.stringify(first.errors));
     const lower: IAutoMovieBeatEndActorState =
-      first.data.continuity.closing.actors.find(
+      first.value.continuity.closing.actors.find(
         (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "knightA",
       )!;
     const upper: IAutoMovieBeatEndActorState =
-      first.data.continuity.closing.actors.find(
+      first.value.continuity.closing.actors.find(
         (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "knightB",
       )!;
     assert.ok(vclose(lower.transform.translation, { x: 0.25, y: 0, z: 0 }) &&
@@ -430,7 +430,7 @@ describe("AutoMovieEngineShotContract.compileDefinedShot", (): void => {
         nclose(lowerPin.y, 0) &&
         upperPin !== undefined &&
         nclose(upperPin.y, 3), "each foot is planted on its own selected floor");
-    assert.ok(first.data.source.motions.some((motion: IAutoMovieMotion): boolean =>
+    assert.ok(first.value.source.motions.some((motion: IAutoMovieMotion): boolean =>
         motion.keyframes.some(
           (frame: IAutoMovieMotion["keyframes"][number]): boolean =>
             frame.time === 0.7,
@@ -446,13 +446,13 @@ describe("AutoMovieEngineShotContract.compileDefinedShot", (): void => {
         0.25,
       ),
       0.4,
-      { previous: first.data.continuity.closing },
+      { previous: first.value.continuity.closing },
     );
     if (next.success === false) throw new Error(JSON.stringify(next.errors));
-    const opening = next.data.continuity.opening.actors.find(
+    const opening = next.value.continuity.opening.actors.find(
       (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "knightA",
     )!;
-    const closing = next.data.continuity.closing.actors.find(
+    const closing = next.value.continuity.closing.actors.find(
       (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "knightA",
     )!;
     assert.ok(lowerPin !== undefined &&

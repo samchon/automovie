@@ -1,7 +1,9 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitBand,
   IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
@@ -23,7 +25,7 @@ import type { ICorrespondenceConstructionPortCurveLengthsRim } from "./ICorrespo
 export function correspondenceConstructionPortCurveLengths(
   child: IAutoMovieConstructionSplitBand.ISide,
   loop: readonly AutoMovieVector3Tuple[],
-): IAutoMovieResult<number[]> {
+): IAutoMovieResult<number[], IAutoMovieGeometryError> {
   const turn: number = 2 * Math.PI;
   const samples: number = 8 * loop.length;
   function at(psi: number): AutoMovieVector3Tuple {
@@ -61,12 +63,9 @@ export function correspondenceConstructionPortCurveLengths(
   );
   const lap: ICorrespondenceConstructionPortCurveLengthsLap = newell(loop);
   if (rim.normal === null)
-    return {
-      success: false,
-      reason: "the child's rail ring encloses no area",
-    };
+    return refuseGeometry("construction", "the child's rail ring encloses no area");
   if (lap.normal === null)
-    return { success: false, reason: "the loop encloses no area" };
+    return refuseGeometry("construction", "the loop encloses no area");
   const sense: 1 | -1 = AutoMovieEngineSolidVector.dot(rim.normal, lap.normal) > 0
     ? 1
     : -1;
@@ -82,10 +81,7 @@ export function correspondenceConstructionPortCurveLengths(
     );
   const lapTotal: number = lapAlong[loop.length]!;
   if (total <= 0 || lapTotal <= 0)
-    return {
-      success: false,
-      reason: "the child's rail ring or the loop has no length",
-    };
+    return refuseGeometry("construction", "the child's rail ring or the loop has no length");
   // The sample at an arclength round the ring: the last whose arclength does not pass it, by bisection.
   function below(x: number): number {
     let lo: number = 0;
@@ -147,10 +143,7 @@ export function correspondenceConstructionPortCurveLengths(
     const step: number =
       sense * ((((sense * (psi - out[k - 1]!)) % turn) + turn) % turn);
     if (!(step !== 0))
-      return {
-        success: false,
-        reason: `the child's rail phase does not advance at column ${k}`,
-      };
+      return refuseGeometry("construction", `the child's rail phase does not advance at column ${k}`);
     out.push(out[k - 1]! + step);
   }
   return { success: true, value: out };

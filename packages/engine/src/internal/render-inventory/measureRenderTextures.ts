@@ -62,7 +62,7 @@ export function measureRenderTextures(
     throw new Error(
       "Unsupported shadow profile: " + JSON.stringify(shadowProfile.errors),
     );
-  const casters: IAutoMovieResolveShadowProfile.ICaster[] = shadowProfile.data.casters;
+  const casters: IAutoMovieResolveShadowProfile.ICaster[] = shadowProfile.value.casters;
   for (const id of drawnModels) {
     const definition: IAutoMovieModel = byId.get(id)!;
     for (const part of definition.parts) {

@@ -1,7 +1,7 @@
 import type {
   IAutoMovieConstraintError,
   IAutoMovieConstraintViolation,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { foldConstraintFindings } from "./foldConstraintFindings";
@@ -10,10 +10,10 @@ import { foldConstraintFindings } from "./foldConstraintFindings";
 export function toValidation<T>(
   violations: readonly IAutoMovieConstraintViolation[],
   data: () => T,
-): IAutoMovieValidation<T, IAutoMovieConstraintError> {
+): IAutoMovieResult<T, IAutoMovieConstraintError> {
   const { errors, ...advice }: ReturnType<typeof foldConstraintFindings> =
     foldConstraintFindings(violations);
   return errors.length === 0
-    ? { success: true, data: data(), ...advice }
+    ? { success: true, value: data(), ...advice }
     : { success: false, errors, ...advice };
 }

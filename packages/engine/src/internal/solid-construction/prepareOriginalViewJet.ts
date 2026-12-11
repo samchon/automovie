@@ -3,6 +3,7 @@ import type {
   IAutoMovieLoftViewSource,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { readOriginalViewJet } from "./readOriginalViewJet";
@@ -16,10 +17,10 @@ export function prepareOriginalViewJet(
 ): (
   station: number,
   phase: number,
-) => IAutoMovieResult<IAutoMovieSolidSurface.IJet> {
+) => IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError> {
   return (
     station: number,
     phase: number,
-  ): IAutoMovieResult<IAutoMovieSolidSurface.IJet> =>
+  ): IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError> =>
     readOriginalViewJet(source, axis, station, phase);
 }

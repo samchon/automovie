@@ -5,6 +5,7 @@ import type { IAutoMovieCameraError } from "./IAutoMovieCameraError";
 import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
 import type { IAutoMovieErrorAlternatives } from "./IAutoMovieErrorAlternatives";
 import type { IAutoMovieErrorRange } from "./IAutoMovieErrorRange";
+import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
 import type { IAutoMovieInspectionError } from "./IAutoMovieInspectionError";
 import type { IAutoMovieMotionError } from "./IAutoMovieMotionError";
 import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
@@ -15,6 +16,7 @@ export type IAutoMovieError =
   | IAutoMovieArchetypeError
   | IAutoMovieCameraError
   | IAutoMovieConstraintError
+  | IAutoMovieGeometryError
   | IAutoMovieInspectionError
   | IAutoMovieMotionError
   | IAutoMovieRouteError;

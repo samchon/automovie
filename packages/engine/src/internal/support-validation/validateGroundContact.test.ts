@@ -63,7 +63,7 @@ describe("validateGroundContact", (): void => {
   });
 
   test("a declared physics intent or a tolerance deeper than the graze is clean", (): void => {
-    assert.deepEqual(validateGroundContact({ motion: DIP, skeleton: LEG, sampleRate: 4, physicsIntent: "phasing" }), { success: true, data: undefined });
+    assert.deepEqual(validateGroundContact({ motion: DIP, skeleton: LEG, sampleRate: 4, physicsIntent: "phasing" }), { success: true, value: undefined });
     assert.deepEqual(
       validateGroundContact({
         motion: makeMotion([key(0, 0), key(0.5, -0.02), key(1, 0)], 1),
@@ -71,7 +71,7 @@ describe("validateGroundContact", (): void => {
         footBones: ["leftFoot"],
         tolerance: 0.03,
       }),
-      { success: true, data: undefined },
+      { success: true, value: undefined },
     );
   });
 
@@ -84,7 +84,7 @@ describe("validateGroundContact", (): void => {
     );
     assert.deepEqual(
       validateGroundContact({ motion: STILL, skeleton: LEG, footBones: ["leftFoot"], groundY: (x: number): number => x - 0.2, sampleRate: 1 }),
-      { success: true, data: undefined },
+      { success: true, value: undefined },
     );
   });
 

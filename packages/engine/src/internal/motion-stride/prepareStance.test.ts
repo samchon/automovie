@@ -16,15 +16,15 @@ describe("prepareStance", () => {
   test("plants an endless stance at the middle of its part in the planned window", () => {
     const stance = prepareStance({ carrier, mount: { x: 0, y: 0, z: 0 }, end: 4 } as never, { height: (): number => 0 }, 0.01);
     const planted = stance({ index: 0, start: 2, end: Infinity });
-    assert.ok(planted.success && planted.data.position.z === 3);
+    assert.ok(planted.success && planted.value.position.z === 3);
   });
   test("copies a sampled ground normal", () => {
     const normal = { x: 0, y: 1, z: 0 };
     const stance = prepareStance({ carrier, mount: { x: 0, y: 0, z: 0 }, end: 1 } as never, { height: (): number => 9, sample: () => ({ height: 1, normal }) }, 0.01);
     const planted = stance({ index: 0, start: 0, end: 1 });
-    assert.ok(planted.success && planted.data.position.y === 1);
-    assert.ok(planted.success && planted.data.normal !== normal);
-    assert.deepEqual(planted.success && planted.data.normal, normal);
+    assert.ok(planted.success && planted.value.position.y === 1);
+    assert.ok(planted.success && planted.value.normal !== normal);
+    assert.deepEqual(planted.success && planted.value.normal, normal);
   });
   test("names the stance in a foothold refusal", () => {
     const stance = prepareStance({ carrier, mount: { x: 0, y: 0, z: 0 }, end: 1, foothold: { sole: [], radius: 0 } } as never, { height: (): number => 0 }, 0.01);

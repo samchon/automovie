@@ -1,9 +1,9 @@
 import type { IAutoMovieSequence } from "../cinematics/IAutoMovieSequence";
 import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
-import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 
 /** Editorial validation of a cut and its source-shot requirements. */
-export type IAutoMovieCut = IAutoMovieValidation<
+export type IAutoMovieCut = IAutoMovieResult<
   IAutoMovieCut.IData,
   IAutoMovieConstraintError
 >;

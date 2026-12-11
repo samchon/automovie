@@ -16,7 +16,7 @@ describe("detectSupportToppling", (): void => {
     for (const x of [0, 1.01])
       assert.deepEqual(
         detectSupportToppling({ centerOfMass: { x, y: 1, z: 0 }, support: SQUARE }),
-        { validation: { success: true, data: undefined }, events: [], toppling: null },
+        { validation: { success: true, value: undefined }, events: [], toppling: null },
       );
   });
 
@@ -49,7 +49,7 @@ describe("detectSupportToppling", (): void => {
       support: SQUARE,
       physicsIntent: "pushed over on cue",
     });
-    assert.deepEqual([result.validation, result.toppling, result.events.length], [{ success: true, data: undefined }, null, 1]);
+    assert.deepEqual([result.validation, result.toppling, result.events.length], [{ success: true, value: undefined }, null, 1]);
   });
 
   test("no support points and a negative margin are refused before any hull", (): void => {

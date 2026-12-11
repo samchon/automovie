@@ -8,7 +8,7 @@ describe("supportPrepareCentre", () => {
       { mass: 1, centre: { x: 0, y: 0, z: 0 } },
       { mass: 3, centre: { x: 4, y: 8, z: -4 } },
     ]);
-    assert.deepEqual(centre, { success: true, data: { mass: 4, centre: { x: 3, y: 6, z: -3 } } });
+    assert.deepEqual(centre, { success: true, value: { mass: 4, centre: { x: 3, y: 6, z: -3 } } });
   });
   test("refuses an empty or massless set", () => {
     const refusal = {

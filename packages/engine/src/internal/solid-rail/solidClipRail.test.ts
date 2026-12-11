@@ -1,6 +1,7 @@
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieResult, IAutoMovieSolidBody, IAutoMovieSolidClip, IAutoMovieSolidCycle, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieSolidBody, IAutoMovieSolidClip, IAutoMovieSolidCycle, IAutoMovieSolidSurface, IAutoMovieGeometryError } from "@automovie/interface";
 
 import { ConstructionBlendFixture as Fixture } from "../test/engine/construction/ConstructionBlendFixture";
 import { solidBodyCreate } from "../solid-body/solidBodyCreate";
@@ -11,8 +12,8 @@ function near(actual: number, expected: number, tolerance: number): boolean {
 }
 
 function railOf(fixture: Fixture.IFixture): IAutoMovieSolidClip.IRailPoint[] {
-  const read: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[]> = solidClipRail(fixture.body, fixture.join, fixture.blend, fixture.index, fixture.count);
-  if (!read.success) throw new Error(`rail: ${read.reason}`);
+  const read: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[], IAutoMovieGeometryError> = solidClipRail(fixture.body, fixture.join, fixture.blend, fixture.index, fixture.count);
+  if (!read.success) throw new Error(`rail: ${readGeometryFailureReason(read)}`);
   return read.value;
 }
 
@@ -112,12 +113,12 @@ describe("solidClipRail", (): void => {
         },
       };
       const columns: Columns = { seed: 0, host: { chart: ends, faces: [0, 1] }, across: [[1, 0], [1, 0]] };
-      const rail: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[]> = solidClipRail(flatBody(shared), join, columns, [0, 1], 2);
+      const rail: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[], IAutoMovieGeometryError> = solidClipRail(flatBody(shared), join, columns, [0, 1], 2);
       if (!accepted) {
-        assert.ok(!rail.success && rail.reason.includes("no rail at t"), name);
+        assert.ok(!rail.success && readGeometryFailureReason(rail).includes("no rail at t"), name);
         continue;
       }
-      if (!rail.success) throw new Error(`${name}: ${rail.reason}`);
+      if (!rail.success) throw new Error(`${name}: ${readGeometryFailureReason(rail)}`);
       assert.deepEqual(rail.value.map(({ faces }: IAutoMovieSolidClip.IRailPoint): number[] => faces), [[0], [0, 1], [1], [1, 0]], name);
     }
   });

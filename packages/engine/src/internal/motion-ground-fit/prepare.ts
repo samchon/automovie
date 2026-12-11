@@ -66,7 +66,7 @@ export function prepare<Value>(
     );
     const fitted: IAutoMovieMotionGroundFit.IResult<IAutoMovieMotionGroundFit.IPlane> = groundFitPlane(under);
     if (fitted.success === false) return fitted;
-    const surface: IAutoMovieMotionGroundFit.IPlane = fitted.data;
+    const surface: IAutoMovieMotionGroundFit.IPlane = fitted.value;
 
     const rotation: IAutoMovieQuaternion = spatialFramePrepareOnPlane(
       heading,
@@ -96,7 +96,7 @@ export function prepare<Value>(
     };
     return {
       success: true,
-      data: finish(placement, surface, ground, contacts),
+      value: finish(placement, surface, ground, contacts),
     };
   };
 }

@@ -1,14 +1,16 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitSeam,
   IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 
 export function straightConstructionSplitSeam(
   input: IAutoMovieConstructionSplitSeam.IStraightInput,
-): IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam> {
+): IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam, IAutoMovieGeometryError> {
   const pa: readonly number[] = input.host.jet(
     input.station,
     input.seam.startPhaseRad,
@@ -23,7 +25,7 @@ export function straightConstructionSplitSeam(
     AutoMovieEngineSolidVector.sub(B, A),
   );
   if (e1 === null)
-    return { success: false, reason: "the seam's ends coincide" };
+    return refuseGeometry("construction", "the seam's ends coincide");
   // The plane's second axis, as `create` takes it: a composed end's bisector when one is given, else the end normal.
   const toward: AutoMovieVector3Tuple = input.heading ?? input.normal;
   const square: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
@@ -36,13 +38,9 @@ export function straightConstructionSplitSeam(
     ),
   );
   if (square === null)
-    return {
-      success: false,
-      reason:
-        input.heading === undefined
+    return refuseGeometry("construction", input.heading === undefined
           ? "the host end's normal runs along the chord, so no seam plane stands"
-          : "the seam's heading runs along the chord, so no seam plane stands",
-    };
+          : "the seam's heading runs along the chord, so no seam plane stands");
   const e2: AutoMovieVector3Tuple =
     AutoMovieEngineSolidVector.dot(square, input.normal) < 0
       ? AutoMovieEngineSolidVector.scale(square, -1)

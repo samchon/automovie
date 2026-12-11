@@ -1,3 +1,4 @@
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieFamily,
   IAutoMovieLoftChain,
@@ -7,6 +8,7 @@ import type {
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { read } from "../engineLoftSectionBoundary/read";
@@ -24,7 +26,7 @@ export function capture(
   chain: IAutoMovieLoftChain,
   station: number,
   sign: 1 | -1 = 1,
-): IAutoMovieResult<IAutoMovieFamily> {
+): IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError> {
   try {
     const [lo, hi]: [number, number] = readLoftChainLayerBracket(
       chain,
@@ -48,7 +50,7 @@ export function capture(
         station,
       );
       if (span?.kind === "native") {
-        const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> = read(
+        const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError> = read(
           span.law,
           station,
         );
@@ -56,11 +58,7 @@ export function capture(
         field = { kind: "native", inputs: inputs.value };
       } else if (span?.kind === "mixed") {
         if (station !== span.from && station !== span.to)
-          return {
-            success: false,
-            reason:
-              "A mixed generating-field interior cannot be captured as an eight-scalar native boundary.",
-          };
+          return refuseGeometry("surface", "A mixed generating-field interior cannot be captured as an eight-scalar native boundary.");
         // Inside, the opposite law owns both ends.
         const native: boolean =
           span.nativeEnd !== "inside" &&
@@ -73,7 +71,7 @@ export function capture(
             : span.basis;
         if (law.kind === "endpoint") field = law.field;
         else {
-          const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =
+          const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError> =
             law.kind === "view" ? jets(law, station) : read(law, station);
           if (!inputs.success) return inputs;
           field = { kind: "native", inputs: inputs.value };
@@ -81,7 +79,7 @@ export function capture(
       } else if (span?.kind === "basis" || source === null)
         field = captureBasis(chain, station);
       else {
-        const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> = jets(
+        const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError> = jets(
           source.data,
           station,
         );
@@ -91,9 +89,6 @@ export function capture(
     }
     return { success: true, value: orientFamily(field, sign) };
   } catch (error: unknown) {
-    return {
-      success: false,
-      reason: `Boundary of ${chain.name} at ${station} mm: ${error instanceof Error ? error.message : String(error)}`,
-    };
+    return refuseGeometry("surface", `Boundary of ${chain.name} at ${station} mm: ${error instanceof Error ? error.message : String(error)}`);
   }
 }

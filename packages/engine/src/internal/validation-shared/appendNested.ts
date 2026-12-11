@@ -1,13 +1,13 @@
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieViolationAppendItemsSink,
 } from "@automovie/interface";
 
 /** Append a nested result's errors and warnings under the caller's paths. */
 export function appendNested(
   collector: IAutoMovieViolationAppendItemsSink,
-  validation: IAutoMovieValidation<unknown, IAutoMovieConstraintError>,
+  validation: IAutoMovieResult<unknown, IAutoMovieConstraintError>,
   reroot: (path: string) => string,
 ): void {
   function append(finding: IAutoMovieConstraintError): void {

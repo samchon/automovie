@@ -28,7 +28,7 @@ describe("AutoMovieEngineMotionGroundFit", (): void => {
     result: IAutoMovieMotionGroundFit.IResult<Value>,
   ): Value {
     if (!result.success) throw new Error(result.errors[0]!.reason);
-    return result.data;
+    return result.value;
   }
 
   /**
@@ -263,7 +263,7 @@ describe("AutoMovieEngineMotionGroundFit.prepareFit", (): void => {
     for (const xScale of [1e-308, 2e-308]) {
       const fit = rectangle({ ...level, scale: { x: xScale, y: 3, z: 1 } });
       assert.ok(fit.success);
-      const result = fit.data;
+      const result = fit.value;
       const halfWidth: number = 1e308 * xScale;
       // The scaled midpoint is (0, -1.5, 0). Its tilt gives (0.9, -1.2, 0).
       assert.ok(
@@ -291,7 +291,7 @@ describe("AutoMovieEngineMotionGroundFit.prepareFit", (): void => {
       ],
     })({ ...level, scale: { x: 1, y: 1e-308, z: 1 } });
     assert.ok(highFit.success);
-    const high = highFit.data;
+    const high = highFit.value;
     assert.ok(
       nclose(
         high.placement.translation.y,
@@ -313,7 +313,7 @@ describe("AutoMovieEngineMotionGroundFit.prepareFit", (): void => {
       ],
     })({ ...level, scale: { x: 1, y: 1e308, z: 1 } });
     assert.ok(tinyFit.success);
-    const tiny = tinyFit.data;
+    const tiny = tinyFit.value;
     const rise: number = (Number.MIN_VALUE * 1e308) / 4;
     assert.ok(
       nclose(tiny.placement.translation.y, rise, rise * relative) &&

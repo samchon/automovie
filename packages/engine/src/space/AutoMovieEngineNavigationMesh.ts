@@ -2,7 +2,7 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieFootprint,
   IAutoMovieRouteError,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -103,7 +103,7 @@ export namespace AutoMovieEngineNavigationMesh {
     route: (
       from: IAutoMovieVector3,
       to: IAutoMovieVector3,
-    ) => IAutoMovieValidation<IRoute, IAutoMovieRouteError>;
+    ) => IAutoMovieResult<IRoute, IAutoMovieRouteError>;
 
     /** Whether the complete segment lies on the walking mesh. */
     clear: (from: IAutoMovieVector3, to: IAutoMovieVector3) => boolean;
@@ -134,7 +134,7 @@ export namespace AutoMovieEngineNavigationMesh {
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieValidation<IPrepared, IAutoMovieConstraintError> {
+  ): IAutoMovieResult<IPrepared, IAutoMovieConstraintError> {
     return prepareNavigationMesh(props);
   }
 }

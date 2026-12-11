@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieLoftChain,
@@ -12,6 +13,7 @@ import type {
   IAutoMovieViewLoftInputsInputs,
   IAutoMovieViewPart,
   IAutoMovieViewSection,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
@@ -266,12 +268,12 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
   const chains: IAutoMovieViewLoft.IChainStation[] = [];
   for (const s of stations) {
     const at: string = `station ${s} mm`;
-    const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues> | null =
+    const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError> | null =
       direct === null ? null : AutoMovieEngineLoftViewRead.values(direct, s);
     // Without a direct source there is no reading, and the generic readers
     // below take its place.
     if (reading !== null && !reading.success) {
-      report("outline", reading.reason);
+      report("outline", readGeometryFailureReason(reading));
       continue;
     }
     const actual: IAutoMovieLoftViewRead.IValues | null =
@@ -324,10 +326,10 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
         actual.splits !== undefined ||
         actual.pieces !== undefined)
     ) {
-      const prepared: IAutoMovieResult<IAutoMovieViewChain.ISection> =
+      const prepared: IAutoMovieResult<IAutoMovieViewChain.ISection, IAutoMovieGeometryError> =
         AutoMovieEngineLoftSectionNative.chain(actual);
       if (!prepared.success) {
-        report("view chain", `${at}: ${prepared.reason}`);
+        report("view chain", `${at}: ${readGeometryFailureReason(prepared)}`);
         continue;
       }
       chains.push({
@@ -485,10 +487,10 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
       closes.length === 2
         ? { type: "angle", bottom: first, top: last }
         : { type: "root", end: closes[0]!, pole: tips[0]! };
-    const coefficients: IAutoMovieResult<IAutoMovieLoftChain> =
+    const coefficients: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError> =
       AutoMovieEngineLoftCoefficientSource.prepare(chain, parameter);
     if (!coefficients.success) {
-      report("coefficient parameter", coefficients.reason);
+      report("coefficient parameter", readGeometryFailureReason(coefficients));
       return { ...empty(), sections, chains };
     }
     chain = coefficients.value;

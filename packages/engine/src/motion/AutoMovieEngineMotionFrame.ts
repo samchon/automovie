@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
   IAutoMovieRigidTransform,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IAt } from "../internal/motion-frame/IAt";
@@ -211,7 +211,7 @@ export namespace AutoMovieEngineMotionFrame {
    */
   export function attach(
     attachment: IAttachment,
-  ): IAutoMovieValidation<IAttached, IAttachmentError> {
+  ): IAutoMovieResult<IAttached, IAttachmentError> {
     return frameAttach(attachment);
   }
 }

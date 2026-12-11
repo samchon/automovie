@@ -30,7 +30,7 @@ export function prepareArticulationInputPath(
           `Adjust the authored travel so "${at.id}" stays within its admitted interval`,
         );
       if (at.leader === undefined)
-        return { success: true, data: { id: at.id, travel } };
+        return { success: true, value: { id: at.id, travel } };
       if (at.inverse === undefined)
         return refuseArticulationInput(
           id,

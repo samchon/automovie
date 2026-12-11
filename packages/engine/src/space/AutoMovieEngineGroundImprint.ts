@@ -2,7 +2,7 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionGround,
   IAutoMovieMotionInterval,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -101,7 +101,7 @@ export namespace AutoMovieEngineGroundImprint {
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieValidation<IPrepared, IAutoMovieConstraintError> {
+  ): IAutoMovieResult<IPrepared, IAutoMovieConstraintError> {
     return prepareGroundImprint(props);
   }
 }

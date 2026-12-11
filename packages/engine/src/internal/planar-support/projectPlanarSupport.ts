@@ -1,4 +1,4 @@
-import type { IAutoMovieValidation } from "@automovie/interface";
+import type { IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieEnginePlanarSupport } from "../../kinematics/AutoMovieEnginePlanarSupport";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
@@ -22,7 +22,7 @@ import { readLockedPlanarSupport } from "./readLockedPlanarSupport";
 export function projectPlanarSupport(
   props: AutoMovieEnginePlanarSupport.IProps,
   search: boolean = true,
-): IAutoMovieValidation<AutoMovieEnginePlanarSupport.IPose, AutoMovieEnginePlanarSupport.IError> {
+): IAutoMovieResult<AutoMovieEnginePlanarSupport.IPose, AutoMovieEnginePlanarSupport.IError> {
   const { root, links, joints, terminal } = props;
   const tau: number = 2 * Math.PI;
   const angleRoundoff: number = 64 * Number.EPSILON * Math.max(
@@ -67,7 +67,7 @@ export function projectPlanarSupport(
     const pose: AutoMovieEnginePlanarSupport.IPose | undefined = readLockedPlanarSupport(props, roundoff, angleRoundoff);
     return pose === undefined
       ? refuse("infeasible", "The locked joint angles do not place the terminal on the requested support.")
-      : { success: true, data: pose };
+      : { success: true, value: pose };
   }
   const candidate: ReturnType<typeof preparePlanarSupportCandidate> = preparePlanarSupportCandidate(props, roundoff, angleRoundoff);
   if (!search) {
@@ -77,7 +77,7 @@ export function projectPlanarSupport(
     const pose: AutoMovieEnginePlanarSupport.IPose | undefined = candidate(clamp(nominalZ, z), nominalHeading, turn);
     return pose === undefined
       ? refuse("infeasible", "The nominal position and distal headings do not close the requested branch above the floor.")
-      : { success: true, data: pose };
+      : { success: true, value: pose };
   }
 
   const heading: AutoMovieEnginePlanarSupport.IBounds = {
@@ -93,7 +93,7 @@ export function projectPlanarSupport(
     projectAngle(nominalTurn, joints[3]),
   ];
   const exact: AutoMovieEnginePlanarSupport.IPose | undefined = candidate(...nominal);
-  if (exact !== undefined) return { success: true, data: exact };
+  if (exact !== undefined) return { success: true, value: exact };
 
   const fits: ReturnType<typeof preparePlanarSupportBounds> = preparePlanarSupportBounds(props, roundoff);
   const queue = createBinaryMinHeap<IPlanarSupportSearchEntry>((a, b) => a.rank < b.rank || (a.rank === b.rank && a.visit < b.visit));
@@ -105,7 +105,7 @@ export function projectPlanarSupport(
     const { box }: IPlanarSupportSearchEntry = queue.pop();
     const center: readonly [number, number, number] = [middle(box[0]), middle(box[1]), middle(box[2])];
     const pose: AutoMovieEnginePlanarSupport.IPose | undefined = candidate(...center);
-    if (pose !== undefined) return { success: true, data: pose };
+    if (pose !== undefined) return { success: true, value: pose };
 
     const forwardWidth: number = (box[0].maximum - box[0].minimum) / FILM_REFINEMENT;
     const headingWidth: number = (box[1].maximum - box[1].minimum) / angleStep;
@@ -171,7 +171,7 @@ export function projectPlanarSupport(
   function refuse(
     cause: "infeasible" | "resolution",
     reason: string,
-  ): IAutoMovieValidation<AutoMovieEnginePlanarSupport.IPose, AutoMovieEnginePlanarSupport.IError> {
+  ): IAutoMovieResult<AutoMovieEnginePlanarSupport.IPose, AutoMovieEnginePlanarSupport.IError> {
     return {
       success: false,
       errors: [{

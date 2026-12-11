@@ -53,14 +53,14 @@ describe("cutSequence", (): void => {
     );
     assert.equal(cut.success, true);
     if (cut.success !== true) return;
-    assert.equal(cut.data.sequence.id, "seq-duel");
-    assert.equal(cut.data.sequence.fps, 24);
+    assert.equal(cut.value.sequence.id, "seq-duel");
+    assert.equal(cut.value.sequence.fps, 24);
     assert.deepEqual(
-      cut.data.sequence.shots.map((entry: IAutoMovieSequenceEntry): string => entry.shot),
+      cut.value.sequence.shots.map((entry: IAutoMovieSequenceEntry): string => entry.shot),
       ["shot:beat-1", "shot:beat-2", "shot:beat-1"],
     );
     // 3 s + the 2 s trim + 3 s, less the 0.5 s dissolve overlap.
-    assert.equal(cut.data.runtime, 3 + 2 + 3 - 0.5);
+    assert.equal(cut.value.runtime, 3 + 2 + 3 - 0.5);
   });
 
   test("a duplicated source shot id is refused at its second declaration", (): void => {

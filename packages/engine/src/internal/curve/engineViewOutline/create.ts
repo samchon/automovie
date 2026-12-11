@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieNaturalCubicSpline,
@@ -5,6 +6,7 @@ import type {
   IAutoMovieViewHermite,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstructionRelativeTolerance } from "../../../geometry/AutoMovieEngineConstructionRelativeTolerance";
@@ -86,10 +88,10 @@ export function create(
           ? { type: "root", end: "top", pole: ends.top }
           : undefined;
   const prepared: IAutoMovieResult<
-    IAutoMovieConstructionOutlineParameter | undefined
+    IAutoMovieConstructionOutlineParameter | undefined, IAutoMovieGeometryError
   > = prepareViewParameter(outline.parameter ?? inferred);
   if (!prepared.success)
-    return { success: false, contract: "outline", detail: prepared.reason };
+    return { success: false, contract: "outline", detail: readGeometryFailureReason(prepared) };
   const chosen: IAutoMovieConstructionOutlineParameter | undefined =
     prepared.value;
   if (inferred !== undefined && outline.parameter !== undefined) {
@@ -164,11 +166,11 @@ export function create(
   const requested: boolean =
     outline.range !== undefined ||
     knots.some((k: IAutoMovieViewPart.IKnot): boolean => k.jet !== undefined);
-  const hermite: IAutoMovieResult<IAutoMovieViewHermite.ICurve> | undefined =
+  const hermite: IAutoMovieResult<IAutoMovieViewHermite.ICurve, IAutoMovieGeometryError> | undefined =
     requested ? createViewHermite(spline, knots, outline.range) : undefined;
   // An outline without declared jets or range has no Hermite curve to refuse.
   if (hermite !== undefined && !hermite.success)
-    return { success: false, contract: "outline", detail: hermite.reason };
+    return { success: false, contract: "outline", detail: readGeometryFailureReason(hermite) };
   return {
     success: true,
     value: {

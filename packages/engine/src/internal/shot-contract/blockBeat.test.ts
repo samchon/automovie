@@ -31,7 +31,7 @@ function paths(result: ReturnType<typeof blockBeat>): string[] {
 describe("blockBeat", (): void => {
   test("a staged plan passes with its blocking and no prior state", (): void => {
     const plan: IAutoMovieBlocking = blocking();
-    assert.deepEqual(blockBeat(script, staged, plan), { success: true, data: { blocking: plan, previous: null } });
+    assert.deepEqual(blockBeat(script, staged, plan), { success: true, value: { blocking: plan, previous: null } });
   });
 
   test("the camera may favour a set piece or another camera, never an unplaced id", (): void => {
@@ -62,6 +62,6 @@ describe("blockBeat", (): void => {
     assert.deepEqual(paths(blockBeat(script, staged, blocking(), previous)), ["$previous.actors[1].node", "$previous.actors[2].node"]);
     const resumed = { actors: [{ node: "ada" }] } as unknown as IAutoMovieBeatEndState;
     const result = blockBeat(script, staged, blocking(), resumed);
-    assert.ok(result.success && result.data.previous === resumed);
+    assert.ok(result.success && result.value.previous === resumed);
   });
 });

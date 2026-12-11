@@ -1,3 +1,4 @@
+import { readGeometryFailureReason } from "../internal/geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -7,6 +8,7 @@ import type {
   IAutoMovieViewConic,
   IAutoMovieViewOutline,
   IAutoMovieViewSectionField,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import {
@@ -211,9 +213,9 @@ describe("AutoMovieEngineViewSectionField.prepare", (): void => {
       return curve.value;
     }
     function scalar(source: IAutoMovieViewOutline.IOutline, s: number): Scalar {
-      const result: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
+      const result: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError> =
         AutoMovieEngineViewOutlineRead.at(source, s);
-      if (!result.success) throw new Error(result.reason);
+      if (!result.success) throw new Error(readGeometryFailureReason(result));
       const reading: IAutoMovieViewOutline.IReading = result.value;
       if (reading.stationJet === null)
         throw new Error(`no station jet: ${reading.stationJetStatus}`);

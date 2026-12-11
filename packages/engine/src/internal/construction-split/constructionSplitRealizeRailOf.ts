@@ -1,8 +1,10 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   IAutoMovieConstructionSkinCut,
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitCompose,
   IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftChain } from "../../geometry/AutoMovieEngineLoftChain";
@@ -21,26 +23,20 @@ export function constructionSplitRealizeRailOf(
   derived: IAutoMovieConstructionSkinCut.ICut | undefined,
   hostBasis: IAutoMovieConstructionSplitCompose.IBasis | null,
   count: number,
-): IAutoMovieResult<IConstructionSplitRealizeRail> {
+): IAutoMovieResult<IConstructionSplitRealizeRail, IAutoMovieGeometryError> {
   const [first, last]: [number, number] = face.domain;
   if (child.cut === undefined && derived === undefined) {
     const station: number =
       AutoMovieEngineLoftChain.station(face.chain, child.partEnd) +
       face.into * child.rail * CONSTRUCTION_VIEWS_SCALE;
     if (station <= first || station >= last)
-      return {
-        success: false,
-        reason: `the child face ${child.partFace}'s rail at station ${station} mm lies outside its domain [${first}, ${last}] mm`,
-      };
+      return refuseGeometry("construction", `the child face ${child.partFace}'s rail at station ${station} mm lies outside its domain [${first}, ${last}] mm`);
     return { success: true, value: { station, at: (): number => station } };
   }
   let made: IAutoMovieConstructionSkinCut.ICut | undefined = derived;
   if (child.cut !== undefined) {
     if (hostBasis === null || face.read === null)
-      return {
-        success: false,
-        reason: `the child face ${child.partFace}'s cut has no frame to stand in`,
-      };
+      return refuseGeometry("construction", `the child face ${child.partFace}'s cut has no frame to stand in`);
     const own = cutConstructionSplitCompose(
       child.cut,
       hostBasis,
@@ -52,10 +48,7 @@ export function constructionSplitRealizeRailOf(
   }
   const rail: IAutoMovieConstructionSkinCut.ICut = made!;
   if (rail.reach[0] <= first || rail.reach[1] >= last)
-    return {
-      success: false,
-      reason: `the child face ${child.partFace}'s rail at stations ${rail.reach[0]} to ${rail.reach[1]} mm leaves its domain [${first}, ${last}] mm`,
-    };
+    return refuseGeometry("construction", `the child face ${child.partFace}'s rail at stations ${rail.reach[0]} to ${rail.reach[1]} mm leaves its domain [${first}, ${last}] mm`);
   return {
     success: true,
     value: {

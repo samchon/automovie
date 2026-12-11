@@ -1,6 +1,6 @@
 import type {
   IAutoMovieMotionVehicle,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionVehicle } from "../../motion/AutoMovieEngineMotionVehicle";
@@ -23,7 +23,7 @@ export function vehiclePrepareSlip(
     AutoMovieEngineMotionVehicle.ISlip,
     "wheelbase" | "track" | "rear" | "front" | "friction" | "peak"
   >,
-) => IAutoMovieValidation<
+) => IAutoMovieResult<
   AutoMovieEngineMotionVehicle.ISlipResult,
   AutoMovieEngineMotionVehicle.ISlipError
 > {
@@ -36,7 +36,7 @@ export function vehiclePrepareSlip(
       AutoMovieEngineMotionVehicle.ISlip,
       "wheelbase" | "track" | "rear" | "front" | "friction" | "peak"
     >,
-  ): IAutoMovieValidation<
+  ): IAutoMovieResult<
     AutoMovieEngineMotionVehicle.ISlipResult,
     AutoMovieEngineMotionVehicle.ISlipError
   > => {
@@ -130,7 +130,7 @@ export function vehiclePrepareSlip(
     }
     return {
       success: true,
-      data: {
+      value: {
         steer,
         front: 0,
         rear: rearSlip,

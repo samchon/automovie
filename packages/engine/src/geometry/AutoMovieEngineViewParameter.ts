@@ -1,6 +1,7 @@
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import * as implementation from "../internal/curve/engineViewParameter";
@@ -17,7 +18,7 @@ export namespace AutoMovieEngineViewParameter {
    */
   export function prepare(
     parameter: IAutoMovieConstructionOutlineParameter | undefined,
-  ): IAutoMovieResult<IAutoMovieConstructionOutlineParameter | undefined> {
+  ): IAutoMovieResult<IAutoMovieConstructionOutlineParameter | undefined, IAutoMovieGeometryError> {
     return implementation.prepare(parameter);
   }
 

@@ -1,3 +1,4 @@
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieFamily,
   IAutoMovieLoftChain,
@@ -5,6 +6,7 @@ import type {
   IAutoMovieLoftSectionConnect,
   IAutoMovieLoftViewRead,
   IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { create } from "../engineLoftSectionBoundary/create";
@@ -22,14 +24,11 @@ export function connect(
   lower: IAutoMovieLoftChain.ILayer,
   last: IAutoMovieFamily,
   upper: IAutoMovieLoftChain.ILayer,
-): IAutoMovieResult<IAutoMovieLoftSectionConnect.ISpan> {
+): IAutoMovieResult<IAutoMovieLoftSectionConnect.ISpan, IAutoMovieGeometryError> {
   const from: number = lower.y;
   const to: number = upper.y;
   if (to <= from)
-    return {
-      success: false,
-      reason: "A continuation span needs increasing physical bounds.",
-    };
+    return refuseGeometry("surface", "A continuation span needs increasing physical bounds.");
   if (first.kind === "basis" && last.kind === "basis")
     return { success: true, value: { kind: "basis", from, to } };
   const nativeEnd: "bottom" | "top" =
@@ -42,7 +41,7 @@ export function connect(
     first.kind === "native" ? first.inputs : constant(native.inputs);
   const end: IAutoMovieLoftViewRead.IJets =
     last.kind === "native" ? last.inputs : constant(native.inputs);
-  const law: IAutoMovieResult<IAutoMovieLoftSectionBoundary.IBridge> = create(
+  const law: IAutoMovieResult<IAutoMovieLoftSectionBoundary.IBridge, IAutoMovieGeometryError> = create(
     { station: from, inputs: start },
     { station: to, inputs: end },
   );

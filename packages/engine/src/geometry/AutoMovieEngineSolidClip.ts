@@ -5,6 +5,7 @@ import type {
   IAutoMovieSolidClip,
   IAutoMovieSolidCycle,
   IAutoMovieSolidRail,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { SOLID_CLIP_BISECTIONS } from "../internal/solid-rail/SOLID_CLIP_BISECTIONS";
@@ -85,7 +86,7 @@ export namespace AutoMovieEngineSolidClip {
     blend: IColumns,
     index: number[],
     count: number,
-  ): IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[]> {
+  ): IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[], IAutoMovieGeometryError> {
     return solidClipRail(body, join, blend, index, count);
   }
 
@@ -106,7 +107,7 @@ export namespace AutoMovieEngineSolidClip {
     blend: number,
     kind: IAutoMovieSolidCycle.ICycle["kind"],
     exact?: IAutoMovieSolidCycle.IExact,
-  ): IAutoMovieResult<undefined> {
+  ): IAutoMovieResult<undefined, IAutoMovieGeometryError> {
     return solidClipTrim(body, rail, blend, kind, exact);
   }
 

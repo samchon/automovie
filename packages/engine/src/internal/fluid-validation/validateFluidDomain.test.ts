@@ -56,7 +56,7 @@ function refusals(validation: IAutoMovieConstraintValidation): [string, string][
 }
 
 test("admits a stable, consistent domain", () => {
-  assert.deepEqual(validateFluidDomain({ domain: pond() }), { success: true, data: undefined });
+  assert.deepEqual(validateFluidDomain({ domain: pond() }), { success: true, value: undefined });
 });
 
 test("refuses lattice counts and sizes, then the arrays they size", () => {

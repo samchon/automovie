@@ -1,9 +1,11 @@
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBlendColumn,
   IAutoMovieConstructionLocalScaleMinorant,
   IAutoMovieConstructionSplitBandTrace,
   IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
@@ -38,7 +40,7 @@ export function constructionSplitBandLocal(
   factors: readonly number[],
   forward: readonly IAutoMovieBlendColumn[],
   trace?: IAutoMovieConstructionSplitBandTrace.Sink,
-): IAutoMovieResult<number[]> {
+): IAutoMovieResult<number[], IAutoMovieGeometryError> {
   const n: number = columns.length;
   if (forward.length === 0)
     return { success: true, value: columns.map((): number => 1) };
@@ -137,7 +139,7 @@ export function constructionSplitBandLocal(
             pass,
           });
         }
-        return { success: false, reason };
+        return refuseGeometry("construction", reason);
       }
       own[k] = Math.log(lower);
       goal[k] = Math.min(goal[k]!, own[k]!);
@@ -223,11 +225,11 @@ export function constructionSplitBandLocal(
         reason,
         pass: 63,
       });
-    return { success: false, reason };
+    return refuseGeometry("construction", reason);
   }
   const reason: string =
     "no smooth ribbon scale keeps every column monotone along its chord";
   if (trace !== undefined)
     emitConstructionSplitBandTrace(trace, { kind: "refusal", stage: "local", reason, pass: 63 });
-  return { success: false, reason };
+  return refuseGeometry("construction", reason);
 }

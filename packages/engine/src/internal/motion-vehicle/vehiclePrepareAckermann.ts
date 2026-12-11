@@ -1,6 +1,6 @@
 import type {
   IAutoMovieMotionVehicle,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionVehicle } from "../../motion/AutoMovieEngineMotionVehicle";
@@ -18,7 +18,7 @@ export function vehiclePrepareAckermann(
   >,
 ): (
   path: Pick<IAutoMovieMotionVehicle.IAckermann, "curvature" | "reverse">,
-) => IAutoMovieValidation<
+) => IAutoMovieResult<
   IAutoMovieMotionVehicle.ISteer,
   AutoMovieEngineMotionVehicle.IRadiusError
 > {
@@ -30,7 +30,7 @@ export function vehiclePrepareAckermann(
   }: Pick<
     IAutoMovieMotionVehicle.IAckermann,
     "curvature" | "reverse"
-  >): IAutoMovieValidation<
+  >): IAutoMovieResult<
     IAutoMovieMotionVehicle.ISteer,
     AutoMovieEngineMotionVehicle.IRadiusError
   > => {
@@ -47,7 +47,7 @@ export function vehiclePrepareAckermann(
     const adjacent: number = Math.sqrt((1 - offset) * (1 + offset));
     return {
       success: true,
-      data: readAckermannSteer(wheelbase, halfTrack, turn, bend, adjacent),
+      value: readAckermannSteer(wheelbase, halfTrack, turn, bend, adjacent),
     };
   };
 }

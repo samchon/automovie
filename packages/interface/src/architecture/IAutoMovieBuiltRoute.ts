@@ -1,5 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieBuiltRouteClosedConnector } from "./IAutoMovieBuiltRouteClosedConnector";
 import type { IAutoMovieBuiltRouteConnectorLeg } from "./IAutoMovieBuiltRouteConnectorLeg";
 import type { IAutoMovieBuiltRouteCramped } from "./IAutoMovieBuiltRouteCramped";
@@ -95,7 +95,7 @@ export namespace IAutoMovieBuiltRoute {
   }
 
   /** A clear route or findings from dimension, endpoint or connectivity checks. */
-  export type IResult = IAutoMovieValidation<IRoute, IError>;
+  export type IResult = IAutoMovieResult<IRoute, IError>;
 
   /** A dimension constraint, endpoint placement error or blocked route. */
   export type IError =

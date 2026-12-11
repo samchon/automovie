@@ -29,7 +29,7 @@ export function prepareFoot(
   const errors: IAutoMovieConstraintError[] = [];
   for (const window of windows) {
     const planted: IStanceResult = stance(window);
-    if (planted.success) stances.push(planted.data);
+    if (planted.success) stances.push(planted.value);
     else errors.push(...planted.errors);
   }
   if (errors.length !== 0) return { success: false, errors };
@@ -40,7 +40,7 @@ export function prepareFoot(
   const { start, end }: IFrame = props;
   return {
     success: true,
-    data: {
+    value: {
       stances: stances.map(
         (
           stance: IAutoMovieMotionStride.IStance,
