@@ -59,8 +59,11 @@ export function custodyLaunch<Instant extends string>(
       reason: "the hands would release the prop before they take it",
       fix: "take the prop back at an instant before its release",
     });
-  const held = prepareHumanFrame(context, { type: "held", prop: props.prop })(prepareHumanBeneath(context));
-  const inherited = props.aim.type === "inherit" ? held.sample(release) : undefined;
+  const prepareHeld = () => prepareHumanFrame(context, { type: "held", prop: props.prop })(
+    prepareHumanBeneath(context),
+  );
+  const prepared = props.aim.type === "inherit" ? prepareHeld() : undefined;
+  const inherited = prepared?.sample(release);
   const aim: IAutoMovieMotionHumanCustody.IAim<Instant> = props.aim.type === "inherit"
     ? { type: "velocity", velocity: inherited!.velocity }
     : props.aim;
@@ -105,7 +108,8 @@ export function custodyLaunch<Instant extends string>(
   const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = sphered(prop);
   // The grip offset comes from entry. The parts beneath pose that grip at
   // the launch and, for a rebound, at the return to the same hand.
-  const frame: IAutoMovieRigidTransform = inherited?.transform ?? held.at(release);
+  const heldAt = (prepared ?? prepareHeld()).at;
+  const frame: IAutoMovieRigidTransform = inherited?.transform ?? heldAt(release);
   const point: IAutoMovieVector3 = frame.position;
   // A world aim uses the sphere's centre while the record keeps its origin.
   const aimed: IAutoMovieVector3 = launchAimPoint(frame, sphere, aim.type);
@@ -115,7 +119,7 @@ export function custodyLaunch<Instant extends string>(
       (side: AutoMovieHumanSide): boolean => context.entry.holds[side] === props.prop,
     );
   const flight: IPlannedAim = prepareReleased(
-    context, held.at, aim, restitution,
+    context, heldAt, aim, restitution,
   )({
     time: release,
     back,
