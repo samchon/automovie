@@ -35,7 +35,6 @@ import {
   AutoMovieMotionHumanMeeting,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanRepeat,
 } from "../index";
 import {
@@ -62,8 +61,10 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * `AutoMovieMotionHumanRepeat.of` strokes an arm on top of the hold beneath
@@ -446,7 +447,7 @@ describe("repeat joint", () => {
 
     // 4. Refusals.
     const refused = (axis: string, run: () => unknown): boolean =>
-      captureRefusal(AutoMovieMotionHumanRefusal, run)?.axis === axis;
+      captureRefusal(isHumanMotionAbort, run)?.axis === axis;
     const twist = {
       type: "twist",
       effector: { type: "hand", side: "right" },
@@ -664,7 +665,7 @@ describe("repeat meeting", () => {
       own: IHandshaker,
       other: IHandshaker,
     ): IAutoMovieMotionHumanMeeting.IShared {
-      return AutoMovieMotionHumanMeeting.share(
+      return requireMotionValue(AutoMovieMotionHumanMeeting.share(
         {
           ...own.context,
           meeting: (kind) =>
@@ -678,7 +679,7 @@ describe("repeat meeting", () => {
             side: "right" as const,
           })),
         },
-      );
+      ));
     }
     const amplitude: number = 0.025;
     const gap: number = 0.6;
@@ -707,8 +708,8 @@ describe("repeat meeting", () => {
       gap + Math.sqrt(excess ** 2 - delta.x ** 2) - delta.z,
       180,
     );
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refused: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => share(a, far),
     );
     assert.ok(refused?.kind === "reach" &&
@@ -903,12 +904,12 @@ describe("repeat meeting", () => {
 
     // 5. Refusals.
     const stranger = contextOf("c", "elite");
-    const outside = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const outside = captureRefusal(isHumanMotionAbort, () =>
       prepare(stranger),
     );
     assert.ok(outside?.kind === "participant" &&
         outside.axis === "stroke.meeting" &&
-        captureRefusal(AutoMovieMotionHumanRefusal, () =>
+        captureRefusal(isHumanMotionAbort, () =>
           humanStrokeArm(giver, {
             stroke,
             count: COUNT,

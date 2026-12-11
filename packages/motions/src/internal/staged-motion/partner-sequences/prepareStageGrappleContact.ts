@@ -3,6 +3,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrapple,
   IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieRigidTransform,
@@ -11,7 +13,8 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanMeeting } from "../../../authoring/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 type ContactInstant = "firstReach" | "contact" | "contactRelease";
 
@@ -27,23 +30,23 @@ interface IStageGrappleContact {
 export function prepareStageGrappleContact(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGrapple.IParams>,
   contact: IAutoMovieMotionHumanGrapple.IStageContact,
-): IStageGrappleContact {
+): IAutoMovieResult<IStageGrappleContact, IAutoMovieMotionError, null> {
   const { partner, role }: IAutoMovieMotionHumanGrapple.IParams = context.params;
   const leads: boolean = role === "initiator";
   const side: AutoMovieHumanSide = contact.hands[role];
   const held: string | undefined = context.entry.holds[side];
   if (held !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: `contact.hands.${role}`,
       value: side,
       reason: `the selected palm is holding "${held}"`,
       fix: "choose a free hand for the open-palm cue",
-    });
-  const recover: number = AutoMovieMotionHumanRefusal.Bound.above(
+    }, context.offset);
+  const recover: number = HumanMotionBound.above(
     "contact.recover", contact.recover, 0, "s",
   );
-  const shared: IAutoMovieMotionHumanMeeting.IShared =
+  const met: ReturnType<typeof AutoMovieMotionHumanMeeting.share> =
     AutoMovieMotionHumanMeeting.share(context, {
       kind: "highFive",
       roles: [
@@ -59,19 +62,21 @@ export function prepareStageGrappleContact(
         },
       ],
       ...(contact.approach === undefined ? {} : {
-        time: context.offset + AutoMovieMotionHumanRefusal.Bound.above(
+        time: context.offset + HumanMotionBound.above(
           "contact.approach", contact.approach, 0, "s",
         ),
       }),
       ...(contact.hold === undefined ? {} : {
-        hold: AutoMovieMotionHumanRefusal.Bound.above("contact.hold", contact.hold, 0, "s"),
+        hold: HumanMotionBound.above("contact.hold", contact.hold, 0, "s"),
       }),
     });
+  if (!met.success) return met;
+  const shared: IAutoMovieMotionHumanMeeting.IShared = met.value;
   const placed: IAutoMovieRigidTransform = shared.frames[leads ? "initiator" : "responder"]!;
   const frame: IAutoMovieRigidTransform =
     contact.at === undefined ? placed : { ...placed, position: contact.at };
   const clearance: number = AutoMovieMotionHumanFrame.distance(context, "hand", 0.5);
-  return {
+  return { ...met, value: {
     phases: [
       { name: "firstReach", length: shared.time, fixed: true, event: false },
       { name: "contact", length: AutoMovieMotionHumanMeeting.dwell(shared), fixed: true },
@@ -104,5 +109,5 @@ export function prepareStageGrappleContact(
         back: "prepare",
         shape: "flat",
       }),
-  };
+  } };
 }

@@ -18,6 +18,7 @@ import type { IAutoMovieMotionHumanForceSustainedInput } from "./IAutoMovieMotio
 import type { IAutoMovieMotionHumanPerformerReader } from "./IAutoMovieMotionHumanPerformerReader";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPreparedPosture } from "./IAutoMovieMotionHumanPreparedPosture";
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
 import type { IAutoMovieMotionHumanUseTool } from "./IAutoMovieMotionHumanUseTool";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionPropDrive } from "./IAutoMovieMotionPropDrive";
@@ -196,7 +197,7 @@ export interface IAutoMovieMotionHumanActionPlan {
   verifyDisplayed?(
     prepareBones: IAutoMovieMotionHumanPerformerReader["prepareBones"],
     interval?: IAutoMovieMotionHumanActionPlan.IDisplayedInterval,
-  ): void;
+  ): readonly IAutoMovieMotionError[] | void;
 
   /** Prepare the posture track's writer after the action is placed and composed. */
   preparePlaced?: IAutoMovieMotionHumanPreparedPosture["preparePlaced"];

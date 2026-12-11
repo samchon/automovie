@@ -128,13 +128,13 @@ export namespace AutoMovieMotionHumanMeeting {
    * @param context The occurrence's context.
    * @param props The kind, its roles, the prop, the given second and the hold.
    * @returns The meeting, each role's contact frame and the contact's second.
-   * @throws {AutoMovieMotionHumanRefusal} `participant`, `parameter`,
+   * @throws {Error} `participant`, `parameter`,
    *   `affordance` or `reach`, as above.
    */
   export function share(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanMeeting.IShare,
-  ): IAutoMovieMotionHumanMeeting.IShared {
+  ): ReturnType<typeof prepareHumanMeetingShare> {
     return prepareHumanMeetingShare(context, props);
   }
 
@@ -225,7 +225,7 @@ export namespace AutoMovieMotionHumanMeeting {
    * @param context The occurrence's context.
    * @param props The partner, the holds, the role and the window.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` for an unavailable or
+   * @throws {Error} `participant` for an unavailable or
    *   self partner or missing placed action, `parameter` for invalid timing,
    *   duplicate or unsupported holds, missing follower anchor, or spring
    *   compliance without a prepared pair, `base` for a mismatched gait or an
@@ -298,7 +298,7 @@ export namespace AutoMovieMotionHumanMeeting {
    * @param context The occurrence's context.
    * @param props The partner, its event and the delay.
    * @returns Seconds since this action's start.
-   * @throws {AutoMovieMotionHumanRefusal} `participant`, as above.
+   * @throws {Error} `participant`, as above.
    * @throws {Error} When the partner is neither an action placed earlier nor an
    *   entity of the performance.
    */
@@ -366,7 +366,7 @@ export namespace AutoMovieMotionHumanMeeting {
    * @param context The occurrence's context, which reads each role's body.
    * @param props The meeting, its ordered roles, the key pose, contacts and anchors.
    * @returns Each role's adapted pose.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`, when a role repeats
+   * @throws {Error} `parameter`, when a role repeats
    *   (`roles`), its key pose is absent (`pose.<role>`), a group edge names an
    *   unknown role or joins a role to itself, or an endpoint names an absent
    *   key joint (`contacts[i]` and its fields), or an anchor repeats or names

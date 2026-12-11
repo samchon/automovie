@@ -8,6 +8,8 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -21,9 +23,9 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import type { AutoMovieMotionHumanExchange } from "../../handling/AutoMovieMotionHumanExchange";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HANDSHAKE_FREQUENCY } from "./HANDSHAKE_FREQUENCY";
 import { HANDSHAKE_INTERRUPTS } from "./HANDSHAKE_INTERRUPTS";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare one partner's shake: the palm reaches the shared clasp, the digits
@@ -37,11 +39,11 @@ import { HANDSHAKE_INTERRUPTS } from "./HANDSHAKE_INTERRUPTS";
  */
 export function prepareShakenHandshake(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExchange.IHandshakeParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const { partner }: AutoMovieMotionHumanExchange.IHandshakeParams = context.params;
   const count: number = context.params.count ?? 2;
   if (!Number.isInteger(count) || count < 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "count",
       value: count,
@@ -64,17 +66,20 @@ export function prepareShakenHandshake(
     { name: "initiator", subject: initiator, side },
     { name: "responder", subject: responder, side },
   ];
-  const natural: IAutoMovieMotionHumanMeeting.IShared =
+  const natural: ReturnType<typeof AutoMovieMotionHumanMeeting.share> =
     AutoMovieMotionHumanMeeting.share(context, { kind: "handshake", roles });
+  if (!natural.success) return natural;
   // The studied clasp lasts at least as long as the asked pumps.
-  const meeting: IAutoMovieMotionHumanMeeting.IShared =
-    AutoMovieMotionHumanMeeting.dwell(natural) >= pump
+  const result: ReturnType<typeof AutoMovieMotionHumanMeeting.share> =
+    AutoMovieMotionHumanMeeting.dwell(natural.value) >= pump
       ? natural
       : AutoMovieMotionHumanMeeting.share(context, {
           kind: "handshake",
           roles,
           hold: pump,
         });
+  if (!result.success) return result;
+  const meeting: IAutoMovieMotionHumanMeeting.IShared = result.value;
   const dwell: number = AutoMovieMotionHumanMeeting.dwell(meeting);
   const peak: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "grip.preshapePeak" });
@@ -121,7 +126,7 @@ export function prepareShakenHandshake(
   const posture: IAutoMovieMotionHumanPosture | undefined =
     reader.posture?.(context.offset);
   if (posture === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "partner",
       value: partner,
@@ -146,7 +151,7 @@ export function prepareShakenHandshake(
   ): IAutoMovieMotionHumanPosture {
     return { ...entered, joints: { ...entered.joints, ...joints } };
   }
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return { ...result, value: AutoMovieMotionHumanAuthoring.prepare(context, {
     family: "handshake",
     phases,
     base: AutoMovieMotionHumanBase.entered(context, {
@@ -199,7 +204,7 @@ export function prepareShakenHandshake(
       }),
     ],
     interrupts: HANDSHAKE_INTERRUPTS,
-  });
+  }) };
 }
 
 /*

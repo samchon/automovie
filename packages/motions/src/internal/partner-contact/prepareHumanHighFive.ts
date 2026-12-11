@@ -8,6 +8,8 @@ import type {
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -56,20 +58,20 @@ import { HIGH_FIVE_KINDS } from "./HIGH_FIVE_KINDS";
  * @param context The occurrence, with the partner, variant, hand, prop,
  *   window and point bound.
  * @returns The prepared meeting.
- * @throws {AutoMovieMotionHumanRefusal} As the meeting refuses the roles or
+ * @throws {Error} As the meeting refuses the roles or
  *   their reach; `affordance` on `prop` when the hand does not hold `prop` at
  *   the entry.
  */
 export function prepareHumanHighFive(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHighFive.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const params: IAutoMovieMotionHumanHighFive.IParams = context.params;
   const side: AutoMovieHumanSide = params.hand ?? "right";
   const kind: IAutoMovieMotionHumanHighFive.Kind = params.kind ?? "high";
   // Both roles name the same list: the earlier subject initiates.
   const leads: boolean = context.subject < params.partner;
   const role: "initiator" | "responder" = leads ? "initiator" : "responder";
-  const shared: IAutoMovieMotionHumanMeeting.IShared =
+  const result: ReturnType<typeof AutoMovieMotionHumanMeeting.share> =
     AutoMovieMotionHumanMeeting.share(context, {
       kind: params.prop === undefined ? HIGH_FIVE_KINDS[kind] : "toast",
       roles: [
@@ -87,6 +89,8 @@ export function prepareHumanHighFive(
       ...(params.prop === undefined ? {} : { prop: params.prop }),
       ...(params.window === undefined ? {} : { window: params.window }),
     });
+  if (!result.success) return result;
+  const shared: IAutoMovieMotionHumanMeeting.IShared = result.value;
   const frame: IAutoMovieRigidTransform = shared.frames[role]!;
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",
@@ -144,7 +148,7 @@ export function prepareHumanHighFive(
     params.prop === undefined
       ? undefined
       : motionHumanHeld(context, side, params.prop);
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return { ...result, value: AutoMovieMotionHumanAuthoring.prepare(context, {
     family: "highFive",
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [
@@ -183,5 +187,5 @@ export function prepareHumanHighFive(
             }),
           ]),
     ],
-  });
+  }) };
 }

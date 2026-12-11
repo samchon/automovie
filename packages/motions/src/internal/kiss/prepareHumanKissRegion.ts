@@ -20,6 +20,8 @@ import { HUMAN_KISS_TURN } from "./HUMAN_KISS_TURN";
 import { HUMAN_KISS_TURNED } from "./HUMAN_KISS_TURNED";
 import type { HumanKissInstant } from "./HumanKissInstant";
 import { kissRegionRefusal } from "./kissRegionRefusal";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareHumanKissHand } from "./prepareHumanKissHand";
 
 /**
@@ -27,12 +29,12 @@ import { prepareHumanKissHand } from "./prepareHumanKissHand";
  *
  * @param context The partner, the region, the role, the side and the hold.
  * @returns The act.
- * @throws {AutoMovieMotionHumanRefusal} As the head command leaves the region out of reach, refused on `region`, or
+ * @throws {Error} As the head command leaves the region out of reach, refused on `region`, or
  * a hand kiss role names a region other than the back of a hand.
  */
 export function prepareHumanKissRegion(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
-): IAutoMovieMotionHumanAuthoring.IPrepare {
+): ReturnType<typeof prepareHumanKissHand> {
   const p: IAutoMovieMotionHumanKiss.IParams = context.params;
   const hold: number = p.hold ?? HUMAN_KISS_HOLD;
   const turn: number = HUMAN_KISS_TURNED.includes(p.region)
@@ -91,12 +93,13 @@ export function prepareHumanKissRegion(
       ...(turn === 0 ? {} : { turn }),
     });
   } catch (error) {
-    throw kissRegionRefusal(error, p.region);
+    if (!isHumanMotionAbort(error) || error.structural) throw error;
+    return { success: false, value: null, errors: [kissRegionRefusal(toHumanMotionError(error, context.offset), p.region)] };
   }
-  return {
+  return { success: true, value: {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     decisive: "contact",
     parts: [head],
-  };
+  } };
 }

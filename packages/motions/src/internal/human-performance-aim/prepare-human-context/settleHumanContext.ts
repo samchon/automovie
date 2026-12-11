@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionJointTiming,
   IAutoMovieMotionMeeting,
+  IAutoMovieMotionMeetingKind,
 } from "@automovie/interface";
 
 import type { HumanMeetingIndex } from "../../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
@@ -38,16 +39,17 @@ export function settleHumanContext(
     ...context,
     settled: true,
     meeting: (
-      ...[kind, role, partner, window]: Parameters<
-        IAutoMovieMotionHumanActionContext["meeting"]
-      >
-    ): IAutoMovieMotionMeeting => {
+      kind: IAutoMovieMotionMeetingKind,
+      role: string,
+      partner?: Partner,
+      window?: IAutoMovieMotionMeeting.IWindow,
+    ): IAutoMovieMotionMeeting.IResult => {
       const played: readonly string[] =
         partner === undefined ? [subject] : cast(partner);
       const kept: IAutoMovieMotionHumanPerformanceState.IMeetingRecord | undefined =
         meetings.last(kind.name, played, window);
       return kept !== undefined && kept.meeting.instants.relax > start
-        ? kept.meeting
+        ? { success: true, value: kept.meeting }
         : context.meeting(kind, role, partner, window);
     },
     ...(timing === undefined

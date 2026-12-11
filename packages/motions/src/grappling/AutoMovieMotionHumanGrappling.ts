@@ -34,14 +34,14 @@ export namespace AutoMovieMotionHumanGrappling {
    *
    * @param context The occurrence, with its role, cast partner and shared scene.
    * @returns The actor's prepared posture cue.
-   * @throws {AutoMovieMotionHumanRefusal} For an absent or repeated performer,
+   * @throws {Error} For an absent or repeated performer,
    *   a nonpositive duration, missing blocking, a palm cue using an occupied
    *   hand or unreachable mark, or an inadmissible entry base.
    * @mechanics delegated
    */
   export function grapple(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGrapple.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof stageGrapple> {
     return stageGrapple(context);
   }
 
@@ -72,7 +72,7 @@ export namespace AutoMovieMotionHumanGrappling {
    *
    * @param context The occurrence, with the partner, grip and hold bound.
    * @returns The prepared clinch.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanGrip.on` and `AutoMovieMotionHumanReach.arm` for a
    *   region out of reach, and of `AutoMovieMotionHumanBase.footwork` for a
    *   sink the knees cannot take.
@@ -95,7 +95,7 @@ export namespace AutoMovieMotionHumanGrappling {
    *
    * @param context The occurrence, with the partner.
    * @returns The prepared headlock.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of `clinch`.
+   * @throws {Error} Each refusal of `clinch`.
    * @mechanics delegated
    */
   export function headlock(
@@ -118,7 +118,7 @@ export namespace AutoMovieMotionHumanGrappling {
    *
    * @param context The occurrence, with the partner and the clinch's options.
    * @returns The prepared restraint.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of `clinch`.
+   * @throws {Error} Each refusal of `clinch`.
    * @mechanics delegated
    */
   export function restrain(
@@ -143,7 +143,7 @@ export namespace AutoMovieMotionHumanGrappling {
    *
    * @param context The occurrence, with the grabbed region as `target`.
    * @returns The prepared grab.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanTouch.touch`, such as a region out of the arm's
    *   reach.
    * @mechanics delegated
@@ -175,7 +175,7 @@ export namespace AutoMovieMotionHumanGrappling {
    * @param context The occurrence, with the neck's two sides as `target` and
    *   `other`.
    * @returns The prepared choke.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanTouch.touch`.
    * @mechanics delegated
    */
@@ -206,7 +206,7 @@ export namespace AutoMovieMotionHumanGrappling {
    *
    * @param context The occurrence, with the gripped region as `target`.
    * @returns The prepared hair pull.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanTouch.touch`.
    * @mechanics delegated
    */

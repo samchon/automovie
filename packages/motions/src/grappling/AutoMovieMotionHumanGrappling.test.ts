@@ -17,11 +17,12 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanTouch,
 } from "../index";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { syntheticHumanPlan } from "../internal/test/motions/synthetic/syntheticHumanPlan";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanGrappling } from "./AutoMovieMotionHumanGrappling";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
@@ -281,23 +282,23 @@ describe("AutoMovieMotionHumanGrappling.grapple", () => {
       duration: 4,
     };
     const initiator: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanGrappling.grapple(
+      requireMotionValue(AutoMovieMotionHumanGrappling.grapple(
         await facing<IAutoMovieMotionHumanGrapple.IParams>({
           ...scene,
           role: "initiator",
           partner: "b",
         }),
-      );
+      ));
     for (const outcome of ["complete", "denied"] as const) {
       const receiver: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanGrappling.grapple(
+        requireMotionValue(AutoMovieMotionHumanGrappling.grapple(
           await facing<IAutoMovieMotionHumanGrapple.IParams>({
             ...scene,
             outcome,
             role: "receiver",
             partner: "b",
           }),
-        );
+        ));
       assert.equal(receiver.ends?.kind === "lying", outcome === "complete");
       for (const motion of [initiator, receiver]) {
         assert.equal(motion.end, 4);
@@ -317,13 +318,13 @@ describe("AutoMovieMotionHumanGrappling.grapple", () => {
     };
     for (const role of ["initiator", "receiver"] as const) {
       const motion: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanGrappling.grapple(
+        requireMotionValue(AutoMovieMotionHumanGrappling.grapple(
           await facing<IAutoMovieMotionHumanGrapple.IParams>({
             ...scene,
             role,
             partner: "b",
           }),
-        );
+        ));
       assert.equal(motion.ends?.kind === "seated", role === "receiver");
     }
   });
@@ -336,9 +337,9 @@ describe("AutoMovieMotionHumanGrappling.grapple", () => {
         partner: "a",
       });
     assert.throws(
-      (): IAutoMovieMotionHumanPrepared => AutoMovieMotionHumanGrappling.grapple(context),
+      () => AutoMovieMotionHumanGrappling.grapple(context),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "participant" &&
         error.axis === "partner",
     );

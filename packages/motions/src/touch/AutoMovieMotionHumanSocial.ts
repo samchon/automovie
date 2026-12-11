@@ -48,14 +48,14 @@ export namespace AutoMovieMotionHumanSocial {
    *
    * @param context The performer, partner and the kiss's other parameters.
    * @returns The prepared approach, hold and parting.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanTouch.kiss`.
+   * @throws {Error} As `AutoMovieMotionHumanTouch.kiss`.
    * @mechanics delegated
    */
   export function whisper(
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["whisper"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof humanSocialWhisper> {
     return humanSocialWhisper(context);
   }
 
@@ -65,14 +65,14 @@ export namespace AutoMovieMotionHumanSocial {
    *
    * @param context The performer, partner and the kiss's other parameters.
    * @returns The prepared approach, contact and parting.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanTouch.kiss`.
+   * @throws {Error} As `AutoMovieMotionHumanTouch.kiss`.
    * @mechanics delegated
    */
   export function cheekKiss(
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["cheekKiss"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof humanSocialCheekKiss> {
     return humanSocialCheekKiss(context);
   }
 
@@ -82,14 +82,14 @@ export namespace AutoMovieMotionHumanSocial {
    *
    * @param context The performer, partner and the kiss's other parameters.
    * @returns The prepared approach, contact and parting.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanTouch.kiss`.
+   * @throws {Error} As `AutoMovieMotionHumanTouch.kiss`.
    * @mechanics delegated
    */
   export function foreheadKiss(
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["foreheadKiss"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof humanSocialForeheadKiss> {
     return humanSocialForeheadKiss(context);
   }
 
@@ -101,7 +101,7 @@ export namespace AutoMovieMotionHumanSocial {
    *
    * @param context The performer and the touch's target and other parameters.
    * @returns The prepared reach, pats and return.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanTouch.touch`.
+   * @throws {Error} As `AutoMovieMotionHumanTouch.touch`.
    * @mechanics delegated
    */
   export function shoulderPat(
@@ -118,7 +118,7 @@ export namespace AutoMovieMotionHumanSocial {
    *
    * @param context The performer and the touch's target and other parameters.
    * @returns The prepared reach, hold and return.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanTouch.touch`.
+   * @throws {Error} As `AutoMovieMotionHumanTouch.touch`.
    * @mechanics delegated
    */
   export function comfort(
@@ -136,14 +136,14 @@ export namespace AutoMovieMotionHumanSocial {
    *
    * @param context The performer, partner and the meeting's other parameters.
    * @returns The prepared reach, contact and rebound.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanTouch.highFive`.
+   * @throws {Error} As `AutoMovieMotionHumanTouch.highFive`.
    * @mechanics delegated
    */
   export function fistBump(
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["fistBump"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof humanSocialFistBump> {
     return humanSocialFistBump(context);
   }
 
@@ -155,14 +155,14 @@ export namespace AutoMovieMotionHumanSocial {
    *
    * @param context The performer, partner and the meeting's other parameters.
    * @returns The prepared reach, contact and rebound.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanTouch.highFive`.
+   * @throws {Error} As `AutoMovieMotionHumanTouch.highFive`.
    * @mechanics delegated
    */
   export function lowFive(
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["lowFive"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof humanSocialLowFive> {
     return humanSocialLowFive(context);
   }
 
@@ -173,14 +173,14 @@ export namespace AutoMovieMotionHumanSocial {
    *
    * @param context The performer, partner and the meeting's other parameters.
    * @returns The prepared reach, contact and rebound.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanTouch.highFive`.
+   * @throws {Error} As `AutoMovieMotionHumanTouch.highFive`.
    * @mechanics delegated
    */
   export function pinkyPromise(
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["pinkyPromise"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof humanSocialPinkyPromise> {
     return humanSocialPinkyPromise(context);
   }
 
@@ -192,7 +192,7 @@ export namespace AutoMovieMotionHumanSocial {
    *
    * @param context The performer and the touch's target and other parameters.
    * @returns The prepared reach, press and return.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanTouch.touch`.
+   * @throws {Error} As `AutoMovieMotionHumanTouch.touch`.
    * @mechanics delegated
    */
   export function firmPress(
@@ -212,7 +212,7 @@ export namespace AutoMovieMotionHumanSocial {
    *
    * @param context The performer and the touch's target and other parameters.
    * @returns The prepared reach, stroke and return.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanTouch.touch`.
+   * @throws {Error} As `AutoMovieMotionHumanTouch.touch`.
    * @mechanics delegated
    */
   export function flickOff(
@@ -289,13 +289,11 @@ export namespace AutoMovieMotionHumanSocial {
    *
    * @param context The seated role, partner, support faces and contest clock.
    * @returns The prepared tabletop bout with the hand and elbow contacts.
-   * @throws {AutoMovieMotionHumanRefusal} If the entry, face, posed joint
-   * reach, contact or authored clock cannot be admitted.
    * @mechanics local tabletop contact fit
    */
   export function armWrestleRole(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanArmWrestle.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareArmWrestleRole> {
     return prepareArmWrestleRole(context);
   }
 
@@ -358,7 +356,7 @@ export namespace AutoMovieMotionHumanSocial {
    * @param context The helped person's context: the helpers' subjects and the
    *   seconds walked; the helpers stand placed as the act opens.
    * @returns The prepared drape and walk.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `duration` for no
+   * @throws {Error} `parameter` on `duration` for no
    *   positive seconds; `reach` on a wrist its arm cannot lay on the helper's
    *   neck; and as `AutoMovieMotionHumanStep.locomote` refuses the walk.
    * @mechanics delegated
@@ -391,7 +389,7 @@ export namespace AutoMovieMotionHumanSocial {
    * @param context The helper's context: the helped person, the other helper,
    *   the side and the seconds walked.
    * @returns The prepared holds and walk.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `duration` for no
+   * @throws {Error} `parameter` on `duration` for no
    *   positive seconds; `participant` when the helped person has not been
    *   placed; as `AutoMovieMotionHumanMeeting.link` refuses a hold; and as
    *   `AutoMovieMotionHumanStep.locomote` refuses the walk.

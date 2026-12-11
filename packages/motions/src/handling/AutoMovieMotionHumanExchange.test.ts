@@ -41,11 +41,11 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanReach,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import {
   humanFixtureBody,
 } from "../internal/test/motions/humanFixtureBody";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import {
   testAffordance,
 } from "../internal/test/motions/testAffordance";
@@ -63,6 +63,7 @@ import {
   captureRefusal,
 } from "../internal/test/motions/captureRefusal";
 import { syntheticHumanPlan } from "../internal/test/motions/synthetic/syntheticHumanPlan";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * The pump frequency of a greeting handshake, hertz (Tagne et al. 2016),
@@ -435,16 +436,14 @@ describe("handling handshake offer entry", () => {
             offset,
             posture,
             pose: posture === entering ? display(entering) : standing.entry.pose,
-            meeting: () => meeting,
+            meeting: () => ({ success: true, value: meeting }),
           },
         ),
         work: (item: IAutoMovieMotionHumanWork): void => {
           if (item.kind === "fit" && item.operation === "fitHumanLimb") ++fits;
         },
       };
-      const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExchange.handshake(
-        context,
-      );
+      const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanExchange.handshake(context));
       assert.deepEqual(fits, 1, "one fit of the offered hand");
       const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
         AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
@@ -522,12 +521,10 @@ describe("handling handshake offer entry", () => {
           offset,
           posture: standing.entry.posture,
           pose: standing.entry.pose,
-          meeting: () => meeting,
+          meeting: () => ({ success: true, value: meeting }),
         },
       );
-    const refusal: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExchange.handshake(
-      other,
-    );
+    const refusal: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanExchange.handshake(other));
     checkRole(refusal);
     const still: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanEvaluator
       .prepareRead(body, refusal)(approach, [], undefined, other.entry.posture);
@@ -721,7 +718,7 @@ describe("handling receive kept offer", () => {
             partners: [{ subject: "b", body, plan: syntheticHumanPlan({ duration: 1 }) }],
             holds: { right: "mug" },
             props: [mug],
-            meeting: () => met,
+            meeting: () => ({ success: true, value: met }),
           },
         );
       const to: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExchange.IReceiveParams> =
@@ -733,15 +730,11 @@ describe("handling receive kept offer", () => {
             subject: "b",
             partners: [{ subject: "a", body, plan: syntheticHumanPlan({ duration: 1 }) }],
             props: [mug],
-            meeting: () => met,
+            meeting: () => ({ success: true, value: met }),
           },
         );
-      const giver: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExchange.handOver(
-        from,
-      );
-      const receiver: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExchange.receive(
-        to,
-      );
+      const giver: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanExchange.handOver(from));
+      const receiver: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanExchange.receive(to));
       const withdrawing: boolean = outcome === "withdraw";
       assert.deepStrictEqual(giver.events.map(({ name }) => name), ["offered", "offerEnd"], `${outcome} giver events`);
       assert.deepStrictEqual(receiver.events.map(({ name }) => name), withdrawing ? ["stopped"] : [], `${outcome} receiver events`);
@@ -766,8 +759,8 @@ describe("handling receive kept offer", () => {
         assert.ok(cut?.[0]?.window.start === "offerEnd" && cut[0].keep?.includes("grip") === true, `${outcome} cut preserves custody from offerEnd`);
       if (withdrawing)
         assert.ok(receiver.defaults.some(({ key }) => key === "place.setback"), "withdrawal reports its short reach");
-      const missing: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const missing: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () =>
           AutoMovieMotionHumanExchange.handOver({
             ...from,

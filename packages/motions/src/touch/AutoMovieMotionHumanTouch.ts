@@ -27,7 +27,7 @@ export namespace AutoMovieMotionHumanTouch {
    * @param context The occurrence with its touch parameters.
    * @param repetition The fixed seconds per repetition for a measured touch row.
    * @returns The prepared touch, with its contact and release events.
-   * @throws {AutoMovieMotionHumanRefusal} When the touch parameters or reach
+   * @throws {Error} When the touch parameters or reach
    *   cannot be admitted.
    * @mechanics delegated
    */
@@ -42,12 +42,12 @@ export namespace AutoMovieMotionHumanTouch {
    * Bring the lips to a partner's region, or share a presented-hand kiss.
    * @param context The performer, partner, region, hold and optional role.
    * @returns The prepared approach, contact and parting.
-   * @throws {AutoMovieMotionHumanRefusal} For an unreachable region or invalid hand role.
+   * @throws {Error} For an unreachable region or invalid hand role.
    * @mechanics delegated
    */
   export function kiss(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanKiss> {
     return prepareHumanKiss(context);
   }
 
@@ -83,13 +83,13 @@ export namespace AutoMovieMotionHumanTouch {
    * @param context The occurrence, with the partner, variant, hand, prop,
    *   window and point bound.
    * @returns The prepared meeting.
-   * @throws {AutoMovieMotionHumanRefusal} As the meeting refuses the roles or
+   * @throws {Error} As the meeting refuses the roles or
    *   their reach.
    * @mechanics delegated
    */
   export function highFive(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHighFive.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanHighFive> {
     return prepareHumanHighFive(context);
   }
 
@@ -99,7 +99,7 @@ export namespace AutoMovieMotionHumanTouch {
    *
    * @param context The occurrence with the touch's remaining parameters.
    * @returns The prepared reach, hold and return.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link touch}.
+   * @throws {Error} As {@link touch}.
    * @mechanics delegated
    */
   export function handOnHeart(
@@ -123,7 +123,7 @@ export namespace AutoMovieMotionHumanTouch {
    *
    * @param context The occurrence with the touch's remaining parameters.
    * @returns The prepared reach, tap and return.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link touch}.
+   * @throws {Error} As {@link touch}.
    * @mechanics delegated
    */
   export function blownKiss(
@@ -149,7 +149,7 @@ export namespace AutoMovieMotionHumanTouch {
    *
    * @param context The occurrence with the touch's remaining parameters.
    * @returns The prepared sweep, hold and return.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link touch}.
+   * @throws {Error} As {@link touch}.
    * @mechanics delegated
    */
   export function blownKissSend(

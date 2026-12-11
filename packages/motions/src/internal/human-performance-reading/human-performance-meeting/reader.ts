@@ -1,5 +1,6 @@
 import type {
   AutoMovieMotionHumanActionKey,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
@@ -11,6 +12,8 @@ import type {
   IAutoMovieMotionMeetingRole,
 } from "@automovie/interface";
 
+import { findHumanPerson } from "../../action-placement";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { prepareReadHumanFrame } from "../../frame-composition/prepareReadHumanFrame";
 import { prepareMotionMeeting } from "../../meeting-timing/prepareMotionMeeting";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
@@ -87,7 +90,7 @@ export function reader(
     role: string,
     partner?: ReaderPartner,
     window?: IAutoMovieMotionMeeting.IWindow,
-  ): IAutoMovieMotionMeeting => {
+  ): IAutoMovieMotionMeeting.IResult => {
     const context: IReaderContext = { start };
     const others: readonly IPartnerType[] =
       partner === undefined ? [] : "subject" in partner ? [partner] : partner;
@@ -111,14 +114,25 @@ export function reader(
         : undefined;
     }
     const early: IAutoMovieMotionMeeting | undefined = reused();
-    if (early !== undefined) return early;
+    if (early !== undefined) return { success: true, value: early };
+    const errors: IAutoMovieMotionError[] = others
+      .filter(({ subject }) => findHumanPerson(self, subject) === undefined)
+      .map(({ subject }) => toHumanMotionError({
+        kind: "participant",
+        axis: "performer",
+        value: subject,
+        feasible: { kind: "alternatives", values: self.people.map(({ performer }) => performer.subject) },
+        reason: `the performance has no performer named ${subject}`,
+        fix: `name one of the performance\'s performers, or add ${subject} to them`,
+      }, start));
+    if (errors.length > 0) return { success: false, value: null, errors };
     // A partner whose part starts before this action plans the meeting in
     // that part, reading this role where its placed actions end, and this
     // role reads that record; otherwise this role computes it.
     humanPerformanceMeetingPlace(self, others, start);
     const planned: IAutoMovieMotionMeeting | undefined = reused();
-    if (planned !== undefined) return planned;
-    const meeting: IAutoMovieMotionMeeting = prepareMotionMeeting(kind)(
+    if (planned !== undefined) return { success: true, value: planned };
+    const meeting: IAutoMovieMotionMeeting.IResult = prepareMotionMeeting(kind)(
       [
         own(role),
         ...others.map(
@@ -152,7 +166,8 @@ export function reader(
       context,
       window,
     );
-    meetings.push({ act: kind.name, cast, window, subject, meeting });
+    if (meeting.success)
+      meetings.push({ act: kind.name, cast, window, subject, meeting: meeting.value });
     return meeting;
   };
 }

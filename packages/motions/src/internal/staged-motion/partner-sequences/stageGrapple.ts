@@ -5,7 +5,9 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionError,
   IAutoMovieMotionPhases,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -14,9 +16,10 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanTrunk,
 } from "../../../authoring/index";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { isPerformer } from "../../bearing/isPerformer";
 import { prepareStageGrappleContact } from "./prepareStageGrappleContact";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 type Instant =
   | "start"
@@ -33,10 +36,10 @@ type Instant =
 /** Play one actor's independent posture cue on the scene clock. */
 export function stageGrapple(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGrapple.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const params: IAutoMovieMotionHumanGrapple.IParams = context.params;
   if (params.partner === context.subject || !isPerformer(context, params.partner))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "partner",
       value: params.partner,
@@ -46,7 +49,7 @@ export function stageGrapple(
   const blocking: IAutoMovieMotionHumanGrapple.IStageBlocking =
     params.blocking ?? rehearsedBlocking(params);
   const cue: IAutoMovieMotionHumanGrapple.Blocking = blocking[params.role];
-  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const duration: number = HumanMotionBound.above(
     "duration",
     params.duration ?? SECONDS[params.kind],
     0,
@@ -56,8 +59,10 @@ export function stageGrapple(
   // and the final eighth of the scene displays the settled pose.
   const quarter: number = duration / 4;
   const eighth: number = quarter / 2;
-  const contact: ReturnType<typeof prepareStageGrappleContact> | undefined =
+  const met: ReturnType<typeof prepareStageGrappleContact> | undefined =
     params.contact === undefined ? undefined : prepareStageGrappleContact(context, params.contact);
+  if (met?.success === false) return met;
+  const contact = met?.value;
   const phases: IAutoMovieMotionHumanPhases<Instant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -121,12 +126,12 @@ export function stageGrapple(
         }),
       );
   }
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return { success: true, ...(met?.warnings === undefined ? {} : { warnings: met.warnings }), value: AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base,
     parts,
     decisive: "accent",
-  });
+  }) };
 }
 
 /** The stock cues used by the two rehearsed screen beats. */
@@ -145,7 +150,7 @@ function rehearsedBlocking(
         receiver: params.outcome === "denied" ? "turn" : "side",
       };
     default:
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "blocking",
         value: params.kind,

@@ -16,7 +16,6 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanSocial,
 } from "../index";
 import { prepareFrame } from "../internal/hand-placement/human-hand/prepareFrame";
@@ -24,6 +23,7 @@ import { motionMeetingMet } from "../internal/meeting-timing/motionMeetingMet";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 const contest: IAutoMovieMotionHumanArmWrestle.IContest = {
   table: { x: 0, y: 0.736, z: 0 },
@@ -59,10 +59,10 @@ describe("AutoMovieMotionHumanSocial.armWrestleRole", () => {
         } }],
         meeting: (kind) => motionMeetingMet(kind, entries.map((entry) => entry.role), { start: 0 }),
       });
-      return AutoMovieMotionHumanSocial.armWrestleRole({
+      return requireMotionValue(AutoMovieMotionHumanSocial.armWrestleRole({
         ...context,
         prop: (subject) => ({ ...context.prop(subject), restsThrough: () => true }),
-      });
+      }));
     });
     const cues = motions.map((motion, index) => new Map(motion.events.map(
       ({ name, time }) => [name, time + entries[index]!.start],
@@ -101,11 +101,15 @@ describe("AutoMovieMotionHumanSocial.armWrestleRole", () => {
   test("refuses a standing role or a zero-length press before looking up the table", async () => {
     const body = await humanFixtureBody("m-average");
     const params = { ...contest, role: "winner" as const, partner: "rival" };
-    assert.throws(() => AutoMovieMotionHumanSocial.armWrestleRole(motionActionContext(body, params)),
-      (error: unknown) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "roles");
+    const standing: ReturnType<typeof AutoMovieMotionHumanSocial.armWrestleRole> =
+      AutoMovieMotionHumanSocial.armWrestleRole(motionActionContext(body, params));
+    assert.ok(!standing.success);
+    assert.equal(standing.errors[0]?.axis, "roles");
     const invalid = { ...params, timing: { ...params.timing, press: 0 } };
-    assert.throws(() => AutoMovieMotionHumanSocial.armWrestleRole(motionActionContext(body, invalid, { base: { kind: "seated" } })),
-      (error: unknown) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "timing.press");
+    const short: ReturnType<typeof AutoMovieMotionHumanSocial.armWrestleRole> =
+      AutoMovieMotionHumanSocial.armWrestleRole(motionActionContext(body, invalid, { base: { kind: "seated" } }));
+    assert.ok(!short.success);
+    assert.equal(short.errors[0]?.axis, "timing.press");
   });
 });
 

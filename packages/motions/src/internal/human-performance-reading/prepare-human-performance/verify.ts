@@ -1,18 +1,19 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { findHumanAnchor } from "../../action-placement";
 import { recordHumanRefusal } from "../../human-refusal-diagnostics/recordHumanRefusal";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { prepareHumanBearingDisplay } from "../prepareHumanBearingDisplay";
 import { prepareHumanPerformanceBones } from "../prepareHumanPerformanceBones";
 import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Have each action verify its contacts with other performers on what is
@@ -31,11 +32,13 @@ export function verify(self: IHumanPerformanceState): void {
       for (const track of motion.tracks)
         if (track.type === "posture") {
           try {
-            track.verifyDisplayed?.(prepareBones, { start: entryTime, end }, (window, anchor) =>
-              translation(person, segment, window, anchor),
-            );
+            const findings: readonly IAutoMovieMotionError[] | void =
+              track.verifyDisplayed?.(prepareBones, { start: entryTime, end }, (window, anchor) =>
+                translation(person, segment, window, anchor),
+              );
+            if (findings !== undefined) self.diagnostics.push(...findings);
           } catch (error) {
-            if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+            if (!(isHumanMotionAbort(error))) throw error;
             recordHumanRefusal(self, error);
           }
         }

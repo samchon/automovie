@@ -4,6 +4,8 @@ import type {
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -18,7 +20,7 @@ import { HANDSHAKE_INTERRUPTS } from "./HANDSHAKE_INTERRUPTS";
 /** Prepare an open palm offer or the matching stationary refusal. */
 export function prepareDeclinedHandshake(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExchange.IHandshakeParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const { partner, outcome }: AutoMovieMotionHumanExchange.IHandshakeParams = context.params;
   const offers: boolean = outcome === "offer";
   // Both roles use one hand: the named one, else the offerer's dominant hand.
@@ -26,7 +28,7 @@ export function prepareDeclinedHandshake(
     offers ? context : context.performer(partner),
     context.params.hand,
   );
-  const meeting: IAutoMovieMotionHumanMeeting.IShared =
+  const result: ReturnType<typeof AutoMovieMotionHumanMeeting.share> =
     AutoMovieMotionHumanMeeting.share(context, {
       kind: "handshake",
       roles: [
@@ -42,6 +44,8 @@ export function prepareDeclinedHandshake(
         },
       ],
     });
+  if (!result.success) return result;
+  const meeting: IAutoMovieMotionHumanMeeting.IShared = result.value;
   const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "ready" | "relax" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -55,7 +59,7 @@ export function prepareDeclinedHandshake(
       ],
     });
   // Joint tracks take over the offering arm. Release its entry bearings.
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return { ...result, value: AutoMovieMotionHumanAuthoring.prepare(context, {
     family: "handshake",
     phases,
     base: AutoMovieMotionHumanBase.entered(context, {
@@ -74,5 +78,5 @@ export function prepareDeclinedHandshake(
         ]
       : [],
     interrupts: HANDSHAKE_INTERRUPTS,
-  });
+  }) };
 }

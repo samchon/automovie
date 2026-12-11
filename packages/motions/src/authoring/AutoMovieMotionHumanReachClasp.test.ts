@@ -26,11 +26,12 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanReach,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /** Closed index and middle fingers, clinical degrees. */
 const FINGERS: IAutoMovieMotionHumanPosture["joints"] = {
@@ -93,16 +94,16 @@ describe("AutoMovieMotionHumanReach.openPalmReturn clasp", () => {
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(
       body,
       {},
-      { subject: "a", meeting: () => meeting },
+      { subject: "a", meeting: () => ({ success: true, value: meeting }) },
     );
     const shared: IAutoMovieMotionHumanMeeting.IShared =
-      AutoMovieMotionHumanMeeting.share(context, {
+      requireMotionValue(AutoMovieMotionHumanMeeting.share(context, {
         kind: "handshake",
         roles: [
           { name: "initiator", subject: "a", side: "right" },
           { name: "responder", subject: "b", side: "right" },
         ],
-      });
+      }));
     const frame = shared.frames.initiator!;
     const phases = AutoMovieMotionHumanPhases.sequence<"approach" | "ready" | "relax">(
       context,
@@ -183,7 +184,7 @@ describe("AutoMovieMotionHumanReach.openPalmReturn clasp", () => {
       [{ fingers: FINGERS, pump: { count: 2, amplitude: 1.5 } }, "clasp.pump.amplitude"],
     ] as const)
       assert.equal(
-        captureRefusal(AutoMovieMotionHumanRefusal, () => part(clasp))?.axis,
+        captureRefusal(isHumanMotionAbort, () => part(clasp))?.axis,
         axis,
       );
   });

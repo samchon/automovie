@@ -16,7 +16,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { fitHumanMeetingClasp } from "../collider-placement/fitHumanMeetingClasp";
 import { readHandshakeForearm } from "../partner-exchange/readHandshakeForearm";
 import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
@@ -30,6 +29,7 @@ import { humanMeetingKindElevation } from "./humanMeetingKindElevation";
 import { humanMeetingKindNormal } from "./humanMeetingKindNormal";
 import { prepareHumanMeetingKindDeclared } from "./prepareHumanMeetingKindDeclared";
 import { refuseHumanMeetingKind } from "./refuseHumanMeetingKind";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The meeting a kind's entry (`AutoMovieMotionHumanMeeting.KINDS`) declares,
@@ -79,7 +79,7 @@ export function motionHumanMeetingKind(
             declared.name === role.name,
         )
       )
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `roles[${i}].name`,
           value: role.name,
@@ -319,7 +319,7 @@ export function motionHumanMeetingKind(
         const sideA: AutoMovieHumanSide = sideOf(first.role.name);
         const sideB: AutoMovieHumanSide = sideOf(second.role.name);
         if (sideA !== sideB)
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "parameter",
             axis: "roles",
             value: [sideA, sideB],

@@ -55,13 +55,13 @@ export namespace AutoMovieMotionHumanExchange {
    *
    * @param context The occurrence and the prop already in the giving hand.
    * @returns The prepared offer.
-   * @throws {AutoMovieMotionHumanRefusal} For a missing grip or held prop, a
+   * @throws {Error} For a missing grip or held prop, a
    *   missing partner, or a meeting or offer beyond reach.
    * @mechanics delegated
    */
   export function handOver(
     context: IAutoMovieMotionHumanActionContext<IHandOverParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHandover> {
     return prepareHandover(context);
   }
 
@@ -84,13 +84,13 @@ export namespace AutoMovieMotionHumanExchange {
    *
    * @param context The occurrence and the giver's corresponding offer.
    * @returns The prepared receiving role.
-   * @throws {AutoMovieMotionHumanRefusal} For a missing grip or partner, or
+   * @throws {Error} For a missing grip or partner, or
    *   a meeting or withdrawn reach beyond reach.
    * @mechanics delegated
    */
   export function receive(
     context: IAutoMovieMotionHumanActionContext<IReceiveParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareReceive> {
     return prepareReceive(context);
   }
 
@@ -125,7 +125,7 @@ export namespace AutoMovieMotionHumanExchange {
    *
    * @param context The occurrence, partner, hand, pump count and outcome.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `count`) for a
+   * @throws {Error} `parameter` (axis `count`) for a
    *   pump count that is not a whole number of at least 1; `participant` for a
    *   missing partner or one whose entry posture is not placed yet; `reach`
    *   for a meeting or palm goal beyond reach from the entry support.
@@ -133,7 +133,7 @@ export namespace AutoMovieMotionHumanExchange {
    */
   export function handshake(
     context: IAutoMovieMotionHumanActionContext<IHandshakeParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareShakenHandshake> {
     return (context.params.outcome ?? "shake") === "shake"
       ? prepareShakenHandshake(context)
       : prepareDeclinedHandshake(context);

@@ -9,12 +9,14 @@ import type {
 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanKissAction } from "./prepareHumanKissAction";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** How far the partner stands ahead of the kisser, metres. */
 const AHEAD: number = 0.6;
@@ -51,7 +53,7 @@ async function kiss(drop: number, ahead: number = AHEAD): Promise<{
  */
 function legs(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
-  act: ReturnType<typeof prepareHumanKissAction>,
+  act: Exclude<ReturnType<typeof prepareHumanKissAction>["value"], null>,
 ): { knee: number; ankle: number } {
   const read = AutoMovieMotionHumanEvaluator.prepareRead(context.body, AutoMovieMotionHumanAuthoring.prepare(context, act));
   const { joints } = read(act.phases.time("contact"), [], undefined, context.entry.posture);
@@ -65,7 +67,7 @@ function legs(
 /** The kiss's head part as the head command writes it with no recourse. */
 function unaided(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
-  act: ReturnType<typeof prepareHumanKissAction>,
+  act: Exclude<ReturnType<typeof prepareHumanKissAction>["value"], null>,
 ): IAutoMovieMotionHumanPreparedPart {
   return AutoMovieMotionHumanTrunk.head(context, {
     phases: act.phases,
@@ -85,11 +87,12 @@ function unaided(
 test("sinks the knees to a forehead below what the lean, spine and neck reach", async () => {
   // A quarter metre down, the head command alone leaves the mouth short at
   // contact; the kiss closes the miss on its knees.
-  const { context, act } = await kiss(0.25);
+  const { context, act: result } = await kiss(0.25);
+  const act = requireMotionValue(result);
   assert.throws(
     () => unaided(context, act),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.axis === "goal.target" &&
       error.message.includes("the spine and the neck bring the head point no nearer"),
   );
@@ -99,7 +102,8 @@ test("sinks the knees to a forehead below what the lean, spine and neck reach", 
 });
 
 test("keeps a forehead the lean reaches exactly as the head command alone writes it", async () => {
-  const { context, act } = await kiss(0.2);
+  const { context, act: result } = await kiss(0.2);
+  const act = requireMotionValue(result);
   assert.deepEqual(act.parts[0], unaided(context, act));
 });
 
@@ -107,11 +111,12 @@ test("rises on the heels to a forehead above what the lean, spine and neck reach
   // A partner 2 cm higher and 0.55 m ahead: the forehead sits above the
   // standing mouth, out of the head command's reach; the kiss closes the miss
   // on its toes.
-  const { context, act } = await kiss(-0.02, 0.55);
+  const { context, act: result } = await kiss(-0.02, 0.55);
+  const act = requireMotionValue(result);
   assert.throws(
     () => unaided(context, act),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.axis === "goal.target" &&
       error.message.includes("the spine and the neck bring the head point no nearer"),
   );
@@ -123,13 +128,10 @@ test("rises on the heels to a forehead above what the lean, spine and neck reach
 test("refuses a forehead no lean, sink or rise brings the lips to on the kiss's region", async () => {
   // A partner 1.3 m ahead: the head command's miss is the kiss's region out of
   // reach, which the author repairs where the partner stands.
-  await assert.rejects(
-    () => kiss(0, 1.3),
-    (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
-      error.kind === "reach" &&
-      error.axis === "region" &&
-      error.value === "forehead" &&
-      error.reason.includes("the spine and the neck bring the head point no nearer"),
-  );
+  const { act } = await kiss(0, 1.3);
+  const error = readMotionFinding(act);
+  assert.equal(error.kind, "reach");
+  assert.equal(error.axis, "region");
+  assert.equal(error.value, "forehead");
+  assert.ok(error.reason.includes("the spine and the neck bring the head point no nearer"));
 });

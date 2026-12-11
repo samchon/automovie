@@ -1,4 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieMotionCoupling } from "./IAutoMovieMotionCoupling";
 import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget";
 import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
@@ -55,7 +57,7 @@ export interface IAutoMovieMotionMeetingKind {
   tabletop?(
     roles: readonly IAutoMovieMotionMeetingRole[],
     instants: IAutoMovieMotionMeetingTiming,
-  ): IAutoMovieMotionMeeting.ITabletop;
+  ): IAutoMovieResult<IAutoMovieMotionMeeting.ITabletop, IAutoMovieMotionError, null>;
   /**
    * The coupling of a kind in which one role bears another: the borne role's
    * contacts on the bearer with their load shares, and the mass the bearer

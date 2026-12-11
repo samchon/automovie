@@ -1,21 +1,23 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionCoupling,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanTarget,
   IAutoMovieMotionJointTiming,
   IAutoMovieMotionMeeting,
   IAutoMovieMotionMeetingKind,
   IAutoMovieMotionMeetingRole,
   IAutoMovieMotionMeetingTiming,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IAgreeMotionJointTimingRole } from "../authored-motion-timing/IAgreeMotionJointTimingRole";
 import { agreeMotionJointTiming } from "../authored-motion-timing/agreeMotionJointTiming";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { prepareHumanTargetFallback } from "../reference-frames/prepareHumanTargetFallback";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * A kind's meeting of the roles present.
@@ -25,9 +27,9 @@ export function motionMeetingMet(
   roles: readonly IAutoMovieMotionMeetingRole[],
   context: IAutoMovieMotionMeeting.IOfContext,
   window?: IAutoMovieMotionMeeting.IWindow,
-): IAutoMovieMotionMeeting {
+): IAutoMovieMotionMeeting.IResult {
   if (roles.length === 0 || roles.length > kind.roles.length)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuse({
       kind: "participant",
       axis: "roles",
       value: roles.length,
@@ -43,7 +45,7 @@ export function motionMeetingMet(
     });
   for (const role of roles)
     if (!kind.roles.includes(role.name))
-      throw new AutoMovieMotionHumanRefusal({
+      return refuse({
         kind: "participant",
         axis: "role",
         value: role.name,
@@ -119,23 +121,16 @@ export function motionMeetingMet(
       if (surface.turn !== undefined) (turns ??= {})[name] = surface.turn;
     }
   } else if (solid && kind.place !== undefined) world = kind.place(ordered);
-  else
-    world = Object.fromEntries(
-      Object.entries(kind.contacts).map(
-        ([name, place]: [string, IAutoMovieMotionHumanTarget.IDefault]): [
-          string,
-          IAutoMovieVector3,
-        ] => [
-          name,
-          AutoMovieEngineVector3.mean(
-            ordered.map(
-              (r: IAutoMovieMotionMeetingRole): IAutoMovieVector3 =>
-                prepareHumanTargetFallback(r.body, place)(r.posture).point,
-            ),
-          ),
-        ],
-      ),
-    );
+  else {
+    world = {};
+    for (const [name, place] of Object.entries(kind.contacts))
+      world[name] = AutoMovieEngineVector3.mean(
+        ordered.map(
+          (r: IAutoMovieMotionMeetingRole): IAutoMovieVector3 =>
+            prepareHumanTargetFallback(r.body, place)(r.posture).point,
+        ),
+      );
+  }
   // The instants are agreed as three phases ending at `ready`, `stroke` and
   // `relax` (`agreeMotionJointTiming`, the one agreement a mutual act's
   // phases use): the contact waits for the latest role's own arrival from the
@@ -166,7 +161,7 @@ export function motionMeetingMet(
     window?.start === undefined ? 0 : Math.max(0, window.start - struck!.end);
   const stroke: number = struck!.end + shift;
   if (window?.end !== undefined && window.end < stroke - 1e-9)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuse({
       kind: "parameter",
       axis: "window",
       value: window.end,
@@ -179,31 +174,26 @@ export function motionMeetingMet(
     stroke,
     relax: window?.end ?? relaxed!.end + shift,
   };
-  const tabletop: IAutoMovieMotionMeeting.ITabletop | undefined =
+  const tabletop: ReturnType<NonNullable<IAutoMovieMotionMeetingKind["tabletop"]>> | undefined =
     kind.tabletop?.(ordered, instants);
 
   // A coupling is the kind's, from the ordered roles, and only when every
   // role is present.
   const coupling: IAutoMovieMotionCoupling | undefined =
-    solid && kind.couple !== undefined
+    solid && tabletop?.success !== false && kind.couple !== undefined
       ? kind.couple(ordered, instants)
       : undefined;
   const local: (world: IAutoMovieVector3) => IAutoMovieVector3 =
     prepareHumanFrameLocal(frame);
-  return {
+  const contacts: Record<string, IAutoMovieVector3> = {};
+  for (const [name, point] of Object.entries(world)) contacts[name] = local(point);
+  const meeting: IAutoMovieMotionMeeting = {
     kind: kind.name,
     frame,
     ...(normals === undefined ? {} : { normals }),
     ...(turns === undefined ? {} : { turns }),
-    ...(tabletop === undefined ? {} : { tabletop }),
-    contacts: Object.fromEntries(
-      Object.entries(world).map(
-        ([name, point]: [string, IAutoMovieVector3]): [
-          string,
-          IAutoMovieVector3,
-        ] => [name, local(point)],
-      ),
-    ),
+    ...(tabletop?.success === true ? { tabletop: tabletop.value } : {}),
+    contacts,
     instants,
     roles: ordered.map(
       (
@@ -213,7 +203,16 @@ export function motionMeetingMet(
         subject: r.subject,
       }),
     ),
-    solid,
+    solid: solid && tabletop?.success !== false,
     ...(coupling === undefined ? {} : { coupling }),
   };
+  return tabletop?.success === false
+    ? { ...tabletop, value: meeting }
+    : { success: true, value: meeting, ...(tabletop?.warnings === undefined ? {} : { warnings: tabletop.warnings }) };
+
+  function refuse(
+    finding: IHumanMotionAbortProps,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    return { success: false, value: null, errors: [toHumanMotionError(finding, context.start)] };
+  }
 }
