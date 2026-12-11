@@ -116,10 +116,9 @@ export function createEscalatorArchetype(
     material: "steel",
     draw,
   });
-  const profile: AutoMovieArchetypeEscalator.IProfile =
-    profileEscalatorArchetype({
-      dimensions,
-    });
+  const admission = profileEscalatorArchetype({ dimensions });
+  if (!admission.success) return admission;
+  const profile: AutoMovieArchetypeEscalator.IProfile = admission.value;
   const top: IAutoMovieVector3 = stationEscalatorArchetype(
     profile,
     profile.length,

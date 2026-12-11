@@ -3,6 +3,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieArchetypeError,
   IAutoMovieMotionPlayback,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
@@ -12,6 +13,7 @@ import type {
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 
@@ -28,7 +30,22 @@ export function prepareDriverTowedCartDriverArchetype(
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
   >,
-): AutoMovieEngineRigidCarrierSample.IBinding {
+): AutoMovieArchetype.IAdmission<AutoMovieEngineRigidCarrierSample.IBinding> {
+  const missing: IAutoMovieArchetypeError[] = [];
+  for (const side of ["left", "right"]) {
+    const line: string = `line-${side}`;
+    if (ride.hasLine(line)) continue;
+    missing.push(createArchetypeError({
+      kind: "parameter",
+      archetype: cart.archetype,
+      axis: "lines",
+      value: line,
+      feasible: null,
+      reason: "the towed cart does not lay its driving line",
+      fix: "supply the cart's lines when authoring the tow",
+    }));
+  }
+  if (missing.length !== 0) return refusedArchetypeConstruction(missing);
   const playback: IAutoMovieMotionPlayback<AutoMovieEngineRigidCarrierSample.IRead> =
     {
       sample: (t: number): AutoMovieEngineRigidCarrierSample.IRead => {
@@ -52,22 +69,10 @@ export function prepareDriverTowedCartDriverArchetype(
             if (id !== "leftLineGrip" && id !== "rightLineGrip") return nominal;
             const line: string =
               id === "leftLineGrip" ? "line-left" : "line-right";
-            const segment: ReturnType<typeof current.tail> =
-              current.tail(line);
-            if (segment === undefined)
-              throw createArchetypeError({
-                kind: "parameter",
-                archetype: cart.archetype,
-                axis: "lines",
-                value: line,
-                feasible: null,
-                reason: "the towed cart does not lay its driving line",
-                fix: "supply the cart's lines when authoring the tow",
-              });
-            const [to, from] = segment;
+            const { from: approach, to: held } = current.tail(line)!;
             const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-              to,
-              from,
+              approach,
+              held,
             );
             const along: IAutoMovieVector3 =
               AutoMovieEngineVector3.normalize(span);
@@ -76,13 +81,13 @@ export function prepareDriverTowedCartDriverArchetype(
               Math.max(
                 0,
                 AutoMovieEngineVector3.dot(
-                  AutoMovieEngineVector3.subtract(nominal.translation, from),
+                  AutoMovieEngineVector3.subtract(nominal.translation, held),
                   span,
                 ) / AutoMovieEngineVector3.dot(span, span),
               ),
             );
             return AutoMovieArchetypeFrame.facing(
-              AutoMovieEngineVector3.prepareLerp(from, to)(share),
+              AutoMovieEngineVector3.prepareLerp(held, approach)(share),
               AutoMovieEngineVector3.addScaled(
                 { x: 0, y: 1, z: 0 },
                 along,
@@ -94,7 +99,7 @@ export function prepareDriverTowedCartDriverArchetype(
         };
       },
     };
-  return AutoMovieEngineRigidCarrierSample.bind(
+  const value: AutoMovieEngineRigidCarrierSample.IBinding = AutoMovieEngineRigidCarrierSample.bind(
     cart,
     (t: number): IAutoMovieRigidTransform => playback.sample(t).frame,
     (id: string): ((t: number) => IAutoMovieTransform) =>
@@ -103,4 +108,5 @@ export function prepareDriverTowedCartDriverArchetype(
     [],
     playback,
   );
+  return { success: true, value };
 }

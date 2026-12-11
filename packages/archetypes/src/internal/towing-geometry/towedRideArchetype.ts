@@ -212,7 +212,7 @@ export function towedRideArchetype<
         const line: AutoMovieArchetypeRide.ILine | undefined = lines.get(id);
         return line === undefined
           ? undefined
-          : [pointAt(line.points.at(-2)!), pointAt(line.points.at(-1)!)];
+          : { from: pointAt(line.points.at(-2)!), to: pointAt(line.points.at(-1)!) };
       },
       full: (): AutoMovieArchetypeRide.ISample<Id, Dimension> => ({
         archetype: steered,
@@ -245,6 +245,7 @@ export function towedRideArchetype<
       return { leader: sample.leader, trailer: sample.full() };
     },
     geometry: read,
+    hasLine: (id: string): boolean => lines.has(id),
     // A contact's frame reads the solved support only; the lines are laid by `at` alone.
     frame: (id: Id, t: number): IAutoMovieTransform =>
       read(t).frame(id),

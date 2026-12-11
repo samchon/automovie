@@ -12,7 +12,6 @@ import { MOVING_WALKWAY_UNITS } from "../internal/passenger-conveyance/MOVING_WA
 import { beltMovingWalkwayArchetype } from "../internal/passenger-conveyance/beltMovingWalkwayArchetype";
 import { createMovingWalkwayArchetype } from "../internal/passenger-conveyance/createMovingWalkwayArchetype";
 import { rideMovingWalkwayArchetype } from "../internal/passenger-conveyance/rideMovingWalkwayArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * Creates a deterministic moving walkway fixture and exposes its construction
@@ -135,7 +134,7 @@ export namespace AutoMovieArchetypeMovingWalkway {
     placement: IAutoMovieTransform,
     ride: AutoMovieArchetypeMovingWalkway.IRideParams,
   ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeMovingWalkway.IRideResult> {
-    return prepareArchetypeOperation(() => rideMovingWalkwayArchetype(walkway, placement, ride));
+    return rideMovingWalkwayArchetype(walkway, placement, ride);
   }
 
   /** The band's running direction along the walkway's axis. */

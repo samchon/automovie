@@ -8,7 +8,6 @@ import { SEESAW_UNITS } from "../internal/mounted-fixtures/SEESAW_UNITS";
 import { beamSeesawArchetype } from "../internal/mounted-fixtures/beamSeesawArchetype";
 import { createSeesawArchetype } from "../internal/mounted-fixtures/createSeesawArchetype";
 import { rideSeesaw } from "../internal/playground-mechanisms/rideSeesaw";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /** Constructs the seesaw archetype from its recipe. */
 export namespace AutoMovieArchetypeSeesaw {
@@ -130,7 +129,7 @@ export namespace AutoMovieArchetypeSeesaw {
     placement: IAutoMovieTransform,
     ride: AutoMovieArchetypeSeesaw.IRideParams,
   ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeSeesaw.IRideResult> {
-    return prepareArchetypeOperation(() => rideSeesaw(seesaw, placement, ride));
+    return rideSeesaw(seesaw, placement, ride);
   }
 
   /** When the riders push off and how long a rock takes. */

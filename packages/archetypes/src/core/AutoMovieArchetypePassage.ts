@@ -12,7 +12,6 @@ import { obstaclePassageArchetype } from "../internal/path-clearance/obstaclePas
 import type { AutoMovieArchetypeRide } from "./AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * Clearance between bodies that pass one another on planned trajectories: ridden or
@@ -132,7 +131,7 @@ export namespace AutoMovieArchetypePassage {
    *   to measure.
    */
   export function footprint(model: IAutoMovieModel): AutoMovieArchetype.IAdmission<IFootprint> {
-    return prepareArchetypeOperation(() => footprintPassageArchetype(model));
+    return footprintPassageArchetype(model);
   }
 
   /**
@@ -159,7 +158,7 @@ export namespace AutoMovieArchetypePassage {
     carried: ((seconds: number) => readonly IAutoMovieVector3[]) | undefined =
       undefined,
   ): AutoMovieArchetype.IAdmission<IFootprint> {
-    return prepareArchetypeOperation(() => envelopePassageArchetype(ride, from, to, step, carried));
+    return envelopePassageArchetype(ride, from, to, step, carried);
   }
 
   /**
@@ -176,7 +175,7 @@ export namespace AutoMovieArchetypePassage {
    *   window does not run forward, or the step is not positive.
    */
   export function conflicts(archetype: string, props: IProps): AutoMovieArchetype.IAdmission<IConflict[]> {
-    return prepareArchetypeOperation(() => conflictsPassageArchetype(archetype, props));
+    return conflictsPassageArchetype(archetype, props);
   }
 
   /**
@@ -193,7 +192,7 @@ export namespace AutoMovieArchetypePassage {
   export function obstacle(
     participant: IParticipant,
   ): AutoMovieArchetype.IAdmission<IAutoMovieCrowdAgent.IObstacle> {
-    return prepareArchetypeOperation(() => obstaclePassageArchetype(participant));
+    return obstaclePassageArchetype(participant);
   }
 
   /**
@@ -208,9 +207,6 @@ export namespace AutoMovieArchetypePassage {
    *   in its reason.
    */
   export function admit(archetype: string, props: IProps): AutoMovieArchetype.IAdmission<null> {
-    return prepareArchetypeOperation(() => {
-      admitPassageArchetype(archetype, props);
-      return null;
-    });
+    return admitPassageArchetype(archetype, props);
   }
 }

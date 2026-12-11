@@ -8,7 +8,6 @@ import { SWING_UNITS } from "../internal/mounted-fixtures/SWING_UNITS";
 import { createSwingArchetype } from "../internal/mounted-fixtures/createSwingArchetype";
 import { seatSwingArchetype } from "../internal/mounted-fixtures/seatSwingArchetype";
 import { rideSwing } from "../internal/playground-mechanisms/rideSwing";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /** Constructs the swing archetype from its recipe. */
 export namespace AutoMovieArchetypeSwing {
@@ -135,7 +134,7 @@ export namespace AutoMovieArchetypeSwing {
     placement: IAutoMovieTransform,
     ride: AutoMovieArchetypeSwing.IRideParams,
   ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeSwing.IRideResult> {
-    return prepareArchetypeOperation(() => rideSwing(swing, placement, ride));
+    return rideSwing(swing, placement, ride);
   }
 
   /** How the swing is set going and pumped. */

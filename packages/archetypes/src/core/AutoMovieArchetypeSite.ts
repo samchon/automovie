@@ -5,7 +5,6 @@ import type {
 
 import { atSiteArchetype } from "../internal/articulated-placement/atSiteArchetype";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * Reads frames at normalized positions on an affordance's actual extent.
@@ -47,6 +46,6 @@ export namespace AutoMovieArchetypeSite {
     u: number | undefined = undefined,
     v: number | undefined = undefined,
   ): AutoMovieArchetype.IAdmission<IAutoMovieTransform> {
-    return prepareArchetypeOperation(() => atSiteArchetype(archetype, affordance, u, v));
+    return atSiteArchetype(archetype, affordance, u, v);
   }
 }

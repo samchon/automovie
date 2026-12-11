@@ -4,7 +4,6 @@ import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/en
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
-import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { rideSeesaw } from "./rideSeesaw";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
@@ -32,14 +31,14 @@ function frontEnd(seesaw: Extract<ReturnType<typeof AutoMovieArchetypeSeesaw.cre
 describe("rideSeesaw", (): void => {
   test("rests an end on the ground at the limit angle", (): void => {
     const seesaw = requireArchetypeFixture(AutoMovieArchetypeSeesaw.create({}, 1));
-    const ride = rideSeesaw(seesaw, PLACEMENT, RIDE);
+    const ride = requireArchetypeFixture(rideSeesaw(seesaw, PLACEMENT, RIDE));
     near(Math.sin((ride.limit * Math.PI) / 180), drawn(seesaw.dimensions.pivot, "pivot") / (drawn(seesaw.dimensions.length, "length") / 2), 1e-12, "limit");
     near(frontEnd(seesaw, ride.beam(RIDE.settle + RIDE.swing)).y, 0, 1e-9, "front end on the ground after the drop");
   });
 
   test("holds the beam level until let go, then drops the front end over one rock, at rest at both ends", (): void => {
     const seesaw = requireArchetypeFixture(AutoMovieArchetypeSeesaw.create({}, 2));
-    const ride = rideSeesaw(seesaw, PLACEMENT, RIDE);
+    const ride = requireArchetypeFixture(rideSeesaw(seesaw, PLACEMENT, RIDE));
     for (const t of [-1, 0, RIDE.settle]) near(ride.angle(t), 0, 0, `level at ${t}`);
     near(ride.angle(RIDE.settle + RIDE.swing / 2), ride.limit / 2, 1e-12, "halfway at mid-rock");
     near(ride.angle(RIDE.settle + RIDE.swing), ride.limit, 1e-12, "down at the rock's end");
@@ -50,7 +49,7 @@ describe("rideSeesaw", (): void => {
 
   test("rocks to the other end at each push-off, staying there until the next", (): void => {
     const seesaw = requireArchetypeFixture(AutoMovieArchetypeSeesaw.create({}, 3));
-    const ride = rideSeesaw(seesaw, PLACEMENT, RIDE);
+    const ride = requireArchetypeFixture(rideSeesaw(seesaw, PLACEMENT, RIDE));
     near(ride.angle(3), ride.limit, 1e-12, "low until the first push");
     near(ride.angle(3 + RIDE.swing / 2), 0, 1e-12, "level mid-rock");
     near(ride.angle(3 + RIDE.swing), -ride.limit, 1e-12, "back end down");
@@ -61,7 +60,7 @@ describe("rideSeesaw", (): void => {
 
   test("raises the beam on the post's pivot", (): void => {
     const seesaw = requireArchetypeFixture(AutoMovieArchetypeSeesaw.create({}, 4));
-    const ride = rideSeesaw(seesaw, PLACEMENT, RIDE);
+    const ride = requireArchetypeFixture(rideSeesaw(seesaw, PLACEMENT, RIDE));
     assert.deepEqual(ride.beam(0).translation, { x: 0, y: drawn(seesaw.dimensions.pivot, "pivot"), z: 0 });
   });
 
@@ -73,6 +72,6 @@ describe("rideSeesaw", (): void => {
       { settle: 1, pushes: [5, 3], swing: 1.2 },
       { settle: 1, pushes: [3], swing: 0 },
     ])
-      assert.throws((): unknown => rideSeesaw(seesaw, PLACEMENT, ride), isArchetypeError, JSON.stringify(ride));
+      assert.equal(rideSeesaw(seesaw, PLACEMENT, ride).success, false, JSON.stringify(ride));
   });
 });

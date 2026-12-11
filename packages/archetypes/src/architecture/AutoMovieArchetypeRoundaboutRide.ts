@@ -2,7 +2,6 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { rideRoundabout } from "../internal/playground-mechanisms/rideRoundabout";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /** A ride operation owned by the roundabout family. */
 export namespace AutoMovieArchetypeRoundaboutRide {
@@ -21,7 +20,7 @@ export namespace AutoMovieArchetypeRoundaboutRide {
     placement: IAutoMovieTransform,
     ride: AutoMovieArchetypeRoundaboutRide.IRideParams,
   ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRoundaboutRide.IRideResult> {
-    return prepareArchetypeOperation(() => rideRoundabout(placement, ride));
+    return rideRoundabout(placement, ride);
   }
 
   /** Driven-angle input and release second for one roundabout ride. */

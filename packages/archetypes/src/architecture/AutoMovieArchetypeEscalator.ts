@@ -15,7 +15,6 @@ import { profileEscalatorArchetype } from "../internal/passenger-conveyance/prof
 import { rideEscalatorArchetype } from "../internal/passenger-conveyance/rideEscalatorArchetype";
 import { stationEscalatorArchetype } from "../internal/passenger-conveyance/stationEscalatorArchetype";
 import { treadEscalatorArchetype } from "../internal/passenger-conveyance/treadEscalatorArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * Creates a deterministic escalator fixture and exposes its construction
@@ -189,7 +188,7 @@ export namespace AutoMovieArchetypeEscalator {
   export function profile(
     escalator: Pick<AutoMovieArchetype<Affordance, Dimension>, "dimensions">,
   ): AutoMovieArchetype.IAdmission<IProfile> {
-    return prepareArchetypeOperation(() => profileEscalatorArchetype(escalator));
+    return profileEscalatorArchetype(escalator);
   }
 
   /**
@@ -247,7 +246,7 @@ export namespace AutoMovieArchetypeEscalator {
     >,
     placement: IAutoMovieTransform,
     direction: AutoMovieArchetypeEscalator.RideDirection,
-  ): AutoMovieArchetypeEscalator.IRideResult {
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeEscalator.IRideResult> {
     return rideEscalatorArchetype(escalator, placement, direction);
   }
 
@@ -306,6 +305,6 @@ export namespace AutoMovieArchetypeEscalator {
     heading: RideDirection,
     against?: boolean,
   ): AutoMovieArchetype.IAdmission<(t: number) => IAutoMovieTransform> {
-    return prepareArchetypeOperation(() => climbEscalatorArchetype(ride, heading, against));
+    return climbEscalatorArchetype(ride, heading, against);
   }
 }
