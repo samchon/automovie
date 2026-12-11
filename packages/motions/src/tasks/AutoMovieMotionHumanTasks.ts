@@ -89,7 +89,7 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function paintStroke(
     context: IAutoMovieMotionHumanActionContext<IPaintStroke>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanPaintStroke> {
     return prepareHumanPaintStroke(context);
   }
 
@@ -111,7 +111,7 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function hoeBed(
     context: IAutoMovieMotionHumanActionContext<IHoeBed>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanHoeStroke> {
     return prepareHumanHoeStroke(context);
   }
 
@@ -160,7 +160,7 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function carryWorkLoad(
     context: IAutoMovieMotionHumanActionContext<ICarryWorkLoad>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanWorkLoadCarry> {
     return prepareHumanWorkLoadCarry(context);
   }
 
@@ -203,7 +203,7 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function wrapBandage(
     context: IAutoMovieMotionHumanActionContext<IWrapBandage>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanBandageWrap> {
     return prepareHumanBandageWrap(context);
   }
 
@@ -225,7 +225,7 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function sewStitch(
     context: IAutoMovieMotionHumanActionContext<ISewStitch>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanSewStitch> {
     return prepareHumanSewStitch(context);
   }
 
@@ -248,7 +248,7 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function knitStitch(
     context: IAutoMovieMotionHumanActionContext<IKnitStitch>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanKnitStitch> {
     return prepareHumanKnitStitch(context);
   }
 

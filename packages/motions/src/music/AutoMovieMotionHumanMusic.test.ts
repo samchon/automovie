@@ -9,6 +9,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -29,13 +30,11 @@ import {
   AutoMovieMotionHumanMusic,
   AutoMovieMotionHumanObject,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("music bow violin plan", () => {
   /** A fixture site with +Z along the hair or +X along the string. */
@@ -143,9 +142,9 @@ describe("music bow violin plan", () => {
       ["string1", "up", 1],
       ["string4", "up", 1],
     ] as const) {
-      const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMusic.bowViolin(
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMusic.bowViolin(
         motionActionContext(body, { ...params, string, direction }, options),
-      );
+      ));
       const trace: IAutoMovieMotionHumanPreparedLimb | undefined = plan.tracks.find(
         (track): track is IAutoMovieMotionHumanPreparedLimb =>
           track.type === "limb" && track.input === "trace.right",
@@ -170,17 +169,13 @@ describe("music bow violin plan", () => {
       [{ duration: 0 }, [bow, violin], "duration"],
       [{}, [bow, portable], "violin"],
     ] as const) {
-      const refusal: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () =>
-          AutoMovieMotionHumanMusic.bowViolin(
+      const refusal: IAutoMovieMotionError = readMotionFinding(AutoMovieMotionHumanMusic.bowViolin(
             motionActionContext(
               body,
               { ...params, ...changes },
               { ...options, props },
             ),
-          ),
-      );
+          ));
       assert.deepStrictEqual(refusal?.axis, axis, `refusal for ${axis}`);
     }
   });

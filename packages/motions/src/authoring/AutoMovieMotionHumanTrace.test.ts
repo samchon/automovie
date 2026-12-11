@@ -1,3 +1,5 @@
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
@@ -10,6 +12,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -51,7 +55,6 @@ import {
 import {
   stream as humanSkillStream,
 } from "../internal/striking-timing/human-skill/stream";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -60,8 +63,12 @@ import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import {
   humanTracePathTime,
 } from "../internal/trace-timing/humanTracePathTime";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
+
+function traceRefusal(result: IAutoMovieResult<unknown, IAutoMovieMotionError, null>): IAutoMovieMotionError {
+  assert.equal(result.value, null);
+  return readMotionFinding(result);
+}
 /**
  * `AutoMovieMotionHumanTrace.along` holds a hand surface on its path at every
  * second of its window: the path's first point at the window's opening, its
@@ -133,7 +140,7 @@ describe("trace along", () => {
     };
     function along(
       props: Partial<IAutoMovieMotionHumanTrace.IAlong<string>>,
-    ): IAutoMovieMotionHumanPreparedPart {
+    ): ReturnType<typeof AutoMovieMotionHumanTrace.along> {
       return AutoMovieMotionHumanTrace.along(context, {
         phases,
         effector: { type: "hand", side: "right", surface: "indexTip" },
@@ -144,7 +151,7 @@ describe("trace along", () => {
         ...props,
       });
     }
-    const part: IAutoMovieMotionHumanPreparedPart = along({});
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(along({}));
     assert.ok(part.tracks.length === 1 && part.tracks[0]!.type === "limb" && part.tracks[0]!.limb === "rightArm" &&
         part.tracks[0]!.start === phases.time("trace") && part.tracks[0]!.end === phases.time("after") &&
         part.defaults.map((use) => use.key).join() === "trace.velocity,trace.acceleration,contact.touch", "one track drives the right arm over the trace and reports the rate limits");
@@ -248,20 +255,20 @@ describe("trace along", () => {
     assert.ok(outside <= 1e-6 && backward <= 1e-6, `the displayed tip advances along the finite chord (worst miss ${(outside * 1000).toFixed(4)} mm, backward ${(backward * 1000).toFixed(4)} mm)`);
     assert.ok(vclose(tip(phases.time("after")), hand(context.entry.pose).point), "the arm is released at exactly the closing instant");
 
-    const start: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanTrace.start(
+    const start: IAutoMovieMotionFrameTarget = requireMotionValue(AutoMovieMotionHumanTrace.start(
       context,
       {
         path,
         frame,
       },
-    );
+    ));
     assert.ok(start.type === "offset" && start.of === frame && vclose(start.transform.position, first), "start is the first point in the frame");
     // 0.2 m at 0.05 m/s is 4 s, longer than the path's time-optimal timing.
-    const sized: number = AutoMovieMotionHumanTrace.length(context, {
+    const sized: number = requireMotionValue(AutoMovieMotionHumanTrace.length(context, {
       path,
       frame,
       speed: 0.05,
-    });
+    }));
     assert.ok(nclose(sized, 4), "length is the path over the speed");
     assert.ok(refused(() =>
         along({
@@ -274,11 +281,8 @@ describe("trace along", () => {
         }),
       ) === undefined, "a window of that length is admitted");
 
-    function refused(make: () => unknown): string | undefined {
-      const refusal: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        make,
-      );
+    function refused(make: () => IAutoMovieResult<unknown, IAutoMovieMotionError, null>): string | undefined {
+      const refusal: IAutoMovieMotionError | null = traceRefusal(make());
       return refusal === null ? undefined : `${refusal.kind}:${refusal.axis}`;
     }
     const short: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence(
@@ -328,11 +332,11 @@ describe("trace along", () => {
       type: "polyline",
       points: [first, via, last],
     };
-    const keyed: IAutoMovieMotionHumanPreparedPart = along({
+    const keyed: IAutoMovieMotionHumanPreparedPart = requireMotionValue(along({
       phases: keyedPhases,
       path: keyedPath,
       ratios: [0, 0.625, 1],
-    });
+    }));
     const keyedTip: (time: number) => IAutoMovieVector3 = prepareTip(
       keyedPhases,
       keyed,
@@ -373,7 +377,7 @@ describe("trace along", () => {
       y: 0,
       z: 0,
     });
-    const poleTrace: IAutoMovieMotionHumanPreparedPart = along({
+    const poleTrace: IAutoMovieMotionHumanPreparedPart = requireMotionValue(along({
       phases: keyedPhases,
       path: { type: "polyline", points: [poleStart, poleBeat, poleEnd] },
       ratios: [0, 0.625, 1],
@@ -384,7 +388,7 @@ describe("trace along", () => {
           transform: { position: pole, rotation: { x: 0, y: 0, z: 0, w: 1 } },
         },
       },
-    });
+    }));
     const polePose = preparePose(keyedPhases, poleTrace);
     const poleSize: number = poleTrace.variations!.find(
       (use) => use.key === "trace.amplitude",
@@ -491,7 +495,7 @@ describe("trace amplitude", () => {
       ctx: IAutoMovieMotionHumanActionContext,
       points: IAutoMovieVector3[],
       phases: IAutoMovieMotionHumanPhases<string> = window(1),
-    ): IAutoMovieMotionHumanPreparedPart =>
+    ): ReturnType<typeof AutoMovieMotionHumanTrace.along> =>
       AutoMovieMotionHumanTrace.along(ctx, {
         phases,
         effector: { type: "hand", side: "right", surface: "palm" },
@@ -502,18 +506,18 @@ describe("trace amplitude", () => {
       });
     const size = (part: IAutoMovieMotionHumanPreparedPart): number =>
       part.variations!.find((u) => u.key === "trace.amplitude")!.value;
-    const refusal = (make: () => IAutoMovieMotionHumanPreparedPart): HumanMotionAbort | undefined =>
-      captureRefusal(isHumanMotionAbort, make) ?? undefined;
+    const refusal = (make: () => IAutoMovieResult<unknown, IAutoMovieMotionError, null>): IAutoMovieMotionError | undefined =>
+      traceRefusal(make()) ?? undefined;
 
     const near: IAutoMovieVector3[] = [
       { x: 0, y: 0, z: 0.2 },
       { x: -0.15, y: 0, z: 0.3 },
     ];
-    assert.ok(size(along(context("novice", "s", 1), near)) !== size(along(context("novice", "s", 2), near)) &&
-        size(along(context("novice", "s", 1), near)) === size(along(context("novice", "s", 1), near)), "a novice's two passes differ in size, and a pass replays");
+    assert.ok(size(requireMotionValue(along(context("novice", "s", 1), near))) !== size(requireMotionValue(along(context("novice", "s", 2), near))) &&
+        size(requireMotionValue(along(context("novice", "s", 1), near))) === size(requireMotionValue(along(context("novice", "s", 1), near))), "a novice's two passes differ in size, and a pass replays");
 
     const sizes: number[] = SEEDS.map((seed: string): number =>
-      size(along(context("novice", seed), near)),
+      size(requireMotionValue(along(context("novice", seed), near))),
     );
     const envelope: number = 0.1 * 2 * (Math.sqrt(0.5) + Math.sqrt(0.5));
     assert.ok(sizes.every((s: number): boolean => Math.abs(s - 1) <= envelope + 1e-12) &&
@@ -521,7 +525,7 @@ describe("trace amplitude", () => {
 
     // The bound a refusal states, from its feasible range.
     const bound = (
-      refused: HumanMotionAbort | undefined,
+      refused: IAutoMovieMotionError | undefined,
       end: "minimum" | "maximum",
     ): number => {
       const feasible = refused?.feasible;
@@ -532,7 +536,7 @@ describe("trace amplitude", () => {
       "minimum",
     );
     assert.ok(SEEDS.every(
-        (seed: string): boolean => size(along(context("novice", seed), near, window(least))) === 1,
+        (seed: string): boolean => size(requireMotionValue(along(context("novice", seed), near, window(least)))) === 1,
       ), "a window with no room above the time-optimal timing draws size 1");
 
     const span: number = bound(
@@ -555,7 +559,7 @@ describe("trace amplitude", () => {
     ];
     const verdicts = (level: "novice" | "elite"): (string | undefined)[] =>
       SEEDS.map((seed: string): string | undefined => {
-        const refused: HumanMotionAbort | undefined = refusal(() =>
+        const refused: IAutoMovieMotionError | undefined = refusal(() =>
           along(context(level, seed), border),
         );
         return refused === undefined
@@ -615,13 +619,13 @@ describe("trace circle", () => {
     };
     const radius: number = 0.06;
     const path: IAutoMovieMotionHumanTraceCircle = { type: "circle", radius };
-    const start: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanTrace.start(
+    const start: IAutoMovieMotionFrameTarget = requireMotionValue(AutoMovieMotionHumanTrace.start(
       context,
       {
         path,
         frame,
       },
-    );
+    ));
     // The rim point nearest the performer, in the level frame: toward the
     // entry root's horizontal direction from the centre.
     const root: IAutoMovieVector3 = context.entry.posture.root;
@@ -632,7 +636,7 @@ describe("trace circle", () => {
           y: 0,
           z: radius * Math.sin(toward),
         }), "a near circle starts at the rim point nearest the performer");
-    const turned: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanTrace.start(
+    const turned: IAutoMovieMotionFrameTarget = requireMotionValue(AutoMovieMotionHumanTrace.start(
       context,
       {
         path,
@@ -646,11 +650,11 @@ describe("trace circle", () => {
           },
         },
       },
-    );
+    ));
     assert.ok(turned.type === "offset" &&
         vclose(turned.transform.position, { x: -radius, y: 0, z: 0 }), "the near point in a quarter-turned frame lies along its local -X");
 
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanTrace.along(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanTrace.along(
       context,
       {
         phases,
@@ -660,7 +664,7 @@ describe("trace circle", () => {
         start: "stir",
         end: "after",
       },
-    );
+    ));
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: preparedMotion.part(),
@@ -771,14 +775,14 @@ describe("trace surface", () => {
       type: "world",
       transform: { position: origin, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     };
-    const part = AutoMovieMotionHumanTrace.along(context, {
+    const part = requireMotionValue(AutoMovieMotionHumanTrace.along(context, {
       phases,
       effector: { type: "hand", side: "right", surface: "indexTip" },
       path: { type: "polyline", points: LIFTED },
       frame,
       start: "write",
       end: "after",
-    });
+    }));
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: preparedMotion.part(),
@@ -880,7 +884,7 @@ describe("trace surface", () => {
       }),
     };
     const windows: readonly IAutoMovieMotionHumanPreparedContact[] =
-      AutoMovieMotionHumanTrace.along(onDesk, {
+      requireMotionValue(AutoMovieMotionHumanTrace.along(onDesk, {
         phases,
         effector: { type: "hand", side: "right", surface: "indexTip" },
         path: { type: "polyline", points: LIFTED },
@@ -888,7 +892,7 @@ describe("trace surface", () => {
         contact: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
         start: "write",
         end: "after",
-      }).contacts;
+      })).contacts;
     const share = (seconds: number): number =>
       actionTime(seconds) / phases.end;
     assert.ok(windows.length === 2 &&
@@ -986,7 +990,7 @@ describe("trace swipe", () => {
       AutoMovieMotionHumanAuthoring.prepare(context, {
         phases,
         base: AutoMovieMotionHumanBase.entered(context, { phases }),
-        parts: [AutoMovieMotionHumanTrace.swipe(context, request)],
+        parts: [requireMotionValue(AutoMovieMotionHumanTrace.swipe(context, request))],
       });
     const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
       AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
@@ -1087,10 +1091,10 @@ describe("trace swipe", () => {
         phases,
         base: AutoMovieMotionHumanBase.entered(panelContext, { phases }),
         parts: [
-          AutoMovieMotionHumanTrace.swipe(panelContext, {
+          requireMotionValue(AutoMovieMotionHumanTrace.swipe(panelContext, {
             ...request,
             travel: ["approach", "withdrawn"],
-          }),
+          })),
         ],
       });
     const readTransport = AutoMovieMotionHumanEvaluator.prepareRead(
@@ -1123,12 +1127,10 @@ describe("trace swipe", () => {
       ), "both free spans stay on the visible side of the glass");
     function refuse(
       change: Partial<AutoMovieMotionHumanTrace.ISwipe<string>>,
-    ): HumanMotionAbort | null {
-      return captureRefusal(isHumanMotionAbort, () =>
-        AutoMovieMotionHumanTrace.swipe(context, { ...request, ...change }),
-      );
+    ): IAutoMovieMotionError | null {
+      return traceRefusal(AutoMovieMotionHumanTrace.swipe(context, { ...request, ...change }));
     }
-    const refusal: HumanMotionAbort | null = refuse({
+    const refusal: IAutoMovieMotionError | null = refuse({
       phases: phasesAt(0.01),
     });
     assert.ok(refusal?.kind === "parameter" &&
@@ -1155,11 +1157,25 @@ describe("trace swipe", () => {
         ],
       },
     );
-    const unreachable: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => AutoMovieMotionHumanTrace.swipe(distant, request),
-    );
+    const missed = AutoMovieMotionHumanTrace.swipe(distant, request);
+    const unreachable: IAutoMovieMotionError = traceRefusal(missed);
     assert.ok(unreachable?.kind === "reach" && unreachable.axis === "screen", "an unreachable glass refuses to publish contact");
+    assert.equal(unreachable.source?.domain, "motion");
+    const partial = AutoMovieMotionHumanAuthoring.prepareResult(distant, {
+      phases,
+      base: preparedMotion.part(),
+      parts: [missed],
+      decisive: "swipe",
+    });
+    assert.equal(readMotionFinding(partial), unreachable);
+    assert.ok(partial.value !== null);
+    assert.deepEqual(partial.value.contacts, []);
+    assert.deepEqual(partial.value.events, []);
+    assert.equal(partial.value.decisive, undefined);
+    const outside = AutoMovieMotionHumanTrace.swipe(context, { ...request, from: -0.51, to: 0.51 });
+    assert.ok(!outside.success);
+    assert.equal(outside.value, null);
+    assert.deepEqual(outside.errors.map(({ path }) => path), ["from", "to"]);
   });
 });
 
@@ -1196,10 +1212,10 @@ describe("trace tool", () => {
       path,
       speed: 0.06,
     } as const;
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanTrace.tool(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanTrace.tool(
       context,
       request,
-    );
+    ));
     const display: (time: number) => IAutoMovieRigidTransform =
       prepareTraceDisplay(context, phases, part);
     const start: number = phases.time("stroke");
@@ -1254,10 +1270,10 @@ describe("trace tool", () => {
       },
     };
     const strain: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanTrace.tool(counted, {
+      requireMotionValue(AutoMovieMotionHumanTrace.tool(counted, {
         ...request,
         elbow: { type: "strain" },
-      });
+      }));
     assert.deepEqual(trunkPlacements, 1, "the strain keys share the placed trunk");
     assert.deepEqual(wristFits, path.points.length, "each wrist key is still fitted");
     const strainDisplay: ReturnType<typeof prepareTraceDisplay> =
@@ -1278,30 +1294,22 @@ describe("trace tool", () => {
     assert.deepEqual(trunkPlacements, 1, "backward reads use the prepared strain keys");
     assert.deepEqual(wristFits, path.points.length, "backward reads add no wrist key fit");
 
-    const refuse = (speed: number): HumanMotionAbort | null =>
-      captureRefusal(isHumanMotionAbort, () =>
-        AutoMovieMotionHumanTrace.tool(context, { ...request, speed }),
-      );
+    const refuse = (speed: number): IAutoMovieMotionError | null =>
+      traceRefusal(AutoMovieMotionHumanTrace.tool(context, { ...request, speed }));
     assert.deepEqual(refuse(0)?.axis, "speed", "a nonpositive speed is refused");
     assert.deepEqual(refuse(0.01)?.axis, "end", "a stroke longer than the action is refused");
-    assert.deepEqual(captureRefusal(isHumanMotionAbort, () =>
-        AutoMovieMotionHumanTrace.tool(context, {
+    assert.deepEqual(traceRefusal(AutoMovieMotionHumanTrace.tool(context, {
           ...request,
           effector: { ...request.effector, site: "missing" },
-        }),
-      )?.axis, "effector.site", "a site the tool lacks is refused");
-    assert.deepEqual(captureRefusal(isHumanMotionAbort, () =>
-        AutoMovieMotionHumanTrace.tool(
+        }))?.axis, "effector.site", "a site the tool lacks is refused");
+    assert.deepEqual(traceRefusal(AutoMovieMotionHumanTrace.tool(
           { ...context, entry: { ...context.entry, holds: {} } },
           request,
-        ),
-      )?.axis, "effector.prop", "a tool the performer does not hold is refused");
-    assert.deepEqual(captureRefusal(isHumanMotionAbort, () =>
-        AutoMovieMotionHumanTrace.tool(context, {
+        ))?.axis, "effector.prop", "a tool the performer does not hold is refused");
+    assert.deepEqual(traceRefusal(AutoMovieMotionHumanTrace.tool(context, {
           ...request,
           frame: { type: "root", entity: "tool" },
-        }),
-      )?.axis, "frame", "the traced tool cannot provide the course frame");
+        }))?.axis, "frame", "the traced tool cannot provide the course frame");
   }
 
   /**
@@ -1356,10 +1364,10 @@ describe("trace tool", () => {
         },
       },
     } as const;
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanTrace.along(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanTrace.along(
       bowContext,
       request,
-    );
+    ));
     const display: (time: number) => IAutoMovieRigidTransform =
       prepareTraceDisplay(bowContext, phases, part);
     for (const [ratio, x] of [
@@ -1385,9 +1393,7 @@ describe("trace tool", () => {
       assert.ok(AutoMovieEngineMath.preparePointSegmentDistance(frog, tip)(sounding) <=
           AutoMovieEngineFilmTolerance.RIGID, `finite bow hair stays on the sounding point at ${ratio}`);
     }
-    assert.deepEqual(captureRefusal(isHumanMotionAbort, () =>
-        AutoMovieMotionHumanTrace.along(bowContext, { ...request, ratios: [0, 0, 1] }),
-      )?.axis, "ratios", "equal consecutive beat ratios are refused");
+    assert.deepEqual(traceRefusal(AutoMovieMotionHumanTrace.along(bowContext, { ...request, ratios: [0, 0, 1] }))?.axis, "ratios", "equal consecutive beat ratios are refused");
   }
 
   const IDENTITY: IAutoMovieRigidTransform["rotation"] = {

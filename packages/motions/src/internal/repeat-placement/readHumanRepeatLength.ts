@@ -1,38 +1,45 @@
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanRepeat,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { admitHumanRepeatCount } from "./admitHumanRepeatCount";
 import { excursion } from "./excursion";
 import { humanStrokeTraceCycle } from "./humanStrokeTraceCycle";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Read the duration of the repeated stroke in seconds. */
 export function readHumanRepeatLength(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanRepeat.ILength,
-): number {
-  admitHumanRepeatCount(props.count);
-  if (props.cycleSeconds !== undefined) return props.count * props.cycleSeconds;
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+  const count = readHumanValidation(context, () => admitHumanRepeatCount(props.count));
+  if (!count.success) return count;
+  if (props.cycleSeconds !== undefined) return { success: true, value: props.count * props.cycleSeconds };
   const speed: number =
     props.speed ??
     (AutoMovieMotionHumanDefaults.value(context, { key: "repeat.speed" })
       .value as number);
   if (speed <= 0)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
+      performer: context.subject,
       kind: "parameter",
       axis: "speed",
       value: speed,
       reason: "a stroke paced at no speed never ends",
       fix: "give a positive pace in metres per second",
-    });
+    }, context.offset);
   // A trace runs its closed path once per cycle, not out and back.
-  if (props.stroke.type === "trace")
-    return props.count * humanStrokeTraceCycle(context, props.stroke, speed);
-  return (
-    (props.count * 2 * excursion(context, props.stroke, props.effector)) /
-    speed
+  if (props.stroke.type === "trace") {
+    const cycle = humanStrokeTraceCycle(context, props.stroke, speed);
+    return cycle.success ? { ...cycle, value: props.count * cycle.value } : cycle;
+  }
+  return readHumanValidation(context, () =>
+    (props.count * 2 * excursion(context, props.stroke, props.effector)) / speed,
   );
 }

@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,7 +18,7 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
 /** Stage the held pen's approach, stroke and lift in the named surface frame. */
 export function prepareHeldToolWritingAction(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanHeldTool.IWrite>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const {
     tool,
     tip,
@@ -68,7 +67,7 @@ export function prepareHeldToolWritingAction(
       ],
     });
   const ratio: (seconds: number) => number = phases.linear("start", "end");
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [

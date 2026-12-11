@@ -1,3 +1,4 @@
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
@@ -200,7 +201,7 @@ describe("repeat arm", () => {
     const segment = AutoMovieEngineVector3.prepareLerp(A.point, B);
 
     // 1. A between stroke over the hold.
-    const between = AutoMovieMotionHumanRepeat.of(context, {
+    const between = requireMotionValue(AutoMovieMotionHumanRepeat.of(context, {
       phases,
       stroke: {
         type: "between",
@@ -214,7 +215,7 @@ describe("repeat arm", () => {
       start: "wave",
       end: "rest",
       events: "w",
-    });
+    }));
     const waved = act(between);
     function draw(key: string): number {
       return between.variations?.find((use) => use.key === key)?.value ?? NaN;
@@ -271,7 +272,7 @@ describe("repeat arm", () => {
 
     // 3. A twist about the palm's normal.
     const twisted = act(
-      AutoMovieMotionHumanRepeat.of(context, {
+      requireMotionValue(AutoMovieMotionHumanRepeat.of(context, {
         phases,
         stroke: {
           type: "twist",
@@ -281,7 +282,7 @@ describe("repeat arm", () => {
         count: 3,
         start: "wave",
         end: "rest",
-      }),
+      })),
     );
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(A.normal);
     const turnAboutNormal = AutoMovieEngineQuaternion.prepareAxisAngle(normal);
@@ -355,14 +356,14 @@ describe("repeat joint", () => {
           { name: "rest", length: 0.4, fixed: true },
         ],
       });
-    const part = AutoMovieMotionHumanRepeat.of(context, {
+    const part = requireMotionValue(AutoMovieMotionHumanRepeat.of(context, {
       phases,
       stroke: { type: "joint", angles: { neck: [NOD, 0, 0] } },
       count: 3,
       start: "nod",
       end: "rest",
       events: "nod",
-    });
+    }));
     const plan = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base,
@@ -410,15 +411,15 @@ describe("repeat joint", () => {
         },
       }) as const;
     assert.ok(nclose(
-        AutoMovieMotionHumanRepeat.length(context, {
+        requireMotionValue(AutoMovieMotionHumanRepeat.length(context, {
           stroke: { type: "slide", goal: world(0), along: { x: 1, y: 0, z: 0 }, travel: 0.14 },
           count: 3,
-        }),
+        })),
         (3 * 2 * 0.14) / (2 * 0.14 * 2.1),
         1e-12,
       ) &&
         nclose(
-          AutoMovieMotionHumanRepeat.length(context, {
+          requireMotionValue(AutoMovieMotionHumanRepeat.length(context, {
             stroke: {
               type: "between",
               from: { effector: { type: "hand", side: "right" }, target: world(0) },
@@ -426,7 +427,7 @@ describe("repeat joint", () => {
             },
             count: 4,
             speed: 0.5,
-          }),
+          })),
           (4 * 2 * 0.3) / 0.5,
           1e-12,
         ), "a stroke lasts its cycles' excursions out and back over the pace");
@@ -437,17 +438,17 @@ describe("repeat joint", () => {
       from: { effector: { type: "hand", side: "right" }, target: world(0) },
       to: { effector: { type: "hand", side: "right" }, target: world(0.3) },
     } as const;
-    assert.ok(AutoMovieMotionHumanRepeat.start(context, { stroke: between }) ===
+    assert.ok(requireMotionValue(AutoMovieMotionHumanRepeat.start(context, { stroke: between })) ===
         between.from.target &&
         JSON.stringify(
-          AutoMovieMotionHumanRepeat.start(context, {
+          requireMotionValue(AutoMovieMotionHumanRepeat.start(context, {
             stroke: { type: "slide", goal: world(0.1), along: "line", travel: 0.1 },
-          }),
+          })),
         ) === JSON.stringify(world(0.1)), "a stroke starts at its first goal");
 
     // 4. Refusals.
-    const refused = (axis: string, run: () => unknown): boolean =>
-      captureRefusal(isHumanMotionAbort, run)?.axis === axis;
+    const refused = (axis: string, run: () => Parameters<typeof readMotionFinding>[0]): boolean =>
+      readMotionFinding(run())?.axis === axis;
     const twist = {
       type: "twist",
       effector: { type: "hand", side: "right" },
@@ -513,7 +514,7 @@ describe("repeat joint orbit", () => {
       ],
     });
     const count: number = 3;
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanRepeat.of(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanRepeat.of(
       context,
       {
         phases,
@@ -528,7 +529,7 @@ describe("repeat joint orbit", () => {
         envelope: "sine2",
         events: "rollPeak",
       },
-    );
+    ));
     const plan: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanAuthoring.prepare(context, {
         phases,
@@ -728,7 +729,7 @@ describe("repeat meeting", () => {
       assert.deepEqual(amplitude, meeting.amplitude, "the meeting gives each role the 25 mm pump reserve");
       const start: number = meeting.time;
       const end: number = meeting.meeting.instants.relax;
-      const { hold } = humanStrokeArm(own.context, {
+      const { hold } = requireMotionValue(humanStrokeArm(own.context, {
         stroke: { type: "meeting", meeting, amplitude: -meeting.amplitude! },
         effector: { type: "hand", side: "right" },
         count: 1,
@@ -745,7 +746,7 @@ describe("repeat meeting", () => {
             uses: [],
             variations: [],
           }),
-      });
+      }));
       // The palm pumps along world up about the joined contact by the
       // stroke's signed amplitude times the sine of the cycle's ratio
       // (`prepareStrokeRead`): -25 mm a quarter in, +25 mm three quarters in.
@@ -829,8 +830,8 @@ describe("repeat meeting", () => {
         events: "pump",
         reader: reader(context),
       });
-    const a = prepare(giver);
-    const b = prepare(taker);
+    const a = requireMotionValue(prepare(giver));
+    const b = requireMotionValue(prepare(taker));
     const lift = (
       stroked: typeof a,
       context: IAutoMovieMotionHumanActionContext<object>,
@@ -888,36 +889,32 @@ describe("repeat meeting", () => {
     // 4. Start and length.
     const speed: number = 0.5;
     assert.ok(vclose(
-        AutoMovieMotionHumanFrame.prepareAt(taker, { target: AutoMovieMotionHumanRepeat.start(taker, { stroke }) })(0).position,
+        AutoMovieMotionHumanFrame.prepareAt(taker, { target: requireMotionValue(AutoMovieMotionHumanRepeat.start(taker, { stroke })) })(0).position,
         shared.frames.taker!.position,
         1e-12,
       ) &&
         nclose(
-          AutoMovieMotionHumanRepeat.length(giver, {
+          requireMotionValue(AutoMovieMotionHumanRepeat.length(giver, {
             stroke,
             count: COUNT,
             speed,
-          }),
+          })),
           (COUNT * 2 * AMPLITUDE) / speed,
           1e-12,
         ), "a meeting stroke starts at the role's contact and is paced by its amplitude");
 
     // 5. Refusals.
     const stranger = contextOf("c", "elite");
-    const outside = captureRefusal(isHumanMotionAbort, () =>
-      prepare(stranger),
-    );
+    const outside = readMotionFinding(prepare(stranger));
     assert.ok(outside?.kind === "participant" &&
         outside.axis === "stroke.meeting" &&
-        captureRefusal(isHumanMotionAbort, () =>
-          humanStrokeArm(giver, {
+        readMotionFinding(humanStrokeArm(giver, {
             stroke,
             count: COUNT,
             start: AT,
             end: UNTIL,
             reader: reader(giver),
-          }),
-        )?.axis === "effector", "a performer in no role and a pointless stroke are refused");
+          }))?.axis === "effector", "a performer in no role and a pointless stroke are refused");
 
     checkHandshakeReserve(body);
   });

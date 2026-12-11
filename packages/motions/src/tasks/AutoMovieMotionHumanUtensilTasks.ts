@@ -287,7 +287,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function cutWithKnifeAndFork(
     context: IAutoMovieMotionHumanActionContext<ICutWithKnifeAndFork>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanCutWithKnifeAndFork> {
     return prepareHumanCutWithKnifeAndFork(context);
   }
 
@@ -307,7 +307,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function scoop(
     context: IAutoMovieMotionHumanActionContext<IScoop>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanScoop> {
     return prepareHumanScoop(context);
   }
 
@@ -493,7 +493,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function drill(
     context: IAutoMovieMotionHumanActionContext<IDrill>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanDrill> {
     return prepareHumanDrill(context);
   }
 

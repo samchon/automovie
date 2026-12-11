@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import {
@@ -23,7 +22,7 @@ import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
  */
 export function prepareHumanCutWithKnifeAndFork(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.ICutWithKnifeAndFork>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { knife, knifeSide, blade, fork, forkSide, course, path, seconds }: AutoMovieMotionHumanUtensilTasks.ICutWithKnifeAndFork =
     context.params;
   const phases: IAutoMovieMotionHumanPhases<"start" | "cutStart" | "cutEnd" | "end"> =
@@ -33,7 +32,7 @@ export function prepareHumanCutWithKnifeAndFork(
         { name: "cutEnd", length: 0, fixed: true },
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [

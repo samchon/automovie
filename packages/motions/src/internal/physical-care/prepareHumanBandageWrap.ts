@@ -1,8 +1,8 @@
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import {
@@ -23,7 +23,7 @@ import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
  */
 export function prepareHumanBandageWrap(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTasks.IWrapBandage>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { roll, site, limb, path, seconds }: AutoMovieMotionHumanTasks.IWrapBandage = context.params;
   const phases: IAutoMovieMotionHumanPhases<"start" | "wrap" | "wrapped" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
@@ -37,15 +37,19 @@ export function prepareHumanBandageWrap(
     prop: roll,
     site,
   };
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const holder = readHumanValidation(context, () => humanStrokeSideOf(context, effector));
+  const base = AutoMovieMotionHumanBase.entered(context, { phases });
+  if (!holder.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [holder] });
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base,
     parts: [
       // The hand that holds the roll keeps it round the limb.
       AutoMovieMotionHumanCustody.carry(context, {
         phases,
         prop: roll,
-        sides: [humanStrokeSideOf(context, effector)],
+        sides: [holder.value],
         start: "start",
         end: "end",
       }),

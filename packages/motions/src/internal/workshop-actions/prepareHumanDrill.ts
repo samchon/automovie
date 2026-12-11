@@ -1,7 +1,7 @@
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import {
@@ -24,7 +24,7 @@ import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
  */
 export function prepareHumanDrill(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.IDrill>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const {
     drill: tool, side, trigger, bit, work, ready, depth, squeezeSeconds,
     feedSeconds, withdrawSeconds, releaseSeconds,
@@ -39,7 +39,7 @@ export function prepareHumanDrill(
       ],
     });
   const ratio: (seconds: number) => number = phases.linear("feed", "withdrawn");
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -50,7 +50,7 @@ export function prepareHumanDrill(
         start: "start",
         end: "end",
       }),
-      AutoMovieMotionHumanHand.driveHeld(context, {
+      readHumanValidation(context, () => AutoMovieMotionHumanHand.driveHeld(context, {
         phases,
         prop: tool,
         side,
@@ -59,7 +59,7 @@ export function prepareHumanDrill(
         time: "feed",
         holdEnd: "withdrawn",
         end: "end",
-      }),
+      })),
       AutoMovieMotionHumanTrace.along(context, {
         phases,
         start: "feed",

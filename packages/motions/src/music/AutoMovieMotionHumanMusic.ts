@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBowViolinParams,
   IAutoMovieMotionHumanConduct,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import {
@@ -60,7 +59,7 @@ export namespace AutoMovieMotionHumanMusic {
    */
   export function bowViolin(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBowViolinParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanBowViolin> {
     return prepareHumanBowViolin(context);
   }
 }

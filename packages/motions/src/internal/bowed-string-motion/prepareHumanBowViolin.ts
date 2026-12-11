@@ -1,10 +1,10 @@
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBowViolinParams,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
@@ -34,38 +34,43 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
  */
 export function prepareHumanBowViolin(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBowViolinParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const {
     bow,
     violin,
     string,
     direction,
   }: IAutoMovieMotionHumanBowViolinParams = context.params;
-  AutoMovieMotionHumanEntry.held(context, {
+  const holder = readHumanValidation(context, () => AutoMovieMotionHumanEntry.held(context, {
     prop: bow,
     side: "right",
     axis: "bow",
-  });
-  HumanMotionBound.within(
+  }));
+  if (!holder.success) return holder;
+  const one = readHumanValidation(context, () => HumanMotionBound.within(
     "bow holders",
     AutoMovieMotionHumanEntry.holding(context, bow).length,
     1,
     1,
     "hands",
-  );
-  const stroke: number = HumanMotionBound.above(
+  ));
+  if (!one.success) return one;
+  const requested = readHumanValidation(context, () => HumanMotionBound.above(
     "duration",
     context.params.duration ?? 1,
     0,
     "s",
-  );
-  requireHumanObjectCheck(
+  ));
+  if (!requested.success) return requested;
+  const stroke: number = requested.value;
+  const fixture = readHumanValidation(context, () => requireHumanObjectCheck(
     AutoMovieMotionHumanObject.check(context, {
       prop: violin,
       kind: "fixture",
     }),
     "violin",
-  );
+  ));
+  if (!fixture.success) return fixture;
   const frame: IAutoMovieMotionFrameTargetSite & { entity: string } = {
     type: "site",
     entity: violin,
@@ -140,7 +145,7 @@ export function prepareHumanBowViolin(
       ],
     },
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts: [

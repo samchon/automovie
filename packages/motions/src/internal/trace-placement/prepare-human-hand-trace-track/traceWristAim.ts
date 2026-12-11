@@ -1,5 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ITraceWrist } from "./ITraceWrist";
 
@@ -8,17 +8,16 @@ export function traceWristAim(
   from: IAutoMovieVector3,
   target: IAutoMovieVector3,
   tolerance: number,
-  aim: (point: IAutoMovieVector3) => IAutoMovieVector3,
-): ITraceWrist {
+  aim: (point: IAutoMovieVector3) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>,
+): IAutoMovieResult<ITraceWrist, IAutoMovieMotionError, null> {
   let point: IAutoMovieVector3 = from;
   let closest: IAutoMovieVector3 = from;
   let gap: number = Infinity;
   // Same pass budget as the generic contact re-aim in fitHumanLimbContact.
   for (let pass: number = 0; pass < 16; ++pass) {
-    const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      target,
-      aim(point),
-    );
+    const placed = aim(point);
+    if (!placed.success) return placed;
+    const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(target, placed.value);
     const miss: number = AutoMovieEngineVector3.length(error);
     if (miss >= gap) break;
     closest = point;
@@ -31,15 +30,23 @@ export function traceWristAim(
   // local derivative of the same laid point. Accept only a decreasing miss.
   point = closest;
   for (let pass: number = 0; pass < 4 && gap > tolerance; ++pass) {
-    const shown: IAutoMovieVector3 = aim(point);
+    const placed = aim(point);
+    if (!placed.success) return placed;
+    const shown: IAutoMovieVector3 = placed.value;
     const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       target,
       shown,
     );
     const step: number = 8 * tolerance;
-    const x: IAutoMovieVector3 = aimDerivative("x");
-    const y: IAutoMovieVector3 = aimDerivative("y");
-    const z: IAutoMovieVector3 = aimDerivative("z");
+    const xDerivative = aimDerivative("x");
+    if (!xDerivative.success) return xDerivative;
+    const x: IAutoMovieVector3 = xDerivative.value;
+    const yDerivative = aimDerivative("y");
+    if (!yDerivative.success) return yDerivative;
+    const y: IAutoMovieVector3 = yDerivative.value;
+    const zDerivative = aimDerivative("z");
+    if (!zDerivative.success) return zDerivative;
+    const z: IAutoMovieVector3 = zDerivative.value;
     const yz: IAutoMovieVector3 = AutoMovieEngineVector3.cross(y, z);
     const determinant: number = AutoMovieEngineVector3.dot(x, yz);
     if (Math.abs(determinant) < Math.sqrt(Number.EPSILON)) break;
@@ -49,21 +56,25 @@ export function traceWristAim(
       z: AutoMovieEngineVector3.dot(error, AutoMovieEngineVector3.cross(x, y)) / determinant,
     };
     const next: IAutoMovieVector3 = AutoMovieEngineVector3.add(point, update);
-    const miss: number = AutoMovieEngineVector3.distance(aim(next), target);
+    const advanced = aim(next);
+    if (!advanced.success) return advanced;
+    const miss: number = AutoMovieEngineVector3.distance(advanced.value, target);
     if (miss >= gap) break;
     point = next;
     gap = miss;
 
-    function aimDerivative(axis: keyof IAutoMovieVector3): IAutoMovieVector3 {
-      const moved: IAutoMovieVector3 = aim({
+    function aimDerivative(axis: keyof IAutoMovieVector3): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+      const mapped = aim({
         ...point,
         [axis]: point[axis] + step,
       });
-      return AutoMovieEngineVector3.scale(
+      if (!mapped.success) return mapped;
+      const moved: IAutoMovieVector3 = mapped.value;
+      return { success: true, value: AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.subtract(moved, shown),
         1 / step,
-      );
+      ) };
     }
   }
-  return { position: point, gap };
+  return { success: true, value: { position: point, gap } };
 }

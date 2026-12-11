@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanWipe,
 } from "@automovie/interface";
 
@@ -38,7 +37,7 @@ export namespace AutoMovieMotionHumanSurfaceTasks {
    */
   export function wipe(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWipe.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof tasksWipe> {
     return tasksWipe(context);
   }
 }

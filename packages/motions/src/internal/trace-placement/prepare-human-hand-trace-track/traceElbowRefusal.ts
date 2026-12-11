@@ -1,18 +1,21 @@
-import type { AutoMovieHumanLimb } from "@automovie/interface";
-import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import type { AutoMovieHumanLimb, IAutoMovieMotionHumanActionContext, IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 
 /** Report the displayed pose that prevented an explicit elbow admission. */
 export function traceElbowRefusal(
+  context: IAutoMovieMotionHumanActionContext,
   limb: AutoMovieHumanLimb,
   time: number,
   problem: string,
-): HumanMotionAbort {
-  return createHumanMotionAbort({
+  point: IAutoMovieVector3,
+): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  return refuseHumanMotion({
+    performer: context.subject,
     kind: "reach",
     axis: "elbow",
     value: time,
     reason: `the ${limb} cannot hold its trace at ${time.toFixed(4)} s: ${problem}`,
     fix: "move the course or choose an elbow rule the hand can keep along it",
-  });
+  }, context.offset + time, point);
 }

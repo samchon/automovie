@@ -15,6 +15,8 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
@@ -27,13 +29,13 @@ import type { IScreen } from "./prepare-human-trace-swipe/IScreen";
 import type { ISwipe } from "./prepare-human-trace-swipe/ISwipe";
 import { prepareScreen } from "./prepare-human-trace-swipe/prepareScreen";
 import { prepareSwipeTracks } from "./prepare-human-trace-swipe/prepareSwipeTracks";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Bind the screen, finger posture and a wrist turn that displays contact. */
 export function prepareHumanTraceSwipe(
   context: IAutoMovieMotionHumanActionContext,
   props: ISwipe,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
   const { side, start, end, duration }: ISwipe = props;
   const hand: `${AutoMovieHumanSide}Hand` = `${side}Hand`;
@@ -43,15 +45,18 @@ export function prepareHumanTraceSwipe(
     entry.holds[side] !== undefined ||
     entry.supports.some((support): boolean => support.part === hand)
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
+      performer: context.subject,
       kind: "affordance",
       axis: "side",
       value: side,
       reason: "the swipe needs a free hand with a prepared arm chain",
       fix: "free the hand or choose the other side",
-    });
+    }, context.offset + start);
 
-  const screen: IScreen = prepareScreen(context, props);
+  const glass = prepareScreen(context, props);
+  if (!glass.success) return glass;
+  const screen: IScreen = glass.value;
   const kinetics: IHumanTraceLimits = humanTraceLimits(context);
   // The stop-to-stop key curve is the Flash-Hogan quintic. Its unit peak
   // speed is 15/8 and its unit peak absolute acceleration is 10/sqrt(3).
@@ -62,14 +67,15 @@ export function prepareHumanTraceSwipe(
     ),
   );
   if (start < 0 || end > duration || end - start < minimum)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
+      performer: context.subject,
       kind: "parameter",
       axis: "end",
       value: end - start,
       feasible: { kind: "range", minimum, maximum: null, unit: "s" },
       reason: "the swipe needs a window within the action that meets both trace rate limits",
       fix: "lengthen the contact window or shorten the swipe",
-    });
+    }, context.offset + start);
   if (
     props.travel !== undefined &&
     (props.travel[0] < 0 ||
@@ -77,13 +83,14 @@ export function prepareHumanTraceSwipe(
       props.travel[1] <= end ||
       duration < props.travel[1])
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
+      performer: context.subject,
       kind: "parameter",
       axis: "travel",
       value: props.travel,
       reason: "the approach and withdrawal must strictly surround contact within the action",
       fix: "give one instant before contact and one after it",
-    });
+    }, context.offset + start);
 
   const digits: IAutoMovieJointPose[] = Object.entries(
     HumanHandShape(side, "flat"),
@@ -116,14 +123,16 @@ export function prepareHumanTraceSwipe(
     inverse,
     surface.normal,
   );
-  const { arm, fingers } = prepareSwipeTracks(context, props, screen, {
+  const tracks = prepareSwipeTracks(context, props, screen, {
     pad,
     digits,
     offset,
     normal,
     readPad,
   });
-  return prepareHumanPart({
+  if (!tracks.success) return tracks;
+  const { arm, fingers } = tracks.value;
+  return { ...tracks, value: prepareHumanPart({
     tracks: [arm, ...fingers],
     contacts: [
       {
@@ -137,5 +146,5 @@ export function prepareHumanTraceSwipe(
       },
     ],
     defaults: kinetics.uses,
-  });
+  }) };
 }

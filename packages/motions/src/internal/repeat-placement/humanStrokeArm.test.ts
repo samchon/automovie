@@ -1,3 +1,5 @@
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -12,10 +14,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import {
-  AutoMovieMotionHumanFrame,
-  HumanMotionAbort,
-} from "../../index";
+import { AutoMovieMotionHumanFrame } from "../../index";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 import { humanStrokeClock } from "./humanStrokeClock";
@@ -25,7 +24,7 @@ import { prepareHumanStrokeAt } from "./prepareHumanStrokeAt";
 import { captureRefusal } from "../test/motions/captureRefusal";
 import { resolve as humanSkillResolve } from "../striking-timing/human-skill/resolve";
 import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 describe("humanStrokeArm", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -51,7 +50,7 @@ describe("humanStrokeArm", () => {
       rotation: identity,
       bend: { x: -0.35, y: 0.9, z: 0.15 },
     };
-    const meetingStroked = humanStrokeArm(ctx, {
+    const meetingStroked = requireMotionValue(humanStrokeArm(ctx, {
       stroke: { type: "meeting", meeting: shared, amplitude: 0.1 },
       effector: { type: "hand", side: "right", surface: "palm" },
       count: 2,
@@ -60,7 +59,7 @@ describe("humanStrokeArm", () => {
       events: "pump",
       base: () => baseGoal,
       reader: () => () => baseGoal,
-    });
+    }));
 
     // Shared meeting strokes divide [0.4, 1.6] into exact equal halves [0.4, 1.0, 1.6] with zero variations.
     assert.deepEqual(meetingStroked.clock.bounds, [0.4, 1.0, 1.6]);
@@ -227,14 +226,14 @@ describe("repeated between stroke", () => {
       from: { effector: { type: "hand", side: "right" }, target: world(A) },
       to: { effector: { type: "hand", side: "right" }, target: world(B) },
     };
-    const stroked = humanStrokeArm(elite, {
+    const stroked = requireMotionValue(humanStrokeArm(elite, {
       stroke: between,
       count: COUNT,
       start: AT,
       end: UNTIL,
       events: "cut",
       reader: reader(elite),
-    });
+    }));
     const timing: IHumanStrokeClock = humanStrokeClock(elite, {
       count: COUNT,
       start: AT,
@@ -252,7 +251,7 @@ describe("repeated between stroke", () => {
       ) &&
         stroked.hold.start === AT &&
         stroked.hold.end === UNTIL, "a between stroke moves the wrist from A toward B by the swing");
-    const slid = humanStrokeArm(elite, {
+    const slid = requireMotionValue(humanStrokeArm(elite, {
       stroke: {
         type: "slide",
         goal: world(A),
@@ -264,7 +263,7 @@ describe("repeated between stroke", () => {
       start: AT,
       end: UNTIL,
       reader: reader(elite),
-    });
+    }));
     assert.ok([0.7, 1.5, 2.3].every((t: number): boolean =>
         vclose(
           slid.hold.read(posture, t).point,
@@ -292,13 +291,13 @@ describe("repeated between stroke", () => {
     const forward: string[] = times.map((t: number) =>
       JSON.stringify(stroked.hold.read(posture, t)),
     );
-    const again = humanStrokeArm(elite, {
+    const again = requireMotionValue(humanStrokeArm(elite, {
       stroke: between,
       count: COUNT,
       start: AT,
       end: UNTIL,
       reader: reader(elite),
-    });
+    }));
     const backward: string[] = [...times]
       .reverse()
       .map((t: number) => JSON.stringify(again.hold.read(posture, t)))
@@ -312,13 +311,13 @@ describe("repeated between stroke", () => {
       from: { effector: left, target: world(A) },
       to: { effector: left, target: world(B) },
     };
-    const footed = humanStrokeArm(elite, {
+    const footed = requireMotionValue(humanStrokeArm(elite, {
       stroke: kicked,
       count: COUNT,
       start: AT,
       end: UNTIL,
       reader: reader(elite),
-    });
+    }));
     assert.ok(humanStrokeSide(elite, kicked, undefined) === "left" &&
         [0.9, 1.6].every((t: number): boolean =>
           vclose(
@@ -327,16 +326,14 @@ describe("repeated between stroke", () => {
             1e-12,
           ),
         ) &&
-        captureRefusal(isHumanMotionAbort, () =>
-          humanStrokeArm(elite, {
+        readMotionFinding(humanStrokeArm(elite, {
             stroke: { type: "pivot", goal: world(A), about: "wrist", angle: 30 },
             effector: left,
             count: COUNT,
             start: AT,
             end: UNTIL,
             reader: reader(elite),
-          }),
-        )?.axis === "effector", "a foot strokes between two goals on its own side, and does not pivot");
+          }))?.axis === "effector", "a foot strokes between two goals on its own side, and does not pivot");
 
     // 7. Refusals.
     const refused = (axis: string, run: () => unknown): boolean =>
@@ -350,15 +347,13 @@ describe("repeated between stroke", () => {
         refused("until", () =>
           humanStrokeClock(elite, { count: 2, start: AT, end: AT }),
         ) &&
-        refused("effector", () =>
-          humanStrokeArm(elite, {
+        readMotionFinding(humanStrokeArm(elite, {
             stroke: { type: "slide", goal: world(A), along: { x: 1, y: 0, z: 0 }, travel: 0.1 },
             count: 2,
             start: AT,
             end: UNTIL,
             reader: reader(elite),
-          }),
-        ), "a fractional or zero count, a still window and a pointless slide are refused");
+          })).axis === "effector", "a fractional or zero count, a still window and a pointless slide are refused");
   });
 });
 
@@ -447,8 +442,8 @@ describe("repeated trace stroke", () => {
         end: until,
         reader,
       });
-    const straight = prepare(identity);
-    const turned = prepare(turn);
+    const straight = requireMotionValue(prepare(identity));
+    const turned = requireMotionValue(prepare(turn));
     const clock: IHumanStrokeClock = humanStrokeClock(context, {
       count: COUNT,
       start: AT,
@@ -507,36 +502,34 @@ describe("repeated trace stroke", () => {
     // 4. Start and length.
     const stroke: IAutoMovieMotionHumanRepeatTrace = strokeIn(identity);
     const slow: number = 0.01;
-    const fast: number = AutoMovieMotionHumanRepeat.length(context, {
+    const fast: number = requireMotionValue(AutoMovieMotionHumanRepeat.length(context, {
       stroke,
       count: COUNT,
       speed: 100,
-    });
+    }));
     assert.ok(vclose(
-        AutoMovieMotionHumanFrame.prepareAt(context, { target: AutoMovieMotionHumanRepeat.start(context, { stroke }) })(0).position,
+        AutoMovieMotionHumanFrame.prepareAt(context, { target: requireMotionValue(AutoMovieMotionHumanRepeat.start(context, { stroke })) })(0).position,
         ORIGIN,
         1e-12,
       ) &&
         nclose(
-          AutoMovieMotionHumanRepeat.length(context, {
+          requireMotionValue(AutoMovieMotionHumanRepeat.length(context, {
             stroke,
             count: COUNT,
             speed: slow,
-          }),
+          })),
           (COUNT * 0.4) / slow,
           1e-9,
         ) &&
         fast > 0 &&
-        captureRefusal(isHumanMotionAbort, () =>
-          prepare(identity, AT + fast),
-        ) === null, "a trace starts at its first point and is paced by its closed perimeter");
+        prepare(identity, AT + fast).success, "a trace starts at its first point and is paced by its closed perimeter");
 
     // 6. Order independence.
     const times: number[] = [0.7, 1.9, 3.3, 4.1, 6.2];
     const forward: string[] = times.map((t: number) =>
       JSON.stringify(straight.hold.read(posture, t)),
     );
-    const again = prepare(identity);
+    const again = requireMotionValue(prepare(identity));
     const backward: string[] = [...times]
       .reverse()
       .map((t: number) => JSON.stringify(again.hold.read(posture, t)))
@@ -544,8 +537,6 @@ describe("repeated trace stroke", () => {
     assert.deepStrictEqual(backward, forward, "reads do not depend on order");
 
     // 5. Too short a window.
-    assert.ok(captureRefusal(isHumanMotionAbort, () =>
-        prepare(identity, AT + fast / 2),
-      )?.axis === "until", "a window shorter than the path's timing is refused");
+    assert.ok(readMotionFinding(prepare(identity, AT + fast / 2))?.axis === "until", "a window shorter than the path's timing is refused");
   });
 });

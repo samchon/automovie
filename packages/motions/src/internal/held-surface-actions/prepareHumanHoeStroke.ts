@@ -1,8 +1,8 @@
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import {
@@ -22,7 +22,7 @@ import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
  */
 export function prepareHumanHoeStroke(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTasks.IHoeBed>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const {
     hoe, blade, bed, raised, bite, pullEnd, lifted, lowerSeconds,
     pullSeconds, liftSeconds,
@@ -43,15 +43,19 @@ export function prepareHumanHoeStroke(
     prop: hoe,
     site: blade,
   };
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const holder = readHumanValidation(context, () => humanStrokeSideOf(context, effector));
+  const base = AutoMovieMotionHumanBase.entered(context, { phases });
+  if (!holder.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [holder] });
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base,
     parts: [
       // The hand that holds the hoe keeps it through the draw.
       AutoMovieMotionHumanCustody.carry(context, {
         phases,
         prop: hoe,
-        sides: [humanStrokeSideOf(context, effector)],
+        sides: [holder.value],
         start: "start",
         end: "end",
       }),

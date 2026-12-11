@@ -1,8 +1,7 @@
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
@@ -23,7 +22,7 @@ import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
  */
 export function prepareHumanKnitStitch(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTasks.IKnitStitch>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const {
     needle, tip, restingNeedle, ready, inserted, wrapped, drawn, slipped,
     insertSeconds, wrapSeconds, drawSeconds, slipSeconds, side, digits,
@@ -39,7 +38,7 @@ export function prepareHumanKnitStitch(
       ],
     });
   const ratio: (time: number) => number = phases.linear("start", "end");
-  const trace: IAutoMovieMotionHumanPreparedPart =
+  const trace: ReturnType<typeof AutoMovieMotionHumanTrace.along> =
     AutoMovieMotionHumanTrace.along(context, {
       phases,
       start: "start",
@@ -60,7 +59,7 @@ export function prepareHumanKnitStitch(
     });
   // The working hand keeps its needle through the stitch, and the hand that
   // holds the resting needle keeps it there.
-  const carried: IAutoMovieMotionHumanPreparedPart[] = [
+  const carried: ReturnType<typeof AutoMovieMotionHumanCustody.carry>[] = [
     AutoMovieMotionHumanCustody.carry(context, { phases, prop: needle, sides: [side], start: "start", end: "end" }),
     ...(restingNeedle.type === "held"
       ? [
@@ -74,7 +73,7 @@ export function prepareHumanKnitStitch(
         ]
       : []),
   ];
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -82,13 +81,13 @@ export function prepareHumanKnitStitch(
       trace,
       // The fingers move on their own keys only when the author gives some;
       // without any, the grip holds as the carry set it.
-      ...(digits.length === 0
+      ...(!trace.success || digits.length === 0
         ? []
         : [
-            AutoMovieMotionHumanHand.sequence(
-              AutoMovieMotionHumanAuthoring.over(context, [trace]),
+            readHumanValidation(context, () => AutoMovieMotionHumanHand.sequence(
+              AutoMovieMotionHumanAuthoring.over(context, [trace.value]),
               { phases, side, prop: needle, keys: digits },
-            ),
+            )),
           ]),
     ],
     decisive: "drawn",

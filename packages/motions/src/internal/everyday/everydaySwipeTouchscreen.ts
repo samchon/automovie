@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -15,7 +14,7 @@ import type { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotio
  */
 export function everydaySwipeTouchscreen(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanEveryday.ISwipeTouchscreen>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { prop, screen, from, to, hand = "right", duration = 0.2851, approach, withdraw }: AutoMovieMotionHumanEveryday.ISwipeTouchscreen =
     context.params;
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
@@ -26,7 +25,7 @@ export function everydaySwipeTouchscreen(
       { name: "withdrawn", length: 0 },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [

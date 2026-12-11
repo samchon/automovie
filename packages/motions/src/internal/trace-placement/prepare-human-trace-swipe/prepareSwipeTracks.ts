@@ -19,6 +19,8 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_PATH_FINEST } from "../../action-preparation/HUMAN_PATH_FINEST";
@@ -42,7 +44,8 @@ import type { ISwipeRest } from "./ISwipeRest";
 import type { ISwipeTracks } from "./ISwipeTracks";
 import { SWIPE_FACING } from "./SWIPE_FACING";
 import { SWIPE_TURNS } from "./SWIPE_TURNS";
-import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Fit one in-plane wrist turn for the entire sweep. A key fit can return a
@@ -54,7 +57,7 @@ export function prepareSwipeTracks(
   props: ISwipe,
   screen: IScreen,
   { pad, digits, offset, normal, readPad }: IPad,
-): ISwipeTracks {
+): IAutoMovieResult<ISwipeTracks, IAutoMovieMotionError, null> {
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
   const { side, start, end }: ISwipe = props;
   const limb: AutoMovieHumanLimb = `${side}Arm`;
@@ -110,15 +113,16 @@ export function prepareSwipeTracks(
     },
   );
   const wrist: number = AutoMovieEngineBoneIndex[`${side}Hand`];
-  const rests: readonly ISwipeRest[] = (props.travel ?? []).map((time): ISwipeRest => {
+  const rests: ISwipeRest[] = [];
+  for (const time of props.travel ?? []) {
     const posture: IAutoMovieMotionHumanPosture = beneath(time);
     const pose: IAutoMoviePose = settled ?? assemble(posture).pose;
     const bones: IAutoMovieResolvedBones = readPad(pose);
     const hand: IAutoMovieResolvedBone = bones[wrist]!;
     const depth: number = glassDepth(bones);
     if (depth > AutoMovieEngineFilmTolerance.RIGID)
-      throw glassSide({ time, depth });
-    return {
+      return glassSide({ time, depth });
+    rests.push({
       posture,
       key: {
         type: "stop",
@@ -130,8 +134,8 @@ export function prepareSwipeTracks(
           bend: settledElbow ?? readElbow(pose)[elbow]!.worldPosition,
         },
       },
-    };
-  });
+    });
+  }
   const approach: ISwipeRest | undefined = rests[0];
   const withdrawn: ISwipeRest | undefined = rests[1];
   const from: number = approach?.key.time ?? start;
@@ -174,7 +178,7 @@ export function prepareSwipeTracks(
   })({ normal: screen.inward, forward: screen.forward });
   const roll: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
     AutoMovieEngineQuaternion.prepareAxisAngle(normal);
-  let rejected: HumanMotionAbort | undefined;
+  let rejected: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
   let travelled: ISwipeCrossing | undefined;
   let fitted: boolean = false;
   for (const turn of SWIPE_TURNS) {
@@ -197,9 +201,7 @@ export function prepareSwipeTracks(
         },
       }),
     );
-    let arm: IAutoMovieMotionHumanPreparedLimb;
-    try {
-      arm = prepareHumanLimbTrack({
+    const prepared = readHumanValidation(context, () => prepareHumanLimbTrack({
         body,
         limb,
         start: from,
@@ -210,16 +212,13 @@ export function prepareSwipeTracks(
             : [approach.key, ...keys, withdrawn.key],
         command: "AutoMovieMotionHumanTrace.swipe",
         ...(context.work === undefined ? {} : { work: context.work }),
-      });
-    } catch (error: unknown) {
-      if (
-        !(isHumanMotionAbort(error)) ||
-        error.kind !== "reach"
-      )
-        throw error;
-      rejected ??= error;
+    }), start);
+    if (!prepared.success) {
+      if (prepared.errors.some(({ kind }) => kind !== "reach")) return prepared;
+      rejected ??= prepared;
       continue;
     }
+    let arm: IAutoMovieMotionHumanPreparedLimb = prepared.value;
     fitted = true;
     const lay: ReturnType<typeof prepareLayPreparedLimb> =
       prepareLayPreparedLimb(body, arm);
@@ -253,7 +252,7 @@ export function prepareSwipeTracks(
         start,
       );
       const leaving: ISwipeCrossing | undefined = crossedGlass(lay, end, to);
-      if (entering === undefined && leaving === undefined) return { arm, fingers };
+      if (entering === undefined && leaving === undefined) return { success: true, value: { arm, fingers } };
       if (
         (entering !== undefined && entering.lift === undefined) ||
         (leaving !== undefined && leaving.lift === undefined)
@@ -299,18 +298,20 @@ export function prepareSwipeTracks(
         });
       }
     }
-    return { arm, fingers };
+    return { success: true, value: { arm, fingers } };
   }
-  if (travelled !== undefined) throw glassSide(travelled);
-  throw createHumanMotionAbort({
+  if (travelled !== undefined) return glassSide(travelled);
+  return refuseHumanMotion({
+    performer: context.subject,
     kind: "reach",
     axis: "screen",
     value: `${props.screen.entity}.${props.screen.site}`,
     reason: fitted
       ? "no tested wrist turn keeps the displayed index pad seated and facing the glass"
-      : (rejected?.reason ?? "the arm cannot reach both swipe endpoints"),
+      : (rejected?.errors[0]?.reason ?? "the arm cannot reach both swipe endpoints"),
+    ...(!fitted && rejected?.errors[0] !== undefined ? { source: rejected.errors[0] } : {}),
     fix: "reposition the performer or the glass so one hand turn fits the stroke",
-  });
+  }, context.offset + start, screen.first);
 
   function recordCrossing(crossing: ISwipeCrossing | undefined): void {
     if (crossing !== undefined && crossing.depth < (travelled?.depth ?? Infinity))
@@ -367,13 +368,14 @@ export function prepareSwipeTracks(
     }
   }
 
-  function glassSide({ time, depth }: ISwipeCrossing): HumanMotionAbort {
-    return createHumanMotionAbort({
+  function glassSide({ time, depth }: ISwipeCrossing): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    return refuseHumanMotion({
+      performer: context.subject,
       kind: "reach",
       axis: "travel",
       value: time,
       reason: `the displayed hand crosses ${(1000 * depth).toFixed(1)} mm behind the glass at ${time.toFixed(3)} s`,
       fix: "start and finish with the hand farther from the outward face of the glass",
-    });
+    }, context.offset + time);
   }
 }

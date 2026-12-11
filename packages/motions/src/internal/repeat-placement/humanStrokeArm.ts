@@ -1,4 +1,6 @@
-import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
 
 import type { IHumanStrokeArm } from "./IHumanStrokeArm";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
@@ -18,19 +20,22 @@ import { prepareStrokeRead } from "./prepareStrokeRead";
 export function humanStrokeArm(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanStrokeArm,
-): IHumanStrokeStroked & { stops: readonly number[] } {
-  const timing: IHumanStrokeClock =
+): IAutoMovieResult<IHumanStrokeStroked, IAutoMovieMotionError, null> {
+  const clock = readHumanValidation(context, () =>
     props.stroke.type === "meeting" ||
-    (props.stroke.type === "aim" &&
-      props.stroke.mode === "centered" &&
-      !props.stroke.vary)
+    (props.stroke.type === "aim" && props.stroke.mode === "centered" && !props.stroke.vary)
       ? humanStrokeShared(props)
-      : humanStrokeClock(context, props);
-  const { read, uses, rests }: IStrokeRead = prepareStrokeRead(
-    context,
-    props,
-    timing,
+      : humanStrokeClock(context, props),
+    props.start,
   );
+  if (!clock.success) return clock;
+  const timing: IHumanStrokeClock = clock.value;
+  const readStage = readHumanValidation(context, () =>
+    prepareStrokeRead(context, props, timing), props.start);
+  if (!readStage.success) return readStage;
+  const stroke = readStage.value;
+  if (!stroke.success) return stroke;
+  const { read, uses, rests }: IStrokeRead = stroke.value;
   const events: IHumanStrokeStroked["events"] =
     props.events === undefined
       ? []
@@ -40,12 +45,12 @@ export function humanStrokeArm(
             time,
           }),
         );
-  return {
+  return { success: true, value: {
     hold: { start: props.start, end: props.end, read },
     clock: timing,
     stops: humanStrokeStops(timing, rests),
     events,
     variations: timing.variations,
     uses,
-  };
+  } };
 }

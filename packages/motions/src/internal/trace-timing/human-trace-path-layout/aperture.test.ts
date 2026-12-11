@@ -7,8 +7,9 @@ import type {
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
+import { readMotionFinding } from "../../test/motions/readMotionFinding";
+import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import { aperture } from "./aperture";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("human-trace-path-layout/aperture", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -37,7 +38,7 @@ describe("human-trace-path-layout/aperture", async () => {
   const context = motionActionContext(body, {}, { props: [pot] });
 
   test("returns the site's declared aperture in metres", () => {
-    assert.equal(aperture(context, { type: "site", entity: "pot", site: "rim" }), 0.14);
+    assert.equal(requireMotionValue(aperture(context, { type: "site", entity: "pot", site: "rim" })), 0.14);
   });
 
   test("refuses a site without an aperture or without an entity on path.radius.site", () => {
@@ -45,13 +46,11 @@ describe("human-trace-path-layout/aperture", async () => {
       { type: "site" as const, entity: "pot", site: "handle" },
       { type: "site" as const, site: "rim" },
     ]) {
-      assert.throws(
-        () => aperture(context, site),
-        (error: unknown): boolean =>
-          isHumanMotionAbort(error) &&
-          error.kind === "affordance" &&
-          error.axis === "path.radius.site",
-      );
+      const result = aperture(context, site);
+      const finding = readMotionFinding(result);
+      assert.equal(result.value, null);
+      assert.equal(finding.kind, "affordance");
+      assert.equal(finding.path, "path.radius.site");
     }
   });
 });

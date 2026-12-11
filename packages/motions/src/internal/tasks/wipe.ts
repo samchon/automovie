@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrace,
   IAutoMovieMotionHumanWipe,
@@ -20,6 +19,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { balanced } from "./balanced";
 import { cut } from "./cut";
 import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
@@ -58,7 +58,7 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
  */
 export function wipe(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWipe.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const params: IAutoMovieMotionHumanWipe.IParams = context.params;
   const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
     context,
@@ -95,10 +95,12 @@ export function wipe(
     turns: count,
   };
   const palm = { type: "hand", side, surface: "palm" } as const;
-  const start: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanTrace.start(
+  const opening = AutoMovieMotionHumanTrace.start(
     context,
     { path, frame },
   );
+  if (!opening.success) return opening;
+  const start: IAutoMovieMotionFrameTarget = opening.value;
   const travel: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: `${side}Arm`,
     side,
@@ -107,6 +109,8 @@ export function wipe(
   })(0).travel;
   const speed: IAutoMovieMotionHumanDefault.INumbered =
     defaulted("repeat.speed");
+  const length = AutoMovieMotionHumanTrace.length(context, { path, frame, speed: speed.value });
+  if (!length.success) return length;
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       ...(params.manner === undefined ? {} : { manner: params.manner }),
@@ -118,11 +122,7 @@ export function wipe(
         },
         {
           name: "strokeStart",
-          length: AutoMovieMotionHumanTrace.length(context, {
-            path,
-            frame,
-            speed: speed.value,
-          }),
+          length: length.value,
         },
         { name: "strokeEnd", length: { type: "transport", reach: travel } },
       ],
@@ -132,7 +132,7 @@ export function wipe(
     params.on.kind === "prop"
       ? { kind: "prop", subject: params.on.subject }
       : { kind: "ground" };
-  const stroke: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(
+  const stroke = AutoMovieMotionHumanReach.prepareArm(
     context,
     {
       phases,
@@ -158,11 +158,15 @@ export function wipe(
       shape: "flat",
     },
   );
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
+  if (!stroke.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [stroke] });
+  const traced: IAutoMovieMotionHumanPreparedPart = joinHumanParts([...stroke.value.base, stroke.value.part]);
   const strokeStart: number = phases.time("strokeStart");
   const strokeEnd: number = phases.time("strokeEnd");
   const approach: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanReach.trajectory(context, {
-      part: stroke,
+      part: traced,
       side,
       span: {
         start: phases.time("start"),
@@ -182,11 +186,11 @@ export function wipe(
         end: phases.end,
       },
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base,
     parts: [
-      arm,
+      { ...stroke, value: arm },
       prepareHumanPart({
         defaults: [
           ...(counted === undefined ? [] : [counted.use]),

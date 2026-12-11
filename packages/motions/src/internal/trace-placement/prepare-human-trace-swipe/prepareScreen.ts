@@ -8,11 +8,14 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IScreen } from "./IScreen";
 import type { ISwipe } from "./ISwipe";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
@@ -24,21 +27,29 @@ import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBou
 export function prepareScreen(
   context: IAutoMovieMotionHumanActionContext,
   props: ISwipe,
-): IScreen {
-  const from: number = HumanMotionBound.within(
+): IAutoMovieResult<IScreen, IAutoMovieMotionError, null> {
+  const firstShare = readHumanValidation(context, () => HumanMotionBound.within(
     "from",
     props.from,
     -0.5,
     0.5,
-  );
-  const to: number = HumanMotionBound.within(
+  ), props.start);
+  const lastShare = readHumanValidation(context, () => HumanMotionBound.within(
     "to",
     props.to,
     -0.5,
     0.5,
-  );
+  ), props.start);
+  if (!firstShare.success && !lastShare.success)
+    return { success: false, value: null, errors: [...firstShare.errors, ...lastShare.errors] };
+  if (!firstShare.success) return firstShare;
+  if (!lastShare.success) return lastShare;
+  const from: number = firstShare.value;
+  const to: number = lastShare.value;
   const { entity, site }: ISwipe["screen"] = props.screen;
-  const read: IAutoMovieMotionHumanPropReader = context.prop(entity);
+  const prop = readHumanValidation(context, () => context.prop(entity), props.start);
+  if (!prop.success) return prop;
+  const read: IAutoMovieMotionHumanPropReader = prop.value;
   const screen: IAutoMovieAffordance | undefined = read.prop.affordances?.find(
     (affordance: IAutoMovieAffordance): boolean => affordance.id === site,
   );
@@ -56,28 +67,31 @@ export function prepareScreen(
     read.prop.worn !== undefined ||
     read.prop.mounted !== undefined
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
+      performer: context.subject,
       kind: "affordance",
       axis: "screen",
       value: `${entity}.${site}`,
       reason: "the swipe needs an unscaled surface with positive width on a stationary rigid fixture",
       fix: "stage a fixed prop with a unit-scale surface affordance and width",
-    });
+    }, context.offset + props.start);
   const first: number = from * screen.width;
   const last: number = to * screen.width;
-  const distance: number = HumanMotionBound.above(
+  const extent = readHumanValidation(context, () => HumanMotionBound.above(
     "swipe distance",
     Math.abs(last - first),
     0,
     "m",
-  );
+  ), props.start);
+  if (!extent.success) return extent;
+  const distance: number = extent.value;
   const frame: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareCompose(
       read.frame(context.offset + props.start),
     )({ position: screen.frame.translation, rotation: screen.frame.rotation });
   const at: (p: IAutoMovieVector3) => IAutoMovieVector3 =
     AutoMovieEngineRigidTransform.preparePoint(frame);
-  return {
+  return { success: true, value: {
     first: at({ x: first, y: 0, z: 0 }),
     last: at({ x: last, y: 0, z: 0 }),
     distance,
@@ -91,5 +105,5 @@ export function prepareScreen(
       y: 0,
       z: 1,
     }),
-  };
+  } };
 }

@@ -143,9 +143,9 @@ describe("tasks work craft plans", () => {
       seconds: 1.25,
     };
     const wrapPlan: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanTasks.wrapBandage({ ...context, params: bandage });
+      requireMotionValue(AutoMovieMotionHumanTasks.wrapBandage({ ...context, params: bandage }));
     const paintPlan: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanTasks.paintStroke({ ...context, params: paint });
+      requireMotionValue(AutoMovieMotionHumanTasks.paintStroke({ ...context, params: paint }));
     const rows: readonly IStrokeExpectation[] = [
       {
         plan: paintPlan,
@@ -156,7 +156,7 @@ describe("tasks work craft plans", () => {
         digits: false,
       },
       {
-        plan: AutoMovieMotionHumanTasks.hoeBed({ ...context, params: hoe }),
+        plan: requireMotionValue(AutoMovieMotionHumanTasks.hoeBed({ ...context, params: hoe })),
         name: "hoe",
         decisive: "bite",
         events: [
@@ -179,7 +179,7 @@ describe("tasks work craft plans", () => {
         digits: false,
       },
       {
-        plan: AutoMovieMotionHumanTasks.sewStitch({ ...context, params: sew }),
+        plan: requireMotionValue(AutoMovieMotionHumanTasks.sewStitch({ ...context, params: sew })),
         name: "sew",
         decisive: "pierced",
         events: [
@@ -193,7 +193,7 @@ describe("tasks work craft plans", () => {
         digits: true,
       },
       {
-        plan: AutoMovieMotionHumanTasks.knitStitch({ ...context, params: knit }),
+        plan: requireMotionValue(AutoMovieMotionHumanTasks.knitStitch({ ...context, params: knit })),
         name: "knit",
         decisive: "drawn",
         events: [
@@ -284,25 +284,25 @@ describe("tasks work craft plans", () => {
     const repeat = paintPlan.interrupts.paintStroke?.[0];
     assert.ok(repeat?.window.start === 1 && repeat.window.end === 1 &&
       repeat.keep?.includes("grip") === true, "the paint cut opens at the end and carries the grip");
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(resultRefusal(() =>
         AutoMovieMotionHumanTasks.paintStroke({
           ...context,
           params: { ...paint, brush: "unheld" },
         }),
       ), ["affordance", "effector.prop"], "an unheld brush refuses");
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(resultRefusal(() =>
         AutoMovieMotionHumanTasks.wrapBandage({
           ...context,
           params: { ...bandage, site: "absent" },
         }),
       ), ["affordance", "effector.site"], "an unavailable roll site refuses");
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(resultRefusal(() =>
         AutoMovieMotionHumanTasks.hoeBed({
           ...context,
           params: { ...hoe, pullSeconds: 0 },
         }),
       ), ["parameter", "ratios"], "a zero-length pull would place two waypoints at one instant");
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(resultRefusal(() =>
         AutoMovieMotionHumanTasks.sewStitch({
           ...context,
           params: { ...sew, digits: [sew.digits[0]!, sew.digits[0]!] },
@@ -425,12 +425,12 @@ describe("tasks work craft plans", () => {
         props: [load],
         at: { x: separation, y: 0, z: 0 },
       });
-    const writer: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanTasks.carryWorkLoad(
+    const writer: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanTasks.carryWorkLoad(
       front,
-    );
-    const follower: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanTasks.carryWorkLoad(
+    ));
+    const follower: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanTasks.carryWorkLoad(
       rear,
-    );
+    ));
     for (const [plan, side] of [
       [writer, "left"],
       [follower, "right"],
@@ -446,7 +446,7 @@ describe("tasks work craft plans", () => {
     }
     assert.deepEqual([writer, follower].map((plan) =>
         plan.tracks.filter((track) => track.type === "prop" && track.prop === load.subject).length), [1, 0], "only the first carrier publishes the load track");
-    const walking: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanTasks.carryWorkLoad(
+    const walking: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanTasks.carryWorkLoad(
       {
         ...front,
         params: {
@@ -462,7 +462,7 @@ describe("tasks work craft plans", () => {
           travelSeconds: 2.5,
         },
       },
-    );
+    ));
     assertEvent(walking, "carried", 2.5);
     assert.ok(walking.events.some(
         ({ name, time }) => name === "lastFootfall" && time > 0 && time <= 2.5,
@@ -756,6 +756,11 @@ describe("tasks work craft plans", () => {
   ): void {
     assert.ok(plan.events.filter((event) => event.name === name).length === 1 &&
       nclose(plan.events.find((event) => event.name === name)!.time, seconds, 1e-12), `${name} at ${seconds} seconds`);
+  }
+
+  function resultRefusal(read: () => Parameters<typeof readMotionFinding>[0]): readonly string[] {
+    const finding = readMotionFinding(read());
+    return [finding.kind, finding.axis];
   }
 
   /** Read the public refusal kind and axis. */

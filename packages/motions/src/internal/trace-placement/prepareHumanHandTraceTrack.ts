@@ -18,6 +18,8 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_PATH_FINEST } from "../action-preparation/HUMAN_PATH_FINEST";
@@ -44,7 +46,9 @@ import { traceElbowRefusal } from "./prepare-human-hand-trace-track/traceElbowRe
 import { traceRefusal } from "./prepare-human-hand-trace-track/traceRefusal";
 import { traceTrack } from "./prepare-human-hand-trace-track/traceTrack";
 import { traceWristAim } from "./prepare-human-hand-trace-track/traceWristAim";
-import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { ITraceDisplay } from "./prepare-human-hand-trace-track/ITraceDisplay";
 
 /**
  * Fit and admit a displayed hand point on its timed course.
@@ -59,7 +63,7 @@ import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } fro
 export function prepareHumanHandTraceTrack(
   context: IAutoMovieMotionHumanActionContext,
   props: IHandTraceTrack,
-): IAutoMovieMotionHumanPreparedLimb {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> {
   const { body }: IAutoMovieMotionHumanActionContext = context;
   const { side, held, input, stops, touch }: IHandTraceTrack = props;
   const anchors: readonly number[] = props.beats ?? stops;
@@ -81,10 +85,12 @@ export function prepareHumanHandTraceTrack(
   const stationary: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const probes: Map<number, ITraceProbe> = new Map();
   const poses: Map<number, IAutoMoviePose> = new Map();
-  function probe(time: number): ITraceProbe {
+  function probe(time: number): IAutoMovieResult<ITraceProbe, IAutoMovieMotionError, null> {
     const known: ITraceProbe | undefined = probes.get(time);
-    if (known !== undefined) return known;
-    const transform: IAutoMovieRigidTransform = props.frame(time);
+    if (known !== undefined) return { success: true, value: known };
+    const placed = readHumanValidation(context, () => props.frame(time), time);
+    if (!placed.success) return placed;
+    const transform: IAutoMovieRigidTransform = placed.value;
     const read: ITraceProbe = {
       point: props.point(time),
       posture: props.beneath(time),
@@ -97,7 +103,7 @@ export function prepareHumanHandTraceTrack(
       local: AutoMovieEngineRigidTransform.prepareLocalPoint(transform),
     };
     probes.set(time, read);
-    return read;
+    return { success: true, value: read };
   }
   function pose(time: number): IAutoMoviePose {
     const known: IAutoMoviePose | undefined = poses.get(time);
@@ -108,25 +114,21 @@ export function prepareHumanHandTraceTrack(
   }
   type ElbowAt = ReturnType<NonNullable<typeof elbowAt>>;
   const elbows: Map<number, ElbowAt> = new Map();
-  function elbowRule(time: number): ElbowAt | undefined {
+  function elbowRule(time: number, posture: IAutoMovieMotionHumanPosture): ElbowAt | undefined {
     if (elbowAt === undefined) return undefined;
     const known: ElbowAt | undefined = elbows.get(time);
     if (known !== undefined) return known;
-    const rule: ElbowAt = elbowAt(probe(time).posture, time);
+    const rule: ElbowAt = elbowAt(posture, time);
     elbows.set(time, rule);
     return rule;
   }
-  let rejected: HumanMotionAbort | undefined;
 
   function prepareLay(
     track: IAutoMovieMotionHumanPreparedLimb,
-  ): (time: number) => IAutoMovieMotionHumanPosture {
+  ): (time: number, probe: ITraceProbe) => IAutoMovieMotionHumanPosture {
     const lay: ReturnType<typeof prepareLayPreparedLimb> =
       prepareLayPreparedLimb(body, { ...track, source: 0 });
-    return (time: number): IAutoMovieMotionHumanPosture => {
-      const { posture, sample }: ITraceProbe = probe(time);
-      return lay(time, [sample], posture);
-    };
+    return (time, { posture, sample }) => lay(time, [sample], posture);
   }
   function naturalSurface(laid: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
     // The opening pose supplies this point from its wrist and posed digits.
@@ -135,9 +137,14 @@ export function prepareHumanHandTraceTrack(
     );
   }
 
+  function worldPoint(time: number): IAutoMovieVector3 {
+    const { point, sample }: ITraceProbe = probes.get(time)!;
+    return AutoMovieEngineRigidTransform.preparePoint(sample.transform)(point);
+  }
+
   function tryTurn(
     rotation: IAutoMovieQuaternion,
-  ): IAutoMovieMotionHumanPreparedLimb | undefined {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> {
     const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       rotation,
       held.offset,
@@ -171,365 +178,370 @@ export function prepareHumanHandTraceTrack(
       pronation: number,
       previousWrist?: IAutoMovieVector3,
       branch?: number,
-    ): ITraceKey {
-      const { point, sample, local }: ITraceProbe = probe(time);
+    ): IAutoMovieResult<ITraceKey, IAutoMovieMotionError, null> {
+      const located = probe(time);
+      if (!located.success) return located;
+      const { point, sample, local, posture }: ITraceProbe = located.value;
       const type: ITraceKey["type"] = stopped.has(time) ? "stop" : "pass";
       const center: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         point,
         lever,
       );
-      const rule: ElbowAt | undefined = elbowRule(time);
+      const rule: ElbowAt | undefined = elbowRule(time, posture);
       const world = rule === undefined
         ? undefined
         : AutoMovieEngineRigidTransform.prepareCompose(sample.transform);
-      let trial: ReturnType<ElbowAt["fit"]> | undefined;
+      let trial: Extract<ReturnType<ElbowAt["fit"]>, { success: true }>["value"] | undefined;
       swivel[0] = turn;
       twist[0] = pronation;
-      const aim = (goal: IAutoMovieVector3): IAutoMovieVector3 => {
+      const aim = (goal: IAutoMovieVector3): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> => {
         position[0] = goal.x;
         position[1] = goal.y;
         position[2] = goal.z;
-        if (rule === undefined) return local(naturalSurface(atWrist(time)));
-        trial = rule.fit(pose(time), world!({ position: goal, rotation }), branch, lay);
-        return local(trial.shown.point);
+        if (rule === undefined)
+          return { success: true, value: local(naturalSurface(lay())) };
+        const fitted = rule.fit(pose(time), world!({ position: goal, rotation }), branch, lay);
+        if (!fitted.success) return fitted;
+        trial = fitted.value;
+        return { ...fitted, value: local(trial.shown.point) };
 
-        function lay(seed: IAutoMovieSwivelSeed): IAutoMovieMotionHumanPosture {
-          swivel[0] = (seed.swivel * Math.PI) / 180;
-          twist[0] = ((seed.twist ?? 0) * Math.PI) / 180;
-          return atWrist(time);
+        function lay(seed?: IAutoMovieSwivelSeed): IAutoMovieMotionHumanPosture {
+          if (seed !== undefined) {
+            swivel[0] = (seed.swivel * Math.PI) / 180;
+            twist[0] = ((seed.twist ?? 0) * Math.PI) / 180;
+          }
+          return atWrist(time, located.value);
         }
       };
-      let corrected: ITraceWrist = traceWristAim(
-        previousWrist ?? center,
-        point,
-        touch / 8,
-        aim,
-      );
-      if (corrected.gap > touch / 4 && previousWrist !== undefined)
-        corrected = traceWristAim(center, point, touch / 8, aim);
+      let aimed = traceWristAim(previousWrist ?? center, point, touch / 8, aim);
+      if (!aimed.success) return aimed;
+      if (aimed.value.gap > touch / 4 && previousWrist !== undefined) {
+        aimed = traceWristAim(center, point, touch / 8, aim);
+        if (!aimed.success) return aimed;
+      }
+      const corrected: ITraceWrist = aimed.value;
       if (corrected.gap > touch / 4)
-        throw traceRefusal(limb, { time, gap: corrected.gap, bound: touch / 4 });
+        return traceRefusal(context, limb, { time, gap: corrected.gap, bound: touch / 4 }, worldPoint(time));
       if (rule !== undefined) {
         // Newton's last probe need not be the retained wrist.
-        const actual: IAutoMovieVector3 = aim(corrected.position);
-        const gap: number = AutoMovieEngineVector3.distance(actual, point);
+        const actual = aim(corrected.position);
+        if (!actual.success) return actual;
+        const gap: number = AutoMovieEngineVector3.distance(actual.value, point);
         if (gap > touch / 4)
-          throw traceRefusal(limb, { time, gap, bound: touch / 4 });
-        const problem: string | undefined = rule.problem(
-          trial!.laid,
-          trial!.shown,
-        );
-        if (problem !== undefined) throw traceElbowRefusal(limb, time, problem);
+          return traceRefusal(context, limb, { time, gap, bound: touch / 4 }, worldPoint(time));
+        const problem = rule.problem(trial!.laid, trial!.shown);
+        if (!problem.success) return problem;
+        if (problem.value !== undefined)
+          return traceElbowRefusal(context, limb, time, problem.value, worldPoint(time));
       }
-      return {
+      return { success: true, value: {
         time,
         type,
         center,
         correction: AutoMovieEngineVector3.subtract(corrected.position, center),
         ...(trial === undefined ? {} : { seed: trial.seed }),
-      };
+      } };
     }
 
-    try {
-      const times: number[] = [start];
-      for (let index: number = 1; index < anchors.length; ++index) {
-        const from: number = anchors[index - 1]!;
-        const to: number = anchors[index]!;
-        for (const share of [0.25, 0.5, 0.75]) {
+    const times: number[] = [start];
+    for (let index: number = 1; index < anchors.length; ++index) {
+      const from: number = anchors[index - 1]!;
+      const to: number = anchors[index]!;
+      for (const share of [0.25, 0.5, 0.75]) {
+        const time: number = from + share * (to - from);
+        if (
+          time - times.at(-1)! >= HUMAN_PATH_FINEST &&
+          to - time >= HUMAN_PATH_FINEST
+        )
+          times.push(time);
+      }
+      times.push(to);
+    }
+    let previous: IAutoMovieSwivelSeed | undefined;
+    function naturalSeed(time: number, index: number): IAutoMovieResult<IAutoMovieSwivelSeed, IAutoMovieMotionError, null> {
+      const located = probe(time);
+      if (!located.success) return located;
+      const { point, sample }: ITraceProbe = located.value;
+      const goal: IHumanLimbKey["goal"] = {
+        point: AutoMovieEngineVector3.subtract(point, lever),
+        rotation,
+        bend: held.elbow,
+        reach: "exact",
+      };
+      const worldGoal: ReturnType<typeof worldHumanLimbGoal> =
+        worldHumanLimbGoal(sample.transform, goal);
+      const entry: IAutoMoviePose = pose(time);
+      context.work?.({ kind: "fit", operation: "fitHumanLimb", command });
+      const fitted = readHumanValidation(context, () => previous === undefined
+        ? fit(entry, worldGoal, [])
+        : continueFit(entry, worldGoal, [], undefined, {
+            ...previous,
+            tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+          }), time);
+      if (!fitted.success)
+        return { ...fitted, errors: fitted.errors.map((finding) => ({
+          ...finding,
+          axis: `keys[${index}].${finding.axis}`,
+          path: `keys[${index}].${finding.path}`,
+        })) };
+      const seed: IAutoMovieSwivelSeed | null = fitted.value.seed;
+      if (seed === null)
+        return refuseHumanMotion({
+          performer: context.subject,
+          kind: "reach",
+          axis: `keys[${index}].goal`,
+          value: previous === undefined ? worldGoal.point : goal.point,
+          reason: `the ${limb} took no swivel at its key: its chain is not hinged or is degenerate there`,
+          fix: "move the goal within the limb's reach, off its root",
+        }, context.offset + time, worldGoal.point);
+      previous = seed;
+      return { ...fitted, value: seed };
+    }
+    function angular(
+      seeds: readonly IAutoMovieSwivelSeed[],
+      times: readonly number[],
+      read: (seed: IAutoMovieSwivelSeed) => number,
+      angle: boolean,
+    ): IAutoMovieMotionHumanPreparedCurve {
+      return radiansHumanCurve(
+        prepareHumanCurve({
+          type: "scalar",
+          angle,
+          keys: times.map((time, index) => ({
+            time,
+            type: stopped.has(time) ? "stop" : "pass",
+            value: read(seeds[index]!),
+          })),
+        }),
+      );
+    }
+    function posed(
+      seeds: readonly IAutoMovieSwivelSeed[],
+      times: readonly number[],
+    ): IAutoMovieMotionHumanPreparedLimb {
+      return {
+        ...base,
+        swivel: angular(seeds, times, (seed) => seed.swivel, true),
+        // Pronation is a bounded clinical coordinate. The circular swivel's
+        // shortest alias can be a full turn outside the wrist chain's ROM.
+        twist: angular(seeds, times, (seed) => seed.twist ?? 0, false),
+      };
+    }
+    // Natural traces continue the opening seed and refine only contact.
+    // Explicit rules refit the angular channels together with the wrist.
+    let natural: IAutoMovieMotionHumanPreparedLimb | undefined;
+    if (elbowAt === undefined) {
+      const seeds: IAutoMovieSwivelSeed[] = [];
+      for (const [index, time] of times.entries()) {
+        const fitted = naturalSeed(time, index);
+        if (!fitted.success) return fitted;
+        seeds.push(fitted.value);
+      }
+      natural = posed(seeds, times);
+    }
+    let branch: number | undefined;
+    const naturalTurn = natural === undefined
+      ? undefined
+      : prepareReadPreparedScalar(natural.swivel);
+    const naturalTwist = natural === undefined
+      ? undefined
+      : prepareReadPreparedScalar(natural.twist);
+    const keys: ITraceKey[] = [];
+    for (const time of times) {
+      const fitted = key(
+        time,
+        naturalTurn?.(time) ?? 0,
+        naturalTwist?.(time) ?? 0,
+        undefined,
+        branch,
+      );
+      if (!fitted.success) return fitted;
+      branch ??= fitted.value.seed?.branch;
+      keys.push(fitted.value);
+    }
+    const admitted: Map<number, ITraceSpan> = new Map();
+    const bound: number = touch / 2;
+    const boundSquared: number = bound * bound;
+    for (;;) {
+      const track: IAutoMovieMotionHumanPreparedLimb = traceTrack(
+        natural ?? posed(keys.map(({ seed }) => seed!), keys.map(({ time }) => time)),
+        keys,
+      );
+      const lay = prepareLay(track);
+      function displayed(time: number): IAutoMovieResult<ITraceDisplay, IAutoMovieMotionError, null> {
+        const located = probe(time);
+        if (!located.success) return located;
+        const { local, posture }: ITraceProbe = located.value;
+        const laid: IAutoMovieMotionHumanPosture = lay(time, located.value);
+        const rule: ElbowAt | undefined = elbowRule(time, posture);
+        if (rule === undefined)
+          return { success: true, value: { point: local(naturalSurface(laid)) } };
+        const shown = rule.read(laid);
+        const problem = rule.problem(laid, shown);
+        if (!problem.success) return problem;
+        return { success: true, value: {
+          point: local(shown.point),
+          ...(problem.value === undefined ? {} : { problem: problem.value }),
+        } };
+      }
+      const inserts: (ITraceMiss & { index: number })[] = [];
+      for (let index: number = 1; index < keys.length; ++index) {
+        const from: number = keys[index - 1]!.time;
+        const to: number = keys[index]!.time;
+        const coefficients: readonly number[] = [
+          ...spanCoefficients(track.position, index - 1),
+          ...(natural === undefined
+            ? [
+                ...spanCoefficients(track.swivel, index - 1),
+                ...spanCoefficients(track.twist, index - 1),
+              ]
+            : []),
+        ];
+        const known: ITraceSpan | undefined = admitted.get(from);
+        if (
+          known?.to === to &&
+          coefficients.length === known.coefficients.length &&
+          coefficients.every(
+            (value: number, i: number): boolean => value === known.coefficients[i],
+          )
+        )
+          continue;
+        let deepest: number = 1;
+        let insert: ITraceMiss | undefined;
+        let matched: number = from;
+        for (const share of TRACE_PROBE_SHARES) {
           const time: number = from + share * (to - from);
-          if (
-            time - times.at(-1)! >= HUMAN_PATH_FINEST &&
-            to - time >= HUMAN_PATH_FINEST
-          )
-            times.push(time);
-        }
-        times.push(to);
-      }
-      let previous: IAutoMovieSwivelSeed | undefined;
-      function naturalSeed(time: number, index: number): IAutoMovieSwivelSeed {
-        const { point, sample }: ITraceProbe = probe(time);
-        const goal: IHumanLimbKey["goal"] = {
-          point: AutoMovieEngineVector3.subtract(point, lever),
-          rotation,
-          bend: held.elbow,
-          reach: "exact",
-        };
-        const worldGoal: ReturnType<typeof worldHumanLimbGoal> =
-          worldHumanLimbGoal(sample.transform, goal);
-        const entry: IAutoMoviePose = pose(time);
-        context.work?.({ kind: "fit", operation: "fitHumanLimb", command });
-        let seed: IAutoMovieSwivelSeed | null;
-        try {
-          seed = previous === undefined
-            ? fit(entry, worldGoal, []).seed
-            : continueFit(entry, worldGoal, [], undefined, {
-                ...previous,
-                tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-              }).seed;
-        } catch (error: unknown) {
-          if (!(isHumanMotionAbort(error))) throw error;
-          throw createHumanMotionAbort({
-            kind: error.kind,
-            axis: `keys[${index}].${error.axis}`,
-            value: error.value,
-            feasible: error.feasible,
-            reason: error.reason,
-            fix: error.fix,
-          });
-        }
-        if (seed === null)
-          throw createHumanMotionAbort({
-            kind: "reach",
-            axis: `keys[${index}].goal`,
-            value: previous === undefined ? worldGoal.point : goal.point,
-            reason: `the ${limb} took no swivel at its key: its chain is not hinged or is degenerate there`,
-            fix: "move the goal within the limb's reach, off its root",
-          });
-        return (previous = seed);
-      }
-      function angular(
-        seeds: readonly IAutoMovieSwivelSeed[],
-        times: readonly number[],
-        read: (seed: IAutoMovieSwivelSeed) => number,
-        angle: boolean,
-      ): IAutoMovieMotionHumanPreparedCurve {
-        return radiansHumanCurve(
-          prepareHumanCurve({
-            type: "scalar",
-            angle,
-            keys: times.map((time, index) => ({
-              time,
-              type: stopped.has(time) ? "stop" : "pass",
-              value: read(seeds[index]!),
-            })),
-          }),
-        );
-      }
-      function posed(
-        seeds: readonly IAutoMovieSwivelSeed[],
-        times: readonly number[],
-      ): IAutoMovieMotionHumanPreparedLimb {
-        return {
-          ...base,
-          swivel: angular(seeds, times, (seed) => seed.swivel, true),
-          // Pronation is a bounded clinical coordinate. The circular swivel's
-          // shortest alias can be a full turn outside the wrist chain's ROM.
-          twist: angular(seeds, times, (seed) => seed.twist ?? 0, false),
-        };
-      }
-      // Natural traces continue the opening seed and refine only contact.
-      // Explicit rules refit the angular channels together with the wrist.
-      const natural: IAutoMovieMotionHumanPreparedLimb | undefined =
-        elbowAt === undefined
-          ? posed(times.map(naturalSeed), times)
-          : undefined;
-      let branch: number | undefined;
-      const naturalTurn = natural === undefined
-        ? undefined
-        : prepareReadPreparedScalar(natural.swivel);
-      const naturalTwist = natural === undefined
-        ? undefined
-        : prepareReadPreparedScalar(natural.twist);
-      const keys: ITraceKey[] = times.map((time: number): ITraceKey => {
-        const fitted: ITraceKey = key(
-          time,
-          naturalTurn?.(time) ?? 0,
-          naturalTwist?.(time) ?? 0,
-          undefined,
-          branch,
-        );
-        branch ??= fitted.seed?.branch;
-        return fitted;
-      });
-      const admitted: Map<number, ITraceSpan> = new Map();
-      const bound: number = touch / 2;
-      const boundSquared: number = bound * bound;
-      for (;;) {
-        const track: IAutoMovieMotionHumanPreparedLimb = traceTrack(
-          natural ?? posed(keys.map(({ seed }) => seed!), keys.map(({ time }) => time)),
-          keys,
-        );
-        const lay = prepareLay(track);
-        function displayed(time: number): { point: IAutoMovieVector3; problem?: string } {
-          const laid: IAutoMovieMotionHumanPosture = lay(time);
-          const { local }: ITraceProbe = probe(time);
-          const rule: ElbowAt | undefined = elbowRule(time);
-          if (rule === undefined) return { point: local(naturalSurface(laid)) };
-          const shown = rule.read(laid);
-          const problem: string | undefined = rule.problem(laid, shown);
-          return {
-            point: local(shown.point),
-            ...(problem === undefined ? {} : { problem }),
-          };
-        }
-        const inserts: (ITraceMiss & { index: number })[] = [];
-        for (let index: number = 1; index < keys.length; ++index) {
-          const from: number = keys[index - 1]!.time;
-          const to: number = keys[index]!.time;
-          const coefficients: readonly number[] = [
-            ...spanCoefficients(track.position, index - 1),
-            ...(natural === undefined
-              ? [
-                  ...spanCoefficients(track.swivel, index - 1),
-                  ...spanCoefficients(track.twist, index - 1),
-                ]
-              : []),
-          ];
-          const known: ITraceSpan | undefined = admitted.get(from);
-          if (
-            known?.to === to &&
-            coefficients.length === known.coefficients.length &&
-            coefficients.every(
-              (value: number, i: number): boolean => value === known.coefficients[i],
-            )
-          )
-            continue;
-          let deepest: number = 1;
-          let insert: ITraceMiss | undefined;
-          let matched: number = from;
-          for (const share of TRACE_PROBE_SHARES) {
-            const time: number = from + share * (to - from);
-            const expected: IAutoMovieVector3 = probe(time).point;
-            const { point: actual, problem } = displayed(time);
-            if (problem !== undefined && insert?.elbowProblem === undefined) {
-              deepest = Infinity;
-              insert = { time, gap: 0, bound, elbowProblem: problem };
-            }
-            const timed: number = AutoMovieEngineVector3.distance(
+          const shown = displayed(time);
+          if (!shown.success) return shown;
+          const { point: actual, problem } = shown.value;
+          const expected: IAutoMovieVector3 = probes.get(time)!.point;
+          if (problem !== undefined && insert?.elbowProblem === undefined) {
+            deepest = Infinity;
+            insert = { time, gap: 0, bound, elbowProblem: problem };
+          }
+          const timed: number = AutoMovieEngineVector3.distance(
+            actual,
+            expected,
+          );
+          // Squared distance keeps the local interpolation smooth even
+          // where the laid point coincides with the curve. Constrain the
+          // closest point to the still-untraversed part of this span.
+          const distanceSquared = (t: number): number => {
+            const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
               actual,
-              expected,
+              props.point(t),
             );
-            // Squared distance keeps the local interpolation smooth even
-            // where the laid point coincides with the curve. Constrain the
-            // closest point to the still-untraversed part of this span.
-            const distanceSquared = (t: number): number => {
-              const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-                actual,
-                props.point(t),
+            return AutoMovieEngineVector3.dot(delta, delta);
+          };
+          let at: number = Math.max(matched, time);
+          let squared: number = at === time
+            ? timed * timed
+            : distanceSquared(at);
+          if (squared > boundSquared && matched < to) {
+            const nearest: AutoMovieEngineMath.IBracketedMinimumResult =
+              AutoMovieEngineMath.bracketedMinimum(
+                distanceSquared,
+                matched,
+                to,
+                Number.EPSILON,
               );
-              return AutoMovieEngineVector3.dot(delta, delta);
-            };
-            let at: number = Math.max(matched, time);
-            let squared: number = at === time
-              ? timed * timed
-              : distanceSquared(at);
-            if (squared > boundSquared && matched < to) {
-              const nearest: AutoMovieEngineMath.IBracketedMinimumResult =
-                AutoMovieEngineMath.bracketedMinimum(
-                  distanceSquared,
-                  matched,
-                  to,
-                  Number.EPSILON,
-                );
-              if (nearest.value < squared) {
-                squared = nearest.value;
-                at = nearest.at;
-              }
-              for (const endpoint of [matched, to]) {
-                const endSquared: number = distanceSquared(endpoint);
-                if (endSquared >= squared) continue;
-                squared = endSquared;
-                at = endpoint;
-              }
+            if (nearest.value < squared) {
+              squared = nearest.value;
+              at = nearest.at;
             }
-            if (squared <= boundSquared) matched = at;
-            const depth: number = Math.min(0, expected.y) - actual.y;
-            const contact: number = Math.max(Math.sqrt(squared), depth);
-            const timing: number = timed / AutoMovieEngineFilmTolerance.REFINEMENT;
-            const score: number = Math.max(timing, contact / bound);
-            if (score <= deepest) continue;
-            deepest = score;
-            insert = timing > contact / bound
-              ? { time, gap: timed, bound: AutoMovieEngineFilmTolerance.REFINEMENT }
-              : {
-                  time,
-                  gap: contact,
-                  bound,
-                  course: {
-                    delta: AutoMovieEngineVector3.subtract(actual, props.point(at)),
-                    span: to - from,
-                    slip: at - time,
-                    depth,
-                  },
-                };
+            for (const endpoint of [matched, to]) {
+              const endSquared: number = distanceSquared(endpoint);
+              if (endSquared >= squared) continue;
+              squared = endSquared;
+              at = endpoint;
+            }
           }
-          if (insert !== undefined) inserts.push({ ...insert, index });
-          else admitted.set(from, { to, coefficients });
+          if (squared <= boundSquared) matched = at;
+          const depth: number = Math.min(0, expected.y) - actual.y;
+          const contact: number = Math.max(Math.sqrt(squared), depth);
+          const timing: number = timed / AutoMovieEngineFilmTolerance.REFINEMENT;
+          const score: number = Math.max(timing, contact / bound);
+          if (score <= deepest) continue;
+          deepest = score;
+          insert = timing > contact / bound
+            ? { time, gap: timed, bound: AutoMovieEngineFilmTolerance.REFINEMENT }
+            : {
+                time,
+                gap: contact,
+                bound,
+                course: {
+                  delta: AutoMovieEngineVector3.subtract(actual, props.point(at)),
+                  span: to - from,
+                  slip: at - time,
+                  depth,
+                },
+              };
         }
-        if (inserts.length === 0) {
-          for (const time of natural === undefined
-            ? keys.map((key) => key.time)
-            : anchors) {
-            const { point, problem } = displayed(time);
-            const gap: number = AutoMovieEngineVector3.distance(
-              point,
-              probe(time).point,
-            );
-            if (gap > bound) throw traceRefusal(limb, { time, gap, bound });
-            if (problem !== undefined) throw traceElbowRefusal(limb, time, problem);
-          }
-          return track;
-        }
-        // Split all failing spans against the same version of the track.
-        const previousWrist: (time: number) => IAutoMovieVector3 =
-          prepareReadPreparedVector(track.position);
-        const turnAt: (time: number) => number = prepareReadPreparedScalar(
-          track.swivel,
-        );
-        const pronationAt: (time: number) => number = prepareReadPreparedScalar(
-          track.twist,
-        );
-        for (const insert of inserts.reverse()) {
-          const from: number = keys[insert.index - 1]!.time;
-          const to: number = keys[insert.index]!.time;
-          // A wrist may cross a ROM boundary between recorded poses.
-          // Keep the existing finer contact lattice at that boundary.
-          const finest: number = insert.course === undefined
-            ? HUMAN_PATH_FINEST
-            : Math.min(
-                HUMAN_PATH_FINEST,
-                Math.max(TRACE_CONTACT_FINEST, (to - from) / 4),
-              );
-          const earliest: number = from + finest;
-          const latest: number = to - finest;
-          if (earliest > latest)
-            throw insert.elbowProblem === undefined
-              ? traceRefusal(limb, insert)
-              : traceElbowRefusal(limb, insert.time, insert.elbowProblem);
-          const time: number = Math.min(
-            latest,
-            Math.max(earliest, insert.time),
-          );
-          keys.splice(
-            insert.index,
-            0,
-            key(
-              time,
-              turnAt(time),
-              pronationAt(time),
-              previousWrist(time),
-              branch,
-            ),
-          );
-        }
+        if (insert !== undefined) inserts.push({ ...insert, index });
+        else admitted.set(from, { to, coefficients });
       }
-    } catch (error: unknown) {
-      if (!(isHumanMotionAbort(error)) || error.kind !== "reach")
-        throw error;
-      rejected ??= error;
-      return undefined;
+      if (inserts.length === 0) {
+        for (const time of natural === undefined
+          ? keys.map((key) => key.time)
+          : anchors) {
+          const shown = displayed(time);
+          if (!shown.success) return shown;
+          const { point, problem } = shown.value;
+          const gap: number = AutoMovieEngineVector3.distance(point, probes.get(time)!.point);
+          if (gap > bound)
+            return traceRefusal(context, limb, { time, gap, bound }, worldPoint(time));
+          if (problem !== undefined)
+            return traceElbowRefusal(context, limb, time, problem, worldPoint(time));
+        }
+        return { success: true, value: track };
+      }
+      // Split all failing spans against the same version of the track.
+      const previousWrist: (time: number) => IAutoMovieVector3 =
+        prepareReadPreparedVector(track.position);
+      const turnAt: (time: number) => number = prepareReadPreparedScalar(
+        track.swivel,
+      );
+      const pronationAt: (time: number) => number = prepareReadPreparedScalar(
+        track.twist,
+      );
+      for (const insert of inserts.reverse()) {
+        const from: number = keys[insert.index - 1]!.time;
+        const to: number = keys[insert.index]!.time;
+        // A wrist may cross a ROM boundary between recorded poses.
+        // Keep the existing finer contact lattice at that boundary.
+        const finest: number = insert.course === undefined
+          ? HUMAN_PATH_FINEST
+          : Math.min(
+              HUMAN_PATH_FINEST,
+              Math.max(TRACE_CONTACT_FINEST, (to - from) / 4),
+            );
+        const earliest: number = from + finest;
+        const latest: number = to - finest;
+        if (earliest > latest)
+          return insert.elbowProblem === undefined
+            ? traceRefusal(context, limb, insert, worldPoint(insert.time))
+            : traceElbowRefusal(context, limb, insert.time, insert.elbowProblem, worldPoint(insert.time));
+        const time: number = Math.min(
+          latest,
+          Math.max(earliest, insert.time),
+        );
+        const fitted = key(time, turnAt(time), pronationAt(time), previousWrist(time), branch);
+        if (!fitted.success) return fitted;
+        keys.splice(insert.index, 0, fitted.value);
+      }
     }
   }
 
-  const opening: IAutoMovieMotionHumanPreparedLimb | undefined = tryTurn(
-    held.rotation,
-  );
-  if (opening !== undefined) return opening;
+  const opening = tryTurn(held.rotation);
+  if (opening.success || opening.errors.some(({ kind }) => kind !== "reach"))
+    return opening;
 
   // Use the un-oriented hand on the middle of the stroke as a second
   // attitude, with the same pole.
   const middle: number = start + (end - start) / 2;
-  const { point, sample: { transform: frame } }: ITraceProbe = probe(middle);
+  const located = probe(middle);
+  if (!located.success) return located;
+  const { point, posture, sample: { transform: frame } }: ITraceProbe = located.value;
   const goal = worldHumanLimbGoal(frame, {
     point: AutoMovieEngineVector3.subtract(
       point,
@@ -539,19 +551,15 @@ export function prepareHumanHandTraceTrack(
     rotation: held.rotation,
   });
   context.work?.({ kind: "fit", operation: "fitHumanLimb", command });
-  const rule: ElbowAt | undefined = elbowRule(middle);
-  let neutral: IAutoMoviePose;
-  try {
-    neutral = fit(pose(middle), {
-      point: goal.point,
-      bend: rule?.bend({ position: goal.point, rotation: goal.rotation! }) ?? goal.bend,
-      ...(rule === undefined ? {} : { elbow: "placed" }),
-    }, []).pose;
-  } catch (error: unknown) {
-    if (!(isHumanMotionAbort(error)) || error.kind !== "reach")
-      throw error;
-    throw rejected ?? error;
-  }
+  const rule: ElbowAt | undefined = elbowRule(middle, posture);
+  const refit = readHumanValidation(context, () => fit(pose(middle), {
+    point: goal.point,
+    bend: rule?.bend({ position: goal.point, rotation: goal.rotation! }) ?? goal.bend,
+    ...(rule === undefined ? {} : { elbow: "placed" }),
+  }, []), middle);
+  if (!refit.success)
+    return refit.errors.every(({ kind }) => kind === "reach") ? opening : refit;
+  const neutral: IAutoMoviePose = refit.value.pose;
   const lower: IAutoMovieQuaternion = body.poseResolution
     .prepareBones([elbow])
     .map(neutral)[AutoMovieEngineBoneIndex[elbow]]!.worldRotation;
@@ -562,9 +570,8 @@ export function prepareHumanHandTraceTrack(
       body.chains[limb]!.effectorBaseRotation,
     ),
   );
-  const neutralTrack: IAutoMovieMotionHumanPreparedLimb | undefined = tryTurn(
-    neutralTurn,
-  );
-  if (neutralTrack !== undefined) return neutralTrack;
-  throw rejected!;
+  const alternative = tryTurn(neutralTurn);
+  return alternative.success || alternative.errors.some(({ kind }) => kind !== "reach")
+    ? alternative
+    : opening;
 }

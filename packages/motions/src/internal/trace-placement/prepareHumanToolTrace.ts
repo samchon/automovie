@@ -16,6 +16,8 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
@@ -33,64 +35,76 @@ import { heldTip } from "./prepare-human-tool-trace/heldTip";
 import { prepareToolTraceElbow } from "./prepare-human-tool-trace/prepareToolTraceElbow";
 import { prepareToolTracePosition } from "./prepare-human-tool-trace/prepareToolTracePosition";
 import { prepareToolTraceTimes } from "./prepare-human-tool-trace/prepareToolTraceTimes";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /** Bind a held material point, its distance clock and the arm's keys. */
 export function prepareHumanToolTrace(
   context: IAutoMovieMotionHumanActionContext,
   props: IToolTrace,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { effector, frame, start } = props;
   if (
     (frame.type === "held" && frame.prop === effector.prop) ||
     ((frame.type === "root" || frame.type === "site") &&
       frame.entity === effector.prop)
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
+      performer: context.subject,
       kind: "parameter",
       axis: "frame",
       value: frame,
       reason: "the course depends on the prop that follows it",
       fix: "express the course in the frame of a separate object or in the world",
-    });
+    }, context.offset + start);
   if (effector.axis !== undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
+      performer: context.subject,
       kind: "parameter",
       axis: "effector.axis",
       value: effector.axis,
       reason: "a tool trace fixes the opening turn relative to the course frame",
       fix: "align the tool before the stroke and name just its material point",
-    });
+    }, context.offset + start);
   if (props.path.type !== "polyline")
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
+      performer: context.subject,
       kind: "parameter",
       axis: "path",
       value: props.path.type,
       reason: "a held-tool course uses straight segments",
       fix: "give the course as a polyline",
-    });
-  const points: readonly IAutoMovieVector3[] = humanTracePathLayout(
+    }, context.offset + start);
+  const layout = humanTracePathLayout(
     context,
     props.path,
     frame,
   );
-  const times: readonly number[] = prepareToolTraceTimes(
+  if (!layout.success) return layout;
+  const points: readonly IAutoMovieVector3[] = layout.value;
+  const clock = prepareToolTraceTimes(
+    context,
     points,
     start,
     props.clock,
   );
+  if (!clock.success) return clock;
+  const times: readonly number[] = clock.value;
   const end: number = times[times.length - 1]!;
 
-  const side: AutoMovieHumanSide = humanStrokeSideOf(context, effector);
+  const holder = readHumanValidation(context, () => humanStrokeSideOf(context, effector), start);
+  if (!holder.success) return holder;
+  const side: AutoMovieHumanSide = holder.value;
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
   if (context.body.chains[limb] === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
+      performer: context.subject,
       kind: "participant",
       axis: "effector",
       value: effector.prop,
       reason: `the holding hand has no ${limb} chain to trace with`,
       fix: "use the hand of a body with a prepared arm chain",
-    });
+    }, context.offset + start);
   const hand = side === "left" ? "leftHand" : "rightHand";
   const forearm = side === "left" ? "leftLowerArm" : "rightLowerArm";
   const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
@@ -114,15 +128,17 @@ export function prepareHumanToolTrace(
     position: entryHandBone.worldPosition,
     rotation: entryHandBone.worldRotation,
   };
+  const tip = heldTip(context, effector);
+  if (!tip.success) return tip;
   const localTip: IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.prepareLocalPoint(entryHand)(
-      heldTip(context, effector),
-    );
+    AutoMovieEngineRigidTransform.prepareLocalPoint(entryHand)(tip.value);
   const posture: IAutoMovieMotionHumanPosture = beneath(start);
   const openingPose: IAutoMoviePose = assemble?.(posture).pose ?? context.entry.pose;
   const openingBones: IAutoMovieResolvedBones =
     assemble === undefined ? entryBones : posed(openingPose);
-  const opening: IAutoMovieRigidTransform = readFrame.at(() => posture, start);
+  const placed = readHumanValidation(context, () => readFrame.at(() => posture, start), start);
+  if (!placed.success) return placed;
+  const opening: IAutoMovieRigidTransform = placed.value;
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.inverse(opening.rotation),
     openingBones[AutoMovieEngineBoneIndex[hand]]!.worldRotation,
@@ -138,34 +154,38 @@ export function prepareHumanToolTrace(
         )
       : undefined;
   const input: string = `trace.${side}`;
-  const keys: readonly IHumanLimbKey[] = points.map(
-    (tip: IAutoMovieVector3, i: number): IHumanLimbKey => {
+  const keys: IHumanLimbKey[] = [];
+  for (const [i, tip] of points.entries()) {
       const time: number = times[i]!;
       const under: IAutoMovieMotionHumanPosture =
         i === 0 ? posture : beneath(time);
-      const target: IAutoMovieRigidTransform =
-        i === 0 ? opening : readFrame.at(() => under, time);
+      const targetResult = i === 0
+        ? placed
+        : readHumanValidation(context, () => readFrame.at(() => under, time), time);
+      if (!targetResult.success) return targetResult;
+      const target: IAutoMovieRigidTransform = targetResult.value;
       const goal: IToolTraceGoal = {
         point: AutoMovieEngineVector3.subtract(tip, lever),
         rotation,
       };
-      return {
+      const bend = readHumanValidation(context, () =>
+        bindElbow(under, time, target, goal, openingBend), time);
+      if (!bend.success) return bend;
+      keys.push({
         type: "pass",
         time,
         pose: i === 0 ? openingPose : (assemble?.(under).pose ?? openingPose),
         frame: target,
         goal: {
           ...goal,
-          ...bindElbow(under, time, target, goal, openingBend),
+          ...bend.value,
           reach: "exact",
           freedom: { type: "fixed" },
         },
-      };
-    },
-  );
-  return prepareHumanPart({
-    tracks: [
-      prepareHumanLimbTrack({
+      });
+  }
+  const track = readHumanValidation(context, () =>
+    prepareHumanLimbTrack({
         start,
         end,
         body: context.body,
@@ -175,8 +195,10 @@ export function prepareHumanToolTrace(
         position: prepareToolTracePosition,
         command: props.command,
         ...(context.work === undefined ? {} : { work: context.work }),
-      }),
-    ],
+    }), start);
+  if (!track.success) return track;
+  return { ...track, value: prepareHumanPart({
+    tracks: [track.value],
     inputs: [{ name: input, target: frame }],
-  });
+  }) };
 }

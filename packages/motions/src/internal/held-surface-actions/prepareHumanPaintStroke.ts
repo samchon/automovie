@@ -1,8 +1,8 @@
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import {
@@ -23,7 +23,7 @@ import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
  */
 export function prepareHumanPaintStroke(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTasks.IPaintStroke>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { brush, tip, surface, path, seconds }: AutoMovieMotionHumanTasks.IPaintStroke =
     context.params;
   const phases: IAutoMovieMotionHumanPhases<"start" | "stroke" | "end"> =
@@ -35,15 +35,19 @@ export function prepareHumanPaintStroke(
     prop: brush,
     site: tip,
   };
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const holder = readHumanValidation(context, () => humanStrokeSideOf(context, effector));
+  const base = AutoMovieMotionHumanBase.entered(context, { phases });
+  if (!holder.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [holder] });
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base,
     parts: [
       // The hand that holds the brush keeps it through the stroke.
       AutoMovieMotionHumanCustody.carry(context, {
         phases,
         prop: brush,
-        sides: [humanStrokeSideOf(context, effector)],
+        sides: [holder.value],
         start: "start",
         end: "end",
       }),

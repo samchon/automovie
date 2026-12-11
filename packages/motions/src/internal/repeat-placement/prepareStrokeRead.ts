@@ -11,6 +11,8 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
@@ -42,7 +44,7 @@ import { prepareHumanStrokeAt } from "./prepareHumanStrokeAt";
 import { prepareHumanStrokeSwing } from "./prepareHumanStrokeSwing";
 import { prepareHumanStrokeTraceTimed } from "./prepareHumanStrokeTraceTimed";
 import { turned } from "./turned";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Prepare the limb goal an arm stroke holds at a second.
@@ -51,13 +53,13 @@ export function prepareStrokeRead(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanStrokeArm,
   clock: IHumanStrokeClock,
-): IStrokeRead {
+): IAutoMovieResult<IStrokeRead, IAutoMovieMotionError, null> {
   const stroke: IAutoMovieMotionHumanRepeat.IStroke = props.stroke;
   const cycle: (t: number) => IHumanStrokeAt = prepareHumanStrokeAt(clock);
   const blend: ReturnType<typeof prepareHumanReachTrajectoryBlend> =
     prepareHumanReachTrajectoryBlend();
-  function still(read: HumanReachTrajectoryRead): IStrokeRead {
-    return { read, uses: [] };
+  function still(read: HumanReachTrajectoryRead): IAutoMovieResult.ISuccess<IStrokeRead, IAutoMovieMotionError> {
+    return { success: true, value: { read, uses: [] } };
   }
   switch (stroke.type) {
     case "between": {
@@ -177,13 +179,14 @@ export function prepareStrokeRead(
       const aim: ReturnType<typeof prepareAim> = prepareAim(point, axis);
       if (stroke.mode === "centered") {
         if (stroke.span <= 0 || stroke.span >= 180)
-          throw createHumanMotionAbort({
+          return refuseHumanMotion({
+            performer: context.subject,
             kind: "parameter",
             axis: "stroke.span",
             value: stroke.span,
             reason: "a centered sweep spans less than a half turn",
             fix: "give a span between 0 and 180 degrees",
-          });
+          }, context.offset + props.start);
         const fixed: IAutoMovieHumanLimbGoal | undefined =
           props.base === undefined && stroke.target.type === "world"
             ? aim(
@@ -231,13 +234,16 @@ export function prepareStrokeRead(
       // it, on the trace owner's minimum-jerk path and time-optimal timing
       // stretched over the cycle, scaled about the first point by the
       // cycle's amplitude.
-      const closed: IAutoMovieVector3[] = humanStrokeTraceLoop(context, stroke);
+      const layout = humanStrokeTraceLoop(context, stroke);
+      if (!layout.success) return layout;
+      const closed: IAutoMovieVector3[] = layout.value;
       const first: IAutoMovieVector3 = closed[0]!;
       const { timed, uses }: IHumanStrokeTraceTimed =
         prepareHumanStrokeTraceTimed(context)(closed);
       const nominal: number = (props.end - props.start) / props.count;
       if (nominal < timed.end)
-        throw createHumanMotionAbort({
+        return refuseHumanMotion({
+          performer: context.subject,
           kind: "parameter",
           axis: "until",
           value: props.end,
@@ -249,7 +255,7 @@ export function prepareStrokeRead(
           },
           reason: `each cycle traces the path in ${nominal.toFixed(3)} s, and the hand's rate limits need ${timed.end.toFixed(3)} s`,
           fix: "lengthen the window, make fewer cycles, or shorten the path",
-        });
+        }, context.offset + props.start);
       const start: HumanReachTrajectoryRead = props.reader({
         effector: handed(stroke.effector, stroke),
         target: {
@@ -282,7 +288,7 @@ export function prepareStrokeRead(
       const rests: number[] = readHumanTraceSurfaceStops(timed.surfaces, 0, timed.end)
         .slice(1, -1)
         .map((time: number): number => time / timed.end);
-      return { read, uses, rests };
+      return { success: true, value: { read, uses, rests } };
     }
     case "meeting": {
       // The joined contact pumps along world up on the clock every role
@@ -312,13 +318,14 @@ export function prepareStrokeRead(
       });
     }
     case "joint":
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
+        performer: context.subject,
         kind: "parameter",
         axis: "stroke",
         value: stroke.type,
         reason:
           "a joint stroke swings clinical angles, which no limb goal states",
         fix: "repeat it with AutoMovieMotionHumanRepeat.of, not as a reach stage",
-      });
+      }, context.offset + props.start);
   }
 }

@@ -1,8 +1,7 @@
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
@@ -22,7 +21,7 @@ import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHuman
  */
 export function prepareHumanSewStitch(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTasks.ISewStitch>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const {
     needle, tip, fabric, ready, pierced, underFabric, emerged, drawn,
     insertSeconds, passSeconds, emergeSeconds, drawSeconds, side, digits,
@@ -38,7 +37,7 @@ export function prepareHumanSewStitch(
       ],
     });
   const ratio: (time: number) => number = phases.linear("start", "end");
-  const trace: IAutoMovieMotionHumanPreparedPart =
+  const trace: ReturnType<typeof AutoMovieMotionHumanTrace.along> =
     AutoMovieMotionHumanTrace.along(context, {
       phases,
       start: "start",
@@ -57,7 +56,7 @@ export function prepareHumanSewStitch(
         1,
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -66,13 +65,13 @@ export function prepareHumanSewStitch(
       trace,
       // The fingers move on their own keys only when the author gives some;
       // without any, the grip holds as the carry set it.
-      ...(digits.length === 0
+      ...(!trace.success || digits.length === 0
         ? []
         : [
-            AutoMovieMotionHumanHand.sequence(
-              AutoMovieMotionHumanAuthoring.over(context, [trace]),
+            readHumanValidation(context, () => AutoMovieMotionHumanHand.sequence(
+              AutoMovieMotionHumanAuthoring.over(context, [trace.value]),
               { phases, side, prop: needle, keys: digits },
-            ),
+            )),
           ]),
     ],
     decisive: "pierced",

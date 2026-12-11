@@ -1,3 +1,4 @@
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -32,7 +33,7 @@ describe("prepareHumanRepeatedArm", () => {
       transform: { position: { x: -0.22, y: 1.22, z: 0.36 }, rotation: identity },
     };
 
-    const part = prepareHumanRepeatedArm(
+    const part = requireMotionValue(prepareHumanRepeatedArm(
       ctx,
       {
         phases,
@@ -48,7 +49,7 @@ describe("prepareHumanRepeatedArm", () => {
       },
       0.2,
       1.8,
-    );
+    ));
 
     assert.equal(part.tracks.length, 1);
     const limb = part.tracks[0]!;
@@ -64,7 +65,7 @@ describe("prepareHumanRepeatedArm", () => {
     );
 
     // prepareHumanRepeatedStroke dispatches arm strokes identically and refuses end <= start.
-    const dispatched = prepareHumanRepeatedStroke(ctx, {
+    const dispatched = requireMotionValue(prepareHumanRepeatedStroke(ctx, {
       phases,
       start: "open",
       end: "close",
@@ -74,7 +75,7 @@ describe("prepareHumanRepeatedArm", () => {
         from: { effector, target: fromTarget },
         to: { effector, target: toTarget },
       },
-    });
+    }));
     assert.equal(dispatched.tracks[0]?.type, "limb");
   });
 });

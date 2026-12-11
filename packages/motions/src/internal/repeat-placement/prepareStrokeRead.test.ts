@@ -1,3 +1,4 @@
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -33,7 +34,7 @@ describe("prepareStrokeRead", () => {
 
     const bend = { x: -0.35, y: 0.9, z: 0.1 };
     const baseGoal = { point: { x: -0.2, y: 1.0, z: 0.3 }, rotation: identity, bend };
-    const betweenRead = prepareStrokeRead(
+    const betweenRead = requireMotionValue(prepareStrokeRead(
       ctx,
       {
         stroke: {
@@ -52,7 +53,7 @@ describe("prepareStrokeRead", () => {
         }),
       },
       clock,
-    );
+    ));
 
     assert.ok(
       vclose(
@@ -76,7 +77,7 @@ describe("prepareStrokeRead", () => {
       ),
     );
 
-    const twistRead = prepareStrokeRead(
+    const twistRead = requireMotionValue(prepareStrokeRead(
       ctx,
       {
         stroke: { type: "twist", effector: palm, angle: 90 },
@@ -88,7 +89,7 @@ describe("prepareStrokeRead", () => {
         reader: () => () => baseGoal,
       },
       clock,
-    );
+    ));
     const carried = prepareCarried(local(ctx, palm, 0))(baseGoal);
     const twistAxis = AutoMovieEngineQuaternion.rotateVector(carried.rotation, { x: 0, y: 1, z: 0 });
     const expectedTwist = AutoMovieEngineQuaternion.prepareAxisAngle(twistAxis)(90);

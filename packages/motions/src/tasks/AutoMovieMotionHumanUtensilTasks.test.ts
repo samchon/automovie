@@ -1,3 +1,5 @@
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeWheelService } from "@automovie/archetypes";
@@ -325,7 +327,7 @@ describe("tasks utensil template plan", () => {
         holds: { right: right.subject },
       });
     const plan: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanUtensilTasks.scoop(context);
+      requireMotionValue(AutoMovieMotionHumanUtensilTasks.scoop(context));
     assertEvents(plan, "scooped", [["loading", 0], ["scooped", 0.25], ["lifted", 0.75]]);
     assertGrip(plan, right.subject, "right");
     assert.deepEqual(plan.mounts, [{
@@ -336,7 +338,7 @@ describe("tasks utensil template plan", () => {
     }]);
     assert.deepEqual(plan.interrupts.handToFace?.[0]?.window, { start: 1, end: 1 });
     assert.ok(plan.interrupts.handToFace?.[0]?.keep?.includes("grip"));
-    assertRefusal(
+    assertResultRefusal(
       () => AutoMovieMotionHumanUtensilTasks.scoop({
         ...context,
         params: { ...course, scoopSeconds: 0 },
@@ -344,7 +346,7 @@ describe("tasks utensil template plan", () => {
       "parameter",
       "scoopSeconds",
     );
-    assertRefusal(
+    assertResultRefusal(
       () => AutoMovieMotionHumanUtensilTasks.scoop({
         ...context,
         params: { ...course, food: { prop: food.subject, point: "missing" } },
@@ -434,10 +436,10 @@ describe("tasks utensil template plan", () => {
         digit: "rightIndex",
       },
       {
-        plan: AutoMovieMotionHumanUtensilTasks.drill({
+        plan: requireMotionValue(AutoMovieMotionHumanUtensilTasks.drill({
           ...entered,
           params: drill,
-        }),
+        })),
         family: "drill",
         decisive: "fed",
         events: [
@@ -499,7 +501,7 @@ describe("tasks utensil template plan", () => {
       "affordance",
       "by.site",
     );
-    assertRefusal(
+    assertResultRefusal(
       () =>
         AutoMovieMotionHumanUtensilTasks.drill({
           ...entered,
@@ -578,10 +580,10 @@ describe("tasks utensil template plan", () => {
     };
     const rows: readonly IRigidExpectation[] = [
       {
-        plan: AutoMovieMotionHumanUtensilTasks.cutWithKnifeAndFork({
+        plan: requireMotionValue(AutoMovieMotionHumanUtensilTasks.cutWithKnifeAndFork({
           ...entered,
           params: cutlery,
-        }),
+        })),
         family: "cutWithKnifeAndFork",
         decisive: "cutEnd",
         events: [
@@ -950,6 +952,15 @@ describe("tasks utensil template plan", () => {
   }
 
   /** Check the public command's refusal rather than a failed fit. */
+  function assertResultRefusal(
+    read: () => Parameters<typeof readMotionFinding>[0],
+    kind: HumanMotionAbort["kind"],
+    axis: string,
+  ): void {
+    const finding = readMotionFinding(read());
+    assert.deepEqual([finding.kind, finding.axis], [kind, axis], `refusal on ${axis}`);
+  }
+
   function assertRefusal(
     read: () => IAutoMovieMotionHumanPrepared,
     kind: HumanMotionAbort["kind"],
