@@ -15,6 +15,7 @@ import type {
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { IHumanTraceSize } from "../trace-placement/IHumanTraceSize";
 import { humanTraceExtremes } from "../trace-placement/humanTraceExtremes";
@@ -99,10 +100,11 @@ export function traceAlong<Instant extends string>(
   function poseAt(time: number): IAutoMoviePose {
     return assemble?.(beneath(time)).pose ?? context.entry.pose;
   }
-  const bound: ReturnType<typeof readHumanValidation<ReturnType<ReturnType<typeof prepareHumanFrame>>>> = readHumanValidation(context, (): ReturnType<ReturnType<typeof prepareHumanFrame>> => prepareHumanFrame(
+  const bound: IAutoMovieResult<IHumanFrameReader, IAutoMovieMotionError, null> = readHumanValidation(
     context,
-    props.frame,
-  )(beneath), begins);
+    (): IHumanFrameReader => prepareHumanFrame(context, props.frame)(beneath),
+    begins,
+  );
   if (!bound.success) return bound;
   const frame: (t: number) => IAutoMovieRigidTransform = bound.value.at;
   const placed: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> = readHumanValidation(context, (): IAutoMovieRigidTransform => frame(begins), begins);

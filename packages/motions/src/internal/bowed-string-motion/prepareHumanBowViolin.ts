@@ -1,13 +1,16 @@
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBowViolinParams,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -42,11 +45,12 @@ export function prepareHumanBowViolin(
     string,
     direction,
   }: IAutoMovieMotionHumanBowViolinParams = context.params;
-  const holder: ReturnType<typeof readHumanValidation<ReturnType<typeof AutoMovieMotionHumanEntry.held>>> = readHumanValidation(context, (): ReturnType<typeof AutoMovieMotionHumanEntry.held> => AutoMovieMotionHumanEntry.held(context, {
-    prop: bow,
-    side: "right",
-    axis: "bow",
-  }));
+  const holder: IAutoMovieResult<AutoMovieHumanSide, IAutoMovieMotionError, null> =
+    readHumanValidation(context, (): AutoMovieHumanSide => AutoMovieMotionHumanEntry.held(context, {
+      prop: bow,
+      side: "right",
+      axis: "bow",
+    }));
   if (!holder.success) return holder;
   const one: ReturnType<typeof readHumanValidation<number>> = readHumanValidation(context, (): number => HumanMotionBound.within(
     "bow holders",
@@ -64,28 +68,30 @@ export function prepareHumanBowViolin(
   ));
   if (!requested.success) return requested;
   const stroke: number = requested.value;
-  const fixture: ReturnType<typeof readHumanValidation<ReturnType<typeof requireHumanObjectCheck>>> = readHumanValidation(context, (): ReturnType<typeof requireHumanObjectCheck> => requireHumanObjectCheck(
-    AutoMovieMotionHumanObject.check(context, {
-      prop: violin,
-      kind: "fixture",
-    }),
-    "violin",
-  ));
+  const fixture: IAutoMovieResult<void, IAutoMovieMotionError, null> = readHumanValidation(
+    context,
+    (): void => requireHumanObjectCheck(
+      AutoMovieMotionHumanObject.check(context, { prop: violin, kind: "fixture" }),
+      "violin",
+    ),
+  );
   if (!fixture.success) return fixture;
   const frame: IAutoMovieMotionFrameTargetSite & { entity: string } = {
     type: "site",
     entity: violin,
     site: string,
   };
-  const course: ReturnType<typeof readHumanValidation<ReturnType<typeof AutoMovieMotionHumanInstrumentStroke.bowHair>>> = readHumanValidation(context, (): ReturnType<typeof AutoMovieMotionHumanInstrumentStroke.bowHair> =>
-    AutoMovieMotionHumanInstrumentStroke.bowHair(context, {
-      bow,
-      string: frame,
-      tilt: HUMAN_BOW_TILT[string],
-      sounding: -0.4,
-      travel: HUMAN_BOW_TRAVEL[direction ?? "down"],
-      clearance: 0.035,
-    }),
+  const course: IAutoMovieResult<AutoMovieMotionHumanInstrumentStroke.IBowHairPlan, IAutoMovieMotionError, null> = readHumanValidation(
+    context,
+    (): AutoMovieMotionHumanInstrumentStroke.IBowHairPlan =>
+      AutoMovieMotionHumanInstrumentStroke.bowHair(context, {
+        bow,
+        string: frame,
+        tilt: HUMAN_BOW_TILT[string],
+        sounding: -0.4,
+        travel: HUMAN_BOW_TRAVEL[direction ?? "down"],
+        clearance: 0.035,
+      }),
   );
   if (!course.success) return course;
   const { ready, contact, approach: travel, path }: AutoMovieMotionHumanInstrumentStroke.IBowHairPlan =
