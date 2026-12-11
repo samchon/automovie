@@ -50,6 +50,7 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanTrace,
   IAutoMovieMotionHumanWork,
@@ -3918,7 +3919,7 @@ describe("reach strike", () => {
       end: "end",
     };
     const part: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanReach.strike(context, props);
+      requireMotionValue(AutoMovieMotionHumanReach.strike(context, props));
     const limb: IAutoMovieMotionHumanPreparedLimb = strikeLimb(part);
     const hit: number = limb.position.times.indexOf(at);
     const { point: fistOffset, normal: fistNormal } =
@@ -3932,10 +3933,10 @@ describe("reach strike", () => {
       })(at);
     const fall: number = (2 * props.follow) / speed;
     const duration: number = at - start;
-    const coordinated = AutoMovieMotionHumanVariation.coordination(context, {
+    const coordinated: IAutoMovieMotionHumanVariation.ICoordinated = requireMotionValue(AutoMovieMotionHumanVariation.coordination(context, {
       segments: 3,
       duration,
-    });
+    }));
     const travel: number = AutoMovieEngineVector3.distance(
       AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "fist")(
         context.entry.pose,
@@ -4010,12 +4011,12 @@ describe("reach strike", () => {
       { x: -0.05 * armLength, y: 0.035 * armLength, z: 0 },
     );
     const curved: IAutoMovieMotionHumanPreparedLimb = strikeLimb(
-      AutoMovieMotionHumanReach.strike(context, {
+      requireMotionValue(AutoMovieMotionHumanReach.strike(context, {
         ...props,
         windup: {
           target: { type: "world", transform: { ...target.transform, position: chamber } },
         },
-      }),
+      })),
     );
     const curvedReady: number = curved.position.times.indexOf(limb.position.times[ready]!);
     const curvedHit: number = curved.position.times.indexOf(at);
@@ -4035,10 +4036,10 @@ describe("reach strike", () => {
     const turned: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30);
     const wound: IAutoMovieMotionHumanPreparedLimb = strikeLimb(
-      AutoMovieMotionHumanReach.strike(context, {
+      requireMotionValue(AutoMovieMotionHumanReach.strike(context, {
         ...props,
         windup: { rotation: turned },
-      }),
+      })),
     );
     const woundHit: number = wound.position.times.indexOf(at);
     const expected: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
@@ -4078,11 +4079,11 @@ describe("reach strike", () => {
       },
     };
     const landing: IAutoMovieMotionHumanPreparedLimb = strikeLimb(
-      AutoMovieMotionHumanReach.strike(context, {
+      requireMotionValue(AutoMovieMotionHumanReach.strike(context, {
         ...props,
         impact,
         goal: { ...props.goal, target: landedTarget },
-      }),
+      })),
     );
     const landedHit: number = landing.position.times.indexOf(at);
     const fraction: number = (1 + Math.sqrt(1 - Math.sqrt(impact))) / 2;
@@ -4145,17 +4146,14 @@ describe("reach strike", () => {
         1e-6 &&
         AutoMovieEngineVector3.distance(landedWrist(stop), landedWrist(stop + 1e-3)) <
           1e-6, "after each stop the wrist drifts less than one micrometre in one millisecond");
-    const speedRefusal: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanReach.strike(context, {
+    const speedRefusal: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      AutoMovieMotionHumanReach.strike(context, {
           ...props,
           drive: { type: "speed", speed: 0 },
         }),
     );
-    const followRefusal: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => AutoMovieMotionHumanReach.strike(context, { ...props, follow: 5 }),
+    const followRefusal: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      AutoMovieMotionHumanReach.strike(context, { ...props, follow: 5 }),
     );
     assert.ok(speedRefusal?.kind === "parameter" && speedRefusal.axis === "drive.speed", "zero drive speed is refused");
     assert.ok(followRefusal?.kind === "parameter" && followRefusal.axis === "follow", "a follow-through beyond the return is refused");

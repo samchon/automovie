@@ -789,12 +789,12 @@ export namespace AutoMovieMotionHumanReach {
    * @param context The occurrence's context.
    * @param props The phases, the limb, the goal, the speed, the direction, the
    *   follow-through and the instants.
-   * @returns The part.
+   * @returns The part with its contact cue, or the findings that prevented it.
    */
   export function strike<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IStrike<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof reachStrike<Instant>> {
     return reachStrike<Instant>(context, props);
   }
 

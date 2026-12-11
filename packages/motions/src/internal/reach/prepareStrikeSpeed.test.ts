@@ -12,12 +12,8 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareStrikeSpeed } from "./prepareStrikeSpeed";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-
-function refusedOn(axis: string): (error: unknown) => boolean {
-  return (error: unknown): boolean =>
-    isHumanMotionAbort(error) && error.axis === axis;
-}
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 const identity = { x: 0, y: 0, z: 0, w: 1 };
 const ball: IAutoMovieMotionHumanProp = {
@@ -78,22 +74,20 @@ describe("prepareStrikeSpeed", async () => {
   }
 
   test("reads a stated speed at every second", () => {
-    const speed = prepareStrikeSpeed(context, strike({ type: "speed", speed: 6.5 }));
-    assert.equal(speed(0), 6.5);
-    assert.equal(speed(3), 6.5);
+    const request: ReturnType<typeof strike> = strike({ type: "speed", speed: 6.5 });
+    assert.equal(requireMotionValue(prepareStrikeSpeed(context, request, 0)), 6.5);
+    assert.equal(requireMotionValue(prepareStrikeSpeed(context, request, 3)), 6.5);
   });
 
   test("reads a released prop's launch speed at the contact", () => {
-    const speed = prepareStrikeSpeed(context, strike({ type: "release", prop: "ball" }));
-    assert.equal(speed(1.5), 5);
+    const speed: ReturnType<typeof prepareStrikeSpeed> = prepareStrikeSpeed(context, strike({ type: "release", prop: "ball" }), 1.5);
+    assert.equal(requireMotionValue(speed), 5);
   });
 
   test("refuses a speed that is not positive and a prop not launched at the contact", () => {
-    assert.throws(
-      () => prepareStrikeSpeed(context, strike({ type: "speed", speed: 0 })),
-      refusedOn("drive.speed"),
-    );
-    const speed = prepareStrikeSpeed(context, strike({ type: "release", prop: "ball" }));
-    assert.throws(() => speed(0.5), refusedOn("drive"));
+    const speed: ReturnType<typeof prepareStrikeSpeed> = prepareStrikeSpeed(context, strike({ type: "speed", speed: 0 }), 0);
+    assert.equal(readMotionFinding(speed).axis, "drive.speed");
+    const release: ReturnType<typeof prepareStrikeSpeed> = prepareStrikeSpeed(context, strike({ type: "release", prop: "ball" }), 0.5);
+    assert.equal(readMotionFinding(release).axis, "drive");
   });
 });
