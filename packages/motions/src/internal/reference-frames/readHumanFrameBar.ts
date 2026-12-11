@@ -13,6 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { HUMAN_FRAME_BAR_LENGTH_AXIS } from "./HUMAN_FRAME_BAR_LENGTH_AXIS";
 import { HUMAN_FRAME_BAR_LEVEL } from "./HUMAN_FRAME_BAR_LEVEL";
 import { UP } from "./UP";
@@ -29,17 +30,20 @@ export function readHumanFrameBar(
   props: IAutoMovieMotionHumanFrame.IBarProps,
 ): IAutoMovieMotionHumanFrame.IPlaceResult {
   const { target, height } = props;
-  if (target.type !== "site" || target.entity === undefined) return missingHumanFrameBar(props);
+  if (target.type !== "site" || target.entity === undefined)
+    return humanValidationFailure(context, [missingHumanFrameBar(props)], props.time);
   const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
     context,
     target.entity,
   );
-  if (reader === undefined) return missingHumanFrameBar(props);
+  if (reader === undefined)
+    return humanValidationFailure(context, [missingHumanFrameBar(props)], props.time);
   const bar: IAutoMovieAffordance | undefined = reader.prop.affordances?.find(
     (site: IAutoMovieAffordance): boolean =>
       site.id === target.site && site.kind === "bar",
   );
-  if (bar?.length === undefined || bar.length <= 0) return missingHumanFrameBar(props);
+  if (bar?.length === undefined || bar.length <= 0)
+    return humanValidationFailure(context, [missingHumanFrameBar(props)], props.time);
 
   const film: number = context.offset + props.time;
   const site: IAutoMovieRigidTransform =
@@ -67,15 +71,14 @@ export function readHumanFrameBar(
     height !== undefined &&
     (height < minimum - refinement || height > maximum + refinement)
   )
-    return {
-      success: false,
+    return humanValidationFailure(context, [{
       kind: "reach",
       axis: "height",
       value: height,
       feasible: { kind: "range", minimum, maximum, unit: "m" },
       reason: `the bar spans world heights ${minimum} to ${maximum} m`,
       fix: "choose a height within the bar's ends",
-    };
+    }], props.time, site.position);
   const position: IAutoMovieVector3 =
     height === undefined || level
       ? { ...site.position }
@@ -95,5 +98,5 @@ export function readHumanFrameBar(
     AutoMovieEngineVector3.length(across) > HUMAN_FRAME_BAR_LEVEL
       ? AutoMovieEngineVector3.normalize(across)
       : AutoMovieEngineQuaternion.rotateVector(site.rotation, UP);
-  return { success: true, frame: frameHumanSurface(position, normal, axis) };
+  return { success: true, data: frameHumanSurface(position, normal, axis) };
 }

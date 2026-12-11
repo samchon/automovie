@@ -10,6 +10,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanTravelDoorWayWay } from "../door-traversal/IHumanTravelDoorWayWay";
 import { prepareHumanTravelDoorWay } from "../door-traversal/prepareHumanTravelDoorWay";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IHumanDoorwayOpeningCorner } from "./IHumanDoorwayOpeningCorner";
 import { humanFrameTurn } from "./humanFrameTurn";
 import { prepareHumanFramePoint } from "./prepareHumanFramePoint";
@@ -73,38 +74,38 @@ export function readHumanFrameDoorway(
       }
     }
     if (near > 0 || far < 0)
-      return {
-        success: false,
+      return humanValidationFailure(context, [{
         kind: "affordance",
         axis: "aperture",
         value: way.opening.id,
         feasible: null,
         reason: `the sill of ${way.opening.id} lies outside ${obstacle}'s footprint`,
         fix: "place the opening within the obstacle footprint",
-      };
+      }], 0, at);
     return {
       success: true,
-      near: {
-        position: AutoMovieEngineVector3.addScaled(at, along, near),
-        rotation,
+      data: {
+        near: {
+          position: AutoMovieEngineVector3.addScaled(at, along, near),
+          rotation,
+        },
+        far: {
+          position: AutoMovieEngineVector3.addScaled(at, along, far),
+          rotation: { ...rotation },
+        },
+        width,
+        height,
       },
-      far: {
-        position: AutoMovieEngineVector3.addScaled(at, along, far),
-        rotation: { ...rotation },
-      },
-      width,
-      height,
     };
   } catch (error) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-    return {
-      success: false,
+    if (!(error instanceof AutoMovieMotionHumanRefusal) || error.structural) throw error;
+    return humanValidationFailure(context, [{
       kind: error.axis === "through" ? "participant" : error.kind,
       axis: error.axis === "through" ? "obstacle" : error.axis,
       value: error.value,
       feasible: error.feasible,
       reason: error.reason,
       fix: error.fix,
-    };
+    }]);
   }
 }

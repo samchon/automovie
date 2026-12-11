@@ -26,6 +26,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { entry as humanSupportCarryEntry } from "../carrier-support/human-support-carry/entry";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
@@ -107,8 +108,7 @@ export function prepareBaseRopeCourse(
     context,
     { target: route.line, time: 0 },
   );
-  if (!placed.success) throw new AutoMovieMotionHumanRefusal(placed);
-  const { position, rotation } = placed.frame;
+  const { position, rotation } = requireHumanValidation(placed);
   const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rotation,
     FORWARD,

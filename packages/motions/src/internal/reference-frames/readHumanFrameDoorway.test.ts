@@ -58,15 +58,15 @@ test("reads the sill in the world and swaps the two faces for the opposite appro
   const opposite = readHumanFrameDoorway(from(4), { obstacle: "entry" });
   assert(direct.success);
   assert(opposite.success);
-  assert.equal(direct.width, 0.9);
-  assert.equal(direct.height, 2.05);
-  near(direct.near.position, { x: 0, y: 0.15, z: 1.8 });
-  near(direct.far.position, { x: 0, y: 0.15, z: 2.2 });
-  near(opposite.near.position, direct.far.position);
-  near(opposite.far.position, direct.near.position);
-  near(AutoMovieEngineQuaternion.rotateVector(direct.near.rotation, forward), forward);
+  assert.equal(direct.data.width, 0.9);
+  assert.equal(direct.data.height, 2.05);
+  near(direct.data.near.position, { x: 0, y: 0.15, z: 1.8 });
+  near(direct.data.far.position, { x: 0, y: 0.15, z: 2.2 });
+  near(opposite.data.near.position, direct.data.far.position);
+  near(opposite.data.far.position, direct.data.near.position);
+  near(AutoMovieEngineQuaternion.rotateVector(direct.data.near.rotation, forward), forward);
   near(
-    AutoMovieEngineQuaternion.rotateVector(opposite.near.rotation, forward),
+    AutoMovieEngineQuaternion.rotateVector(opposite.data.near.rotation, forward),
     { x: 0, y: 0, z: -1 },
   );
 });
@@ -81,8 +81,8 @@ test("requires an existing obstacle and an unambiguous aperture id", (): void =>
     aperture: "side",
   });
   assert(selected.success);
-  assert.equal(selected.width, 0.6);
-  near(selected.near.position, { x: 0.45, y: 0.15, z: 1.8 });
+  assert.equal(selected.data.width, 0.6);
+  near(selected.data.near.position, { x: 0.45, y: 0.15, z: 1.8 });
 
   for (const [context, props, kind, axis] of [
     [from(0), { obstacle: "missing" }, "participant", "obstacle"],
@@ -91,7 +91,7 @@ test("requires an existing obstacle and an unambiguous aperture id", (): void =>
   ] as const) {
     const refusal = readHumanFrameDoorway(context, props);
     assert(!refusal.success);
-    assert.equal(refusal.kind, kind);
-    assert.equal(refusal.axis, axis);
+    assert.equal(refusal.errors[0]!.kind, kind);
+    assert.equal(refusal.errors[0]!.axis, axis);
   }
 });

@@ -496,7 +496,6 @@ export type * from "./IAutoMovieMotionHumanFrailWalk";
 export type * from "./IAutoMovieMotionHumanFrame";
 export type * from "./IAutoMovieMotionHumanFrameBinding";
 export type * from "./IAutoMovieMotionHumanFrameDoorway";
-export type * from "./IAutoMovieMotionHumanFramePlaced";
 export type * from "./IAutoMovieMotionHumanFreedomChoice";
 export type * from "./IAutoMovieMotionHumanFreedomChoiceFreedomBounded";
 export type * from "./IAutoMovieMotionHumanFreedomChoiceFreedomWrapped";

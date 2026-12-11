@@ -67,12 +67,12 @@ test("reads the far solid boundary in the rotated approach's floor frame", async
   });
   const accepted = readHumanFrameBeyond(context, { obstacle: "wall" });
   assert(accepted.success);
-  close(accepted.frame.position, { x: 2.25, y: 0, z: 0 });
-  close(AutoMovieEngineQuaternion.rotateVector(accepted.frame.rotation, forward), { x: 1, y: 0, z: 0 });
+  close(accepted.data.position, { x: 2.25, y: 0, z: 0 });
+  close(AutoMovieEngineQuaternion.rotateVector(accepted.data.rotation, forward), { x: 1, y: 0, z: 0 });
   const negative = readHumanFrameBeyond(context, { obstacle: "wall", clearance: -0.01 });
   assert(!negative.success);
-  assert.equal(negative.axis, "clearance");
-  assert.equal(negative.kind, "reach");
+  assert.equal(negative.errors[0]!.axis, "clearance");
+  assert.equal(negative.errors[0]!.kind, "reach");
 });
 
 test("admits exact foot room at the elevated edge and supplies precise missing and range failures", async (): Promise<void> => {
@@ -87,12 +87,12 @@ test("admits exact foot room at the elevated edge and supplies precise missing a
   });
   const after = readHumanFrameBeyond(context, request);
   assert(after.success);
-  close(after.frame.position, { x: 0, y: 0.5, z: 2.1 });
-  close(AutoMovieEngineQuaternion.rotateVector(after.frame.rotation, up), up);
+  close(after.data.position, { x: 0, y: 0.5, z: 2.1 });
+  close(AutoMovieEngineQuaternion.rotateVector(after.data.rotation, up), up);
   const inclusive = 2 - foot;
   const far = readHumanFrameBeyond(context, { ...request, clearance: inclusive });
   assert(far.success);
-  close(far.frame.position, { x: 0, y: 0.5, z: 4 - foot });
+  close(far.data.position, { x: 0, y: 0.5, z: 4 - foot });
   for (const [props, kind, axis] of [
     [{ ...request, clearance: inclusive + 0.01 }, "reach", "clearance"],
     [{ ...request, landing: "absent" }, "participant", "landing"],
@@ -100,7 +100,16 @@ test("admits exact foot room at the elevated edge and supplies precise missing a
   ] as const) {
     const failure = readHumanFrameBeyond(context, props);
     assert(!failure.success);
-    assert.equal(failure.kind, kind);
-    assert.equal(failure.axis, axis);
+    assert.equal(failure.errors[0]!.kind, kind);
+    assert.equal(failure.errors[0]!.axis, axis);
   }
+  const independent = readHumanFrameBeyond(context, {
+    obstacle: "absentDeparture",
+    landing: "absentLanding",
+    clearance: -0.1,
+  });
+  assert(!independent.success);
+  assert.deepEqual(independent.errors.map(({ path }) => path), [
+    "obstacle", "landing", "clearance",
+  ]);
 });

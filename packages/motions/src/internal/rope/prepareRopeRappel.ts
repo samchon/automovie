@@ -28,6 +28,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareBaseEntryGrip } from "../grasp/prepareBaseEntryGrip";
 import { standQuietKey } from "../locomotion/standQuietKey";
@@ -129,13 +130,12 @@ export function prepareRopeRappel(
   );
   const reach: number = step.value * (body.measure.upperArm + body.measure.forearm);
   const holder: IRopeHoldsOn = ropeHoldsOn(context, rope, site);
-  const frame = AutoMovieMotionHumanFrame.bar(context, {
+  const frame = requireHumanValidation(AutoMovieMotionHumanFrame.bar(context, {
     target: { type: "site", entity: rope, site },
     time: 0,
-  });
-  if (!frame.success) throw new AutoMovieMotionHumanRefusal(frame);
+  }));
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    frame.frame.rotation,
+    frame.rotation,
     UP,
   );
   const brake: IAutoMovieMotionHumanBase.IHold = {

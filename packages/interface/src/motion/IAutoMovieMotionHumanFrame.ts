@@ -3,14 +3,14 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieMotionError } from "../validation/IAutoMovieMotionError";
+import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetSurfacePatch } from "./IAutoMovieMotionFrameTargetSurfacePatch";
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanFrameBinding } from "./IAutoMovieMotionHumanFrameBinding";
 import type { IAutoMovieMotionHumanFrameDoorway } from "./IAutoMovieMotionHumanFrameDoorway";
-import type { IAutoMovieMotionHumanFramePlaced } from "./IAutoMovieMotionHumanFramePlaced";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
-import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
@@ -449,17 +449,20 @@ export namespace IAutoMovieMotionHumanFrame {
   }
 
   /** `doorway`'s result. */
-  export type IDoorwayResult =
-    | IAutoMovieMotionHumanFrameDoorway
-    | IAutoMovieMotionHumanMeasureFailure;
+  export type IDoorwayResult = IAutoMovieValidation<
+    IAutoMovieMotionHumanFrameDoorway,
+    IAutoMovieMotionError
+  >;
 
   /** `binding`'s result. */
-  export type IBindingResult =
-    | IAutoMovieMotionHumanFrameBinding
-    | IAutoMovieMotionHumanMeasureFailure;
+  export type IBindingResult = IAutoMovieValidation<
+    IAutoMovieMotionHumanFrameBinding,
+    IAutoMovieMotionError
+  >;
 
   /** `bar`, `wall` and `beyond`'s result. */
-  export type IPlaceResult =
-    | IAutoMovieMotionHumanFramePlaced
-    | IAutoMovieMotionHumanMeasureFailure;
+  export type IPlaceResult = IAutoMovieValidation<
+    IAutoMovieRigidTransform,
+    IAutoMovieMotionError
+  >;
 }

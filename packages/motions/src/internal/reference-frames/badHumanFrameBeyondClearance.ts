@@ -1,12 +1,11 @@
-import type { IAutoMovieMotionHumanMeasureFailure } from "@automovie/interface";
+import type { IAutoMovieMotionHumanRefusal } from "@automovie/interface";
 
 /** Report how far a heel can be placed past the near landing edge. */
 export function badHumanFrameBeyondClearance(
   clearance: number,
   maximum: number | null,
-): IAutoMovieMotionHumanMeasureFailure {
+): IAutoMovieMotionHumanRefusal.IProps {
   return {
-    success: false,
     kind: "reach",
     axis: "clearance",
     value: clearance,

@@ -1,12 +1,11 @@
-import type { IAutoMovieMotionHumanMeasureFailure } from "@automovie/interface";
+import type { IAutoMovieMotionHumanRefusal } from "@automovie/interface";
 
 /** Report which crossing participant is absent. */
 export function missingHumanFrameBeyond(
   axis: "obstacle" | "landing",
   subject: string,
-): IAutoMovieMotionHumanMeasureFailure {
+): IAutoMovieMotionHumanRefusal.IProps {
   return {
-    success: false,
     kind: "participant",
     axis,
     value: subject,

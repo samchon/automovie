@@ -1,12 +1,11 @@
 import type {
   IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanMeasureFailure,
+  IAutoMovieMotionHumanRefusal,
 } from "@automovie/interface";
 
 /** The target does not declare a finite bar. */
-export function missingHumanFrameBar(props: IAutoMovieMotionHumanFrame.IBarProps): IAutoMovieMotionHumanMeasureFailure {
+export function missingHumanFrameBar(props: IAutoMovieMotionHumanFrame.IBarProps): IAutoMovieMotionHumanRefusal.IProps {
   return {
-    success: false,
     kind: "affordance",
     axis: "target",
     value: props.target,

@@ -4,16 +4,17 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanRefusal,
   IAutoMoviePhysicalShapeBounds,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
-import type { IExtent as ICrossingSurfaceExtent } from "../terrain/crossing-surface/IExtent";
 import { HUMAN_FRAME_BEYOND_GAP } from "./HUMAN_FRAME_BEYOND_GAP";
 import { HUMAN_FRAME_BEYOND_LANE_MARGIN } from "./HUMAN_FRAME_BEYOND_LANE_MARGIN";
 import { badHumanFrameBeyondClearance } from "./badHumanFrameBeyondClearance";
@@ -31,7 +32,6 @@ export function readHumanFrameBeyond(
   const clearance: number = props.clearance ?? 0.1;
   const departure: IAutoMovieMotionHumanPropReader | undefined =
     readHumanFrameProp(context, obstacle);
-  if (departure === undefined) return missingHumanFrameBeyond("obstacle", obstacle);
   const { root, yaw } = context.entry.posture;
   const frame: IHumanFramePrepared = prepareHumanFrame({
     origin: { ...root, y: 0 },
@@ -39,6 +39,11 @@ export function readHumanFrameBeyond(
   });
   const rotation = humanFrameTurn(yaw);
   if (landing === undefined) {
+    const findings: IAutoMovieMotionHumanRefusal.IProps[] = [];
+    if (departure === undefined)
+      findings.push(missingHumanFrameBeyond("obstacle", obstacle));
+    if (clearance < 0) findings.push(badHumanFrameBeyondClearance(clearance, null));
+    if (departure === undefined) return humanValidationFailure(context, findings);
     const placed: IAutoMovieRigidTransform = departure.frame(context.offset);
     const local: IAutoMovieRigidTransform =
       AutoMovieEngineRigidTransform.prepareRelative({
@@ -60,19 +65,18 @@ export function readHumanFrameBeyond(
       right = Math.max(right, extent.max.x);
     }
     if (near <= 0 || far <= near || left >= 0 || right <= 0)
-      return {
-        success: false,
+      findings.unshift({
         kind: "affordance",
         axis: "obstacle",
         value: obstacle,
         feasible: null,
         reason: "the obstacle's solid bounds must span the path ahead",
         fix: "name an obstacle with colliders that straddle the approach",
-      };
-    if (clearance < 0) return badHumanFrameBeyondClearance(clearance, null);
+      });
+    if (findings.length !== 0) return humanValidationFailure(context, findings);
     return {
       success: true,
-      frame: {
+      data: {
         position: frame.point({ x: 0, y: 0, z: far + clearance }),
         rotation,
       },
@@ -81,46 +85,50 @@ export function readHumanFrameBeyond(
 
   const destination: IAutoMovieMotionHumanPropReader | undefined =
     readHumanFrameProp(context, landing);
-  if (destination === undefined) return missingHumanFrameBeyond("landing", landing);
-  const from: ICrossingSurfaceExtent | IAutoMovieMotionHumanMeasureFailure =
-    readHumanFrameBeyondDeck(context, frame, departure, "obstacle");
-  if ("success" in from) return from;
-  const to: ICrossingSurfaceExtent | IAutoMovieMotionHumanMeasureFailure =
-    readHumanFrameBeyondDeck(context, frame, destination, "landing");
-  if ("success" in to) return to;
-  if (from.far >= to.near - HUMAN_FRAME_BEYOND_GAP || to.near <= 0)
-    return {
-      success: false,
+  const from = departure === undefined
+    ? humanValidationFailure(context, [missingHumanFrameBeyond("obstacle", obstacle)])
+    : readHumanFrameBeyondDeck(context, frame, departure, "obstacle");
+  const to = destination === undefined
+    ? humanValidationFailure(context, [missingHumanFrameBeyond("landing", landing)])
+    : readHumanFrameBeyondDeck(context, frame, destination, "landing");
+  const errors: IAutoMovieMotionError[] = [];
+  if (!from.success) errors.push(...from.errors);
+  if (!to.success) errors.push(...to.errors);
+  const foot: number = context.body.measure.footLength;
+  const maximum: number | null = to.success ? to.data.far - to.data.near - foot : null;
+  const findings: IAutoMovieMotionHumanRefusal.IProps[] = [];
+  if (from.success && to.success &&
+    (from.data.far >= to.data.near - HUMAN_FRAME_BEYOND_GAP || to.data.near <= 0))
+    findings.push({
       kind: "reach",
       axis: "landing",
       value: landing,
       feasible: null,
       reason: "the landing must begin ahead with more than 0.02 m of clear gap",
       fix: "place the landing deck ahead and clear of the departure deck",
-    };
-  const foot: number = context.body.measure.footLength;
-  const maximum: number = to.far - to.near - foot;
-  if (clearance < 0 || clearance > maximum)
-    return badHumanFrameBeyondClearance(clearance, maximum);
+    });
+  if (clearance < 0 || (maximum !== null && clearance > maximum))
+    findings.push(badHumanFrameBeyondClearance(clearance, maximum));
   const margin: number = HUMAN_FRAME_BEYOND_LANE_MARGIN * foot;
-  if (to.right - to.left < 2 * margin)
-    return {
-      success: false,
+  if (to.success && to.data.right - to.data.left < 2 * margin)
+    findings.push({
       kind: "reach",
       axis: "landing",
       value: landing,
       feasible: null,
       reason: `the landing is narrower than the ${2 * margin} m stance margin`,
       fix: "use a wider landing deck",
-    };
+    });
+  if (findings.length !== 0) errors.push(...humanValidationFailure(context, findings).errors);
+  if (!from.success || !to.success || errors.length !== 0) return { success: false, errors };
   const lane: number = Math.max(
-    to.left + margin,
-    Math.min(0, to.right - margin),
+    to.data.left + margin,
+    Math.min(0, to.data.right - margin),
   );
   return {
     success: true,
-    frame: {
-      position: frame.point({ x: lane, y: to.height, z: to.near + clearance }),
+    data: {
+      position: frame.point({ x: lane, y: to.data.height, z: to.data.near + clearance }),
       rotation,
     },
   };
