@@ -4,7 +4,6 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionTrajectory,
-  IAutoMovieMotionVehicle,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieVector3,
   IAutoMovieVehicleAckermann,
@@ -103,12 +102,20 @@ export function prepareVehicleSlides<Link extends string>(
         continue;
       }
       if (exceeded.size > 0) continue;
-      const baseline = steering(state);
+      const baseline = ideal(state);
+      if (!baseline.success) {
+        for (const error of baseline.errors) {
+          if (exceeded.has(error.cause)) continue;
+          exceeded.add(error.cause);
+          errors.push({ ...error, location: { filmTime: time, ...error.location } });
+        }
+        continue;
+      }
       samples.push({
         angle,
-        mean: steer.mean - baseline.mean,
-        left: steer.left - baseline.left,
-        right: steer.right - baseline.right,
+        mean: steer.mean - baseline.value.mean,
+        left: steer.left - baseline.value.left,
+        right: steer.right - baseline.value.right,
         rolling:
           state.speed === 0
             ? Math.cos((angle * Math.PI) / 180)
@@ -152,11 +159,6 @@ export function prepareVehicleSlides<Link extends string>(
   function window(s: number): IWindow | undefined {
     const found = windows[after(s) - 1];
     return found && s < found.to ? found : undefined;
-  }
-  function steering(state: Parameters<typeof ideal>[0]): IAutoMovieMotionVehicle.ISteer {
-    const baseline = ideal(state);
-    if (!baseline.success) throw new RangeError(baseline.errors[0]!.reason);
-    return baseline.value;
   }
   return {
     knots: knots

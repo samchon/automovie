@@ -6,12 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { validateInitialPropMounts } from "../rider-placement/validateInitialPropMounts";
 import type { IInitialHumanPropCustody } from "./IInitialHumanPropCustody";
 import type { IHeld } from "./prepare-initial-prop-holds/IHeld";
 import { prepareInitialPropHolds } from "./prepareInitialPropHolds";
-import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Admit initial hand authority before any prop reader binds its declaration. */
 export function prepareInitialHumanPropCustody(
@@ -22,10 +23,9 @@ export function prepareInitialHumanPropCustody(
   const declared: Map<string, IAutoMovieMotionHumanProp> = new Map();
   // The last declaration of a prop owns its first declaration's position.
   for (const prop of input.props ?? []) declared.set(prop.subject, prop);
-  const props: readonly IAutoMovieMotionHumanProp[] = validateInitialPropMounts(
-    [...declared.values()],
-    (error: HumanMotionAbort): void => recordHumanRefusal(sink, error),
-  );
+  const mounts = validateInitialPropMounts([...declared.values()]);
+  if (!mounts.success) diagnostics.push(...mounts.errors);
+  const props: readonly IAutoMovieMotionHumanProp[] = mounts.value;
   const holds: Map<string, readonly IHeld[]> = new Map();
   if (!props.some(({ held }: IAutoMovieMotionHumanProp): boolean => held !== undefined))
     return { props, holds, diagnostics };
@@ -39,16 +39,17 @@ export function prepareInitialHumanPropCustody(
   for (const prop of props) {
     if (prop.held === undefined) continue;
     const subject: string = prop.held.subject;
-    if (!people.has(subject))
-      throw createHumanMotionAbort({
-        structural: true,
+    if (!people.has(subject)) {
+      diagnostics.push(toHumanMotionError({
         kind: "participant",
         axis: `props.${prop.subject}.held.subject`,
         value: subject,
         feasible: { kind: "alternatives", values: [...people.keys()] },
         reason: `no performer named ${subject} holds ${prop.subject}`,
         fix: "name a performer of this performance as the prop's holder",
-      });
+      }, 0, prop.frame.position));
+      continue;
+    }
     const own: IAutoMovieMotionHumanProp[] | undefined = byHolder.get(subject);
     if (own === undefined) byHolder.set(subject, [prop]);
     else own.push(prop);

@@ -19,9 +19,7 @@ export function flight<Link extends string>(
     const entry = course.waypoints[0];
     return {
       ...flight,
-      value: flight.value !== null
-        ? bind(entity, start, flight.value, course.rotors.map(({ link }) => link)).value
-        : entry === undefined ? null : holdEntityPlan(entity, {
+      value: entry === undefined ? null : holdEntityPlan(entity, {
         position: entry.position,
         rotation: AutoMovieEngineQuaternion.prepareFromEuler()({
           order: "YXZ", x: 0, y: (entry.heading ?? 0) % 360, z: 0,
@@ -39,7 +37,6 @@ export function flight<Link extends string>(
       }),
     };
   }
-  if (flight.value === null) return { ...flight, value: null };
   const value = bind(
     entity,
     start,

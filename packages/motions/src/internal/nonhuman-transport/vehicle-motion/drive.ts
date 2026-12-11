@@ -44,7 +44,7 @@ export function drive<Link extends string>(
   );
   return {
     success: true,
-    data: {
+    value: {
       entity: props.entity,
       start: trajectory.knots[0]!,
       end: ride.settles ? trajectory.knots.at(-1)! : Infinity,
