@@ -26,6 +26,7 @@ export function prepareVehicleSlides<Link extends string>(
   slips: readonly IAutoMovieMotionVehicleDrive.ISlip[],
 ): ISlides | VehicleDriveRefusal | undefined {
   const windows: IWindow[] = [];
+  const errors: IAutoMovieMotionVehicleDrive.IError[] = [];
   const knots: number[] = [...trajectory.knots];
   const ideal = AutoMovieEngineMotionVehicle.prepareAckermann(vehicle);
   const grid = sampleVehicleRollGrid(trajectory.knots)
@@ -36,13 +37,15 @@ export function prepareVehicleSlides<Link extends string>(
       slip.to <= slip.from ||
       slip.to > trajectory.length ||
       slip.ramp < 0
-    )
-      return refuseVehicleDrive(
+    ) {
+      errors.push(...refuseVehicleDrive(
         `slips[${index}]`,
         slip.from,
         "the slide needs an ordered interval on the path and nonnegative ramps",
         "place the slide within the path after the preceding slide",
-      );
+      ).errors);
+      continue;
+    }
     if (slip.angle === 0 && !slip.handbrake) continue;
     const read = AutoMovieEngineMotionVehicle.prepareSlip({
       ...vehicle,
@@ -58,6 +61,7 @@ export function prepareVehicleSlides<Link extends string>(
       .sort((a, b) => a - b)
       .filter((s, i, all) => i === 0 || s !== all[i - 1]);
     const samples: IFrame[] = [];
+    const exceeded: Set<string> = new Set();
     for (const station of stations) {
       const time: number = trajectory.when(station);
       const state = trajectory.at(time);
@@ -72,24 +76,32 @@ export function prepareVehicleSlides<Link extends string>(
             );
       const result = read({ ...state, angle, handbrake: false });
       if (!result.success) {
-        return {
-          success: false,
-          errors: result.errors.map((error) => ({
+        for (const error of result.errors) {
+          if (exceeded.has(error.cause)) continue;
+          exceeded.add(error.cause);
+          errors.push({
             ...error,
             path: error.cause === "angle" ? `$input.slips[${index}].angle` : error.path,
             location: { filmTime: time },
             reason: `slide ${index} at ${station} m exceeds its ${error.cause} limit. ${error.reason}`,
-          })),
-        };
+          });
+        }
+        continue;
       }
       const steer = result.data.steer;
-      if (Math.abs(steer.mean * vehicle.ratio) > vehicle.lock)
-        return refuseVehicleDrive(
-          `slips[${index}].angle`,
-          angle,
-          "the countersteer exceeds the steering column lock",
-          "reduce the angle or widen the bend",
-        );
+      if (Math.abs(steer.mean * vehicle.ratio) > vehicle.lock) {
+        if (!exceeded.has("lock")) {
+          exceeded.add("lock");
+          errors.push(...refuseVehicleDrive(
+            `slips[${index}].angle`,
+            angle,
+            "the countersteer exceeds the steering column lock",
+            "reduce the angle or widen the bend",
+          ).errors);
+        }
+        continue;
+      }
+      if (exceeded.size > 0) continue;
       const baseline = steering(state);
       samples.push({
         angle,
@@ -102,6 +114,7 @@ export function prepareVehicleSlides<Link extends string>(
             : Math.abs(result.data.wheel) / state.speed,
       });
     }
+    if (exceeded.size > 0) continue;
     const after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
       stations.length,
       (i) => stations[i]!,
@@ -129,6 +142,7 @@ export function prepareVehicleSlides<Link extends string>(
       },
     });
   }
+  if (errors.length > 0) return { success: false, errors };
   if (windows.length === 0) return undefined;
   const after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
     windows.length,
