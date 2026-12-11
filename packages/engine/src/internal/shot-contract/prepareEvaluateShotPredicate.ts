@@ -1,10 +1,12 @@
-import {
+import type {
+  IAutoMovieAuthoringDiagnostic,
   IAutoMovieCompiledPredicateResult,
+  IAutoMovieResult,
   IAutoMovieShotPredicate,
-  type IAutoMovieShotContractSubjectReader,
 } from "@automovie/interface";
 
 import { prepareMeasure } from "./prepareMeasure";
+import { shotContractDiagnostic } from "./shotContractDiagnostic";
 
 /**
  * Measure one typed shot-contract predicate in the compiled artifacts at a
@@ -19,43 +21,57 @@ import { prepareMeasure } from "./prepareMeasure";
  *
  * A reference the reader cannot resolve, such as an absent node, a rig
  * without the named bone, an uncompiled motion, an absent landmark or an
- * uncompiled formation, records `actual: null` and fails. Any exception
- * during measurement becomes that same failed null result; missing-reference
- * errors are not distinguished from unexpected sampling errors here, so this
- * record alone cannot diagnose the underlying exception. Predicate values,
- * operators and tolerances are caller-admitted data.
+ * uncompiled formation, records `actual: null` and carries the original
+ * finding. Predicate values, operators and tolerances are caller-admitted data.
  *
  * @param reader The subject reader of the grading call.
  * @param predicate The contract predicate to measure.
+ * @param timePath The source field of the second at which it will be graded.
  * @returns The reader of the predicate at a shot-local second.
  */
 export function prepareEvaluateShotPredicate(
-  reader: IAutoMovieShotContractSubjectReader,
+  reader: Parameters<typeof prepareMeasure>[0],
   predicate: IAutoMovieShotPredicate,
-): (t: number) => IAutoMovieCompiledPredicateResult {
+  timePath: string,
+): (t: number) => IAutoMovieResult<
+  IAutoMovieCompiledPredicateResult,
+  IAutoMovieAuthoringDiagnostic
+> {
   const { operator, value, tolerance } = predicate;
   const compare: (actual: number) => boolean = operator === "=="
     ? (actual) => Math.abs(actual - value) <= tolerance
     : operator === "<="
       ? prepareAtMost(value + tolerance)
       : prepareAtLeast(value - tolerance);
-  let measureAt: ((t: number) => number) | undefined;
-  try {
-    measureAt = prepareMeasure(reader, predicate);
-  } catch {
-    measureAt = undefined;
-  }
-  return (t: number): IAutoMovieCompiledPredicateResult => {
-    let actual: number | null = null;
-    try {
-      actual = measureAt?.(t) ?? null;
-    } catch {
-      actual = null;
-    }
+  const measurement = prepareMeasure(reader, predicate);
+  const unresolved: IAutoMovieCompiledPredicateResult = {
+    predicate,
+    actual: null,
+    passed: false,
+  };
+  if (!measurement.success) return () => ({ ...measurement, value: unresolved });
+  return (t) => {
+    if (!Number.isFinite(t))
+      return {
+        success: false,
+        value: unresolved,
+        errors: [shotContractDiagnostic({
+          kind: "range",
+          path: timePath,
+          value: t,
+          expected: "A finite shot-local second.",
+          reason: `The sample time ${t} is not finite.`,
+          fix: "Correct the shot clock or source event sample time.",
+        })],
+      };
+    const actual: number = measurement.value(t);
     return {
-      predicate,
-      actual,
-      passed: actual !== null && compare(actual),
+      ...measurement,
+      value: {
+        predicate,
+        actual,
+        passed: compare(actual),
+      },
     };
   };
 }

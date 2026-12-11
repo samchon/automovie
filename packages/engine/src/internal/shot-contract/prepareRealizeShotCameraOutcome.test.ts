@@ -12,6 +12,7 @@ import type {
 import type { ICameraOutcome } from "./ICameraOutcome";
 import type { IShotCameraOutcomeInput } from "./IShotCameraOutcomeInput";
 import { prepareRealizeShotCameraOutcome } from "./prepareRealizeShotCameraOutcome";
+import { shotContractDiagnostic } from "./shotContractDiagnostic";
 
 test("realizes a shot camera after its prerequisites are available", (): void => {
   /**
@@ -41,7 +42,6 @@ test("realizes a shot camera after its prerequisites are available", (): void =>
     };
   }
   function subjectBox(subject: string): IAutoMovieSubjectBox {
-    if (subject === "unboxed") throw new Error("the subject has no box");
     const bounds: IAutoMovieSubjectBox = box(subject === "canopy" ? 10 : 0);
     if (subject === "near")
       return {
@@ -64,14 +64,25 @@ test("realizes a shot camera after its prerequisites are available", (): void =>
   function prepareSubjects(
     subjects: readonly string[],
   ): ReturnType<IAutoMovieShotContractSubjectReader["prepareCameraSubjects"]> {
-    const readers: readonly (() => () => IAutoMovieSubjectBox)[] = subjects.map(
-      (subject: string) =>
-        (): (() => IAutoMovieSubjectBox) => {
-          if (subject === "ghost") throw new Error("ghost is not staged");
-          return (): IAutoMovieSubjectBox => subjectBox(subject);
-        },
-    );
-    return () => readers;
+    return () => subjects.map((subject) => {
+      if (subject === "ghost" || subject === "unboxed") {
+        const placed: boolean = subject === "unboxed";
+        return {
+          success: false,
+          value: placed ? { x: 1, y: 2, z: 3 } : null,
+          errors: [shotContractDiagnostic({
+            kind: "type",
+            path: placed ? "$shot.compiled.models" : "$shot.compiled.scene.nodes",
+            value: subject,
+            location: { subject },
+            expected: "A staged subject has a readable world box.",
+            reason: placed ? "the subject has no box" : "ghost is not staged",
+            fix: "Correct the scene node and its compiled model.",
+          })],
+        };
+      }
+      return { success: true, value: subjectBox(subject) };
+    });
   }
   const move: IAutoMovieClip = {
     id: "move",
@@ -87,11 +98,11 @@ test("realizes a shot camera after its prerequisites are available", (): void =>
       },
     ],
   };
-  function grade(
+  function gradeResult(
     subjects: string[],
     input: Partial<IShotCameraOutcomeInput> = {},
     time: number = 1,
-  ): ICameraOutcome {
+  ): ReturnType<ReturnType<typeof prepareRealizeShotCameraOutcome>> {
     return prepareRealizeShotCameraOutcome(
       {
         requiredSubjects: subjects,
@@ -102,7 +113,15 @@ test("realizes a shot camera after its prerequisites are available", (): void =>
         ...input,
       },
       () => prepareSubjects(subjects),
-    )(time);
+    )(time, "$shot.contract.reviewFrames[0].time");
+  }
+
+  function grade(
+    subjects: string[],
+    input?: Partial<IShotCameraOutcomeInput>,
+    time?: number,
+  ): ICameraOutcome {
+    return gradeResult(subjects, input, time).value;
   }
 
   const still: ICameraOutcome = grade(["crate"]);
@@ -198,11 +217,20 @@ test("realizes a shot camera after its prerequisites are available", (): void =>
     ],
     "each readable box still needs its full depth range and precision",
   );
-  const mixture: ICameraOutcome = grade([
+  const partlyRead = gradeResult([
     "near",
     "unboxed",
     "far",
   ]);
+  assert.ok(!partlyRead.success);
+  assert.deepEqual(
+    partlyRead.errors.map(({ path, value, reason, location }) => [path, value, reason, location]),
+    [["$shot.compiled.models", "unboxed", "the subject has no box", {
+      subject: "unboxed",
+      point: { x: 1, y: 2, z: 3 },
+    }]],
+  );
+  const mixture: ICameraOutcome = partlyRead.value;
   assert.equal(
     mixture.requiredSubjects === 3 &&
       mixture.resolvedSubjects === 3 &&
@@ -243,17 +271,23 @@ test("realizes a shot camera after its prerequisites are available", (): void =>
   );
   assert.deepEqual(
     cropReads,
-    2,
-    "the delivery crop is read once per boxed subject",
+    1,
+    "the delivery crop is shared by both boxed subjects",
   );
 
-  const invalidCrop: ICameraOutcome = grade(["crate"], {
+  const croppedRefusal = gradeResult(["crate"], {
     frameFormat: {
       width: 1920,
       height: 1080,
       crop: { left: 0.8, right: 0.2, top: 0, bottom: 1 },
     },
   });
+  assert.ok(!croppedRefusal.success);
+  assert.deepEqual(
+    croppedRefusal.errors.map(({ kind, path }) => [kind, path]),
+    [["range", "$shot.frameFormat.crop"]],
+  );
+  const invalidCrop: ICameraOutcome = croppedRefusal.value;
   assert.equal(
     invalidCrop.resolvedSubjects === 1 &&
       invalidCrop.readableSubjects === 0 &&

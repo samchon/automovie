@@ -379,12 +379,20 @@ describe("AutoMovieEngineShotContract.realizeShotContract", (): void => {
         },
       },
     });
-    assert.ok(result.realization.opening[0]!.passed, "offset opening, including the held override");
-    assert.deepEqual(result.realization.closing[0]!.predicates.map(({ passed }) => passed), [true, true, false, false], "midpoint binds the first result and unavailable clips fail separately");
-    assert.deepEqual(result.realization.closing[0]!.predicates
+    assert.ok(!result.success);
+    assert.ok(result.value.opening[0]!.passed, "offset opening, including the held override");
+    assert.deepEqual(result.value.closing[0]!.predicates.map(({ passed }) => passed), [true, true, false, false], "midpoint binds the first result and unavailable clips fail separately");
+    assert.deepEqual(result.value.closing[0]!.predicates
         .slice(2)
         .map(({ actual }) => actual), [null, null], "neither unavailable clip supplied a position");
-    assert.ok(result.realization.camera.every(({ passed }) => passed), "other subjects do not block the actor on either camera key");
+    assert.ok(result.value.camera.every(({ passed }) => passed), "other subjects do not block the actor on either camera key");
+    assert.deepEqual(
+      result.errors.map(({ path, value, reason }) => [path, value, reason]),
+      [
+        [`$shot.compiled.motions[${unusedCount + 2}].keyframes`, "bad", 'motion "bad" must have keyframes to sample'],
+        ["$shot.compiled.motions", "absent", 'motion "absent" is absent'],
+      ],
+    );
     assert.deepEqual(unusedIdReads, unusedCount, "each unrelated id is inspected once");
   });
 });

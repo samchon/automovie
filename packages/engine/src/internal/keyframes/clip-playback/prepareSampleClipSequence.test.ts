@@ -18,7 +18,7 @@ describe("clip sequence authority", () => {
       ]),
     ];
     const read = prepareSampleClipSequence(clips);
-    const own = clips.map(prepareSampleClip);
+    const own = clips.map((clip) => prepareSampleClip(clip));
     // Both clips fold 1.5, 1 and 0 alike; 4.25 and 7.5 clamp one clip and
     // wrap the other on the same sequence clock.
     for (const t of [1.5, 1, 4.25, 1.5, 0, 3, 7.5, -0])

@@ -193,11 +193,11 @@ export function createFilmCameraWidthFixture(props: {
         },
       });
     return {
-      readable: result.realization.camera.map(
-        (entry: (typeof result.realization.camera)[number]): number =>
+      readable: result.value.camera.map(
+        (entry: (typeof result.value.camera)[number]): number =>
           entry.readableSubjects,
       ),
-      refused: result.diagnostics.length !== 0,
+      refused: !result.success,
     };
   };
   const framesPoint: IWidthFixture["framesPoint"] = (
