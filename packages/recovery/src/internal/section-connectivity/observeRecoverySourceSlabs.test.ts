@@ -31,7 +31,14 @@ describe("observeRecoverySourceSlabs", (): void => {
     publications: IAutoMovieRecoverySourceLineage[] = [lineage(1), lineage(2)],
     seen: IAutoMovieRecoverySlabObservation[] = [],
   ): IAutoMovieRecoverySlabObservation[] {
-    return requireRecoveryValue(observeRecoverySourceSlabs({
+    return requireRecoveryValue(attempt(pairs, publications, seen));
+  }
+  function attempt(
+    pairs: IAutoMovieRecoverySlabPair[],
+    publications: IAutoMovieRecoverySourceLineage[] = [lineage(1), lineage(2)],
+    seen: IAutoMovieRecoverySlabObservation[] = [],
+  ): ReturnType<typeof observeRecoverySourceSlabs> {
+    return observeRecoverySourceSlabs({
       prepared: prepareRecoveryMeshIncidence({ triangles, exactCoordinateAliases: false }, vertices),
       heights,
       axis: [0, 0, 1],
@@ -43,7 +50,7 @@ describe("observeRecoverySourceSlabs", (): void => {
       observe: (record: IAutoMovieRecoverySlabObservation): undefined => {
         seen.push(record);
       },
-    }));
+    });
   }
 
   test("attaches both bounding loops of an event-free slab to its one band", (): void => {
@@ -88,7 +95,10 @@ describe("observeRecoverySourceSlabs", (): void => {
     const seen: IAutoMovieRecoverySlabObservation[] = [];
     assert.deepEqual(observe([], undefined, seen), []);
     assert.deepEqual(seen, []);
-    assert.throws(() => observe([{ beforeMm: 1, afterMm: 2.5 }]), /has no observed section/u);
+    const missing = attempt([{ beforeMm: 1, afterMm: 2.5 }]);
+    assert.equal(missing.success, false);
+    assert.match(missing.errors[0]!.reason, /has no observed section/u);
+    assert.equal(missing.value, null);
     const exact: IAutoMovieRecoverySourceLineage = lineage(1);
     const broad: IAutoMovieRecoverySourceLineage = {
       coordinateMm: exact.coordinateMm,
@@ -96,7 +106,13 @@ describe("observeRecoverySourceSlabs", (): void => {
       sourceTriangleIds: exact.sourceTriangleIds,
       publication: exact.publication,
     };
-    assert.throws(() => observe([{ beforeMm: 1, afterMm: 2 }], [broad, lineage(2)]), /actual cut-emitting faces/u);
+    const unbound = attempt([{ beforeMm: 1, afterMm: 2 }], [broad, lineage(2)]);
+    assert.equal(unbound.success, false);
+    assert.match(unbound.errors[0]!.reason, /actual cut-emitting faces/u);
+    assert.equal(unbound.value, null);
+    const partial = attempt([{ beforeMm: 1, afterMm: 2 }, { beforeMm: 2, afterMm: 2.5 }]);
+    assert.equal(partial.success, false);
+    assert.deepEqual(partial.value?.map(({ boundsMm }) => boundsMm), [[1, 2]]);
   });
 
   test("indexes sections and publications once across repeated slab pairs without O(P*N) rescanning (#4834)", (): void => {

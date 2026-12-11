@@ -79,7 +79,7 @@ describe("bindRecoverySavedFits", (): void => {
   }
 
   test("binds a curve replayed from its own raw contour pointwise", (): void => {
-    const [bound] = bindRecoverySavedFits(input, cuts, [target]);
+    const [bound] = requireRecoveryValue(bindRecoverySavedFits(input, cuts, [target]));
     assert.ok(bound !== undefined);
     assert.deepEqual(
       [bound.status, bound.completedStages, bound.historicalAcceptedTraceVerified],
@@ -101,10 +101,17 @@ describe("bindRecoverySavedFits", (): void => {
   });
 
   test("leaves repeated, unpublished, misconfigured and altered targets unavailable", (): void => {
-    const [first, repeated] = bindRecoverySavedFits(input, cuts, [target, target]);
+    const duplicate: ReturnType<typeof bindRecoverySavedFits> = bindRecoverySavedFits(input, cuts, [target, target]);
+    assert.equal(duplicate.success, false);
+    assert(duplicate.value !== null);
+    const [first, repeated] = duplicate.value;
     assert.deepEqual([first?.status, repeated?.status, repeated?.diagnostic], ["bound-exact-saved-cubic", "unavailable", "Repeated saved-fit target"]);
-    const reasons = (candidate: IAutoMovieRecoveryOrderedLineage.ITarget): string | undefined =>
-      bindRecoverySavedFits(input, cuts, [candidate])[0]?.diagnostic;
+    const reasons = (candidate: IAutoMovieRecoveryOrderedLineage.ITarget): string | undefined => {
+      const refused: ReturnType<typeof bindRecoverySavedFits> = bindRecoverySavedFits(input, cuts, [candidate]);
+      assert.equal(refused.success, false);
+      assert.equal(refused.value, null);
+      return refused.errors[0]?.reason;
+    };
     assert.equal(reasons({ ...target, contourIndex: 5 }), "Saved-fit target has no qualified nondegenerate raw contour");
     assert.equal(reasons({ ...target, curve: { ...curve, name: "other" } }), "Saved coefficient target is not its committed raw publication");
     assert.equal(reasons({ ...target, policy: { ...target.policy, toleranceMm: 0 } }), "Saved-fit policy is invalid");
@@ -112,12 +119,18 @@ describe("bindRecoverySavedFits", (): void => {
       ...curve,
       spans: curve.spans.map((span, i: number) => (i === 0 ? [[span[0][0] + 1e-3, span[0][1], span[0][2]], span[1], span[2], span[3]] : span)),
     };
-    const [altered] = bindRecoverySavedFits(input, cuts, [{ ...target, curve: shifted }]);
+    const replayed: ReturnType<typeof bindRecoverySavedFits> = bindRecoverySavedFits(input, cuts, [{ ...target, curve: shifted }]);
+    assert.equal(replayed.success, false);
+    assert(replayed.value !== null);
+    const [altered] = replayed.value;
     assert.deepEqual([altered?.status, altered?.completedStages, altered?.historicalAcceptedTraceVerified], ["unavailable", ["replay-fit"], false]);
     assert.match(altered?.diagnostic ?? "", /differ from the saved curve/u);
   });
 
   test("refuses cuts of another source selection", (): void => {
-    assert.throws(() => bindRecoverySavedFits(input, { ...cuts, sourceIdentity: "other" }, [target]), /another source selection/u);
+    const refused: ReturnType<typeof bindRecoverySavedFits> = bindRecoverySavedFits(input, { ...cuts, sourceIdentity: "other" }, [target]);
+    assert.equal(refused.success, false);
+    assert.match(refused.errors[0]!.reason, /another source selection/u);
+    assert.equal(refused.value, null);
   });
 });

@@ -49,14 +49,18 @@ describe("extractRecoveryMeshSections", (): void => {
   });
 
   test("refuses an invalid policy, a flat sweep and exhausted station budgets", (): void => {
-    assert.throws(() => extractRecoveryMeshSections({ ...input, stepMm: 0 }), /Invalid automatic section policy/u);
-    assert.throws(() => extractRecoveryMeshSections({ ...input, cornerDegrees: 180 }), /Invalid automatic section policy/u);
-    assert.throws(() => extractRecoveryMeshSections(input, undefined, 1), /at least two automatic stations/u);
-    assert.throws(
-      () => extractRecoveryMeshSections({ ...input, axis: [1, 1, 1], reference: [1, -1, 0], verticesMm: [[0, 0, 0], [1, -1, 0], [0, 1, -1], [1, 0, -1]] }),
-      /no representable physical extent/u,
-    );
-    assert.throws(() => extractRecoveryMeshSections({ ...input, maxSections: 2 }), /station budget exhausted/u);
-    assert.throws(() => extractRecoveryMeshSections({ ...input, triangles: [[0, 2, 4]] }), /Valid source triangle addresses/u);
+    const cases = [
+      [extractRecoveryMeshSections({ ...input, stepMm: 0 }), /Invalid automatic section policy/u],
+      [extractRecoveryMeshSections({ ...input, cornerDegrees: 180 }), /Invalid automatic section policy/u],
+      [extractRecoveryMeshSections(input, undefined, 1), /at least two automatic stations/u],
+      [extractRecoveryMeshSections({ ...input, axis: [1, 1, 1], reference: [1, -1, 0], verticesMm: [[0, 0, 0], [1, -1, 0], [0, 1, -1], [1, 0, -1]] }), /no representable physical extent/u],
+      [extractRecoveryMeshSections({ ...input, maxSections: 2 }), /station budget exhausted/u],
+      [extractRecoveryMeshSections({ ...input, triangles: [[0, 2, 4]] }), /Valid source triangle addresses/u],
+    ] as const;
+    for (const [refused, reason] of cases) {
+      assert.equal(refused.success, false);
+      assert.match(refused.errors[0]!.reason, reason);
+      assert.equal(refused.value, null);
+    }
   });
 });

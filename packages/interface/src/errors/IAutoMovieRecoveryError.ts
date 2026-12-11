@@ -3,12 +3,19 @@ import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** A refusal, interruption or incomplete measurement reported by recovery. */
 export type IAutoMovieRecoveryError =
+  | IAutoMovieRecoveryError.IAdmission
   | IAutoMovieRecoveryError.IDiagnostic
   | IAutoMovieRecoveryError.IFeasibleCapacity
   | IAutoMovieRecoveryError.ISceneBudget;
 
 /** Recovery findings grouped by the data each one carries. */
 export namespace IAutoMovieRecoveryError {
+  /** Source address, policy or measured range that prevented recovery admission. */
+  export interface IAdmission extends IAutoMovieErrorBase<"recovery", "admission"> {
+    /** The offending address, supplied policy or observed physical measurement. */
+    readonly value: unknown;
+  }
+
   /** A diagnostic whose source reports an explanation without measured resources. */
   export interface IDiagnostic extends IAutoMovieErrorBase<
     "recovery",

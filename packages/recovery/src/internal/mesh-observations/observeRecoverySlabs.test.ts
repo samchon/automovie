@@ -8,12 +8,13 @@ import type {
 } from "@automovie/interface";
 
 import { recoveryReasons } from "../test/recoveryReasons";
+import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
 import { observeRecoverySlabs } from "./observeRecoverySlabs";
 
 describe("observeRecoverySlabs", (): void => {
   /** A closed right tetrahedron; the plane z = 1 cuts one closed triangle through faces 1, 2 and 3. */
-  const plane: IAutoMoviePlaneFrame = createRecoveryPlaneFrame([0, 0, 0], [0, 0, 1], [0, 1, 0]);
+  const plane: IAutoMoviePlaneFrame = requireRecoveryValue(createRecoveryPlaneFrame([0, 0, 0], [0, 0, 1], [0, 1, 0]));
   const closed: IAutoMovieRecoverySourceLineage = {
     coordinateMm: 1,
     contourIndex: 0,

@@ -2,7 +2,6 @@ import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryOrderedCuts,
   IAutoMovieRecoveryOrderedLineage,
-  IAutoMovieRecoverySavedCurveBinding,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -42,7 +41,7 @@ export namespace AutoMovieRecoveryOrderedLineage {
     input: IAutoMovieRecoveryOrderedLineage.IInput,
     cuts: IAutoMovieRecoveryOrderedCuts,
     targets: readonly IAutoMovieRecoveryOrderedLineage.ITarget[],
-  ): IAutoMovieRecoverySavedCurveBinding[] {
+  ): ReturnType<typeof bindRecoverySavedFits> {
     return bindRecoverySavedFits(input, cuts, targets);
   }
 }

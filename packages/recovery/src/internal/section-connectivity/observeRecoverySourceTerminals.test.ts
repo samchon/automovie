@@ -54,23 +54,22 @@ describe("observeRecoverySourceTerminals", (): void => {
     const [terminal] = observe(triangles, 3, [1, 2, 3]);
     assert.deepEqual(terminal?.diagnostics, ["Seed has no source projection strictly beyond its plane"]);
     assert.deepEqual(
-      observeRecoverySourceTerminals({
+      requireRecoveryValue(observeRecoverySourceTerminals({
         prepared: prepareRecoveryMeshIncidence({ triangles, exactCoordinateAliases: false }, vertices),
         heights,
         axis: [0, 0, 1],
         seeds: [],
-      }),
+      })),
       [],
     );
-    assert.throws(
-      () =>
-        observeRecoverySourceTerminals({
-          prepared: prepareRecoveryMeshIncidence({ triangles, exactCoordinateAliases: false }, vertices),
-          heights: [1, 1, 1, 1],
-          axis: [0, 0, 1],
-          seeds: [{ coordinateMm: 0, loopIndex: 0, curveName: "tip", faces: new Set([0]) }],
-        }),
-      /needs a source projection range/u,
-    );
+    const refused = observeRecoverySourceTerminals({
+      prepared: prepareRecoveryMeshIncidence({ triangles, exactCoordinateAliases: false }, vertices),
+      heights: [1, 1, 1, 1],
+      axis: [0, 0, 1],
+      seeds: [{ coordinateMm: 0, loopIndex: 0, curveName: "tip", faces: new Set([0]) }],
+    });
+    assert.equal(refused.success, false);
+    assert.match(refused.errors[0]!.reason, /needs a source projection range/u);
+    assert.equal(refused.value, null);
   });
 });

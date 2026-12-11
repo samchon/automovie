@@ -32,11 +32,14 @@ export function observeRecoveryOrderedCuts(
 ): IAutoMovieResult<IAutoMovieRecoveryOrderedCuts, IAutoMovieRecoveryError, IAutoMovieRecoveryOrderedCuts | null> {
   const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
     prepareRecoveryMeshIncidence(input, input.verticesMm);
-  const frame: IAutoMoviePlaneFrame = createRecoveryPlaneFrame(
+  const registered: ReturnType<typeof createRecoveryPlaneFrame> = createRecoveryPlaneFrame(
     [0, 0, 0],
     input.axis,
     input.reference,
+    "$input.axis",
   );
+  if (!registered.success) return registered;
+  const frame: IAutoMoviePlaneFrame = registered.value;
   const physicalFrame: IAutoMovieRecoveryOrderedCuts["frame"] = {
     originMm: [...frame.origin],
     n: [...frame.n],

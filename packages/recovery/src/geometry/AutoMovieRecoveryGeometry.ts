@@ -98,14 +98,14 @@ export namespace AutoMovieRecoveryGeometry {
   /**
    * Build a right-handed orthonormal cutting frame from finite Cartesian
    * tuples. The supplied origin is retained by reference. The normal sets `n`,
-   * and `v` follows the projected reference. A zero normal or projected
-   * reference length below 1e-6 throws.
+   * and `v` follows the projected reference. Refusals identify the normal or
+   * projected reference whose length cannot define the frame.
    */
   export function planeFrame(
     origin: AutoMovieVector3Tuple,
     normal: AutoMovieVector3Tuple,
     reference: AutoMovieVector3Tuple,
-  ): IAutoMoviePlaneFrame {
+  ): ReturnType<typeof createRecoveryPlaneFrame> {
     return createRecoveryPlaneFrame(origin, normal, reference);
   }
 

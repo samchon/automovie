@@ -79,11 +79,14 @@ export function observeRecoverySlabs(
       options.onProgress?.(phase, done, total);
       return checkpoint(phase);
     }
-    const frame: IAutoMoviePlaneFrame = createRecoveryPlaneFrame(
+    const registered: ReturnType<typeof createRecoveryPlaneFrame> = createRecoveryPlaneFrame(
       [0, 0, 0],
       input.axis,
       input.reference,
+      "$input.axis",
     );
+    if (!registered.success) return interruptedRecovery(operator, registered);
+    const frame: IAutoMoviePlaneFrame = registered.value;
     if (
       ![frame.n, frame.u, frame.v].every(
         (axis: [number, number, number]): boolean => Math.hypot(...axis) > 0,

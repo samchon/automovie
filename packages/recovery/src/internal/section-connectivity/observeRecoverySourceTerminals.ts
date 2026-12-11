@@ -6,7 +6,6 @@ import type {
   IAutoMovieRecoveryCriticalBracketsPreparation,
   IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoverySlabConnectivityGroup,
-  IAutoMovieRecoverySlabGraph,
   IAutoMovieRecoverySourceTerminal,
   IAutoMovieRecoverySourceTerminalsObservation,
   IAutoMovieResult,
@@ -17,6 +16,7 @@ import {
 } from "../mesh-measurement/findRecoveryCriticalVertices";
 import { prepareRecoveryCriticalBrackets } from "./prepareRecoveryCriticalBrackets";
 import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
+import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 
 /**
  * Observe distal extrema and critical brackets from the original faces
@@ -24,7 +24,7 @@ import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
  */
 export function observeRecoverySourceTerminals(
   input: IAutoMovieRecoverySourceTerminalsObservation.IInput,
-): IAutoMovieResult<IAutoMovieRecoverySourceTerminal[], IAutoMovieRecoveryError.IInterruption, IAutoMovieRecoverySourceTerminal[] | null> {
+): IAutoMovieResult<IAutoMovieRecoverySourceTerminal[], IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoverySourceTerminal[] | null> {
   if (!input.seeds.length) return { success: true, value: [] };
   const { prepared, heights }: typeof input = input;
   const uniqueHeights: number[] = [...new Set(heights)].sort(
@@ -33,27 +33,26 @@ export function observeRecoverySourceTerminals(
   const low: number = uniqueHeights[0]!,
     high: number = uniqueHeights[uniqueHeights.length - 1]!;
   if (high <= low)
-    throw new Error("Terminal observation needs a source projection range");
+    return refuseRecoveryAdmission("$input.heights", { low, high },
+      "Positive source extent along the terminal observation axis.",
+      "Terminal observation needs a source projection range", "Use an axis with distinct source heights.");
   // The largest finite value has no finite successor to bound the half-space.
   if (high === Number.MAX_VALUE)
-    throw new Error("Source maximum has no larger half-space bound");
+    return refuseRecoveryAdmission("$input.heights", high, "A source maximum with a larger representable bound.",
+      "Source maximum has no larger half-space bound", "Work in the registered millimetre frame within the available range.");
   const upper: number = AutoMovieEngineMath.adjacentFloat64(high, true);
   const events: IAutoMovieMeshCriticalVertex[] = findRecoveryCriticalVertices(
     prepared.mesh,
     input.axis,
     heights,
   );
-  const graph: (
-    input: Omit<
-      IAutoMovieRecoverySlabGraph.IObserveInput,
-      "triangles" | "canon" | "heights"
-    >,
-  ) => IAutoMovieRecoverySlabConnectivityGroup[] =
+  const graph: ReturnType<typeof prepareRecoverySlabGraph> =
     prepareRecoverySlabGraph({
       triangles: prepared.mesh.triangles,
       canon: prepared.canon,
       heights,
     });
+  if (!graph.success) return graph;
   const results: IAutoMovieRecoverySourceTerminal[] = [];
   for (const seed of input.seeds) {
     const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = input.checkpoint?.();
@@ -84,7 +83,7 @@ export function observeRecoverySourceTerminals(
         vertices.push(vertex);
         probes.push(faces);
       }
-    const groups: IAutoMovieRecoverySlabConnectivityGroup[] = graph({
+    const observed: ReturnType<(typeof graph)["value"]> = graph.value({
       beforeMm: seed.coordinateMm,
       afterMm: upper,
       before: [seed.faces],
@@ -92,7 +91,8 @@ export function observeRecoverySourceTerminals(
       defects: [],
       probes,
     });
-    const incident: IAutoMovieRecoverySlabConnectivityGroup[] = groups.filter(
+    if (!observed.success) return { ...observed, value: results.length > 1 ? results.slice(0, -1) : null };
+    const incident: IAutoMovieRecoverySlabConnectivityGroup[] = observed.value.filter(
       (group: IAutoMovieRecoverySlabConnectivityGroup): boolean =>
         group.before.includes(0),
     );

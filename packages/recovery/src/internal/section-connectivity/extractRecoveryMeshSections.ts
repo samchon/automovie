@@ -11,8 +11,6 @@ import type {
   IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryScalarIndex,
-  IAutoMovieRecoverySlabConnectivityGroup,
-  IAutoMovieRecoverySlabGraph,
   IAutoMovieRecoverySourceLineage,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -31,6 +29,7 @@ import {
   createRecoveryObservationPolicy,
 } from "../mesh-observations/createRecoveryObservationPolicy";
 import { prepareCutExact } from "../mesh-observations/prepareCutExact";
+import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
 import { observeRecoverySection } from "./observeRecoverySection";
 import { prepareRecoveryCriticalBrackets } from "./prepareRecoveryCriticalBrackets";
@@ -45,30 +44,45 @@ export function extractRecoveryMeshSections(
   progress?: AutoMovieRecoveryBudgetCallback.Progress,
   sectionLimit?: number,
   onSourceLineage?: (observation: IAutoMovieRecoverySourceLineage) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
-): IAutoMovieResult<IAutoMovieRecoveryMeshSections, IAutoMovieRecoveryError.IInterruption, IAutoMovieRecoveryMeshSections | null> {
+): IAutoMovieResult<IAutoMovieRecoveryMeshSections, IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryMeshSections | null> {
   if (sectionLimit !== undefined && sectionLimit < 2)
-    throw new Error("A checkpoint needs at least two automatic stations");
-  if (
-    input.stepMm <= 0 ||
-    input.cornerDegrees <= 0 ||
-    input.cornerDegrees >= 180 ||
-    input.maxSections < 2
-  )
-    throw new Error("Invalid automatic section policy");
-  const frame: IAutoMoviePlaneFrame = createRecoveryPlaneFrame(
+    return refuseRecoveryAdmission("$input.sectionLimit", sectionLimit,
+      "At least two retained automatic stations.", "A checkpoint needs at least two automatic stations",
+      "Set sectionLimit to at least two or omit it.");
+  if (input.stepMm <= 0)
+    return refuseRecoveryAdmission("$input.stepMm", input.stepMm,
+      "A positive station step in millimetres.", "Invalid automatic section policy",
+      "Provide a positive station step.");
+  if (input.cornerDegrees <= 0 || input.cornerDegrees >= 180)
+    return refuseRecoveryAdmission("$input.cornerDegrees", input.cornerDegrees,
+      "A corner angle strictly between zero and 180 degrees.", "Invalid automatic section policy",
+      "Set the corner angle inside the open interval (0, 180).");
+  if (input.maxSections < 2)
+    return refuseRecoveryAdmission("$input.maxSections", input.maxSections,
+      "Capacity for at least two automatic stations.", "Invalid automatic section policy",
+      "Allow at least two sections.");
+  const registered: ReturnType<typeof createRecoveryPlaneFrame> = createRecoveryPlaneFrame(
     [0, 0, 0],
     input.axis,
     input.reference,
+    "$input.axis",
   );
+  if (!registered.success) return registered;
+  const frame: IAutoMoviePlaneFrame = registered.value;
   const vertices: typeof input.verticesMm = input.verticesMm;
-  if (!vertices.length) throw new Error("Physical mesh positions required");
-  if (
-    !input.triangles.length ||
-    input.triangles.some((t: number[]): boolean =>
-      t.some((i: number): boolean => i < 0 || i >= vertices.length),
-    )
-  )
-    throw new Error("Valid source triangle addresses required");
+  if (vertices.length === 0)
+    return refuseRecoveryAdmission("$input.verticesMm", 0, "A nonempty registered mesh.",
+      "Physical mesh positions required", "Supply the source mesh positions in millimetres.");
+  if (input.triangles.length === 0)
+    return refuseRecoveryAdmission("$input.triangles", 0, "A nonempty source face list.",
+      "Valid source triangle addresses required", "Supply the registered vertex addresses of the source triangles.");
+  for (const [face, triangle] of input.triangles.entries()) {
+    for (const [corner, index] of triangle.entries())
+      if (index < 0 || index >= vertices.length)
+        return refuseRecoveryAdmission(`$input.triangles[${face}][${corner}]`, index,
+          `A source vertex address in [0, ${vertices.length}).`, "Valid source triangle addresses required",
+          "Use an existing registered mesh vertex.");
+  }
   const {
     aliases,
     canon,
@@ -91,25 +105,26 @@ export function extractRecoveryMeshSections(
     candidates?: readonly number[],
     select?: (triangle: number) => boolean,
   ) => IAutoMovieMeshPlaneContour[] = prepareCutExact(mesh, scalarHeights);
-  const observe: (
-    input: Omit<
-      IAutoMovieRecoverySlabGraph.IObserveInput,
-      "triangles" | "canon" | "heights"
-    >,
-  ) => IAutoMovieRecoverySlabConnectivityGroup[] = prepareRecoverySlabGraph({
+  const slab: ReturnType<typeof prepareRecoverySlabGraph> = prepareRecoverySlabGraph({
     triangles: mesh.triangles,
     canon,
     heights: scalarHeights,
   });
+  if (!slab.success) return slab;
   const heights: number[] = [...new Set(scalarHeights)].sort(
     (a: number, b: number): number => a - b,
   );
   const low: number = heights[0]!,
     high: number = heights[heights.length - 1]!;
   if (high <= low)
-    throw new Error("Mesh sweep has no representable physical extent");
-  if (Math.ceil((high - low) / input.stepMm) > input.maxSections)
-    throw new Error("Nominal station budget exhausted");
+    return refuseRecoveryAdmission("$input.axis", { low, high },
+      "Positive physical extent along the sweep axis.", "Mesh sweep has no representable physical extent",
+      "Choose a sweep axis with distinct source heights.");
+  const nominal: number = Math.ceil((high - low) / input.stepMm);
+  if (nominal > input.maxSections)
+    return refuseRecoveryAdmission("$input.maxSections", { required: nominal, limit: input.maxSections },
+      "Capacity for the nominal station count.", "Nominal station budget exhausted",
+      "Increase the section capacity or increase the station step.");
   const levels: Set<number> = new Set();
   const offset: number = Math.min(input.stepMm / 4, (high - low) / 1000);
   levels.add(low - offset);
@@ -117,7 +132,9 @@ export function extractRecoveryMeshSections(
   for (let k: number = 0; low + (k + 0.5) * input.stepMm < high; k++) {
     levels.add(low + (k + 0.5) * input.stepMm);
     if (levels.size > input.maxSections)
-      throw new Error("Automatic station budget exhausted");
+      return refuseRecoveryAdmission("$input.maxSections", { required: levels.size, limit: input.maxSections },
+        "Capacity for the end and regular stations.", "Automatic station budget exhausted",
+        "Allow space for both end stations and the regular station grid.");
   }
   const diagnostics: string[] = [
     "Cut convention: unmodified binary64 signed distances; exact-zero vertices and coplanar patch boundaries are retained. Signs and intersections are not certified predicates.",
@@ -144,7 +161,9 @@ export function extractRecoveryMeshSections(
       topologyGaps,
     );
   if (levels.size > input.maxSections)
-    throw new Error("Critical section budget exhausted");
+    return refuseRecoveryAdmission("$input.maxSections", { required: levels.size, limit: input.maxSections },
+      "Capacity for the automatic stations and identified critical brackets.", "Critical section budget exhausted",
+      "Increase the section capacity without omitting the critical brackets.");
   const orientation: (
     plane: IAutoMoviePlaneFrame,
     polyline: IAutoMovieMeshPlaneContour,
@@ -164,7 +183,7 @@ export function extractRecoveryMeshSections(
       : plannedLevels.slice(0, sectionLimit);
   const start: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.("sections", 0, requestedLevels.length);
   if (start?.success === false) return start;
-  let stopped: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IInterruption> | undefined;
+  let stopped: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission> | undefined;
   for (const coordinateMm of requestedLevels) {
     const plane: IAutoMoviePlaneFrame = {
       ...frame,
@@ -282,7 +301,7 @@ export function extractRecoveryMeshSections(
         event.level <= after.section.coordinateMm
       )
         defects.push(vertexFaces.get(event.vertex) ?? new Set());
-    const groups: IAutoMovieRecoverySlabConnectivityGroup[] = observe({
+    const observed: ReturnType<(typeof slab)["value"]> = slab.value({
       beforeMm: before.section.coordinateMm,
       afterMm: after.section.coordinateMm,
       before: before.faces,
@@ -293,10 +312,14 @@ export function extractRecoveryMeshSections(
         after.section.coordinateMm,
       ),
     });
+    if (!observed.success) {
+      stopped = observed;
+      break;
+    }
     intervals.push({
       beforeMm: before.section.coordinateMm,
       afterMm: after.section.coordinateMm,
-      groups,
+      groups: observed.value,
     });
     if (i % 64 === 0 || i === entries.length - 1) {
       const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.("slabs", i, entries.length - 1);
