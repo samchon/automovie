@@ -58,9 +58,16 @@ export function accessorReader(
   if (type === 5126)
     return (element: number, component: number): number =>
       data.getFloat32(offset(element, component), true);
-  if (type === 5121)
+  if (type === 5121) {
+    if (scale === 1)
+      return (element: number, component: number): number =>
+        data.getUint8(offset(element, component));
     return (element: number, component: number): number =>
       data.getUint8(offset(element, component)) * scale;
+  }
+  if (scale === 1)
+    return (element: number, component: number): number =>
+      data.getUint16(offset(element, component), true);
   return (element: number, component: number): number =>
     data.getUint16(offset(element, component), true) * scale;
 }

@@ -85,7 +85,7 @@ export function fitRecoveryImageSupportLoft(
         ],
       ),
     ];
-    const query: IAutoMovieCreateSupportSectionQuery.IResult =
+    const query: IAutoMovieCreateSupportSectionQuery.Query =
       AutoMovieEngineGeometry.createSupportSectionQuery({
         normals,
         minimumDirectionSine: policy.generation.minimumDirectionSine,
