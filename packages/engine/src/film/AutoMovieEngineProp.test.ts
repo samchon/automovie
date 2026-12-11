@@ -488,7 +488,7 @@ describe("AutoMovieEngineProp.forgeProp", (): void => {
               rotation: true,
               translation: false,
               scale: false,
-              influence: 1,
+              influence: -1,
             },
             {
               type: "aim",
@@ -499,6 +499,17 @@ describe("AutoMovieEngineProp.forgeProp", (): void => {
               worldUp: { x: 0, y: 1, z: 0 },
               influence: 2,
             },
+            {
+              type: "driven",
+              source: { kind: "node", node: "mirror", path: "weights" },
+              output: { kind: "node", node: "pivot", path: "weights" },
+            },
+            {
+              type: "driven",
+              source: { kind: "node", node: "pivot", path: "weights" },
+              output: { kind: "node", node: "mirror", path: "translation" },
+              curve: { points: [{ source: 1, output: 1 }, { source: 0, output: 2 }] },
+            },
           ],
         },
       },
@@ -508,7 +519,12 @@ describe("AutoMovieEngineProp.forgeProp", (): void => {
     assert.deepEqual(
       result.errors.map(({ kind, path, value }) => [kind, path, value]),
       [
+        ["range", "$input.articulation.profile.drivers[1].influence", -1],
         ["range", "$input.articulation.profile.drivers[2].influence", 2],
+        ["type", "$input.articulation.profile.drivers[3].inRange", undefined],
+        ["type", "$input.articulation.profile.drivers[3].outRange", undefined],
+        ["type", "$input.articulation.profile.drivers[4].output", { kind: "node", node: "mirror", path: "translation" }],
+        ["temporal", "$input.articulation.profile.drivers[4].curve.points[1].source", 0],
         ["type", "$input.articulation.profile.drivers[0]", [0, 1, 0]],
       ],
     );

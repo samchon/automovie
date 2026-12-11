@@ -9,6 +9,8 @@ import {
 
 import { bindProfile } from "../scene-graph/resolve/bindProfile";
 import { orderAuthoredValueDrivers } from "../scene-graph/resolve/orderValueDrivers";
+import { copyInfluenceFinding } from "../scene-graph/resolve/prepareApplyCopy";
+import { drivenDriverFindings } from "../scene-graph/resolve/prepareApplyDriven";
 import { profileSemanticKeys } from "../scene-graph/resolve/profileSemanticKeys";
 import { worldDriverInfluenceFinding } from "../scene-graph/resolve/validateInfluence";
 import type { IDeclaredNode } from "./IDeclaredNode";
@@ -172,13 +174,23 @@ export function gateArticulation(
   const canBind: boolean = out.items.length === prior;
   const driversPath: string = `${path}.profile.drivers`;
   for (const [index, driver] of profile.drivers.entries()) {
+    const source: string = `${driversPath}[${index}]`;
+    if (driver.type === "driven") {
+      out.items.push(...drivenDriverFindings(driver, source));
+      continue;
+    }
+    if (driver.type === "copy") {
+      const finding = copyInfluenceFinding(`${source}.influence`, driver.influence);
+      if (finding !== null) out.items.push(finding);
+      continue;
+    }
     if (driver.type !== "aim" && driver.type !== "ik") continue;
     const label: string = driver.type === "aim"
       ? "aim"
       : driver.solver === "twoBone" ? "two-bone IK" : "iterative IK";
     const finding = worldDriverInfluenceFinding(
       label,
-      `${driversPath}[${index}].influence`,
+      `${source}.influence`,
       driver.influence,
     );
     if (finding !== null) out.items.push(finding);
