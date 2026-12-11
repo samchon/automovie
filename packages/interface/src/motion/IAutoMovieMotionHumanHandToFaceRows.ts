@@ -64,6 +64,12 @@ export namespace IAutoMovieMotionHumanHandToFaceRows {
     /** The region the left hand works on at the same time; one hand when absent. */
     other?: AutoMovieHumanoidRegion;
 
+    /** With no region, place the target at eye level instead of in the reading posture. */
+    view?: "level";
+
+    /** With a face region, distance outward to a noncontact target in metres. */
+    outward?: number;
+
     /** The effector. */
     effector: IAutoMovieMotionHumanTouchEffector.IEffector;
 

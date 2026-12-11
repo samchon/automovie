@@ -22,6 +22,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanEntry } from "../../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanJointsAdd } from "../../action-channels/humanJointsAdd";
 import { humanJointsChannels } from "../../action-channels/humanJointsChannels";
@@ -165,7 +167,16 @@ export function plan(
   const bones: IAutoMovieResolvedBones = preparePoseBones(body)(
     context.entry.pose,
   );
-  const first: AutoMovieHumanSide = p.hand ?? "right";
+  const first: AutoMovieHumanSide = p.prop === undefined
+    ? AutoMovieMotionHumanEntry.free(context, {
+      side: AutoMovieMotionHumanDominance.hand(context, p.hand),
+      axis: "hand",
+    })
+    : AutoMovieMotionHumanEntry.held(context, {
+      prop: p.prop,
+      ...(p.hand === undefined ? {} : { side: p.hand }),
+      axis: "prop",
+    });
 
   // The acting hand's effector: the row's implied tool, or the point of
   // the prop that hand holds.
@@ -194,7 +205,9 @@ export function plan(
   // A second hand on the held prop takes the place of the row's other.
   if (row.other !== undefined && p.other === undefined) {
     const side: AutoMovieHumanSide = first === "right" ? "left" : "right";
-    hands.push({ side, name: row.other, place: region(side, row.other) });
+    const name: AutoMovieHumanoidRegion = handToFaceMirrored(row.other, first);
+    AutoMovieMotionHumanEntry.free(context, { side, axis: "hand" });
+    hands.push({ side, name, place: region(side, name) });
   }
 
   // The head turns as the hand arrives, or, drinking from a vessel, once
@@ -203,7 +216,7 @@ export function plan(
   // A held sheet's reader flexes the head by the measured reading flexion,
   // more where the line of sight to the sheet passes the eye's range.
   const head: number =
-    row.region === null
+    row.region === null && row.view !== "level"
       ? handToFaceSheetPrepareHead(context, first)(entry)
       : row.head;
   const turn: IAutoMovieMotionHumanJoints.Angles = prepareHumanHeadShare(0)(
@@ -360,6 +373,11 @@ export function plan(
     ),
   );
   const transport: number = Math.max(humanTimingTransport(far), reach);
+  // Alt Murphy et al. (2006), Table 2, give nominal forward and back
+  // transport of 1.15 and 1.77 s. Lengthen either span for a slower admitted reach.
+  const drinking: boolean = task.type === "named" && task.name === "drink";
+  const approach: number = drinking ? Math.max(1.15, transport) : transport;
+  const retract: number = drinking ? Math.max(1.77, transport) : transport;
   const repetition: number = prepareHumanTouchFormPeriod(
     body,
     row.kind,
@@ -370,11 +388,11 @@ export function plan(
   // interval lets the support withdraw before the holding arm returns.
   const timed: IAutoMovieMotionClock = motionMannerTime(
     motionClockPhrase({
-      prepare: transport,
+      prepare: approach,
       ...(support ? { delay: transport } : {}),
       attack: count * repetition,
       hold: hold + (support ? transport : 0),
-      retract: transport,
+      retract,
     }),
     modifiers,
   );
@@ -433,7 +451,7 @@ export function plan(
       ...(p.prop !== undefined && side === first
         ? { fingers: "keep" as const }
         : {}),
-      ...(name === null || (p.prop !== undefined && side === first)
+      ...(name === null || row.outward !== undefined || (p.prop !== undefined && side === first)
         ? {}
         : {
             contact: {

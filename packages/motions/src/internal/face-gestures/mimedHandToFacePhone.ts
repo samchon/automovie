@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
@@ -43,7 +44,7 @@ export function mimedHandToFacePhone(
       fix: "omit the prop, point, grasp and support handle",
     });
   const side: AutoMovieHumanSide = AutoMovieMotionHumanEntry.free(context, {
-    side: hand ?? "right",
+    side: AutoMovieMotionHumanDominance.hand(context, hand),
     axis: "hand",
   });
   const motion: IHumanPlan = {

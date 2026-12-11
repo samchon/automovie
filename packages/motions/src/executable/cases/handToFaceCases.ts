@@ -13,6 +13,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanFace } from "../../everyday/AutoMovieMotionHumanFace";
 import { ROWS as HAND_TO_FACE_ROWS } from "../../internal/held-prop/hand-to-face/ROWS";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../internal/touch-placement/HUMAN_TOUCH_FORM_FORMS";
 import { prepareHumanTouchEffectorAxis } from "../../internal/touch-placement/prepareHumanTouchEffectorAxis";
@@ -72,8 +73,8 @@ export function* handToFaceCases(
           body,
           AutoMovieMotionHumanChain.subject("a").play({
             name: "handToFace",
-            params: { kind: task },
-            template: () => { throw new Error("Hand-to-face capture requires a prepared hand-to-face template."); },
+            params: { kind: task, hand: "right" },
+            template: AutoMovieMotionHumanFace.handToFace,
           }),
         );
       } catch (error) {

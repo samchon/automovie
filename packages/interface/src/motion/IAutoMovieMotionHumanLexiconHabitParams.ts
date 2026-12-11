@@ -43,8 +43,8 @@ export interface IAutoMovieMotionHumanLexiconHabitParams {
    */
   photograph: Omit<
     IAutoMovieMotionHumanHandToFace.IParams,
-    "point" | "grasp" | "other" | "kind"
-  >;
+    "point" | "grasp" | "other" | "kind" | "prop"
+  > & Required<Pick<IAutoMovieMotionHumanHandToFace.IParams, "prop">>;
 
   /** A look at a held screen, as a phone read at the reading distance. */
   checkPhone: Omit<IAutoMovieMotionHumanHandToFace.IParams, "kind">;
@@ -87,13 +87,15 @@ export interface IAutoMovieMotionHumanLexiconHabitParams {
   blowNose: Omit<IAutoMovieMotionHumanHandToFace.IParams, "kind">;
 
   /** Cream rubbed on the face with both palms, twice up the cheeks. */
-  applyCream: Omit<IAutoMovieMotionHumanHandToFace.IParams, "kind" | "count">;
+  applyCream: Omit<
+    IAutoMovieMotionHumanHandToFace.IParams,
+    "kind" | "count" | "prop" | "point" | "grasp" | "other"
+  >;
 
-  /**
-   * Fanning oneself with a hand: six beats beside the face (first pass on the
-   * wave's stroke, provisional).
-   */
-  fanSelf: Omit<IAutoMovieMotionHumanGesture.IParams, "kind" | "count">;
+  /** Six beats beside the face with a free hand or a held fan. */
+  fanSelf:
+    | Omit<IAutoMovieMotionHumanGesture.IParams, "kind" | "count">
+    | IAutoMovieMotionHumanFanSelfHeld;
 
   /**
    * Smelling a held thing: brought under the nose and held, the head bowed to
@@ -108,16 +110,15 @@ export interface IAutoMovieMotionHumanLexiconHabitParams {
   >;
 
   /**
-   * A selfie: a phone held out before the eyes at the reading distance, the
-   * elbow-bent convention of about 30 cm, the head level, held a second and a
-   * half (provisional).
+   * A selfie: a held or implied phone at eye level on the performer's heading,
+   * with the screen facing the performer at the reading distance.
    */
   selfie: Omit<IAutoMovieMotionHumanHandToFace.IParams, "kind">;
 
   /**
-   * Lighting a cigarette: a flame brought to the cigarette's end before the
-   * lips, the head bowed to it (first pass with one hand; the second, cupping
-   * hand is not placed).
+   * A one-handed lighting gesture: a held or implied lighter brought toward
+   * the end of an implied cigarette. The occurrence only places the hand and
+   * emits a cue.
    */
   lightCigarette: Omit<IAutoMovieMotionHumanHandToFace.IParams, "kind">;
 
@@ -137,4 +138,19 @@ export interface IAutoMovieMotionHumanLexiconHabitParams {
 
   /** Bounce the heel from a seated posture. */
   seatedHeelBounce: IAutoMovieMotionHumanSeatedHeelBounce;
+}
+
+/** Fanning with a prop already in hand, away from the cheek. */
+export interface IAutoMovieMotionHumanFanSelfHeld extends Pick<
+  IAutoMovieMotionHumanHandToFace.IParams,
+  "hand" | "hold" | "manner"
+> {
+  /** The held fan's subject ID. */
+  prop: string;
+
+  /** The working site on the fan. */
+  point: string;
+
+  /** Clearance in metres, measured out from the cheek along its normal. */
+  distance: number;
 }
