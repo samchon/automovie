@@ -51,6 +51,21 @@ import {
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
+test("crouch prepares its requested balance at the named hold", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanEveryday.crouch({
+    ...motionActionContext(body, { balance: { by: "trunk" as const } }),
+    settled: true,
+  });
+  const lowest = motion.events.find(({ name }) => name === "lowest");
+  const ascend = motion.events.find(({ name }) => name === "ascend");
+  assert.ok(lowest && ascend && lowest.time < ascend.time);
+  assert.ok(motion.balanceWindow);
+  assert.equal(motion.balanceWindow.by, "trunk");
+  assert.equal(motion.balanceWindow.start, lowest.time);
+  assert.equal(motion.balanceWindow.end, ascend.time);
+});
+
 /**
  * A standing lean bears on the named fixture over its contact phase.
  *

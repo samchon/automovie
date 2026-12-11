@@ -128,14 +128,14 @@ export namespace AutoMovieMotionHumanBalance {
    * The family's centre must move monotonically along `axis` as the share
    * grows. The share is found on the centre's signed distance past `over`
    * along `axis` by the Illinois variant of regula falsi (Dowell and Jarratt
-   * 1971), one posture solve per step, until the centre lies within 0.1 mm of
-   * the point along the axis or a fixed budget of 30 steps is spent; the
-   * result depends only on the family, so it is the same on every run. Skill
+   * 1971), one posture solve per step, with a budget of 30 steps to bring the
+   * centre within 0.1 mm of the point along the axis. The result depends only
+   * on the family, so it is the same on every run. Skill
    * and seed change nothing here.
    *
    * Refusals: `base` (axis `posture`) when the centre lies on one side of the
-   * point at both ends of the family, so no member balances there; widen the
-   * family or move the point between its ends.
+   * point at both ends of the family or a sample never reaches the point
+   * within tolerance; use a continuous family that crosses the point.
    *
    * Source: static equilibrium of a body on a single support, its centre of
    * mass on the support's vertical.
