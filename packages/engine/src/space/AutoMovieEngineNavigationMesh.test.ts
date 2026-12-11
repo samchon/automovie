@@ -77,14 +77,15 @@ describe("AutoMovieEngineNavigationMesh routes", (): void => {
         result.errors[0]?.kind === "offFloor" &&
         result.errors[0].path === "$input.from";
     })(), "start off mesh");
-    assert.ok((() => {
-      const result = blocked.value.route(from, { ...to, y: 1 });
-      return !result.success &&
-        result.errors[0]?.kind === "offFloor" &&
-        result.errors[0].path === "$input.to";
-    })(), "end off mesh");
+    const elevated: IAutoMovieVector3 = { ...to, y: 1 };
+    const grounded = blocked.value.route(from, elevated);
+    assert.equal(grounded.success, false);
+    assert.equal(grounded.errors[0]?.kind, "offFloor");
+    assert.equal(grounded.errors[0]?.path, "$input.to");
+    assert.deepEqual(grounded.errors[0]?.location?.point, elevated);
+    assert.deepEqual(grounded.value, { type: "partial", route: walk.value });
     const offStart: IAutoMovieVector3 = point(0, 5);
-    const offGoal: IAutoMovieVector3 = { ...to, y: 1 };
+    const offGoal: IAutoMovieVector3 = elevated;
     const bothOutside = blocked.value.route(offStart, offGoal);
     assert.equal(bothOutside.success, false);
     assert.deepEqual(bothOutside.value, { type: "unavailable", origin: null });

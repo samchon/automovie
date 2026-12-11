@@ -790,6 +790,10 @@ describe("AutoMovieEngineBuiltRoute.plan", (): void => {
     assert.ok(outsideError?.kind === "offFloor" &&
         outsideError.end === "to" &&
         outsideError.space === "office", "a goal beyond the office floor is off-floor");
+    assert.ok(!outside.success && outside.value.type === "partial");
+    const officePrefix: IAutoMovieBuiltRoute.IRoute = outside.value.route;
+    assert.ok(vclose(officePrefix.waypoints[0]!, office.point));
+    assert.ok(vclose(officePrefix.waypoints.at(-1)!, { x: 14 - MOVER.radius, y: 0, z: 3 }, 1e-8));
     const cramped: IAutoMovieBuiltRoute.IResult = AutoMovieEngineBuiltRoute.plan(
       environment,
       {
