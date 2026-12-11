@@ -81,3 +81,73 @@ The chain appends the existing actions in service order. The hub retakes the sam
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 The chain records the public templates and leaves all body and prop preparation to those templates.
+
+# src/tasks/AutoMovieMotionHumanUtensilTasks.ts#AutoMovieMotionHumanUtensilTasks.IWheelStroke
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The angle uses signed degrees. The three spans are positive seconds.
+
+## @evidence contracts/development/design.md#principled-representation
+
+A fixed authored span separates hand transport, articulated travel and return.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The required values carry the authored angle and timing into both crank and fastener templates.
+
+# src/tasks/AutoMovieMotionHumanUtensilTasks.ts#AutoMovieMotionHumanUtensilTasks.IFastenerTurn
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The wrench is held. Its material site mates with the authored receiving site. Clearance is the approach and withdrawal length in metres.
+
+## @evidence contracts/development/design.md#principled-representation
+
+Two ordinary frame targets select the material participants. The common held-tool drive owns their shared angular trajectory.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The action adds the named sites and clearance to the shared stroke contract.
+
+# src/tasks/AutoMovieMotionHumanUtensilTasks.ts#AutoMovieMotionHumanUtensilTasks.IJackCrank
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The handle rides the jack's turn and the named hand starts unoccupied.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The action uses the held-mechanism drive and its declared handle frame. The jack owns the coupled lift.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The action names only the handle and hand beyond the shared stroke.
+
+# src/tasks/AutoMovieMotionHumanUtensilTasks.ts#AutoMovieMotionHumanUtensilTasks.IWheelReseat
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The hub and wheel specify matching sockets. The supporting hand closes on the wheel's other grip. The axial withdrawal is in metres and the phase lengths are in seconds.
+
+## @evidence contracts/development/design.md#principled-representation
+
+One lead grip owns the rigid placement. The support follows the same wheel up to the receiver's mount cue.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The actor's entry supplies the existing support and lead custody. Author the named sockets, opposing grip and axial course.
+
+# src/tasks/AutoMovieMotionHumanUtensilTasks.ts#AutoMovieMotionHumanUtensilTasks.IWheelService
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Give the staged components and the authored service courses. Separate working stations have explicit walking arrivals and kneeling entries.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The composition reuses the individual action contracts for turns, lifts and placement. Each named prop retains its identity across the actions.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The sequence accepts scene-dependent positions and phase lengths. It uses existing pickup, put-down, locomotion, kneel and custody.
