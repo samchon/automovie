@@ -42,6 +42,11 @@ export namespace playgroundObjectInstants {
     );
   }
 
+  interface IWaitingCheck {
+    blocked: ReadonlySet<string>;
+    errors: readonly IAutoMovieConstraintError[];
+  }
+
   /**
    * Refuse a composition whose waiting object waits on an action that is placed
    * only after that object: the action, or one before it in its performer's
@@ -49,18 +54,20 @@ export namespace playgroundObjectInstants {
    *
    * @param composition The composition.
    * @param waits The waiting objects' subjects (`waiting`).
-   * @returns Each unplaced or cyclic dependency, naming the affected object.
+   * @returns Each unplaced or cyclic dependency and the objects it blocks.
    */
   export function check(
     composition: IPlaygroundComposition,
     waits: ReadonlySet<string>,
-  ): IAutoMovieConstraintError[] {
+  ): IWaitingCheck {
     const errors: IAutoMovieConstraintError[] = [];
+    const blocked: Set<string> = new Set();
     for (const object of composition.objects ?? []) {
       if (!waits.has(object.subject)) continue;
       for (const instant of instants(object)) {
         const found: IFound | undefined = anchored(composition, instant.of);
         if (found === undefined) {
+          blocked.add(object.subject);
           errors.push(PlaygroundConstraintRefusal.finding(
             object.subject, "object.cue", instant,
             `The object ${object.subject} waits on ${instant.of}.${instant.event}, and the composition places no action anchored ${instant.of}`,
@@ -78,16 +85,18 @@ export namespace playgroundObjectInstants {
               (subject: string): boolean => subject === object.subject,
             ),
           );
-        if (cycle !== undefined)
+        if (cycle !== undefined) {
+          blocked.add(object.subject);
           errors.push(PlaygroundConstraintRefusal.finding(
             object.subject, "object.cue", instant,
             `The object ${object.subject} waits on ${instant.of}.${instant.event}, which is placed after ${found.performer.subject}'s ${cycle.anchor ?? cycle.name}, and that waits on ${object.subject}'s own cue tracks`,
             "Break the cycle by starting the object at an independent cue.",
             "temporal",
           ));
+        }
       }
     }
-    return errors;
+    return { blocked, errors };
   }
 
   /** Keep the playable chain prefix before the first unavailable object cue. */
@@ -185,35 +194,45 @@ export namespace playgroundObjectInstants {
   /**
    * Place each waiting object's instants on the held performance clock.
    *
-   * Each key waits for the latest of its authored instants.
+   * Each key waits for the latest of its authored instants. Unplaced keys
+   * keep their references so that the waiting motion stays at its entry.
    */
   export function placed(
     composition: IPlaygroundComposition,
     performance: AutoMovieMotionHumanPerformance,
-  ): IAutoMovieResult<IPlaygroundComposition, IAutoMovieMotionError, null> {
+    waiting: ReadonlySet<string>,
+  ): IAutoMovieResult<IPlaygroundComposition, IAutoMovieMotionError> {
     const times = new Map<IPlaygroundComposition.IInstant, number>();
     const errors: IAutoMovieMotionError[] = [];
     const warnings: IAutoMovieMotionError[] = [];
-    for (const instant of new Set((composition.objects ?? []).flatMap(instants))) {
+    const objects: IPlaygroundComposition.IObject[] = composition.objects ?? [];
+    const pending: ReadonlySet<IPlaygroundComposition.IInstant> = new Set(
+      objects.filter((object) => waiting.has(object.subject)).flatMap(instants),
+    );
+    for (const instant of pending) {
       const found = performance.time(instant);
       if (found.success) times.set(instant, found.value);
       else errors.push(...found.errors);
       warnings.push(...(found.warnings ?? []));
     }
     const findings = warnings.length === 0 ? {} : { warnings };
-    if (errors.length > 0)
-      return { success: false, value: null, errors, ...findings };
-    function second(at: IPlaygroundComposition.Seconds): number {
+    function second(at: IPlaygroundComposition.Seconds): IPlaygroundComposition.Seconds {
       if (typeof at === "number") return at;
-      return Math.max(...at.map((instant) => times.get(instant)!));
+      let latest: number = -Infinity;
+      for (const instant of at) {
+        const time: number | undefined = times.get(instant);
+        if (time === undefined) return at;
+        latest = Math.max(latest, time);
+      }
+      return latest;
     }
     const value: IPlaygroundComposition = {
       ...composition,
-      objects: (composition.objects ?? []).map(
+      objects: objects.map(
         (
           object: IPlaygroundComposition.IObject,
         ): IPlaygroundComposition.IObject =>
-          instants(object).length === 0
+          !waiting.has(object.subject)
             ? object
             : {
                 ...object,
@@ -249,7 +268,9 @@ export namespace playgroundObjectInstants {
               },
       ),
     };
-    return { success: true, value, ...findings };
+    return errors.length === 0
+      ? { success: true, value, ...findings }
+      : { success: false, value, errors, ...findings };
   }
 
   /*

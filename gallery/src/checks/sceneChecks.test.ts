@@ -6,6 +6,7 @@ import { describe, test } from "vitest";
 import { BakedTake } from "../baked/BakedTake";
 import { PlaygroundAddress } from "../playground/PlaygroundAddress";
 import { PlaygroundConstraintRefusal } from "../playground/package/PlaygroundConstraintRefusal";
+import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SCENES } from "../scenes/SCENES";
 import { SCENE_FPS } from "../scenes/SCENE_FPS";
@@ -113,6 +114,65 @@ test("an earlier sampled warning does not hide a later error", (): void => {
   observe(PlaygroundConstraintRefusal.sampled(found, "carrier", 4, { x: 0, y: 0, z: 4 }));
   assert.deepEqual(warnings, [firstWarning]);
   assert.deepEqual(errors, [firstError]);
+});
+
+test("an unavailable vehicle cue holds its prop and dependent action while other motion plays", (): void => {
+  const { act, object, person } = SceneBuild;
+  const route: NonNullable<IPlaygroundComposition.IObject["trajectory"]> = {
+    cruise: 1,
+    legs: [{ kind: "straight", length: 4 }],
+  };
+  const composition: IPlaygroundComposition = {
+    version: 3,
+    seed: "independent-vehicle-cues",
+    performers: [
+      person("starter", "m1", 0, 0, 0, [
+        act("stand", { hold: 0.5 }, { anchor: "ready" }),
+        act("stand", { hold: 3 }),
+      ]),
+      person("observer", "m1", -2, 0, 0, [
+        act("stand", { hold: 0.5 }, { anchor: "still" }),
+        act("stand", { hold: 1 }, { anchor: "dependent", sync: { of: "held:trajectory", event: "depart" } }),
+      ]),
+    ],
+    mutuals: [],
+    objects: [
+      {
+        ...object("released", "createCar", "sedan", 4, 0),
+        trajectory: { ...route, at: [{ of: "ready", event: "end" }] },
+      },
+      {
+        ...object("held", "createCar", "sedan", 7, 0),
+        trajectory: { ...route, at: [{ of: "ready", event: "unplayed" }] },
+      },
+    ],
+  };
+  const [releasedObject, heldObject] = composition.objects!;
+  for (const unavailable of [
+    { of: "ready", event: "unplayed" },
+    { of: "missing", event: "end" },
+    { of: "dependent", event: "end" },
+  ]) {
+    const prepared = PlaygroundPerformance.prepare({
+      ...composition,
+      objects: [releasedObject!, { ...heldObject!, trajectory: { ...route, at: [unavailable] } }],
+    });
+    assert(!prepared.success && prepared.value !== null);
+    if (unavailable.of === "ready")
+      assert(prepared.errors.some((finding) => finding.domain === "motion" && finding.axis === "event" && finding.value === "unplayed"));
+    else {
+      const cause = prepared.errors.find((finding) => finding.domain === "constraint" && finding.path === "object.cue");
+      assert.deepEqual(cause?.value, unavailable);
+    }
+    const film = prepared.value.performance;
+    const released = film.prop("released");
+    const held = film.prop("held");
+    assert(released(2).position.z > released(0).position.z + 0.5);
+    assert.deepEqual(held(2), held(0));
+    assert.deepEqual(film.segments("observer").map(({ id }) => id), ["still"]);
+    const departed = film.time({ of: "held:trajectory", event: "depart" });
+    assert(!departed.success && departed.value === null);
+  }
 });
 
 describe("sceneChecks.CHECKS", () => {

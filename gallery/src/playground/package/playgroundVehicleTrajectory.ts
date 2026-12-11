@@ -101,10 +101,13 @@ export function playgroundVehicleTrajectory(
       errors.push(...known.errors);
       continue;
     }
-    const keys: IPlacedKey[] = source.flatMap((key) => {
+    const keys: IPlacedKey[] = [];
+    for (const key of source) {
       const seconds = placed(key.seconds);
-      return seconds === undefined ? [] : [{ seconds, value: key.value }];
-    });
+      if (seconds === undefined) break;
+      keys.push({ seconds, value: key.value });
+    }
+    if (source.length !== 0 && keys.length === 0) continue;
     if (
       keys[0]?.seconds !== 0 ||
       keys.some(
