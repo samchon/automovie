@@ -226,7 +226,7 @@ export function prepareArmWrestleRole(
         fix: "reduce the pin angle or bring the seated arms nearer the support faces",
       });
     if (AutoMovieEngineVector3.distance(hand.worldPosition, wristGoal.point) > AutoMovieEngineFilmTolerance.SITE ||
-        AutoMovieEngineQuaternion.angle(hand.worldRotation, wristGoal.rotation) > AutoMovieEngineFilmTolerance.SITE_ATTITUDE)
+        AutoMovieEngineQuaternion.angle(hand.worldRotation, wristGoal.rotation) * 180 / Math.PI > AutoMovieEngineFilmTolerance.SITE_ATTITUDE)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach", axis: "clasp", value: partner,
         reason: "the displayed hand does not follow the paired clasp through its turn",
