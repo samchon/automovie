@@ -26,13 +26,13 @@ export function playRockPaperScissors(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanPlay.IRockPaperScissors>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { side, sign, flexion, pump } = context.params;
-  const entered = admitHumanEntryBase(context, ["standing", "seated"]);
+  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing", "seated"]);
   if (!entered.success) return entered;
-  const hand = admitHumanEntryFreeHand(context, { side, axis: "side" });
+  const hand: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: "side" });
   if (!hand.success) return hand;
   const range = { kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum" } as const;
-  const beatTime = admitHumanNumericRange("beat", context.params.beat, range);
-  const held = admitHumanNumericRange("hold", context.params.hold, range);
+  const beatTime: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("beat", context.params.beat, range);
+  const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", context.params.hold, range);
   if (!beatTime.success || !held.success)
     return {
       success: false, value: null,

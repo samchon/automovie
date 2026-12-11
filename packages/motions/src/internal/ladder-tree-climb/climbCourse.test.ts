@@ -30,7 +30,7 @@ describe("climbCourse", () => {
     );
     const context = motionActionContext(body, {}, { props: [ladder], tempo: 1.6 });
 
-    const prepared = requireMotionValue(climbCourse(
+    const prepared: Extract<ReturnType<typeof climbCourse>, { success: true }>["value"] = requireMotionValue(climbCourse(
       context,
       { type: "ladder", ladder: "ladder", rungs: 1, grips: "rails" },
       6.5,
@@ -39,7 +39,7 @@ describe("climbCourse", () => {
     assert.equal(prepared.ends?.kind, "hanging");
     assert.ok(prepared.events.some((e) => e.name === "move1"));
 
-    const refused = readMotionFinding(climbCourse(
+    const refused: ReturnType<typeof readMotionFinding> = readMotionFinding(climbCourse(
       context,
       { type: "ladder", ladder: "ladder", rungs: 0, grips: "rails" },
       6.5,
@@ -70,7 +70,7 @@ describe("climbCourse", () => {
       },
     );
 
-    const prepared = requireMotionValue(climbCourse(
+    const prepared: Extract<ReturnType<typeof climbCourse>, { success: true }>["value"] = requireMotionValue(climbCourse(
       context,
       { type: "branches", tree: "oak", to: 0 },
       7.2,

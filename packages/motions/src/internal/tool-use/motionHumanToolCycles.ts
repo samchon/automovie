@@ -68,6 +68,7 @@ import { prepareUseToolTarget } from "./prepareUseToolTarget";
 import { useToolClock } from "./useToolClock";
 import { useToolPose } from "./useToolPose";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare a held tool's measured reach, recurring work and return once. */
@@ -393,7 +394,7 @@ export function motionHumanToolCycles(
   function compose(
     frame: IAutoMovieMotionHumanArmTarget.Frame,
   ): IAutoMovieMotionHumanActionPlan {
-    return composeMotionHumanAction({
+    return requireHumanValidation(composeMotionHumanAction({
       base,
       clock,
       contact: "contact1",
@@ -408,7 +409,7 @@ export function motionHumanToolCycles(
           weight,
         }),
       ],
-    });
+    }));
   }
   const composed: IAutoMovieMotionHumanActionPlan = compose(target);
   // The fingers stay closed on the tool as the grip left them.

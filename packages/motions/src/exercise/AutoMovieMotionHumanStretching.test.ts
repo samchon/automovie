@@ -42,7 +42,7 @@ describe("AutoMovieMotionHumanStretching.stretch", () => {
   test("bends the side within the lean's own joints on a body that leaves a spinal joint free", async () => {
     // The fixture body leaves `upperChest` free. Summing a free joint's range
     // once asked the lean for an infinite angle, which it refused.
-    const prepared = requireMotionValue(AutoMovieMotionHumanStretching.stretch(
+    const prepared: Extract<ReturnType<typeof AutoMovieMotionHumanStretching.stretch>, { success: true }>["value"] = requireMotionValue(AutoMovieMotionHumanStretching.stretch(
       motionActionContext<IAutoMovieMotionHumanStretch.IParams>(await fixture(), {
         kind: "overheadSide",
         depth: "mild",

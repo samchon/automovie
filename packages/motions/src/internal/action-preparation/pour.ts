@@ -46,7 +46,7 @@ import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-
 export function pour(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPour.IParams>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const result = readHumanValidation(context, () => prepare(context));
+  const result: ReturnType<typeof readHumanValidation<ReturnType<typeof prepare>>> = readHumanValidation(context, () => prepare(context));
   return result.success ? result.value : result;
 }
 

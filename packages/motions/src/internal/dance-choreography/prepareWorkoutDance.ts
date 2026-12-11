@@ -68,7 +68,7 @@ export function prepareWorkoutDance(
       end: "end",
       ...feet,
     });
-    const action = prepareHumanSupportedAction(context, phases, feetPlaced, (base) => AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    const action: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(context, phases, feetPlaced, (base) => AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases: clock.success ? phases : { ...phases, events: () => [] },
       base,
       family: "dance",

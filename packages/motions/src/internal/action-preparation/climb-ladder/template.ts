@@ -63,13 +63,13 @@ export function template(
     ladder: HumanLadder(context, context.params.ladder),
   }));
   if (!checked.success) return checked;
-  const { count, ladder } = checked.value;
+  const { count, ladder }: typeof checked.value = checked.value;
   if (context.params.landing !== undefined) {
     const landing = context.params.landing;
-    const planned = readHumanValidation(context, () => planLadderAccess(context, ladder, landing));
+    const planned: ReturnType<typeof readHumanValidation<ReturnType<typeof planLadderAccess>>> = readHumanValidation(context, () => planLadderAccess(context, ladder, landing));
     if (!planned.success) return planned;
-    const access = planned.value;
-    const action = access.value;
+    const access: typeof planned.value = planned.value;
+    const action: typeof access.value = access.value;
     if (action === null) return noHumanMotionValue(access);
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -85,7 +85,7 @@ export function template(
       }),
     );
   }
-  const measured = readHumanValidation(context, () => prepareLadderCourse(
+  const measured: ReturnType<typeof readHumanValidation<ReturnType<typeof prepareLadderCourse>>> = readHumanValidation(context, () => prepareLadderCourse(
     context,
     context.params.ladder,
     ladder,
@@ -94,7 +94,7 @@ export function template(
     context.params.manner,
   ));
   if (!measured.success) return measured;
-  const { phases, stances, defaults, closes } = measured.value;
+  const { phases, stances, defaults, closes }: typeof measured.value = measured.value;
 
   return withLadder(
     AutoMovieMotionHumanAuthoring.prepareResult(context, {
@@ -128,7 +128,7 @@ export function template(
   function withLadder(
     prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult>,
   ): IAutoMovieResult<IAutoMovieMotionHumanClimbLadder.IPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanClimbLadder.IPrepared | null> {
-    const action = prepared.value;
+    const action: typeof prepared.value = prepared.value;
     return action === null ? noHumanMotionValue(prepared) : { ...prepared, value: { ...action, ladder } };
   }
 }

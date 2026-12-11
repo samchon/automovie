@@ -17,6 +17,6 @@ export function prepareHumanCrawl(
   if (props.kind === "inchworm") return prepareInchwormCrawl(occurrence);
   const planned = motionHumanCrawl(occurrence);
   if (planned.value === null) return noHumanMotionValue(planned);
-  const plan = planned.value;
+  const plan: typeof planned.value = planned.value;
   return { ...planned, value: { ...prepareHumanPlan(plan), end: plan.end } };
 }

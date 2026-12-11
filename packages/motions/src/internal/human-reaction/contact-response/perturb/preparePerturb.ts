@@ -419,8 +419,8 @@ export function preparePerturb(
   }
   const recovered = absorb(context, outcome, push);
   warnings.push(...(recovered.warnings ?? []));
-  const recovery = recovered.value;
+  const recovery: typeof recovered.value = recovered.value;
   if (recovery === null) return { ...noHumanMotionValue(recovered), warnings };
-  const placed = preparedRecovery(recovery);
+  const placed: ReturnType<typeof preparedRecovery> = preparedRecovery(recovery);
   return { ...recovered, value: placed.value, warnings };
 }

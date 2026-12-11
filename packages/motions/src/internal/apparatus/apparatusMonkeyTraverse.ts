@@ -14,13 +14,13 @@ export function apparatusMonkeyTraverse(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanApparatus.IMonkeyTraverse>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { entry, ...route }: AutoMovieMotionHumanApparatus.IMonkeyTraverse = context.params;
-  const course = AutoMovieMotionHumanBase.prepareRopeTraverse(context, {
+  const course: ReturnType<typeof AutoMovieMotionHumanBase.prepareRopeTraverse> = AutoMovieMotionHumanBase.prepareRopeTraverse(context, {
       ...route,
       kind: "traverse",
       style: "monkey",
       ...(entry === undefined ? {} : { entry }),
   });
-  const placed = course.value;
+  const placed: typeof course.value = course.value;
   if (placed === null) return noHumanMotionValue(course);
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases: placed.phases,

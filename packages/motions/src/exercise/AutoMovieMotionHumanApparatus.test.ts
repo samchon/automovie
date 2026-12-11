@@ -15,6 +15,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -276,7 +277,7 @@ describe("exercise apparatus hold plan", () => {
         "stances[0].holds[0].target",
       ],
     ] as const) {
-      const refusal = readMotionFinding(AutoMovieMotionHumanApparatus.hold({
+      const refusal: IAutoMovieMotionError = readMotionFinding(AutoMovieMotionHumanApparatus.hold({
             ...context,
             params: { ...context.params, ...props },
       }));
@@ -325,10 +326,10 @@ describe("exercise rope swing template plan", () => {
       y: pivot.y - radius - 0.25 - (restHip.y - 0.005),
       z: hips.z + restHip.x,
     });
-    const timing: IAutoMovieMotionHumanFlight.ISwung = AutoMovieMotionHumanFlight.swung(
+    const timing: IAutoMovieMotionHumanFlight.ISwung = requireMotionValue(AutoMovieMotionHumanFlight.swung(
       neutral,
       { anchor, landing },
-    );
+    ));
     const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
       neutral.entry.pose,
     );
@@ -574,7 +575,9 @@ describe("rope monkey traverse", () => {
 
   test("The base command prepares a hands-only course on its own clock, and invalid entries are refused", async () => {
     const { body, rope, tilted, params, remaining, context } = await stage();
-    const handsOnly = requireMotionValue(AutoMovieMotionHumanBase.prepareRopeTraverse(context, {
+    const handsOnly: Extract<
+      ReturnType<typeof AutoMovieMotionHumanBase.prepareRopeTraverse>, { success: true }
+    >["value"] = requireMotionValue(AutoMovieMotionHumanBase.prepareRopeTraverse(context, {
       ...params,
       kind: "traverse",
       style: "hang",
@@ -622,7 +625,7 @@ describe("rope monkey traverse", () => {
       { kind: "base", axis: "base", context: { ...context, params: remaining } },
     ];
     for (const expected of refusals) {
-      const refusal = readMotionFinding(
+      const refusal: IAutoMovieMotionError = readMotionFinding(
         AutoMovieMotionHumanApparatus.monkeyTraverse(expected.context),
       );
       assert.equal(refusal.kind, expected.kind);
@@ -912,7 +915,7 @@ describe("rope monkey traverse", () => {
         },
       ];
       for (const control of controls) {
-        const refusal = readMotionFinding(
+        const refusal: IAutoMovieMotionError = readMotionFinding(
           AutoMovieMotionHumanApparatus.monkeyTraverse(control.context),
         );
         assert.equal(refusal.kind, control.kind);
@@ -1298,7 +1301,8 @@ describe("exercise rope traverse template plan", () => {
         },
       ],
     });
-    const plan = requireMotionValue(AutoMovieMotionHumanApparatus.ropeTraverse(context));
+    const plan: IAutoMovieMotionHumanPrepared =
+      requireMotionValue(AutoMovieMotionHumanApparatus.ropeTraverse(context));
     assert.equal(plan.ends?.kind, "hanging");
     assert.equal(plan.decisive, "settle");
     assert.ok(nclose(plan.end, 1.7));
@@ -1320,7 +1324,7 @@ describe("exercise rope traverse template plan", () => {
     assert.equal(plan.interrupts.ropeTraverse?.[0]?.window.start, "settle");
     assert.deepEqual(plan.interrupts.ropeTraverse?.[0]?.keep, ["grip"]);
 
-    const refusal = readMotionFinding(
+    const refusal: IAutoMovieMotionError = readMotionFinding(
       AutoMovieMotionHumanApparatus.ropeTraverse({
         ...context,
         params: { ...params, seconds: 0 },

@@ -35,7 +35,7 @@ export function prepareHumanConduct(
     start: "start",
     end: "end",
   });
-  const authored = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const authored: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases: figure.success ? phases : { end: phases.end, events: () => [] },
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: held.success

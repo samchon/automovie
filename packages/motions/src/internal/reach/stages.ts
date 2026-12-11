@@ -144,7 +144,7 @@ export function stages(
         );
         if (stroke.warnings !== undefined) warnings.push(...stroke.warnings);
         if (!stroke.success) return stroke;
-        const stroked = stroke.value;
+        const stroked: typeof stroke.value = stroke.value;
         variations.push(...stroked.variations);
         uses.push(...stroked.uses);
         return {

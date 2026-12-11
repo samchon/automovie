@@ -97,7 +97,7 @@ export function prepareHammerTurn(
       ends: "standing",
     }),
     (base) => {
-      const turning = AutoMovieMotionHumanAuthoring.over(context, [base]);
+      const turning: ReturnType<typeof AutoMovieMotionHumanAuthoring.over> = AutoMovieMotionHumanAuthoring.over(context, [base]);
       const hands = p.implement === undefined
         ? SIDES.flatMap((side) => [
             AutoMovieMotionHumanHand.shape(turning, {

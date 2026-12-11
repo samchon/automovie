@@ -52,12 +52,12 @@ type WallSitInstant = "start" | "enter" | "seated" | "release" | "end" | "relax"
 export function prepareWallSit(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWorkout.IWallSit>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const entered = admitHumanEntryBase(context, ["standing"]);
+  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
   if (!entered.success) return entered;
-  const planted = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
   if (!planted.success) return planted;
   const { on, manner } = context.params;
-  const hold = admitHumanNumericRange("hold", context.params.hold ?? HOLD, {
+  const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", context.params.hold ?? HOLD, {
     kind: "range", minimum: 0, maximum: null, unit: "s",
   });
   if (!hold.success) return hold;

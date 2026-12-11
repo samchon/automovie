@@ -605,7 +605,7 @@ describe("AutoMovieMotionHumanSport", () => {
       sexed.skeleton,
       sexed.profile,
     );
-    const refused = readMotionFinding(play(unsexed));
+    const refused: ReturnType<typeof readMotionFinding> = readMotionFinding(play(unsexed));
     assert.equal(refused.kind, "participant");
     assert.equal(refused.axis, "sex");
   });
@@ -619,7 +619,7 @@ describe("AutoMovieMotionHumanSport", () => {
         ),
       );
     assert.ok(requireMotionValue(await play(0)).end > 0);
-    const refused = readMotionFinding(await play(-0.1));
+    const refused: ReturnType<typeof readMotionFinding> = readMotionFinding(await play(-0.1));
     assert.equal(refused.kind, "parameter");
     assert.equal(refused.axis, "hold");
   });

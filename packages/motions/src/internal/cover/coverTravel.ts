@@ -21,14 +21,14 @@ export function coverTravel(
   route: IAutoMovieMotionHumanBase.IRoute,
   defaults: readonly IAutoMovieMotionHumanDefault.IUse[],
 ): ReturnType<typeof prepareHumanSupportedAction> {
-  const measured = AutoMovieMotionHumanBase.route(context, route);
+  const measured: ReturnType<typeof AutoMovieMotionHumanBase.route> = AutoMovieMotionHumanBase.route(context, route);
   if (measured.value === null) return noHumanMotionValue(measured);
-  const { duration: seconds } = measured.value;
+  const { duration: seconds }: typeof measured.value = measured.value;
   const phases: IAutoMovieMotionHumanPhases<"move" | "start" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "move", length: seconds, fixed: true, event: false }],
     });
-  const travelled = AutoMovieMotionHumanBase.travel(context, {
+  const travelled: ReturnType<typeof AutoMovieMotionHumanBase.travel> = AutoMovieMotionHumanBase.travel(context, {
       ...route,
       phases,
       start: "start",

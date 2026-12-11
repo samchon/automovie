@@ -53,6 +53,7 @@ import {
 import {
   composeMotionHumanAction,
 } from "../../phase-clock/composeMotionHumanAction";
+import { requireHumanValidation } from "../../human-refusal-diagnostics/requireHumanValidation";
 import {
   prepareMixHumanPosture,
 } from "../../rider-placement/equestrian/prepareMixHumanPosture";
@@ -392,7 +393,7 @@ export function bearer(
       primitive: IAutoMovieMotionHumanPrimitive,
     ): readonly AutoMovieMotionHumanChannel[] => primitive.channels,
   );
-  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+  const composed: IAutoMovieMotionHumanActionPlan = requireHumanValidation(composeMotionHumanAction({
     base: {
       end,
       events: [],
@@ -401,7 +402,7 @@ export function bearer(
     },
     clock: props.phases.clock,
     primitives,
-  });
+  }));
   const prepared: IAutoMovieMotionHumanActionPlan =
     composed.prepare?.() ?? composed;
   const plan: IHumanPlan = {

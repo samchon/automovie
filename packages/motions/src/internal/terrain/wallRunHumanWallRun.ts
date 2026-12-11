@@ -254,7 +254,7 @@ export function wallRunHumanWallRun(
       },
     );
   }
-  const hanging = AutoMovieMotionHumanBase.hang(context, { phases, stances });
+  const hanging: ReturnType<typeof AutoMovieMotionHumanBase.hang> = AutoMovieMotionHumanBase.hang(context, { phases, stances });
   if (!hanging.success) return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: hanging,
@@ -283,7 +283,7 @@ export function wallRunHumanWallRun(
       ?? phases.time("wallStep");
     const share: number = end / phases.end;
     const { ends: _end, ...hang } = base;
-    const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases: {
         ...phases,
         end,
@@ -318,7 +318,7 @@ export function wallRunHumanWallRun(
       warnings: [...(hanging.warnings ?? []), ...(arc.warnings ?? []), ...(prepared.warnings ?? [])],
     };
   }
-  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     interrupts: {},
     yields: [],
     phases,

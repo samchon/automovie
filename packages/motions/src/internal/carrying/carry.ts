@@ -113,7 +113,7 @@ export function carry(
     ...(p.pace === undefined ? {} : { pace: p.pace }),
     manner,
   };
-  const measured = AutoMovieMotionHumanBase.route(context, route);
+  const measured: ReturnType<typeof AutoMovieMotionHumanBase.route> = AutoMovieMotionHumanBase.route(context, route);
   if (measured.value === null) return noHumanMotionValue(measured);
   const routed: IAutoMovieMotionHumanBase.IRouted = measured.value;
   // The hold grows in over the ramp, never past half the walk's steps.
@@ -128,7 +128,7 @@ export function carry(
       ],
     });
 
-  const travelled = AutoMovieMotionHumanBase.travel(context, {
+  const travelled: ReturnType<typeof AutoMovieMotionHumanBase.travel> = AutoMovieMotionHumanBase.travel(context, {
     ...route, phases, start: "start", end: "end",
   });
   const warnings = [...(measured.warnings ?? []), ...(travelled.warnings ?? [])];

@@ -258,7 +258,7 @@ describe("sport butterfly template plan", () => {
       [0, {}, "parameter", "cycles"],
       [1, { tempo: 1.01 }, "parameter", "tempo"],
     ] as const) {
-      const refusal = readMotionFinding(AutoMovieMotionHumanSwimming.butterfly(
+      const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanSwimming.butterfly(
             motionActionContext(
               body,
               { ...params, cycles },

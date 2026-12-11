@@ -340,7 +340,7 @@ export function planSprintStart(
   // Feet on a placed block bear on that prop, so its frame carries them.
   const footSupport: IAutoMovieMotionHumanContactWindow["support"] =
     p.on === undefined ? { kind: "ground" } : { kind: "prop", subject: p.on };
-  const composed = composeMotionHumanAction({
+  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
     base: humanBaseStill(clock.end, entry, [
       {
         part: "leftFoot",
@@ -375,7 +375,7 @@ export function planSprintStart(
     primitives,
     contact: "set",
   });
-  const action = composed.value;
+  const action: typeof composed.value = composed.value;
   if (action === null) return noHumanMotionValue(composed);
   const value: ISprintStartPlan = {
     plan: {

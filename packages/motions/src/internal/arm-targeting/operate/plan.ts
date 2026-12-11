@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPhrase,
@@ -19,6 +20,7 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionManner,
   IAutoMovieMotionTarget,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
@@ -61,6 +63,14 @@ import { prepareHumanArmTargetPoint } from "../prepareHumanArmTargetPoint";
 import type { IPlanStroke } from "./IPlanStroke";
 import { balance as operateBalance } from "./balance";
 import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import { requireHumanValidation } from "../../human-refusal-diagnostics/requireHumanValidation";
+
+type IOperationResult = IAutoMovieResult<
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionPlan | null
+>;
 
 /**
  * Plan an operation.
@@ -70,12 +80,27 @@ import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMot
 export function plan(
   entered: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,
 ): IAutoMovieMotionHumanActionPlan {
+  return requireHumanValidation(prepareOperatePlan(entered));
+}
+
+/** Prepare the mechanism plan and keep the composition's located findings. */
+export function prepareOperatePlan(
+  entered: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,
+): IOperationResult {
+  const prepared: IAutoMovieResult<IOperationResult, IAutoMovieMotionError, null> =
+    readHumanValidation(entered, () => prepare(entered));
+  return prepared.success ? prepared.value : prepared;
+}
+
+function prepare(
+  entered: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,
+): IOperationResult {
   const routed: IOperateInsertRouteRouted = operateInsertRoute(entered, {
     reach: HUMAN_OPERATE_REACH,
     pace: HUMAN_OPERATE_PACE.slide,
     width: HUMAN_OPERATE_WIDTH.insert,
   });
-  if (routed.plan !== undefined) return routed.plan;
+  if (routed.plan !== undefined) return { success: true, value: routed.plan };
   const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams> =
     routed.context;
   const body: IAutoMovieMotionHumanBody = context.body;
@@ -98,7 +123,7 @@ export function plan(
   // On a prop that articulates, the hand follows the part the prop poses
   // and the operation drives that articulation; a held prop inserted into
   // a socket is moved by the hand that holds it.
-  const part: IAutoMovieMotionHumanOperateDrive.IPart | undefined =
+  const part: ReturnType<typeof operateDrivePreparePart> =
     mechanism.kind === "insert"
       ? undefined
       : operateDrivePreparePart(
@@ -293,7 +318,7 @@ export function plan(
   };
   function compose(
     arm: IAutoMovieMotionHumanPrimitive,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): ReturnType<typeof composeMotionHumanAction> {
     return composeMotionHumanAction({
       base,
       clock,
@@ -306,26 +331,31 @@ export function plan(
       ],
     });
   }
-  const composed: IAutoMovieMotionHumanActionPlan = compose(
+  const composed: ReturnType<typeof composeMotionHumanAction> = compose(
     humanArmPhraseStroke(stroke),
   );
-  const declared = {
+  if (composed.value === null) return { ...composed, value: null };
+  const declared: Pick<
+    IAutoMovieMotionHumanActionPlan, "balanceWindow" | "variations" | "drives"
+  > = {
     ...humanPhysicsDeclared(context.params, window),
     variations,
     ...(part === undefined
       ? {}
       : { drives: [operateDriveDrive(part, clock)] }),
   };
-  return {
-    ...composed,
+  const motion: IAutoMovieMotionHumanActionPlan = composed.value;
+  const value: IAutoMovieMotionHumanActionPlan = {
+    ...motion,
     ...declared,
-    ...(composed.prepare === undefined
+    ...(motion.prepare === undefined
       ? {}
       : {
           prepare: (): IAutoMovieMotionHumanActionPlan => ({
-            ...composed.prepare!(),
+            ...motion.prepare!(),
             ...declared,
           }),
         }),
   };
+  return { ...composed, value };
 }

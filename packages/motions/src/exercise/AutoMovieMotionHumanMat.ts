@@ -172,7 +172,7 @@ export namespace AutoMovieMotionHumanMat {
         duration: recover, event: "stood",
       },
     ];
-    const supported = AutoMovieMotionHumanBase.support(context, { stances, on, ends: { kind: "standing" } });
+    const supported: ReturnType<typeof AutoMovieMotionHumanBase.support> = AutoMovieMotionHumanBase.support(context, { stances, on, ends: { kind: "standing" } });
     if (supported.value === null) return noHumanMotionValue(supported);
     const end: number | undefined = supported.value.end;
     if (end === undefined) {
@@ -333,11 +333,11 @@ export namespace AutoMovieMotionHumanMat {
   export function sidePlank(
     context: IAutoMovieMotionHumanActionContext<ISidePlank>,
   ): ReturnType<typeof planned> {
-    const held = admitHumanNumericRange("hold", context.params.hold, {
+    const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", context.params.hold, {
       kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
     });
     if (!held.success) return held;
-    const hold = held.value;
+    const hold: typeof held.value = held.value;
     return planned(
       context,
       "front",
@@ -364,11 +364,11 @@ export namespace AutoMovieMotionHumanMat {
   export function plank(
     context: IAutoMovieMotionHumanActionContext<IPlank>,
   ): ReturnType<typeof planned> {
-    const held = admitHumanNumericRange("hold", context.params.hold, {
+    const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", context.params.hold, {
       kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
     });
     if (!held.success) return held;
-    const hold = held.value;
+    const hold: typeof held.value = held.value;
     return planned(
       context,
       "front",
@@ -588,11 +588,11 @@ export namespace AutoMovieMotionHumanMat {
   export function sunSalutation(
     context: IAutoMovieMotionHumanActionContext<ISunSalutation>,
   ): ReturnType<typeof AutoMovieMotionHumanTerrain.support> {
-    const held = admitHumanNumericRange("hold", context.params.hold ?? 0, {
+    const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", context.params.hold ?? 0, {
       kind: "range", minimum: 0, maximum: null, unit: "s",
     });
     if (!held.success) return held;
-    const hold = held.value;
+    const hold: typeof held.value = held.value;
     return AutoMovieMotionHumanTerrain.support({
       ...context,
       params: {
@@ -613,16 +613,16 @@ export namespace AutoMovieMotionHumanMat {
     params: ISet,
     on?: IAutoMovieMotionTarget,
   ): ReturnType<typeof planned> {
-    const repetitions = admitHumanNumericRange("count", params.count, {
+    const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", params.count, {
       kind: "range", minimum: 1, maximum: Number.MAX_SAFE_INTEGER, whole: true, unit: "",
     });
     if (!repetitions.success) return repetitions;
-    const held = admitHumanNumericRange("hold", params.hold ?? 0, {
+    const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", params.hold ?? 0, {
       kind: "range", minimum: 0, maximum: null, unit: "s",
     });
     if (!held.success) return held;
-    const count = repetitions.value;
-    const hold = held.value;
+    const count: typeof repetitions.value = repetitions.value;
+    const hold: typeof held.value = held.value;
     const rest = matStances.rest(row.family);
     return planned(
       context,

@@ -19,7 +19,7 @@ export function floorCrawl(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const crawling = AutoMovieMotionHumanBase.crawl(context, context.params);
   if (crawling.value === null) return noHumanMotionValue(crawling);
-  const base = crawling.value;
+  const base: typeof crawling.value = crawling.value;
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases: AutoMovieMotionHumanPhases.sequence(context, {
       phases: [

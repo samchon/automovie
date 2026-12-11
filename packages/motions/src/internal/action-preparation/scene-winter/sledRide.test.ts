@@ -71,18 +71,18 @@ describe("sledRide", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const hips: number =
       2 * (body.measure.hipHalfWidth + body.measure.thighRadius);
-    const unseated = readMotionFinding(
+    const unseated: ReturnType<typeof readMotionFinding> = readMotionFinding(
       ride(body, "flexibleFlyer54", {
         seat: { at: { x: 0, y: 0.17, z: 0 }, yaw: 0 },
       }),
     );
     assert.equal(unseated?.axis, "seat");
-    const missing = readMotionFinding(
+    const missing: ReturnType<typeof readMotionFinding> = readMotionFinding(
       ride(body, "flexibleFlyer54", { deck: "roof" }),
     );
     assert.equal(missing?.axis, "deck");
     assert.equal(missing?.value, "roof");
-    const narrow = readMotionFinding(
+    const narrow: ReturnType<typeof readMotionFinding> = readMotionFinding(
       ride(body, "flexibleFlyer54", { deck: "leftRail" }),
     );
     assert.equal(narrow?.axis, "deck");

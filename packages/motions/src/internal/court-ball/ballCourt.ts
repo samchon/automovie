@@ -88,7 +88,7 @@ export function ballCourt(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IParams>,
   kind: Kind,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const result = readHumanValidation(context, () => prepare(context, kind));
+  const result: ReturnType<typeof readHumanValidation<ReturnType<typeof prepare>>> = readHumanValidation(context, () => prepare(context, kind));
   return result.success ? result.value : result;
 }
 
@@ -259,7 +259,7 @@ function prepare(
   const extend: boolean = kind === "setShot" || kind === "handballThrow";
   const arms: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = hands.map(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPartOutcome => {
-      const arm = AutoMovieMotionHumanReach.prepareArm(context, {
+      const arm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(context, {
         phases,
         side,
         stages: stages(side),

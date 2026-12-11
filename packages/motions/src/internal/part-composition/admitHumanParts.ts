@@ -39,7 +39,7 @@ export function admitHumanParts(
   let count: number = Math.min(...failures.map(({ part }) => part));
   while (count > 0) {
     const kept: Parts = [props.base, ...props.parts.slice(0, count - 1)];
-    const conflicts = check(context, kept, props.phases.end);
+    const conflicts: IHumanPartRefusal[] = check(context, kept, props.phases.end);
     if (conflicts.length === 0) return { success: false, value: kept, errors };
     errors.push(...conflicts.map(({ finding }) => finding));
     count = Math.min(...conflicts.map(({ part }) => part));
@@ -52,7 +52,8 @@ function check(
   parts: Parts,
   end: number,
 ): IHumanPartRefusal[] {
-  const modifiers = admitHumanModifiers(parts);
+  const modifiers: ReturnType<typeof admitHumanModifiers> =
+    admitHumanModifiers(parts);
   // Body regions share one vocabulary across performers (the acting body's);
   // a context without a body knows none, and keeps every site exclusive.
   const conflicts: IHumanPartRefusal[] = [

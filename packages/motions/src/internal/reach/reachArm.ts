@@ -17,8 +17,8 @@ export function reachArm<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IArm<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
-  const prepared = AutoMovieMotionHumanReach.prepareArm(context, props);
+  const prepared: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(context, props);
   for (const warning of prepared.warnings ?? []) context.notice?.(warning);
-  const { base, part } = requireHumanValidation(prepared);
+  const { base, part }: Extract<typeof prepared, { success: true }>["value"] = requireHumanValidation(prepared);
   return joinHumanParts([...base, part]);
 }

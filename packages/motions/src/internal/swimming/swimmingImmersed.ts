@@ -19,7 +19,7 @@ import { AutoMovieMotionHumanWater } from "../../perform/AutoMovieMotionHumanWat
 export function swimmingImmersed(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwimImmersed>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
-  const base = AutoMovieMotionHumanWater.prepareImmersed(context);
+  const base: ReturnType<typeof AutoMovieMotionHumanWater.prepareImmersed> = AutoMovieMotionHumanWater.prepareImmersed(context);
   if (!base.success) return base;
   const phases: IAutoMovieMotionHumanPhases<"start" | "immersed" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {

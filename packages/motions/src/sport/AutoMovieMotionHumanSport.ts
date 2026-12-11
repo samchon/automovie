@@ -230,7 +230,7 @@ export namespace AutoMovieMotionHumanSport {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrossingVault>,
   ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
     const crossing = AutoMovieMotionHumanCrossing.prepareVault(context);
-    const vault = crossing.value;
+    const vault: typeof crossing.value = crossing.value;
     if (vault === null) return noHumanMotionValue(crossing);
     const phases: IAutoMovieMotionHumanPhases<"crossing" | "start" | "end"> =
       AutoMovieMotionHumanPhases.sequence(context, {
@@ -303,7 +303,7 @@ export namespace AutoMovieMotionHumanSport {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IParams>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
     const result = planBallSport(context);
-    const planned = result.value;
+    const planned: typeof result.value = result.value;
     if (planned === null) return noHumanMotionValue(result);
     // A row of the skill (`setShot`, `volleyDig`) is cut into by its family.
     const value = "interrupts" in planned
@@ -622,7 +622,7 @@ export namespace AutoMovieMotionHumanSport {
           ...(p.implement === undefined ? {} : { implement: p.implement }),
         },
     );
-    const plan = result.value;
+    const plan: typeof result.value = result.value;
     if (plan === null) return noHumanMotionValue(result);
     const value = preparePlanned(context, plan, "racket", result.success ? ["stand", "walk", "racket"] : []);
     return { ...result, value };

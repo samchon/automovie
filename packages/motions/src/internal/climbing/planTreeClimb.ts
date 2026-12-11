@@ -215,7 +215,7 @@ export function planTreeClimb(
       },
     },
   );
-  const source = prepared.value;
+  const source: typeof prepared.value = prepared.value;
   if (source === null) return noHumanMotionValue(prepared);
   const plan: IAutoMovieMotionHumanActionPlan = {
     ...source,

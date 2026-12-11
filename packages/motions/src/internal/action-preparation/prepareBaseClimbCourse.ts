@@ -53,7 +53,7 @@ function prepareCourse(
         ? "down"
         : "up";
       if (route.landing === undefined) {
-        const read = readHumanValidation(at, (): IAutoMovieResult<IClimbPlan, IAutoMovieMotionError, IClimbPlan | null> => {
+        const read: ReturnType<typeof readHumanValidation<IAutoMovieResult<IClimbPlan, IAutoMovieMotionError, IClimbPlan | null>>> = readHumanValidation(at, (): IAutoMovieResult<IClimbPlan, IAutoMovieMotionError, IClimbPlan | null> => {
           if (direction === "down") return { success: true, value: planHumanAction(
             prepareLadderDescent(at, route.ladder, HumanLadder(at, route.ladder), count, route.grips ?? "rungs"),
             at,
@@ -65,7 +65,7 @@ function prepareCourse(
             count,
             route.grips ?? "rungs",
           );
-          const prepared = planHumanHang(at, {
+          const prepared: ReturnType<typeof planHumanHang> = planHumanHang(at, {
             phases: course.phases,
             stances: course.stances,
             braced: true,
@@ -103,7 +103,7 @@ function prepareCourse(
       return carry(prepared.value);
     }
     case "branches": {
-      const prepared = readHumanValidation(at, () => planTreeClimb({
+      const prepared: ReturnType<typeof readHumanValidation<ReturnType<typeof planTreeClimb>>> = readHumanValidation(at, () => planTreeClimb({
         ...at,
         params: route.to === "ground"
           ? { kind: "descend", tree: route.tree, branch: "entered", drop: false }
@@ -116,7 +116,7 @@ function prepareCourse(
       return course.success ? course.value : course;
     }
     case "rope": {
-      const course = readHumanValidation(at, () => prepareBaseRopeCourse(
+      const course: ReturnType<typeof readHumanValidation<ReturnType<typeof prepareBaseRopeCourse>>> = readHumanValidation(at, () => prepareBaseRopeCourse(
         context,
         route,
         hands ?? ["left", "right"],
@@ -128,9 +128,9 @@ function prepareCourse(
   }
 
   function carry(source: ReturnType<typeof planLadderAccess>): IAutoMovieResult<IClimbPlan, IAutoMovieMotionError, IClimbPlan | null> {
-    const action = source.value;
+    const action: typeof source.value = source.value;
     if (action === null) return noHumanMotionValue(source);
-    const placed = readHumanValidation(at, () => planHumanAction(action, at));
+    const placed: ReturnType<typeof readHumanValidation<ReturnType<typeof planHumanAction>>> = readHumanValidation(at, () => planHumanAction(action, at));
     if (!placed.success)
       return source.success
         ? { ...placed, ...(source.warnings === undefined ? {} : { warnings: source.warnings }) }

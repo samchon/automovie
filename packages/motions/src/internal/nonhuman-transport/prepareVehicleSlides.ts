@@ -183,7 +183,7 @@ export function prepareVehicleSlides<Link extends string>(
           const admitted = ideal(s);
           if (!admitted.success)
             throw new RangeError(admitted.errors[0]!.reason, { cause: admitted.errors });
-          const base = admitted.value;
+          const base: typeof admitted.value = admitted.value;
           const steer =
             centre.x > 0
               ? base.left + frame.left

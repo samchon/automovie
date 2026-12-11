@@ -10,7 +10,7 @@ import { trajectoryHumanElbowPathLaid } from "./trajectoryHumanElbowPathLaid";
 /** A trajectory of integer knots, each one more than the one before, that fails where asked. */
 function counted(
   body: IAutoMovieMotionHumanBody,
-  fail: (index: number) => Error | undefined,
+  fail: (index: number) => Error | HumanLimbVanishedRefusal | undefined,
 ): ITrajectoryHumanElbowPathTrajectory<number> {
   return {
     body,
@@ -20,12 +20,12 @@ function counted(
       throw new Error("the fitted path reads no posture");
     },
     first: (): number => {
-      const error: Error | undefined = fail(0);
+      const error: ReturnType<typeof fail> = fail(0);
       if (error !== undefined) throw error;
       return 10;
     },
     next: (index: number, before: number): number => {
-      const error: Error | undefined = fail(index);
+      const error: ReturnType<typeof fail> = fail(index);
       if (error !== undefined) throw error;
       return before + 1;
     },

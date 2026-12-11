@@ -79,7 +79,7 @@ export function stretch(
     return numbered.value;
   }
   const enter: number = read("stretch.enter");
-  const held = admitHumanNumericRange("hold", context.params.hold ?? read("stretch.hold"), {
+  const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", context.params.hold ?? read("stretch.hold"), {
     kind: "range", minimum: 0, maximum: null, unit: "s",
   });
   if (!held.success) return held;

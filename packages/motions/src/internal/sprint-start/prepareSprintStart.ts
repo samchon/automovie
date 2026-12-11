@@ -36,16 +36,16 @@ import { planSprintStart } from "./planSprintStart";
 export function prepareSprintStart(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAthletics.IParams>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const measured = readHumanValidation(context, () => planSprintStart(context));
+  const measured: ReturnType<typeof readHumanValidation<ReturnType<typeof planSprintStart>>> = readHumanValidation(context, () => planSprintStart(context));
   if (!measured.success) return measured;
-  const result = measured.value;
-  const planned = result.value;
+  const result: typeof measured.value = measured.value;
+  const planned: typeof result.value = result.value;
   if (planned === null) return noHumanMotionValue(result);
   const start: ReturnType<typeof planHumanAction> = planHumanAction(
     planned.plan,
     context,
   );
-  const base = prepareHumanPlan(start);
+  const base: ReturnType<typeof prepareHumanPlan> = prepareHumanPlan(start);
   if (!result.success) return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases: { end: start.end, events: () => [] },
     base: { ...result, value: base },

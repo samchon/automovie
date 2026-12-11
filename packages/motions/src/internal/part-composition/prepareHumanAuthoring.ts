@@ -46,9 +46,10 @@ export function prepareHumanAuthoringResult(
   }
   const metadata: Pick<IPreparedResult, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
-  const [base, ...parts] = kept;
+  const [base, ...parts]: readonly IAutoMovieMotionHumanPreparedPart[] = kept;
   if (base === undefined) return { success: false, value: null, errors, ...metadata };
-  const admitted = admitHumanParts(context, { phases: props.phases, base, parts });
+  const admitted: ReturnType<typeof admitHumanParts> =
+    admitHumanParts(context, { phases: props.phases, base, parts });
   if (keeping && admitted.success) {
     const value: IAutoMovieMotionHumanPrepared = compose({ ...props, base, parts });
     if (props.decisive === undefined || value.decisive !== undefined)
@@ -73,8 +74,12 @@ export function prepareHumanAuthoringResult(
   if (!admitted.success) errors.push(...admitted.errors);
   if (admitted.value === null)
     return { success: false, value: null, errors, ...metadata };
-  const { decisive: _decisive, interrupts: _interrupts, ...retained } = props;
-  const [keptBase, ...keptParts] = admitted.value;
+  const {
+    decisive: _decisive, interrupts: _interrupts, ...retained
+  }: IAutoMovieMotionHumanAuthoring.IPrepareResult = props;
+  const [keptBase, ...keptParts]: readonly [
+    IAutoMovieMotionHumanPreparedPart, ...IAutoMovieMotionHumanPreparedPart[],
+  ] = admitted.value;
   const value: IAutoMovieMotionHumanPrepared = compose({
     ...retained,
     phases: { end: props.phases.end, events: () => [] },
@@ -110,7 +115,7 @@ function compose(props: IPrepare): IAutoMovieMotionHumanPrepared {
     ),
     ...added.events,
   ];
-  const missing =
+  const missing: boolean =
     props.decisive !== undefined &&
     !events.some(
       (event: IAutoMovieMotionEvent): boolean =>

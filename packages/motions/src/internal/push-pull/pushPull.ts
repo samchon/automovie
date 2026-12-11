@@ -53,11 +53,11 @@ export function pushPull(
       reason: "the stationary load needs a push or pull direction",
       fix: "choose push or pull for a planted bearing",
     });
-    const timed = admitHumanNumericRange("duration", params.duration ?? 0, {
+    const timed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("duration", params.duration ?? 0, {
       kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
     });
     if (!timed.success) return timed;
-    const duration = timed.value;
+    const duration: typeof timed.value = timed.value;
     const planned = AutoMovieMotionHumanCustody.press(context, { ...placement, direction });
     if (!planned.success) return planned;
     const press: IAutoMovieMotionHumanCustody.IPreparedPress = planned.value;
@@ -89,9 +89,9 @@ export function pushPull(
       reason: "a moved load needs the walk's destination",
       fix: "give `to`, world metres",
     });
-  const entered = admitHumanEntryBase(context, ["standing"]);
+  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
   if (!entered.success) return entered;
-  const planted = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
   if (!planted.success) return planted;
   const measured: IAutoMovieMotionHumanCustody.IMeasurePush = {
     ...placement,
@@ -123,7 +123,7 @@ export function pushPull(
         : {}),
   });
   if (planned.value === null) return noHumanMotionValue(planned);
-  const walk = planned.value;
+  const walk: typeof planned.value = planned.value;
   const phases: IAutoMovieMotionHumanPhases<"start" | "roll" | "release" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "roll", length: walk.end, fixed: true }],

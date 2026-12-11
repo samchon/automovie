@@ -287,7 +287,7 @@ describe("exercise workout template plan rings", () => {
         { kind: "prop", subject: "bar", point: "leftRing" },
         { kind: "prop", subject: "bar", point: "rightRing" },
       ], "the dead hang retains two grips on one bar");
-    const refused = readMotionFinding(AutoMovieMotionHumanWorkout.hangRings({
+    const refused: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanWorkout.hangRings({
           ...context,
           params: { ...params, hold: 0 },
     }));

@@ -144,13 +144,13 @@ export function planBallSport(
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     body.measure;
-  const admittedCount = admitHumanNumericRange("count", p.count ?? 4, {
+  const admittedCount: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", p.count ?? 4, {
     kind: "range", minimum: 1, maximum: Number.MAX_SAFE_INTEGER, whole: true, unit: "",
   });
   if (!admittedCount.success) return admittedCount;
-  const count = admittedCount.value;
+  const count: typeof admittedCount.value = admittedCount.value;
   const hold: number = p.hold ?? HOLD;
-  const admittedHold = admitHumanNumericRange("hold", hold, {
+  const admittedHold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", hold, {
     kind: "range", minimum: 0, maximum: Number.MAX_VALUE, unit: "s",
   });
   if (!admittedHold.success) return admittedHold;
@@ -523,7 +523,7 @@ export function planBallSport(
       break;
     }
   }
-  const composed = composeMotionHumanAction({
+  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
     base: humanBaseStill(clock.end, entry, humanBasePlants()),
     clock,
     primitives,

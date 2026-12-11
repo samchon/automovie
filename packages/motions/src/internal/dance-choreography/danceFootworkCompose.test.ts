@@ -42,7 +42,7 @@ describe("danceFootworkCompose", () => {
       ],
     };
 
-    const plan = requireMotionValue(
+    const plan: Extract<ReturnType<typeof danceFootworkCompose>, { success: true }>["value"] = requireMotionValue(
       danceFootworkCompose(body, entry, trajectory, { kind: "ground" }),
     );
     assert.equal(plan.end, 2);

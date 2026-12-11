@@ -33,7 +33,7 @@ import { RELEASE_CUTS } from "./RELEASE_CUTS";
 export function planHumanCry(
   context: IAutoMovieMotionHumanActionContext,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const hand = admitHumanEntryFreeHand(context, {
+  const hand: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, {
     side: "right",
     axis: "hand",
   });

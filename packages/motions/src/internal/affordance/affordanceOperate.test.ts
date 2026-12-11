@@ -14,6 +14,7 @@ import { AutoMovieMotionHumanAffordance } from "../../affordance/AutoMovieMotion
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 
 import { affordanceOperate } from "./affordanceOperate";
@@ -36,11 +37,11 @@ describe("affordanceOperate", () => {
         },
       },
     };
-    return affordanceOperate({
+    return requireMotionValue(affordanceOperate({
       ...motionActionContext<IAutoMovieMotionHumanOperate.IParams>(body, params, { seed }),
       skill: motionActionContext.skill(p, seed),
       ...(styleSeed === undefined ? {} : { styleSeed }),
-    });
+    }));
   }
 
   function value(motion: IAutoMovieMotionHumanPrepared, key: string, nth: number = 0): number {
@@ -95,10 +96,10 @@ describe("affordanceOperate", () => {
     // The arms the operation drives, as its posture tracks declare them: an
     // arm only hung or swung is left out of `driven`.
     function arms(hand: "left" | "right"): string[] {
-      const motion: IAutoMovieMotionHumanPrepared = affordanceOperate({
+      const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(affordanceOperate({
         ...motionActionContext<IAutoMovieMotionHumanOperate.IParams>(body, params, { seed: "take" }),
         dominance: { hand, foot: hand },
-      });
+      }));
       return [
         ...new Set(
           motion.tracks.flatMap((t) =>
@@ -148,13 +149,13 @@ describe("affordanceOperate", () => {
       fixed: true,
     });
     const load: IAutoMovieMotionHumanOperateMechanismHinge.ILoad = {
-      ...AutoMovieArchetypeDoor.hingeResistance(door),
+      ...requireArchetypeFixture(AutoMovieArchetypeDoor.hingeResistance(door)),
       maxForce: 35,
     };
     function prepare(
       applied: IAutoMovieMotionHumanOperateMechanismHinge.ILoad,
       tempo: number = 1,
-    ) {
+    ): ReturnType<typeof AutoMovieMotionHumanAffordance.operate> {
       return AutoMovieMotionHumanAffordance.operate(
         motionActionContext<IAutoMovieMotionHumanOperate.IParams>(
           body,

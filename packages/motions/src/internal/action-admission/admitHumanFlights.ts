@@ -11,7 +11,7 @@ export function admitHumanFlights(
   base: IAutoMovieMotionHumanPreparedPart,
   parts: readonly IAutoMovieMotionHumanPreparedPart[],
 ): IHumanPartRefusal | undefined {
-  let flights = 0;
+  let flights: number = 0;
   let conflicting: number | undefined;
   for (const [i, part] of parts.entries()) {
     flights += part.flights;

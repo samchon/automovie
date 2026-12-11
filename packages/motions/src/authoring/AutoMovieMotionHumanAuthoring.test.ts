@@ -48,8 +48,8 @@ import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-ref
  */
 describe("act influence", () => {
   test("A prepared pose addition opens and closes smoothly over a held base", async () => {
-    const body = await humanFixtureBody("m-average");
-    const context = motionActionContext(body, {});
+    const body: Awaited<ReturnType<typeof humanFixtureBody>> = await humanFixtureBody("m-average");
+    const context: ReturnType<typeof motionActionContext<Record<never, never>>> = motionActionContext(body, {});
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "wait", length: 0.5, fixed: true },
@@ -201,8 +201,8 @@ describe("act report", () => {
   }
 
   test("Preparing an act assembles its public records and refuses contradictory parts", async () => {
-    const body = await humanFixtureBody("m-average");
-    const context = motionActionContext(body, {});
+    const body: Awaited<ReturnType<typeof humanFixtureBody>> = await humanFixtureBody("m-average");
+    const context: ReturnType<typeof motionActionContext<Record<never, never>>> = motionActionContext(body, {});
     const base = preparedMotion.part();
     const phases =
       AutoMovieMotionHumanPhases.sequence(context, {
@@ -342,7 +342,7 @@ describe("act report", () => {
       axis: string,
       decisive?: string,
     ): void => {
-      const result = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      const result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases,
         base,
         parts,
@@ -446,17 +446,17 @@ describe("act report", () => {
 });
 
 test("Authored part outcomes retain diagnostics and the supported display", async () => {
-  const body = await humanFixtureBody("m-average");
-  const context = motionActionContext(body, {});
+  const body: Awaited<ReturnType<typeof humanFixtureBody>> = await humanFixtureBody("m-average");
+  const context: ReturnType<typeof motionActionContext<Record<never, never>>> = motionActionContext(body, {});
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "support", length: 1, fixed: true },
       { name: "unplayedPhase", length: 1, fixed: true },
     ],
   });
-  const base = preparedMotion.part({ events: [{ name: "supported", time: 0 }] });
-  const prefix = preparedMotion.part({ events: [{ name: "placed", time: 0.5 }] });
-  const later = preparedMotion.part({ events: [{ name: "unplayedPart", time: 1 }] });
+  const base: ReturnType<typeof preparedMotion.part> = preparedMotion.part({ events: [{ name: "supported", time: 0 }] });
+  const prefix: ReturnType<typeof preparedMotion.part> = preparedMotion.part({ events: [{ name: "placed", time: 0.5 }] });
+  const later: ReturnType<typeof preparedMotion.part> = preparedMotion.part({ events: [{ name: "unplayedPart", time: 1 }] });
   function missing(
     axis: string,
     filmTime: number,
@@ -470,17 +470,17 @@ test("Authored part outcomes retain diagnostics and the supported display", asyn
       fix: "name the parameter",
     }, filmTime, undefined, severity);
   }
-  const warning = missing("posture", 0.5, "warning");
-  const first = missing("first.reach", 0.75);
-  const second = missing("second.reach", 1.25);
+  const warning: ReturnType<typeof missing> = missing("posture", 0.5, "warning");
+  const first: ReturnType<typeof missing> = missing("first.reach", 0.75);
+  const second: ReturnType<typeof missing> = missing("second.reach", 1.25);
 
-  const admitted = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const admitted: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases, base: { success: true, value: base, warnings: [warning] }, parts: [prefix],
   });
   assert.equal(admitted.success, true);
   assert.equal(admitted.warnings?.[0], warning);
 
-  const failed = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const failed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts: [
@@ -494,14 +494,14 @@ test("Authored part outcomes retain diagnostics and the supported display", asyn
   assert.equal(failed.warnings?.[0], warning);
   assert.deepEqual(failed.value?.events.map(({ name }) => name), ["supported", "placed"]);
 
-  const unavailable = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const unavailable: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases, base: { success: false, value: null, errors: [first] }, parts: [later],
   });
   assert.equal(unavailable.success, false);
   assert.equal(unavailable.value, null);
   assert.equal(unavailable.errors[0], first);
 
-  const conflicting = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const conflicting: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: preparedMotion.part({ modifiers: ["nod"] }),
     parts: [
@@ -543,8 +543,8 @@ test("Authored part outcomes retain diagnostics and the supported display", asyn
  */
 describe("act stack", () => {
   test("Prepared parts compose in order within each evaluation stage", async () => {
-    const body = await humanFixtureBody("m-average");
-    const context = motionActionContext(body, {});
+    const body: Awaited<ReturnType<typeof humanFixtureBody>> = await humanFixtureBody("m-average");
+    const context: ReturnType<typeof motionActionContext<Record<never, never>>> = motionActionContext(body, {});
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "act", length: 2, fixed: true }],
     });
@@ -678,8 +678,8 @@ describe("act weapon", () => {
   }
 
   test("Preparing an act assembles its bone-local weapon capsules and strike record", async () => {
-    const body = await humanFixtureBody("m-average");
-    const context = motionActionContext(body, {});
+    const body: Awaited<ReturnType<typeof humanFixtureBody>> = await humanFixtureBody("m-average");
+    const context: ReturnType<typeof motionActionContext<Record<never, never>>> = motionActionContext(body, {});
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "act", length: 2, fixed: true, event: false }],
     });

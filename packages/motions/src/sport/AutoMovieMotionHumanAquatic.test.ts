@@ -200,7 +200,7 @@ describe("sport aquatic surface plan", () => {
         [1, { base: { kind: "standing" } }, "base", "base"],
         [1.5, {}, "parameter", "cycles"],
       ] as const) {
-        const refusal = readMotionFinding(fixed(
+        const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(fixed(
               motionActionContext(
                 body,
                 { water: 0.8, cycles },
@@ -253,7 +253,7 @@ describe("sport aquatic surface plan", () => {
       [{ ...tread, cycles: 1.5 }, {}, "parameter", "cycles"],
       [{ ...falter, cycles: 2 }, {}, "parameter", "cycles"],
     ] as const) {
-      const refusal = readMotionFinding(prepare(row, overrides));
+      const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(prepare(row, overrides));
       assert.deepStrictEqual([refusal.kind, refusal.axis], [kind, axis], `${row.kind} refuses ${axis}`);
     }
 

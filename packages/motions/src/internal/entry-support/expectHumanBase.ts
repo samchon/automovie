@@ -14,7 +14,8 @@ export function expectHumanBase(
   context: IAutoMovieMotionHumanActionContext,
   kind: "standing" | "seated" | "kneeling" | "lying",
 ): void {
-  const admitted = admitExpectedHumanBase(context, kind);
+  const admitted: IAutoMovieResult<undefined, IAutoMovieMotionError, null> =
+    admitExpectedHumanBase(context, kind);
   if (!admitted.success) requireHumanValidation(admitted);
 }
 

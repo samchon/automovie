@@ -198,7 +198,7 @@ export function preparePlanNamedVault(
       trajectory,
     );
     if (!support.success) return support;
-    const supported = support.value;
+    const supported: typeof support.value = support.value;
     // The palm already touches the top as it settles before its support
     // window and still touches it while it peels off after, so its published
     // contact spans both.

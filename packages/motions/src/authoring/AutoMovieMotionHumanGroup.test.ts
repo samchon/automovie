@@ -200,14 +200,14 @@ describe("group crowd contact", () => {
         },
       },
     };
-    const { duration } = requireMotionValue(AutoMovieMotionHumanBase.route(context, route));
+    const { duration }: Extract<ReturnType<typeof AutoMovieMotionHumanBase.route>, { success: true }>["value"] = requireMotionValue(AutoMovieMotionHumanBase.route(context, route));
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "walk", length: duration, fixed: true },
         { name: "rest", length: 0.5, still: true },
       ],
     });
-    const base = requireMotionValue(AutoMovieMotionHumanBase.travel(context, {
+    const base: Extract<ReturnType<typeof AutoMovieMotionHumanBase.travel>, { success: true }>["value"] = requireMotionValue(AutoMovieMotionHumanBase.travel(context, {
       ...route,
       phases,
       start: "walk",
@@ -608,14 +608,14 @@ describe("group crowd station", () => {
         },
       }),
     };
-    const { duration } = requireMotionValue(AutoMovieMotionHumanBase.route(context, route));
+    const { duration }: Extract<ReturnType<typeof AutoMovieMotionHumanBase.route>, { success: true }>["value"] = requireMotionValue(AutoMovieMotionHumanBase.route(context, route));
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "walk", length: duration, fixed: true },
         { name: "rest", length: 0.5, still: true },
       ],
     });
-    const base = requireMotionValue(AutoMovieMotionHumanBase.travel(context, {
+    const base: Extract<ReturnType<typeof AutoMovieMotionHumanBase.travel>, { success: true }>["value"] = requireMotionValue(AutoMovieMotionHumanBase.travel(context, {
       ...route,
       phases,
       start: "walk",

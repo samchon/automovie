@@ -197,9 +197,10 @@ describe("entity aircraft flight", () => {
       empty.errors.map(({ cause, path }) => [cause, path]),
       [["legs", "$input.course.legs"], ["propellerBinding", "$input.propeller"]],
     );
-    const held = empty.value.pose(empty.value.end + 1);
-    assert.ok(vclose(held.root.position, course.start.position));
-    assert.deepEqual(held.travels, {});
+    const emptyHold: ReturnType<typeof empty.value.pose> =
+      empty.value.pose(empty.value.end + 1);
+    assert.ok(vclose(emptyHold.root.position, course.start.position));
+    assert.deepEqual(emptyHold.travels, {});
     bankedPass();
   });
 

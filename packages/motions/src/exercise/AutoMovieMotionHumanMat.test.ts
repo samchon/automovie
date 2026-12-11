@@ -172,10 +172,10 @@ describe("exercise mat template plan", () => {
   test("Invalid counts and holds refuse", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     for (const count of [0, 1.5]) {
-      const refusal = readMotionFinding(AutoMovieMotionHumanMat.pushUp(motionActionContext(body, { count })));
+      const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanMat.pushUp(motionActionContext(body, { count })));
       assert.deepStrictEqual([refusal?.kind, refusal?.path], ["parameter", "count"], `count ${count} refuses`);
     }
-    const still = readMotionFinding(AutoMovieMotionHumanMat.plank(motionActionContext(body, { hold: 0 })));
+    const still: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanMat.plank(motionActionContext(body, { hold: 0 })));
     assert.deepStrictEqual([still?.kind, still?.path], ["parameter", "hold"], "a zero hold refuses");
   });
 });
@@ -299,7 +299,7 @@ describe("exercise mat floor rows", () => {
 
   test("A negative hold is refused", async () => {
     const { context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1, hold: -1 });
-    const refused = readMotionFinding(AutoMovieMotionHumanMat.crunch(context));
+    const refused: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanMat.crunch(context));
     assert.deepEqual([refused?.kind, refused?.path], ["parameter", "hold"]);
   });
 });
@@ -427,10 +427,10 @@ describe("exercise mat template plan variants", () => {
       [{ count: 1, on: BENCH }, "on"],
     ];
     for (const [params, axis] of cases) {
-      const refusal = readMotionFinding(AutoMovieMotionHumanMat.pushUp(motionActionContext(body, params)));
+      const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanMat.pushUp(motionActionContext(body, params)));
       assert.deepStrictEqual([refusal?.kind, refusal?.path], ["parameter", axis], `${params.variant ?? "standard"} refuses on ${axis}`);
     }
-    const hold = readMotionFinding(AutoMovieMotionHumanMat.sidePlank(motionActionContext(body, { hold: 0 })));
+    const hold: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanMat.sidePlank(motionActionContext(body, { hold: 0 })));
     assert.deepStrictEqual([hold?.kind, hold?.path], ["parameter", "hold"], "a zero side-plank hold refuses");
   });
 
@@ -455,7 +455,7 @@ describe("exercise mat template plan variants", () => {
       stayed.events.every(({ name }) => name !== "stepIn" && name !== "stood"),
       "a round that stays does not step in or stand",
     );
-    const negative = readMotionFinding(AutoMovieMotionHumanMat.sunSalutation(motionActionContext(body, { hold: -1 })));
+    const negative: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanMat.sunSalutation(motionActionContext(body, { hold: -1 })));
     assert.deepStrictEqual([negative?.kind, negative?.path], ["parameter", "hold"], "a negative hold refuses");
   });
 });

@@ -7004,29 +7004,39 @@ describe("base travel", () => {
         return { success: true, value: [] };
       },
     };
-    const emptyBeat = requireMotionValue(AutoMovieMotionHumanBase.route(listening, {
-      target: far,
-      cadence: { cue: "drum" },
-    }));
-    const freeBeat = requireMotionValue(AutoMovieMotionHumanBase.route(listening, { target: far }));
+    const emptyBeat: Extract<ReturnType<typeof AutoMovieMotionHumanBase.route>, { success: true }>["value"] =
+      requireMotionValue(AutoMovieMotionHumanBase.route(listening, {
+        target: far,
+        cadence: { cue: "drum" },
+      }));
+    const freeBeat: typeof emptyBeat =
+      requireMotionValue(AutoMovieMotionHumanBase.route(listening, { target: far }));
     assert.ok(tracks.includes("drum") &&
         nclose(emptyBeat.duration, freeBeat.duration) &&
         emptyBeat.steps === freeBeat.steps, "an empty beat track keeps the gait's own clock");
     // A station and a moving prop are resolved through the staged readers.
     for (const [field, props] of [
-      ["station", { station: { formation: "file", slot: 1 } }],
+      ["station", {
+        station: {
+          formation: {
+            blocks: [{ count: 1, layout: { kind: "line", files: 1, ranks: 1, spacing: { lateral: 1, depth: 1 } } }],
+            frame: { kind: "guide", subject: "missing-guide" },
+          },
+          slot: 0,
+        },
+      }],
       ["on", { on: { prop: "deck" } }],
       ["run on", { pace: "run", on: { prop: "deck" } }],
       ["walk with gait on", { gait: {}, on: { prop: "deck" } }],
-    ] as const) {
-      const outcome = AutoMovieMotionHumanBase.route(context, {
+    ] as const satisfies readonly (readonly [string, Partial<IAutoMovieMotionHumanBase.IRoute>])[]) {
+      const outcome: ReturnType<typeof AutoMovieMotionHumanBase.route> = AutoMovieMotionHumanBase.route(context, {
         target: far,
-        ...(props as Partial<IAutoMovieMotionHumanBase.IRoute>),
+        ...props,
       });
       assert.equal(outcome.success, false, `a ${field} the stage lacks reaches the gait law`);
       assert.ok(outcome.errors.length > 0);
       if (field === "station")
-        assert.deepEqual(motionFindingPair(outcome), ["parameter", "station.formation"]);
+        assert.deepEqual(motionFindingPair(outcome), ["parameter", "station.until"]);
     }
 
     // 8: facing toward a point while sidestepping.

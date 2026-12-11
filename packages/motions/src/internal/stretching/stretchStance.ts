@@ -110,7 +110,7 @@ export function stretchStance(
           degrees: props.moving === "right" ? -props.turn : props.turn,
         };
   const shifted: IAutoMovieMotionHumanExerciseKey.IKey = prepareStretchStandingShift(context, props.standing, other);
-  const base =
+  const base: ReturnType<typeof AutoMovieMotionHumanBase.support<StretchStanceInstant>> =
     AutoMovieMotionHumanBase.support<StretchStanceInstant>(context, {
       phases,
       contacts: [

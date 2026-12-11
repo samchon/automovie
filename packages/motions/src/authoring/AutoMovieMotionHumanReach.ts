@@ -261,8 +261,8 @@ export namespace AutoMovieMotionHumanReach {
   export function prepareFaceTask(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandToFace.IParams>,
   ): IAutoMovieResult<IPreparedFaceTask, IAutoMovieMotionError, Omit<IPreparedFaceTask, "decisive"> | null> {
-    const result = handToFace.plan(context);
-    const action = result.value;
+    const result: ReturnType<typeof handToFace.plan> = handToFace.plan(context);
+    const action: typeof result.value = result.value;
     if (action === null) return noHumanMotionValue(result);
     const motion = planHumanAction(action, context);
     const value = {

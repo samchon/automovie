@@ -196,7 +196,7 @@ export function pourLipTrajectory(
         fix: "move the recipient nearer or enter with a grip that reaches it",
       }, context.offset);
   }
-  const composed = composeMotionHumanAction({
+  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
     base,
     clock: phases.clock,
     primitives: [
@@ -212,13 +212,13 @@ export function pourLipTrajectory(
       }),
     ],
   });
-  const arm = composed.value;
+  const arm: typeof composed.value = composed.value;
   if (arm === null) return noHumanMotionValue(composed);
   const plan: ReturnType<typeof planHumanAction> = planHumanAction(
     arm,
     context,
   );
-  const value = prepareHumanPlan(
+  const value: ReturnType<typeof prepareHumanPlan> = prepareHumanPlan(
     {
       ...plan,
       events: [],

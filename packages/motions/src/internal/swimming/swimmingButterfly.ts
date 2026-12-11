@@ -19,7 +19,7 @@ import { SURFACE_SWIM_CUTS } from "../surface-swim/SURFACE_SWIM_CUTS";
 export function swimmingButterfly(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanSwimming.IButterfly>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const entered = admitSurfaceSwimEntry(context);
+  const entered: ReturnType<typeof admitSurfaceSwimEntry> = admitSurfaceSwimEntry(context);
   if (!entered.success) return entered;
   const request: IAutoMovieMotionHumanBase.IMeasureSwim = {
     ...context.params,
@@ -27,7 +27,7 @@ export function swimmingButterfly(
   };
   const measured = AutoMovieMotionHumanBase.measureSwim(context, request);
   if (!measured.success) return measured;
-  const { duration } = measured.value;
+  const { duration }: typeof measured.value = measured.value;
   const phases: IAutoMovieMotionHumanPhases<"start" | "stroke" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "stroke", length: duration, fixed: true, event: false }],

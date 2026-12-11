@@ -84,7 +84,7 @@ export function reachPrepareArm<Instant extends string>(
   ];
   if (!recruited.success)
     return { ...recruited, ...(warnings.length === 0 ? {} : { warnings }) };
-  const recruits = recruited.value;
+  const recruits: typeof recruited.value = recruited.value;
   const fitting: IAutoMovieMotionHumanActionContext = withParts(
     nominal,
     recruits,

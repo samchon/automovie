@@ -64,6 +64,7 @@ import { prepareBendLowerLateralTilt } from "./prepareBendLowerLateralTilt";
 import { prepareBendLowerLower } from "./prepareBendLowerLower";
 import { prepareBendSquat } from "./prepareBendSquat";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
@@ -410,21 +411,21 @@ export function planBendStrategy(
     { name: "upright", time: moving },
   ]);
   const armTrajectory: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
+    requireHumanValidation(composeMotionHumanAction({
       base,
       clock: travel,
       contact: "contact",
       primitives: [sink, reach, fingers(side), ...brace],
-    });
+    }));
   const trajectory: IAutoMovieMotionHumanActionPlan = floorContact
-    ? composeMotionHumanAction({
+    ? requireHumanValidation(composeMotionHumanAction({
         base: armTrajectory,
         clock: travel,
         contact: "contact",
         primitives: [
           prepareBendReleasedFingers(body, side, moving, ratio, target.y, D),
         ],
-      })
+      }))
     : armTrajectory;
   // A bracing palm must bear on the front of its thigh (`admitBendBrace`).
   const braced: IAutoMovieMotionHumanPosture | undefined =

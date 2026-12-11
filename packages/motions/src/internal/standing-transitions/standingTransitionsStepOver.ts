@@ -32,7 +32,7 @@ export function standingTransitionsStepOver(
       ...(landing.lead === undefined ? {} : { lead: landing.lead }),
   });
   if (!measured.success) return measured;
-  const { lead, trail } = measured.value;
+  const { lead, trail }: typeof measured.value = measured.value;
   const phases: IAutoMovieMotionHumanPhases<StepOverInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       ...(manner === undefined ? {} : { manner }),
@@ -44,7 +44,7 @@ export function standingTransitionsStepOver(
         { name: "trailContact", length: SETTLE },
       ],
     });
-  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanStep.over(context, {
       ...landing,

@@ -416,7 +416,7 @@ export function preparePlaceHumanIntent(
       const guess = prepared(asked);
       const proposed = guess.motion.value;
       if (proposed === null) {
-        const failed = noHumanMotionValue(guess.motion);
+        const failed: ReturnType<typeof noHumanMotionValue> = noHumanMotionValue(guess.motion);
         return incomplete(guess.context.entry.posture.root, failed.errors, failed.warnings);
       }
       if (over && proposed.overlay !== true)
@@ -463,9 +463,9 @@ export function preparePlaceHumanIntent(
         session.active = priorActive;
     }
     const { context, motion: authored, results } = paced;
-    const proposed = authored.value;
+    const proposed: typeof authored.value = authored.value;
     if (proposed === null) {
-      const failed = noHumanMotionValue(authored);
+      const failed: ReturnType<typeof noHumanMotionValue> = noHumanMotionValue(authored);
       return incomplete(context.entry.posture.root, failed.errors, failed.warnings);
     }
     const admittedEvents = admitHumanEvents(name, proposed);
@@ -473,7 +473,7 @@ export function preparePlaceHumanIntent(
       ...(authored.success ? [] : authored.errors),
       ...(admittedEvents.success ? [] : admittedEvents.errors),
     ];
-    const admittedMotion = admittedEvents.value;
+    const admittedMotion: typeof admittedEvents.value = admittedEvents.value;
     if (admittedMotion === null)
       return incomplete(context.entry.posture.root, findings, authored.warnings);
     let entrySecond: number = firstEntry;
@@ -484,9 +484,14 @@ export function preparePlaceHumanIntent(
     }
     const attempted: boolean = !authored.success || !admittedEvents.success;
     const motion: IAutoMovieMotionHumanPrepared = attempted
-      ? previewHumanMotion(admittedMotion)
+      ? previewHumanMotion(
+          admittedMotion,
+          !authored.success && admittedEvents.success ? admittedMotion.events : [],
+        )
       : admittedMotion;
-    const timing = prepareHumanPlacedTiming(motion)(entrySecond);
+    const timing: IAutoMovieIntentTiming = prepareHumanPlacedTiming(
+      attempted ? { ...motion, events: [] } : motion,
+    )(entrySecond);
     const where = readHumanPerformanceWhere(self, intent);
     const realized: IAutoMovieResult<IAutoMovieIntentTiming, IAutoMovieMotionError> = !attempted
       ? { success: true, value: timing }

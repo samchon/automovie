@@ -47,7 +47,7 @@ export function prepareAgain(
     const value = prepared.value ?? original;
     const preview: boolean = attempted || !prepared.success;
     const motion: IAutoMovieMotionHumanPrepared = located(preview
-      ? { ...previewHumanMotion(value), end }
+      ? { ...previewHumanMotion(value, attempted ? events : []), end }
       : {
           ...value,
           end,

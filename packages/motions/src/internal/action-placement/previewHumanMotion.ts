@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 
 /** Retain the prepared display without publishing an unrealized action's effects. */
 export function previewHumanMotion(
   motion: IAutoMovieMotionHumanPrepared,
+  events: readonly IAutoMovieMotionEvent[] = [],
 ): IAutoMovieMotionHumanPrepared {
   const {
     decisive: _decisive,
@@ -15,7 +19,7 @@ export function previewHumanMotion(
   return {
     ...display,
     tracks: motion.tracks.filter((track) => track.type !== "prop"),
-    events: [],
+    events,
     contacts: motion.contacts.filter((contact) =>
       contact.support.kind === "ground" &&
       (contact.kind === "plant" || contact.kind === "pivot" || contact.kind === "bear")),

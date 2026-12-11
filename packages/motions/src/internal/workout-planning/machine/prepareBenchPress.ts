@@ -38,17 +38,17 @@ import { prepareHumanSupportedAction } from "../../base/prepareHumanSupportedAct
 export function prepareBenchPress(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymMachine.IBenchPress>,
 ): ReturnType<typeof prepareHumanSupportedAction> {
-  const standing = admitHumanEntryBase(context, ["standing"]);
+  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
   if (!standing.success) return standing;
-  const planted = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
   if (!planted.success) return planted;
   const { count, on, prop, lead, supportGrip, frame, chest, lockout, enter, lower, hold, press } = context.params;
-  const repetitions = admitHumanNumericRange("count", count, {
+  const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", count, {
     kind: "range", minimum: 1, maximum: Number.MAX_SAFE_INTEGER, whole: true, unit: "",
   });
   if (!repetitions.success) return repetitions;
   for (const [name, seconds] of Object.entries({ enter, lower, hold, press })) {
-    const duration = admitHumanNumericRange(name, seconds, {
+    const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(name, seconds, {
       kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
     });
     if (!duration.success) return duration;
@@ -89,7 +89,7 @@ export function prepareBenchPress(
       const time: number = phases.time("lower1");
       const bar: IAutoMovieAffordance | undefined = context.prop(prop).prop.affordances?.find(({ id }) => id === supportGrip);
       if (bar?.aperture === undefined) {
-        const refused = refuseHumanMotion({
+        const refused: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
           kind: "affordance", axis: "supportGrip", value: supportGrip,
           reason: "the real shaft's diameter is required to place it at the bottom",
           fix: "name the supporting grip on a sized barbell shaft",
@@ -99,12 +99,12 @@ export function prepareBenchPress(
       const beneath: ReturnType<typeof prepareHumanBeneath> = prepareHumanBeneath(laid);
       const local: IAutoMovieRigidTransform = prepareHumanFrame(laid, frame)(beneath).at(time);
       const breast: IAutoMovieRigidTransform = prepareHumanFrame(laid, { type: "site", site: "sternum" })(beneath).at(time);
-      const outward = AutoMovieEngineQuaternion.rotateVector(breast.rotation, UP);
+      const outward: ReturnType<typeof AutoMovieEngineQuaternion.rotateVector> = AutoMovieEngineQuaternion.rotateVector(breast.rotation, UP);
       const compose = AutoMovieEngineRigidTransform.prepareCompose(local);
       const guess: IAutoMovieRigidTransform = compose(chest);
-      const shaft = AutoMovieEngineQuaternion.rotateVector(guess.rotation, AutoMovieEngineQuaternion.rotateVector(bar.frame.rotation, LEFT));
+      const shaft: ReturnType<typeof AutoMovieEngineQuaternion.rotateVector> = AutoMovieEngineQuaternion.rotateVector(guess.rotation, AutoMovieEngineQuaternion.rotateVector(bar.frame.rotation, LEFT));
       if (Math.abs(AutoMovieEngineVector3.dot(shaft, outward)) > AutoMovieEngineFilmTolerance.SITE) {
-        const refused = refuseHumanMotion({
+        const refused: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
           kind: "reach", axis: "chest.rotation", value: chest.rotation,
           reason: "the shaft must run along the sternum's contact plane",
           fix: "turn the bar across the chest, with both grip sites level",
@@ -113,8 +113,8 @@ export function prepareBenchPress(
       }
       const shaftOrigin = AutoMovieEngineRigidTransform.preparePoint(guess)(bar.frame.translation);
       const distance: number = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(breast.position, shaftOrigin), shaft);
-      const closest = AutoMovieEngineVector3.addScaled(shaftOrigin, shaft, distance);
-      const placed = AutoMovieEngineVector3.addScaled(breast.position, outward, bar.aperture / 2);
+      const closest: ReturnType<typeof AutoMovieEngineVector3.addScaled> = AutoMovieEngineVector3.addScaled(shaftOrigin, shaft, distance);
+      const placed: ReturnType<typeof AutoMovieEngineVector3.addScaled> = AutoMovieEngineVector3.addScaled(breast.position, outward, bar.aperture / 2);
       const down: IAutoMovieRigidTransform = {
         ...guess,
         position: AutoMovieEngineVector3.add(guess.position, AutoMovieEngineVector3.subtract(placed, closest)),

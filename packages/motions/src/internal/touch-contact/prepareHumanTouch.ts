@@ -22,9 +22,9 @@ export function prepareHumanTouch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
   repetition?: number,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const prepared = prepareHumanTouchAction(context, repetition);
+  const prepared: ReturnType<typeof prepareHumanTouchAction> = prepareHumanTouchAction(context, repetition);
   if (!prepared.success) return prepared;
-  const value = prepared.value;
+  const value: typeof prepared.value = prepared.value;
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     ...value,
     base: "success" in value.base ? value.base : { ...prepared, value: value.base },

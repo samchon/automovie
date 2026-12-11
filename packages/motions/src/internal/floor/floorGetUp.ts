@@ -22,7 +22,7 @@ export function floorGetUp(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const admitted = AutoMovieMotionHumanBase.floorRiseEntry(context);
   if (!admitted.success) return admitted;
-  const entry = admitted.value;
+  const entry: typeof admitted.value = admitted.value;
   const supine: boolean = entry === "supine";
   const pattern: IAutoMovieMotionHumanGetUp.Pattern = entry === "seated"
     ? "symmetric"

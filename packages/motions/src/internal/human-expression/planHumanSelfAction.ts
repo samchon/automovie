@@ -61,7 +61,7 @@ export function planHumanSelfAction(
   const { kind, manner }: IAutoMovieMotionHumanSelfAction.IParams = context.params;
   const rolling: boolean = kind === "neckRoll" || kind === "shoulderRoll";
   const pump: boolean = kind === "fistPump";
-  const count = admitHumanNumericRange("count", context.params.count ?? (rolling ? 2 : pump ? 3 : 1), {
+  const count: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", context.params.count ?? (rolling ? 2 : pump ? 3 : 1), {
     kind: "range", minimum: 1, maximum: null, unit: "", whole: true,
   });
   if (!count.success) return count;

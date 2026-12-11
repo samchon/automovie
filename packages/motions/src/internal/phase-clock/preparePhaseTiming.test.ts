@@ -26,8 +26,12 @@ const WHEEL: IAutoMovieMotionEntityReader = {
   site: () => (): IAutoMovieRigidTransform => ORIGIN,
   segment: () => (): IAutoMovieRigidTransform => ORIGIN,
   rate: () => () => null,
-  cycle: (): IAutoMovieMotionCycle =>
-    AutoMovieEngineMotionCycle.prepareFromTime({ name: "turn", start: 0, frequency: 1 }),
+  cycle: (): IAutoMovieMotionCycle => {
+    const cycle: ReturnType<typeof AutoMovieEngineMotionCycle.prepareFromTime> =
+      AutoMovieEngineMotionCycle.prepareFromTime({ name: "turn", start: 0, frequency: 1 });
+    assert.ok(cycle.success);
+    return cycle.value;
+  },
   instant: (): undefined => undefined,
   claims: () => [],
   restsThrough: (): boolean => false,

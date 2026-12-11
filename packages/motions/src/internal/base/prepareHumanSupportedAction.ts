@@ -8,6 +8,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+
+type IPreparedResult = IAutoMovieResult<
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPrepared | null
+>;
 
 /** Build dependent action parts only after support is admitted. */
 export function prepareHumanSupportedAction(
@@ -15,16 +22,29 @@ export function prepareHumanSupportedAction(
   phases: IAutoMovieMotionHumanPhases<string>,
   support: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null>,
   prepare: (base: IAutoMovieMotionHumanPreparedPart) =>
-    IAutoMovieMotionHumanPrepared |
-    IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+    IAutoMovieMotionHumanPrepared | IPreparedResult,
+): IPreparedResult {
   if (support.success) {
-    const placed = prepare(support.value);
-    if (!("success" in placed)) return { ...support, value: placed };
-    const warnings = [...(support.warnings ?? []), ...(placed.warnings ?? [])];
-    const result = warnings.length === 0 ? placed : { ...placed, warnings };
+    const base: IAutoMovieMotionHumanPreparedPart = support.value;
+    const supplied: IAutoMovieResult<
+      IAutoMovieMotionHumanPrepared | IPreparedResult,
+      IAutoMovieMotionError,
+      null
+    > = readHumanValidation(context, () => prepare(base));
+    const placed: IPreparedResult = !supplied.success
+      ? supplied
+      : "success" in supplied.value
+        ? supplied.value
+        : { success: true, value: supplied.value };
+    const warnings: IAutoMovieMotionError[] = [
+      ...(support.warnings ?? []),
+      ...(placed.warnings ?? []),
+    ];
+    const result: IPreparedResult = warnings.length === 0
+      ? placed
+      : { ...placed, warnings };
     if (result.success || result.value !== null) return result;
-    return retain(result, support.value);
+    return retain(result, base);
   }
   if (support.value === null) return { ...support, value: null };
   return retain(support, support.value);
@@ -33,10 +53,13 @@ export function prepareHumanSupportedAction(
     failure: IAutoMovieResult.IFailure<unknown, IAutoMovieMotionError>,
     base: IAutoMovieMotionHumanPreparedPart,
   ): IAutoMovieResult.IFailure<IAutoMovieMotionHumanPrepared | null, IAutoMovieMotionError> {
-    const displayed = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    const displayed: IPreparedResult = AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases: { end: phases.end, events: () => [] }, base, parts: [],
     });
-    const warnings = [...(failure.warnings ?? []), ...(displayed.warnings ?? [])];
+    const warnings: IAutoMovieMotionError[] = [
+      ...(failure.warnings ?? []),
+      ...(displayed.warnings ?? []),
+    ];
     return {
       ...failure,
       value: displayed.value,
