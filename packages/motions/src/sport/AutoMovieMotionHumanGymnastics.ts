@@ -5,15 +5,14 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHandstand } from "../internal/gymnastics/prepareHandstand";
+import { prepareTumblingCourse } from "../internal/gymnastics/prepareTumblingCourse";
 
 /**
  * Gymnastics skills on the floor, borne on the hands.
  *
- * Each skill is a sequence of supported stances (`AutoMovieMotionHumanBase.support`):
- * every stance is solved into one static key that keeps each contact on the
- * floor, every joint in its range and the centre of mass over the bearing
- * contacts, and the body moves from key to key with each new contact bearing
- * before an old one lets go.
+ * The handstand balances on successive held stances. The travelling skills
+ * turn through the authored palm and sole contacts and carry their posture
+ * through the selected flight windows.
  */
 export namespace AutoMovieMotionHumanGymnastics {
   /**
@@ -50,5 +49,26 @@ export namespace AutoMovieMotionHumanGymnastics {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymnastics.IParams>,
   ): IAutoMovieMotionHumanPrepared {
     return prepareHandstand(context);
+  }
+
+  /**
+   * Travel through the palms and land a cartwheel, round-off or handspring.
+   *
+   * Cartwheels release the first palm and land one foot at a time. Round-offs
+   * take the palms in sequence and release them together into a two-foot
+   * landing. Front handsprings take both palms at once and spring to both feet.
+   * The vault adds flight from the feet to the paired contacts on the top.
+   * The actor's timed posture keys give the shape of each part of the skill.
+   *
+   * @param context The athlete, named skill, contact frames and posture keys.
+   * @returns The fitted course and its hand, flight and landing cues.
+   * @throws {AutoMovieMotionHumanRefusal} For a missing entry plant, nonpositive
+   *   beat, non-inverted two-palm key or refused support and flight fit.
+   * @mechanics delegated
+   */
+  export function tumble(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymnastics.Tumble>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareTumblingCourse(context);
   }
 }

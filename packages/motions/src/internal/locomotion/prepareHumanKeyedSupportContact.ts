@@ -2,11 +2,13 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanEffectorFoot,
+  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
+import { isHumanWorldFrameTree } from "../reference-frames/isHumanWorldFrameTree";
 import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 import type { IPrepareHumanKeyedSupportContactSurface as ISurface } from "./IPrepareHumanKeyedSupportContactSurface";
 import { prepareHumanKeyedSupportContactOwner as owner } from "./prepareHumanKeyedSupportContactOwner";
@@ -54,7 +56,12 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
     context,
     contact.target,
   );
-  const fixed: boolean = contact.target.type === "world";
+  const support: IAutoMovieMotionHumanPreparedContact["support"] = owner(
+    context,
+    contact.target,
+  );
+  const fixed: boolean = isHumanWorldFrameTree(contact.target) ||
+    (support.kind === "prop" && fixedSite(context.prop(support.subject).prop));
   // A world target never moves: its frame is read once, here.
   const still: IAutoMovieRigidTransform | undefined = fixed
     ? read.at(0)
@@ -80,9 +87,22 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
             : "bear",
       start: start / phases.end,
       end: end / phases.end,
-      support: owner(context, contact.target),
+      support,
       ...(shaped.region === undefined ? {} : { region: shaped.region }),
       ...(socket === undefined ? {} : { socket }),
     },
   };
+
+  function fixedSite(prop: IAutoMovieMotionHumanProp): boolean {
+    let target: IAutoMovieMotionHumanBase.ISupportContact<Instant>["target"] =
+      contact.target;
+    while (target.type === "offset") target = target.of;
+    return (
+      (target.type === "site" || target.type === "root") &&
+      prop.fixed === true && prop.motion === undefined &&
+      prop.hasArticulations !== true && prop.articulate === undefined &&
+      prop.articulateSite === undefined && prop.poseAt === undefined &&
+      prop.point === undefined
+    );
+  }
 }

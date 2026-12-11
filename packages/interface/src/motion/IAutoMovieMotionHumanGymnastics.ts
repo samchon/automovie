@@ -1,3 +1,6 @@
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanExerciseKey } from "./IAutoMovieMotionHumanExerciseKey";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
@@ -37,5 +40,89 @@ export namespace IAutoMovieMotionHumanGymnastics {
 
     /** How it is performed. */
     manner?: IAutoMovieMotionManner;
+  }
+
+  /** A cartwheel, round-off, front handspring or vault with authored contacts. */
+  export type Tumble = ICartwheel | IRoundOff | IHandspring | IHandspringVault;
+
+  /** A sideways inversion with successive palm and foot contacts. */
+  export interface ICartwheel extends IContactCourse {
+    /** The travelling skill. */
+    kind: "cartwheel";
+
+    /** The first hand to bear and the last foot to land. */
+    lead: AutoMovieHumanSide;
+
+    /** The leading hand releases while the second hand still bears. */
+    firstHandUp: IBeat;
+
+    /** The trailing foot lands while the second hand leaves. */
+    firstFootDown: IBeat;
+  }
+
+  /** A turning inversion with a joined two-foot landing facing the entry. */
+  export interface IRoundOff extends IContactCourse {
+    /** The travelling skill. */
+    kind: "roundOff";
+
+    /** The first hand to bear. */
+    lead: AutoMovieHumanSide;
+
+    /** Both palms leave together and the body takes flight. */
+    release: IBeat;
+  }
+
+  /** A forward inversion that springs from both palms to both feet. */
+  export interface IHandspring extends IContactCourse {
+    /** The travelling skill. */
+    kind: "frontHandspring";
+
+    /** The last foot bearing in the lunge onto the palms. */
+    lead: AutoMovieHumanSide;
+
+    /** Both palms leave together and the body takes flight. */
+    release: IBeat;
+  }
+
+  /** A two-flight handspring through the named box and landing mat surfaces. */
+  export interface IHandspringVault extends IContactCourse {
+    /** The travelling skill. */
+    kind: "handspringVault";
+
+    /** Both palms leave the vault top together. */
+    release: IBeat;
+  }
+
+  /** The individual contact frames and posture keys common to travelling skills. */
+  export interface IContactCourse {
+    /** The palm contact frames. +Y points out of the bearing surface. */
+    hands: Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionFrameTarget>>;
+
+    /** The landing sole contact frames. +Y points out of the bearing surface. */
+    feet: Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionFrameTarget>>;
+
+    /** The free foot leaves, or both feet leave together in a vault. */
+    kick: IBeat;
+
+    /** The body reaches the first palm or the paired palms. */
+    handsDown: IBeat;
+
+    /** The inverted posture on both palms. */
+    inverted: IBeat;
+
+    /** Both feet now bear. */
+    feetDown: IBeat;
+
+    /** The final recovered posture. */
+    relax: IBeat;
+  }
+
+  /** The pose reached after one author-timed interval. */
+  export interface IBeat {
+    /** Positive seconds from the preceding cue or the start. */
+    seconds: number;
+
+    /** The athlete's body and joint angles, in the entered heading. */
+    posture: IAutoMovieMotionHumanExerciseKey.IKey;
   }
 }

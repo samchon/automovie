@@ -45,6 +45,7 @@ import { prepareHumanKeyedSupportContact } from "./prepareHumanKeyedSupportConta
 import { prepareHumanKeyedSupportFlights as prepareFlights } from "./prepareHumanKeyedSupportFlights";
 import { prepareHumanKeyedSupportGripCentre as gripCentre } from "./prepareHumanKeyedSupportGripCentre";
 import { prepareHumanKeyedSupportOpeningGripCentre as openingGripCentre } from "./prepareHumanKeyedSupportOpeningGripCentre";
+import { prepareHumanKeyedSupportPalm as preparePalm } from "./prepareHumanKeyedSupportPalm";
 import { prepareHumanKeyedSupportPlaceSeed } from "./prepareHumanKeyedSupportPlaceSeed";
 import { prepareHumanKeyedSupportPostureAt as postureAt } from "./prepareHumanKeyedSupportPostureAt";
 import { prepareHumanKeyedSupportSwings as prepareSwings } from "./prepareHumanKeyedSupportSwings";
@@ -486,6 +487,11 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       { name: `support${index + 1}.end`, time: end },
     ]),
   ];
+  function bearingKeys(contact: IHumanKeyedSupportContact): readonly IKey[] {
+    return [...posed, ...sunk]
+      .filter(({ time }: IKey): boolean => contact.start <= time && time <= contact.end)
+      .sort((a: IKey, b: IKey): number => a.time - b.time);
+  }
   // Between keys the root and the joints are interpolated, which would slide
   // a planted foot, and each key's fit places the foot only within its site
   // tolerance: each fixed foot support closes its leg on the ankle where its
@@ -500,11 +506,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     .map((contact: IHumanKeyedSupportContact): IAutoMovieMotionHumanPreparedTrack => {
       const side: AutoMovieHumanSide = contact.window.part === "leftFoot" ? "left" : "right";
       const goalAt: ReturnType<typeof prepareHumanLegGoalAt> = legGoals[side];
-      const inside = ({ time }: IKey): boolean => contact.start <= time && time <= contact.end;
-      // The posed keys and the bottoms the root sinks to between them.
-      const within: readonly IKey[] = [...posed.filter(inside), ...sunk.filter(inside)].sort(
-        (a: IKey, b: IKey): number => a.time - b.time,
-      );
+      const within: readonly IKey[] = bearingKeys(contact);
       const foot: IAutoMovieResolvedBone = frames(
         resolve(within[0]!.posture).pose,
       )[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
@@ -543,8 +545,16 @@ export function prepareHumanKeyedSupport<Instant extends string>(
         });
       }
     });
+  const palms: IAutoMovieMotionHumanPreparedTrack[] = contacts
+    .filter((contact: IHumanKeyedSupportContact): boolean =>
+      contact.fixed && contact.window.kind === "bear" &&
+      (contact.window.region === "palmLeft" || contact.window.region === "palmRight"),
+    )
+    .map((contact: IHumanKeyedSupportContact): IAutoMovieMotionHumanPreparedTrack =>
+      preparePalm(context, contact, bearingKeys(contact), (key) => resolve(key.posture).pose, frames),
+    );
   return prepareHumanPart({
-    tracks: [...keyedTracks, ...planted],
+    tracks: [...keyedTracks, ...planted, ...palms],
     contacts: contacts.map(({ window }: IHumanKeyedSupportContact) => window),
     events,
     ...(props.ends === undefined ? {} : { ends: { kind: props.ends } }),
