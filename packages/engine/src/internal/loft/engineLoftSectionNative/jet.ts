@@ -30,9 +30,7 @@ export function jet(
   inputs: IAutoMovieLoftViewRead.IJets,
 ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>, IAutoMovieGeometryError, null> {
   if (declares(inputs)) {
-    type StationJet = IAutoMovieViewSectionField.IStationJet;
-    const split: IAutoMovieResult<(readonly StationJet[])[] | undefined, IAutoMovieGeometryError, null> =
-      lists(inputs.splits, inputs.pieces);
+    const split = lists(inputs.splits, inputs.pieces);
     if (!split.success)
       return mapGeometryFailureReason(split, (reason: string): string => `Native split-quarter chain: ${reason}`);
     const controlled: IAutoMovieResult<IAutoMovieViewChain.IFieldInput, IAutoMovieGeometryError, null> = controls(

@@ -19,7 +19,6 @@ export function measureCurveLength64<ErrorT extends IAutoMovieError = never>(
   pieces: readonly (IAutoMovieMeasureCurveLength64.IPiece | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>)[],
   subdivisions: number = 1,
 ): IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null> {
-  let warnings: readonly ErrorT[] | undefined;
   if (!Number.isInteger(subdivisions) || subdivisions < 1 || subdivisions > 1024)
     return reject("Curve length subdivisions must be an integer in [1,1024]", "$input.subdivisions", subdivisions);
   if (pieces.length === 0)
@@ -37,26 +36,32 @@ export function measureCurveLength64<ErrorT extends IAutoMovieError = never>(
   }
   const estimate = measureCurveLengthQuadrature64(pieces, subdivisions, true, true);
   if (!estimate.success) return estimate;
-  warnings = estimate.warnings;
+  const warnings = estimate.warnings;
   const measured = estimate.value;
   if (measured.overflowedDerivative)
     return reject(
       "Curve length original world derivatives or speed overflow",
       "$input.pieces.derivative",
+      undefined,
+      warnings,
     );
   if (measured.collapsedNode)
     return reject(
       "Curve length quadrature nodes are not representable inside their panels",
       "$input.pieces.domain",
+      undefined,
+      warnings,
     );
   if (measured.overflowedContribution || measured.underflowingContribution)
     return reject(
       "Curve speed integration contribution is not representable",
       "$input.pieces",
+      undefined,
+      warnings,
     );
   // Detects overflow of this code's own integration, not an invalid input.
   if (measured.coarseMm === Infinity || measured.fineMm === Infinity)
-    return reject("Curve speed integration overflow", "$input.pieces");
+    return reject("Curve speed integration overflow", "$input.pieces", undefined, warnings);
   const value: IAutoMovieCurveLengthMeasurement64 = {
     lengthMm: measured.fineMm,
     differenceMm: Math.abs(measured.fineMm - measured.coarseMm),
@@ -67,6 +72,7 @@ export function measureCurveLength64<ErrorT extends IAutoMovieError = never>(
     reason: string,
     path: string,
     observed?: unknown,
+    warnings?: readonly ErrorT[],
   ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError | ErrorT> {
     const failure = refuseGeometry("measurement", reason, { path, value: observed });
     return warnings === undefined ? failure : { ...failure, warnings };

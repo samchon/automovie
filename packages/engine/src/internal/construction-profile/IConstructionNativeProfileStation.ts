@@ -21,7 +21,7 @@ export interface IConstructionNativeProfileStation {
    */
   collapsed: boolean;
   /** Lazily prepared original Point0. */
-  point?: IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<AutoMovieVector2Tuple>, IAutoMovieGeometryError, null>;
+  point?: IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<AutoMovieVector2Tuple>, IAutoMovieGeometryError, null>;
   /*
    * Same immutable original values for the independently requested phase
    * capability.
@@ -30,9 +30,9 @@ export interface IConstructionNativeProfileStation {
   /*
    * Lazy original phase2 does not require physical station2.
    */
-  phase?: IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionPhase>, IAutoMovieGeometryError, null>;
+  phase?: IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase>, IAutoMovieGeometryError, null>;
   /*
    * Lazily prepared actual physical2; failures are never cached as success.
    */
-  jet?: IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionJet>, IAutoMovieGeometryError, null>;
+  jet?: IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>, IAutoMovieGeometryError, null>;
 }

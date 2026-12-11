@@ -8,7 +8,7 @@ import type { ICreateSupportSectionQueryVerticesEntry } from "./ICreateSupportSe
 
 export function createSupportSectionQuery(
   input: IAutoMovieCreateSupportSectionQuery.IInput,
-): IAutoMovieCreateSupportSectionQuery.IResult {
+): IAutoMovieCreateSupportSectionQuery.Query {
   const normals: [number, number][] = input.normals.map(
     (normal: readonly [number, number]): [number, number] => [
       normal[0],
@@ -195,7 +195,7 @@ export function createSupportSectionQuery(
         if (vertex !== undefined) vertices.set(vertex.tight.join(":"), vertex);
       }
     }
-    const result: ReturnType<IAutoMovieCreateSupportSectionQuery.IResult> = [
+    const result: ReturnType<IAutoMovieCreateSupportSectionQuery.Query> = [
       ...vertices.values(),
     ].sort(
       (a: (typeof result)[number], b: (typeof result)[number]): number =>

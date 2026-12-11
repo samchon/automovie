@@ -1,5 +1,6 @@
 import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IConstructionSplitBoundary } from "./IConstructionSplitBoundary";
 import { mapNeighbourPhase } from "./mapNeighbourPhase";
 
@@ -50,7 +51,12 @@ export function readSplitParentCycle(
       across(u, v, p, n): ReturnType<IAutoMovieSolidCycle.IExact["across"]> {
         const selected = p === undefined ? foot(u, v) : { success: true as const, value: p };
         if (!selected.success) return selected;
-        const neighbour = n ?? cycle.neighbours[selected.value.segment]!;
+        const neighbour = n ?? cycle.neighbours[selected.value.segment];
+        if (neighbour === undefined || neighbour === null)
+          return refuseGeometry("construction", "The split boundary segment has no adjoining cycle.", {
+            path: "$input.cycle.neighbours",
+            value: selected.value.segment,
+          });
         return { ...selected, value: { u: 0, v: mapNeighbourPhase(neighbour, selected.value.share) } };
       },
     },

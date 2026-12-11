@@ -470,8 +470,8 @@ export namespace AutoMovieEngineMeshExtract {
       return out;
     }
     return {
-      domain: [xs[0]!, xs.at(-1)!],
-      clock: [0, 1],
+      domain: { start: xs[0]!, end: xs.at(-1)! },
+      clock: { start: 0, end: 1 },
       period: 1,
       point: (station: number, clock: number): ReturnType<IAutoMovieConstructionProfileSource.ICurve["point"]> => ({
         success: true,

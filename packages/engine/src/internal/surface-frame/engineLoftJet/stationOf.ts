@@ -9,11 +9,12 @@ import type {
 } from "@automovie/interface";
 
 import { jet as readCapJet } from "../../loft/engineLoftCapRead/jet";
-import { bracket } from "../../loft/engineLoftChain/bracket";
 import { controls } from "../../loft/engineLoftCoefficientSource/controls";
 import { weights as readCoefficientWeights } from "../../loft/engineLoftCoefficientSource/weights";
 import { actual as readActualFrame } from "../engineLoftFrameSource/actual";
 import { jet as prepareSectionJet } from "../../loft/engineLoftSection/jet";
+import { admitLayerStation } from "../../loft/loftChainSampling/admitLayerStation";
+import { readLoftChainLayerBracket } from "../../loft/loftChainSampling/readLoftChainLayerBracket";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
 import type { IStation } from "./IStation";
@@ -28,7 +29,9 @@ export function stationOf(
   if (!cap.success) return cap;
   if (cap.value !== null)
     return { success: true, value: { controls: null, ...cap.value } };
-  const [lo, hi] = bracket(chain, s);
+  const admitted = admitLayerStation(chain, s);
+  if (!admitted.success) return admitted;
+  const [lo, hi] = readLoftChainLayerBracket(chain, s);
   const a: IAutoMovieLoftChain.ILayer = chain.layers[lo]!;
   const b: IAutoMovieLoftChain.ILayer = chain.layers[hi]!;
   const H: number = b.y - a.y;

@@ -26,8 +26,9 @@ export function prepareSplitForkSkinFork(
   const sampled = host.jet(station, phase);
   if (!sampled.success) return sampled;
   const root = sampled.value;
-  const normal = V.unit(V.cross(root.u, root.v));
-  if (normal === null) return prepareSplitForkSkinInvalid("is singular at the edge");
+  const transverse = V.unit(V.cross(root.u, root.v));
+  if (transverse === null) return prepareSplitForkSkinInvalid("is singular at the edge");
+  const normal: PrepareSplitForkSkinVec = transverse;
   const x = V.unit(root.v);
   if (x === null) return prepareSplitForkSkinInvalid("has no tangent at the edge");
   const y: PrepareSplitForkSkinVec = V.cross(normal, x);
