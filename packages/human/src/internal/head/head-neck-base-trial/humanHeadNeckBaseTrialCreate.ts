@@ -6,10 +6,11 @@ import {
   AutoMovieEngineViewSection,
 } from "@automovie/engine";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanHeadNeckBaseTrial,
   IAutoMovieHumanHeadNeckCurves,
   IAutoMovieHumanHeadNeckScalars,
-  IAutoMovieNativeCoordinate,
+  IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
   IAutoMovieViewSection,
@@ -43,11 +44,11 @@ export function humanHeadNeckBaseTrialCreate(
   input: IAutoMovieHumanHeadNeckCurves.IInputs,
   family: IAutoMovieHumanHeadNeckScalars.IOutput,
   template: IAutoMovieViewSection.ISection,
-  extents: IAutoMovieHumanHeadNeckBaseTrial.CreateExtents,
+  extents: IAutoMovieHumanHeadNeckCurves.ISupportExtents,
   base: number,
   work?: IAutoMovieHumanHeadNeckCurves.IWork,
   sharedPolar?: IAutoMovieHumanHeadNeckBaseTrial.IPolar,
-): IAutoMovieHumanHeadNeckBaseTrial.IOutput {
+): IAutoMovieResult<IAutoMovieHumanHeadNeckBaseTrial.IOutput, IAutoMovieGeometryError, null> {
   const radius: IAutoMovieViewPart.IOutline = family.radius(base);
   const centre: IAutoMovieViewPart.IOutline = family.centre;
   const radial: IAutoMovieViewOutline.IOutline = prepareScalar(radius);
@@ -57,19 +58,19 @@ export function humanHeadNeckBaseTrialCreate(
   const backY: number = input.base.cervicaleHeight;
   const sideY: number = input.base.sideNeckPointHeight;
   const frontX: number =
-    read(axis, frontY).value + (read(radial, frontY).value * extents[0]) / r;
+    read(axis, frontY).value + (read(radial, frontY).value * extents.front) / r;
   const backX: number =
-    read(axis, backY).value - (read(radial, backY).value * extents[2]) / r;
+    read(axis, backY).value - (read(radial, backY).value * extents.back) / r;
   const sideX: number = backX + (frontX - backX) / 4;
   const q: number = read(radial, sideY).value / r;
-  const located: IAutoMovieNativeCoordinate.IResult =
+  const located =
     AutoMovieEngineNativeCoordinate.locate(
       {
         extents: [
-          q * extents[0],
-          q * extents[1],
-          q * extents[2],
-          q * extents[3],
+          q * extents.front,
+          q * extents.left,
+          q * extents.back,
+          q * extents.right,
         ],
         shoulders: [
           AutoMovieEngineViewSection.ELLIPSE,
@@ -82,8 +83,9 @@ export function humanHeadNeckBaseTrialCreate(
       1,
       sideX - read(axis, sideY).value,
     );
+  if (!located.success) return { ...located, value: null };
   const height: IAutoMovieViewPart.IOutline =
-    humanHeadNeckScalarsHeight(input, located.phase);
+    humanHeadNeckScalarsHeight(input, located.value.phase);
   const preparedHeight: IAutoMovieViewOutline.IOutline =
     prepareScalar(height);
   const native: IAutoMovieHumanHeadNeckBaseTrial.IPolar =
@@ -202,13 +204,16 @@ export function humanHeadNeckBaseTrialCreate(
     0,
   );
   return {
-    radius,
-    centre,
-    height,
-    sidePhase: located.phase,
-    measured,
-    points,
-    polygon,
+    success: true,
+    value: {
+      radius,
+      centre,
+      height,
+      sidePhase: located.value.phase,
+      measured,
+      points,
+      polygon,
+    },
   };
 }
 

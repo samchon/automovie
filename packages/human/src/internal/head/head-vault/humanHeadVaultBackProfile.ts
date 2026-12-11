@@ -32,7 +32,7 @@ export function humanHeadVaultBackProfile(
     if (!valueResult.success)
       throw new Error(`Neck posterior origin: ${humanResultReason(valueResult)}`);
     const value = valueResult.value;
-    ring = { y: neck.band[1], x: value - neck.extents[2], slope: neck.slope };
+    ring = { y: neck.band[1], x: value - neck.extents.back, slope: neck.slope };
   }
   return {
     centre: plan.centre,

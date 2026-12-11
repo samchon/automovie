@@ -75,19 +75,24 @@ export function humanLegSourceFamilyCreate(
     };
     return initial;
   }
-  function full(): IAutoMovieViewPart {
+  function full(): IAutoMovieResult<IAutoMovieViewPart, IAutoMovieGeometryError, null> {
     if (completing)
       throw new Error(
         `The actual coupled ${input.name} completion was reentered before publication`,
       );
     completing = true;
     try {
-      input.complete?.();
+      const parent = input.complete?.();
+      if (parent?.success === false) return parent;
       if (coupled === undefined || coupled.part === null)
-        throw new Error(
-          `The actual coupled ${input.name} parent is unresolved: ${JSON.stringify(coupled?.diagnostics ?? [])}`,
+        return humanResultFailure(
+          "The actual coupled leg parent is unresolved.",
+          input.name,
+          coupled?.diagnostics ?? [],
+          "a coupled parent admitting the complete leg source",
+          "construction",
         );
-      return coupled.part;
+      return { success: true, value: coupled.part };
     } finally {
       completing = false;
     }

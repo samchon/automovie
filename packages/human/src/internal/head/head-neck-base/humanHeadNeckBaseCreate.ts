@@ -3,10 +3,12 @@ import {
   AutoMovieEngineViewOutlineRead,
 } from "@automovie/engine";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanHeadNeckBase,
   IAutoMovieHumanHeadNeckBaseTrial,
   IAutoMovieHumanHeadNeckCurves,
   IAutoMovieHumanHeadNeckScalars,
+  IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieViewSection,
 } from "@automovie/interface";
@@ -15,6 +17,7 @@ import { humanHeadNeckBaseTrialCreate } from "../head-neck-base-trial/humanHeadN
 import { humanHeadNeckBaseTrialPrepareNative } from "../head-neck-base-trial/humanHeadNeckBaseTrialPrepareNative";
 import { humanHeadNeckScalarsAxis } from "../head-neck-scalars/humanHeadNeckScalarsAxis";
 import { humanHeadNeckScalarsCreate } from "../head-neck-scalars/humanHeadNeckScalarsCreate";
+import { humanResultFailure } from "../../result/humanResultFailure";
 import { humanResultReason } from "../../result/humanResultReason";
 
 /**
@@ -36,21 +39,12 @@ import { humanResultReason } from "../../result/humanResultReason";
 export function humanHeadNeckBaseCreate(
   input: IAutoMovieHumanHeadNeckCurves.IInputs,
   template: IAutoMovieViewSection.ISection,
-  extents: IAutoMovieHumanHeadNeckBase.CreateExtents,
+  extents: IAutoMovieHumanHeadNeckCurves.ISupportExtents,
   first: number,
   lower: number,
   upper: number,
   work?: IAutoMovieHumanHeadNeckCurves.IWork,
-): Pick<
-  IAutoMovieHumanHeadNeckCurves.IOutput,
-  | "radius"
-  | "centre"
-  | "height"
-  | "baseClock"
-  | "baseRadius"
-  | "measured"
-  | "baseLandmarkPolygon"
-> {
+): IAutoMovieResult<IAutoMovieHumanHeadNeckBase.IOutput, IAutoMovieGeometryError, null> {
   const family: IAutoMovieHumanHeadNeckScalars.IOutput =
     humanHeadNeckScalarsCreate(input, first, lower, upper);
   const target: number = family.clock;
@@ -65,9 +59,11 @@ export function humanHeadNeckBaseCreate(
   if (
     necessary - target > 128 * Number.EPSILON * Math.max(necessary, target)
   )
-    throw new Error(
-      "Neck base tape is incompatible with the named-height lower bound: " +
-        JSON.stringify({ target, necessary, named }),
+    return humanResultFailure(
+      "The neck base tape is shorter than its named heights require.",
+      "base.girth",
+      { target, necessary, named },
+      "a tape at least as long as the named-height lower bound",
     );
   const domain: readonly [number, number] = admissible(input, family, extents);
   const prior: number = input.neck.radius;
@@ -84,33 +80,34 @@ export function humanHeadNeckBaseCreate(
    * Reuse only the identical radius and all its actual dependent
    * declarations.
    */
-  function at(base: number): IAutoMovieHumanHeadNeckBaseTrial.IOutput {
+  function at(base: number): IAutoMovieResult<IAutoMovieHumanHeadNeckBaseTrial.IOutput, IAutoMovieGeometryError, null> {
     if (base <= domain[0] || base >= domain[1])
-      throw new Error(
-        "Neck base trial is outside its open positive native-side domain",
+      return humanResultFailure(
+        "The neck base trial is outside the native-side domain.",
+        "base.radius",
+        base,
+        "a radius inside the open positive native-side domain",
       );
     const previous: IAutoMovieHumanHeadNeckBaseTrial.IOutput | undefined =
       retained.get(base);
-    if (previous !== undefined) return previous;
-    const trial: IAutoMovieHumanHeadNeckBaseTrial.IOutput =
-      humanHeadNeckBaseTrialCreate(
-        input,
-        family,
-        template,
-        extents,
-        base,
-        work,
-        polar,
-      );
-    retained.set(base, trial);
+    if (previous !== undefined) return { success: true, value: previous };
+    const trial = humanHeadNeckBaseTrialCreate(
+      input,
+      family,
+      template,
+      extents,
+      base,
+      work,
+      polar,
+    );
+    if (trial.success) retained.set(base, trial.value);
     return trial;
   }
-  function residual(base: number): number {
-    return at(base).measured.lengthMm - target;
-  }
   const allowance: number = 128 * Number.EPSILON * target;
+  const started = at(start);
+  if (!started.success) return started;
   let selected: number | null =
-    Math.abs(residual(start)) <= allowance ? start : null;
+    Math.abs(started.value.measured.lengthMm - target) <= allowance ? start : null;
   let bracket: readonly [number, number] | null = null;
   for (
     let step: number = 1;
@@ -130,7 +127,10 @@ export function humanHeadNeckBaseCreate(
         retained.has(candidate)
       )
         continue;
-      if (Math.abs(residual(candidate)) <= allowance) {
+      const trial = at(candidate);
+      if (!trial.success) return trial;
+      const residual = trial.value.measured.lengthMm - target;
+      if (Math.abs(residual) <= allowance) {
         selected = candidate;
         break;
       }
@@ -141,7 +141,8 @@ export function humanHeadNeckBaseCreate(
       for (const other of [radii[index - 1], radii[index + 1]]) {
         if (
           other !== undefined &&
-          Math.sign(residual(other)) !== Math.sign(residual(candidate))
+          Math.sign(retained.get(other)!.measured.lengthMm - target) !==
+            Math.sign(residual)
         ) {
           bracket = [Math.min(candidate, other), Math.max(candidate, other)];
           break;
@@ -150,63 +151,81 @@ export function humanHeadNeckBaseCreate(
       if (bracket !== null) break;
     }
   }
-  if (selected === null && bracket !== null)
-    selected = AutoMovieEngineIllinois.root(
-      residual,
+  if (selected === null && bracket !== null) {
+    const refused: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError>[] = [];
+    const search = AutoMovieEngineIllinois.search(
+      (radius: number): number | null => {
+        const trial = at(radius);
+        if (trial.success) return trial.value.measured.lengthMm - target;
+        refused.push(trial);
+        return null;
+      },
       bracket[0],
       bracket[1],
       allowance,
       64,
     );
+    if (refused[0] !== undefined) return refused[0];
+    if (search.success) selected = search.value;
+  }
   if (selected === null)
-    throw new Error(
-      "Neck base has no selected sampled positive-radius sign bracket: " +
-        JSON.stringify({
-          target,
-          domain,
-          samples: [...retained].map(
-            ([base, trial]: [
-              number,
-              IAutoMovieHumanHeadNeckBaseTrial.IOutput,
-            ]): unknown => ({
-              base,
-              phase: trial.sidePhase,
-              length: trial.measured.lengthMm,
-            }),
-          ),
-        }),
+    return humanResultFailure(
+      "No sampled positive-radius bracket was selected.",
+      "base.girth",
+      {
+        target,
+        domain,
+        samples: [...retained].map(([base, trial]) => ({
+          base,
+          phase: trial.sidePhase,
+          length: trial.measured.lengthMm,
+        })),
+      },
+      "a tape bracketed by admitted positive-radius measurements",
     );
-  const trial: IAutoMovieHumanHeadNeckBaseTrial.IOutput = at(selected);
+  const found = at(selected);
+  if (!found.success) return found;
+  const trial = found.value;
   const admitted: number =
     128 * Number.EPSILON * Math.max(target, trial.measured.lengthMm);
   // measureCurveLength64 already throws when the length overflows.
-  if (Math.abs(residual(selected)) > admitted)
-    throw new Error(
-      `Neck base radius/root residual failed admission: radius=${selected}, residual=${residual(selected)}, allowance=${admitted}`,
+  const residual = trial.measured.lengthMm - target;
+  if (Math.abs(residual) > admitted)
+    return humanResultFailure(
+      "The selected radius did not meet the neck base tape residual allowance.",
+      "base.radius",
+      { radius: selected, residual, allowance: admitted },
+      "a radius whose original tape measurement meets the residual allowance",
     );
   if (trial.polygon - target > admitted)
-    throw new Error(
-      "Neck base selected named-point polygon exceeds its unchanged public tape",
+    return humanResultFailure(
+      "The selected named-point polygon is longer than the tape.",
+      "base.girth",
+      { polygon: trial.polygon, target, allowance: admitted },
+      "a tape that reaches around the selected named points",
     );
   return {
-    radius: trial.radius,
-    centre: trial.centre,
-    height: trial.height,
-    baseClock: target,
-    baseRadius: selected,
-    measured: trial.measured,
-    baseLandmarkPolygon: {
-      fixed: null,
-      selected: trial.polygon,
-      frontBack:
-        2 *
-        Math.hypot(
-          ...trial.points[0]!.map(
-            (value: number, i: number): number =>
-              value - trial.points[2]![i]!,
+    success: true,
+    value: {
+      radius: trial.radius,
+      centre: trial.centre,
+      height: trial.height,
+      baseClock: target,
+      baseRadius: selected,
+      measured: trial.measured,
+      baseLandmarkPolygon: {
+        fixed: null,
+        selected: trial.polygon,
+        frontBack:
+          2 *
+          Math.hypot(
+            ...trial.points[0]!.map(
+              (value: number, i: number): number =>
+                value - trial.points[2]![i]!,
+            ),
           ),
-        ),
-      points: trial.points,
+        points: trial.points,
+      },
     },
   };
 }
@@ -219,7 +238,7 @@ export function humanHeadNeckBaseCreate(
 function admissible(
   input: IAutoMovieHumanHeadNeckCurves.IInputs,
   family: IAutoMovieHumanHeadNeckScalars.IOutput,
-  extents: readonly [number, number, number, number],
+  extents: IAutoMovieHumanHeadNeckCurves.ISupportExtents,
 ): readonly [number, number] {
   const r: number = input.neck.radius;
   const axis: IAutoMovieHumanHeadNeckScalars.IAxis =
@@ -230,14 +249,14 @@ function admissible(
   const t0: number =
     0.75 *
       (axis.point(back)[0] -
-        (extents[2] * value(family.constant, back)) / r) +
+        (extents.back * value(family.constant, back)) / r) +
     0.25 *
       (axis.point(front)[0] +
-        (extents[0] * value(family.constant, front)) / r) -
+        (extents.front * value(family.constant, front)) / r) -
     axis.point(side)[0];
   const t1: number =
-    (-0.75 * extents[2] * value(family.basis, back) +
-      0.25 * extents[0] * value(family.basis, front)) /
+    (-0.75 * extents.back * value(family.basis, back) +
+      0.25 * extents.front * value(family.basis, front)) /
     r;
   const c: number = value(family.constant, side);
   const b: number = value(family.basis, side);
@@ -245,8 +264,8 @@ function admissible(
   let hi: number = Infinity;
   for (const [constant, coefficient] of [
     [c, b],
-    [t0 + (extents[2] * c) / r, t1 + (extents[2] * b) / r],
-    [(extents[0] * c) / r - t0, (extents[0] * b) / r - t1],
+    [t0 + (extents.back * c) / r, t1 + (extents.back * b) / r],
+    [(extents.front * c) / r - t0, (extents.front * b) / r - t1],
   ]) {
     if (coefficient! > 0) lo = Math.max(lo, -constant! / coefficient!);
     else if (coefficient! < 0) hi = Math.min(hi, -constant! / coefficient!);

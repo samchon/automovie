@@ -68,7 +68,7 @@ export function humanHeadFrontSourceOf(
     pole: plan.vertex,
   };
   const scale: number =
-    neck === undefined ? 1 : neck.extents[0] / neck.lateral;
+    neck === undefined ? 1 : neck.extents.front / neck.lateral;
 
   // A missing current source was refused above. The retired layout's
   // declared constant prototype is a different, explicit input case.

@@ -3,16 +3,17 @@ import {
   AutoMovieEngineViewLoft,
 } from "@automovie/engine";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanEar,
   IAutoMovieHumanHeadCanonical,
   IAutoMovieHumanHeadEarFrame,
   IAutoMovieHumanHeadEarPlate,
   IAutoMovieHumanHeadLayout,
-  IAutoMovieHumanHeadNeckLayout,
   IAutoMovieHumanHeadTape,
   IAutoMovieHumanNeckConstruction,
   IAutoMovieHumanNeckSource,
   IAutoMovieHumanPair,
+  IAutoMovieResult,
   IAutoMovieViewCurves,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -45,16 +46,19 @@ export function humanHeadCanonicalPrepare(
   bottom: number | undefined,
   ears: IAutoMovieHumanPair<IAutoMovieHumanEar>,
   places?: IAutoMovieHumanHeadCanonical.IOfPlaces,
-): IAutoMovieHumanHeadCanonical.IPrepared {
+): IAutoMovieResult<IAutoMovieHumanHeadCanonical.IPrepared, IAutoMovieGeometryError, null> {
   const start: number = performance.now();
-  const authored: IAutoMovieHumanHeadNeckLayout.IOutput =
-    places?.neckOriginal ??
-    humanHeadNeckLayoutCreate(
+  const placement: ReturnType<typeof humanHeadNeckLayoutCreate> =
+    places?.neckOriginal === undefined
+      ? humanHeadNeckLayoutCreate(
       input,
       bottom,
       HUMAN_HEAD_MASS_PART_SPACING,
       places?.tragion,
-    );
+        )
+      : { success: true, value: places.neckOriginal };
+  if (!placement.success) return { ...placement, value: null };
+  const authored = placement.value;
   if (
     places?.neckOriginal !== undefined &&
     (authored.layout !== input ||
@@ -182,7 +186,7 @@ export function humanHeadCanonicalPrepare(
       throw error;
     }
   }
-  return {
+  const value: IAutoMovieHumanHeadCanonical.IPrepared = {
     layout: plan,
     preparationMilliseconds: Object.freeze({
       ...authored.milliseconds,
@@ -230,6 +234,7 @@ export function humanHeadCanonicalPrepare(
       return value;
     },
   };
+  return { success: true, value };
 }
 
 interface IPrepareLower {

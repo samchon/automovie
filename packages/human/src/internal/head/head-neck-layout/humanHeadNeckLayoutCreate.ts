@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanHeadLayout,
   IAutoMovieHumanHeadNeckLayout,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanHeadNeckLayoutClose } from "./humanHeadNeckLayoutClose";
@@ -21,7 +23,7 @@ export function humanHeadNeckLayoutCreate(
   bottom: number | undefined,
   spacing: number,
   tragion?: number,
-): IAutoMovieHumanHeadNeckLayout.IOutput {
+): IAutoMovieResult<IAutoMovieHumanHeadNeckLayout.IOutput, IAutoMovieGeometryError> {
   return humanHeadNeckLayoutClose(
     humanHeadNeckLayoutDefine(input, bottom, spacing, tragion),
   );

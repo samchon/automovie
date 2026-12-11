@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanHeadNeckCurves } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieHumanHeadNeckCurves,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { humanHeadNeckCurvesClose } from "./humanHeadNeckCurvesClose";
 import { humanHeadNeckCurvesDefine } from "./humanHeadNeckCurvesDefine";
@@ -27,6 +31,6 @@ import { humanHeadNeckCurvesDefine } from "./humanHeadNeckCurvesDefine";
 export function humanHeadNeckCurvesOf(
   input: IAutoMovieHumanHeadNeckCurves.IInputs,
   work?: IAutoMovieHumanHeadNeckCurves.IWork,
-): IAutoMovieHumanHeadNeckCurves.IOutput {
+): IAutoMovieResult<IAutoMovieHumanHeadNeckCurves.IOutput, IAutoMovieGeometryError, null> {
   return humanHeadNeckCurvesClose(humanHeadNeckCurvesDefine(input, work), work);
 }

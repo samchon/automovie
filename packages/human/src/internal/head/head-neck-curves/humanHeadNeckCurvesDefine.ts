@@ -72,7 +72,9 @@ export function humanHeadNeckCurvesDefine(
   );
   if (front === null || Math.abs(front) === Infinity)
     throw new Error("Neck normal conic has no selected anterior-reach root");
-  const extents: [number, number, number, number] = [front, r, back, r];
+  const extents: IAutoMovieHumanHeadNeckCurves.ISupportExtents = {
+    front, left: r, back, right: r,
+  };
   const normalMeasured: ReturnType<
     typeof AutoMovieEngineViewSection.measure
   > = normal(front);
