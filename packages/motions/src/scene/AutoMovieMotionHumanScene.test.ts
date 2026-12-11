@@ -436,7 +436,7 @@ describe("AutoMovieMotionHumanScene recipes", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const subject: string = "handler";
     function stage(fitted: boolean): AutoMovieMotionHumanPerformance {
-      const model: ReturnType<typeof AutoMovieArchetypeDog.create> =
+      const created =
         AutoMovieArchetypeDog.create({
           mass: 22,
           cohort: "pet",
@@ -451,6 +451,9 @@ describe("AutoMovieMotionHumanScene recipes", () => {
               }
             : {}),
         });
+      if (!created.success)
+        assert.fail(created.errors.map(({ reason }): string => reason).join("\n"));
+      const model = created.data;
       return new AutoMovieMotionHumanPerformance({
         seed: "the station office dog",
         performers: [{ subject, body, at: GROUND, yaw: 0, proficiency: TRAINED }],
