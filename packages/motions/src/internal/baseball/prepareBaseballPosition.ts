@@ -42,24 +42,14 @@ const BALL = (9.125 * 0.0254) / Math.PI;
  *
  * @param context The occurrence, with the kind, hold, glove and manner bound.
  * @returns The prepared position with `ready` decisive.
- * @throws {AutoMovieMotionHumanRefusal} `parameter` on `kind` for
- *   `battingStance` (no public strike keeps a second hand on the bat), on
- *   `glove` when a catcher's crouch gives none, on `hold` when it is
+ * @throws {AutoMovieMotionHumanRefusal} `parameter` on `glove` when a
+ *   catcher's crouch gives none, on `hold` when it is
  *   negative; the crouch's and the reach's refusals.
  */
 export function prepareBaseballPosition(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBaseball.IParams>,
 ): IAutoMovieMotionHumanPrepared {
   const params: IAutoMovieMotionHumanBaseball.IParams = context.params;
-  if (params.kind === "battingStance")
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "kind",
-      value: params.kind,
-      reason:
-        "the batting stance keeps both hands on the bat, and no public strike keeps a second hand on the struck tool yet",
-      fix: "take `catcherCrouch` or `groundBall`",
-    });
   const catcher: boolean = params.kind === "catcherCrouch";
   if (catcher && params.glove === undefined)
     throw new AutoMovieMotionHumanRefusal({

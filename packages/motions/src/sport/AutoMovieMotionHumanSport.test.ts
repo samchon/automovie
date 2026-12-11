@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import {
   AutoMovieArchetypeRacket,
   AutoMovieArchetypeSphericalBall,
+  AutoMovieArchetypeTable,
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineBoneIndex,
@@ -36,6 +37,7 @@ import {
   AutoMovieMotionHumanDefaults,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanGait,
+  AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanRefusal,
@@ -53,6 +55,56 @@ describe("AutoMovieMotionHumanSport", () => {
   function fixture(): Promise<IAutoMovieMotionHumanBody> {
     return (body ??= humanFixtureBody("m-average"));
   }
+
+  /**
+   * A step vault uses the named fixture and preserves the support order.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The supported vault and the skewed approach are distinguished by their fixture frame and expected cues.
+   * @evidence contracts/development/testing.md#behavioral-verification The public template prepares a raised top and exposes its authored support window, exit and rejection.
+   * @evidence contracts/development/testing.md#independent-expectations A grounded step vault goes from palm to opposite foot to crossing foot to the standing exit, and a skewed top cannot supply that plan.
+   */
+  test("step-vaults a level top with the selected palm and refuses a skewed top", async () => {
+    const performer: IAutoMovieMotionHumanBody = await fixture();
+    const table = AutoMovieArchetypeTable.create({ kind: "coffee" });
+    const params = {
+      kind: "vault",
+      over: { prop: "vault", point: "top" },
+      hand: "right",
+    } as const;
+    const plan = (yaw: number): IAutoMovieMotionHumanPrepared =>
+      AutoMovieMotionHumanSport.parkourVault(
+        motionActionContext(performer, params, {
+          props: [AutoMovieMotionHumanObject.prop("vault", table, {
+            at: { x: 0, y: 0, z: 0.65 },
+            yaw,
+            fixed: true,
+          })],
+        }),
+      );
+    const vault: IAutoMovieMotionHumanPrepared = plan(0);
+    const cues: readonly string[] = [
+      "palmBearing",
+      "stepBearing",
+      "throughLanded",
+      "vaultStood",
+    ];
+    assert.deepEqual(
+      vault.events.filter(({ name }) => cues.includes(name)).map(({ name }) => name),
+      cues,
+    );
+    assert.equal(vault.decisive, "vaultStood");
+    assert.ok(
+      vault.contacts.some(({ part, support }) =>
+        part === "rightHand" && support.kind === "prop" && support.subject === "vault",
+      ),
+    );
+    assert.throws(
+      () => plan(45),
+      (error: unknown) =>
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.kind === "affordance" && error.axis === "surface.point",
+    );
+  });
 
   /**
    * Asserts a ball strike refuses a target on the floor under the ball's
@@ -80,7 +132,7 @@ describe("AutoMovieMotionHumanSport", () => {
     );
   }
 
-  test("refuses a racket position that has no law, naming the kind", async () => {
+  test("refuses an unplaced implement address and a split step without a landing law", async () => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
     for (const kind of ["readyPosition", "splitStep", "golfAddress"] as const)
       assert.throws(
@@ -94,8 +146,55 @@ describe("AutoMovieMotionHumanSport", () => {
         (error: unknown) =>
           error instanceof AutoMovieMotionHumanRefusal &&
           error.kind === "parameter" &&
-          error.axis === "kind",
+          error.axis === (kind === "splitStep" ? "kind" : "address"),
       );
+  });
+
+  /**
+   * The public ready, address and batting templates play an authored stance.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The examples name the three public setups and the stance and hand cues they share.
+   * @evidence contracts/development/testing.md#behavioral-verification Each caller prepares its action using the same input soles and paired hand targets.
+   * @evidence contracts/development/testing.md#independent-expectations The authored second placement fixes the ready cue and the hold fixes the relaxation cue.
+   */
+  test("times rehearsed racket, golf and batting addresses from the authored footfalls", async () => {
+    const performer: IAutoMovieMotionHumanBody = await fixture();
+    const at = (x: number, y: number, z: number): IAutoMovieMotionFrameTarget => ({
+      type: "world",
+      transform: { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    });
+    const address: IAutoMovieMotionHumanRacket.IAddress = {
+      feet: { left: at(0.22, 0, 0), right: at(-0.22, 0, 0) },
+      step: [0.3, 0.65],
+      recovery: 0.35,
+      hands: { left: at(0.14, 1.05, 0.32), right: at(-0.14, 1.05, 0.32) },
+    };
+    const hold: number = 0.4;
+    const played: IAutoMovieMotionHumanPrepared[] = [
+      AutoMovieMotionHumanSport.racket(
+        motionActionContext<IAutoMovieMotionHumanRacket.IParams>(performer, {
+          kind: "readyPosition", address, hold,
+        }),
+      ),
+      AutoMovieMotionHumanSport.racket(
+        motionActionContext<IAutoMovieMotionHumanRacket.IParams>(performer, {
+          kind: "golfAddress", address: { ...address, lean: 30 }, hold,
+        }),
+      ),
+      AutoMovieMotionHumanSport.baseball(
+        motionActionContext<IAutoMovieMotionHumanBaseball.IParams>(performer, {
+          kind: "battingStance", address, hold,
+        }),
+      ),
+    ];
+    for (const motion of played) {
+      const ready: number = motion.events.find(({ name }) => name === "ready")?.time ?? -1;
+      const relax: number = motion.events.find(({ name }) => name === "relax")?.time ?? -1;
+      assert.equal(motion.decisive, "ready");
+      assert.ok(Math.abs(ready - address.step[1]) < 1e-9);
+      assert.ok(Math.abs(relax - ready - hold) < 1e-9);
+      assert.ok(Math.abs(motion.end - relax - address.recovery) < 1e-9);
+    }
   });
 
   test("kicks a lying ball on the authored phases around the cited swing and refuses each documented input", async () => {
@@ -827,7 +926,7 @@ describe("baseball", async () => {
 
   test("refuses the batting stance, a glove-less catcher and a negative hold", () => {
     for (const [params, axis] of [
-      [{ kind: "battingStance", hold: 1 }, "kind"],
+      [{ kind: "battingStance", hold: 1 }, "address"],
       [{ kind: "catcherCrouch", hold: 1 }, "glove"],
       [{ kind: "groundBall", hold: -0.1 }, "hold"],
     ] as const satisfies readonly (readonly [IAutoMovieMotionHumanBaseball.IParams, string])[])

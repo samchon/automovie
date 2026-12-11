@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanAthletics,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanBaseball,
+  IAutoMovieMotionHumanCrossingVault,
   IAutoMovieMotionHumanForehand,
   IAutoMovieMotionHumanHeader,
   IAutoMovieMotionHumanInterruptRow,
@@ -16,6 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanCrossing } from "../authoring/AutoMovieMotionHumanCrossing";
 import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanDominance } from "../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
@@ -27,6 +29,7 @@ import { planForehand } from "../internal/ball-sport/forehand/planForehand";
 import { planHeader } from "../internal/ball-sport/header/planHeader";
 import { planKickBall } from "../internal/ball-sport/kick-ball/planKickBall";
 import { courtStroke } from "../internal/racket-stroke/courtStroke";
+import { prepareImplementAddress } from "../internal/racket-stroke/prepareImplementAddress";
 import { prepareRelayPass } from "../internal/relay-pass/prepareRelayPass";
 import { prepareSprintStart } from "../internal/sprint-start/prepareSprintStart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -36,6 +39,36 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
  * build on.
  */
 export namespace AutoMovieMotionHumanSport {
+  /**
+   * Step-vault a low obstacle with one bearing palm and the opposite foot.
+   *
+   * The actor faces the top at entry. `palmBearing`, `stepBearing`,
+   * `throughLanded` and `vaultStood` mark the supported crossing through to
+   * the standing exit beyond the far edge.
+   *
+   * @param context The entry and the named fixture surface the vault crosses.
+   * @returns The fitted action with the standing exit as its decisive cue.
+   * @throws {AutoMovieMotionHumanRefusal} As the prepared crossing refuses.
+   * @mechanics delegated
+   */
+  export function parkourVault(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrossingVault>,
+  ): IAutoMovieMotionHumanPrepared {
+    const vault: AutoMovieMotionHumanCrossing.IPreparedVault =
+      AutoMovieMotionHumanCrossing.prepareVault(context);
+    const phases: IAutoMovieMotionHumanPhases<"crossing" | "start" | "end"> =
+      AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [{ name: "crossing", length: vault.end, fixed: true, event: false }],
+      });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: { ...phases, events: () => [] },
+      base: vault.base,
+      parts: [],
+      family: "parkourVault",
+      decisive: "vaultStood",
+    });
+  }
+
   /**
    * A sprint start from the blocks (`IAutoMovieMotionHumanAthletics.IParams`):
    * the crouched set, held, and the drive away from the blocks.
@@ -219,7 +252,7 @@ export namespace AutoMovieMotionHumanSport {
   }
 
   /**
-   * A racket stroke (`IAutoMovieMotionHumanRacket.IParams`): a tennis serve,
+   * A racket stroke or a sporting address (`IAutoMovieMotionHumanRacket.IParams`): a tennis serve,
    * forehand, backhand or volley, a badminton lunge or clear, a table-tennis
    * topspin, a squash drive or a padel glass return, swung with the named
    * implement in the racket hand (the dominant hand when `hand` is absent).
@@ -232,14 +265,16 @@ export namespace AutoMovieMotionHumanSport {
    *
    * Events: `stepStart`, `plant`, `ready`, `strokeStart`, `stroke`,
    * `strokeEnd` and `relax`, with `takeoff` and `landing` for a flying stroke.
+   * `readyPosition` and `golfAddress` instead use the authored feet and
+   * hand or implement targets, with `ready` at the settled address.
    *
    * @param context The occurrence, with the stroke, hand, implement and
    *   contact bound.
    * @returns The prepared stroke.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `kind` for the solo
-   *   positions `readyPosition`, `splitStep` and `golfAddress`, which have no
-   *   law yet (#4862); `affordance` when the named implement is not held in
-   *   the racket hand.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `kind` for
+   *   `splitStep`, whose landing must widen the stance while airborne;
+   *   `parameter` on `address` for a missing setup, `affordance` for an
+   *   unavailable held implement, or the footing and reach refusals.
    * @mechanics local the stroke's keyed racket path, feet and clock
    *   (`courtStroke`)
    */
@@ -247,11 +282,16 @@ export namespace AutoMovieMotionHumanSport {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRacket.IParams>,
   ): IAutoMovieMotionHumanPrepared {
     const p: IAutoMovieMotionHumanRacket.IParams = context.params;
-    if (
-      p.kind === "readyPosition" ||
-      p.kind === "splitStep" ||
-      p.kind === "golfAddress"
-    )
+    if (p.kind === "readyPosition" || p.kind === "golfAddress")
+      return prepareImplementAddress(context, {
+        family: "racket",
+        address: p.address,
+        prop: p.implement,
+        hand: p.hand,
+        hold: p.hold,
+        manner: p.manner,
+      });
+    if (p.kind === "splitStep")
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "kind",
@@ -321,7 +361,7 @@ export namespace AutoMovieMotionHumanSport {
   }
 
   /**
-   * A baseball fielding position (`IAutoMovieMotionHumanBaseball.IParams`):
+   * A baseball fielding or batting position (`IAutoMovieMotionHumanBaseball.IParams`):
    * the catcher's receiving crouch or fielding a ground ball, entered over the
    * squat's descent, held the authored `hold` seconds and left over the same
    * time.
@@ -347,15 +387,16 @@ export namespace AutoMovieMotionHumanSport {
    *
    * The manner times the moving phases. The trunk keeps the balance over the
    * feet through the hold. The head is left to overlays.
+   * `battingStance` steps into the authored sole frames and takes the named bat
+   * pose with both hands, or rehearses the authored hand frames without a bat.
    *
    * Events: `set` at the start, `ready` at the position, `relax` as it rises.
    *
    * @param context The occurrence, with the kind, hold, glove and manner
    *   bound.
    * @returns The prepared position with `ready` decisive.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `kind` for
-   *   `battingStance` (both hands stay on the bat, and no public strike keeps
-   *   a second hand on the struck tool yet), on `glove` when a catcher's crouch
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `address` for a
+   *   batting stance with no setup, on `glove` when a catcher's crouch
    *   gives none, and on `hold` when it is negative; the crouch's and the
    *   reach's refusals.
    * @mechanics local the presented glove palm's attitude, a hand-built half
@@ -365,6 +406,16 @@ export namespace AutoMovieMotionHumanSport {
   export function baseball(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBaseball.IParams>,
   ): IAutoMovieMotionHumanPrepared {
+    const params: IAutoMovieMotionHumanBaseball.IParams = context.params;
+    if (params.kind === "battingStance")
+      return prepareImplementAddress(context, {
+        family: "baseball",
+        address: params.address,
+        prop: params.bat,
+        hand: undefined,
+        hold: params.hold,
+        manner: params.manner,
+      });
     return prepareBaseballPosition(context);
   }
 

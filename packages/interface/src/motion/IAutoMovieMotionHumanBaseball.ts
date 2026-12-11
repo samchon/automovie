@@ -1,11 +1,11 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMotionHumanRacket } from "./IAutoMovieMotionHumanRacket";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
- * Baseball and softball fielding positions without the bat or the pitch: the
- * catcher's receiving crouch and fielding a ground ball. The performer throws
- * with the dominant hand and gloves the other; no glove is held, so the bare
- * glove hand stands for it.
+ * Baseball and softball fielding positions and the prepared batting stance.
+ * In the fielding positions, the performer throws with the dominant hand and
+ * gloves the other; the bare glove hand stands for the glove.
  *
  * - Catcher's crouch: the deep squat on raised heels (`AutoMovieMotionHumanEveryday.crouch`'s
  *   `full` depth: the knees flexed 150 degrees, Escamilla 2001, and the trunk
@@ -24,10 +24,9 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * back to standing over the same time, the times of
  * `AutoMovieMotionHumanEveryday.crouch`'s depth.
  *
- * Not drafted: the batting stance, the swing, the bunt and the check swing,
- * which keep both hands on the bat (refused until a public strike keeps a
- * second hand on the struck tool); the pitch (a row of the throw); the
- * windmill pitch, the catcher's throw and base running slides.
+ * The batting stance uses the actor's authored soles, lean and bat pose. Both
+ * hands hold the named bat through the address. The swing and pitch are
+ * separate actions.
  */
 export namespace IAutoMovieMotionHumanBaseball {
   /** Parameters. */
@@ -53,13 +52,16 @@ export namespace IAutoMovieMotionHumanBaseball {
      */
     glove?: IAutoMovieVector3;
 
+    /** The held bat for a batting stance. Omit to rehearse without one. */
+    bat?: string;
+
+    /** The foot, trunk and hand or bat targets for `battingStance`. */
+    address?: IAutoMovieMotionHumanRacket.IAddress;
+
     /** How it is performed. */
     manner?: IAutoMovieMotionManner;
   }
 
-  /**
-   * The positions. `battingStance` is refused (`parameter` on `kind`) until a
-   * public strike keeps a second hand on the bat.
-   */
+  /** Positions available before a pitch, catch or swing. */
   export type Kind = "catcherCrouch" | "groundBall" | "battingStance";
 }
