@@ -367,7 +367,7 @@ async function main(): Promise<void> {
         `Gallery unchanged: ${baked} new takes, ${describeRefusals(report)}, ${failures.length - timedOut} worker failures, ${timedOut} timeouts, ${reused} reused results.`,
       );
     }
-    publish(keyed, catalog, only !== null);
+    publish(keyed, catalog, only !== null, `${sources}:${checks}:${SCENE_FPS}`);
   } finally {
     if (staged !== null) fs.rmSync(staged, { recursive: true, force: true });
   }
@@ -452,6 +452,7 @@ function publish(
   keyed: readonly IKeyed[],
   catalog: readonly IBakeJob[],
   partial: boolean,
+  inputs: string,
 ): void {
   const report: IReport = reportResults(keyed, true);
   console.log(describeRefusals(report));
@@ -464,21 +465,11 @@ function publish(
     );
 
   const manifestPath: string = path.join(OUT, "manifest.json");
-  const manifest: IBakedManifest = { format: "AMT1", scenes: {}, motions: {} };
-  if (partial && fs.existsSync(manifestPath)) {
-    const previous: IBakedManifest = JSON.parse(
-      fs.readFileSync(manifestPath, "utf8"),
-    );
-    for (const job of catalog) {
-      const entry: IBakedManifest.IEntry | undefined =
-        previous[`${job.kind}s`][job.id];
-      if (
-        entry !== undefined &&
-        entry.composition === BakedManifest.hash(job.composition)
-      )
-        manifest[`${job.kind}s`][job.id] = entry;
-    }
-  }
+  const manifest: IBakedManifest = { format: "AMT1", inputs, scenes: {}, motions: {} };
+  const previous: IBakedManifest | undefined =
+    partial && fs.existsSync(manifestPath)
+      ? (JSON.parse(fs.readFileSync(manifestPath, "utf8")) as IBakedManifest)
+      : undefined;
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   const stage: string = fs.mkdtempSync(
     path.join(path.dirname(OUT), ".gallery-"),
@@ -488,14 +479,30 @@ function publish(
   try {
     fs.mkdirSync(path.join(next, "scenes"), { recursive: true });
     fs.mkdirSync(path.join(next, "motions"), { recursive: true });
+    if (previous?.format === manifest.format && previous.inputs === inputs) {
+      const selected: Set<IBakeJob> = new Set(keyed.map(({ job }) => job));
+      for (const job of catalog) {
+        if (selected.has(job)) continue;
+        const kind: "scenes" | "motions" = `${job.kind}s`;
+        const entry: IBakedManifest.IEntry | undefined = previous[kind][job.id];
+        if (
+          entry === undefined ||
+          entry.composition !== BakedManifest.hash(job.composition)
+        )
+          continue;
+        const take: string = path.join(OUT, kind, `${job.id}.take`);
+        const poster: string = path.join(OUT, kind, `${job.id}.svg`);
+        if (!fs.existsSync(take) || !fs.existsSync(poster)) continue;
+        fs.copyFileSync(take, path.join(next, kind, `${job.id}.take`));
+        fs.copyFileSync(poster, path.join(next, kind, `${job.id}.svg`));
+        manifest[kind][job.id] = entry;
+      }
+    }
     for (const { job, key } of keyed) {
       const result = readBakeResult(bakeCache.resultPath(RESULTS, key), key);
       if (result === null)
         throw new Error(`Missing verified result: ${job.id}`);
-      if (result.type === "refusal") {
-        delete manifest[`${job.kind}s`][job.id];
-        continue;
-      }
+      if (result.type === "refusal") continue;
       const take: ITake = BakedTake.decode(
         new Uint8Array(zlib.gunzipSync(result.bytes)),
       );
@@ -522,45 +529,32 @@ function publish(
       JSON.stringify(manifest),
     );
     checkLoadedBakeInputs!();
-    if (partial) {
-      for (const kind of ["scenes", "motions"]) {
-        const destination: string = path.join(OUT, kind);
-        fs.mkdirSync(destination, { recursive: true });
-        for (const name of fs.readdirSync(path.join(next, kind)))
-          fs.renameSync(
-            path.join(next, kind, name),
-            path.join(destination, name),
+    const backup: string = path.join(stage, "previous");
+    const previousExists: boolean = fs.existsSync(OUT);
+    if (previousExists) {
+      // Older interrupted bakes may have left the normal output without a
+      // manifest. An explicitly supplied directory needs its bake identity.
+      if (
+        !fs.lstatSync(OUT).isDirectory() ||
+        (OUT !== DEFAULT_OUT && !fs.existsSync(manifestPath))
+      )
+        throw new Error(`Gallery output is not a previous bake: ${OUT}`);
+      fs.renameSync(OUT, backup);
+    }
+    try {
+      fs.renameSync(next, OUT);
+    } catch (error) {
+      if (previousExists)
+        try {
+          fs.renameSync(backup, OUT);
+        } catch (rollback) {
+          keepRecovery = true;
+          throw new AggregateError(
+            [error, rollback],
+            `Gallery replacement failed. Previous output remains at ${backup}.`,
           );
-      }
-      fs.renameSync(path.join(next, "manifest.json"), manifestPath);
-    } else {
-      const previous: string = path.join(stage, "previous");
-      const previousExists: boolean = fs.existsSync(OUT);
-      if (previousExists) {
-        // Older interrupted bakes may have left the normal output without a
-        // manifest. An explicitly supplied directory needs its bake identity.
-        if (
-          !fs.lstatSync(OUT).isDirectory() ||
-          (OUT !== DEFAULT_OUT && !fs.existsSync(manifestPath))
-        )
-          throw new Error(`Gallery output is not a previous bake: ${OUT}`);
-        fs.renameSync(OUT, previous);
-      }
-      try {
-        fs.renameSync(next, OUT);
-      } catch (error) {
-        if (previousExists)
-          try {
-            fs.renameSync(previous, OUT);
-          } catch (rollback) {
-            keepRecovery = true;
-            throw new AggregateError(
-              [error, rollback],
-              `Gallery replacement failed. Previous output remains at ${previous}.`,
-            );
-          }
-        throw error;
-      }
+        }
+      throw error;
     }
   } finally {
     if (!keepRecovery) fs.rmSync(stage, { recursive: true, force: true });
