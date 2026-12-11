@@ -24,10 +24,10 @@ export function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstac
       model,
     ]),
   );
-  const animated: string[] = [...Object.keys(props.motions)];
+  const animated = new Set(Object.keys(props.motions));
   for (const clip of props.objectMotions)
     for (const track of clip.tracks)
-      if (track.channel.kind === "node") animated.push(track.channel.node);
+      if (track.channel.kind === "node") animated.add(track.channel.node);
 
   const measured: IMeasuredObstacle[] = [];
   props.scene.nodes.forEach(
@@ -43,20 +43,23 @@ export function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstac
         );
         return;
       }
+      const validation: IAutoMovieConstraintValidation = validateModel({ model });
+      if (!validation.success || validation.warnings !== undefined) {
+        const modelPath = `$input.models[${props.models.lastIndexOf(model)}]`;
+        const findings = validation.success ? validation.warnings ?? []
+          : [...validation.errors, ...(validation.warnings ?? [])];
+        props.out.items.push(...findings.map((finding) => ({
+          ...finding,
+          path: modelPath + finding.path.slice("$input".length),
+        })));
+        if (!validation.success) return;
+      }
       let extent: IAutoMovieSubjectBox | null;
       let radius: number = 0;
+      const moving = animated.has(node.id);
       try {
-        const validation: IAutoMovieConstraintValidation = validateModel({
-          model,
-        });
-        if (validation.success === false) {
-          const first: (typeof validation.errors)[number] = validation.errors[0]!;
-          throw new Error(
-            `model contract fails at ${first.path}: ${first.expected}`,
-          );
-        }
         extent = modelRestExtent(model);
-        if (extent !== null && animated.includes(node.id))
+        if (extent !== null && moving)
           radius = cameraClearanceDeformationRadius(model, extent);
       } catch (error) {
         props.out.push(
@@ -78,7 +81,7 @@ export function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstac
       }
       measured.push({
         node,
-        bounds: animated.includes(node.id)
+        bounds: moving
           ? null
           : nodeSubjectBox(node.transform, extent),
         radius,
