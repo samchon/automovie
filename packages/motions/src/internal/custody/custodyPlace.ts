@@ -18,7 +18,7 @@ import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHa
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readMotionHumanHeld } from "../compose/motionHumanHeld";
-import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import { readHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { admitCustodyRest } from "../prop-custody/admitCustodyRest";
 import { custodySiteExtent } from "../prop-custody/custodySiteExtent";
@@ -68,6 +68,10 @@ export function custodyPlace<Instant extends string>(
     ? custodySiteExtent(wearable, socket, "above")
     : 0;
   const setback: number = props.setback ?? Math.max(read!.value, clearance);
+  const bearing = laid && props.freedom === undefined && props.via !== undefined
+    ? readHumanHeldPoint(held)(props.via, context.offset + props.phases.time(props.time))
+    : undefined;
+  if (bearing !== undefined && !bearing.success) return bearing;
   const goal: IAutoMovieMotionHumanEffectorGoal = {
     effector: {
       type: "held",
@@ -91,12 +95,10 @@ export function custodyPlace<Instant extends string>(
               freedom: {
                 type: "slab",
                 normal:
-                  props.via === undefined
-                    ? AutoMovieEngineQuaternion.rotateVector(
+                  bearing?.value.direction ?? AutoMovieEngineQuaternion.rotateVector(
                         held.frame.rotation,
                         { x: 0, y: 1, z: 0 },
-                      )
-                    : prepareHumanHeldPoint(held)(props.via).direction,
+                      ),
               },
             }
           : {}),

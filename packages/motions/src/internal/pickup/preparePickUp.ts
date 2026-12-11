@@ -84,7 +84,9 @@ export function preparePickUp(
     context,
     params.hand,
   );
-  const liftPlan: IPickUpLift = resolvePickUpLift(context, side);
+  const lifted = resolvePickUpLift(context, side);
+  if (!lifted.success) return lifted;
+  const liftPlan: IPickUpLift = lifted.value;
   const calibrated: IAutoMovieMotionHumanActionPlan | undefined =
     planCalibratedPickUpGrasp(context, side, liftPlan);
   if (calibrated !== undefined) {

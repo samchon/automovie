@@ -12,11 +12,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareHumanTouchEffectorAxis } from "../touch-placement/prepareHumanTouchEffectorAxis";
 import { prepareHumanTouchEffectorDirection } from "../touch-placement/prepareHumanTouchEffectorDirection";
-import { prepareHumanHeldPoint } from "./prepareHumanHeldPoint";
+import { readHumanHeldPoint } from "./prepareHumanHeldPoint";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
@@ -46,11 +46,13 @@ export function prepareHeldPropEffector(
   point?: string,
   namedRim: boolean = false,
 ): IAutoMovieResult<ReturnType<typeof turning>, IAutoMovieMotionError, null> {
-  const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
+  const grip = readMotionHumanHeld(
     context,
     side,
     subject,
   );
+  if (!grip.success) return grip;
+  const held = grip.value;
   const name: string | undefined = point ?? row.point;
   if (name === undefined)
     return humanValidationFailure(context, [{
@@ -67,8 +69,9 @@ export function prepareHeldPropEffector(
       fix: "name one of the prop's contacts as `point`, or perform the act without a prop",
     }]);
 
-  const named: IAutoMovieMotionHumanHeld.IPointResult =
-    prepareHumanHeldPoint(held)(name);
+  const pointResult = readHumanHeldPoint(held)(name, context.entry.time);
+  if (!pointResult.success) return pointResult;
+  const named: IAutoMovieMotionHumanHeld.IPointResult = pointResult.value;
   const socket: IAutoMovieVector3 = humanHandPrepareOffset(
     context.body,
     side,

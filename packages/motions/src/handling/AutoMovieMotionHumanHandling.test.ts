@@ -70,6 +70,7 @@ import {
 import { motionHumanChannel } from "../internal/action-channels/motionHumanChannel";
 import { humanMotionDrives } from "../internal/held-stroke/humanMotionDrives";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import {
@@ -1066,28 +1067,24 @@ describe("handling pickup digit trajectory", () => {
         nclose(closedInPlace.time, liftedInPlace.time, CLOCK_ERROR) &&
         !inPlace.events.some((event) => event.name === "liftOff") &&
         inPlace.holds[0]?.prop === PARAMS.prop, "zero lift closes and keeps the grip without a lift-off");
-    const refused: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanHandling.pickUp({
+    const refused = readMotionFinding(
+      AutoMovieMotionHumanHandling.pickUp({
           ...context,
           params: { ...PARAMS, lift: -1e-6 },
         }),
     );
-    assert.deepStrictEqual([refused?.kind, refused?.axis, refused?.feasible], [
+    assert.deepStrictEqual([refused.kind, refused.axis, refused.feasible], [
         "parameter",
         "lift",
         { kind: "range", minimum: 0, maximum: null, unit: "m" },
       ], "negative lift refuses on the lift parameter");
-    const steadying: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanHandling.pickUp({
+    const steadying = readMotionFinding(
+      AutoMovieMotionHumanHandling.pickUp({
           ...context,
           entry: { ...context.entry, holds: { left: PARAMS.prop } },
         }),
     );
-    assert.deepStrictEqual([steadying?.kind, steadying?.axis, steadying?.feasible], ["parameter", "lift", { kind: "range", minimum: 0, maximum: 0, unit: "m" }], "the steadying hand admits only zero lift");
+    assert.deepStrictEqual([steadying.kind, steadying.axis, steadying.feasible], ["parameter", "lift", { kind: "range", minimum: 0, maximum: 0, unit: "m" }], "the steadying hand admits only zero lift");
     const supported: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanHandling.pickUp({
       ...context,
       params: { ...context.params, lift: 0 },
@@ -1753,12 +1750,12 @@ describe("handling take from carrier plan", () => {
         ["gripClosed", ["grip"]],
       ], "the standing cut takes the closed grip");
     assert.deepStrictEqual(motion.interrupts.walk?.[0]?.window.start, "lifted", "walking still waits for lift");
-    assert.deepStrictEqual(captureRefusal(isHumanMotionAbort, () =>
+    assert.deepStrictEqual(readMotionFinding(
         AutoMovieMotionHumanHandling.takeFromCarrier({
           ...context,
           params: { ...params, lift: -0.01 },
         }),
-      )?.axis, "lift", "negative lift stays refused");
+      ).axis, "lift", "negative lift stays refused");
   });
 });
 

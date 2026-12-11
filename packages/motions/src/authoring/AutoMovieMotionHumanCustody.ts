@@ -554,8 +554,8 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * @param context The occurrence's context.
    * @param props The prop, hand, world release frame, velocity and instants.
-   * @returns The arm stroke, grip window, cues and ball launch.
-   * @throws {Error} `parameter` on unsupported styles,
+   * @returns The arm stroke, grip window, cues and ball launch, or
+   *   `parameter` on unsupported styles,
    *   aims, hand counts, frames or clocks, `affordance` when the prop is outside
    *   the one-handed rigid ball domain, and `reach` when the stroke or release
    *   cannot reach its authored geometry.
@@ -563,7 +563,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function toss<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IToss<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof custodyToss<Instant>> {
     return custodyToss<Instant>(context, props);
   }
 

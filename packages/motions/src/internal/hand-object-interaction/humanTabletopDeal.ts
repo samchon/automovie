@@ -1,9 +1,9 @@
-import type { IAutoMovieMotionHumanTabletop } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieMotionHumanTabletop } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { humanTabletopPick } from "./humanTabletopPick";
 import { humanTabletopPut } from "./humanTabletopPut";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Deal cards from the top of the deck round the seats, face down.
@@ -16,19 +16,19 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function humanTabletopDeal(
   chain: AutoMovieMotionHumanChain,
   params: IAutoMovieMotionHumanTabletop.IDeal,
-): AutoMovieMotionHumanChain {
+): IAutoMovieResult<AutoMovieMotionHumanChain, IAutoMovieMotionError, AutoMovieMotionHumanChain> {
   if (params.seats.length === 0)
-    throw createHumanMotionAbort({
+    return { ...refuseHumanMotion({
       kind: "parameter",
       axis: "seats",
       value: 0,
       feasible: null,
       reason: "a deal needs at least one seat",
       fix: "name each seat's place",
-    });
+    }), value: chain };
   const hand: IAutoMovieMotionHumanTabletop.IDeal["hand"] =
     params.hand ?? "right";
-  return params.cards.reduce(
+  const value = params.cards.reduce(
     (
       next: AutoMovieMotionHumanChain,
       card: string,
@@ -41,4 +41,5 @@ export function humanTabletopDeal(
       }),
     chain,
   );
+  return { success: true, value };
 }

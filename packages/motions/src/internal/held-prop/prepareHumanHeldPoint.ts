@@ -4,9 +4,12 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanHeld,
+  IAutoMovieResult,
 } from "@automovie/interface";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 
 /**
@@ -21,12 +24,20 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function prepareHumanHeldPoint(
   held: IAutoMovieMotionHumanHeld.IHeld,
 ): (id: string) => IAutoMovieMotionHumanHeld.IPointResult {
-  return (id: string): IAutoMovieMotionHumanHeld.IPointResult => {
+  const point = readHumanHeldPoint(held);
+  return (id: string): IAutoMovieMotionHumanHeld.IPointResult => requireHumanValidation(point(id));
+}
+
+/** Read a held contact and report the model's available contact sites. */
+export function readHumanHeldPoint(
+  held: IAutoMovieMotionHumanHeld.IHeld,
+): (id: string, filmTime?: number) => IAutoMovieResult<IAutoMovieMotionHumanHeld.IPointResult, IAutoMovieMotionError, null> {
+  return (id, filmTime) => {
     const found: IAutoMovieAffordance | undefined = held.affordances.find(
       (affordance: IAutoMovieAffordance): boolean => affordance.id === id,
     );
     if (found === undefined)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "affordance",
         axis: "point",
         value: `${held.prop}.${id}`,
@@ -38,8 +49,8 @@ export function prepareHumanHeldPoint(
         },
         reason: `${held.prop} declares no contact named ${id}`,
         fix: "name one of the prop's contacts, or hold a prop that declares it",
-      });
-    return {
+      }, filmTime);
+    const value: IAutoMovieMotionHumanHeld.IPointResult = {
       point: AutoMovieEngineVector3.add(
         held.frame.position,
         AutoMovieEngineQuaternion.rotateVector(
@@ -58,5 +69,6 @@ export function prepareHumanHeldPoint(
         ),
       ),
     };
+    return { success: true, value };
   };
 }

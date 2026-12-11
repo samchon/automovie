@@ -4,18 +4,19 @@ import { describe, test } from "vitest";
 
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { humanTabletopChessMove } from "./humanTabletopChessMove";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 describe("humanTabletopChessMove", () => {
   test("lifts the piece 5 cm and sets it by its base on the target square", () => {
     const { chain, played } = recording();
-    humanTabletopChessMove(chain, { ...MOVE, to: "h3" });
+    assert.equal(requireMotionValue(humanTabletopChessMove(chain, { ...MOVE, to: "h3" })), chain);
     assert.deepEqual(played, [lift("knight"), onto("h3")]);
   });
 
   test("sets a captured piece aside before the capturing piece moves", () => {
     const { chain, played } = recording();
-    humanTabletopChessMove(chain, { ...MOVE, to: "f3", capture: "pawn", aside: ASIDE });
+    assert.equal(requireMotionValue(humanTabletopChessMove(chain, { ...MOVE, to: "f3", capture: "pawn", aside: ASIDE })), chain);
     assert.deepEqual(played, [
       lift("pawn"),
       ["putDown", { prop: "pawn", to: ASIDE, hand: "right" }],
@@ -32,14 +33,10 @@ describe("humanTabletopChessMove", () => {
       [{ ...MOVE, piece: "queen" }, "piece"],
     ] as const) {
       const { chain, played } = recording();
-      assert.throws(
-        () => humanTabletopChessMove(chain, params),
-        (error: unknown): boolean =>
-          isHumanMotionAbort(error) &&
-          error.kind === "parameter" &&
-          error.axis === axis,
-        axis,
-      );
+      const result = humanTabletopChessMove(chain, params);
+      const finding = readMotionFinding(result);
+      assert.deepEqual([finding.kind, finding.axis], ["parameter", axis]);
+      assert.equal(result.value, chain);
       assert.deepEqual(played, [], axis);
     }
   });

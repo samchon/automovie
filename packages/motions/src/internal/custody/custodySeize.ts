@@ -9,7 +9,7 @@ import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGr
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { transferEvent } from "./transferEvent";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Take a prop from a partner who does not give it: the taker's grip closes at
@@ -27,21 +27,21 @@ export function custodySeize<Instant extends string>(
     ? reader.prop.held?.subject
     : reader.holderAt(film)?.subject;
   if (holder !== props.from || props.from === context.subject)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "participant",
       axis: "from",
       value: props.from,
       reason: `${props.from} does not hold "${props.prop}" at ${film} s`,
       fix: "place the transfer while that partner holds the prop",
-    });
+    }, film);
   if (context.entry.holds[props.hand] !== undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "hand",
       value: props.hand,
       reason: `the ${props.hand} hand already holds ${context.entry.holds[props.hand]}`,
       fix: "free the taking hand before the transfer",
-    });
+    }, film);
   const sites: readonly IAutoMovieAffordance[] = reader.prop.affordances ?? [];
   const from: string | undefined = reader.prop.held?.subject === props.from
     ? reader.prop.held.site
@@ -53,13 +53,13 @@ export function custodySeize<Instant extends string>(
     (site: IAutoMovieAffordance): boolean => site.grip !== undefined,
   ) ?? sites[0];
   if (site === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "prop",
       value: props.prop,
       reason: "the prop has no taking site",
       fix: "declare a grip site on the prop",
-    });
+    }, film);
   const grip = AutoMovieMotionHumanGrip.on(context, {
       phases: props.phases,
       target: { type: "site", entity: props.prop, site: site.id },
@@ -69,10 +69,13 @@ export function custodySeize<Instant extends string>(
       ...(props.grip === undefined ? {} : { grip: props.grip }),
   });
   if (!grip.success) return grip;
-  return { ...grip, value: joinHumanParts([
+  const events = transferEvent(props.phases.events(), "taken", time, film);
+  const warnings = [...(grip.warnings ?? []), ...(events.warnings ?? [])];
+  if (!events.success) return { ...events, warnings };
+  return { success: true, warnings, value: joinHumanParts([
     grip.value,
     prepareHumanPart({
-      events: transferEvent(props.phases.events(), "taken", time),
+      events: events.value,
     }),
   ]) };
 }

@@ -2749,19 +2749,6 @@ describe("custody refusal", () => {
  */
 describe("custody regrip", () => {
   /*
-   * Assert a call refuses with a kind on an axis.
-   */
-  function refused(
-    title: string,
-    kind: HumanMotionAbort["kind"],
-    axis: string,
-    call: () => void,
-  ): void {
-    const error = captureRefusal(isHumanMotionAbort, call);
-    assert.ok(error?.kind === kind && error.axis === axis, title);
-  }
-
-  /*
    * A key: its `axis` site 0.1 m along its +Z, with the key's own axes.
    */
   function key(
@@ -2850,26 +2837,24 @@ describe("custody regrip", () => {
         carried: { right: carried },
       },
     );
-    refused("pass by the held site", "affordance", "move.site", (): void => {
-      AutoMovieMotionHumanCustody.regrip(gripped, {
+    const heldSite = readMotionFinding(AutoMovieMotionHumanCustody.regrip(gripped, {
         phases,
         prop: "key",
         side: "right",
         move: { type: "pass", site: { type: "site", site: "bow" } },
         start: "contact",
         end: "release",
-      });
-    });
-    refused("pass outlasting the act", "parameter", "to", (): void => {
-      AutoMovieMotionHumanCustody.regrip(context, {
+    }));
+    assert.deepEqual([heldSite.kind, heldSite.axis], ["affordance", "move.site"], "pass by the held site");
+    const atTail = readMotionFinding(AutoMovieMotionHumanCustody.regrip(context, {
         phases,
         prop: "key",
         side: "right",
         move: { type: "pass", site: { type: "site", site: "axis" } },
         start: "contact",
         end: "end",
-      });
-    });
+    }));
+    assert.deepEqual([atTail.kind, atTail.axis], ["parameter", "to"], "pass outlasting the act");
     const busy: IAutoMovieMotionHumanActionContext = motionActionContext(
       body,
       {},
@@ -2879,16 +2864,15 @@ describe("custody regrip", () => {
         carried: { right: carried, left: carried },
       },
     );
-    refused("pass to a busy hand", "affordance", "side", (): void => {
-      AutoMovieMotionHumanCustody.regrip(busy, {
+    const occupied = readMotionFinding(AutoMovieMotionHumanCustody.regrip(busy, {
         phases,
         prop: "key",
         side: "right",
         move: { type: "pass", site: { type: "site", site: "axis" } },
         start: "contact",
         end: "release",
-      });
-    });
+    }));
+    assert.deepEqual([occupied.kind, occupied.axis], ["affordance", "side"], "pass to a busy hand");
   });
 });
 
@@ -4033,10 +4017,10 @@ describe("custody toss", () => {
       context,
       props,
     );
-    const toss: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.toss(
+    const toss: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanCustody.toss(
       AutoMovieMotionHumanAuthoring.over(context, [base]),
       props,
-    );
+    ));
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases: props.phases,
       base,
@@ -4234,18 +4218,18 @@ describe("custody toss", () => {
       axis: string;
     }[];
     for (const { patch, axis } of refusals) {
-      const refusal = captureRefusal(isHumanMotionAbort, () =>
+      const refusal = readMotionFinding(
         AutoMovieMotionHumanCustody.toss(context, { ...request, ...patch }),
       );
-      assert.deepEqual([refusal?.kind, refusal?.axis], ["parameter", axis], axis);
+      assert.deepEqual([refusal.kind, refusal.axis], ["parameter", axis], axis);
     }
-    const empty = captureRefusal(isHumanMotionAbort, () =>
+    const empty = readMotionFinding(
       AutoMovieMotionHumanCustody.toss(
         { ...context, entry: { ...context.entry, holds: {} } },
         request,
       ),
     );
-    assert.deepEqual([empty?.kind, empty?.axis], ["affordance", "prop"], "entry custody");
+    assert.deepEqual([empty.kind, empty.axis], ["affordance", "prop"], "entry custody");
   });
 });
 
@@ -4416,8 +4400,7 @@ describe("compose human held", () => {
       },
     ], "whole-action grip");
 
-    try {
-      AutoMovieMotionHumanCustody.regrip(context, {
+    const missing = readMotionFinding(AutoMovieMotionHumanCustody.regrip(context, {
         phases,
         prop: "glass",
         side: "right",
@@ -4427,19 +4410,14 @@ describe("compose human held", () => {
           type: "pass",
           site: { type: "site", entity: "glass", site: "spout" },
         },
-      });
-    } catch (error) {
-      if (!(isHumanMotionAbort(error))) throw error;
-      assert.deepEqual(error.kind, "affordance", "refusal kind");
-      assert.deepEqual(error.axis, "point", "refusal axis");
-      assert.deepEqual(error.value, "glass.spout", "refused point");
-      assert.deepEqual(error.feasible, {
+    }));
+    assert.deepEqual(missing.kind, "affordance", "refusal kind");
+    assert.deepEqual(missing.axis, "point", "refusal axis");
+    assert.deepEqual(missing.value, "glass.spout", "refused point");
+    assert.deepEqual(missing.feasible, {
         kind: "alternatives",
         values: ["lip"],
-      }, "available sites");
-      return;
-    }
-    assert.ok(false, "a missing site is refused");
+    }, "available sites");
   });
 });
 

@@ -12,6 +12,7 @@ import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { transferEvent } from "./transferEvent";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * Let a partner take a held prop: the holding hand opens at the instant the
@@ -63,7 +64,7 @@ export function custodyCede<Instant extends string>(
       contacts: [
         humanCustodyGrip(side, props.prop, 0, time / props.phases.end, true),
       ],
-      events: transferEvent(props.phases.events(), "released", time),
+      events: requireHumanValidation(transferEvent(props.phases.events(), "released", time, film)),
     }),
   ]);
 }

@@ -17,9 +17,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { motionHumanHeld } from "../../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
 import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
-import { prepareHumanHeldPoint } from "../prepareHumanHeldPoint";
+import { readHumanHeldPoint } from "../prepareHumanHeldPoint";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 
 /** Pivot a kept grasp at the face while pointing a separate prop site outward. */
@@ -31,11 +31,21 @@ export function prepareAimedFaceGrip(
   aim: IAutoMovieMotionHumanHandToFace.IAim,
   grip: IAutoMovieMotionHumanGrasp.IKey,
 ): IAutoMovieResult<IAutoMovieMotionHumanGrasp.IKey, IAutoMovieMotionError, null> {
-  const site: ReturnType<typeof prepareHumanHeldPoint> = prepareHumanHeldPoint(
-    motionHumanHeld(context, side, prop),
-  );
-  const anchor: IAutoMovieMotionHumanHeld.IPointResult = site(pivot.site);
-  const ray: IAutoMovieMotionHumanHeld.IPointResult = site(aim.site);
+  const holding = readMotionHumanHeld(context, side, prop);
+  if (!holding.success) return holding;
+  const site = readHumanHeldPoint(holding.value);
+  const heldPivot = site(pivot.site, context.offset);
+  const heldRay = pivot.site === aim.site ? heldPivot : site(aim.site, context.offset);
+  if (!heldPivot.success || !heldRay.success) return {
+    success: false,
+    value: null,
+    errors: [
+      ...(heldPivot.success ? [] : heldPivot.errors),
+      ...(heldRay.success || heldRay === heldPivot ? [] : heldRay.errors),
+    ],
+  };
+  const anchor: IAutoMovieMotionHumanHeld.IPointResult = heldPivot.value;
+  const ray: IAutoMovieMotionHumanHeld.IPointResult = heldRay.value;
   const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     ray.point,
     anchor.point,
