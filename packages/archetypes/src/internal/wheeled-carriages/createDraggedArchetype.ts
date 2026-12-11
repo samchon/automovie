@@ -6,6 +6,8 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeDragged } from "../../vehicles/AutoMovieArchetypeDragged";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { DRAGGED_DIMENSIONS } from "./DRAGGED_DIMENSIONS";
 import { DRAGGED_SIDES } from "./DRAGGED_SIDES";
 import { DRAGGED_SIZES } from "./DRAGGED_SIZES";
@@ -18,13 +20,16 @@ import { DRAGGED_UNITS } from "./DRAGGED_UNITS";
  */
 export function createDraggedArchetype(
   params: AutoMovieArchetypeDragged.IParams,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeDragged.Affordance,
   AutoMovieArchetypeDragged.Dimension
 > {
+  if (!Object.hasOwn(DRAGGED_SIZES, params.kind))
+    return refuseArchetypeVariant("dragged", "kind", params.kind, DRAGGED_SIZES);
   const d: Record<AutoMovieArchetypeDragged.Dimension, number> = {
     ...DRAGGED_SIZES[params.kind],
   };
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDragged.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDragged.Dimension>(
       "dragged",
@@ -34,18 +39,21 @@ export function createDraggedArchetype(
   for (const key of DRAGGED_DIMENSIONS) {
     const value: number = params[key] ?? d[key];
     d[key] = value;
-    if (value <= 0)
-      throw new AutoMovieArchetypeRefusal({
+    if (!Number.isFinite(value) || value <= 0) {
+      errors.push(new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: "dragged",
         axis: key,
         value,
-        feasible: null,
-        reason: "must be positive",
+        feasible: { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: DRAGGED_UNITS[key] },
+        reason: "must be finite and positive",
         fix: "give the load positive sizes and mass",
-      });
+      }));
+      continue;
+    }
     draw.derive(key, value);
   }
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   function v(x: number, y: number, z: number): IAutoMovieVector3 {
     return {
       x,
@@ -153,5 +161,5 @@ export function createDraggedArchetype(
     frame: AutoMovieArchetypeFrame.upright(v(0, hitch, front)),
     extent: null,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

@@ -281,7 +281,7 @@ export function archetypeCaptureCatalog(): Readonly<
         lectern: requireArchetypeFixture(AutoMovieArchetypeLectern.create()),
         console: requireArchetypeFixture(AutoMovieArchetypeConsole.create()),
         safe: requireArchetypeFixture(AutoMovieArchetypeSafe.create()),
-        showcase: AutoMovieArchetypeShowcase.create(),
+        showcase: requireArchetypeFixture(AutoMovieArchetypeShowcase.create()),
       }),
     ...archetypeCaptureFixtures(),
     vehicles: (): IArchetypeCaptureSubject =>

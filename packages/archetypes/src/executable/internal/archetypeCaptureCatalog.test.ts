@@ -8,6 +8,7 @@ import { AutoMovieArchetypeBin } from "../../architecture/AutoMovieArchetypeBin"
 import { subjects } from "../subjects";
 import { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptureMember";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 for (const [name, create] of Object.entries(archetypeCaptureCatalog()))
   test(`${name} members publish an acoustic class at their first displayed second`, (): void => {
@@ -22,8 +23,8 @@ for (const [name, create] of Object.entries(archetypeCaptureCatalog()))
 test("stock seats sound as their struck surfaces and homogeneous bins as their materials", (): void => {
   assert.equal(AutoMovieArchetypeSeat.create({ kind: "dining" }).acoustic, "wood");
   assert.equal(AutoMovieArchetypeSeat.create({ kind: "sofa" }).acoustic, "soft");
-  assert.equal(AutoMovieArchetypeBin.create({ kind: "wheelieBin" }).acoustic, "plastic");
-  assert.equal(AutoMovieArchetypeBin.create({ kind: "dumpster" }).acoustic, "metal");
+  assert.equal(requireArchetypeFixture(AutoMovieArchetypeBin.create({ kind: "wheelieBin" })).acoustic, "plastic");
+  assert.equal(requireArchetypeFixture(AutoMovieArchetypeBin.create({ kind: "dumpster" })).acoustic, "metal");
 });
 
 /**

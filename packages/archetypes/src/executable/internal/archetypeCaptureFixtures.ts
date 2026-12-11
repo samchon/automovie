@@ -126,7 +126,7 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         "bin",
         AutoMovieArchetypeBin.KINDS,
         (kind: AutoMovieArchetypeBin.Kind): AutoMovieArchetype =>
-          AutoMovieArchetypeBin.create({ kind }),
+          requireArchetypeFixture(AutoMovieArchetypeBin.create({ kind })),
       ),
       ...archetypeCaptureKinds(
         "gate",

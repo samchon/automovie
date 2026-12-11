@@ -11,7 +11,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 describe("createEquineDraggedLoadArchetype", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "harness" }, 23));
-  const plough = AutoMovieArchetypeDragged.create({ kind: "plough", mass: 65 });
+  const plough = requireArchetypeFixture(AutoMovieArchetypeDragged.create({ kind: "plough", mass: 65 }));
   const ride = AutoMovieArchetypeRide.along(horse, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 1,
