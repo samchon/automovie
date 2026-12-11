@@ -233,10 +233,12 @@ function ballForehandCase(id: string, suffix: string): IMotionCaptureCase {
     "tennis",
   );
   const { centre, radius } = ball;
-  const model = AutoMovieArchetypeRacket.create({
+  const built = AutoMovieArchetypeRacket.create({
     id: "racket",
     kind: "tennis",
   });
+  if (!built.success) throw new Error(built.errors.map(({ reason }) => reason).join("\n"));
+  const model = built.value;
   // Laid as the gallery's `ana-racket` lies on its bench, the head ahead and
   // the grip taken from above.
   const racket: IAutoMovieMotionHumanProp = {

@@ -138,7 +138,9 @@ export function prepareHumanFlightMatArrival(
       travel,
       acceleration: AutoMovieEngineGravity.STANDARD * normal.y,
     });
-  if (!response.success) throw flightMatArrivalRefusal("mat response", response.type, "the declared mat cannot support this arrival within its material travel");
+  if (!response.success)
+    throw flightMatArrivalRefusal("mat response", response.errors.map(({ cause }) => cause), "the declared mat cannot support this arrival within its material travel");
+  const { at }: AutoMovieEngineMotionOscillator.ISupportResponse = response.value;
 
   // Both actors use the same cubic Hermite fit of the oscillator's position
   // and velocity, as the displayed spring-bed command does for its response.
@@ -150,10 +152,10 @@ export function prepareHumanFlightMatArrival(
   const seconds: number[] = [time];
   const coefficients: number[] = [];
   const propOrigin: IAutoMovieRigidTransform = reader.frame(offset + start);
-  let left: AutoMovieEngineMotionOscillator.ISupportSample = response.at(0);
+  let left: AutoMovieEngineMotionOscillator.ISupportSample = at(0);
   for (let i: number = 1; i <= count; i++) {
     const elapsed: number = duration * i / count;
-    const right: AutoMovieEngineMotionOscillator.ISupportSample = response.at(
+    const right: AutoMovieEngineMotionOscillator.ISupportSample = at(
       elapsed,
     );
     const current: number = i === count ? end : time + elapsed;

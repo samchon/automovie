@@ -67,7 +67,7 @@ describe("AutoMovieMotionHumanSport", () => {
    */
   test("step-vaults a level top with the selected palm and refuses a skewed top", async () => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
-    const table = AutoMovieArchetypeTable.create({ kind: "coffee" });
+    const table = requireArchetypeFixture(AutoMovieArchetypeTable.create({ kind: "coffee" }));
     const params = {
       kind: "vault",
       over: { prop: "vault", point: "top" },
@@ -475,10 +475,10 @@ describe("AutoMovieMotionHumanSport", () => {
       shapes: ballModel.shapes(),
       body: ballModel.body,
     };
-    const racketModel = AutoMovieArchetypeRacket.create({
+    const racketModel = requireArchetypeFixture(AutoMovieArchetypeRacket.create({
       id: "racket",
       kind: "tennis",
-    });
+    }));
     const racket: IAutoMovieMotionHumanProp = {
       subject: "racket",
       frame: { position: { x: -0.3, y: 0.9, z: 0.2 }, rotation: identity },
