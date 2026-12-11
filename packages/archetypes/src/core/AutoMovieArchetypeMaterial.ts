@@ -5,6 +5,8 @@ import { MATERIAL_OPENSTAX } from "../internal/physical-properties/MATERIAL_OPEN
 import { admitMaterialArchetype } from "../internal/physical-properties/admitMaterialArchetype";
 import { frictionMaterialArchetype } from "../internal/physical-properties/frictionMaterialArchetype";
 import { restitutionMaterialArchetype } from "../internal/physical-properties/restitutionMaterialArchetype";
+import type { AutoMovieArchetype } from "./AutoMovieArchetype";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * Resolves physical material names, measured friction and authored restitution.
@@ -273,15 +275,15 @@ export namespace AutoMovieArchetypeMaterial {
    * @param explicit An authored normal speed ratio; absence means unknown.
    * @param archetype The producer named by invalid-coefficient refusals.
    * @returns The declared ratio from zero through one, or null when absent.
-   * @throws {IAutoMovieArchetypeError} When an explicit ratio lies outside
+   * The failure reports these input findings. When an explicit ratio lies outside
    *   zero through one.
    */
   export function restitution(
     material: Kind,
     explicit: number | undefined,
     archetype: string,
-  ): number | null {
-    return restitutionMaterialArchetype(material, explicit, archetype);
+  ): AutoMovieArchetype.IAdmission<number | null> {
+    return prepareArchetypeOperation(() => restitutionMaterialArchetype(material, explicit, archetype));
   }
 
   /**
@@ -291,10 +293,10 @@ export namespace AutoMovieArchetypeMaterial {
    * @param b The other physical surface.
    * @param archetype The producer named by an unsupported-pair refusal.
    * @returns The borrowed immutable coefficients and their source conditions.
-   * @throws {IAutoMovieArchetypeError} When the catalogue lacks that pair.
+   * The failure reports these input findings. When the catalogue lacks that pair.
    */
-  export function friction(a: Kind, b: Kind, archetype: string): IFriction {
-    return frictionMaterialArchetype(a, b, archetype);
+  export function friction(a: Kind, b: Kind, archetype: string): AutoMovieArchetype.IAdmission<IFriction> {
+    return prepareArchetypeOperation(() => frictionMaterialArchetype(a, b, archetype));
   }
 
   // Freeze nested ranges and rows as well as the catalogue itself: these

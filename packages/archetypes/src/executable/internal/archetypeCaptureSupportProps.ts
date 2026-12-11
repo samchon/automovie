@@ -9,6 +9,7 @@ import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
 
 /**
  * Two-body towing consumers for visual inspection. The straight tandem limbers
@@ -38,13 +39,13 @@ export function archetypeCaptureSupportProps(): Readonly<
       const trailer: AutoMovieArchetypeRide.IRide<
         AutoMovieArchetypeCart.Affordance,
         AutoMovieArchetypeCart.Dimension
-      > = AutoMovieArchetypeRide.towed(leader, "pintle", trailing, "coupling", {
-        support: AutoMovieArchetypeCart.towing(trailing),
+      > = readArchetypeOperation(AutoMovieArchetypeRide.towed(leader, "pintle", trailing, "coupling", {
+        support: readArchetypeOperation(AutoMovieArchetypeCart.towing(trailing)),
         pose: (
           state: AutoMovieArchetypeTrajectory.IState,
         ): Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["value"] =>
           rolling(trailing, state.progress),
-      });
+      }));
       return {
         duration: leader.duration,
         instants: leader.instants,
@@ -101,7 +102,7 @@ function limberLeader(): AutoMovieArchetypeRide.IRide<
     startSpeed: 1,
     endSpeed: 1,
   };
-  return AutoMovieArchetypeRide.along(leading, road);
+  return readArchetypeOperation(AutoMovieArchetypeRide.along(leading, road));
 }
 
 /*
@@ -136,8 +137,8 @@ function limberedGun(
   const follower: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeCannon.Affordance,
     AutoMovieArchetypeCannon.Dimension
-  > = AutoMovieArchetypeRide.towed(leader, "pintle", gun, "limber", {
-    support: AutoMovieArchetypeCannon.towing(gun),
+  > = readArchetypeOperation(AutoMovieArchetypeRide.towed(leader, "pintle", gun, "limber", {
+    support: readArchetypeOperation(AutoMovieArchetypeCannon.towing(gun)),
     pose: (
       state: AutoMovieArchetypeTrajectory.IState,
     ): Extract<ReturnType<typeof AutoMovieArchetypeCannon.create>, { success: true }>["value"] => {
@@ -147,7 +148,7 @@ function limberedGun(
       );
       return gun.articulate({ leftSpin: angle, rightSpin: angle });
     },
-  });
+  }));
   return {
     duration: leader.duration,
     instants: leader.instants,
@@ -200,8 +201,8 @@ function limberedWagon(
   const follower: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
-  > = AutoMovieArchetypeRide.towed(leader, "pintle", wagon, "coupling", {
-    support: AutoMovieArchetypeCart.towing(wagon),
+  > = readArchetypeOperation(AutoMovieArchetypeRide.towed(leader, "pintle", wagon, "coupling", {
+    support: readArchetypeOperation(AutoMovieArchetypeCart.towing(wagon)),
     pose: (
       state: AutoMovieArchetypeTrajectory.IState,
     ): Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["value"] => {
@@ -221,7 +222,7 @@ function limberedWagon(
         rearRightSpin: rear,
       });
     },
-  });
+  }));
   return {
     duration: leader.duration,
     instants: leader.instants,

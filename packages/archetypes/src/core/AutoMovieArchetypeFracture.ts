@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { splitFractureArchetype } from "../internal/physical-properties/splitFractureArchetype";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * How an archetype breaks: the sets of its parts a hit breaks off as fragments,
@@ -118,14 +119,14 @@ export namespace AutoMovieArchetypeFracture {
    * @returns The remainder and fragments with independently owned velocity
    *   records, or null when no sets or no calibrated threshold are declared, or
    *   the hit is below that threshold.
-   * @throws {IAutoMovieArchetypeError} When the hit energy is negative, the
+   * The failure reports these input findings. When the hit energy is negative, the
    *   threshold is not positive, departing mass is not positive or overflows
    *   its velocity, or the supplied energy cannot carry the fragment momentum.
    */
   export function split<Id extends string, Dimension extends string>(
     rest: AutoMovieArchetype.IProps<Id, Dimension>,
     hit: IHit,
-  ): IBroken<Id, Dimension> | null {
-    return splitFractureArchetype<Id, Dimension>(rest, hit);
+  ): AutoMovieArchetype.IAdmission<IBroken<Id, Dimension> | null> {
+    return prepareArchetypeOperation(() => splitFractureArchetype<Id, Dimension>(rest, hit));
   }
 }

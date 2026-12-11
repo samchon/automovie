@@ -2,6 +2,8 @@ import { prepareNodQuadrupedMotionArchetype } from "../internal/quadruped-anatom
 import { prepareSwingQuadrupedMotionArchetype } from "../internal/quadruped-anatomy/prepareSwingQuadrupedMotionArchetype";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /** Evaluates normalized foot swing and the stride's authored head pitch. */
 export namespace AutoMovieArchetypeQuadrupedMotion {
@@ -29,14 +31,14 @@ export namespace AutoMovieArchetypeQuadrupedMotion {
    * @param duty Planted share of the stride for support timing.
    * @returns The reader of the normalized phase from the left forefoot's
    *   landing: the signed pitch at that phase.
-   * @throws {IAutoMovieArchetypeError} If the species has no such gait.
+   * The failure reports these input findings. If the species has no such gait.
    */
   export function prepareNod(
     species: AutoMovieArchetypeQuadruped.ISpecies,
     stride: AutoMovieArchetypeQuadrupedGait.IStride,
     duty: number,
-  ): (phase: number) => number {
-    return prepareNodQuadrupedMotionArchetype(species, stride, duty);
+  ): AutoMovieArchetype.IAdmission<(phase: number) => number> {
+    return prepareArchetypeOperation(() => prepareNodQuadrupedMotionArchetype(species, stride, duty));
   }
 
   /** The result of `swing`. */

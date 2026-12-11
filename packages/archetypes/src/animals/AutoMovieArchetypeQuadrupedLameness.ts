@@ -11,6 +11,8 @@ import type { IQuadrupedStridePlanPlan } from "../internal/quadruped-gait/IQuadr
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * An authored forelimb or hindlimb lameness at the walk or trot: the head and
@@ -104,7 +106,7 @@ export namespace AutoMovieArchetypeQuadrupedLameness {
    * @param parts The animal's neutral parts.
    * @param limbs The neutral limb chains.
    * @returns The offset reader, or undefined without a lameness.
-   * @throws {IAutoMovieArchetypeError} For a gait other than walk or trot, an
+   * The failure reports these input findings. For a gait other than walk or trot, an
    *   unknown grade or a malformed record.
    */
   export function prepare(
@@ -116,14 +118,14 @@ export namespace AutoMovieArchetypeQuadrupedLameness {
     limbs: Readonly<
       Record<AutoMovieArchetypeQuadrupedBody.Limb, readonly IAutoMovieVector3[]>
     >,
-  ): Offset | undefined {
-    return prepareQuadrupedLamenessArchetype(
+  ): AutoMovieArchetype.IAdmission<Offset | undefined> {
+    return prepareArchetypeOperation(() => prepareQuadrupedLamenessArchetype(
       archetype,
       lameness,
       legs,
       fallback,
       parts,
       limbs,
-    );
+    ));
   }
 }

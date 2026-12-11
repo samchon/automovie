@@ -5,6 +5,7 @@ import type {
 
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 /** Resolve an authored span against the model's current parts and affordances. */
 export function resolveModelSpanState(archetype: string, label: string, spans: readonly AutoMovieArchetypeSpan.ISpan[], parts: readonly IAutoMovieModelPart[], affordances: readonly IAutoMovieAffordance[], id: string): AutoMovieArchetypeSpan.IState {
@@ -25,5 +26,5 @@ export function resolveModelSpanState(archetype: string, label: string, spans: r
       reason: `${label} has no span "${id}"`,
       fix: "name one of the spans this archetype declares",
     });
-  return AutoMovieArchetypeSpan.state(archetype, found, parts, affordances);
+  return readArchetypeOperation(AutoMovieArchetypeSpan.state(archetype, found, parts, affordances));
 }

@@ -1,36 +1,29 @@
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
- * The engine's plan, or its failure thrown as the archetype's refusal.
+ * Read the engine's plan or carry its findings to the archetype preparation.
  *
  * @param archetype The name a refusal carries.
  * @param result The engine's result.
  * @returns The plan.
- * @throws {IAutoMovieArchetypeError} When the engine refused the trajectory.
  */
 export function admitArchetypeTrajectoryLegs(
   archetype: string,
   result: IAutoMovieMotionTrajectory.IResult,
 ): IAutoMovieMotionTrajectory.IPlan {
   if (result.success) return result.value;
-  const error: IAutoMovieMotionTrajectory.IError = result.errors[0]!;
-  throw createArchetypeError({
+  const errors = result.errors.map((error) => createArchetypeError({
     kind: "parameter",
     archetype,
     axis: error.path.slice("$input.".length),
     value: error.value,
-    feasible:
-      error.feasible === null
-        ? null
-        : {
-            kind: "range",
-            minimum: error.feasible.minimum,
-            maximum: error.feasible.maximum,
-            unit: error.feasible.unit,
-          },
+    feasible: error.feasible,
     reason: error.reason,
     fix: error.fix,
-  });
+    ...(error.location === undefined ? {} : { location: error.location }),
+  }));
+  throw refusedArchetypeConstruction(errors);
 }

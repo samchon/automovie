@@ -9,6 +9,7 @@ import { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage"
 import { vclose } from "@automovie/config";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 const ROUNDING: number = 1e-12;
 const PITCH: number = AutoMovieArchetypeStartingGate.PITCH;
@@ -111,7 +112,7 @@ describe("createStartingGateArchetype doors", (): void => {
 
   test("fits a tall saddle horse's rest footprint, stirrups included, inside a stall's clear width", (): void => {
     const clear: number = requireArchetypeFixture(createStartingGateArchetype({}, 1012)).affordance("stall0").width!;
-    const xs: number[] = AutoMovieArchetypePassage.footprint(requireArchetypeFixture(AutoMovieArchetypeHorse.create({ withersHeight: 1.8 }))).outline.map(({ x }) => x);
+    const xs: number[] = readArchetypeOperation(AutoMovieArchetypePassage.footprint(requireArchetypeFixture(AutoMovieArchetypeHorse.create({ withersHeight: 1.8 })))).outline.map(({ x }) => x);
     assert.ok(Math.max(...xs) - Math.min(...xs) < clear);
   });
 

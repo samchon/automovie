@@ -9,6 +9,7 @@ import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { prepareEquinePackLoadArchetype } from "./prepareEquinePackLoadArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 describe("prepareEquinePackLoadArchetype", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "pack" }, 77));
@@ -31,7 +32,7 @@ describe("prepareEquinePackLoadArchetype", (): void => {
 
   test("carries each box on its load contact through the ride", (): void => {
     const prepared = prepareEquinePackLoadArchetype(horse, load);
-    const ride = AutoMovieArchetypeRide.along(horse, {
+    const ride = readArchetypeOperation(AutoMovieArchetypeRide.along(horse, {
       start: { x: 0, z: 0, heading: 0 },
       startSpeed: 0,
       cruise: 1,
@@ -39,7 +40,7 @@ describe("prepareEquinePackLoadArchetype", (): void => {
       acceleration: 1,
       deceleration: 1,
       legs: [{ kind: "straight", length: 4 }],
-    });
+    }));
     for (const t of [0, 1.3, ride.duration]) {
       const sample = ride.at(t);
       const at = prepared.at(sample);

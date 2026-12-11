@@ -10,6 +10,7 @@ import type { IEquineFootworkInstant } from "./IEquineFootworkInstant";
 import type { IEquineFootworkPlan } from "./IEquineFootworkPlan";
 import type { IEquineFootworkSlideStop } from "./IEquineFootworkSlideStop";
 import { prepareEquineFootwork } from "./prepareEquineFootwork";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 const HOOVES: Readonly<
   Record<AutoMovieArchetypeQuadrupedBody.Limb, IAutoMovieVector3>
@@ -40,7 +41,7 @@ function prepare(
   return prepareEquineFootwork(
     archetype,
     trajectory,
-    AutoMovieArchetypeTrajectory.plan("horse", trajectory),
+    readArchetypeOperation(AutoMovieArchetypeTrajectory.plan("horse", trajectory)),
     undefined,
     HOOVES,
     HOOVES,
@@ -123,7 +124,7 @@ describe("prepareEquineFootwork", (): void => {
     const trajectory: AutoMovieArchetypeQuadruped.IRideTrajectory = ride([
       { kind: "straight", length: 10, equineFootwork: SLIDE },
     ]);
-    const end: number = AutoMovieArchetypeTrajectory.plan("horse", trajectory).end;
+    const end: number = readArchetypeOperation(AutoMovieArchetypeTrajectory.plan("horse", trajectory)).end;
     const plan: IEquineFootworkPlan = prepare(trajectory);
     assert.deepEqual(plan.slide, { from: end - 1.5, contact: end - 1, advance: 0.3 });
     assert.deepEqual(

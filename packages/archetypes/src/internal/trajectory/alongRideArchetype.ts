@@ -7,6 +7,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 /** A ride of an archetype along a trajectory. */
 export function alongRideArchetype<Id extends string, D extends string>(
@@ -21,7 +22,7 @@ export function alongRideArchetype<Id extends string, D extends string>(
   const plan: AutoMovieArchetypeTrajectory.IPlan =
     trajectory.kind === "plan"
       ? trajectory
-      : AutoMovieArchetypeTrajectory.plan(archetype.archetype, trajectory);
+      : readArchetypeOperation(AutoMovieArchetypeTrajectory.plan(archetype.archetype, trajectory));
   function read(t: number): AutoMovieArchetypeRide.IReading<Id, D> {
     const state: AutoMovieArchetypeTrajectory.IState = plan.at(t);
     const posed: AutoMovieArchetypeRide.IPose<Id, D> | undefined = pose?.(

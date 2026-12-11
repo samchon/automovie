@@ -10,6 +10,8 @@ import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
+import { readArchetypeOperation } from "../internal/seeded-parameters/readArchetypeOperation";
 
 /** Types of {@link AutoMovieArchetypeQuadrupedDatumRide}. */
 export namespace AutoMovieArchetypeQuadrupedDatumRide {
@@ -20,7 +22,7 @@ export namespace AutoMovieArchetypeQuadrupedDatumRide {
    * @param trajectory The trajectory and authored world footing.
    * @param gait The gait for strides that do not name one.
    * @returns The ride, with samples in world coordinates.
-   * @throws {IAutoMovieArchetypeError} When the trajectory start has no authored
+   * The failure reports these input findings. When the trajectory start has no authored
    *   surface, and as the ordinary quadruped ride refuses.
    */
   export function ride<Affordance extends string, D extends string>(
@@ -30,11 +32,11 @@ export namespace AutoMovieArchetypeQuadrupedDatumRide {
     >,
     trajectory: ITrajectory,
     gait?: AutoMovieArchetypeQuadrupedGait.Gait,
-  ): AutoMovieArchetypeRide.IRide<
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.IRide<
     Affordance,
     D | AutoMovieArchetypeQuadrupedBody.Dimension
-  > {
-    return quadrupedDatumRide(animal, trajectory, gait);
+  >> {
+    return prepareArchetypeOperation(() => quadrupedDatumRide(animal, trajectory, gait));
   }
 
   /** A quadruped's trajectory with its authored footing required. */
@@ -84,7 +86,7 @@ function quadrupedDatumRide<Affordance extends string, D extends string>(
     AutoMovieEngineQuaternion.identity(),
   ).point.y;
   const ride: AutoMovieArchetypeRide.IRide<Affordance, Dimension> =
-    AutoMovieArchetypeQuadruped.ride(
+    readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(
       animal,
       {
         ...trajectory,
@@ -101,7 +103,7 @@ function quadrupedDatumRide<Affordance extends string, D extends string>(
         },
       },
       gait,
-    );
+    ));
   function raise(placement: IAutoMovieTransform): IAutoMovieTransform {
     return {
       ...placement,

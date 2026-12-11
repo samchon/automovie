@@ -12,6 +12,7 @@ import { MOVING_WALKWAY_UNITS } from "../internal/passenger-conveyance/MOVING_WA
 import { beltMovingWalkwayArchetype } from "../internal/passenger-conveyance/beltMovingWalkwayArchetype";
 import { createMovingWalkwayArchetype } from "../internal/passenger-conveyance/createMovingWalkwayArchetype";
 import { rideMovingWalkwayArchetype } from "../internal/passenger-conveyance/rideMovingWalkwayArchetype";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * Creates a deterministic moving walkway fixture and exposes its construction
@@ -123,7 +124,7 @@ export namespace AutoMovieArchetypeMovingWalkway {
    * @param placement Its world placement.
    * @param ride The band speed and running direction.
    * @returns The band and handrail frames on the ride's clock.
-   * @throws {IAutoMovieArchetypeError} For a speed that is not positive or
+   * The failure reports these input findings. For a speed that is not positive or
    *   exceeds EN 115-1's 0.75 m/s.
    */
   export function ride(
@@ -133,8 +134,8 @@ export namespace AutoMovieArchetypeMovingWalkway {
     >,
     placement: IAutoMovieTransform,
     ride: AutoMovieArchetypeMovingWalkway.IRideParams,
-  ): AutoMovieArchetypeMovingWalkway.IRideResult {
-    return rideMovingWalkwayArchetype(walkway, placement, ride);
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeMovingWalkway.IRideResult> {
+    return prepareArchetypeOperation(() => rideMovingWalkwayArchetype(walkway, placement, ride));
   }
 
   /** The band's running direction along the walkway's axis. */

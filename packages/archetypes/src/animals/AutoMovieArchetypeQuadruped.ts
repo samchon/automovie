@@ -28,6 +28,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadru
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetypeQuadrupedLameness } from "./AutoMovieArchetypeQuadrupedLameness";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * Constructs the quadruped archetype from its recipe.
@@ -419,7 +420,7 @@ export namespace AutoMovieArchetypeQuadruped {
    * @param table Optional admitted authoring table, replacing only this ride's
    *   gait data.
    * @returns The ride.
-   * @throws {IAutoMovieArchetypeError} When the animal is no quadruped's, a
+   * The failure reports these input findings. When the animal is no quadruped's, a
    *   supplied table fails AutoMovieArchetypeQuadrupedLocomotion.admit, a gait
    *   is not in the selected table, a requested speed is outside its domain,
    *   the trajectory is malformed, a technique is inadmissible, or its phase
@@ -438,11 +439,11 @@ export namespace AutoMovieArchetypeQuadruped {
       | AutoMovieArchetypeQuadruped.IRideCued,
     gait?: AutoMovieArchetypeQuadrupedGait.Gait,
     table?: AutoMovieArchetypeQuadrupedGait.ITable,
-  ): AutoMovieArchetypeRide.IRide<
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.IRide<
     Affordance,
     D | AutoMovieArchetypeQuadrupedBody.Dimension
-  > {
-    return rideQuadruped(animal, route, gait, table);
+  >> {
+    return prepareArchetypeOperation(() => rideQuadruped(animal, route, gait, table));
   }
 
   /** A per-sample trunk pitch: degrees, positive nose-down, at a film second. */

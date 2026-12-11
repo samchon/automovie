@@ -7,6 +7,7 @@ import { restedEquineLibertyArchetype } from "../internal/quadruped-placement/re
 import type { AutoMovieArchetypeEquineLibertyCue } from "./AutoMovieArchetypeEquineLibertyCue";
 import type { AutoMovieArchetypeEquineStanceCue } from "./AutoMovieArchetypeEquineStanceCue";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * A trained horse's liberty work after it halts: the bow, kneel and sit as
@@ -31,7 +32,7 @@ export namespace AutoMovieArchetypeEquineLiberty {
    * @param rows The bow, kneel and sit rows, or any other stance rows.
    * @param recline The lie-down or dead hold after the rows, if any.
    * @returns The ride with the work over its halt.
-   * @throws {IAutoMovieArchetypeError} For a recline asked for before the halt
+   * The failure reports these input findings. For a recline asked for before the halt
    *   or before the last row ends, or anything the stance or the rests refuse.
    */
   export function after<Id extends string, D extends string>(
@@ -39,8 +40,8 @@ export namespace AutoMovieArchetypeEquineLiberty {
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
     rows: readonly AutoMovieArchetypeEquineStanceCue.Cue[],
     recline?: AutoMovieArchetypeEquineLibertyCue.IRecline,
-  ): AutoMovieArchetypeRide.IRide<Id, D> {
-    return afterEquineLibertyArchetype<Id, D>(animal, ride, rows, recline);
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.IRide<Id, D>> {
+    return prepareArchetypeOperation(() => afterEquineLibertyArchetype<Id, D>(animal, ride, rows, recline));
   }
 
   /**

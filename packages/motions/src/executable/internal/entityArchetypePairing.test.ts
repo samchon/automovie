@@ -45,9 +45,9 @@ test("the double scull moves both seats on its stroke while the footplates remai
   const model = requireArchetypeFixture(AutoMovieArchetypeDoubleScull.create());
   const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(model);
   const clearance: number = 0.1;
-  const vehicle = AutoMovieArchetypeDoubleScull.vehicle(model, {
+  const vehicle = requireArchetypeFixture(AutoMovieArchetypeDoubleScull.vehicle(model, {
     stroke: 2, driveEnd: 0.7, recoveryStart: 0.25, bladeClearance: clearance,
-  });
+  }));
   const course = AutoMovieEngineMotionTrajectoryPlanner.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 4 }],

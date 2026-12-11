@@ -8,6 +8,8 @@ import { scaleQuadrupedGaitArchetype } from "../internal/quadruped-gait/scaleQua
 import { timingQuadrupedGaitArchetype } from "../internal/quadruped-gait/timingQuadrupedGaitArchetype";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * Reads stride periods, stance fractions and touchdown phases from species
@@ -131,11 +133,11 @@ export namespace AutoMovieArchetypeQuadrupedGait {
    * @param species Species identity and admitted gait table.
    * @param gait Name of the gait to find.
    * @returns The stored gait definition.
-   * @throws {IAutoMovieArchetypeError} If the gait is absent. The refusal
+   * The failure reports these input findings. If the gait is absent. The refusal
    *   lists the automatic gait alternatives.
    */
-  export function of(species: ClockSource, gait: Gait): IGait {
-    return ofQuadrupedGaitArchetype(species, gait);
+  export function of(species: ClockSource, gait: Gait): AutoMovieArchetype.IAdmission<IGait> {
+    return prepareArchetypeOperation(() => ofQuadrupedGaitArchetype(species, gait));
   }
 
   /**
@@ -159,14 +161,14 @@ export namespace AutoMovieArchetypeQuadrupedGait {
    * @param withers Withers height in metres. Defaults to the table reference.
    * @returns Minimum and maximum metres per second. Both are the same for a
    *   single-point clock.
-   * @throws {IAutoMovieArchetypeError} If the gait is absent.
+   * The failure reports these input findings. If the gait is absent.
    */
   export function range(
     species: ClockSource,
     gait: Gait,
     withers: number | undefined = undefined,
-  ): IRangeResult {
-    return rangeQuadrupedGaitArchetype(species, gait, withers);
+  ): AutoMovieArchetype.IAdmission<IRangeResult> {
+    return prepareArchetypeOperation(() => rangeQuadrupedGaitArchetype(species, gait, withers));
   }
 
   /**
@@ -185,7 +187,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
    *   reference height.
    * @returns The clock and planted fractions. A bracket using the default
    *   contact duration for both pairs omits the separate hind duty.
-   * @throws {IAutoMovieArchetypeError} For an unknown gait, or a speed, tempo
+   * The failure reports these input findings. For an unknown gait, or a speed, tempo
    *   or height outside its range.
    */
   export function timing(
@@ -194,8 +196,8 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     speed: number,
     tempo: number | undefined = undefined,
     withers: number | undefined = undefined,
-  ): ITiming {
-    return timingQuadrupedGaitArchetype(species, gait, speed, tempo, withers);
+  ): AutoMovieArchetype.IAdmission<ITiming> {
+    return prepareArchetypeOperation(() => timingQuadrupedGaitArchetype(species, gait, speed, tempo, withers));
   }
 
   /** Bind an admitted gait table and height to read stride timing by speed. */
@@ -218,14 +220,14 @@ export namespace AutoMovieArchetypeQuadrupedGait {
    * @param stride Gait and lead being evaluated.
    * @param limb Foot to read.
    * @returns Touchdown phase from zero up to one, excluding one.
-   * @throws {IAutoMovieArchetypeError} If the gait is absent.
+   * The failure reports these input findings. If the gait is absent.
    */
   export function phase(
     species: ClockSource,
     stride: IStride,
     limb: AutoMovieArchetypeQuadrupedBody.Limb,
-  ): number {
-    return phaseQuadrupedGaitArchetype(species, stride, limb);
+  ): AutoMovieArchetype.IAdmission<number> {
+    return prepareArchetypeOperation(() => phaseQuadrupedGaitArchetype(species, stride, limb));
   }
 
   /** The result of `range`. */

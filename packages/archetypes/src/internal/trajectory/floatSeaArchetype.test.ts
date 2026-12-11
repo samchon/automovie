@@ -7,17 +7,18 @@ import { alongRideArchetype } from "./alongRideArchetype";
 import { floatSeaArchetype } from "./floatSeaArchetype";
 import { ofSeaArchetype } from "./ofSeaArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 const CAR = requireArchetypeFixture(AutoMovieArchetypeElevator.create(undefined, 7));
 const RIDE = alongRideArchetype(
   CAR,
-  AutoMovieArchetypeTrajectory.plan(CAR.archetype, {
+  readArchetypeOperation(AutoMovieArchetypeTrajectory.plan(CAR.archetype, {
     start: { x: 1, z: 2, heading: 30 },
     legs: [{ kind: "straight", length: 20 }],
     cruise: 4,
     startSpeed: 4,
     endSpeed: 4,
-  }),
+  })),
   undefined,
   [{ time: 2, label: "mark" }],
 );

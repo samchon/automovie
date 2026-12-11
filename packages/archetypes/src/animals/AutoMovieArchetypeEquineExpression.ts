@@ -2,6 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { layerEquineExpressionArchetype } from "../internal/equine-body-placement/layerEquineExpressionArchetype";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * An equid's expression layer over any of its rides: attention, muzzle reaches
@@ -51,7 +52,7 @@ export namespace AutoMovieArchetypeEquineExpression {
    * @param ride Any ride of that equid.
    * @param cues The cues.
    * @returns The layered ride.
-   * @throws {IAutoMovieArchetypeError} For a non-equid, a malformed window,
+   * The failure reports these input findings. For a non-equid, a malformed window,
    *   cues overlapping on one channel, a clearance that contradicts its act, or
    *   a fixed target out of reach where it is first fully held; a tracked
    *   target out of reach refuses at the sample that reads it.
@@ -60,7 +61,7 @@ export namespace AutoMovieArchetypeEquineExpression {
     animal: AutoMovieArchetype<Id, D>,
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
     cues: readonly AutoMovieArchetypeEquineExpressionCue.Cue[],
-  ): IRide<Id, D> {
-    return layerEquineExpressionArchetype<Id, D>(animal, ride, cues);
+  ): AutoMovieArchetype.IAdmission<IRide<Id, D>> {
+    return prepareArchetypeOperation(() => layerEquineExpressionArchetype<Id, D>(animal, ride, cues));
   }
 }

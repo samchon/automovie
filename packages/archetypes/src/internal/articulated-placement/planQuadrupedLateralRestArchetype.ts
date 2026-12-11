@@ -22,6 +22,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { preparePoseQuadrupedRestFloor } from "../quadruped-footing/preparePoseQuadrupedRestFloor";
 import { QuadrupedRecord } from "../quadruped-placement/QuadrupedRecord";
 import { copyArchetypePose } from "./copyArchetypePose";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 /** Insert a supported lateral hold and authored roll into a sternal rest clip. */
 export function planQuadrupedLateralRestArchetype<Id extends string, D extends string>(
@@ -45,7 +46,7 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
       "Lateral rest requires an offset, admitted durations and roll and tuck angles",
     );
   const rest: AutoMovieArchetypeQuadrupedRestPlan.IClip<Id, D> =
-    AutoMovieArchetypeQuadrupedRest.plan(animal, restParams);
+    readArchetypeOperation(AutoMovieArchetypeQuadrupedRest.plan(animal, restParams));
   const support: ReturnType<typeof prepareSupport> = prepareSupport(animal);
   const start: number = rest.events.riseStart;
   const sideOn: number = start + turnSeconds;

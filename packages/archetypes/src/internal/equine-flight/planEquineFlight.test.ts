@@ -7,6 +7,7 @@ import { admitEquineJump } from "./admitEquineJump";
 import type { IEquineJumpRequest } from "./IEquineJumpRequest";
 import { shortfallEquineObstacle } from "./shortfallEquineObstacle";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 describe("planEquineFlight", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 87));
@@ -33,7 +34,7 @@ describe("planEquineFlight", (): void => {
 
   test("flies the displayed body over the rail by the clearance, naming the jump's events in order", (): void => {
     const trajectory = route(20);
-    const ride = AutoMovieArchetypeQuadruped.ride(horse, trajectory);
+    const ride = readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(horse, trajectory));
     const second = (label: string): number => {
       const instant = ride.instants.find((each): boolean => each.label === label);
       assert.ok(instant !== undefined, label);
@@ -54,6 +55,6 @@ describe("planEquineFlight", (): void => {
   });
 
   test("refuses a rail no canter stride can take off before", (): void => {
-    assert.throws((): unknown => AutoMovieArchetypeQuadruped.ride(horse, route(0.5)), { domain: "archetype" });
+    assert.ok(!AutoMovieArchetypeQuadruped.ride(horse, route(0.5)).success);
   });
 });

@@ -8,11 +8,12 @@ import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeDragged } from "../../vehicles/AutoMovieArchetypeDragged";
 import { createEquineDraggedLoadArchetype } from "./createEquineDraggedLoadArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 describe("createEquineDraggedLoadArchetype", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "harness" }, 23));
   const plough = requireArchetypeFixture(AutoMovieArchetypeDragged.create({ kind: "plough", mass: 65 }));
-  const ride = AutoMovieArchetypeRide.along(horse, {
+  const ride = readArchetypeOperation(AutoMovieArchetypeRide.along(horse, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 1,
     cruise: 1,
@@ -20,7 +21,7 @@ describe("createEquineDraggedLoadArchetype", (): void => {
     acceleration: 1,
     deceleration: 1,
     legs: [{ kind: "straight", length: 6 }],
-  });
+  }));
 
   test("follows the harnessed horse with working depth, two traces and driving lines", (): void => {
     const dragged = createEquineDraggedLoadArchetype(ride, horse, plough, {

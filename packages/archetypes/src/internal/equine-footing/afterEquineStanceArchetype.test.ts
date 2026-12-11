@@ -15,6 +15,7 @@ import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { afterEquineStanceArchetype } from "./afterEquineStanceArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 const HORSE: AutoMovieArchetype<
   AutoMovieArchetypeEquine.Affordance,
@@ -26,13 +27,13 @@ type Ride = AutoMovieArchetypeRide.IRide<
 >;
 
 /** A 4 m walk from rest to rest. */
-const RIDE: Ride = AutoMovieArchetypeQuadruped.ride(HORSE, {
+const RIDE: Ride = readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(HORSE, {
   start: { x: 0, z: 0, heading: 0 },
   legs: [{ kind: "straight", length: 4 }],
   cruise: 1,
   acceleration: 1,
   deceleration: 1,
-});
+}));
 const HALT: number = RIDE.duration;
 
 const HOOF: AutoMovieArchetypeEquineStanceCue.IHoof = {

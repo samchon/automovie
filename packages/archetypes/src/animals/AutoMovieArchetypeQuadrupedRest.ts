@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { planQuadrupedRestArchetype } from "../internal/quadruped-anatomy/planQuadrupedRestArchetype";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /** Plans an authored standing, sternal-rest and rise cycle for a quadruped. */
 export namespace AutoMovieArchetypeQuadrupedRest {
@@ -19,7 +20,7 @@ export namespace AutoMovieArchetypeQuadrupedRest {
    * @param params Floor, clock, distal settings, phase windows and carriers.
    * @returns A finite clip with belly-contact, rise and standing event times
    *   and independently evaluated samples.
-   * @throws {IAutoMovieArchetypeError} On the `folded` axis, for a fold whose
+   * The failure reports these input findings. On the `folded` axis, for a fold whose
    *   resting pose misses a foot goal or the belly support, turns a joint past
    *   its anatomical range (`AutoMovieArchetypeQuadrupedSkeleton.prepareOf`)
    *   or penetrates the floor.
@@ -30,7 +31,7 @@ export namespace AutoMovieArchetypeQuadrupedRest {
   export function plan<Id extends string, Dimension extends string>(
     animal: AutoMovieArchetype<Id, Dimension>,
     params: AutoMovieArchetypeQuadrupedRestPlan.IParams,
-  ): AutoMovieArchetypeQuadrupedRestPlan.IClip<Id, Dimension> {
-    return planQuadrupedRestArchetype<Id, Dimension>(animal, params);
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadrupedRestPlan.IClip<Id, Dimension>> {
+    return prepareArchetypeOperation(() => planQuadrupedRestArchetype<Id, Dimension>(animal, params));
   }
 }

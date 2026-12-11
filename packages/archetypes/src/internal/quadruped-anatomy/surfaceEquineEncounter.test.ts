@@ -11,10 +11,11 @@ import { EQUINE_ENCOUNTER_REGIONS } from "./EQUINE_ENCOUNTER_REGIONS";
 import { barEquineEncounter } from "./barEquineEncounter";
 import { surfaceEquineEncounter } from "./surfaceEquineEncounter";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 describe("surfaceEquineEncounter", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 }, 43));
-  const ride = AutoMovieArchetypeRide.along(horse, {
+  const ride = readArchetypeOperation(AutoMovieArchetypeRide.along(horse, {
     start: { x: 0, z: 0, heading: 30 },
     startSpeed: 0,
     cruise: 0.2,
@@ -22,7 +23,7 @@ describe("surfaceEquineEncounter", (): void => {
     acceleration: 2,
     deceleration: 2,
     legs: [{ kind: "straight", length: 0.05 }],
-  });
+  }));
   const sample = ride.at(ride.duration);
   /** The region's bar ends in the world. */
   function ends(region: AutoMovieArchetypeEquineEncounterCue.Region): { start: IAutoMovieVector3; end: IAutoMovieVector3 } {

@@ -5,10 +5,11 @@ import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { afterEquineComfortArchetype } from "./afterEquineComfortArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 describe("afterEquineComfortArchetype", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 55));
-  const ride = AutoMovieArchetypeRide.along(horse, {
+  const ride = readArchetypeOperation(AutoMovieArchetypeRide.along(horse, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
     cruise: 1,
@@ -16,7 +17,7 @@ describe("afterEquineComfortArchetype", (): void => {
     acceleration: 1,
     deceleration: 1,
     legs: [{ kind: "straight", length: 3 }],
-  });
+  }));
   const halted: number = ride.duration;
 
   test("plays an act after the halt on the expression layer", (): void => {

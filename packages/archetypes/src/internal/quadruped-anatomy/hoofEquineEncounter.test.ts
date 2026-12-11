@@ -10,11 +10,12 @@ import { hoofEquineEncounter } from "./hoofEquineEncounter";
 import { surfaceEquineEncounter } from "./surfaceEquineEncounter";
 import { centerEquineEncounter } from "./centerEquineEncounter";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 describe("hoofEquineEncounter", (): void => {
   const walk = (seed: number, x: number, z: number) => {
     const animal = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 }, seed));
-    const ride = AutoMovieArchetypeRide.along(animal, {
+    const ride = readArchetypeOperation(AutoMovieArchetypeRide.along(animal, {
       start: { x, z, heading: 0 },
       startSpeed: 0,
       cruise: 0.2,
@@ -22,7 +23,7 @@ describe("hoofEquineEncounter", (): void => {
       acceleration: 2,
       deceleration: 2,
       legs: [{ kind: "straight", length: 0.05 }],
-    });
+    }));
     return ride.at(ride.duration);
   };
   const me = walk(43, 0, 0);

@@ -15,6 +15,7 @@ import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptu
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
 
 /**
  * Draw canonical dog and saddle-horse authored rest cycles.
@@ -73,14 +74,14 @@ export function archetypeCaptureRest(): Readonly<
           AutoMovieArchetypeDog.Affordance,
           AutoMovieArchetypeQuadrupedBody.Dimension
         > =>
-          AutoMovieArchetypeQuadrupedRest.plan(dog, {
+          readArchetypeOperation(AutoMovieArchetypeQuadrupedRest.plan(dog, {
             ...params,
             ...dogCarriers,
             folded: {
               fore: { thirdDegrees: -120, fourthDegrees: -50, support: "projected" },
               hind: { thirdDegrees: -95, fourthDegrees: 80, support: "projected" },
             },
-          }),
+          })),
       );
     },
     "rest-horse": (): IArchetypeCaptureSubject => {
@@ -102,7 +103,7 @@ export function archetypeCaptureRest(): Readonly<
           AutoMovieArchetypeEquine.Affordance,
           AutoMovieArchetypeEquine.Dimension
         > =>
-          AutoMovieArchetypeQuadrupedRest.plan(horse, {
+          readArchetypeOperation(AutoMovieArchetypeQuadrupedRest.plan(horse, {
             ...params,
             ...carriers,
             folded: {
@@ -111,7 +112,7 @@ export function archetypeCaptureRest(): Readonly<
             },
             restPitch:
               (Math.atan2(front.y - rear.y, front.z - rear.z) * 180) / Math.PI,
-          }),
+          })),
       );
     },
   };

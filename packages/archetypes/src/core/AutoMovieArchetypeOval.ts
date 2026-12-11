@@ -7,6 +7,8 @@ import { sampleOvalLaneOvalCourse } from "../internal/course-geometry/sampleOval
 import { sampleOvalRailOvalCourse } from "../internal/course-geometry/sampleOvalRailOvalCourse";
 import type { AutoMovieArchetypeManoeuvre } from "./AutoMovieArchetypeManoeuvre";
 import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
+import type { AutoMovieArchetype } from "./AutoMovieArchetype";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * An oval racecourse run counter-clockwise with the inner rail on the runners'
@@ -109,7 +111,7 @@ export namespace AutoMovieArchetypeOval {
    * @param step Seconds between samples, positive.
    * @param range The gallop's admitted ground speeds.
    * @returns The samples from the first mark to the last.
-   * @throws {IAutoMovieArchetypeError} On `marks[i]` for a distance not after
+   * The failure reports these input findings. On `marks[i]` for a distance not after
    *   the one before, a negative offset, or a pace whose ground speed, on a
    *   turn at that offset, leaves the range, giving the paces the range allows
    *   there.
@@ -121,7 +123,7 @@ export namespace AutoMovieArchetypeOval {
     start: number,
     step: number,
     range: AutoMovieArchetypeManoeuvre.ISpeedRange,
-  ): AutoMovieArchetypeTrajectory.ISample[] {
-    return sampleOvalLaneOvalCourse(archetype, oval, marks, start, step, range);
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeTrajectory.ISample[]> {
+    return prepareArchetypeOperation(() => sampleOvalLaneOvalCourse(archetype, oval, marks, start, step, range));
   }
 }

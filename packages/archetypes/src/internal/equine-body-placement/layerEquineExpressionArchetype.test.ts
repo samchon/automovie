@@ -9,10 +9,11 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { layerEquineExpressionArchetype } from "./layerEquineExpressionArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 describe("layerEquineExpressionArchetype", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle" }, 85));
-  const ride = AutoMovieArchetypeRide.along(horse, {
+  const ride = readArchetypeOperation(AutoMovieArchetypeRide.along(horse, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
     cruise: 1,
@@ -20,7 +21,7 @@ describe("layerEquineExpressionArchetype", (): void => {
     acceleration: 1,
     deceleration: 1,
     legs: [{ kind: "straight", length: 6 }],
-  });
+  }));
   /** The part ids whose transform differs between two models. */
   function differing(left: readonly IAutoMovieModelPart[], right: readonly IAutoMovieModelPart[]): string[] {
     return left.filter((part: IAutoMovieModelPart, index: number): boolean => JSON.stringify(part.transform) !== JSON.stringify(right[index]?.transform)).map((part: IAutoMovieModelPart): string => part.id);
@@ -28,7 +29,7 @@ describe("layerEquineExpressionArchetype", (): void => {
 
   test("refuses an animal without an equid's head", (): void => {
     const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create({ mass: 22, cohort: "pet", tempo: 0 }));
-    const walk = AutoMovieArchetypeRide.along(dog, {
+    const walk = readArchetypeOperation(AutoMovieArchetypeRide.along(dog, {
       start: { x: 0, z: 0, heading: 0 },
       startSpeed: 0,
       cruise: 1,
@@ -36,7 +37,7 @@ describe("layerEquineExpressionArchetype", (): void => {
       acceleration: 1,
       deceleration: 1,
       legs: [{ kind: "straight", length: 2 }],
-    });
+    }));
     assert.throws((): unknown => layerEquineExpressionArchetype(dog, walk, []), { domain: "archetype", axis: "animal" });
   });
 

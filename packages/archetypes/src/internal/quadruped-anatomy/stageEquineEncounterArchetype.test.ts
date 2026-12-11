@@ -9,13 +9,14 @@ import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { stageEquineEncounterArchetype } from "./stageEquineEncounterArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 describe("stageEquineEncounterArchetype", (): void => {
   const biter = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 }, 43));
   const bitten = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 }, 61));
   /** A walk from rest to rest along the +z heading. */
   function walk(animal: typeof biter, x: number, z: number, length: number, cruise: number) {
-    return AutoMovieArchetypeRide.along(animal, {
+    return readArchetypeOperation(AutoMovieArchetypeRide.along(animal, {
       start: { x, z, heading: 0 },
       startSpeed: 0,
       cruise,
@@ -23,7 +24,7 @@ describe("stageEquineEncounterArchetype", (): void => {
       acceleration: 2,
       deceleration: 2,
       legs: [{ kind: "straight", length }],
-    });
+    }));
   }
   const front = walk(biter, 0, 0, 0.05, 0.2);
   const mate = walk(bitten, 0.8, 0.8, 0.05, 0.2);

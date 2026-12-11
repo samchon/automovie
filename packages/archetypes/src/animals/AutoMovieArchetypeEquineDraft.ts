@@ -22,6 +22,7 @@ import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeEquineDraftPlan } from "./AutoMovieArchetypeEquineDraftPlan";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
+import { readArchetypeOperation } from "../internal/seeded-parameters/readArchetypeOperation";
 
 /** Operations for putting a harnessed horse to a fitted cart. */
 export namespace AutoMovieArchetypeEquineDraft {
@@ -190,7 +191,7 @@ function equineDraft(
   const ride: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
-  > = AutoMovieArchetypeQuadruped.ride(horse, {
+  > = readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(horse, {
     start: params.start,
     legs,
     cruise: params.cruise,
@@ -201,7 +202,7 @@ function equineDraft(
         k === 0 || k === last || k === legs.length - 1 ? 0 : params.cruise,
     ),
     footing: params.footing,
-  });
+  }));
   function instant(label: string): number {
     return (
       ride.instants.find(
@@ -250,7 +251,7 @@ function equineDraft(
     ): IAutoMovieTransform => ride.frame(id, events.connect + hold(seconds)),
   };
   const traces: AutoMovieArchetypeRide.ILine[] =
-    AutoMovieArchetypeCart.lines(cart);
+    readArchetypeOperation(AutoMovieArchetypeCart.lines(cart));
   const footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
     params.footing === undefined
       ? undefined
@@ -273,7 +274,7 @@ function equineDraft(
             );
           return { point: landing.point, normal: landing.normal };
         };
-  const towed = AutoMovieArchetypeRide.towed(
+  const towed = readArchetypeOperation(AutoMovieArchetypeRide.towed(
     leader,
     "hitch",
     cart,
@@ -283,12 +284,12 @@ function equineDraft(
       support: requireSingleAxleArchetypeTowing(
         cart,
         "coupling",
-        AutoMovieArchetypeCart.towing(cart),
+        readArchetypeOperation(AutoMovieArchetypeCart.towing(cart)),
       ),
       lines: traces,
       ground,
     },
-  );
+  ));
   // Each trace's fixed length is its taut chord, measured once while the horse
   // pulls; a slack trace keeps that length on its catenary.
   type Lay = (from: IAutoMovieVector3, to: IAutoMovieVector3) => IAutoMovieVector3[];

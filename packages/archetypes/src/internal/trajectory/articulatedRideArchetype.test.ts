@@ -6,15 +6,16 @@ import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetyp
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { articulatedRideArchetype } from "./articulatedRideArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 const CAR = requireArchetypeFixture(AutoMovieArchetypeElevator.create(undefined, 7));
-const PLAN: AutoMovieArchetypeTrajectory.IPlan = AutoMovieArchetypeTrajectory.plan(CAR.archetype, {
+const PLAN: AutoMovieArchetypeTrajectory.IPlan = readArchetypeOperation(AutoMovieArchetypeTrajectory.plan(CAR.archetype, {
   start: { x: 0, z: 0, heading: 0 },
   legs: [{ kind: "straight", length: 8 }],
   cruise: 2,
   startSpeed: 2,
   endSpeed: 2,
-});
+}));
 const TRAVEL: number = ((): number => {
   const travel = CAR.affordance("leftDoor").travel;
   assert.ok(typeof travel === "number" && travel > 0);

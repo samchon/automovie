@@ -11,6 +11,7 @@ import { AutoMovieArchetypeWheelchair } from "../../vehicles/AutoMovieArchetypeW
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { alongRideArchetype } from "./alongRideArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 const CAR = requireArchetypeFixture(AutoMovieArchetypeElevator.create(undefined, 7));
 const OTHER = requireArchetypeFixture(AutoMovieArchetypeElevator.create(undefined, 8));
@@ -22,7 +23,7 @@ const TRAJECTORY: AutoMovieArchetypeTrajectory.ITrajectory = {
   startSpeed: 4,
   endSpeed: 4,
 };
-const PLAN: AutoMovieArchetypeTrajectory.IPlan = AutoMovieArchetypeTrajectory.plan(CAR.archetype, TRAJECTORY);
+const PLAN: AutoMovieArchetypeTrajectory.IPlan = readArchetypeOperation(AutoMovieArchetypeTrajectory.plan(CAR.archetype, TRAJECTORY));
 // A 32 degree turn of 14 m radius at 2 m/s throughout.
 const TURN: AutoMovieArchetypeTrajectory.ITrajectory = {
   start: { x: 0, z: 0, heading: 12 },

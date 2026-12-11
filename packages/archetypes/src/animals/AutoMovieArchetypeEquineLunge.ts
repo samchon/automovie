@@ -3,6 +3,7 @@ import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { rideEquineLungeArchetype } from "../internal/equine-body-placement/rideEquineLungeArchetype";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * An equid lunged on a circle round its handler: each rein a ride round the
@@ -108,7 +109,7 @@ export namespace AutoMovieArchetypeEquineLunge {
    * @param animal The equid at rest, as its producer built it.
    * @param params The lunge.
    * @returns The ride on the film clock from 0.
-   * @throws {IAutoMovieArchetypeError} For malformed parameters, two reins on
+   * The failure reports these input findings. For malformed parameters, two reins on
    *   one side in a row, or a circle tighter than a work's gait admits; as the
    *   ride and the stance refuse.
    */
@@ -118,10 +119,10 @@ export namespace AutoMovieArchetypeEquineLunge {
       D | AutoMovieArchetypeQuadrupedBody.Dimension
     >,
     params: IParams,
-  ): AutoMovieArchetypeRide.IRide<
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.IRide<
     Id,
     D | AutoMovieArchetypeQuadrupedBody.Dimension
-  > {
-    return rideEquineLungeArchetype<Id, D>(animal, params);
+  >> {
+    return prepareArchetypeOperation(() => rideEquineLungeArchetype<Id, D>(animal, params));
   }
 }

@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { admitRadiusTrajectoryArchetype } from "./admitRadiusTrajectoryArchetype";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 // A 10 m straight into a 90 degree turn of radius 8 m and out, at 4 m/s.
-const PLAN: AutoMovieArchetypeTrajectory.IPlan = AutoMovieArchetypeTrajectory.plan("car", {
+const PLAN: AutoMovieArchetypeTrajectory.IPlan = readArchetypeOperation(AutoMovieArchetypeTrajectory.plan("car", {
   start: { x: 0, z: 0, heading: 0 },
   legs: [
     { kind: "straight", length: 10 },
@@ -14,7 +15,7 @@ const PLAN: AutoMovieArchetypeTrajectory.IPlan = AutoMovieArchetypeTrajectory.pl
   cruise: 4,
   startSpeed: 4,
   endSpeed: 4,
-});
+}));
 
 test("admits a turn as wide as the least radius, and refuses one narrower at its leg", (): void => {
   admitRadiusTrajectoryArchetype("car", PLAN, 8, "passes the steering lock");

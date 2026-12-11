@@ -3,6 +3,7 @@ import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { afterEquineFallArchetype } from "../internal/equine-body-placement/afterEquineFallArchetype";
 import type { AutoMovieArchetypeEquineLibertyCue } from "./AutoMovieArchetypeEquineLibertyCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * A trained fall from a canter or gallop onto prepared ground: the horse goes
@@ -31,7 +32,7 @@ export namespace AutoMovieArchetypeEquineFall {
    * @param cue The fall.
    * @returns The ride up to the fall, then the fall, the lying hold and the
    *   rise.
-   * @throws {IAutoMovieArchetypeError} For unprepared ground, a fall started
+   * The failure reports these input findings. For unprepared ground, a fall started
    *   at a halt, outside the ride or above `FALL_SPEED`, or a drop or slide
    *   that is not positive or a drop longer than the slide's time.
    */
@@ -45,10 +46,10 @@ export namespace AutoMovieArchetypeEquineFall {
       D | AutoMovieArchetypeQuadrupedBody.Dimension
     >,
     cue: AutoMovieArchetypeEquineLibertyCue.IFall,
-  ): AutoMovieArchetypeRide.IRide<
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.IRide<
     Id,
     D | AutoMovieArchetypeQuadrupedBody.Dimension
-  > {
-    return afterEquineFallArchetype<Id, D>(animal, ride, cue);
+  >> {
+    return prepareArchetypeOperation(() => afterEquineFallArchetype<Id, D>(animal, ride, cue));
   }
 }

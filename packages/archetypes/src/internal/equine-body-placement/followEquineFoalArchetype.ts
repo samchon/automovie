@@ -11,6 +11,7 @@ import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { rideQuadruped } from "../quadruped-placement/rideQuadruped";
 import { EQUINE_FOAL_FOLLOW_STEP } from "./EQUINE_FOAL_FOLLOW_STEP";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 /** A foal's ride following a mare. */
 export function followEquineFoalArchetype<Id extends string, D extends string>(
@@ -42,6 +43,6 @@ export function followEquineFoalArchetype<Id extends string, D extends string>(
   }
   return rideQuadruped(
     foal,
-    AutoMovieArchetypeTrajectory.timed(foal.archetype, samples),
+    readArchetypeOperation(AutoMovieArchetypeTrajectory.timed(foal.archetype, samples)),
   );
 }

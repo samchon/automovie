@@ -2,6 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { layerEquineBreathingArchetype } from "../internal/quadruped-anatomy/layerEquineBreathingArchetype";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * An equid's breathing, a layer over any of its rides: the barrel's displayed
@@ -88,14 +89,14 @@ export namespace AutoMovieArchetypeEquineBreathing {
    * @param ride Any ride of it.
    * @param options The ride's first gait and the efforts.
    * @returns The breathing ride.
-   * @throws {IAutoMovieArchetypeError} For an effort whose window is not
+   * The failure reports these input findings. For an effort whose window is not
    *   positive, whose rate or depth is below rest, or that overlaps another.
    */
   export function layer<Id extends string, D extends string>(
     animal: AutoMovieArchetype<Id, D>,
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
     options: IOptions,
-  ): IRide<Id, D> {
-    return layerEquineBreathingArchetype<Id, D>(animal, ride, options);
+  ): AutoMovieArchetype.IAdmission<IRide<Id, D>> {
+    return prepareArchetypeOperation(() => layerEquineBreathingArchetype<Id, D>(animal, ride, options));
   }
 }

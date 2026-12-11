@@ -37,6 +37,7 @@ import { AutoMovieArchetypeSite } from "./AutoMovieArchetypeSite";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeProps } from "./IAutoMovieArchetypeProps";
 import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
+import { readArchetypeOperation } from "../internal/seeded-parameters/readArchetypeOperation";
 
 /**
  * What a producer returns: a model of one thing people hold, use, sit on, ride
@@ -331,12 +332,12 @@ export class AutoMovieArchetype<
    *   outside 0 to 1.
    */
   public site(id: Id, u?: number, v?: number): IAutoMovieTransform {
-    return AutoMovieArchetypeSite.at(
+    return readArchetypeOperation(AutoMovieArchetypeSite.at(
       this.#rest.archetype,
       this.affordance(id),
       u,
       v,
-    );
+    ));
   }
 
   /**

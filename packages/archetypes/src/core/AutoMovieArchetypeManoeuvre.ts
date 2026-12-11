@@ -6,6 +6,8 @@ import { followManoeuvreArchetype } from "../internal/trajectory/followManoeuvre
 import { stationManoeuvreArchetype } from "../internal/trajectory/stationManoeuvreArchetype";
 import { wheelManoeuvreArchetype } from "../internal/trajectory/wheelManoeuvreArchetype";
 import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
+import type { AutoMovieArchetype } from "./AutoMovieArchetype";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * Timed paths for mounted manoeuvres, as samples
@@ -101,7 +103,7 @@ export namespace AutoMovieArchetypeManoeuvre {
    * @param range The gait's admitted speeds.
    * @param step Seconds between samples, positive.
    * @returns The samples in time order.
-   * @throws {IAutoMovieArchetypeError} On `radius` when the even speed, the
+   * The failure reports these input findings. On `radius` when the even speed, the
    *   swept length over the time, falls outside the range, with the radii that
    *   range allows over the same sweep and time; on `end` when the arc does not
    *   run forward.
@@ -112,8 +114,8 @@ export namespace AutoMovieArchetypeManoeuvre {
     arc: IArc,
     range: ISpeedRange,
     step: number,
-  ): AutoMovieArchetypeTrajectory.ISample[] {
-    return arcManoeuvreArchetype(archetype, arc, range, step);
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeTrajectory.ISample[]> {
+    return prepareArchetypeOperation(() => arcManoeuvreArchetype(archetype, arc, range, step));
   }
 
   /**
@@ -124,7 +126,7 @@ export namespace AutoMovieArchetypeManoeuvre {
    * @param range The gait's admitted speeds.
    * @param step Seconds between samples, positive.
    * @returns Each file's samples.
-   * @throws {IAutoMovieArchetypeError} On `inner` when a file's speed falls
+   * The failure reports these input findings. On `inner` when a file's speed falls
    *   outside the range, with the inner radii for which every file stays inside
    *   it; on `files` for a count that is not a positive whole number.
    * @throws {Error} For a `step` that is not positive.
@@ -134,8 +136,8 @@ export namespace AutoMovieArchetypeManoeuvre {
     wheel: IWheel,
     range: ISpeedRange,
     step: number,
-  ): AutoMovieArchetypeTrajectory.ISample[][] {
-    return wheelManoeuvreArchetype(archetype, wheel, range, step);
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeTrajectory.ISample[][]> {
+    return prepareArchetypeOperation(() => wheelManoeuvreArchetype(archetype, wheel, range, step));
   }
 
   /**

@@ -4,6 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { atSiteArchetype } from "../internal/articulated-placement/atSiteArchetype";
+import type { AutoMovieArchetype } from "./AutoMovieArchetype";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * Reads frames at normalized positions on an affordance's actual extent.
@@ -37,14 +39,14 @@ export namespace AutoMovieArchetypeSite {
    * @param v The second finite numeric coordinate from zero to one. Defaults to
    *   0.5.
    * @returns The site's frame in the space the affordance's frame is in.
-   * @throws {IAutoMovieArchetypeError} When a coordinate lies outside 0 to 1.
+   * The failure reports these input findings. When a coordinate lies outside 0 to 1.
    */
   export function at(
     archetype: string,
     affordance: IAutoMovieAffordance,
     u: number | undefined = undefined,
     v: number | undefined = undefined,
-  ): IAutoMovieTransform {
-    return atSiteArchetype(archetype, affordance, u, v);
+  ): AutoMovieArchetype.IAdmission<IAutoMovieTransform> {
+    return prepareArchetypeOperation(() => atSiteArchetype(archetype, affordance, u, v));
   }
 }

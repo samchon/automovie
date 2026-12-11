@@ -8,6 +8,7 @@ import { posedQuadrupedBarrel } from "../quadruped-anatomy/posedQuadrupedBarrel"
 import { EQUINE_FALL_SPEED } from "./EQUINE_FALL_SPEED";
 import { afterEquineFallArchetype } from "./afterEquineFallArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 describe("afterEquineFallArchetype", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 63));
@@ -23,7 +24,7 @@ describe("afterEquineFallArchetype", (): void => {
     deceleration: 2,
     legs: [{ kind: "straight", length: 40 }],
   } satisfies Parameters<typeof AutoMovieArchetypeRide.along>[1];
-  const ride = AutoMovieArchetypeRide.along(horse, trajectory);
+  const ride = readArchetypeOperation(AutoMovieArchetypeRide.along(horse, trajectory));
   // Mid-ride, cruising at 5 m/s.
   const from: number = ride.duration / 2;
   const cue: AutoMovieArchetypeEquineLibertyCue.IFall = {
@@ -65,7 +66,7 @@ describe("afterEquineFallArchetype", (): void => {
       { ...cue, drop: 1.25 },
     ];
     for (const each of cases) assert.throws((): unknown => afterEquineFallArchetype(horse, ride, each), isArchetypeError);
-    const fast = AutoMovieArchetypeRide.along(horse, { ...trajectory, cruise: EQUINE_FALL_SPEED + 1, acceleration: 4, deceleration: 4, legs: [{ kind: "straight", length: 80 }] });
+    const fast = readArchetypeOperation(AutoMovieArchetypeRide.along(horse, { ...trajectory, cruise: EQUINE_FALL_SPEED + 1, acceleration: 4, deceleration: 4, legs: [{ kind: "straight", length: 80 }] }));
     assert.throws((): unknown => afterEquineFallArchetype(horse, fast, { ...cue, from: fast.duration / 2 }), isArchetypeError);
   });
 

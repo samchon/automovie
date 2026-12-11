@@ -4,6 +4,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { prepareEquinePackLoadArchetype } from "../internal/equine-body-placement/prepareEquinePackLoadArchetype";
 import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /** Operations and parameter types for loads on a pack saddle. */
 export namespace AutoMovieArchetypeEquinePackLoad {
@@ -24,7 +25,7 @@ export namespace AutoMovieArchetypeEquinePackLoad {
    * @param horse A horse under a pack saddle.
    * @param load The box hung on each side, metres and kilograms.
    * @returns The two load models and their placements at a ride's sample.
-   * @throws {IAutoMovieArchetypeError} For a horse without the pack saddle's
+   * The failure reports these input findings. For a horse without the pack saddle's
    *   load contacts, a nonpositive size or mass, or a box that overhangs its
    *   pad.
    */
@@ -34,8 +35,8 @@ export namespace AutoMovieArchetypeEquinePackLoad {
       AutoMovieArchetypeEquine.Dimension
     >,
     load: AutoMovieArchetypeEquinePackLoad.ILoad,
-  ): AutoMovieArchetypeEquinePackLoad.IPrepared {
-    return prepareEquinePackLoadArchetype(horse, load);
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeEquinePackLoad.IPrepared> {
+    return prepareArchetypeOperation(() => prepareEquinePackLoadArchetype(horse, load));
   }
 
   /** The two load contacts of a pack saddle. */

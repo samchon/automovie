@@ -15,6 +15,7 @@ import { profileEscalatorArchetype } from "../internal/passenger-conveyance/prof
 import { rideEscalatorArchetype } from "../internal/passenger-conveyance/rideEscalatorArchetype";
 import { stationEscalatorArchetype } from "../internal/passenger-conveyance/stationEscalatorArchetype";
 import { treadEscalatorArchetype } from "../internal/passenger-conveyance/treadEscalatorArchetype";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * Creates a deterministic escalator fixture and exposes its construction
@@ -182,13 +183,13 @@ export namespace AutoMovieArchetypeEscalator {
    *
    * @param escalator The escalator, or its recorded dimensions.
    * @returns The band's lengths in metres.
-   * @throws {IAutoMovieArchetypeError} When the rise is too low for both
+   * The failure reports these input findings. When the rise is too low for both
    *   transitions.
    */
   export function profile(
     escalator: Pick<AutoMovieArchetype<Affordance, Dimension>, "dimensions">,
-  ): IProfile {
-    return profileEscalatorArchetype(escalator);
+  ): AutoMovieArchetype.IAdmission<IProfile> {
+    return prepareArchetypeOperation(() => profileEscalatorArchetype(escalator));
   }
 
   /**
@@ -297,14 +298,14 @@ export namespace AutoMovieArchetypeEscalator {
    * @param heading The climb's direction on the steps.
    * @param against Whether the author stages walking against the steps.
    * @returns The flight's world frame on the ride's clock.
-   * @throws {IAutoMovieArchetypeError} When the climb runs against the steps
+   * The failure reports these input findings. When the climb runs against the steps
    *   and `against` is not set.
    */
   export function climb(
     ride: IRideResult,
     heading: RideDirection,
     against?: boolean,
-  ): (t: number) => IAutoMovieTransform {
-    return climbEscalatorArchetype(ride, heading, against);
+  ): AutoMovieArchetype.IAdmission<(t: number) => IAutoMovieTransform> {
+    return prepareArchetypeOperation(() => climbEscalatorArchetype(ride, heading, against));
   }
 }

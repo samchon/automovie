@@ -171,7 +171,7 @@ export function createEquineDraggedLoadArchetype(
       ],
       start: 0,
       end: Math.max(ride.duration, 1e-3),
-    });
+    }).value;
 
   const { profile }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();

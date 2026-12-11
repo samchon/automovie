@@ -31,6 +31,7 @@ import { AutoMovieArchetypeRickshaw } from "./AutoMovieArchetypeRickshaw";
 import { AutoMovieArchetypeShoppingTrolley } from "./AutoMovieArchetypeShoppingTrolley";
 import { AutoMovieArchetypeWagon } from "./AutoMovieArchetypeWagon";
 import { AutoMovieArchetypeWheelbarrow } from "./AutoMovieArchetypeWheelbarrow";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /** Constructs the cart archetype from its recipe. */
 export namespace AutoMovieArchetypeCart {
@@ -980,14 +981,14 @@ export namespace AutoMovieArchetypeCart {
    *   axle, or grounded front/rear axles with the declared drawbar hinge.
    * @throws {RangeError} For another producer, invalid wheel-axis geometry or a
    *   front steering pivot outside its axle.
-   * @throws {IAutoMovieArchetypeError} If the selected variant lacks a
+   * The failure reports these input findings. If the selected variant lacks a
    *   required wheel/steering affordance, including a pushed carrier without
    *   towing roles.
    */
   export function towing(
     cart: AutoMovieArchetype<Affordance, Dimension>,
-  ): ArchetypeTowingSupport<Affordance> {
-    return towingCartArchetype(cart);
+  ): AutoMovieArchetype.IAdmission<ArchetypeTowingSupport<Affordance>> {
+    return prepareArchetypeOperation(() => towingCartArchetype(cart));
   }
 
   /**
@@ -1009,13 +1010,13 @@ export namespace AutoMovieArchetypeCart {
    * @returns The towed sheet.
    * @throws {RangeError} For another producer's model or wheels that do not
    *   share one axle.
-   * @throws {IAutoMovieArchetypeError} For a kind without a coupling or towing
+   * The failure reports these input findings. For a kind without a coupling or towing
    *   wheels, such as a pushed trolley.
    */
   export function towed(
     cart: AutoMovieArchetype<Affordance, Dimension>,
-  ): IAutoMovieVehicle.ITowed<Affordance> {
-    return towedCartArchetype(cart);
+  ): AutoMovieArchetype.IAdmission<IAutoMovieVehicle.ITowed<Affordance>> {
+    return prepareArchetypeOperation(() => towedCartArchetype(cart));
   }
 
   /**
@@ -1032,14 +1033,14 @@ export namespace AutoMovieArchetypeCart {
    *   a film second; each driving line's held run then ends at that palm
    *   instead of its fixed material end.
    * @returns The four lines, the traces first, left before right.
-   * @throws {IAutoMovieArchetypeError} When the cart is not a horse's
+   * The failure reports these input findings. When the cart is not a horse's
    *   two-wheeled cart.
    */
   export function lines(
     cart: AutoMovieArchetype<Affordance, Dimension>,
     held?: Held,
-  ): AutoMovieArchetypeRide.ILine[] {
-    return linesCartArchetype(cart, held);
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.ILine[]> {
+    return prepareArchetypeOperation(() => linesCartArchetype(cart, held));
   }
 
   /** A driver's hand side. */

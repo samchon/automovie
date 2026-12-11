@@ -33,6 +33,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBo
 import { AutoMovieArchetypeQuadrupedDatumRide } from "./AutoMovieArchetypeQuadrupedDatumRide";
 import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
+import { readArchetypeOperation } from "../internal/seeded-parameters/readArchetypeOperation";
 
 /** Operations for an equid crossing authored water and banks. */
 export namespace AutoMovieArchetypeEquineFord {
@@ -488,7 +489,7 @@ function equineFord<Id extends string, D extends string>(
     startSpeed: number,
     endSpeed: number,
   ): AutoMovieArchetypeRide.IRide<Id, Dimension> {
-    return AutoMovieArchetypeQuadrupedDatumRide.ride(
+    return readArchetypeOperation(AutoMovieArchetypeQuadrupedDatumRide.ride(
       animal,
       {
         start,
@@ -501,7 +502,7 @@ function equineFord<Id extends string, D extends string>(
         footing: params.footing,
       },
       leg.gait,
-    );
+    ));
   }
 
   /*

@@ -25,10 +25,11 @@ import { posedQuadrupedBarrel } from "./posedQuadrupedBarrel";
 import { prepareClockEquineBreathing } from "./prepareClockEquineBreathing";
 import { speciesQuadrupedArchetype } from "./speciesQuadrupedArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 describe("layerEquineBreathingArchetype", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 }, 29));
-  const ride = AutoMovieArchetypeRide.along(horse, {
+  const ride = readArchetypeOperation(AutoMovieArchetypeRide.along(horse, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
     cruise: 1,
@@ -36,7 +37,7 @@ describe("layerEquineBreathingArchetype", (): void => {
     acceleration: 1,
     deceleration: 1,
     legs: [{ kind: "straight", length: 4 }],
-  });
+  }));
   const breathing = layerEquineBreathingArchetype(horse, ride, { gait: "walk" });
 
   test("keeps the ride's plan, duration and instants", (): void => {
@@ -68,7 +69,7 @@ describe("layerEquineBreathingArchetype", (): void => {
 
   test("swells the displayed coat and moves the rigid fittings with its ribcage", (): void => {
     const fitted = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle", tempo: 0 }, 29));
-    const fittedRide = AutoMovieArchetypeRide.along(fitted, ride.plan);
+    const fittedRide = readArchetypeOperation(AutoMovieArchetypeRide.along(fitted, ride.plan));
     const carriers = ofQuadrupedCarriage(fitted, speciesQuadrupedArchetype(fitted));
     // At t = 0 the breath is full: phase 0.
     const base = fittedRide.at(0).archetype;
@@ -196,7 +197,7 @@ describe("layerEquineBreathingArchetype", (): void => {
 
   test("reads an affordance through the breathing sample", (): void => {
     const saddled = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle", tempo: 0 }, 29));
-    const saddledRide = AutoMovieArchetypeRide.along(saddled, {
+    const saddledRide = readArchetypeOperation(AutoMovieArchetypeRide.along(saddled, {
       start: { x: 0, z: 0, heading: 0 },
       startSpeed: 0,
       cruise: 1,
@@ -204,7 +205,7 @@ describe("layerEquineBreathingArchetype", (): void => {
       acceleration: 1,
       deceleration: 1,
       legs: [{ kind: "straight", length: 4 }],
-    });
+    }));
     const saddledBreathing = layerEquineBreathingArchetype(saddled, saddledRide, { gait: "walk" });
     const sample = saddledBreathing.at(0.4);
     const expected = AutoMovieArchetypeFrame.compose(sample.placement, sample.archetype.affordance("seat").frame);

@@ -4,6 +4,7 @@ import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/Archetyp
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
 
 /**
  * Inspect the coarse dog rides at their faster experimental point speeds.
@@ -36,7 +37,7 @@ export function archetypeCaptureDogGaits(): Readonly<
         ));
       return createMovingArchetypeCaptureSubject(
         "dog",
-        AutoMovieArchetypeQuadruped.ride(
+        readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(
           dog,
           {
             start: { x: 0, z: 0, heading: 0 },
@@ -46,7 +47,7 @@ export function archetypeCaptureDogGaits(): Readonly<
             endSpeed: speed,
           },
           gait,
-        ),
+        )),
         dog,
       );
     };

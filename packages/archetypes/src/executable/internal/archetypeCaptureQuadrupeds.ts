@@ -13,6 +13,7 @@ import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCapt
 import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
 
 /**
  * The eight canonical coarse quadrupeds and the missing smaller-equid walks.
@@ -47,7 +48,7 @@ export function archetypeCaptureQuadrupeds(): Readonly<
       const animal: AutoMovieArchetype = animals[name]!();
       return createMovingArchetypeCaptureSubject(
         name,
-        AutoMovieArchetypeQuadruped.ride(
+        readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(
           animal,
           {
             start: { x: 0, z: 0, heading: 0 },
@@ -57,7 +58,7 @@ export function archetypeCaptureQuadrupeds(): Readonly<
             endSpeed: 1.2,
           },
           "walk",
-        ),
+        )),
         animal,
       );
     };

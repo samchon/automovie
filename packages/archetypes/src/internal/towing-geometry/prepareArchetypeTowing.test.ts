@@ -7,6 +7,7 @@ import type { IArchetypeTowingPlane } from "./IArchetypeTowingPlane";
 import type { IArchetypeTowingPrepared } from "./IArchetypeTowingPrepared";
 import { prepareArchetypeTowing } from "./prepareArchetypeTowing";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 type Cart = Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["value"];
 type Id = AutoMovieArchetypeCart.Affordance;
@@ -22,8 +23,8 @@ describe("ArchetypeTowing.prepare", (): void => {
       kind: "cart",
       model: "dennettGig",
     }));
-    const support: ReturnType<typeof AutoMovieArchetypeCart.towing> =
-      AutoMovieArchetypeCart.towing(gig);
+    const support =
+      readArchetypeOperation(AutoMovieArchetypeCart.towing(gig));
     assert.ok(support.kind === "singleAxle");
     const hitch: IAutoMovieVector3 = gig.affordance("coupling").frame.translation;
     const datum: number = 2;
@@ -44,8 +45,8 @@ describe("ArchetypeTowing.prepare", (): void => {
 
   test("retains the front steering pivot on a level four-wheel carriage", (): void => {
     const carriage: Cart = requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "carriage" }));
-    const support: ReturnType<typeof AutoMovieArchetypeCart.towing> =
-      AutoMovieArchetypeCart.towing(carriage);
+    const support =
+      readArchetypeOperation(AutoMovieArchetypeCart.towing(carriage));
     assert.ok(support.kind === "fixedGround");
 
     const level: IArchetypeTowingPrepared<Id> = prepareArchetypeTowing(carriage, "coupling", {

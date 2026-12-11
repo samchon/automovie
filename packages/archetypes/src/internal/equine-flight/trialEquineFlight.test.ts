@@ -11,6 +11,7 @@ import { buildQuadrupedStridePlan } from "../quadruped-gait/buildQuadrupedStride
 import { createQuadrupedRideClock } from "../quadruped-placement/createQuadrupedRideClock";
 import { trialEquineFlight } from "./trialEquineFlight";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 describe("trialEquineFlight", (): void => {
   test("samples the posed archetype parts, convex cells and placement at each second", (): void => {
@@ -25,7 +26,7 @@ describe("trialEquineFlight", (): void => {
       deceleration: 2,
       legs: [{ kind: "straight" as const, length: 12 }],
     };
-    const plan = AutoMovieArchetypeTrajectory.plan("horse", trajectory);
+    const plan = readArchetypeOperation(AutoMovieArchetypeTrajectory.plan("horse", trajectory));
     const tempo = horse.dimensions.tempo;
     const withersHeight = horse.dimensions.withersHeight;
     assert.ok(tempo !== undefined && withersHeight !== undefined);

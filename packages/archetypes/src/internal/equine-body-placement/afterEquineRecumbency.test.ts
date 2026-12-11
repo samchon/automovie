@@ -7,10 +7,11 @@ import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { afterEquineRecumbency } from "./afterEquineRecumbency";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 describe("afterEquineRecumbency", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 61));
-  const ride = AutoMovieArchetypeRide.along(horse, {
+  const ride = readArchetypeOperation(AutoMovieArchetypeRide.along(horse, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
     cruise: 1,
@@ -18,7 +19,7 @@ describe("afterEquineRecumbency", (): void => {
     acceleration: 1,
     deceleration: 1,
     legs: [{ kind: "straight", length: 3 }],
-  });
+  }));
   const from: number = ride.duration + 1;
   const lie = afterEquineRecumbency(horse, ride, { from, side: "left", down: 2, hold: 3 });
 

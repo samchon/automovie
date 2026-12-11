@@ -22,6 +22,7 @@ import { AutoMovieArchetypeCostumeGreave } from "./AutoMovieArchetypeCostumeGrea
 import { AutoMovieArchetypeCostumeHelmet } from "./AutoMovieArchetypeCostumeHelmet";
 import { AutoMovieArchetypeCostumeMail } from "./AutoMovieArchetypeCostumeMail";
 import { AutoMovieArchetypeCostumeVambrace } from "./AutoMovieArchetypeCostumeVambrace";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /** Creates catalogue armour pieces and binds separate pieces to a wearer. */
 export namespace AutoMovieArchetypeArmour {
@@ -293,14 +294,14 @@ export namespace AutoMovieArchetypeArmour {
    * @param params The performer id and body, and up to one distinct costume
    *   model per slot.
    * @returns The models and their initial worn bindings for the scene.
-   * @throws {IAutoMovieArchetypeError} For an empty subject or selection, an
+   * The failure reports these input findings. For an empty subject or selection, an
    *   incompatible slot, a repeated scene ID, a catalogue-sized piece or one
    *   fitted to another body, or missing rest data.
    */
   export function assembleCostumeArmour(
     params: AutoMovieArchetypeArmour.IAssemblyParams,
-  ): readonly AutoMovieArchetypeArmour.IAssemblyPiece[] {
-    return assembleCostumeArmourImplementation(params);
+  ): AutoMovieArchetype.IAdmission<readonly AutoMovieArchetypeArmour.IAssemblyPiece[]> {
+    return prepareArchetypeOperation(() => assembleCostumeArmourImplementation(params));
   }
 
   /** Resolves the kind-specific public factory when its key is read. */

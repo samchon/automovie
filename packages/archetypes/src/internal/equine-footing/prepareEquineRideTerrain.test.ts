@@ -9,6 +9,7 @@ import { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
 import { prepareEquineRideTerrain } from "./prepareEquineRideTerrain";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 describe("prepareEquineRideTerrain", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 89));
@@ -19,7 +20,7 @@ describe("prepareEquineRideTerrain", (): void => {
     return { start: { x: 0, z: 0, heading: 0 }, legs, cruise: 2, acceleration: 1, deceleration: 1, ...(footing === undefined ? {} : { footing }) };
   }
   function prepare(trajectory: AutoMovieArchetypeQuadruped.IRideTrajectory) {
-    return prepareEquineRideTerrain(horse, species, trajectory, AutoMovieArchetypeTrajectory.plan("horse", trajectory), undefined, rig, true);
+    return prepareEquineRideTerrain(horse, species, trajectory, readArchetypeOperation(AutoMovieArchetypeTrajectory.plan("horse", trajectory)), undefined, rig, true);
   }
 
   test("on level ground without footwork, prepares no ground and leaves footholds and the tail alone", (): void => {
@@ -30,14 +31,14 @@ describe("prepareEquineRideTerrain", (): void => {
     assert.deepEqual(terrain.footwork.instants, []);
     const point = { x: 0.3, y: 0, z: 1.2 };
     for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) assert.equal(terrain.clear[limb](point), point, limb);
-    const placement = AutoMovieArchetypeTrajectory.plan("horse", ride([{ kind: "straight", length: 10 }])).at(1).placement;
+    const placement = readArchetypeOperation(AutoMovieArchetypeTrajectory.plan("horse", ride([{ kind: "straight", length: 10 }]))).at(1).placement;
     assert.equal(terrain.tail(horse, placement), horse);
   });
 
   test("prepares authored footing, and carries no tail off a bank or scramble", (): void => {
     const terrain = prepare(ride([{ kind: "straight", length: 10 }], { planes: [{ id: "floor", origin: { x: 0, y: 0, z: 0 }, x: [-10, 10], z: [-10, 20], slope: { x: 0, z: 0 } }] }));
     assert.ok(terrain.ground !== undefined);
-    const placement = AutoMovieArchetypeTrajectory.plan("horse", ride([{ kind: "straight", length: 10 }])).at(1).placement;
+    const placement = readArchetypeOperation(AutoMovieArchetypeTrajectory.plan("horse", ride([{ kind: "straight", length: 10 }]))).at(1).placement;
     assert.equal(terrain.tail(horse, placement), horse);
   });
 

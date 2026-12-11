@@ -800,24 +800,11 @@ describe("legged rein back", () => {
     }
     predicate("the rein-back has no suspension", grounded);
 
-    predicate(
-      "a backward gait that is not explicit is refused",
-      ((): boolean => {
-        try {
-          AutoMovieArchetypeQuadrupedLocomotion.admit({
-            ...AutoMovieArchetypeEquineGait.TABLE,
-            backward: "walk",
-          });
-          return false;
-        } catch (error) {
-          return (
-            typeof error === "object" && error !== null &&
-            "domain" in error && error.domain === "archetype" && "axis" in error &&
-            error.axis === "table.backward"
-          );
-        }
-      })(),
-    );
+    const refused = AutoMovieArchetypeQuadrupedLocomotion.admit({
+      ...AutoMovieArchetypeEquineGait.TABLE,
+      backward: "walk",
+    });
+    assert.ok(!refused.success && refused.errors[0]?.axis === "table.backward");
   });
 });
 

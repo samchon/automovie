@@ -2,6 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { afterEquineStanceArchetype } from "../internal/equine-footing/afterEquineStanceArchetype";
 import type { AutoMovieArchetypeEquineStanceCue } from "./AutoMovieArchetypeEquineStanceCue";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * An equid's standing performance after its ride halts: authored whole-body
@@ -27,14 +28,14 @@ export namespace AutoMovieArchetypeEquineStance {
    * @param ride Its ride, ending at a halt.
    * @param cues The responses, in time order, not overlapping.
    * @returns The ride continued by the stance.
-   * @throws {IAutoMovieArchetypeError} For a response at a gait, overlapping
+   * The failure reports these input findings. For a response at a gait, overlapping
    *   or malformed phases, or a pose the rig cannot take.
    */
   export function after<Id extends string, D extends string>(
     animal: AutoMovieArchetype<Id, D>,
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
     cues: readonly AutoMovieArchetypeEquineStanceCue.Cue[],
-  ): AutoMovieArchetypeRide.IRide<Id, D> {
-    return afterEquineStanceArchetype<Id, D>(animal, ride, cues);
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.IRide<Id, D>> {
+    return prepareArchetypeOperation(() => afterEquineStanceArchetype<Id, D>(animal, ride, cues));
   }
 }

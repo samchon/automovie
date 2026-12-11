@@ -7,10 +7,11 @@ import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { layerEquineLine } from "./layerEquineLine";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 describe("layerEquineLine", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle" }, 105));
-  const ride = AutoMovieArchetypeRide.along(horse, {
+  const ride = readArchetypeOperation(AutoMovieArchetypeRide.along(horse, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
     cruise: 1,
@@ -18,7 +19,7 @@ describe("layerEquineLine", (): void => {
     acceleration: 1,
     deceleration: 1,
     legs: [{ kind: "straight", length: 4 }],
-  });
+  }));
   const times: number[] = [0, ride.duration / 3, ride.duration];
   /** The held run 0.2 m beside where the lead's run hangs on the base ride. */
   function beside(seconds: number): IAutoMovieVector3 {

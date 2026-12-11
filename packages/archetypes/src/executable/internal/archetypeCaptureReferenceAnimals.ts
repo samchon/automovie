@@ -17,6 +17,7 @@ import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCapt
 import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
 
 /**
  * Reference species, equipment and authored faster-gait consumers.
@@ -53,7 +54,7 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
     const animal: ReturnType<typeof camel> = camel();
     return createMovingArchetypeCaptureSubject(
       "camel",
-      AutoMovieArchetypeQuadruped.ride(
+      readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(
         animal,
         {
           start: { x: 0, z: 0, heading: 0 },
@@ -63,10 +64,10 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
           endSpeed: 3,
         },
         "pace",
-        AutoMovieArchetypeQuadrupedLocomotion.camel({
+        readArchetypeOperation(AutoMovieArchetypeQuadrupedLocomotion.camel({
           pace: [{ speed: 3, stride: 1, foreStance: 0.45, hindStance: 0.45 }],
-        }),
-      ),
+        })),
+      )),
       animal,
     );
   };
@@ -78,7 +79,7 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
       const animal: ReturnType<typeof deer> = deer();
       return createMovingArchetypeCaptureSubject(
         "deer",
-        AutoMovieArchetypeQuadruped.ride(
+        readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(
           animal,
           {
             start: { x: 0, z: 0, heading: 0 },
@@ -88,11 +89,11 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
             endSpeed: speed,
           },
           gait,
-          AutoMovieArchetypeQuadrupedLocomotion.deer({
+          readArchetypeOperation(AutoMovieArchetypeQuadrupedLocomotion.deer({
             trot: [{ speed: 2, stride: 0.6, foreStance: 0.3, hindStance: 0.3 }],
             gallop: [{ speed: 4, stride: 0.5, foreStance: 0.2, hindStance: 0.2 }],
-          }),
-        ),
+          })),
+        )),
         animal,
       );
     };
@@ -102,7 +103,7 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
   function walk(name: string, animal: AutoMovieArchetype, speed: number): IArchetypeCaptureSubject {
     return createMovingArchetypeCaptureSubject(
       name,
-      AutoMovieArchetypeQuadruped.ride(
+      readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(
         animal,
         {
           start: { x: 0, z: 0, heading: 0 },
@@ -112,7 +113,7 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
           endSpeed: speed,
         },
         "walk",
-      ),
+      )),
       animal,
     );
   }

@@ -8,13 +8,14 @@ import { afterEquineStanceArchetype } from "../equine-footing/afterEquineStanceA
 import { posedQuadrupedBarrel } from "../quadruped-anatomy/posedQuadrupedBarrel";
 import { afterEquineLibertyArchetype } from "./afterEquineLibertyArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 describe("afterEquineLibertyArchetype", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 59));
   const front = posedQuadrupedBarrel(horse, "trunk").to;
   const rear = posedQuadrupedBarrel(horse, "hindquarters").to;
   const restPitch: number = (Math.atan2(front.y - rear.y, front.z - rear.z) * 180) / Math.PI;
-  const ride = AutoMovieArchetypeRide.along(horse, {
+  const ride = readArchetypeOperation(AutoMovieArchetypeRide.along(horse, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
     cruise: 1,
@@ -22,7 +23,7 @@ describe("afterEquineLibertyArchetype", (): void => {
     acceleration: 1,
     deceleration: 1,
     legs: [{ kind: "straight", length: 3 }],
-  });
+  }));
   const rest: AutoMovieArchetypeEquineLibertyCue.Rest = {
     loweringSeconds: 2,
     restingSeconds: 1,

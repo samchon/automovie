@@ -15,6 +15,7 @@ import type { IArchetypeTowingPrepared } from "./IArchetypeTowingPrepared";
 import type { ITowedRideModel } from "./ITowedRideModel";
 import { checkSteeringArchetypeTowing } from "./checkSteeringArchetypeTowing";
 import { prepareArchetypeTowing } from "./prepareArchetypeTowing";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 /**
  * A trailer towed by a leader: the trailer's coupling held on the leader's
@@ -54,8 +55,8 @@ export function towedRideArchetype<
   const yaw: number = Math.atan2(start.x, start.z);
 
   // The headings, radians about +Y: the first link's turning toward the hitch at its sideways speed over its reach; a second link's toward the pivot at the pivot's sideways speed over the body's length.
-  const heading: IAutoMovieIntegrateMotionTrajectory.ITrajectory = (() => {
-    return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+  const heading: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
+    AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
       f: (
         t: number,
         x: readonly number[],
@@ -92,8 +93,7 @@ export function towedRideArchetype<
       x0: front === null ? [yaw] : [yaw, yaw],
       start: 0,
       end: end,
-    });
-  })();
+    }).value;
 
   checkSteeringArchetypeTowing(trailer, front, heading);
   const lines = new Map<string, AutoMovieArchetypeRide.ILine>();
@@ -121,12 +121,12 @@ export function towedRideArchetype<
   ): IAutoMovieVector3 {
     return AutoMovieArchetypeFrame.point(
       where,
-      AutoMovieArchetypeSpan.locate(
+      readArchetypeOperation(AutoMovieArchetypeSpan.locate(
         model.archetype,
         end,
         model.parts,
         model.affordances,
-      ),
+      )),
     );
   }
   /**

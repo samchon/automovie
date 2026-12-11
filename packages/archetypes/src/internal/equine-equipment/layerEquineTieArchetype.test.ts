@@ -8,10 +8,11 @@ import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { layerEquineTieArchetype } from "./layerEquineTieArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 describe("layerEquineTieArchetype", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle" }, 19));
-  const ride = AutoMovieArchetypeRide.along(horse, {
+  const ride = readArchetypeOperation(AutoMovieArchetypeRide.along(horse, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
     cruise: 0.5,
@@ -19,7 +20,7 @@ describe("layerEquineTieArchetype", (): void => {
     acceleration: 1,
     deceleration: 1,
     legs: [{ kind: "straight", length: 0.5 }],
-  });
+  }));
   const halterPos = AutoMovieArchetypeFrame.compose(
     ride.at(ride.duration).placement,
     ride.at(ride.duration).archetype.affordance("lead").frame,

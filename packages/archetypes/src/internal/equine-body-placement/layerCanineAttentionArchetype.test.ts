@@ -19,6 +19,7 @@ import {
 } from "../../index";
 import { layerCanineAttentionArchetype } from "./layerCanineAttentionArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 type Dog = Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, { success: true }>["value"];
 type DogRide = AutoMovieArchetypeRide.IRide<
@@ -124,13 +125,13 @@ describe("layerCanineAttentionArchetype", (): void => {
   test("refuses a different species, overlapping cues and an ease beyond half a cue", (): void => {
     const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["value"] =
       requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }));
-    const approach = AutoMovieArchetypeRide.along(horse, {
+    const approach = readArchetypeOperation(AutoMovieArchetypeRide.along(horse, {
       start: { x: 0, z: 0, heading: 0 },
       startSpeed: 1,
       cruise: 1,
       endSpeed: 1,
       legs: [{ kind: "straight", length: 2 }],
-    });
+    }));
     assert.throws(() => layerCanineAttentionArchetype(horse, approach, [TURN]), {
       domain: "archetype",
       axis: "animal",
@@ -187,13 +188,13 @@ describe("layerCanineAttentionArchetype", (): void => {
   });
 
   function walk(dog: Dog): DogRide {
-    return AutoMovieArchetypeQuadruped.ride(dog, {
+    return readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(dog, {
       start: { x: 0, z: 0, heading: 0 },
       startSpeed: 0.8,
       cruise: 0.8,
       endSpeed: 0.8,
       legs: [{ kind: "straight", length: 3, gait: "walk" }],
-    });
+    }));
   }
 
   function attentionMark({ label }: AutoMovieArchetypeRide.IRideInstant): boolean {

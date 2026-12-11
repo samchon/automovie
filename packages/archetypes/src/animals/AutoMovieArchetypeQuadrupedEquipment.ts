@@ -5,6 +5,8 @@ import { layQuadrupedEquipmentArchetype } from "../internal/quadruped-anatomy/la
 import type { IQuadrupedEquipmentPlan } from "../internal/quadruped-equipment/IQuadrupedEquipmentPlan";
 import { prepareQuadrupedEquipmentArchetype } from "../internal/quadruped-equipment/prepareQuadrupedEquipmentArchetype";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * A yoke and a pack frame laid on a quadruped's rest landmarks, every dimension
@@ -205,7 +207,7 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
    *   an empty list, distinct from the ordinary rig envelope.
    * @returns A fixed-size equipment plan with independent additional-sphere
    *   copies, ready for one or more independent emissions.
-   * @throws {IAutoMovieArchetypeError} For invalid assembly dimensions or
+   * The failure reports these input findings. For invalid assembly dimensions or
    *   insufficient body clearance.
    * @throws {RangeError} For nonpositive additional sphere radii.
    */
@@ -214,7 +216,7 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
     params: IParams,
     archetype: string,
     spheres: readonly ISphere[] | undefined = undefined,
-  ): IQuadrupedEquipmentPlan {
-    return prepareQuadrupedEquipmentArchetype(rig, params, archetype, spheres);
+  ): AutoMovieArchetype.IAdmission<IQuadrupedEquipmentPlan> {
+    return prepareArchetypeOperation(() => prepareQuadrupedEquipmentArchetype(rig, params, archetype, spheres));
   }
 }

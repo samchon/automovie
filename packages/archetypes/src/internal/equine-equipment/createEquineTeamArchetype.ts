@@ -26,6 +26,7 @@ import { chestEquineHarness } from "./chestEquineHarness";
 import { partEquineTeamArchetype } from "./partEquineTeamArchetype";
 import { prepareEquineDraftLink } from "./prepareEquineDraftLink";
 import { prepareSlackEquineHarness } from "./prepareSlackEquineHarness";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 /**
  * A team of harnessed horses put to one pole vehicle: a pair, a tandem, a
@@ -185,7 +186,7 @@ export function createEquineTeamArchetype(
       ),
   );
   const head: AutoMovieArchetypeRide.IRide<"hitch", never> =
-    AutoMovieArchetypeRide.along(
+    readArchetypeOperation(AutoMovieArchetypeRide.along(
       new AutoMovieArchetypeBuilder<"hitch", never>({
         material: "steel",
         name: "team pole head",
@@ -216,13 +217,13 @@ export function createEquineTeamArchetype(
         })
         .build(1),
       EquineTeamTrajectory(params, { role: "wheeler", lateral: 0, ahead: 0 }),
-    );
+    ));
   const towed: AutoMovieArchetypeRide.ITowedRide<
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
-  > = AutoMovieArchetypeRide.towed(head, "hitch", vehicle, "coupling", {
-    support: AutoMovieArchetypeCart.towing(vehicle),
-  });
+  > = readArchetypeOperation(AutoMovieArchetypeRide.towed(head, "hitch", vehicle, "coupling", {
+    support: readArchetypeOperation(AutoMovieArchetypeCart.towing(vehicle)),
+  }));
   const brake: number = params.stop
     ? head.duration - params.cruise / params.rate
     : head.duration;

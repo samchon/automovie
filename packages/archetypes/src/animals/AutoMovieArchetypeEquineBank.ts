@@ -14,6 +14,8 @@ import { prepareGoalEquineBankArchetype } from "../internal/quadruped-placement/
 import { prepareStepEquineBankArchetype } from "../internal/quadruped-placement/prepareStepEquineBankArchetype";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * A horse's slide down a steep bank on a supported route: on a face too steep
@@ -130,7 +132,7 @@ export namespace AutoMovieArchetypeEquineBank {
    * @param behind The hind hooves' distance behind the root, metres.
    * @param tail The rigid tail, which bounds how far the horse sits.
    * @returns The window.
-   * @throws {IAutoMovieArchetypeError} For a leg that is not a straight
+   * The failure reports these input findings. For a leg that is not a straight
    *   descent over footing with a run-out at its foot, a face its hooves hold
    *   or one steeper than `STEEPEST`, and overlapping blends.
    */
@@ -144,8 +146,8 @@ export namespace AutoMovieArchetypeEquineBank {
     footing: AutoMovieArchetypeQuadrupedFooting.IScene | undefined,
     behind: number,
     tail: ITail,
-  ): IWindow {
-    return admitEquineBankArchetype(
+  ): AutoMovieArchetype.IAdmission<IWindow> {
+    return prepareArchetypeOperation(() => admitEquineBankArchetype(
       archetype,
       index,
       leg,
@@ -155,7 +157,7 @@ export namespace AutoMovieArchetypeEquineBank {
       footing,
       behind,
       tail,
-    );
+    ));
   }
 
   /**

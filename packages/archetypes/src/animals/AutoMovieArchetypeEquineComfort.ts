@@ -4,6 +4,7 @@ import { afterEquineComfortArchetype } from "../internal/equine-body-placement/a
 import { idleEquineComfortArchetype } from "../internal/equine-body-placement/idleEquineComfortArchetype";
 import type { AutoMovieArchetypeEquineComfortCue } from "./AutoMovieArchetypeEquineComfortCue";
 import { AutoMovieArchetypeEquineExpression } from "./AutoMovieArchetypeEquineExpression";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * The standing horse's rest, comfort and elimination behaviours over a halt,
@@ -32,7 +33,7 @@ export namespace AutoMovieArchetypeEquineComfort {
    * @param ride Its ride, halted where the acts start.
    * @param acts The acts, not overlapping.
    * @returns The ride with the acts layered over its halt.
-   * @throws {IAutoMovieArchetypeError} For an act asked for while the horse is
+   * The failure reports these input findings. For an act asked for while the horse is
    *   moving, a window that is not positive, pawing with a stroke count that is
    *   not a positive whole number, overlapping acts, or anything the stance or
    *   the expression layer refuses.
@@ -41,8 +42,8 @@ export namespace AutoMovieArchetypeEquineComfort {
     animal: AutoMovieArchetype<Id, D>,
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
     acts: readonly AutoMovieArchetypeEquineComfortCue.Act[],
-  ): AutoMovieArchetypeEquineExpression.IRide<Id, D> {
-    return afterEquineComfortArchetype<Id, D>(animal, ride, acts);
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeEquineExpression.IRide<Id, D>> {
+    return prepareArchetypeOperation(() => afterEquineComfortArchetype<Id, D>(animal, ride, acts));
   }
 
   /**

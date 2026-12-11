@@ -94,6 +94,7 @@ import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds"
 import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
 
 /**
  * The archetypes the capture subjects module draws, by subject name: subjects
@@ -117,7 +118,7 @@ export function archetypeCaptureCatalog(): Readonly<
         requireArchetypeFixture(AutoMovieArchetypeHorse.create());
       return createMovingArchetypeCaptureSubject(
         "horse",
-        AutoMovieArchetypeQuadruped.ride(
+        readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(
           horse,
           {
             ...archetypeCaptureTrajectory,
@@ -125,7 +126,7 @@ export function archetypeCaptureCatalog(): Readonly<
             cruise: gait === "walk" ? 1.5 : gait === "trot" ? 4 : 6,
           },
           gait,
-        ),
+        )),
         horse,
       );
     };
@@ -578,13 +579,13 @@ export function archetypeCaptureCatalog(): Readonly<
       }),
     "ride-trolley": (): IArchetypeCaptureSubject => createMovingArchetypeCaptureSubject(
       "trolley",
-      AutoMovieArchetypeRide.along(
+      readArchetypeOperation(AutoMovieArchetypeRide.along(
         requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "trolley" })),
         {
           ...archetypeCaptureTrajectory,
           cruise: 1.3,
         },
-      ),
+      )),
     ),
     ...gaits,
   };

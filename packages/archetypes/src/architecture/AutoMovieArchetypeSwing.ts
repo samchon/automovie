@@ -8,6 +8,7 @@ import { SWING_UNITS } from "../internal/mounted-fixtures/SWING_UNITS";
 import { createSwingArchetype } from "../internal/mounted-fixtures/createSwingArchetype";
 import { seatSwingArchetype } from "../internal/mounted-fixtures/seatSwingArchetype";
 import { rideSwing } from "../internal/playground-mechanisms/rideSwing";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /** Constructs the swing archetype from its recipe. */
 export namespace AutoMovieArchetypeSwing {
@@ -126,15 +127,15 @@ export namespace AutoMovieArchetypeSwing {
    * @param placement Its world placement.
    * @param ride The start, the pumped half swings and the angle each adds.
    * @returns The seat's frame and the turning points on the ride's clock.
-   * @throws {IAutoMovieArchetypeError} For a hanging length, start angle or
+   * The failure reports these input findings. For a hanging length, start angle or
    *   increment out of range.
    */
   export function ride(
     swing: AutoMovieArchetype<"ground", AutoMovieArchetypeSwing.Dimension>,
     placement: IAutoMovieTransform,
     ride: AutoMovieArchetypeSwing.IRideParams,
-  ): AutoMovieArchetypeSwing.IRideResult {
-    return rideSwing(swing, placement, ride);
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeSwing.IRideResult> {
+    return prepareArchetypeOperation(() => rideSwing(swing, placement, ride));
   }
 
   /** How the swing is set going and pumped. */

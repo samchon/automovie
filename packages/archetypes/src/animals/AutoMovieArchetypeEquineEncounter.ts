@@ -3,6 +3,7 @@ import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { EquineEncounterPair } from "../internal/quadruped-anatomy/EquineEncounterPair";
 import { stageEquineEncounterArchetype } from "../internal/quadruped-anatomy/stageEquineEncounterArchetype";
 import type { AutoMovieArchetypeEquineEncounterCue } from "./AutoMovieArchetypeEquineEncounterCue";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * Two horses' agonistic encounter on one scene clock: threats, bites, rearing
@@ -33,14 +34,14 @@ export namespace AutoMovieArchetypeEquineEncounter {
    * @param horses Their rides into the encounter and their retreats.
    * @param acts The acts.
    * @returns The two staged rides.
-   * @throws {IAutoMovieArchetypeError} As the stance and the expression layer
+   * The failure reports these input findings. As the stance and the expression layer
    *   refuse: an act while moving, overlapping acts, or an unreachable region.
    */
   export function stage<Id extends string, D extends string>(
     animals: EquineEncounterPair<AutoMovieArchetype<Id, D>>,
     horses: EquineEncounterPair<AutoMovieArchetypeEquineEncounterCue.IHorse<Id, D>>,
     acts: readonly AutoMovieArchetypeEquineEncounterCue.Act[],
-  ): EquineEncounterPair<AutoMovieArchetypeRide.IRide<Id, D>> {
-    return stageEquineEncounterArchetype<Id, D>(animals, horses, acts);
+  ): AutoMovieArchetype.IAdmission<EquineEncounterPair<AutoMovieArchetypeRide.IRide<Id, D>>> {
+    return prepareArchetypeOperation(() => stageEquineEncounterArchetype<Id, D>(animals, horses, acts));
   }
 }

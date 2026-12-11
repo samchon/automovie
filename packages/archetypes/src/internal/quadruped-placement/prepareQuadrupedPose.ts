@@ -39,6 +39,7 @@ import { betweenQuadrupedRigDelta } from "./betweenQuadrupedRigDelta";
 import { emitApplyQuadrupedCarrierPose } from "./emitApplyQuadrupedCarrierPose";
 import { endpointPrepareQuadrupedPose } from "./endpointPrepareQuadrupedPose";
 import { moveQuadrupedRigDelta } from "./moveQuadrupedRigDelta";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 /**
  * Build the owned rig, source, floor and achieved output operations.
@@ -252,7 +253,7 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
           span: AutoMovieArchetypeSpan.ISpan,
           parts: readonly IAutoMovieModelPart[],
         ): AutoMovieArchetypeSpan.IState =>
-          AutoMovieArchetypeSpan.state(source.archetype, span, parts, affordances),
+          readArchetypeOperation(AutoMovieArchetypeSpan.state(source.archetype, span, parts, affordances)),
       ).parts;
     }
     let lowest: number = Infinity;

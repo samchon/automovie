@@ -55,7 +55,7 @@ test("a draft cart uses the animal's posed hitch and film span", () => {
   const cart = requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "cart" }, 73));
   const tow = {
     entity: AutoMovieEngineEntity.fromModel(cart),
-    vehicle: AutoMovieArchetypeCart.towed(cart),
+    vehicle: requireArchetypeFixture(AutoMovieArchetypeCart.towed(cart)),
     site: "hitch",
   };
   const animal = {

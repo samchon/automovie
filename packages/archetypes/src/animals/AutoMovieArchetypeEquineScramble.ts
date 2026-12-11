@@ -9,6 +9,8 @@ import type { IQuadrupedRidePoseGoal } from "../internal/quadruped-placement/IQu
 import { prepareGoalEquineScrambleArchetype } from "../internal/quadruped-placement/prepareGoalEquineScrambleArchetype";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * A horse's scramble up a steep bank on a supported route: on a face too steep
@@ -102,7 +104,7 @@ export namespace AutoMovieArchetypeEquineScramble {
    * @param footing The trajectory's authored footing.
    * @param reach The fore limb's length, metres.
    * @returns The window.
-   * @throws {IAutoMovieArchetypeError} For a leg that is not a straight climb
+   * The failure reports these input findings. For a leg that is not a straight climb
    *   over footing with a run-out at its top, a face its hooves hold or one
    *   steeper than `AutoMovieArchetypeEquineBank.STEEPEST`, a bound climbing
    *   beyond `CLIMB` of the fore's reach, and overlapping blends.
@@ -116,8 +118,8 @@ export namespace AutoMovieArchetypeEquineScramble {
     plan: AutoMovieArchetypeTrajectory.IPlan,
     footing: AutoMovieArchetypeQuadrupedFooting.IScene | undefined,
     reach: number,
-  ): IWindow {
-    return admitEquineScrambleArchetype(
+  ): AutoMovieArchetype.IAdmission<IWindow> {
+    return prepareArchetypeOperation(() => admitEquineScrambleArchetype(
       archetype,
       index,
       leg,
@@ -126,7 +128,7 @@ export namespace AutoMovieArchetypeEquineScramble {
       plan,
       footing,
       reach,
-    );
+    ));
   }
 
   /**

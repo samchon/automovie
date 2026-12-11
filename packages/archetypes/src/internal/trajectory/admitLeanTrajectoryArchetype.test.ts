@@ -7,6 +7,7 @@ import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { admitLeanTrajectoryArchetype } from "./admitLeanTrajectoryArchetype";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 // A 10 m straight into a 90 degree turn of radius 8 m and out, at 4 m/s.
 const TRAJECTORY: AutoMovieArchetypeTrajectory.ITrajectory = {
@@ -20,7 +21,7 @@ const TRAJECTORY: AutoMovieArchetypeTrajectory.ITrajectory = {
   startSpeed: 4,
   endSpeed: 4,
 };
-const PLAN: AutoMovieArchetypeTrajectory.IPlan = AutoMovieArchetypeTrajectory.plan("bicycle", TRAJECTORY);
+const PLAN: AutoMovieArchetypeTrajectory.IPlan = readArchetypeOperation(AutoMovieArchetypeTrajectory.plan("bicycle", TRAJECTORY));
 /** The limit, in degrees, at which a turn of `radius` at `speed` leans exactly: tan = v^2 / (g r). */
 const limitAt = (speed: number, radius: number): number =>
   Math.atan((speed * speed) / (AutoMovieEngineGravity.STANDARD * radius)) / AutoMovieArchetypeUnits.DEGREE;

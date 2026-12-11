@@ -7,6 +7,7 @@ import { DOUBLE_SCULL_BANDS } from "../internal/watercraft-geometry/DOUBLE_SCULL
 import { DOUBLE_SCULL_UNITS } from "../internal/watercraft-geometry/DOUBLE_SCULL_UNITS";
 import { createDoubleScullArchetype } from "../internal/watercraft-geometry/createDoubleScullArchetype";
 import { vehicleDoubleScullArchetype } from "../internal/watercraft-geometry/vehicleDoubleScullArchetype";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /** Constructs the double scull archetype from its recipe. */
 export namespace AutoMovieArchetypeDoubleScull {
@@ -95,13 +96,13 @@ export namespace AutoMovieArchetypeDoubleScull {
    * @param hull The model from {@link create}.
    * @param params The authored stroke and seat timing.
    * @returns The vehicle sheet in the model's frame with level reference water at `Y = 0`.
-   * @throws {IAutoMovieArchetypeError} When the requested clearance is outside the stock dip travel or a distance is invalid.
+   * The failure reports these input findings. When the requested clearance is outside the stock dip travel or a distance is invalid.
    */
   export function vehicle(
     hull: AutoMovieArchetype<Affordance, Dimension>,
     params: IRowing,
-  ): IAutoMovieVehicleHull<Affordance> {
-    return vehicleDoubleScullArchetype(hull, params);
+  ): AutoMovieArchetype.IAdmission<IAutoMovieVehicleHull<Affordance>> {
+    return prepareArchetypeOperation(() => vehicleDoubleScullArchetype(hull, params));
   }
   /** Units of the fixed reference dimensions. */
   export const UNITS: Readonly<

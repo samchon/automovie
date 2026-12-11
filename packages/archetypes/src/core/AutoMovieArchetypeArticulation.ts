@@ -10,6 +10,8 @@ import { prepareArticulationArchetype } from "../internal/articulated-placement/
 import { preparePoseArticulationArchetype } from "../internal/articulated-placement/preparePoseArticulationArchetype";
 import { travelsArticulationArchetype } from "../internal/articulated-placement/travelsArticulationArchetype";
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
+import type { AutoMovieArchetype } from "./AutoMovieArchetype";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * Resolves articulation travels and poses the model parts they carry.
@@ -86,7 +88,7 @@ export namespace AutoMovieArchetypeArticulation {
    *   listed stays at rest.
    * @returns Posed parts and affordances with every articulation's travel.
    *   Unmoved parts keep their existing records.
-   * @throws {IAutoMovieArchetypeError} For an unknown articulation, an
+   * The failure reports these input findings. For an unknown articulation, an
    *   out-of-range travel, an unmarked follower input, a non-invertible reverse
    *   input, duplicate inputs for one coupled degree of freedom, an unresolved
    *   or cyclic follows chain, or a followed travel outside its range. Model
@@ -96,8 +98,8 @@ export namespace AutoMovieArchetypeArticulation {
     archetype: string,
     rest: IPosed,
     state: ReadonlyMap<string, number>,
-  ): IResult {
-    return preparePose(archetype, rest)(state);
+  ): AutoMovieArchetype.IAdmission<IResult> {
+    return prepareArchetypeOperation(() => preparePose(archetype, rest)(state));
   }
 
   /** Prepare a rest model's complete posed representation. */

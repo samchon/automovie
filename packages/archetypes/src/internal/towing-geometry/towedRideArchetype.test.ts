@@ -9,10 +9,11 @@ import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetype
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { towedRideArchetype } from "./towedRideArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 /** A cart drawn along `legs` from rest, its hitch its own coupling. */
 function leader(legs: readonly AutoMovieArchetypeTrajectory.Leg[]) {
-  return AutoMovieArchetypeRide.along(requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "cart" })), {
+  return readArchetypeOperation(AutoMovieArchetypeRide.along(requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "cart" })), {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
     cruise: 2,
@@ -20,7 +21,7 @@ function leader(legs: readonly AutoMovieArchetypeTrajectory.Leg[]) {
     acceleration: 1,
     deceleration: 1,
     legs,
-  });
+  }));
 }
 
 function yaw(direction: IAutoMovieVector3): number {

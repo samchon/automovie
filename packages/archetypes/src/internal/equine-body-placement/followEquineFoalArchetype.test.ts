@@ -7,11 +7,12 @@ import { createFoalArchetype } from "../equine-animation-data/createFoalArchetyp
 import { EQUINE_FOAL_FOLLOW_STEP } from "./EQUINE_FOAL_FOLLOW_STEP";
 import { followEquineFoalArchetype } from "./followEquineFoalArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 describe("followEquineFoalArchetype", (): void => {
   const mare = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 67));
   const foal = requireArchetypeFixture(createFoalArchetype({ age: 60 }, 68));
-  const ride = AutoMovieArchetypeRide.along(mare, {
+  const ride = readArchetypeOperation(AutoMovieArchetypeRide.along(mare, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
     cruise: 1,
@@ -19,7 +20,7 @@ describe("followEquineFoalArchetype", (): void => {
     acceleration: 1,
     deceleration: 1,
     legs: [{ kind: "straight", length: 6 }],
-  });
+  }));
 
   test("keeps the foal at its offset beside and behind the mare at every sampled step", (): void => {
     for (const side of ["left", "right"] satisfies ("left" | "right")[]) {

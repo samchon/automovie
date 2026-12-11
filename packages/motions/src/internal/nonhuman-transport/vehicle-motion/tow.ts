@@ -260,7 +260,7 @@ export function tow<Link extends string>(
       ],
       start: props.start,
       end: props.end,
-    });
+    }).value;
 
   // Every knot and every rate reached the site, and every knot kept the front
   // axle within its lock.

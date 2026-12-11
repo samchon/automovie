@@ -9,6 +9,8 @@ import { motionSeaArchetype } from "../internal/trajectory/motionSeaArchetype";
 import { ofSeaArchetype } from "../internal/trajectory/ofSeaArchetype";
 import { surfaceSeaArchetype } from "../internal/trajectory/surfaceSeaArchetype";
 import type { AutoMovieArchetypeRide } from "./AutoMovieArchetypeRide";
+import type { AutoMovieArchetype } from "./AutoMovieArchetype";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * A seeded swell: the sea surface as a sum of sinusoids drawn from a measured
@@ -122,11 +124,11 @@ export namespace AutoMovieArchetypeSea {
    *
    * @param options The significant height, the heading and the seed.
    * @returns The sea.
-   * @throws {IAutoMovieArchetypeError} When the height is negative, or the
+   * The failure reports these input findings. When the height is negative, or the
    *   height's spectrum and bounds cannot be represented by positive numbers.
    */
-  export function of(options: IOptions): ISea {
-    return ofSeaArchetype(options);
+  export function of(options: IOptions): AutoMovieArchetype.IAdmission<ISea> {
+    return prepareArchetypeOperation(() => ofSeaArchetype(options));
   }
 
   /**

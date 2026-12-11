@@ -8,6 +8,7 @@ import { SEESAW_UNITS } from "../internal/mounted-fixtures/SEESAW_UNITS";
 import { beamSeesawArchetype } from "../internal/mounted-fixtures/beamSeesawArchetype";
 import { createSeesawArchetype } from "../internal/mounted-fixtures/createSeesawArchetype";
 import { rideSeesaw } from "../internal/playground-mechanisms/rideSeesaw";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /** Constructs the seesaw archetype from its recipe. */
 export namespace AutoMovieArchetypeSeesaw {
@@ -118,7 +119,7 @@ export namespace AutoMovieArchetypeSeesaw {
    * @param placement Its world placement.
    * @param ride The push-off seconds and each rock's duration.
    * @returns The beam's angle, its frame and the low end at each ride second.
-   * @throws {IAutoMovieArchetypeError} For push-offs out of order, or closer
+   * The failure reports these input findings. For push-offs out of order, or closer
    *   than one rock.
    */
   export function ride(
@@ -128,8 +129,8 @@ export namespace AutoMovieArchetypeSeesaw {
     >,
     placement: IAutoMovieTransform,
     ride: AutoMovieArchetypeSeesaw.IRideParams,
-  ): AutoMovieArchetypeSeesaw.IRideResult {
-    return rideSeesaw(seesaw, placement, ride);
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeSeesaw.IRideResult> {
+    return prepareArchetypeOperation(() => rideSeesaw(seesaw, placement, ride));
   }
 
   /** When the riders push off and how long a rock takes. */
