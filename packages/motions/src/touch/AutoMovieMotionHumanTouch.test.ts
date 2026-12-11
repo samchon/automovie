@@ -585,12 +585,12 @@ describe("touch observed prop", () => {
    */
   test("A hand can follow observed prop motion without redirecting its prior reach", async () => {
     const body = await humanFixtureBody("m-average");
-    const tote = AutoMovieArchetypeBag.create({
+    const tote = requireArchetypeFixture(AutoMovieArchetypeBag.create({
       kind: "tote",
       width: 0.3,
       height: 0.27,
       depth: 0.15,
-    });
+    }));
     const origin: IAutoMovieVector3 = { x: -0.17, y: 0.98, z: 0.34 };
     const frame = body.surfaces.regions.indexTipRight;
     const placeTip =

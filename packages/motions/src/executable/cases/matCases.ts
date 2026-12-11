@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
+import { requireArchetypeFixture } from "../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanMat } from "../../exercise/AutoMovieMotionHumanMat";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
@@ -149,8 +150,8 @@ function take(
  * Returns: The prop.
  */
 function bench(edge: number, yaw: number): IAutoMovieMotionHumanProp {
-  const model: ReturnType<typeof AutoMovieArchetypeSeat.create> =
-    AutoMovieArchetypeSeat.create({ kind: "backlessBench" });
+  const model =
+    requireArchetypeFixture(AutoMovieArchetypeSeat.create({ kind: "backlessBench" }));
   const seat: IAutoMovieAffordance | undefined = model.affordances.find(
     (affordance: IAutoMovieAffordance): boolean => affordance.id === "seat",
   );

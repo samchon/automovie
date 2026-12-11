@@ -74,6 +74,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBalance,
@@ -843,13 +844,13 @@ describe("base climb descent", () => {
     const subject: string = "climber";
     const ladder: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "ladder",
-      AutoMovieArchetypeLadder.create({
+      requireArchetypeFixture(AutoMovieArchetypeLadder.create({
         kind: "fixed",
         rungs: 5,
         spacing: 0.3,
         width: 0.41,
         rungDiameter: 0.03,
-      }),
+      })),
       { at: { x: 0, y: 0, z: 0.35 }, yaw: 180, fixed: true },
     );
     for (const grips of ["rungs", "rails"] as const) {
@@ -1020,13 +1021,13 @@ describe("base climb grips", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const ladder: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "ladder",
-      AutoMovieArchetypeLadder.create({
+      requireArchetypeFixture(AutoMovieArchetypeLadder.create({
         kind: "fixed",
         rungs: 5,
         spacing: 0.3,
         width: 0.41,
         rungDiameter: 0.03,
-      }),
+      })),
       { at: { x: 0, y: 0, z: 0.35 }, yaw: 180, fixed: true },
     );
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(
@@ -2010,13 +2011,13 @@ describe("base climb tree round trip", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const tree: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "oak",
-      AutoMovieArchetypeTree.create({
+      requireArchetypeFixture(AutoMovieArchetypeTree.create({
         kind: "whiteOak",
         dbh: 1,
         branches: 1,
         branchHeight: 1.4,
         branchDiameter: 0.18,
-      }),
+      })),
       { at: { x: 0, y: 0, z: 0.8 }, yaw: 180, fixed: true },
     );
     const subject: string = "climber";
@@ -6336,7 +6337,7 @@ describe("base seated carrier", () => {
     // and the seat socket's depth set the seat's height above the floor.
     const clearance: number = shank - sites.soleLeft.point.y + sites.seat.point.y;
     const model = AutoMovieArchetypeSwing.seat(
-      AutoMovieArchetypeSwing.create({ clearance, seatDepth: 0.22 }, 1),
+      requireArchetypeFixture(AutoMovieArchetypeSwing.create({ clearance, seatDepth: 0.22 }, 1)),
     );
     const affordance = model.affordance(seat.site);
     const depth: number = model.dimensions.depth!;

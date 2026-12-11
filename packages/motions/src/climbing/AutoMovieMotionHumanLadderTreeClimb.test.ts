@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import {
   AutoMovieMotionHumanLadderTreeClimb,
   AutoMovieMotionHumanObject,
@@ -40,13 +41,13 @@ describe("climbing ladder tree courses plan", () => {
     const body = await humanFixtureBody("m-average");
     const ladder = AutoMovieMotionHumanObject.prop(
       "ladder",
-      AutoMovieArchetypeLadder.create({
+      requireArchetypeFixture(AutoMovieArchetypeLadder.create({
         kind: "fixed",
         rungs: 5,
         spacing: 0.3,
         width: 0.41,
         rungDiameter: 0.03,
-      }),
+      })),
       { at: { x: 0, y: 0, z: 0.35 }, yaw: 180, fixed: true },
     );
     const rail: AutoMovieMotionHumanLadderTreeClimb.ILadderClimb = {
@@ -78,13 +79,13 @@ describe("climbing ladder tree courses plan", () => {
 
     const tree = AutoMovieMotionHumanObject.prop(
       "oak",
-      AutoMovieArchetypeTree.create({
+      requireArchetypeFixture(AutoMovieArchetypeTree.create({
         kind: "whiteOak",
         dbh: 1,
         branches: 1,
         branchHeight: 1.4,
         branchDiameter: 0.18,
-      }),
+      })),
       { at: { x: 0, y: 0, z: 0.8 }, yaw: 180, fixed: true },
     );
     const branch: AutoMovieMotionHumanLadderTreeClimb.ITreeClimb = {
@@ -301,13 +302,13 @@ describe("climbing supported course plan", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const ladder: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "ladder",
-      AutoMovieArchetypeLadder.create({
+      requireArchetypeFixture(AutoMovieArchetypeLadder.create({
         kind: "fixed",
         rungs: 5,
         spacing: 0.3,
         width: 0.41,
         rungDiameter: 0.03,
-      }),
+      })),
       { at: { x: 0, y: 0, z: 0.35 }, yaw: 180, fixed: true },
     );
     const loft: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(

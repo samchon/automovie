@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionMeeting,
 } from "@automovie/interface";
 
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanObject, AutoMovieMotionHumanTouch } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
@@ -41,7 +42,7 @@ describe("toast with a held glass", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const glass = AutoMovieMotionHumanObject.prop(
       "g1",
-      AutoMovieArchetypeDrinkware.create({ kind: "wineGlass" }, 1),
+      requireArchetypeFixture(AutoMovieArchetypeDrinkware.create({ kind: "wineGlass" }, 1)),
       { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
     );
     const meeting = (kind: { name: string }): IAutoMovieMotionMeeting => ({

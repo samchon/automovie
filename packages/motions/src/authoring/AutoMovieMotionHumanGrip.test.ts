@@ -290,12 +290,12 @@ describe("grip drive", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const carton: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "carton",
-      AutoMovieArchetypeBox.create({
+      requireArchetypeFixture(AutoMovieArchetypeBox.create({
         width: 0.43,
         height: 0.33,
         depth: 0.36,
         sideHandles: true,
-      }),
+      })),
       { at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0 },
     );
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(
@@ -1023,12 +1023,12 @@ describe("grip on", () => {
     const height = 0.33;
     const carton: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "carton",
-      AutoMovieArchetypeBox.create({
+      requireArchetypeFixture(AutoMovieArchetypeBox.create({
         width: 0.43,
         height,
         depth: 0.36,
         sideHandles: true,
-      }),
+      })),
       // Both side handles are at half height. Keep them just below the
       // shoulders and in front of the torso, with room for the 5 cm lift.
       { at: { x: 0, y: body.measure.shoulderHeight - 0.15 - height / 2, z: 0.34 }, yaw: 0 },

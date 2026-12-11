@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test, describe } from "vitest";
 import type { IAutoMovieMotionHumanSegment, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanLayer, IAutoMovieMotionHumanObject, IAutoMovieMotionHumanPerformer, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSeated, IAutoMovieQuaternion, IAutoMovieScheduleCue, IAutoMovieScheduleEntry, IAutoMovieVector3 } from "@automovie/interface";
 
+import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 
 import { readPlayedHumanActionEvents } from "./readPlayedHumanActionEvents";
@@ -217,8 +218,8 @@ describe("readPlayedHumanActionEvents seat contact", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const height: number =
       body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius;
-    const chair: ReturnType<typeof AutoMovieArchetypeSeat.create> =
-      AutoMovieArchetypeSeat.create(
+    const chair =
+      requireArchetypeFixture(AutoMovieArchetypeSeat.create(
         {
           kind: "office",
           seatHeight: height,
@@ -227,7 +228,7 @@ describe("readPlayedHumanActionEvents seat contact", () => {
           armHeight: 0.2,
         },
         31,
-      );
+      ));
     const placement: IAutoMovieMotionHumanObject.IPlacement = {
       at: { x: 0, y: 0, z: -chair.affordance("seat").frame.translation.z },
       yaw: 0,

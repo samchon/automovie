@@ -74,6 +74,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -4240,9 +4241,9 @@ describe("perform preparation prop reads", () => {
     const cup: IAutoMovieMotionHumanProp = {
       ...AutoMovieMotionHumanObject.prop(
         "cup",
-        AutoMovieArchetypeBox.create({
+        requireArchetypeFixture(AutoMovieArchetypeBox.create({
           width: 0.43, height: 0.33, depth: 0.36, sideHandles: true,
-        }),
+        })),
         { at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0 },
       ),
       held: { subject: "actor", side: "right", site: "right" },

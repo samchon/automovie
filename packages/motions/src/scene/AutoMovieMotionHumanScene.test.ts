@@ -166,12 +166,12 @@ describe("AutoMovieMotionHumanScene recipes", () => {
     const parcel: IAutoMovieMotionHumanProp = {
       ...AutoMovieMotionHumanObject.prop(
         "parcel",
-        AutoMovieArchetypeBox.create({
+        requireArchetypeFixture(AutoMovieArchetypeBox.create({
           width: 0.43,
           height: 0.33,
           depth: 0.36,
           sideHandles: true,
-        }),
+        })),
         { at: { x: 0.33, y: 0.9, z: 0.21 }, yaw: 0 },
       ),
       held: { subject: "listener", side: "left", site: "left" },

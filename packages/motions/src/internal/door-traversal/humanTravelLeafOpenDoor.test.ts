@@ -14,6 +14,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
@@ -24,10 +25,10 @@ import { humanTravelLeafOpenDoor } from "./humanTravelLeafOpenDoor";
 
 // The archetypes' stock plate door with its hinge at the origin; the leaf starts turning at FROM seconds.
 const FROM: number = 0.65;
-const DOOR = AutoMovieArchetypeDoor.create(
+const DOOR = requireArchetypeFixture(AutoMovieArchetypeDoor.create(
   { kind: "hinged", hinge: "right", hardware: "plate" },
   3331921857904601,
-);
+));
 const HINGE = DOOR.affordance("hinge");
 const HANDLE = DOOR.affordance("pull");
 const MOBILE = new Set([...HINGE.parts!, ...(HANDLE.parts ?? [])]);

@@ -48,11 +48,11 @@ export function carryActionCases(
       row: "box" as const,
       prop: AutoMovieMotionHumanObject.prop(
         "load",
-        AutoMovieArchetypeBox.create({
+        requireArchetypeFixture(AutoMovieArchetypeBox.create({
           width: carton.width.minimum,
           height: carton.height.minimum,
           depth: carton.depth.minimum,
-        }),
+        })),
         { at: held, yaw: 0 },
       ),
       left: "left",

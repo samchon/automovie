@@ -5,6 +5,7 @@ import {
   AutoMovieArchetypeTree,
 } from "@automovie/archetypes";
 
+import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
@@ -17,13 +18,13 @@ describe("climbCourse", () => {
     const body = await humanFixtureBody("m-average");
     const ladder = AutoMovieMotionHumanObject.prop(
       "ladder",
-      AutoMovieArchetypeLadder.create({
+      requireArchetypeFixture(AutoMovieArchetypeLadder.create({
         kind: "fixed",
         rungs: 5,
         spacing: 0.3,
         width: 0.41,
         rungDiameter: 0.03,
-      }),
+      })),
       { at: { x: 0, y: 0, z: 0.35 }, yaw: 180, fixed: true },
     );
     const context = motionActionContext(body, {}, { props: [ladder], tempo: 1.6 });
@@ -53,13 +54,13 @@ describe("climbCourse", () => {
     const body = await humanFixtureBody("m-average");
     const tree = AutoMovieMotionHumanObject.prop(
       "oak",
-      AutoMovieArchetypeTree.create({
+      requireArchetypeFixture(AutoMovieArchetypeTree.create({
         kind: "whiteOak",
         dbh: 1,
         branches: 1,
         branchHeight: 1.4,
         branchDiameter: 0.18,
-      }),
+      })),
       { at: { x: 0, y: 0, z: 0.8 }, yaw: 180, fixed: true },
     );
     const context = motionActionContext(

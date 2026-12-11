@@ -18,6 +18,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanDefaults,
@@ -207,12 +208,12 @@ test("guards the initial carry pose and the two full takes that use it", async (
     const carton: IAutoMovieMotionHumanProp = {
       ...AutoMovieMotionHumanObject.prop(
         "carton",
-        AutoMovieArchetypeBox.create({
+        requireArchetypeFixture(AutoMovieArchetypeBox.create({
           width: 0.43,
           height: 0.33,
           depth: 0.36,
           sideHandles: true,
-        }),
+        })),
         { type: "floor", at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0 },
       ),
       held: { subject: "mover", side: "left", site: "left" },
