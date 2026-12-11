@@ -72,7 +72,7 @@ function handPair(
   assert.deepEqual(hands.map(({ part }) => part).sort(), ["leftHand", "rightHand"]);
 }
 
-/** The load follows the trolley through both workers' pushes and follows the skid. */
+/** The cargo stays mounted and the worker grips the resistant door throughout the swing. */
 function heavyHaul({ performance }: checkSceneTakes.IPlayed): void {
   const time = (of: string, event: string): number => performance.time({ of, event });
   const cart = performance.prop("cart");
@@ -98,13 +98,26 @@ function heavyHaul({ performance }: checkSceneTakes.IPlayed): void {
   for (const second of [start, end])
     assert(AutoMovieEngineVector3.distance(crate(second).position, deck(second).position) <=
       AutoMovieEngineFilmTolerance.SITE);
+  const swing = time("door-hinge", "strokeStart");
+  const opened = time("door-hinge", "strokeEnd");
+  // The scene's 45 kg door and 35 N pull budget take over a second for 20°.
+  assert(opened - swing > 1, "the loaded hinge extends the opening stroke");
+  const operation = performance.segments("mel").find(({ name }) => name === "operate");
+  assert(operation);
+  const middle = ((swing + opened) / 2 - operation.offset) / operation.motion.end;
+  assert(operation.motion.contacts.some(({ start, end, kind, support }) =>
+    start <= middle && middle < end && kind === "grip" &&
+    support.kind === "prop" && support.subject === "door"));
   const hinge = performance.state("door");
   assert.deepEqual(
-    hinge(time("door-hinge", "strokeEnd")),
+    hinge(opened),
     hinge(performance.end),
     "the driven leaf remains open after release",
   );
-  assert.notDeepEqual(hinge(0), hinge(performance.end), "the door's native hinge moves");
+  assert(
+    Math.abs((hinge(opened)["hinge"] ?? 0) - 20) <= AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
+    "the native hinge reaches the authored opening",
+  );
 }
 
 function workout({ performance }: checkSceneTakes.IPlayed): void {

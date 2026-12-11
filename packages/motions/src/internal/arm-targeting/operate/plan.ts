@@ -41,6 +41,7 @@ import { HUMAN_OPERATE_WIDTH } from "../../object-affordances/operation/HUMAN_OP
 import { amount as operateDriveAmount } from "../../object-affordances/operation/operate-drive/amount";
 import { drive as operateDriveDrive } from "../../object-affordances/operation/operate-drive/drive";
 import { hinge as operateDriveHinge } from "../../object-affordances/operation/operate-drive/hinge";
+import { hingeStrokeDuration } from "../../object-affordances/operation/operate-drive/hingeStrokeDuration";
 import { preparePart as operateDrivePreparePart } from "../../object-affordances/operation/operate-drive/preparePart";
 import { radius as operateDriveRadius } from "../../object-affordances/operation/operate-drive/radius";
 import type { IRouted as IOperateInsertRouteRouted } from "../../object-affordances/operation/operate-insert-route/IRouted";
@@ -111,6 +112,8 @@ export function plan(
     mechanism.kind === "hinge"
       ? operateDriveHinge(context, mechanism, part)
       : undefined;
+  const radius: number =
+    hinge === undefined ? 0 : operateDriveRadius(hinge, place.point);
 
   // The movement's length by the mechanism's pace, at this performer's and
   // this take's rate.
@@ -128,15 +131,22 @@ export function plan(
         return Math.abs(mechanism.travel) / HUMAN_OPERATE_PACE.slide;
       case "hinge":
         return (
-          (((Math.abs(mechanism.swing) * Math.PI) / 180) *
-            operateDriveRadius(hinge!, place.point)) /
+          (((Math.abs(mechanism.swing) * Math.PI) / 180) * radius) /
           HUMAN_OPERATE_PACE.swing
         );
       case "insert":
         return operateInsertTravel(mechanism) / HUMAN_OPERATE_PACE.slide;
     }
   })();
-  const operating: number = nominal / rate.value;
+  const minimum: number =
+    mechanism.kind === "hinge" && mechanism.load !== undefined
+      ? hingeStrokeDuration(mechanism, mechanism.load, part, radius)
+      : 0;
+  // The force bound is in film seconds, after the manner stretches the stroke.
+  const operating: number = Math.max(
+    nominal / rate.value,
+    minimum / modifiers.tempo,
+  );
 
   const inserted: IAutoMovieMotionHumanStrikingHeld.ITool | undefined =
     mechanism.kind === "insert"

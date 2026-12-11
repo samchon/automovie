@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
 import { createDoorArchetype } from "./createDoorArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
@@ -34,4 +35,25 @@ test("moves a sliding leaf on a slider and a hinged leaf on a hinge", (): void =
   const hinged = requireArchetypeFixture(createDoorArchetype({ kind: "hinged", hardware: "knob" }, 31));
   assert.equal(hinged.affordance("hinge").kind, "hinge");
   assert.ok((hinged.affordance("hinge").travel ?? 0) > 0);
+});
+
+/**
+ * The hinge carries the leaf and hardware at their allocated masses.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Identifies which masses move with the hinge.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads a door's resistance at two masses with the same geometry and opening force.
+ * @evidence contracts/development/testing.md#independent-expectations A uniform leaf's edge-axis inertia bounds the carried assembly from below. The inertia with the stationary frame added bounds it from above.
+ */
+test("reads inertia without the frame and keeps opening resistance independent of mass", (): void => {
+  const light = requireArchetypeFixture(AutoMovieArchetypeDoor.create({ mass: 25 }));
+  const heavy = requireArchetypeFixture(AutoMovieArchetypeDoor.create({ mass: 45 }));
+  const a = AutoMovieArchetypeDoor.hingeResistance(light);
+  const b = AutoMovieArchetypeDoor.hingeResistance(heavy);
+  const { width, thickness } = heavy.dimensions;
+  const leafOnly = heavy.masses["leaf"]! * (width! ** 2 + thickness! ** 2) / 3;
+  const withFrame = heavy.moment(heavy.affordance("hinge").frame.translation, { x: 0, y: 1, z: 0 });
+  assert(b.inertia > leafOnly && b.inertia < withFrame);
+  assert(Math.abs(b.inertia / a.inertia - 45 / 25) < 1e-12);
+  assert(b.frictionTorque > 0);
+  assert.equal(b.frictionTorque, a.frictionTorque);
 });

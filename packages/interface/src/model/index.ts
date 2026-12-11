@@ -25,6 +25,7 @@ export type * from "./IAutoMovieEllipticLoftSpan";
 export type * from "./IAutoMovieExternalModelInspection";
 export type * from "./IAutoMovieExternalModelResource";
 export type * from "./IAutoMovieGeometry";
+export type * from "./IAutoMovieHingeResistance";
 export type * from "./IAutoMovieImportedHumanoidBone";
 export type * from "./IAutoMovieImportedModel";
 export type * from "./IAutoMovieImportedModelAsset";

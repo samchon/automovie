@@ -1,6 +1,7 @@
 import {
   AutoMovieArchetypeCar,
   type AutoMovieArchetypeDoubleScull,
+  AutoMovieArchetypeDoor,
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineQuaternion,
@@ -1228,7 +1229,13 @@ function heavyHaul(): IScene {
   const load = 12;
   const cargo = ArchetypeRegistry.build("createBox", { load });
   const trolley = ArchetypeRegistry.build("createCart", { kind: "trolley" });
-  const door = ArchetypeRegistry.build("createDoor", { kind: "hinged" });
+  // Use the upper end of the door model's mass and opening force bands.
+  const doorParams = { mass: 45, force: 22.2 };
+  const createdDoor = AutoMovieArchetypeDoor.create({ kind: "hinged", ...doorParams });
+  if (!createdDoor.success)
+    throw new ArchetypeRegistry.ConstructionRefusal(createdDoor.errors);
+  const door = createdDoor.value;
+  const resistance = AutoMovieArchetypeDoor.hingeResistance(door);
   const handle = door.affordance("pull").frame.translation;
   const doorX = -2.65;
   const doorZ = 2.9;
@@ -1272,7 +1279,15 @@ function heavyHaul(): IScene {
         act("approachCart", { cart: "cart" }),
         act("pushCart", push(1.62), { anchor: "cart-second" }),
         act("walk", { to: to(doorX + handle.x - 0.17, doorZ + handle.z + 0.37), face: 180 }),
-        act("operate", { kind: { kind: "hinge", at: { kind: "prop", subject: "door", point: "pull" }, swing: 20 } }, { anchor: "door-hinge" }),
+        act("operate", {
+          kind: {
+            kind: "hinge",
+            at: { kind: "prop", subject: "door", point: "pull" },
+            swing: 20,
+            // Mel's authored pull budget in newtons.
+            load: { ...resistance, maxForce: 35 },
+          },
+        }, { anchor: "door-hinge" }),
       ]),
     ],
     [
@@ -1280,7 +1295,7 @@ function heavyHaul(): IScene {
       { ...object("cart-crate", "createBox", undefined, 0, 0, 0, 0, { load }), mounted: mount("cart", "load") },
       object("skid", "createSled", undefined, 2.05, -0.08, 180, 0, { model: "Slice", spacing: 0.45 }),
       { ...object("skid-crate", "createBox", undefined, 2.05, -0.08), mounted: mount("skid", "deck") },
-      { ...object("door", "createDoor", "hinged", doorX, doorZ), fixed: true },
+      { ...object("door", "createDoor", "hinged", doorX, doorZ, 0, 0, doorParams), fixed: true },
     ],
   );
 }

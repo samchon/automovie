@@ -1,3 +1,5 @@
+import type { IAutoMovieHingeResistance } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { CREATE_DOOR_MEASURES_BREAKING } from "../internal/building-openings/CREATE_DOOR_MEASURES_BREAKING";
@@ -12,6 +14,7 @@ import type { CreateDoorMeasuresKind } from "../internal/building-openings/Creat
 import { DOOR_BANDS } from "../internal/building-openings/DOOR_BANDS";
 import { DOOR_UNITS } from "../internal/building-openings/DOOR_UNITS";
 import { createDoorArchetype } from "../internal/building-openings/createDoorArchetype";
+import { readDoorHingeResistance } from "../internal/building-openings/readDoorHingeResistance";
 
 /** Creates framed doors with articulated leaves and named hand contacts. */
 export namespace AutoMovieArchetypeDoor {
@@ -50,6 +53,22 @@ export namespace AutoMovieArchetypeDoor {
     AutoMovieArchetypeDoor.Dimension
   > {
     return createDoorArchetype(params, seed);
+  }
+
+  /**
+   * Read a hinged door's moving inertia and effective opening resistance.
+   *
+   * The drawn opening force is the continuous force at the pull. Represent it
+   * as an equivalent constant dry-friction torque about the hinge.
+   *
+   * @param door A hinged door from `create`, at rest.
+   * @returns Inertia of the leaf and its hardware, and opposing torque.
+   * @throws {AutoMovieArchetypeRefusal} For a sliding door with no hinge.
+   */
+  export function hingeResistance(
+    door: AutoMovieArchetype<Affordance, Dimension>,
+  ): IAutoMovieHingeResistance {
+    return readDoorHingeResistance(door);
   }
 
   /** Prototype impact threshold in joules for releasing a hinged leaf. */
