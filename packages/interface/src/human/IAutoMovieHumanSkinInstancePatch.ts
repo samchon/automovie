@@ -14,9 +14,11 @@ export interface IAutoMovieHumanSkinInstancePatch {
   helpers?: readonly IAutoMovieHelperPose[];
 
   /**
-   * Optional expression weight updates keyed by ARKit channel or morph target
-   * name. A channel moves the joints the model binds to it and drives the
-   * target of its name; a name that is neither is refused.
+   * Optional weights keyed by ARKit channel or undriven body target name.
+   * Other names and nonfinite weights are refused atomically. A channel can
+   * move both its bound joints and its matching shapes. Bone gaze consumes
+   * its eye channels before shapes are evaluated. A silent viseme leaves the
+   * active expression intact.
    */
   expressionWeights?: Readonly<Record<string, number>>;
 

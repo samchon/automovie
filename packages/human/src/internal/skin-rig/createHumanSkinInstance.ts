@@ -55,12 +55,13 @@ interface IPosedPart {
  * channel of `expressionWeights` moves the joints the model binds to it by its
  * weight clamped to `[0, 1]`, the skeleton's helpers add the shares of the
  * bones they follow, and the placed pose drives the skin, its correctives and
- * the helper frames. A channel also drives the morph target of its name.
+ * the helper frames. Bone gaze consumes its eye channels. The remaining
+ * expression channels drive matching undriven shapes on the body and mouth.
  *
  * A `viseme_<name>` weight is that viseme speaking: it drives its target and
  * moves the joints the model's visemes bind (`IAutoMovieModel.visemeJoints`),
  * which the visemes take over from their channels by the speaking share, as
- * the player resolves a line's visemes.
+ * the player resolves a line's visemes. Silence has no speaking share.
  */
 export function createHumanSkinInstance(
   prepared: IAutoMovieHumanPreparedSkin,
