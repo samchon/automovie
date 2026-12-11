@@ -14,7 +14,7 @@ import type { DemandAxis } from "./prepare-place-demanded-human-performer/Demand
  * Up to the start of that part (`IAutoMovieScheduleContext.horizon`) the person
  * is known, holding the pose their placed actions end on, so nothing is placed;
  * a read past it has the resolver's demand place that part
- * (`IAutoMovieScheduleContext.demand`), repeatedly until the second is covered
+ * (`IAutoMovieScheduleContext.demand`), through the requested second only,
  * or no waiting part holds the person, a topological order over the reads, so a
  * production need not declare the read person's chain before the reader's. A
  * person of the reader's own group whose part still waits (`meeting`) is placed
@@ -26,11 +26,8 @@ import type { DemandAxis } from "./prepare-place-demanded-human-performer/Demand
  * part's leading actions that do not wait on it (the pick-up before the disarm
  * that answers the take), and past them, the demand's cycle, the partner is
  * read no later than the end of their placed actions, the caller holding their
- * last placed pose: the fixed point of a cycle of reads within one exchange,
- * where each actor commits to what the other had done when its own action was
- * placed. Lazy evaluation of the reads, placed in demand order, needs no pass
- * that places anything again (a topological order over the reads, with the
- * freeze only on a detected cycle). Across groups two parts that read each
+ * last placed pose. A central bone reader can use the partner's independent
+ * authored carrier before its dependent limb fit closes. Across groups two parts that read each
  * other are a cycle and are refused; a person no waiting part holds is left to
  * the caller's own refusal.
  * Parameter self: The performance state, its schedule readers set while an action
@@ -62,7 +59,7 @@ export function preparePlaceDemandedHumanPerformer(
     while (unplaced() && self.demand !== undefined) {
       const horizon: number | undefined = self.horizon?.(subject);
       if (horizon !== undefined && t <= horizon) return false;
-      const found: IAutoMovieScheduleContext.Demand = self.demand(subject);
+      const found: IAutoMovieScheduleContext.Demand = self.demand(subject, t);
       if (found === "placed") continue;
       // A partner of the reader's own group whose part is itself waiting on
       // this read (a defence anchored on the strike that reads the defender)

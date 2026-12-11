@@ -7,3 +7,5 @@ The success contains the placed schedule. A failure contains the placements alre
 ## @evidence contracts/development/implementation.md#principled-implementation
 
 The existing skip policy can recover an authored placement before it commits the failed node. An unrecoverable finding propagates through nested demands with its original placement. The throwing entry point rethrows the stored cause unchanged.
+
+A timed performer demand advances a waiting sequence through the requested second. A later read resumes the same prefix. This lets concurrent actions acquire the other's settled entry before either begins its dependent fit.

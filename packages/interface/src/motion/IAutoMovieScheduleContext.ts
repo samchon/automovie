@@ -29,12 +29,14 @@ export interface IAutoMovieScheduleContext {
    * the subject's actions is itself waiting on this read (two parts that read
    * each other), "none" when no part holds any. Absent where the walk places in
    * declaration order only.
+   * When `through` is given, a sequential part advances only as far as that
+   * film second or the first blocked dependency.
    */
-  demand?: (subject: string) => IAutoMovieScheduleContext.Demand;
+  demand?: (subject: string, through?: number) => IAutoMovieScheduleContext.Demand;
 
   /**
-   * The start of the first parallel part, waiting or being placed, that holds a
-   * subject's next actions, film seconds; undefined when no such part remains.
+   * The next unplaced instant of the parallel part holding the subject's
+   * actions, film seconds; undefined when no such part remains.
    * Up to it the subject is known, holding their last placed pose (the entry
    * pose at a group's start), so only a read past it needs that part placed
    * (`demand`). Absent where the walk places in declaration order only.

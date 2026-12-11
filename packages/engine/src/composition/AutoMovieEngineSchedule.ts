@@ -398,8 +398,8 @@ export namespace AutoMovieEngineSchedule {
       horizon(walk, subject);
     walk.demandAnchor = (anchor: string): IAutoMovieScheduleContext.Demand =>
       demandAnchor(walk, anchor);
-    walk.demand = (subject: string): IAutoMovieScheduleContext.Demand =>
-      demand(walk, subject);
+    walk.demand = (subject: string, through?: number): IAutoMovieScheduleContext.Demand =>
+      demand(walk, subject, through);
     try {
       const end: number = preparePlace(walk, composition)(0);
       return { success: true, value: readSchedule(walk, end) };
@@ -501,6 +501,7 @@ export namespace AutoMovieEngineSchedule {
     walk: IWalking,
     part: IAutoMovieSchedulePart,
     readers: readonly IAutoMovieSchedulePart[],
+    through: number = Infinity,
   ): boolean {
     if (part.node.type !== "sequence") return false;
     const progress: IAutoMovieScheduleProgress =
@@ -512,7 +513,7 @@ export namespace AutoMovieEngineSchedule {
     ++walk.demanding;
     try {
       part.advance!(progress, (named: readonly string[]): boolean =>
-        waits(walk, named, readers),
+        progress.at >= through || waits(walk, named, readers),
       );
     } finally {
       --walk.demanding;
@@ -572,7 +573,7 @@ export namespace AutoMovieEngineSchedule {
    * answers where no waiting one holds the subject (a cycle's partner).
    */
   function horizon(walk: IWalking, subject: string): number | undefined {
-    return (
+    const next: IAutoMovieSchedulePart | undefined =
       walk.waiting.find(
         (part: IAutoMovieSchedulePart): boolean =>
           part.status === "pending" && part.subjects.includes(subject),
@@ -580,8 +581,8 @@ export namespace AutoMovieEngineSchedule {
       walk.waiting.find(
         (part: IAutoMovieSchedulePart): boolean =>
           part.status === "placing" && part.subjects.includes(subject),
-      )
-    )?.start;
+      );
+    return next?.progress?.at ?? next?.start;
   }
 
   /*
@@ -611,6 +612,7 @@ export namespace AutoMovieEngineSchedule {
   function demand(
     walk: IWalking,
     subject: string,
+    through?: number,
   ): IAutoMovieScheduleContext.Demand {
     const next: IAutoMovieSchedulePart | undefined = walk.waiting.find(
       (part: IAutoMovieSchedulePart): boolean =>
@@ -619,8 +621,13 @@ export namespace AutoMovieEngineSchedule {
     // A part that waits on an anchor a part being placed declares (`waits`)
     // has only its leading actions that do not wait placed (`placePrefix`);
     // past them the two read each other.
-    if (next !== undefined && waits(walk, next.references, walk.placing))
-      return placePrefix(walk, next, [...walk.placing]) ? "placed" : "cycle";
+    if (next !== undefined) {
+      const blocked: boolean = waits(walk, next.references, walk.placing);
+      if (blocked || (through !== undefined && next.node.type === "sequence"))
+        return placePrefix(walk, next, blocked ? [...walk.placing] : [], through)
+          ? "placed"
+          : blocked ? "cycle" : "none";
+    }
     if (next !== undefined) {
       ++walk.demanding;
       try {

@@ -18,6 +18,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanOverlayChannels } from "../action-channels/humanOverlayChannels";
 import type { IHumanPlacedPrefix } from "../frame-composition/IHumanPlacedPrefix";
 import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
+import { HUMAN_PLACEMENT_BASIS, prepareHumanPlacementBasis } from "../frame-composition/humanPlacementBasis";
+import type { IHumanPlacementBasisContext } from "../frame-composition/humanPlacementBasis";
 import { hold as humanPerformanceContactsHold } from "../human-contact-windows/human-performance-contacts/hold";
 import type { IResult as IPrepareHumanContextResult } from "../human-performance-aim/prepare-human-context/IResult";
 import { prepareHumanContext } from "../human-performance-aim/prepareHumanContext";
@@ -154,11 +156,14 @@ export function preparePlaceHumanIntent(
           meetings,
         },
       );
-      const authoring: IAutoMovieMotionHumanActionContext =
+      const authoring: IAutoMovieMotionHumanActionContext & IHumanPlacementBasisContext =
         trial
           ? context
           : {
               ...context,
+              ...(over || (entered.from !== undefined && entered.from.share < 1)
+                ? {}
+                : { [HUMAN_PLACEMENT_BASIS]: prepareHumanPlacementBasis(person) }),
               notice: (...notice: Notice): void => {
                 const placed = (notices ??= new Map<string | number, Notice>());
                 placed.set(notice[2] === "error" ? placed.size : notice[0].axis, notice);
