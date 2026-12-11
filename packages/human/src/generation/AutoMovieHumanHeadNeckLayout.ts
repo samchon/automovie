@@ -36,7 +36,7 @@ export namespace AutoMovieHumanHeadNeckLayout {
     bottom: number | undefined,
     spacing: number,
     tragion?: number,
-  ): IAutoMovieHumanHeadNeckLayout.IOutput {
+  ): IAutoMovieResult<IAutoMovieHumanHeadNeckLayout.IOutput, IAutoMovieGeometryError> {
     return humanHeadNeckLayoutDefine(input, bottom, spacing, tragion);
   }
 

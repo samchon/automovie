@@ -63,7 +63,7 @@ export namespace AutoMovieHumanHeadNeckCurves {
   export function define(
     input: IAutoMovieHumanHeadNeckCurves.IInputs,
     work?: IAutoMovieHumanHeadNeckCurves.IWork,
-  ): IAutoMovieHumanHeadNeckCurves.IDefinition {
+  ): IAutoMovieResult<IAutoMovieHumanHeadNeckCurves.IDefinition, IAutoMovieGeometryError, null> {
     return humanHeadNeckCurvesDefine(input, work);
   }
 

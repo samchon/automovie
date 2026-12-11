@@ -24,7 +24,6 @@ export function humanHeadNeckLayoutCreate(
   spacing: number,
   tragion?: number,
 ): IAutoMovieResult<IAutoMovieHumanHeadNeckLayout.IOutput, IAutoMovieGeometryError> {
-  return humanHeadNeckLayoutClose(
-    humanHeadNeckLayoutDefine(input, bottom, spacing, tragion),
-  );
+  const defined = humanHeadNeckLayoutDefine(input, bottom, spacing, tragion);
+  return defined.success ? humanHeadNeckLayoutClose(defined.value) : defined;
 }

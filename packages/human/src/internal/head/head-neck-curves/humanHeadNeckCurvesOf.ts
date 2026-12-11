@@ -32,5 +32,6 @@ export function humanHeadNeckCurvesOf(
   input: IAutoMovieHumanHeadNeckCurves.IInputs,
   work?: IAutoMovieHumanHeadNeckCurves.IWork,
 ): IAutoMovieResult<IAutoMovieHumanHeadNeckCurves.IOutput, IAutoMovieGeometryError, null> {
-  return humanHeadNeckCurvesClose(humanHeadNeckCurvesDefine(input, work), work);
+  const defined = humanHeadNeckCurvesDefine(input, work);
+  return defined.success ? humanHeadNeckCurvesClose(defined.value, work) : defined;
 }
