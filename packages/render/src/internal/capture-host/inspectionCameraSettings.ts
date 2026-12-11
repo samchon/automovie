@@ -21,7 +21,7 @@ export function inspectionCameraSettings(text: string): string | null {
     near,
     far,
     projectionIdentity,
-  }: IAutoMovieInspectionCamera = decoded.data;
+  }: IAutoMovieInspectionCamera = decoded.value;
   return JSON.stringify([
     projection,
     [position.x, position.y, position.z],

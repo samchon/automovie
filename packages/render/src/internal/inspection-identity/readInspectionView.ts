@@ -2,7 +2,7 @@ import type {
   IAutoMovieInspectionError,
   IAutoMovieInspectionFocus,
   IAutoMovieInspectionView,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -43,13 +43,13 @@ import { switchKey } from "./switchKey";
  */
 export function readInspectionView(
   text: string,
-): IAutoMovieValidation<
+): IAutoMovieResult<
   IAutoMovieInspectionView,
   IAutoMovieInspectionError<"view-request">
 > {
   function refuse(
     problem: string,
-  ): IAutoMovieValidation.IFailure<IAutoMovieInspectionError<"view-request">> {
+  ): IAutoMovieResult.IFailure<IAutoMovieInspectionError<"view-request">> {
     return {
       success: false,
       errors: [{
@@ -65,12 +65,12 @@ export function readInspectionView(
     };
   }
   function accept(
-    data: IAutoMovieInspectionView,
-  ): IAutoMovieValidation.ISuccess<
+    value: IAutoMovieInspectionView,
+  ): IAutoMovieResult.ISuccess<
     IAutoMovieInspectionView,
     IAutoMovieInspectionError<"view-request">
   > {
-    return { success: true, data };
+    return { success: true, value };
   }
   if (text.trim() === "") return refuse("is empty");
   if (text === "film") return accept({ type: "film" });

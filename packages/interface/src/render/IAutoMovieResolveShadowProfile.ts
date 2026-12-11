@@ -1,7 +1,7 @@
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieLight } from "../scene/IAutoMovieLight";
 import type { IAutoMovieSceneShadows } from "../scene/IAutoMovieSceneShadows";
 import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
-import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
 
 /**
  * Pure shadow-policy inputs and the supported allocation/submission profile.
@@ -46,7 +46,7 @@ export namespace IAutoMovieResolveShadowProfile {
    * with no environment, draws no shadow map; callers with a renderer target
    * supply that target's effective policy.
    */
-  export type IResult = IAutoMovieValidation<IProfile, IAutoMovieConstraintError>;
+  export type IResult = IAutoMovieResult<IProfile, IAutoMovieConstraintError>;
 
   /** Supported effective policy and its casters in light order. */
   export interface IProfile {

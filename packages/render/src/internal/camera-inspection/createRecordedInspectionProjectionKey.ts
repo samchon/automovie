@@ -11,6 +11,6 @@ export function createRecordedInspectionProjectionKey(camera: string | null): st
   const decoded: ReturnType<typeof decodeRecordedInspectionCamera> =
     decodeRecordedInspectionCamera(camera);
   return decoded.success
-    ? createInspectionProjectionKey(decoded.data.projectionIdentity)
+    ? createInspectionProjectionKey(decoded.value.projectionIdentity)
     : null;
 }

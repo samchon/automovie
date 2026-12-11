@@ -25,13 +25,13 @@ function decode(value: unknown): ReturnType<typeof AutoMovieRenderInspectionCame
 function paths(value: unknown): readonly string[] {
   const result: ReturnType<typeof decode> = decode(value);
   if (result.success) assert.fail("The malformed record decoded successfully");
-  assert.equal("data" in result, false);
+  assert.equal("value" in result, false);
   return result.errors.map(({ path }) => path);
 }
 
 describe("decodeRecordedInspectionCamera", (): void => {
   test("decodes a perspective camera and an orthographic camera with a projection identity", (): void => {
-    assert.deepEqual(decode(PERSPECTIVE), { success: true, data: PERSPECTIVE });
+    assert.deepEqual(decode(PERSPECTIVE), { success: true, value: PERSPECTIVE });
     const orthographic: IAutoMovieInspectionCamera = {
       ...PERSPECTIVE,
       projection: "orthographic",
@@ -39,7 +39,7 @@ describe("decodeRecordedInspectionCamera", (): void => {
       metresPerPixel: 0.01,
       projectionIdentity: { width: 640, height: 360, worldToView: IDENTITY, viewToClip: IDENTITY, layers: 1 },
     };
-    assert.deepEqual(decode(orthographic), { success: true, data: orthographic });
+    assert.deepEqual(decode(orthographic), { success: true, value: orthographic });
   });
 
   test("refuses text that is not JSON or not an object", (): void => {

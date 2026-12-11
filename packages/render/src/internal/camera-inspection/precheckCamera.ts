@@ -155,6 +155,6 @@ export async function precheckCamera(
           reason: `No camera sample could grade visibility for ${subject} in ${shot.id}`,
         });
   }
-  const data: AutoMovieRenderInspectionCamera.IPrecheckReport = { observations };
-  return errors.length === 0 ? { success: true, data, warnings } : { success: false, data, errors, warnings };
+  const value: AutoMovieRenderInspectionCamera.IPrecheckReport = { observations };
+  return errors.length === 0 ? { success: true, value, warnings } : { success: false, value, errors, warnings };
 }

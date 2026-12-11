@@ -48,7 +48,7 @@ test("measures stock actors and blockers across independently loaded copies of T
     peerMaterial.onBeforeCompile = (): void => {};
     const unsupported: AutoMovieRenderInspectionCamera.IPrecheckResult = await check();
     assert.equal(unsupported.success, false);
-    assert.equal(unsupported.data.observations[0]?.result.framing, "unavailable");
+    assert.equal(unsupported.value.observations[0]?.result.framing, "unavailable");
     assert.ok(unsupported.errors[0]?.reason.includes("No camera sample"));
   } finally {
     material.dispose();
@@ -89,7 +89,7 @@ test("measures a prepared opaque sphere and leaves transmissive coverage uncerta
     });
     const clear = await check();
     assert.equal(clear.success, true);
-    const coverage = clear.data.observations[0]?.result.occlusion;
+    const coverage = clear.value.observations[0]?.result.occlusion;
     assert.ok(coverage?.status === "witnesses");
     assert.ok(coverage.samples.clear > 0);
     assert.equal(coverage.samples.blocked, 0);
@@ -100,7 +100,7 @@ test("measures a prepared opaque sphere and leaves transmissive coverage uncerta
     material.transmission = 0.4;
     const uncertain = await check();
     assert.equal(uncertain.success, false);
-    assert.equal(uncertain.data.observations[0]?.result.occlusion.status, "unmeasured");
+    assert.equal(uncertain.value.observations[0]?.result.occlusion.status, "unmeasured");
     assert.ok(uncertain.errors[0]?.reason.includes("No camera sample"));
   } finally {
     instance.dispose();
@@ -138,14 +138,14 @@ test("preserves certain rays beside unseen, dense or transparent geometry", asyn
     const clear: AutoMovieRenderInspectionCamera.IPrecheckResult = await check();
     assert.equal(clear.success, true);
     assert.deepEqual(clear.warnings, []);
-    const visible: (typeof clear.data.observations)[number]["result"]["occlusion"] | undefined =
-      clear.data.observations[0]?.result.occlusion;
+    const visible: (typeof clear.value.observations)[number]["result"]["occlusion"] | undefined =
+      clear.value.observations[0]?.result.occlusion;
     assert.ok(visible?.status === "witnesses");
     assert.deepEqual(visible.samples, { blocked: 0, clear: 9 });
     blocker.position.z = -3;
     const uncertain: AutoMovieRenderInspectionCamera.IPrecheckResult = await check();
     assert.equal(uncertain.success, false);
-    assert.equal(uncertain.data.observations[0]?.result.occlusion.status, "unmeasured");
+    assert.equal(uncertain.value.observations[0]?.result.occlusion.status, "unmeasured");
     assert.equal(uncertain.errors[0]?.location?.subject, "actor");
   } finally {
     sprite.material.dispose();
@@ -192,8 +192,8 @@ test("reads opaque blockers and side clipping through the mounted film without a
     assert.deepEqual(result.warnings?.map((warning) => [warning.kind, warning.location?.filmTime]), [["clipped", 1]]);
     assert.match(result.warnings?.[0]?.reason ?? "", /^In wide, /u);
     assert.ok(result.warnings?.[0]?.screenBox !== undefined && result.warnings[0].screenBox.maxY > 1);
-    assert.equal(result.data.observations[3]?.result.framing, "possible");
-    assert.equal(result.data.observations[3]?.result.occlusion.status, "witnesses");
+    assert.equal(result.value.observations[3]?.result.framing, "possible");
+    assert.equal(result.value.observations[3]?.result.occlusion.status, "witnesses");
     const overlay = AutoMovieRenderInspectionOverlay.createDiagnosticOverlay();
     const review: Scene = new Scene();
     const bounds: Box3 = new Box3();
@@ -233,7 +233,7 @@ test("reports tangent and authored in-frame edge margins as warnings", async ():
       } }],
     });
     assert.equal(result.success, true);
-    assert.deepEqual(result.data.observations.map(({ result }) => result.framing), ["possible", "possible", "possible"]);
+    assert.deepEqual(result.value.observations.map(({ result }) => result.framing), ["possible", "possible", "possible"]);
     assert.deepEqual(result.warnings?.map(({ kind, location }) => [kind, location?.filmTime]), [["clipped", 0], ["clipped", 0.5]]);
     assert.equal(result.warnings[0]?.value, 0);
     assert.ok(Math.abs(Number(result.warnings[1]?.value) - 0.05) < 1e-12);
@@ -293,7 +293,7 @@ test("resolves authored performer paths and falls back to the mounted polygon ca
         }),
       });
     assert.equal(reads, 1);
-    assert.deepEqual(declared.data.observations.map(({ subject, result }) => [subject, result.framing]), [
+    assert.deepEqual(declared.value.observations.map(({ subject, result }) => [subject, result.framing]), [
       ["court/actor.player#0", "possible"], ["court/actor.missing", "unavailable"],
       ["court/actor.player#0", "possible"], ["court/actor.missing", "unavailable"],
     ]);

@@ -1,7 +1,7 @@
 import type {
   IAutoMovieError,
   IAutoMovieInspectionDiagnostics,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -15,8 +15,8 @@ export interface IAutoMovieRenderInspectionDiagnosticsProps {
 
   /** SDK validation carrying world points, with or without a fallback value. */
   validation?:
-    | IAutoMovieValidation<unknown>
-    | IAutoMovieValidation.IFailure<IAutoMovieError, unknown>;
+    | IAutoMovieResult<unknown>
+    | IAutoMovieResult.IFailure<IAutoMovieError, unknown>;
 
   /**
    * Film second shown for standalone validation. Timed findings require a

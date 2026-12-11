@@ -194,7 +194,7 @@ describe("createInspectionDiagnosticOverlay", (): void => {
         location: { subject: "actor", filmTime: 1, point: { x: 2, y: 0, z: 0 } },
       };
       assert.deepEqual(overlay.render({
-        scene, validation: { success: true, data: undefined, warnings: [warning] }, filmTime: 1,
+        scene, validation: { success: true, value: undefined, warnings: [warning] }, filmTime: 1,
         width: 640, height: 360, stroke: 2,
         render: (): void => { bounds.setFromObject(scene); },
       }), [{ label: "production warning", color: 0xe6a300, count: 1 }]);
@@ -215,7 +215,7 @@ describe("createInspectionDiagnosticOverlay", (): void => {
       };
       assert.deepEqual(overlay.render({
         scene, diagnostics: packet([{ x: 1, confidence: "candidate" }]),
-        validation: { success: false, data: { support: "planted" }, errors: [refusal, unlocated], warnings: [
+        validation: { success: false, value: { support: "planted" }, errors: [refusal, unlocated], warnings: [
           warning,
           { ...warning, location: { filmTime: 2, point: { x: 6, y: 0, z: 0 } } },
         ] },

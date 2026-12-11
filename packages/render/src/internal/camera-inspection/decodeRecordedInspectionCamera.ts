@@ -1,7 +1,7 @@
 import type {
   IAutoMovieInspectionCamera,
   IAutoMovieInspectionError,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -16,7 +16,7 @@ import { isVector } from "./isVector";
  */
 export function decodeRecordedInspectionCamera(
   text: string,
-): IAutoMovieValidation<
+): IAutoMovieResult<
   IAutoMovieInspectionCamera,
   IAutoMovieInspectionError<"camera-record">
 > {
@@ -104,7 +104,7 @@ export function decodeRecordedInspectionCamera(
     return { success: false, errors };
   return {
     success: true,
-    data: {
+    value: {
       view: viewText,
       ...lens,
       position: eye,

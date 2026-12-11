@@ -7,7 +7,7 @@ import type {
   IAutoMovieInspectionError,
   IAutoMovieInspectionView,
   IAutoMovieSubjectBox,
-  IAutoMovieValidation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type {
@@ -409,7 +409,7 @@ export namespace AutoMovieRenderInspectionCamera {
   }
 
   /** A pre-check keeps the observations even when it finds an occlusion. */
-  export type IPrecheckResult = IAutoMovieValidation<IPrecheckReport, IAutoMovieCameraError, IPrecheckReport>;
+  export type IPrecheckResult = IAutoMovieResult<IPrecheckReport, IAutoMovieCameraError, IPrecheckReport>;
 
   /** Sample authored shots for sparse visibility and framing, without WebGL. */
   export function precheck(
@@ -646,7 +646,7 @@ export namespace AutoMovieRenderInspectionCamera {
    */
   export function decodeRecorded(
     text: string,
-  ): IAutoMovieValidation<
+  ): IAutoMovieResult<
     IAutoMovieInspectionCamera,
     IAutoMovieInspectionError<"camera-record">
   > {

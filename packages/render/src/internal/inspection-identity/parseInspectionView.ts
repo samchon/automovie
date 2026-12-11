@@ -42,5 +42,5 @@ export function parseInspectionView(text: string): IAutoMovieInspectionView {
     readInspectionView(text);
   if (!read.success)
     throw new Error(read.errors.map(({ reason }) => reason).join("\n"));
-  return read.data;
+  return read.value;
 }

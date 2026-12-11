@@ -69,7 +69,7 @@ Write stills, sheets and record in the capture or round folder. List files befor
 
 Record revision, request, budget, layout, times and event windows. Record each cell's outcome by `success`. Per drawn cell, record path, hash, backend, camera, topmost matches and counts for each pattern, the build-up stage it draws when the plan draws stages, and what lies under each requested pick. Record each failed cell with its cause.
 
-`AutoMovieRenderInspectionCamera.decodeRecorded` reads the camera text from a drawn cell. Read `data` on success and `errors` on failure. Each error identifies the invalid input field and the repair. A camera with descriptive settings and no projection identity can still decode.
+`AutoMovieRenderInspectionCamera.decodeRecorded` reads the camera text from a drawn cell. Read `value` on success and `errors` on failure. Each error identifies the invalid input field and the repair. A camera with descriptive settings and no projection identity can still decode.
 
 ### Comparison
 
