@@ -1553,7 +1553,7 @@ describe("reach keep", () => {
       const frames: number = Math.round(phases.end * 30);
       for (let k: number = 0; k <= frames; ++k) {
         const seconds: number = (k * phases.end) / frames;
-        for (const distance of query(plan(seconds), seconds))
+        for (const distance of requireMotionValue(query(plan(seconds), seconds)))
           out = Math.min(out, distance.distance);
       }
       return out;

@@ -22,11 +22,13 @@ export function prepareMirrorFrameTarget(
       at: (
         film: number,
         input?: HumanPostureAt,
-      ): IAutoMovieMotionFrameTarget.IEntity => ({
-        ...target,
-        of: base.at(film, input),
-        plane: glass.at(film, input),
-      }),
+      ): ReturnType<IEntityReader["at"]> => {
+        const from: ReturnType<IEntityReader["at"]> = base.at(film, input);
+        if (!from.success) return from;
+        const reflecting: ReturnType<IEntityReader["at"]> = glass.at(film, input);
+        if (!reflecting.success) return reflecting;
+        return { success: true, value: { ...target, of: from.value, plane: reflecting.value } };
+      },
     };
   };
 }

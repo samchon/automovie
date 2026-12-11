@@ -5,22 +5,26 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetLink,
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieResolvedBone,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Bind a held prop to the hand carrying it in the displayed entry pose. */
 export function readHeldFrameTarget(
   context: IAutoMovieMotionHumanActionContext,
   prop: string,
   by?: AutoMovieHumanSide,
-): IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTargetLink> {
+): IAutoMovieResult<IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTargetLink>, IAutoMovieMotionError, null> {
   const side: AutoMovieHumanSide | undefined =
     by ??
     (context.entry.holds.left === prop
@@ -29,13 +33,14 @@ export function readHeldFrameTarget(
         ? "right"
         : undefined);
   if (side === undefined || context.entry.holds[side] !== prop)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "target.prop",
       value: prop,
+      performer: context.subject,
       reason: `no hand holds ${prop} as the action begins`,
       fix: "take hold of the prop in an earlier action, or name its root",
-    });
+    }, context.entry.time);
   const link: IAutoMovieMotionFrameTargetLink & {
     link: AutoMovieHumanoidBone;
   } = {
@@ -51,12 +56,18 @@ export function readHeldFrameTarget(
     position: bone.worldPosition,
     rotation: bone.worldRotation,
   };
-  const item: IAutoMovieRigidTransform = context
-    .prop(prop)
-    .frame(context.entry.time);
+  const item: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> =
+    readHumanValidation(context, (): IAutoMovieRigidTransform => {
+      const reader: IAutoMovieMotionHumanPropReader = context.prop(prop);
+      return reader.frame(context.entry.time);
+    }, context.entry.time - context.offset);
+  if (!item.success) return item;
   return {
-    type: "offset",
-    of: link,
-    transform: AutoMovieEngineRigidTransform.prepareRelative(hand)(item),
+    success: true,
+    value: {
+      type: "offset",
+      of: link,
+      transform: AutoMovieEngineRigidTransform.prepareRelative(hand)(item.value),
+    },
   };
 }

@@ -31,7 +31,6 @@ import type { IHeld } from "./IHeld";
 import { handOf } from "./handOf";
 import { holdAt } from "./holdAt";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * Move a hand surface or a point of a held prop along a path over a window.
@@ -100,14 +99,8 @@ export function traceAlong<Instant extends string>(
   function poseAt(time: number): IAutoMoviePose {
     return assemble?.(beneath(time)).pose ?? context.entry.pose;
   }
-  const bound: IAutoMovieResult<IHumanFrameReader, IAutoMovieMotionError, null> = readHumanValidation(
-    context,
-    (): IHumanFrameReader => prepareHumanFrame(context, props.frame)(beneath),
-    begins,
-  );
-  if (!bound.success) return bound;
-  const frame: (t: number) => IAutoMovieRigidTransform = bound.value.at;
-  const placed: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> = readHumanValidation(context, (): IAutoMovieRigidTransform => frame(begins), begins);
+  const frame: IHumanFrameReader = prepareHumanFrame(context, props.frame)(beneath);
+  const placed: ReturnType<IHumanFrameReader["atResult"]> = frame.atResult(begins);
   if (!placed.success) return placed;
   const opening: IAutoMovieRigidTransform = placed.value;
   const opened: IAutoMoviePose = poseAt(begins);
@@ -142,8 +135,8 @@ export function traceAlong<Instant extends string>(
         beneath,
         pose: (time: number): IAutoMoviePose =>
           time === begins ? opened : poseAt(time),
-        frame: (time: number): IAutoMovieRigidTransform =>
-          time === begins ? opening : frame(time),
+        frame: (time: number): ReturnType<IHumanFrameReader["atResult"]> =>
+          time === begins ? placed : frame.atResult(time),
   });
   if (!track.success) return track;
   return { ...track, value: prepareHumanPart({

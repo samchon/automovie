@@ -5,9 +5,10 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { IHumanFrameReader } from "../../reference-frames/IHumanFrameReader";
 
 export interface IHandTraceTrack {
   side: AutoMovieHumanSide;
@@ -25,5 +26,5 @@ export interface IHandTraceTrack {
   point: (time: number) => IAutoMovieVector3;
   beneath: (time: number) => IAutoMovieMotionHumanPosture;
   pose: (time: number) => IAutoMoviePose;
-  frame: (time: number) => IAutoMovieRigidTransform;
+  frame: IHumanFrameReader["atResult"];
 }

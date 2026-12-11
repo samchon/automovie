@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AIM_ROLL_SINE } from "./AIM_ROLL_SINE";
-import type { HumanFrameAt } from "./HumanFrameAt";
+import type { HumanFrameAtResult } from "./HumanFrameAtResult";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
 import type { EntityStage } from "./EntityStage";
@@ -18,64 +18,83 @@ import { isHumanWorldFrameTree as isWorldTree } from "./isHumanWorldFrameTree";
 import { prepareFrameTargetTransform } from "./prepareFrameTargetTransform";
 import { readWorldFrameTarget } from "./readWorldFrameTarget";
 import { squareHumanFrameVector } from "./squareHumanFrameVector";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Orient a frame toward its target with the roll guide projected across the aim. */
 export function prepareAimedFrameTarget(
+  performer: string,
   target: Extract<IAutoMovieMotionFrameTarget, { type: "aimed" }>,
   at: EntityStage,
   toward: EntityStage,
   roll: EntityStage,
 ): EntityStage {
-  const fixed: boolean =
+  const allWorld: boolean =
     isWorldTree(target.at) && isWorldTree(target.toward) && isWorldTree(target.roll);
   return (binding: IEntityBinding): IEntityReader => {
-    const origin: HumanFrameAt = prepareFrameTargetTransform(
+    const source: IEntityReader = at(binding);
+    const destination: IEntityReader = toward(binding);
+    const rollSource: IEntityReader = roll(binding);
+    const fixed: boolean = allWorld &&
+      source.fixed !== undefined &&
+      destination.fixed !== undefined &&
+      rollSource.fixed !== undefined;
+    const origin: HumanFrameAtResult = prepareFrameTargetTransform(
       binding.scope,
-      at(binding),
+      source,
     );
-    const aim: HumanFrameAt = prepareFrameTargetTransform(
+    const aim: HumanFrameAtResult = prepareFrameTargetTransform(
       binding.scope,
-      toward(binding),
+      destination,
     );
-    const guide: HumanFrameAt = prepareFrameTargetTransform(
+    const guide: HumanFrameAtResult = prepareFrameTargetTransform(
       binding.scope,
-      roll(binding),
+      rollSource,
     );
-    return readWorldFrameTarget((film, input) => {
-      const point: IAutoMovieVector3 = origin(film, input).position;
+    return readWorldFrameTarget((film, input): ReturnType<HumanFrameAtResult> => {
+      const start: ReturnType<HumanFrameAtResult> = origin(film, input);
+      if (!start.success) return start;
+      const end: ReturnType<HumanFrameAtResult> = aim(film, input);
+      if (!end.success) return end;
+      const point: IAutoMovieVector3 = start.value.position;
       const direction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        aim(film, input).position,
+        end.value.position,
         point,
       );
       if (AutoMovieEngineVector3.length(direction) === 0)
-        throw createHumanMotionAbort({
+        return refuseHumanMotion({
           kind: "parameter",
           axis: "target.toward",
           value: target.toward,
+          performer,
           reason: "the aim origin and destination coincide",
           fix: "give the aim a destination apart from its origin",
-        });
+        }, fixed ? undefined : film);
       const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(direction);
-      const rotation: IAutoMovieQuaternion = guide(film, input).rotation;
+      const rollFrame: ReturnType<HumanFrameAtResult> = guide(film, input);
+      if (!rollFrame.success) return rollFrame;
+      const rotation: IAutoMovieQuaternion = rollFrame.value.rotation;
       const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         rotation,
         { x: 0, y: 0, z: 1 },
       );
       const projected: IAutoMovieVector3 = squareHumanFrameVector(forward, y);
       if (AutoMovieEngineVector3.length(projected) < AIM_ROLL_SINE)
-        throw createHumanMotionAbort({
+        return refuseHumanMotion({
           kind: "parameter",
           axis: "target.roll",
           value: target.roll,
+          performer,
           reason: "the roll guide's +Z is parallel to the aim within the film angle refinement",
           fix: "give a roll guide whose +Z crosses the aim",
-        });
-      return frameHumanSurface(
-        point,
-        y,
-        AutoMovieEngineVector3.normalize(projected),
-      );
-    }, fixed);
+        }, fixed ? undefined : film);
+      return {
+        success: true,
+        value: frameHumanSurface(
+          point,
+          y,
+          AutoMovieEngineVector3.normalize(projected),
+        ),
+      };
+    }, fixed ? performer : undefined);
   };
 }

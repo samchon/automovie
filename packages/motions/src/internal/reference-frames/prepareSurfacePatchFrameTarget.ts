@@ -35,8 +35,13 @@ export function prepareSurfacePatchFrameTarget(
         ? {}
         : { fixed: patch(base.fixed, point?.fixed) }),
       shape: patch(base.shape, point?.shape),
-      at: (film, input) =>
-        patch(base.at(film, input), point?.at(film, input)),
+      at: (film, input): ReturnType<IEntityReader["at"]> => {
+        const entity: ReturnType<IEntityReader["at"]> = base.at(film, input);
+        if (!entity.success) return entity;
+        const aim: ReturnType<IEntityReader["at"]> | undefined = point?.at(film, input);
+        if (aim !== undefined && !aim.success) return aim;
+        return { success: true, value: patch(entity.value, aim?.value) };
+      },
     };
   };
 }

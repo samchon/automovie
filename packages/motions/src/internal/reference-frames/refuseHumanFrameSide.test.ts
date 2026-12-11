@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { refuseHumanFrameSide } from "./refuseHumanFrameSide";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 describe("refuseHumanFrameSide", () => {
   test("refuses a place without a side, since one limb takes it", () => {
-    const refusal: HumanMotionAbort | undefined = refuseHumanFrameSide({ type: "place", name: "shoulder" });
-    assert.ok(isHumanMotionAbort(refusal));
+    const refusal: IHumanMotionAbortProps | undefined = refuseHumanFrameSide({ type: "place", name: "shoulder" });
+    assert.ok(refusal);
+    assert.equal(refusal.kind, "parameter");
     assert.equal(refusal.axis, "target.side");
     assert.equal(refusal.value, "shoulder");
   });

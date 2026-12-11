@@ -44,7 +44,7 @@ export function prepareSurfacePatchAim(
     const read = prepareHumanFramePosture(context, binding.before);
     return {
       shape: { type: "world", transform: ORIGIN },
-      at: (film, input) => {
+      at: (film, input): ReturnType<IEntityReader["at"]> => {
         const aim: IAutoMovieMotionHumanTarget.IPlace = resolve()(
           film,
           read(film - offset, input),
@@ -62,8 +62,11 @@ export function prepareSurfacePatchAim(
             : squareHumanFrameVector({ x: 0, y: 0, z: 1 }, normal),
         );
         return {
-          type: "world",
-          transform: frameHumanSurface(aim.point, normal, tangent),
+          success: true,
+          value: {
+            type: "world",
+            transform: frameHumanSurface(aim.point, normal, tangent),
+          },
         };
       },
     };

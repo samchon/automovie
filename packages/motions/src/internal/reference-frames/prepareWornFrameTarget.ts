@@ -15,7 +15,9 @@ import { ORIGIN } from "./ORIGIN";
 import {
   prepareFirstHumanBinding,
 } from "./prepareFirstHumanBinding";
-import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { prepareRefusedFrameTarget } from "./prepareRefusedFrameTarget";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Place a prop on the wearer's displayed bone through its authored offset.
@@ -26,22 +28,24 @@ export function prepareWornFrameTarget(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTargetWorn,
 ): EntityStage {
-  const reader: IAutoMovieMotionHumanPropReader = context.prop(target.prop);
+  const bound: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPropReader>> =
+    readHumanValidation(undefined, (): IAutoMovieMotionHumanPropReader => context.prop(target.prop));
+  if (!bound.success) return prepareRefusedFrameTarget(context.subject, bound);
+  const reader: IAutoMovieMotionHumanPropReader = bound.value;
   const wear: IAutoMovieMotionHumanProp.IWorn | undefined = reader.prop.worn;
-  const refuse = (film: number): HumanMotionAbort =>
-    createHumanMotionAbort({
+  const refuse = (film: number): ReturnType<typeof refuseHumanMotion> =>
+    refuseHumanMotion({
       kind: "participant",
       axis: "target.prop",
       value: target.prop,
+      performer: context.subject,
       reason: `nobody wears ${target.prop} at ${film} s`,
       fix: "put the prop on in an earlier action, or name it held or by its root",
-    });
+    }, film);
   if (wear === undefined) {
     const read: IEntityReader = {
       shape: { type: "world", transform: ORIGIN },
-      at: (film: number): never => {
-        throw refuse(film);
-      },
+      at: refuse,
     };
     return (): IEntityReader => read;
   }
@@ -65,29 +69,33 @@ export function prepareWornFrameTarget(
       site === undefined
         ? bone
         : { type: "offset", of: bone, transform: ORIGIN },
-    at: (film: number): IAutoMovieMotionFrameTarget.IEntity => {
+    at: (film: number): ReturnType<IEntityReader["at"]> => {
       if (
         reader.holderAt?.(film) !== undefined ||
         reader.mountAt?.(film) !== undefined
       )
-        throw refuse(film);
-      if (site === undefined) return bone;
+        return refuse(film);
+      if (site === undefined) return { success: true, value: bone };
       const point: IAutoMovieRigidTransform | undefined =
         prepareSite?.()?.(film);
       if (point === undefined)
-        throw createHumanMotionAbort({
+        return refuseHumanMotion({
           kind: "affordance",
           axis: "target.site",
           value: site,
+          performer: context.subject,
           reason: `${target.prop} has no site ${site}`,
           fix: "name a site the prop declares, or its origin",
-        });
+        }, film);
       return {
-        type: "offset",
-        of: bone,
-        transform: AutoMovieEngineRigidTransform.prepareRelative(
-          reader.frame(film),
-        )(point),
+        success: true,
+        value: {
+          type: "offset",
+          of: bone,
+          transform: AutoMovieEngineRigidTransform.prepareRelative(
+            reader.frame(film),
+          )(point),
+        },
       };
     },
   };

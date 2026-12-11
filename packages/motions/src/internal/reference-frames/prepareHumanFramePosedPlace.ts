@@ -18,8 +18,9 @@ export function prepareHumanFramePosedPlace(
   const offset: number = context.offset;
   return (binding: IEntityBinding): IEntityReader => {
     const read = prepareHumanFramePosture(context, binding.before);
-    return readWorldFrameTarget((film, input) =>
-      frame(read(film - offset, input)),
-    );
+    return readWorldFrameTarget((film, input) => ({
+      success: true,
+      value: frame(read(film - offset, input)),
+    }));
   };
 }

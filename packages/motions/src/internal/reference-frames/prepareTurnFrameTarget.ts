@@ -38,12 +38,15 @@ export function prepareTurnFrameTarget(
       at: (
         film: number,
         input?: HumanPostureAt,
-      ): IAutoMovieMotionFrameTarget.IEntity => ({
-        ...target,
-        of: base.at(film, input),
-        from: tail.at(film, input),
-        to: head.at(film, input),
-      }),
+      ): ReturnType<IEntityReader["at"]> => {
+        const entity: ReturnType<IEntityReader["at"]> = base.at(film, input);
+        if (!entity.success) return entity;
+        const start: ReturnType<IEntityReader["at"]> = tail.at(film, input);
+        if (!start.success) return start;
+        const end: ReturnType<IEntityReader["at"]> = head.at(film, input);
+        if (!end.success) return end;
+        return { success: true, value: { ...target, of: entity.value, from: start.value, to: end.value } };
+      },
     };
   };
 }

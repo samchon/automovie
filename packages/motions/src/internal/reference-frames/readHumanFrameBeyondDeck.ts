@@ -10,7 +10,6 @@ import { humanValidationFailure } from "../human-refusal-diagnostics/humanValida
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import type { IExtent as ICrossingSurfaceExtent } from "../terrain/crossing-surface/IExtent";
 import { prepareRead as crossingSurfacePrepareRead } from "../terrain/crossing-surface/prepareRead";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Resolve a subject-only crossing deck when its top is unambiguous. */
 export function readHumanFrameBeyondDeck(
@@ -33,23 +32,26 @@ export function readHumanFrameBeyondDeck(
       reason: `${subject} declares ${sites.length} dimensioned surfaces`,
       fix: "name a deck with one fixed level top surface",
     }]);
-  try {
-    return {
-      success: true,
-      value: crossingSurfacePrepareRead({ ...context, prop: () => reader }, frame)({
-        prop: subject,
-        point: sites[0]!.id,
-      }),
-    };
-  } catch (error) {
-    if (!(isHumanMotionAbort(error)) || error.structural) throw error;
-    return humanValidationFailure(context, [{
-      kind: error.kind,
+  const read: ReturnType<ReturnType<typeof crossingSurfacePrepareRead>> =
+    crossingSurfacePrepareRead({ ...context, prop: () => reader }, frame)({
+      prop: subject,
+      point: sites[0]!.id,
+    });
+  if (read.success) return read;
+  return {
+    ...read,
+    errors: read.errors.map((finding: IAutoMovieMotionError): IAutoMovieMotionError => ({
+      ...finding,
+      performer: finding.performer || context.subject,
+      path: axis,
       axis,
       value: subject,
-      feasible: error.feasible,
-      reason: error.reason,
-      fix: error.fix,
-    }]);
-  }
+      source: finding,
+      location: {
+        ...finding.location,
+        subject: finding.location?.subject ?? context.subject,
+        filmTime: finding.location?.filmTime ?? context.offset,
+      },
+    })),
+  };
 }

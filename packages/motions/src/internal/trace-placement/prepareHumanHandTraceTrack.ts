@@ -89,7 +89,7 @@ export function prepareHumanHandTraceTrack(
   function probe(time: number): IAutoMovieResult<ITraceProbe, IAutoMovieMotionError, null> {
     const known: ITraceProbe | undefined = probes.get(time);
     if (known !== undefined) return { success: true, value: known };
-    const placed: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> = readHumanValidation(context, (): IAutoMovieRigidTransform => props.frame(time), time);
+    const placed: ReturnType<IHandTraceTrack["frame"]> = props.frame(time);
     if (!placed.success) return placed;
     const transform: IAutoMovieRigidTransform = placed.value;
     const read: ITraceProbe = {

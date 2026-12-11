@@ -20,10 +20,10 @@ export function prepareOffsetFrameTarget(
       at: (
         film: number,
         input?: HumanPostureAt,
-      ): IAutoMovieMotionFrameTarget.IEntity => ({
-        ...target,
-        of: base.at(film, input),
-      }),
+      ): ReturnType<IEntityReader["at"]> => {
+        const from: ReturnType<IEntityReader["at"]> = base.at(film, input);
+        return from.success ? { ...from, value: { ...target, of: from.value } } : from;
+      },
     };
   };
 }

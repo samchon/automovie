@@ -8,7 +8,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { HumanFrameAt } from "./HumanFrameAt";
+import type { HumanFrameAtResult } from "./HumanFrameAtResult";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
 import type { EntityStage } from "./EntityStage";
@@ -28,37 +28,47 @@ export function prepareBetweenFrameTarget(
 ): EntityStage {
   const axes: NonNullable<typeof target.axes> = target.axes ?? "a";
   const world: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
-  const fixed: boolean =
+  const allWorld: boolean =
     axes !== "root" && isWorldTree(target.a) && isWorldTree(target.b);
   return (binding: IEntityBinding): IEntityReader => {
-    const first: HumanFrameAt = prepareFrameTargetTransform(
+    const fromEntity: IEntityReader = a(binding);
+    const toEntity: IEntityReader = b(binding);
+    const fixed: boolean = allWorld && fromEntity.fixed !== undefined && toEntity.fixed !== undefined;
+    const first: HumanFrameAtResult = prepareFrameTargetTransform(
       binding.scope,
-      a(binding),
+      fromEntity,
     );
-    const second: HumanFrameAt = prepareFrameTargetTransform(
+    const second: HumanFrameAtResult = prepareFrameTargetTransform(
       binding.scope,
-      b(binding),
+      toEntity,
     );
-    const heading = axes === "root"
+    const heading: ReturnType<IEntityBinding["scope"]["reader"]>["root"] | undefined = axes === "root"
       ? binding.scope.reader(subject).root
       : undefined;
-    return readWorldFrameTarget((film, input) => {
-      const from: IAutoMovieRigidTransform = first(film, input);
-      const to: IAutoMovieRigidTransform = second(film, input);
+    return readWorldFrameTarget((film, input): ReturnType<HumanFrameAtResult> => {
+      const start: ReturnType<HumanFrameAtResult> = first(film, input);
+      if (!start.success) return start;
+      const end: ReturnType<HumanFrameAtResult> = second(film, input);
+      if (!end.success) return end;
+      const from: IAutoMovieRigidTransform = start.value;
+      const to: IAutoMovieRigidTransform = end.value;
       return {
-        position: AutoMovieEngineVector3.addScaled(
-          from.position,
-          AutoMovieEngineVector3.subtract(to.position, from.position),
-          share,
-        ),
-        rotation: heading !== undefined
-          ? humanFrameTurn(humanFrameHeading(heading(film, input).rotation))
-          : axes === "a"
-            ? from.rotation
-            : axes === "b"
-              ? to.rotation
-              : world,
+        success: true,
+        value: {
+          position: AutoMovieEngineVector3.addScaled(
+            from.position,
+            AutoMovieEngineVector3.subtract(to.position, from.position),
+            share,
+          ),
+          rotation: heading !== undefined
+            ? humanFrameTurn(humanFrameHeading(heading(film, input).rotation))
+            : axes === "a"
+              ? from.rotation
+              : axes === "b"
+                ? to.rotation
+                : world,
+        },
       };
-    }, fixed);
+    }, fixed ? subject : undefined);
   };
 }

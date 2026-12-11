@@ -13,6 +13,7 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
 import { prepareHumanLapFrame } from "./prepareHumanLapFrame";
 import { prepareHumanReferenceUnderFace } from "./prepareHumanReferenceUnderFace";
@@ -87,7 +88,7 @@ test("uses one delayed pose for each shuffled lap read", async (): Promise<void>
   assert(demands[0]?.includes("rightLowerLeg"));
   const seconds = [4, 3, 3.5, 3] as const;
   for (const second of seconds) {
-    const actual = read(second);
+    const actual = requireMotionValue(read(second));
     close(actual.position, {
       x: second - 0.25 + (left.x + right.x) / 2,
       y: 1 - (left.z + right.z) / 2,
@@ -105,10 +106,13 @@ test("refuses a lap with only a vertical thigh direction", async (): Promise<voi
     before: undefined,
     delay: (film) => (film - 2) / 2,
   });
-  assert.throws(() => read(4), (error) =>
-    isHumanMotionAbort(error) &&
-    error.kind === "base" && error.axis === "target.entity" &&
-    error.value === "partner");
+  const result: ReturnType<typeof read> = read(4);
+  assert.equal(result.success, false);
+  const [error] = result.errors;
+  assert.equal(error?.kind, "base");
+  assert.equal(error.axis, "target.entity");
+  assert.equal(error.value, "partner");
+  assert.equal(error.location?.filmTime, 4);
   assert.deepEqual(reads, [3]);
 });
 

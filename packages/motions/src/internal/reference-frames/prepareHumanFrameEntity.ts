@@ -13,6 +13,7 @@ import { prepareBetweenFrameTarget } from "./prepareBetweenFrameTarget";
 import { prepareHumanFramePlace } from "./prepareHumanFramePlace";
 import { prepareMirrorFrameTarget } from "./prepareMirrorFrameTarget";
 import { prepareOffsetFrameTarget } from "./prepareOffsetFrameTarget";
+import { prepareRefusedFrameTarget } from "./prepareRefusedFrameTarget";
 import { prepareStillFrameTarget } from "./prepareStillFrameTarget";
 import { prepareSurfacePatchAim } from "./prepareSurfacePatchAim";
 import { prepareSurfacePatchFrameTarget } from "./prepareSurfacePatchFrameTarget";
@@ -20,7 +21,7 @@ import { prepareTurnFrameTarget } from "./prepareTurnFrameTarget";
 import { prepareWornFrameTarget } from "./prepareWornFrameTarget";
 import { readHeldFrameTarget } from "./readHeldFrameTarget";
 import { readRingFrameTargetOffset } from "./readRingFrameTargetOffset";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * A frame target as one the engine reads at a film second: a place, a surface,
@@ -91,19 +92,19 @@ export function prepareHumanFrameEntity(
       return prepareTurnFrameTarget(target, of, from, to);
     }
     case "ring": {
-      return prepareHumanFrameEntity(
-        context,
-        readRingFrameTargetOffset(context, target),
-        solves,
-      );
+      const ring: ReturnType<typeof readRingFrameTargetOffset> =
+        readRingFrameTargetOffset(context, target);
+      return ring.success
+        ? prepareHumanFrameEntity(context, ring.value, solves)
+        : prepareRefusedFrameTarget(context.subject, ring);
     }
     case "between": {
-      const share: number = HumanMotionBound.within(
+      const share: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
         "target.share",
         target.share ?? 0.5,
-        0,
-        1,
+        { kind: "range", minimum: 0, maximum: 1, unit: "" },
       );
+      if (!share.success) return prepareRefusedFrameTarget(context.subject, share);
       const a: EntityStage = prepareHumanFrameEntity(
         context,
         target.a,
@@ -114,7 +115,7 @@ export function prepareHumanFrameEntity(
         target.b,
         solves.b!,
       );
-      return prepareBetweenFrameTarget(context.subject, target, share, a, b);
+      return prepareBetweenFrameTarget(context.subject, target, share.value, a, b);
     }
     case "aimed": {
       const at: EntityStage = prepareHumanFrameEntity(
@@ -132,7 +133,7 @@ export function prepareHumanFrameEntity(
         target.roll,
         solves.roll!,
       );
-      return prepareAimedFrameTarget(target, at, toward, roll);
+      return prepareAimedFrameTarget(context.subject, target, at, toward, roll);
     }
     case "place":
       return prepareHumanFramePlace(context, target, solves);
@@ -148,8 +149,13 @@ export function prepareHumanFrameEntity(
       });
     case "held": {
       let read: IEntityReader | undefined;
-      return (): IEntityReader => {
-        read ??= prepareStillFrameTarget(readHeldFrameTarget(context, target.prop))();
+      return (binding: IEntityBinding): IEntityReader => {
+        if (read !== undefined) return read;
+        const held: ReturnType<typeof readHeldFrameTarget> =
+          readHeldFrameTarget(context, target.prop);
+        read = held.success
+          ? prepareStillFrameTarget(held.value)()
+          : prepareRefusedFrameTarget(context.subject, held)(binding);
         return read;
       };
     }
