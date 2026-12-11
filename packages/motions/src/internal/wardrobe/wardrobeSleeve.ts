@@ -129,7 +129,7 @@ export function wardrobeSleeve(
       AutoMovieEngineVector3.subtract(before, after),
       openingOut,
     );
-  const rotation: IAutoMovieQuaternion = selectRoll === undefined
+  const fit: ReturnType<SelectWardrobeSleeveRoll> = selectRoll === undefined
     ? fitWardrobeGrip(
         context,
         side,
@@ -146,7 +146,9 @@ export function wardrobeSleeve(
         ],
         rotations,
       );
-  return { success: true, value: {
+  if (!fit.success) return fit;
+  const rotation: IAutoMovieQuaternion = fit.value;
+  return { ...fit, value: {
     before: { position: before, rotation },
     after: { position: after, rotation },
     passage: AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(crossing),

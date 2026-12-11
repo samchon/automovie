@@ -170,10 +170,13 @@ return refuseHumanMotion(wardrobeFinding(
   );
   const times: readonly number[] = [ready, opening, clear];
   const targets: IAutoMovieVector3[] = times.map(position);
-  const rotation: IAutoMovieQuaternion = prepareHumanThreadRoll(context, side)(
+  const fitted: ReturnType<ReturnType<typeof prepareHumanThreadRoll>> = prepareHumanThreadRoll(context, side)(
     targets,
     rotations,
   );
+  const warnings: readonly IAutoMovieMotionError[] = [...(prepared.warnings ?? []), ...(fitted.warnings ?? [])];
+  if (!fitted.success) return warnings.length === 0 ? fitted : { ...fitted, warnings };
+  const rotation: IAutoMovieQuaternion = fitted.value;
   const home: IAutoMovieRigidTransform = prepareWardrobeGrip(body, side)(
     entry.posture,
   );
@@ -196,7 +199,7 @@ return refuseHumanMotion(wardrobeFinding(
   const verify = prepareVerifyWardrobeGrip(context, side, site);
   for (const [index, time] of times.entries()) {
     const failure = verify(posture(time), { position: targets[index]!, rotation }, context.offset + time);
-    if (failure !== undefined) return failure;
+    if (failure !== undefined) return warnings.length === 0 ? failure : { ...failure, warnings: [...warnings, ...(failure.warnings ?? [])] };
   }
   const plan: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
     context,
@@ -223,5 +226,5 @@ return refuseHumanMotion(wardrobeFinding(
     start: 0,
     end,
   });
-  return { success: true, value };
+  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
 }

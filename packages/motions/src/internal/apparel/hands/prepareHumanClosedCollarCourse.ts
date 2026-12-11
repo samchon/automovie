@@ -98,7 +98,9 @@ function course(
     prepareHumanCollidersPlaced(context.body, requested)(bones);
   // The aperture constrains its plane. The material sweep checks clearance
   // as the rim reaches the neck plane, which can lie above part of the chin.
-  const head: IHeadFootprint = readHead(colliders, seated);
+  const footprint: ReturnType<typeof readHead> = readHead(colliders, seated, context.entry.time);
+  if (!footprint.success) return footprint;
+  const head: IHeadFootprint = footprint.value;
   const tolerance: number = AutoMovieEngineFilmTolerance.RIGID;
   if (
     head.halfWidth > aperture.width! / 2 + tolerance ||
@@ -128,7 +130,7 @@ function course(
     const obstruction = certifyCourse(shapes, colliders, [start, opening, clear], garment);
     if (obstruction !== undefined) return obstruction;
   }
-  return { success: true, value: { entry: start, opening, clear } };
+  return { ...footprint, value: { entry: start, opening, clear } };
 }
 
 export { course as prepareHumanClosedCollarCourse };
