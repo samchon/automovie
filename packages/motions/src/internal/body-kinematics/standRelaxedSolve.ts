@@ -7,10 +7,12 @@ import type {
   IAutoMovieAngleRange,
   IAutoMovieClampPose,
   IAutoMovieJointPose,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareStandStance } from "../foot-support/prepareStandStance";
@@ -19,6 +21,7 @@ import {
 } from "../hand-kinematics/prepareHumanDigitColliders";
 import { prepareTestHumanDigitPenetration } from "../hand-kinematics/prepareTestHumanDigitPenetration";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { HUMAN_BONES_ARMS } from "./HUMAN_BONES_ARMS";
 import { preparePoseBones } from "./preparePoseBones";
 import { readHumanBone } from "./readHumanBone";
@@ -38,12 +41,11 @@ import {
  * before digit clearing and the forearms and palms against the trunk.
  *
  * @param body The body.
- * @returns The two arms' and hands' clinical angles.
- * @throws {RangeError} When the arms cannot clear within the hanging arc.
+ * @returns The arms' and hands' clinical angles, or the shoulder finding.
  */
 export function standRelaxedSolve(
   body: IAutoMovieMotionHumanBody,
-): IAutoMovieMotionHumanBody["relaxed"] {
+): IAutoMovieResult<IAutoMovieMotionHumanBody["relaxed"], IAutoMovieMotionError, null> {
   const standing: IAutoMovieMotionHumanPosture = prepareStandStance(body)(
     { x: 0, y: 0, z: 0 },
     0,
@@ -120,26 +122,37 @@ export function standRelaxedSolve(
     return penetrates(moved, [...parts.still, ...parts.placeCarried(moved)]);
   }
   if (!fixedTrunk(first.bones) && !penetrates(first.bones, parts?.placed))
-    return hanging(0);
+    return { success: true, value: hanging(0) };
 
-  const limits: number[] = (["leftUpperArm", "rightUpperArm"] as const).map(
-    (bone: "leftUpperArm" | "rightUpperArm"): number => {
-      const range: IAutoMovieAngleRange | null | undefined =
-        AutoMovieEngineKinematics.getConstraint(
-          bone,
-          readHumanBone(body, bone)?.constraint ?? null,
-        )?.abduction;
-      if (range === null || range === undefined)
-        throw new RangeError(`The ${bone} has no abduction range to hang the arm in`);
-      return range.max;
-    },
-  );
+  const limits: number[] = [];
+  for (const bone of ["leftUpperArm", "rightUpperArm"] as const) {
+    const range: IAutoMovieAngleRange | null | undefined =
+      AutoMovieEngineKinematics.getConstraint(
+        bone,
+        readHumanBone(body, bone)?.constraint ?? null,
+      )?.abduction;
+    if (range === null || range === undefined)
+      return refuseHumanMotion({
+        kind: "base",
+        axis: `${bone}.abduction`,
+        value: range,
+        reason: `The ${bone} has no abduction range to hang the arm in`,
+        fix: "give the shoulder an abduction range that can clear the quiet stance",
+      });
+    limits.push(range.max);
+  }
   // The hanging arc ends with the arm horizontal. A higher angle can bring
   // the forearm toward the head again. Each candidate passes the rig's own
   // joint clamp, including the side with the smaller abduction range.
   const high: number = Math.min(90, Math.max(...limits));
   if (high <= 0 || sinks(high))
-    throw new RangeError("The forearms or hands cannot clear the body in the shoulders' hanging ranges");
+    return refuseHumanMotion({
+      kind: "base",
+      axis: "body.relaxed",
+      value: high,
+      reason: "The forearms or hands cannot clear the body in the shoulders' hanging ranges",
+      fix: "give the shoulders enough range for the arms and hands to hang clear",
+    });
   const abduction: number = AutoMovieEngineMath.bracketedBisection(
     sinks,
     0,
@@ -151,5 +164,5 @@ export function standRelaxedSolve(
     const joint: IAutoMovieJointPose = body.projection.values(bone, 0, abduction, 0);
     angles[bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
   }
-  return angles;
+  return { success: true, value: angles };
 }

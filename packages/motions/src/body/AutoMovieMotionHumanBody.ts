@@ -41,6 +41,27 @@ export namespace AutoMovieMotionHumanBody {
     anthropometry?: IAutoMovieHumanBodyAnthropometry,
     sex?: AutoMovieHumanSex,
   ): IAutoMovieMotionHumanBody {
+    const prepared: ReturnType<typeof createResult> = createResult(skeleton, profile, anthropometry, sex);
+    if (!prepared.success)
+      throw new RangeError(prepared.errors[0]?.reason ?? "The shoulders cannot support the relaxed stance");
+    return prepared.value;
+  }
+
+  /**
+   * Derive the motion body and report a refused quiet stance as data.
+   *
+   * @param skeleton The canonical rig.
+   * @param profile Its physical profile.
+   * @param anthropometry Optional measurements from the person's generator.
+   * @param sex The person's sex, when the rig has a human identity.
+   * @returns The prepared body, or a finding for the shoulders' quiet stance.
+   */
+  export function createResult(
+    skeleton: IAutoMovieSkeleton,
+    profile: IAutoMoviePhysicalProfile,
+    anthropometry?: IAutoMovieHumanBodyAnthropometry,
+    sex?: AutoMovieHumanSex,
+  ): ReturnType<typeof createHumanBody> {
     return createHumanBody(skeleton, profile, anthropometry, sex);
   }
 

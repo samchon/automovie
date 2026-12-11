@@ -7,6 +7,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
@@ -17,6 +18,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -25,6 +27,9 @@ import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHuman
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { HUMAN_FOOT_ROTATION_PITCH } from "../foot-support/HUMAN_FOOT_ROTATION_PITCH";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
@@ -40,8 +45,6 @@ import { prepareBounceToe } from "./prepareBounceToe";
 import { prepareFootBounceRepeat } from "./prepareFootBounceRepeat";
 import { prepareFootCommandFrame } from "./prepareFootCommandFrame";
 import { rockerHeight } from "./rockerHeight";
-import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Bounce a seated foot's heel about its planted ball.
@@ -51,42 +54,52 @@ export function footBounce<Instant extends string>(
   props:
     | IAutoMovieMotionHumanFoot.IBounce<Instant>
     | IAutoMovieMotionHumanFoot.IBounceByCount<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
   const { phases, side } = props;
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
-  forward(props.end, start, end);
+  const windowed: ReturnType<typeof forward> = forward(context, props.end, start, end);
+  if (!windowed.success) return windowed;
   const foot: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[side];
   if (entry.base.kind !== "seated" || !foot.planted)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "base",
       axis: "base",
       value: entry.base.kind,
       reason: "heel bouncing needs a seated entry with the bouncing foot planted",
       fix: "sit and plant the bouncing foot before the bounce",
-    });
+    }], start, foot.ankle);
   const counted = "count" in props;
-  const count: number | undefined = counted
-    ? HumanMotionBound.integer("count", props.count)
-    : undefined;
+  const count: number | undefined = counted ? props.count : undefined;
+  if (count !== undefined) {
+    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", count, {
+      kind: "range", minimum: 1, maximum: null, whole: true, unit: "",
+    });
+    if (!admitted.success) return admitted;
+  }
   const period: number = counted ? (end - start) / props.count : 1 / props.rate;
   const beats: number = count ?? Math.floor((end - start) / period);
-  if (period <= 0 || beats < 1)
-    throw createHumanMotionAbort({
+  if (!(period > 0 && Number.isFinite(period)) || !Number.isInteger(beats) || beats < 1)
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: counted ? "count" : "rate",
       value: counted ? props.count : props.rate,
       reason: "the window must hold at least one complete positive beat",
       fix: "give the window more time or choose a positive rate that fits",
-    });
-  const frame: IFootCommandFrame = prepareFootCommandFrame(
+    }], start, foot.ankle);
+  const bound: ReturnType<typeof prepareFootCommandFrame> = prepareFootCommandFrame(
     context,
     side,
     "bounce",
     start,
   );
-  const opening: IAutoMovieRigidTransform | undefined = frame.at?.(0);
+  if (!bound.success) return bound;
+  const frame: IFootCommandFrame = bound.value;
+  const opened: IAutoMovieResult<IAutoMovieRigidTransform | undefined, IAutoMovieMotionError, null> =
+    readHumanValidation(context, () => frame.at?.(0));
+  if (!opened.success) return opened;
+  const opening: IAutoMovieRigidTransform | undefined = opened.value;
   const toes = `${side}Toes` as const;
   const knee = `${side}LowerLeg` as const;
   const posed: IAutoMovieResolvedBones = preparePoseBones(body, [knee])(
@@ -125,10 +138,10 @@ export function footBounce<Instant extends string>(
     ),
   );
   const maximum: number = heelHeight.at(limit) - heelHeight.cosine;
-  if (counted
-    ? props.angle <= 0 || limit < props.angle
-    : props.lift <= 0 || maximum < props.lift)
-    throw refuseRocker(true);
+  if (!(counted
+    ? props.angle > 0 && props.angle <= limit
+    : props.lift > 0 && props.lift <= maximum))
+    return refuseRocker(true);
   const peak: number = counted
     ? props.angle
     : heelHeight.angle(heelHeight.cosine + props.lift);
@@ -150,34 +163,32 @@ export function footBounce<Instant extends string>(
     1 - AutoMovieEngineFilmTolerance.RIGID / (2 * radius),
   ));
   const segments: number = Math.max(1, Math.ceil((15 * peak) / (8 * step)));
-  const rise: IBounceKey[] = Array.from(
-    { length: segments + 1 },
-    (_: unknown, index: number): IBounceKey => {
-      const u: number = index / segments;
-      const angle: number = peak * share(u);
-      const rotated: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.multiply(rotation, HUMAN_FOOT_ROTATION_PITCH(angle));
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        pivot,
-        AutoMovieEngineQuaternion.rotateVector(rotated, ball),
-      );
-      const flexion: number =
-        angle === 0 ? toeFlexion : (correction?.(angle, point, rotated) ?? toeFlexion);
-      if (flexion > (toeRange?.maximum ?? Infinity) ||
-            flexion < (toeRange?.minimum ?? -Infinity))
-        throw refuseRocker();
-      return {
-        goal: {
-          type: index === 0 || index === segments ? "stop" : "pass",
-          time: (period * u) / 2,
-          goal: { point, bend: localBend, rotation: rotated, reach: "exact" },
-          pose: entry.pose,
-          ...(opening === undefined ? {} : { frame: opening }),
-        },
-        flexion,
-      };
-    },
-  );
+  const rise: IBounceKey[] = [];
+  for (let index: number = 0; index <= segments; ++index) {
+    const u: number = index / segments;
+    const angle: number = peak * share(u);
+    const rotated: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.multiply(rotation, HUMAN_FOOT_ROTATION_PITCH(angle));
+    const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      pivot,
+      AutoMovieEngineQuaternion.rotateVector(rotated, ball),
+    );
+    const flexion: number =
+      angle === 0 ? toeFlexion : (correction?.(angle, point, rotated) ?? toeFlexion);
+    if (flexion > (toeRange?.maximum ?? Infinity) ||
+          flexion < (toeRange?.minimum ?? -Infinity))
+      return refuseRocker();
+    rise.push({
+      goal: {
+        type: index === 0 || index === segments ? "stop" : "pass",
+        time: (period * u) / 2,
+        goal: { point, bend: localBend, rotation: rotated, reach: "exact" },
+        pose: entry.pose,
+        ...(opening === undefined ? {} : { frame: opening }),
+      },
+      flexion,
+    });
+  }
   const keys: IBounceKey[] = [
     ...rise,
     ...rise.slice(0, -1).reverse().map(
@@ -187,7 +198,7 @@ export function footBounce<Instant extends string>(
       }),
     ),
   ];
-  const leg: IAutoMovieMotionHumanPreparedLimb = fitFootCommand(
+  const fitted: ReturnType<typeof fitFootCommand> = fitFootCommand(
     context,
     side,
     "bounce",
@@ -197,7 +208,9 @@ export function footBounce<Instant extends string>(
     frame.input,
     refuseRocker,
   );
-  admitBounceRocker(
+  if (!fitted.success) return fitted;
+  const leg: IAutoMovieMotionHumanPreparedLimb = fitted.value;
+  const rocked: ReturnType<typeof admitBounceRocker> = admitBounceRocker(
     context,
     side,
     leg,
@@ -207,6 +220,10 @@ export function footBounce<Instant extends string>(
     heel,
     refuseRocker,
   );
+  if (!rocked.success) {
+    const warnings: IAutoMovieMotionError[] = [...(fitted.warnings ?? []), ...(rocked.warnings ?? [])];
+    return warnings.length === 0 ? rocked : { ...rocked, warnings };
+  }
   const toe: IAutoMovieMotionHumanPreparedJoint | undefined = correction === undefined
     ? undefined
     : prepareHumanJointTrack({
@@ -234,7 +251,7 @@ export function footBounce<Instant extends string>(
             : beat * period + keys[key]!.goal.time));
   const repeat = prepareFootBounceRepeat(times, beats);
   const window = { start, end };
-  return prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: [
       {
         ...leg, ...window,
@@ -252,11 +269,12 @@ export function footBounce<Instant extends string>(
       { name: "heelDown", time: end },
     ] } : {}),
   });
+  return { ...fitted, value };
 
-  function refuseRocker(reportRange: boolean = false): HumanMotionAbort {
+  function refuseRocker(reportRange: boolean = false): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     if (!counted)
-      return footLiftRefusal(side, props.lift, reportRange ? maximum : undefined);
-    return createHumanMotionAbort({
+      return footLiftRefusal(context, start, side, props.lift, reportRange ? maximum : undefined);
+    return humanValidationFailure(context, [{
       kind: "reach",
       axis: "angle",
       value: props.angle,
@@ -265,6 +283,6 @@ export function footBounce<Instant extends string>(
         : {}),
       reason: `the ${side} foot cannot rock ${props.angle.toFixed(3)} degrees on the planted ball`,
       fix: "ask for a smaller positive rocker angle with the foot planted flat",
-    });
+    }], start, foot.ankle);
   }
 }

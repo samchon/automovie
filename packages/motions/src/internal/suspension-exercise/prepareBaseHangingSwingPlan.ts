@@ -5,6 +5,7 @@ import {
   AutoMovieEngineMotionProfile,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  type IAutoMovieEngineKernelError,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
@@ -24,6 +25,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IBaseHangingSwingPlan } from "./IBaseHangingSwingPlan";
 import type { HangHoldAnchor } from "./HangHoldAnchor";
 import { readHangHoldAnchor } from "./readHangHoldAnchor";
@@ -142,7 +144,11 @@ export function prepareBaseHangingSwingPlan(
     moment += inertia.x * local.x ** 2 + inertia.y * local.y ** 2 + inertia.z * local.z ** 2 +
       weight * AutoMovieEngineVector3.dot(offset, offset);
   }
-  const profile: AutoMovieEngineMotionProfile.IPendulumPlan = AutoMovieEngineMotionProfile.prepare(
+  const prepared: IAutoMovieResult<
+    AutoMovieEngineMotionProfile.IPendulumPlan,
+    IAutoMovieEngineKernelError<AutoMovieEngineMotionProfile.ProfileRefusal>,
+    null
+  > = AutoMovieEngineMotionProfile.prepare(
     {
       type: "pendulum",
       start: 0,
@@ -150,6 +156,11 @@ export function prepareBaseHangingSwingPlan(
       pendulum: { rest: 0, mass, moment, arm },
     },
   );
+  const warnings: IAutoMovieMotionError[] = (prepared.warnings ?? []).map(locate);
+  const notices: { warnings?: IAutoMovieMotionError[] } = warnings.length === 0 ? {} : { warnings };
+  if (!prepared.success)
+    return { success: false, value: null, errors: prepared.errors.map(locate), ...notices };
+  const profile: AutoMovieEngineMotionProfile.IPendulumPlan = prepared.value;
   const opening: number = Math.atan2(axis.z * radial.x - axis.x * radial.z, -radial.y) /
     AutoMovieEngineQuaternion.DEG2RAD;
   const hips: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
@@ -166,7 +177,20 @@ export function prepareBaseHangingSwingPlan(
     supports,
     admitEnd,
   };
-  return { success: true, value };
+  return { success: true, value, ...notices };
+
+  function locate(source: IAutoMovieEngineKernelError<AutoMovieEngineMotionProfile.ProfileRefusal>): IAutoMovieMotionError {
+    return toHumanMotionError({
+      kind: source.cause === "libration" ? "parameter" : "affordance",
+      performer: context.subject,
+      axis: source.cause === "libration" ? "amplitude" : "holds",
+      value: source.value,
+      feasible: source.feasible,
+      reason: source.reason,
+      fix: source.fix,
+      source,
+    }, context.offset, pivot, source.severity);
+  }
 
   function admitEnd(to: number): ReturnType<IBaseHangingSwingPlan["admitEnd"]> {
     if (to !== end)
