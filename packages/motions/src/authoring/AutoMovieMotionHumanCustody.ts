@@ -108,7 +108,7 @@ export namespace AutoMovieMotionHumanCustody {
     frame: IAutoMovieMotionHumanCustody.IWristReleaseFrame,
     target: IAutoMovieVector3,
     speed: number,
-  ): IAutoMovieVector3 {
+  ): ReturnType<typeof custodyWristLaunchDirection> {
     return custodyWristLaunchDirection(frame, target, speed);
   }
 
