@@ -8,6 +8,7 @@ import { checkMartialForms } from "./checkMartialForms";
 import { checkPlaygroundCues } from "./checkPlaygroundCues";
 import { checkPlaygroundScheduleCuts } from "./checkPlaygroundScheduleCuts";
 import type { checkSceneTakes } from "./checkSceneTakes";
+import { checkSportImpacts } from "./checkSportImpacts";
 import { checkTourists } from "./checkTourists";
 import { checkVehicleScenes } from "./checkVehicleScenes";
 import { checkVictoryLap } from "./checkVictoryLap";
@@ -78,6 +79,7 @@ export namespace sceneChecks {
       readers: checkLowTableScramble.READERS,
       probe: null,
     },
+    { name: "Golf and baseball impacts", readers: checkSportImpacts.READERS, probe: null },
     {
       name: "vehicles",
       readers: checkVehicleScenes.READERS,

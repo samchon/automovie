@@ -31,10 +31,7 @@ export const MISSING_COMMANDS = {
   goalkeeperDiveRight: 4965,
   slidingTackle: 4965,
   hammerTurn: 4931,
-  golfDrive: 4933,
-  golfPutt: 4933,
   splitStep: 4862,
-  baseballHit: 4935,
 
   // Fight and combat.
   armWrestle: 4945,

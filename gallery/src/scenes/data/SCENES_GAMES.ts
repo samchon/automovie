@@ -12,6 +12,16 @@ import { SceneBuild } from "./SceneBuild";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
 import { TAKE_OFF } from "./TAKE_OFF";
 import { battingAddress, golfAddress, racketReady } from "./sportAddress";
+import {
+  BASEBALL_HIT,
+  BASEBALL_PITCH,
+  DRIVE_BALL,
+  GOLF_DRIVE,
+  GOLF_PUTT,
+  GREEN_TOP,
+  PITCH_AIR_TIME,
+  PUTT_BALL,
+} from "./sportImpact";
 import { floorTumble } from "./tumblingCourse";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
@@ -259,8 +269,6 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "at-bat",
-      // The hit still needs a public strike that keeps both hands on the bat.
-      refusedUntil: 4935,
       title: "At bat",
       summary:
         "A pitcher winds up and throws overarm to the plate; the batter, set in his stance, swings and drives it into the field, where the shortstop charges the ground ball; the catcher holds her crouch behind the plate.",
@@ -272,19 +280,16 @@ export const SCENES_GAMES: readonly IScene[] = [
     "baseball",
     [
       person("pit", "m2", 0, 6, 180, [
-        act("pickUp", { prop: "baseball", handle: "grip", lift: 0.1 }),
-        act("stand", { hold: 1 }),
-        act(
-          "throwObject",
-          { style: "overarm", target: at("cat", "palmLeft"), prop: "baseball" },
-          { anchor: "pit" },
-        ),
+        act("pickUp", { prop: "baseball", hand: "right", handle: "grip", lift: 0.1 }),
+        act("stand", { hold: 2.8 }),
+        act("pass", BASEBALL_PITCH, { anchor: "pit" }),
       ]),
       // A right-handed batter faces the plate from its first-base side, the
       // bat taken up from beside his back foot.
       person("bat", "m1", 0.9, 0.7, 270, [
         act("pickUp", {
           prop: "bat",
+          hand: "right",
           handle: "primaryGrip",
           lift: 0.05,
           use: { tip: "strike", line: "along" },
@@ -292,13 +297,11 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("baseball", battingAddress("bat")),
         act(
           "baseballHit",
+          BASEBALL_HIT,
           {
-            tool: "bat",
-            ball: "baseball",
-            target: { kind: "point", frame: "world", at: { x: -8, y: 0, z: 25 } },
-            speed: 38,
+            anchor: "hit",
+            sync: { of: "pit", event: "release", align: "impact", offset: PITCH_AIR_TIME },
           },
-          { anchor: "hit", sync: { of: "pit", event: "stroke", offset: -0.3 } },
         ),
       ]),
       person("cat", "f2", 0, 0, 0, [
@@ -310,7 +313,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act(
           "fieldGrounder",
           { hold: 1.8 },
-          { sync: { of: "hit", event: "stroke", offset: 0.4 } },
+          { sync: { of: "hit", event: "impact", offset: 0.4 } },
         ),
       ]),
     ],
@@ -529,8 +532,6 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "golf",
-      // The golf strokes have no public template until #4933.
-      refusedUntil: 4933,
       title: "Golf",
       summary:
         "One golfer takes his driver, addresses the ball and drives it down the fairway; another reads the green and holes her putt.",
@@ -545,17 +546,13 @@ export const SCENES_GAMES: readonly IScene[] = [
       person("g1", "m1", -1, 0, 0, [
         act("pickUp", {
           prop: "driver",
+          hand: "right",
           handle: "primaryGrip",
           lift: 0.05,
           use: { tip: "head", line: "along" },
         }),
         act("racket", golfAddress("driver", 0.8)),
-        act("golfDrive", {
-          tool: "driver",
-          ball: "golfBall",
-          target: { kind: "point", frame: "world", at: { x: 60, y: 0, z: 0.6 } },
-          speed: 70,
-        }),
+        act("golfDrive", GOLF_DRIVE),
         act("look", {
           target: { kind: "point", frame: "world", at: { x: 40, y: 15, z: 0.6 } },
           duration: 1.6,
@@ -563,31 +560,30 @@ export const SCENES_GAMES: readonly IScene[] = [
       ]),
       // On the green she crouches behind the ball to read the line, then
       // addresses it and rolls it into the cup.
-      person("g2", "f1", 2.35, 1.1, 0, [
-        act("pickUp", {
-          prop: "putter",
-          handle: "primaryGrip",
-          lift: 0.05,
-          use: { tip: "head", line: "along" },
-        }),
-        act("crouch", { depth: "full", hold: 1.2 }),
-        act("racket", golfAddress("putter", 0.6)),
-        act("golfPutt", {
-          tool: "putter",
-          ball: "puttBall",
-          target: { kind: "prop", subject: "green", point: "cup" },
-          speed: 1.4,
-        }),
-        act("look", { target: { kind: "prop", subject: "green", point: "cup" }, duration: 1.5 }),
-      ]),
+      {
+        ...person("g2", "f1", 2.35, 1.1, 0, [
+          act("pickUp", {
+            prop: "putter",
+            hand: "right",
+            handle: "primaryGrip",
+            lift: 0.05,
+            use: { tip: "head", line: "along" },
+          }),
+          act("crouch", { depth: "full", hold: 1.2 }),
+          act("racket", golfAddress("putter", 0.6)),
+          act("golfPutt", GOLF_PUTT),
+          act("look", { target: { kind: "prop", subject: "green", point: "cup" }, duration: 1.5 }),
+        ]),
+        y: GREEN_TOP,
+      },
     ],
     [
       // Each club stands on its sole beside its golfer's right foot.
       object("driver", "createGolfClub", "driver", -1.35, 0.25),
-      object("golfBall", "createBall", "golf", -0.92, 0.62, 0, 0.0214),
-      { ...object("green", "createPuttingGreen", undefined, 3.4, 1.5), fixed: true },
-      object("putter", "createGolfClub", "putter", 2.05, 1.2),
-      object("puttBall", "createBall", "golf", 2.4, 1.5, 0, 0.0214),
+      object("golfBall", "createBall", "golf", DRIVE_BALL.x, DRIVE_BALL.z, 0, DRIVE_BALL.y),
+      { ...object("green", "createPuttingGreen", undefined, 3.4, 1.5, 0, GREEN_TOP), fixed: true },
+      object("putter", "createGolfClub", "putter", 2.05, 1.2, 0, GREEN_TOP),
+      object("puttBall", "createBall", "golf", PUTT_BALL.x, PUTT_BALL.z, 0, PUTT_BALL.y),
     ],
   ),
   scene(
@@ -675,7 +671,7 @@ export const SCENES_GAMES: readonly IScene[] = [
             // flight solver fits the arrival against the real receiving face.
             push: 0.16,
             velocity: { x: 3.8, y: 4.15, z: 0.15 },
-            twists: 0,
+            twists: 0.5,
             bar: "bar",
             mat: { type: "site", entity: "mat", site: "surface" },
             frequency: 5,
