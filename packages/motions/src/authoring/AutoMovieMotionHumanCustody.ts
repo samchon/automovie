@@ -30,6 +30,7 @@ import { custodyLaunch } from "../internal/custody/custodyLaunch";
 import { custodyLoose } from "../internal/custody/custodyLoose";
 import { custodyMass } from "../internal/custody/custodyMass";
 import { custodyMeasurePush } from "../internal/custody/custodyMeasurePush";
+import { custodyMount } from "../internal/custody/custodyMount";
 import { custodyMove } from "../internal/custody/custodyMove";
 import { custodyPace } from "../internal/custody/custodyPace";
 import { custodyPlace } from "../internal/custody/custodyPlace";
@@ -905,6 +906,26 @@ export namespace AutoMovieMotionHumanCustody {
     props: IAutoMovieMotionHumanCustody.IMove<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     return custodyMove<Instant>(context, props);
+  }
+
+  /**
+   * Let a named prop ride another prop's contact from an authored cue.
+   *
+   * Stage the two contacts together at the cue. The mounted prop keeps its
+   * world pose at the change of custody and then follows the receiver.
+   * Use `place` to set down a prop this performer's hand holds.
+   *
+   * @param context The occurrence providing both props.
+   * @param props The two props, receiving contact and custody cue.
+   * @returns The part that publishes the mount.
+   * @throws {AutoMovieMotionHumanRefusal} For a self mount, an independently
+   *   driven or held source, or an absent receiving contact.
+   */
+  export function mount<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanCustody.IMount<Instant>,
+  ): IAutoMovieMotionHumanPreparedPart {
+    return custodyMount(context, props);
   }
 
   /**

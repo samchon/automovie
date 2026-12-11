@@ -384,6 +384,22 @@ export namespace IAutoMovieMotionHumanCustody {
     end?: Instant;
   }
 
+  /** Transfer an unheld prop to a contact on another prop at an authored cue. */
+  export interface IMount<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** The instant the receiving prop takes custody. */
+    time: Instant;
+    /** A loose prop or a prop currently on another carrier. */
+    prop: string;
+    /** The prop that receives it. */
+    onto: string;
+    /** The receiving prop's contact that carries it. */
+    point: string;
+  }
+
   /**
    * A held prop moved along an authored path of poses.
    *

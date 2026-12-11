@@ -11,3 +11,17 @@ A deflection replaces the inward speed with the restitution-scaled outward speed
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 The writer reads one effector position and normal, the borrowed approach at two instants, and the portable sphere data already used by the outgoing flight. It checks optional tangency once before publishing a launch. Playback does not refit the contact.
+
+# src/authoring/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.mount
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Give the source prop, the receiving prop and its contact, and the cue where the two are staged together.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+Preparation admits the receiver's declared contact. The performance's existing mount timeline carries the source from the same world pose after the cue.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The command emits one time-stamped mount, with no added body tracks.

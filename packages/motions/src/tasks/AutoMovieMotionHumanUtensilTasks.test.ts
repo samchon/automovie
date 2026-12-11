@@ -51,13 +51,14 @@ describe("tasks utensil template plan", () => {
   };
 
   /**
-   * Preserve the spoon's grip and authored loading and lift times.
+   * Preserve the spoon's grip and transfer the portion at the authored cue.
    *
    * @evidence contracts/development/testing.md#behavioral-verification The public scoop uses held entry custody and refuses a loading phase with no time.
    * @evidence contracts/development/testing.md#independent-expectations The fixture's 0.25 s loading and 0.5 s lift give fixed cue times independent of its arm fit.
    */
-  test("Scoop preserves the entered grip and keeps the loading and lift cues", async () => {
+  test("Scoop transfers food at the loading cue and keeps the entered grip", async () => {
     const { body, posture, right, rightFrame }: IUtensils = await utensils();
+    const food: IAutoMovieMotionHumanProp = { subject: "food", frame: rightFrame, points: {} };
     const course: AutoMovieMotionHumanUtensilTasks.IScoop = {
       spoon: right.subject,
       side: "right",
@@ -65,19 +66,26 @@ describe("tasks utensil template plan", () => {
       ready: ORIGIN,
       loaded: { ...ORIGIN, position: { x: 0, y: 0, z: 0.005 } },
       lifted: { ...ORIGIN, position: { x: 0, y: 0.005, z: 0.005 } },
+      food: { prop: food.subject, point: "tip" },
       scoopSeconds: 0.25,
       liftSeconds: 0.5,
     };
     const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.IScoop> =
       motionActionContext(body, course, {
         posture,
-        props: [right],
+        props: [right, food],
         holds: { right: right.subject },
       });
     const plan: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanUtensilTasks.scoop(context);
     assertEvents(plan, "scooped", [["loading", 0], ["scooped", 0.25], ["lifted", 0.75]]);
     assertGrip(plan, right.subject, "right");
+    assert.deepEqual(plan.mounts, [{
+      prop: food.subject,
+      onto: right.subject,
+      point: "tip",
+      start: 1 / 3,
+    }]);
     assert.deepEqual(plan.interrupts.handToFace?.[0]?.window, { start: 1, end: 1 });
     assert.ok(plan.interrupts.handToFace?.[0]?.keep?.includes("grip"));
     assertRefusal(
@@ -87,6 +95,14 @@ describe("tasks utensil template plan", () => {
       }),
       "parameter",
       "scoopSeconds",
+    );
+    assertRefusal(
+      () => AutoMovieMotionHumanUtensilTasks.scoop({
+        ...context,
+        params: { ...course, food: { prop: food.subject, point: "missing" } },
+      }),
+      "affordance",
+      "point",
     );
   });
 

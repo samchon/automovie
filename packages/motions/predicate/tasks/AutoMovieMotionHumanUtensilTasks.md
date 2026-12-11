@@ -2,11 +2,11 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The spoon is held at entry. Poses use the authored course frame and the loading and lift durations are in seconds.
+The spoon is held at entry. Its poses use the authored course frame, and the durations are in seconds. An optional food portion begins riding the spoon at `scooped`.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The named loading and lift phases key a single custody move at the three authored poses. The entered support and spoon grip continue through both phases.
+The named loading and lift phases key a single custody move. An authored portion mounts at the transition between them. The entered support and spoon grip continue through both phases.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
@@ -24,4 +24,4 @@ The three required transforms establish the entry, loading and lift keys. Positi
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-The contract supplies only the held subject, the entered hand and the authored course. It reuses rigid poses and a frame target and lets the scene bind the resulting cue to its food.
+The contract reuses rigid poses and a frame target for the course. The optional portion adds only the food subject and the contact that carries it.

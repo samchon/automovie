@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
@@ -25,6 +26,7 @@ export function prepareHumanScoop(
     ready,
     loaded,
     lifted,
+    food,
     scoopSeconds,
     liftSeconds,
   }: AutoMovieMotionHumanUtensilTasks.IScoop = context.params;
@@ -46,22 +48,31 @@ export function prepareHumanScoop(
         { name: "lifted", length: 0, fixed: true },
       ],
     });
+  const parts: IAutoMovieMotionHumanPreparedPart[] = [
+    AutoMovieMotionHumanCustody.move(context, {
+      phases,
+      prop: spoon,
+      lead: side,
+      frame,
+      path: [
+        { time: "start", pose: ready },
+        { time: "scooped", pose: loaded },
+        { time: "lifted", pose: lifted },
+      ],
+    }),
+  ];
+  if (food !== undefined)
+    parts.push(AutoMovieMotionHumanCustody.mount(context, {
+      phases,
+      time: "scooped",
+      prop: food.prop,
+      onto: spoon,
+      point: food.point,
+    }));
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanCustody.move(context, {
-        phases,
-        prop: spoon,
-        lead: side,
-        frame,
-        path: [
-          { time: "start", pose: ready },
-          { time: "scooped", pose: loaded },
-          { time: "lifted", pose: lifted },
-        ],
-      }),
-    ],
+    parts,
     decisive: "scooped",
     family: "scoop",
     interrupts: AutoMovieMotionHumanCut.table({
