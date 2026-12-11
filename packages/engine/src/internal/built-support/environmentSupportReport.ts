@@ -63,10 +63,10 @@ export function environmentSupportReport(
     .map(
       (surface: IAutoMovieSurface): IEnvironmentSupportReportFace => ({
         id: surface.id,
-        readGap: prepareGap(AutoMovieEngineProp.preparePropSupportGap, {
+        readGap: prepareGap(() => AutoMovieEngineProp.preparePropSupportGap({
           polygon: AutoMovieEngineSpace.surfaceFootprint(surface),
           height: surface,
-        }),
+        })),
       }),
     );
 
@@ -141,9 +141,9 @@ export function environmentSupportReport(
       const faces = modelRestFaces(piece.parts, piece.matrix, tolerance);
       piece.faces = {
         upward: faces.upward.map((face) =>
-          prepareGap(AutoMovieEngineProp.preparePropSupportGap, face),
+          prepareGap(() => AutoMovieEngineProp.preparePropSupportGap(face)),
         ),
-        downward: faces.downward.map((face) => prepareGap(prepareUndersideGap, face)),
+        downward: faces.downward.map((face) => prepareGap(() => prepareUndersideGap(face))),
       };
     }
 
