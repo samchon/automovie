@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionBird } from "../../../entity/AutoMovieMotionBird";
+import { bindEntityRootMotion } from "../../nonhuman-transport/bindEntityRootMotion";
 import { prepareBirdWingJoints } from "../prepareBirdWingJoints";
 
 /**
@@ -27,11 +28,35 @@ export function bindWings<Link extends string>(
   const { entity, wings }: AutoMovieMotionBird.IBindWings<Link> = props;
   const wing: ReturnType<typeof AutoMovieEngineMotionWing.prepare> =
     AutoMovieEngineMotionWing.prepare(wings);
-  if (!wing.success) return wing;
   const joints: ReturnType<typeof prepareBirdWingJoints<Link>> =
-    prepareBirdWingJoints(entity, wings);
-  if (!joints.success) return joints;
+    prepareBirdWingJoints(entity, wings, wing.success);
+  const warnings: AutoMovieMotionBird.IBindingError[] = [
+    ...(wing.warnings?.map((error) => ({
+      ...error,
+      path: "$input.wings" + error.path.slice("$input".length),
+    })) ?? []),
+    ...(joints.warnings ?? []),
+  ];
+  const advice = warnings.length === 0 ? {} : { warnings };
+  if (!wing.success || !joints.success) {
+    const rigRefused = !joints.success &&
+      joints.errors.some((error) => error.axis === "entity.rig");
+    return {
+      success: false,
+      value: rigRefused ? null : bindEntityRootMotion(entity, course).value,
+      errors: [
+        ...(wing.success ? [] : wing.errors.map((error) => ({
+          ...error,
+          path: "$input.wings" + error.path.slice("$input".length),
+        }))),
+        ...(joints.success ? [] : joints.errors),
+      ],
+      ...advice,
+    };
+  }
   const { start, end }: AutoMovieEngineMotionFlight.IPlan = course;
+  if (end === start)
+    return { ...bindEntityRootMotion(entity, course), ...advice };
   const travels: (t: number) => IAutoMovieMotionPose<Link>["travels"] =
     wing.value.frequency === 0
       ? (): IAutoMovieMotionPose<Link>["travels"] => ({})
@@ -70,5 +95,6 @@ export function bindWings<Link extends string>(
         }),
       ),
     },
+    ...advice,
   };
 }

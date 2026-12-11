@@ -2,13 +2,13 @@ import {
   AutoMovieEngineMotionChain,
   type IAutoMovieEngineMotionChainHinges,
   type IAutoMovieEngineMotionChainWaveSerpenoid,
-  type IAutoMovieEngineRefusal,
+  type IAutoMovieEngineKernelError,
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { serpentine as serpentineImplementation } from "../internal/nonhuman-propulsion/snake-motion/serpentine";
@@ -16,6 +16,12 @@ import { serpentinePose as serpentinePoseImplementation } from "../internal/nonh
 
 /** Action templates for snake bodies. */
 export namespace AutoMovieMotionSnake {
+  /** A posed or held snake and the findings from preparing its wave. */
+  export type ISerpentinePoseResult<Link extends string> = IAutoMovieResult<
+    IAutoMovieMotionEntityPlan<Link>,
+    IAutoMovieEngineKernelError<IAutoMovieEngineMotionChainHinges.RefusalKind | "clock">
+  >;
+
   /** Link lengths and the authored wave, with the ground plane selected by the action. */
   export type ISerpentine = Omit<
     IAutoMovieEngineMotionChainWaveSerpenoid,
@@ -86,20 +92,14 @@ export namespace AutoMovieMotionSnake {
    * and last poses outside its window.
    *
    * @param props The snake, its hinges, the wave, its placement and window.
-   * @returns The snake's plan, or a refusal: the wave's own; `links` for
-   *   hinges or rest gaps off the wave's links; `hinge` for a hinge the wave
-   *   cannot turn or turns past its range; `clock` for an end not after the
-   *   start.
+   * @returns The snake's plan and any findings about its wave, hinges, or clock.
+   *   A refused wave holds the authored placement.
    * @throws {RangeError} When the entity's rig is not an admissible tree.
    * @see {@link AutoMovieEngineMotionChain.hinges} for the binding.
    */
   export function serpentinePose<Link extends string>(
     props: ISerpentinePose<Link>,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
-    | IAutoMovieEngineRefusal<
-        IAutoMovieEngineMotionChainHinges.RefusalKind | "clock"
-      > {
+  ): ISerpentinePoseResult<Link> {
     return serpentinePoseImplementation(props);
   }
 }

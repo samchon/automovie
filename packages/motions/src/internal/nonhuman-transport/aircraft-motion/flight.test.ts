@@ -94,7 +94,7 @@ describe("entity aircraft flight", () => {
       ],
     };
     const takeoff = aircraftFlight({ entity: AIRCRAFT, course });
-    if (!takeoff.success) throw new Error(takeoff.fix);
+    if (!takeoff.success) assert.fail(takeoff.errors.map((error) => error.reason).join("\n"));
     const plan = takeoff.value;
     equals(
       "takeoff cue names",
@@ -146,7 +146,7 @@ describe("entity aircraft flight", () => {
         ],
       },
     });
-    if (!landing.success) throw new Error(landing.fix);
+    if (!landing.success) assert.fail(landing.errors.map((error) => error.reason).join("\n"));
     const { instants, end, pose } = landing.value;
     equals(
       "landing cue names",
@@ -177,7 +177,7 @@ describe("entity aircraft flight", () => {
         ],
       },
     });
-    if (!display.success) throw new Error(display.fix);
+    if (!display.success) assert.fail(display.errors.map((error) => error.reason).join("\n"));
     const starts: readonly number[] = [4, 6, 9];
     predicate(
       "leg cues keep the glide, roll and loop in the authored order",
@@ -190,11 +190,16 @@ describe("entity aircraft flight", () => {
     const empty = aircraftFlight({
       entity: AIRCRAFT,
       course: { ...course, legs: [] },
+      propeller: "body",
     });
-    predicate(
-      "the course's missing-leg refusal is forwarded",
-      !empty.success && empty.type === "legs" && empty.axis === "legs",
+    assert.equal(empty.success, false);
+    assert.deepEqual(
+      empty.errors.map(({ cause, path }) => [cause, path]),
+      [["legs", "$input.course.legs"], ["propellerBinding", "$input.propeller"]],
     );
+    const held = empty.value.pose(empty.value.end + 1);
+    assert.ok(vclose(held.root.position, course.start.position));
+    assert.deepEqual(held.travels, {});
     bankedPass();
   });
 
@@ -236,7 +241,7 @@ describe("entity aircraft flight", () => {
       ],
     };
     const bound = aircraftFlight({ entity, course, propeller: "propeller" });
-    if (!bound.success) throw new Error(bound.fix);
+    if (!bound.success) assert.fail(bound.errors.map((error) => error.reason).join("\n"));
     const plan: IAutoMovieMotionEntityPlan<string> = bound.value;
     const travel = (t: number): number => plan.pose(t).travels.propeller!;
     const rate = (t: number): number =>
@@ -280,7 +285,7 @@ describe("entity aircraft flight", () => {
     );
 
     const glider = aircraftFlight({ entity, course });
-    if (!glider.success) throw new Error(glider.fix);
+    if (!glider.success) assert.fail(glider.errors.map((error) => error.reason).join("\n"));
     for (const time of [plan.start, cue("rotate"), level, landing, plan.end])
       equals(
         `an unbound aircraft keeps every joint at rest at ${time} s`,
@@ -293,7 +298,7 @@ describe("entity aircraft flight", () => {
       plan: passRoute(),
       propeller: "propeller",
     });
-    if (!pass.success) throw new Error(pass.fix);
+    if (!pass.success) assert.fail(pass.errors.map((error) => error.reason).join("\n"));
     const { start, end, pose } = pass.value;
     const turned = (t: number): number => pose(t).travels.propeller!;
     predicate(
@@ -316,10 +321,11 @@ describe("entity aircraft flight", () => {
     });
     predicate(
       "a fixed link refuses the binding",
-      !fixed.success &&
-        fixed.type === "propellerBinding" &&
-        fixed.axis === "propeller" &&
-        fixed.value === "body",
+      !fixed.success && fixed.errors.some((error) =>
+        error.cause === "propellerBinding" &&
+        error.axis === "propeller" &&
+        error.value === "body",
+      ),
     );
     const upright: IAutoMovieEntity<"body" | "hub"> = {
       ...AIRCRAFT,
@@ -347,10 +353,11 @@ describe("entity aircraft flight", () => {
     });
     predicate(
       "a hub turning about body +Y refuses its axis",
-      !tilted.success &&
-        tilted.type === "propellerBinding" &&
-        typeof tilted.value === "number" &&
-        nclose(tilted.value, 90),
+      !tilted.success && tilted.errors.some((error) =>
+        error.cause === "propellerBinding" &&
+        typeof error.value === "number" &&
+        nclose(error.value, 90),
+      ),
     );
   });
 
@@ -382,7 +389,7 @@ describe("entity aircraft flight", () => {
       entity: AIRCRAFT,
       plan: route.value,
     });
-    if (!flight.success) throw new Error(flight.fix);
+    if (!flight.success) assert.fail(flight.errors.map((error) => error.reason).join("\n"));
     const plan = flight.value;
     const instants = route.value.instants;
     const tight = aircraftAlong({
@@ -402,10 +409,11 @@ describe("entity aircraft flight", () => {
     );
     predicate(
       "the pass forwards the bank limit refusal",
-      !tight.success &&
-        tight.type === "bank" &&
-        tight.axis === "plan" &&
-        nclose(tight.feasible?.maximum ?? Infinity, 1),
+      !tight.success && tight.errors.some((error) =>
+        error.cause === "bank" &&
+        error.axis === "plan" &&
+        nclose(error.feasible?.maximum ?? Infinity, 1),
+      ),
     );
   }
 });

@@ -3,7 +3,7 @@ import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 /**
@@ -19,7 +19,7 @@ export function bindEntityRootMotion<Link extends string>(
   entity: IAutoMovieEntity<Link>,
   motion: IAutoMovieEngineMotionPlan,
   travels: (t: number) => IAutoMovieMotionPose<Link>["travels"] = (): IAutoMovieMotionPose<Link>["travels"] => ({}),
-): IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>> {
+): IAutoMovieResult.ISuccess<IAutoMovieMotionEntityPlan<Link>, never> {
   const { start, end, at, instants }: IAutoMovieEngineMotionPlan = motion;
   return {
     success: true,

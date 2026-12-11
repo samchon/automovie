@@ -26,7 +26,7 @@ import type { AutoMovieMotionAircraft } from "../../../entity/AutoMovieMotionAir
 export function readPropeller<Link extends string>(
   entity: IAutoMovieEntity<Link>,
   propeller: Link,
-): number | AutoMovieMotionAircraft.IBindingRefusal {
+): number | AutoMovieMotionAircraft.IPropellerError {
   const joint = entity.rig.bones.find(({ bone }) => bone === propeller)?.joint;
   if (
     joint?.type !== "continuous" ||
@@ -34,11 +34,15 @@ export function readPropeller<Link extends string>(
     joint.interlock !== undefined
   )
     return {
-      success: false,
-      type: "propellerBinding",
+      domain: "constraint",
+      kind: "type",
+      severity: "error",
+      cause: "propellerBinding",
       axis: "propeller",
+      path: "$input.propeller",
       value: propeller,
       feasible: null,
+      expected: "an independent continuous joint",
       reason: "The propeller requires an independent continuous joint.",
       fix: "Name a free continuous propeller joint turning about the body's +Z.",
     };
@@ -54,16 +58,20 @@ export function readPropeller<Link extends string>(
     (Math.atan2(Math.hypot(axis.x, axis.y), Math.abs(axis.z)) * 180) / Math.PI;
   if (error > AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE)
     return {
-      success: false,
-      type: "propellerBinding",
+      domain: "constraint",
+      kind: "range",
+      severity: "error",
+      cause: "propellerBinding",
       axis: "propeller",
+      path: "$input.propeller",
       value: error,
       feasible: {
-        type: "range",
+        kind: "range",
         minimum: 0,
         maximum: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
         unit: "deg",
       },
+      expected: "the joint axis along the body's forward axis",
       reason: "The propeller's joint axis leaves the body's forward axis.",
       fix: "Turn the propeller joint about the body's +Z at rest.",
     };

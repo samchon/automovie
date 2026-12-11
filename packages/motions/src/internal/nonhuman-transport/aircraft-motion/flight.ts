@@ -1,10 +1,7 @@
 import { AutoMovieEngineMotionFlight } from "@automovie/engine";
-import type { IAutoMovieMotionPose } from "@automovie/interface";
-
 import type { AutoMovieMotionAircraft } from "../../../entity/AutoMovieMotionAircraft";
-import { bindEntityRootMotion } from "../bindEntityRootMotion";
+import { bindFlight } from "./bindFlight";
 import { preparePropellerTurn } from "./preparePropellerTurn";
-import { readPropeller } from "./readPropeller";
 
 /**
  * Stage a fixed-wing takeoff, flight or landing on authored legs, turning a
@@ -15,20 +12,13 @@ import { readPropeller } from "./readPropeller";
  */
 export function flight<Link extends string>(
   props: AutoMovieMotionAircraft.IFlight<Link>,
-): AutoMovieMotionAircraft.IResult<Link> | AutoMovieMotionAircraft.IBindingRefusal {
+): AutoMovieMotionAircraft.IResult<Link> {
   const { entity, course, propeller }: AutoMovieMotionAircraft.IFlight<Link> = props;
-  const sign: number | AutoMovieMotionAircraft.IBindingRefusal =
-    propeller === undefined ? 0 : readPropeller(entity, propeller);
-  if (typeof sign !== "number") return sign;
-  const prepared: ReturnType<typeof AutoMovieEngineMotionFlight.prepare> =
-    AutoMovieEngineMotionFlight.prepare(course);
-  if (!prepared.success) return prepared;
-  if (propeller === undefined) return bindEntityRootMotion(entity, prepared.value);
-  const turned: (t: number) => number = preparePropellerTurn(course, prepared.value);
-  return bindEntityRootMotion(
+  return bindFlight(
     entity,
-    prepared.value,
-    (t: number): IAutoMovieMotionPose<Link>["travels"] =>
-      ({ [propeller]: sign * turned(t) }) as IAutoMovieMotionPose<Link>["travels"],
+    AutoMovieEngineMotionFlight.prepare(course),
+    propeller,
+    (plan) => preparePropellerTurn(course, plan),
+    "$input.course",
   );
 }

@@ -1,12 +1,3 @@
-import type {
-  IAutoMovieEngineMotionChainHinges,
-  IAutoMovieEngineRefusal,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionPreparationSuccess,
-} from "@automovie/interface";
-
 import type { AutoMovieMotionSnake } from "../../../entity/AutoMovieMotionSnake";
 import { prepareChainWavePose } from "../prepareChainWavePose";
 
@@ -17,11 +8,7 @@ import { prepareChainWavePose } from "../prepareChainWavePose";
  */
 export function serpentinePose<Link extends string>(
   props: AutoMovieMotionSnake.ISerpentinePose<Link>,
-):
-  | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
-  | IAutoMovieEngineRefusal<
-      IAutoMovieEngineMotionChainHinges.RefusalKind | "clock"
-    > {
+): AutoMovieMotionSnake.ISerpentinePoseResult<Link> {
   const { entity, hinges, placement, start, end, ...wave } = props;
   return prepareChainWavePose(
     entity,

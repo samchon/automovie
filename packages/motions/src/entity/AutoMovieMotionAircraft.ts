@@ -1,12 +1,13 @@
 import {
   AutoMovieEngineMotionFlight,
-  type IAutoMovieEngineRefusal,
+  type IAutoMovieEngineKernelError,
 } from "@automovie/engine";
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieEntity,
+  IAutoMovieErrorRange,
   IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionPreparationSuccess,
-  IAutoMovieMotionTrajectoryFailure,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -46,16 +47,26 @@ export namespace AutoMovieMotionAircraft {
     propeller?: NoInfer<Link>;
   }
 
-  /** An entity pose plan or the owning flight kernel's refusal. */
-  export type IResult<Link extends string> =
-    | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
-    | IAutoMovieEngineRefusal<AutoMovieEngineMotionFlight.RefusalKind>;
-
   /** A missing or incompatible propeller link. */
-  export interface IBindingRefusal extends IAutoMovieMotionTrajectoryFailure {
+  export interface IPropellerError extends IAutoMovieConstraintError {
     /** The origin of the refusal. */
-    type: "propellerBinding";
+    readonly cause: "propellerBinding";
+
+    /** The binding field whose input or measured alignment failed. */
+    readonly axis: "propeller";
+
+    /** The allowable axis error, when the link otherwise admits rotation. */
+    readonly feasible: IAutoMovieErrorRange | null;
   }
+
+  /** A finding about the authored course or a named propeller. */
+  export type IError =
+    | IAutoMovieEngineKernelError<AutoMovieEngineMotionFlight.RefusalKind>
+    | IPropellerError;
+
+  /** The bound attempted motion and any findings about its course or rig. */
+  export type IResult<Link extends string> =
+    IAutoMovieResult<IAutoMovieMotionEntityPlan<Link>, IError>;
 
   /**
    * Stage a fixed-wing takeoff, flight or landing on authored legs.
@@ -78,14 +89,13 @@ export namespace AutoMovieMotionAircraft {
    * @see {@link https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/glider_handbook | FAA Glider Flying Handbook, chapters 5 and 7}
    * @see {@link https://www.befa.org/wp-content/uploads/2019/12/POH-Cessna-172S.pdf | Cessna 172S Pilot's Operating Handbook, sections 4 and 5}
    * @param props The entity, its course and any propeller.
-   * @returns The root pose plan, with the propeller turning and every other
-   *   rig joint at rest; the unchanged flight refusal for the legs, speed,
-   *   bank, roll, load or touchdown sink; or a `propellerBinding` refusal for
-   *   a propeller that is not a free continuous joint about the body's Z axis.
+   * @returns The root pose plan and any flight or propeller findings. A course
+   *   refusal retains its admitted prefix or held starting pose. A refused
+   *   propeller binding holds that joint at rest.
    */
   export function flight<Link extends string>(
     props: IFlight<Link>,
-  ): IResult<Link> | IBindingRefusal {
+  ): IResult<Link> {
     return flightImplementation<Link>(props);
   }
 
@@ -102,14 +112,12 @@ export namespace AutoMovieMotionAircraft {
    * @see {@link https://www.befa.org/wp-content/uploads/2019/12/POH-Cessna-172S.pdf | Cessna 172S Pilot's Operating Handbook, section 5}
    * @param props The entity, prepared trajectory, optional bank limit and any
    *   propeller.
-   * @returns The root pose plan, with the propeller turning and every other
-   *   rig joint at rest; the unchanged bank refusal when a declared bend
-   *   exceeds the limit; or a `propellerBinding` refusal for a propeller that
-   *   is not a free continuous joint about the body's Z axis.
+   * @returns The root pose plan and any bank or propeller findings. The plan
+   *   retains the attempted trajectory and holds a refused propeller at rest.
    */
   export function along<Link extends string>(
     props: IAlong<Link>,
-  ): IResult<Link> | IBindingRefusal {
+  ): IResult<Link> {
     return alongImplementation<Link>(props);
   }
 }

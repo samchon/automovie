@@ -1,12 +1,3 @@
-import type {
-  IAutoMovieEngineMotionChainHinges,
-  IAutoMovieEngineRefusal,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionPreparationSuccess,
-} from "@automovie/interface";
-
 import type { AutoMovieMotionFish } from "../../../entity/AutoMovieMotionFish";
 import { prepareChainWavePose } from "../prepareChainWavePose";
 
@@ -17,11 +8,7 @@ import { prepareChainWavePose } from "../prepareChainWavePose";
  */
 export function bodyTailPose<Link extends string>(
   props: AutoMovieMotionFish.IBodyTailPose<Link>,
-):
-  | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
-  | IAutoMovieEngineRefusal<
-      IAutoMovieEngineMotionChainHinges.RefusalKind | "clock"
-    > {
+): AutoMovieMotionFish.IBodyTailPoseResult<Link> {
   const { entity, hinges, placement, start, end, ...wave } = props;
   return prepareChainWavePose(
     entity,

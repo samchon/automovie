@@ -2,13 +2,13 @@ import {
   AutoMovieEngineMotionChain,
   type IAutoMovieEngineMotionChainHinges,
   type IAutoMovieEngineMotionChainWaveTransverse,
-  type IAutoMovieEngineRefusal,
+  type IAutoMovieEngineKernelError,
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -18,6 +18,12 @@ import {
 
 /** Body-wave actions for fish and eels. */
 export namespace AutoMovieMotionFish {
+  /** A posed or held fish and the findings from preparing its wave. */
+  export type IBodyTailPoseResult<Link extends string> = IAutoMovieResult<
+    IAutoMovieMotionEntityPlan<Link>,
+    IAutoMovieEngineKernelError<IAutoMovieEngineMotionChainHinges.RefusalKind | "clock">
+  >;
+
   /** Head-to-tail link lengths and a lateral wave in the body's own frame. */
   export type IBodyTail = Omit<
     IAutoMovieEngineMotionChainWaveTransverse,
@@ -93,19 +99,14 @@ export namespace AutoMovieMotionFish {
    * window.
    *
    * @param props The fish, its hinges, the wave, its placement and window.
-   * @returns The fish's plan, or a refusal: the wave's own; `links` for hinges
-   *   or rest gaps off the wave's links; `hinge` for a hinge the wave cannot
-   *   turn or turns past its range; `clock` for an end not after the start.
+   * @returns The fish's plan and any findings about its wave, hinges, or clock.
+   *   A refused wave holds the authored placement.
    * @throws {RangeError} When the entity's rig is not an admissible tree.
    * @see {@link AutoMovieEngineMotionChain.hinges} for the binding.
    */
   export function bodyTailPose<Link extends string>(
     props: IBodyTailPose<Link>,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
-    | IAutoMovieEngineRefusal<
-        IAutoMovieEngineMotionChainHinges.RefusalKind | "clock"
-      > {
+  ): IBodyTailPoseResult<Link> {
     return bodyTailPoseImplementation(props);
   }
 }

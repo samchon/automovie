@@ -28,6 +28,7 @@ export function preparePropellerTurn(
   course: AutoMovieEngineMotionFlight.IProps,
   plan: AutoMovieEngineMotionFlight.IPlan,
 ): (t: number) => number {
+  if (plan.legs.length === 0) return (): number => 0;
   const turn = (from: number, to: number, seconds: number): number => {
     const u: number = Math.min(seconds / THROTTLE_SECONDS, 1);
     return (

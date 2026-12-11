@@ -129,7 +129,7 @@ test("the bird flight law flaps and bounds the stock bird archetype on its own h
       deceleration: 2,
     },
   });
-  if (!result.success) assert.fail(`${result.axis}: ${result.fix}`);
+  if (!result.success) assert.fail(result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
   const plan: IAutoMovieMotionEntityPlan<string> = result.value;
 
   // A 2 Hz stroke from 10 s bottoms a quarter second later, each shoulder
@@ -245,9 +245,9 @@ test("the serpentine pose plays its wave on the stock snake archetype's own hing
   };
   const placement = PLACEMENT;
   const posed = AutoMovieMotionSnake.serpentinePose({ ...wave, entity, hinges, placement, start: 1, end: 4 });
-  if (!posed.success) assert.fail(`${posed.type} ${posed.axis}: ${posed.fix}`);
+  if (!posed.success) assert.fail(posed.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
   const laid = AutoMovieMotionSnake.serpentine(wave);
-  if (!laid.success) assert.fail(`${laid.type} ${laid.axis}: ${laid.fix}`);
+  if (!laid.success) assert.fail(laid.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
   const shown = AutoMovieEngineEntity.prepare(entity);
   const rest = chainRest(entity);
   const head = rest.segment1!.position;
@@ -289,9 +289,9 @@ test("the body-and-tail pose plays its wave on the stock fish archetype's own hi
   };
   const placement = PLACEMENT;
   const posed = AutoMovieMotionFish.bodyTailPose({ ...wave, entity, hinges, placement, start: 1, end: 4 });
-  if (!posed.success) assert.fail(`${posed.type} ${posed.axis}: ${posed.fix}`);
+  if (!posed.success) assert.fail(posed.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
   const laid = AutoMovieMotionFish.bodyTail(wave);
-  if (!laid.success) assert.fail(`${laid.type} ${laid.axis}: ${laid.fix}`);
+  if (!laid.success) assert.fail(laid.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
   const shown = AutoMovieEngineEntity.prepare(entity);
   for (const t of [1.1, 2.45, 3.7]) {
     const pose = posed.value.pose(t);
@@ -308,6 +308,18 @@ test("the body-and-tail pose plays its wave on the stock fish archetype's own hi
       assert.ok(Math.abs(pose.travels[hinge]!) <= 45, `${hinge} at ${t} s: ${pose.travels[hinge]}`);
     });
   }
+  const refused = AutoMovieMotionFish.bodyTailPose({
+    ...wave,
+    entity,
+    hinges: [],
+    placement,
+    start: 1,
+    end: 1,
+  });
+  assert.equal(refused.success, false);
+  assert.deepEqual(refused.errors.map(({ cause }) => cause), ["clock", "links"]);
+  for (const time of [0, 1, 2])
+    assert.deepEqual(refused.value.pose(time), { root: placement, links: {}, travels: {} });
 });
 
 /**

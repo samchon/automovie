@@ -4,13 +4,13 @@ import {
   type IAutoMovieEngineMotionChainHinges,
   type IAutoMovieEngineMotionChainWaveSerpenoid,
   type IAutoMovieEngineMotionChainWaveTransverse,
-  type IAutoMovieEngineRefusal,
+  type IAutoMovieEngineKernelError,
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -31,27 +31,44 @@ export function prepareChainWavePose<Link extends string>(
   placement: IAutoMovieRigidTransform,
   start: number,
   end: number,
-):
-  | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
-  | IAutoMovieEngineRefusal<
-      IAutoMovieEngineMotionChainHinges.RefusalKind | "clock"
-    > {
-  if (!(end > start))
+): IAutoMovieResult<
+  IAutoMovieMotionEntityPlan<Link>,
+  IAutoMovieEngineKernelError<IAutoMovieEngineMotionChainHinges.RefusalKind | "clock">
+> {
+  const bound = AutoMovieEngineMotionChain.hinges({ rig: entity.rig, hinges, wave });
+  const clock: IAutoMovieEngineKernelError<"clock"> | null = end > start
+    ? null
+    : {
+        domain: "constraint",
+        kind: "temporal",
+        severity: "error",
+        cause: "clock",
+        axis: "end",
+        path: "$input.end",
+        value: end,
+        feasible: { kind: "range", minimum: start, maximum: null, open: "minimum", unit: "s" },
+        expected: `a film time later than ${start} seconds`,
+        reason: "The wave window has no positive duration.",
+        fix: "End the wave after it starts.",
+      };
+  const advice = bound.warnings === undefined ? {} : { warnings: bound.warnings };
+  if (!bound.success || clock !== null) {
+    const held = copy({ root: placement, links: {}, travels: {} });
     return {
       success: false,
-      type: "clock",
-      axis: "end",
-      value: end,
-      feasible: null,
-      fix: "End the wave after it starts.",
+      value: {
+        entity,
+        start,
+        end: Math.max(start, end),
+        cycles: [],
+        instants: [],
+        pose: (): IAutoMovieMotionPose<Link> => copy(held),
+        rate: (): null => null,
+      },
+      errors: [...(clock === null ? [] : [clock]), ...(bound.success ? [] : bound.errors)],
+      ...advice,
     };
-  const bound:
-    | IAutoMovieMotionPreparationSuccess<
-        IAutoMovieEngineMotionChainHinges.IPrepared<Link>
-      >
-    | IAutoMovieEngineRefusal<IAutoMovieEngineMotionChainHinges.RefusalKind> =
-    AutoMovieEngineMotionChain.hinges({ rig: entity.rig, hinges, wave });
-  if (!bound.success) return bound;
+  }
   const chain: IAutoMovieEngineMotionChainHinges.IPrepared<Link> = bound.value;
   const place: (local: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareCompose(placement);
@@ -73,6 +90,7 @@ export function prepareChainWavePose<Link extends string>(
         t <= start ? copy(opening) : t >= end ? copy(closing) : poseAt(t),
       rate: (): null => null,
     },
+    ...advice,
   };
 
   function copy(pose: IAutoMovieMotionPose<Link>): IAutoMovieMotionPose<Link> {

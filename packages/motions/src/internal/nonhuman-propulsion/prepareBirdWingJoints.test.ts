@@ -94,7 +94,7 @@ describe("prepareBirdWingJoints", () => {
       shoulders: { left: "leftShoulder", right: "leftShoulder" },
     });
     assert.equal(duplicate.success, false);
-    if (!duplicate.success) assert.equal(duplicate.axis, "wings.shoulders.right");
+    assert.deepEqual(duplicate.errors.map(({ axis }) => axis), ["wings.shoulders.right"]);
 
     const wrongTree = prepareBirdWingJoints(birdEntity(45), {
       mode: "flapBound",
@@ -111,7 +111,7 @@ describe("prepareBirdWingJoints", () => {
       },
     });
     assert.equal(wrongTree.success, false);
-    if (!wrongTree.success) assert.equal(wrongTree.axis, "wings.folds.left");
+    assert.deepEqual(wrongTree.errors.map(({ axis }) => axis), ["wings.folds.left", "wings.folds.right"]);
 
     const tooWide = prepareBirdWingJoints(birdEntity(25), {
       mode: "flap",
@@ -124,14 +124,13 @@ describe("prepareBirdWingJoints", () => {
       shoulders: { left: "leftShoulder", right: "rightShoulder" },
     });
     assert.equal(tooWide.success, false);
-    if (!tooWide.success) {
-      assert.equal(tooWide.axis, "wings.shoulders.left");
-      assert.deepEqual(tooWide.feasible, {
-        type: "range",
+    assert.deepEqual(tooWide.errors.map(({ axis }) => axis), ["wings.shoulders.left", "wings.shoulders.right"]);
+    for (const error of tooWide.errors)
+      assert.deepEqual(error.feasible, {
+        kind: "range",
         minimum: -25,
         maximum: 25,
         unit: "deg",
       });
-    }
   });
 });
