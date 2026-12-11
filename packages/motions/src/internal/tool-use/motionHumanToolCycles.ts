@@ -48,6 +48,7 @@ import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFin
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { motionManner } from "../phase-clock/motionManner";
 import { selectHeldPropHand } from "../prop-custody/selectHeldPropHand";
+import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import { DOWN as PALM } from "../reference-frames/DOWN";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { normal as humanSkillNormal } from "../striking-timing/human-skill/normal";
@@ -163,11 +164,16 @@ export function motionHumanToolCycles(
     normal: line,
     forward: keyed ? face.direction : PALM,
   });
-  const turned: IAutoMovieVector3 = keyed ? down : inward;
+  const surface: IAutoMovieVector3 = work.normal ?? up;
+  const intoWork: IAutoMovieVector3 = AutoMovieEngineVector3.scale(surface, -1);
+  const alongWork: IAutoMovieVector3 = work.normal === undefined
+    ? forward
+    : tangent(forward, surface, up);
+  const turned: IAutoMovieVector3 = keyed ? intoWork : inward;
   function posed(axis: IAutoMovieVector3): IToolWork {
     const rotation: IAutoMovieQuaternion = align({
       normal: axis,
-      forward: turned,
+      forward: tangent(turned, axis, forward),
     });
     return {
       axis,
@@ -212,14 +218,16 @@ export function motionHumanToolCycles(
       strain: strainOf(goal, bend),
     };
   }
-  const { pose, fit: sawFit }: ReturnType<typeof useToolPose> = useToolPose({
-    kind,
-    posed,
-    forward,
-    down,
-    up,
-    fit,
-  });
+  const { pose, fit: sawFit }: ReturnType<typeof useToolPose> = kind === "screwdriver" && work.normal !== undefined
+    ? { pose: posed(intoWork) }
+    : useToolPose({
+        kind,
+        posed,
+        forward: alongWork,
+        down,
+        up: surface,
+        fit,
+      });
 
   // The clock: reach, the cycles, return.
   const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
@@ -276,9 +284,13 @@ export function motionHumanToolCycles(
     | ((degrees: number) => IToolGripPose)
     | undefined =
     kind === "hammer"
-      ? prepareHumanToolTurn(pose, left, placed(pose.grip, pose.rotation).point)
+      ? prepareHumanToolTurn(
+          pose,
+          AutoMovieEngineVector3.cross(surface, pose.axis),
+          placed(pose.grip, pose.rotation).point,
+        )
       : kind === "screwdriver"
-        ? prepareHumanToolTurn(pose, forward, on)
+        ? prepareHumanToolTurn(pose, pose.axis, on)
         : undefined;
 
   // The hand at a phase of the work, 0 at a contact and periodic in 1.
@@ -344,6 +356,32 @@ export function motionHumanToolCycles(
     context,
     duration,
   );
+  if (work.normal !== undefined && work.normal.y < 0) {
+    const wrist: IAutoMovieVector3 = placed(pose.grip, pose.rotation).point;
+    const contactReach = prepareCheckHumanReach(body, `${side}Arm`)(
+      base.posture(ready),
+      wrist,
+    );
+    if (wrist.y > contactReach.root.y && contactReach.shortfall > 0) {
+      const lateral: number = Math.hypot(
+        wrist.x - contactReach.root.x,
+        wrist.z - contactReach.root.z,
+      );
+      const ceiling: number = contactReach.length ** 2 - lateral ** 2;
+      const height: number =
+        contactReach.root.y + on.y - wrist.y + Math.sqrt(Math.max(0, ceiling));
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "on",
+        value: on.y,
+        feasible: ceiling < 0 ? null : {
+          kind: "range", minimum: null, maximum: height, unit: "m",
+        },
+        reason: `the work surface at ${on.y.toFixed(3)} m puts the working wrist ${contactReach.shortfall.toFixed(3)} m beyond the ${side} shoulder's reach`,
+        fix: "lower the work surface, move closer beneath it, or stage a higher supported stance",
+      });
+    }
+  }
   /**
    * Compose the unchanged transport around a current or prepared target
    * reader.
@@ -476,4 +514,24 @@ export function motionHumanToolCycles(
     });
   }
   return plan;
+}
+
+/** A tangent closest to a requested direction, with another axis at a pole. */
+function tangent(
+  direction: IAutoMovieVector3,
+  normal: IAutoMovieVector3,
+  guide: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  const rejected: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    direction,
+    normal,
+    -AutoMovieEngineVector3.dot(direction, normal),
+  );
+  if (AutoMovieEngineVector3.length(rejected) > Number.EPSILON)
+    return AutoMovieEngineVector3.normalize(rejected);
+  return AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.addScaled(
+    guide,
+    normal,
+    -AutoMovieEngineVector3.dot(guide, normal),
+  ));
 }

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
@@ -24,11 +25,15 @@ export function prepareHumanToolWork(
   context: Pick<IAutoMovieMotionHumanActionContext, OfContext>,
   work: IOfWork,
 ): IHumanToolWork {
-  if (work.kind !== "stir")
+  if (work.kind !== "stir") {
+    const aimed: IAutoMovieMotionHumanPerformanceAim.IResult = context.prepareAim(work.on)(context.offset);
+    const directsWork: boolean = work.on.kind === "prop" || (work.on.kind === "point" && work.on.normal !== undefined);
     return {
-      on: context.prepareAim(work.on)(context.offset).point,
+      on: aimed.point,
+      ...(directsWork ? { normal: aimed.normal } : {}),
       radius: 0,
     };
+  }
   if (work.on.kind !== "prop" || work.on.point !== "inside")
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
