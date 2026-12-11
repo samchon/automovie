@@ -56,8 +56,8 @@ function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
 test("reads the sill in the world and swaps the two faces for the opposite approach", (): void => {
   const direct = readHumanFrameDoorway(from(0), { obstacle: "entry" });
   const opposite = readHumanFrameDoorway(from(4), { obstacle: "entry" });
-  assert(direct.success);
-  assert(opposite.success);
+  assert(direct.success && direct.value !== null);
+  assert(opposite.success && opposite.value !== null);
   assert.equal(direct.value.width, 0.9);
   assert.equal(direct.value.height, 2.05);
   near(direct.value.near.position, { x: 0, y: 0.15, z: 1.8 });
@@ -80,7 +80,7 @@ test("requires an existing obstacle and an unambiguous aperture id", (): void =>
     obstacle: "entry",
     aperture: "side",
   });
-  assert(selected.success);
+  assert(selected.success && selected.value !== null);
   assert.equal(selected.value.width, 0.6);
   near(selected.value.near.position, { x: 0.45, y: 0.15, z: 1.8 });
 

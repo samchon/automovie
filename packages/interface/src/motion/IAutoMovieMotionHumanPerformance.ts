@@ -464,7 +464,8 @@ export namespace IAutoMovieMotionHumanPerformance {
      * unknown subjects, sites and unavailable hand geometry fail at binding.
      *
      * @param demand The fixed person and prop projections in caller order.
-     * @returns The admitted reader or the binding errors.
+     * @returns The existing display projections in caller order, with a
+     *   finding for each unbound request.
      */
     frame(
       demand: IDisplayDemand,

@@ -82,7 +82,7 @@ test("staggered ankles choose distinct stock pads carried by the rolled board", 
   const read = prepareReferenceBoardBindings(context, { board: "board" });
   for (const time of [1, 0, 0.5, 1]) {
     const result = read(time);
-    assert(result.success);
+    assert(result.success && result.value !== null);
     equalPosition(result.value.left.position, expected(4 + time, rear));
     equalPosition(result.value.right.position, expected(4 + time, front));
     assert(Math.abs(result.value.left.position.z - result.value.right.position.z - 0.53) < 1e-12);
@@ -100,7 +100,7 @@ test("ties put the left ankle on the front pad", (): void => {
     { board: "board" },
   );
   const result = read(0);
-  assert(result.success);
+  assert(result.success && result.value !== null);
   equalPosition(result.value.left.position, expected(4, front));
 });
 

@@ -64,7 +64,7 @@ test("keeps the displayed toe's horizontal coordinate and uses the planted floor
   const toe = bones[AutoMovieEngineBoneIndex.leftToes];
   assert(toe);
   const found = readHumanFrameWall(planted, request);
-  assert(found.success);
+  assert(found.success && found.value !== null);
   close(found.value.position, { x: toe.worldPosition.x - 0.2, y: 0.9, z: 1.85 });
   close(AutoMovieEngineQuaternion.rotateVector(found.value.rotation, up), {
     x: 0,

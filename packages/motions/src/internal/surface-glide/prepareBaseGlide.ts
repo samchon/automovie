@@ -242,6 +242,8 @@ export function prepareBaseGlide<Instant extends string>(
           time: error.location?.filmTime,
         };
       }));
+    if (pathResult.value === null)
+      throw new Error("An admitted glide path must provide its course.");
     const path: AutoMovieEngineMotionPath.IPrepared = pathResult.value;
     const span: number = to - from;
     const average: number = path.length / span;
