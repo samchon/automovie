@@ -59,25 +59,26 @@ export function playgroundVehicleDrive(
     }),
     subject,
   );
-  return {
-    at: (seconds: number): ArchetypeRegistry.ISample => {
-      const pose: IAutoMovieMotionPose<string> = plan.pose(seconds);
-      return {
-        placement: {
-          translation: pose.root.position,
-          rotation: pose.root.rotation,
-          scale: { x: 1, y: 1, z: 1 },
-        },
-        state: pose.travels,
-      };
-    },
-    instants: plan.instants.map(
-      (
-        instant: IAutoMovieMotionEntityPlan.IInstant,
-      ): ArchetypeRegistry.IInstant => ({
-        label: instant.name,
-        seconds: instant.time,
-      }),
-    ),
-  };
+  return playgroundVehicleDrive.ride(plan);
+}
+
+export namespace playgroundVehicleDrive {
+  /** Adapt the placed vehicle plan to the shared ride sample. */
+  export function ride(plan: IAutoMovieMotionEntityPlan): ArchetypeRegistry.IRide {
+    return {
+      plan,
+      at: (seconds: number): ArchetypeRegistry.ISample => {
+        const pose: IAutoMovieMotionPose<string> = plan.pose(seconds);
+        return {
+          placement: {
+            translation: pose.root.position,
+            rotation: pose.root.rotation,
+            scale: { x: 1, y: 1, z: 1 },
+          },
+          state: pose.travels,
+        };
+      },
+      instants: plan.instants.map(({ name, time }) => ({ label: name, seconds: time })),
+    };
+  }
 }

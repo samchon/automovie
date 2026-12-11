@@ -459,6 +459,11 @@ export namespace PlaygroundAddress {
     );
   }
 
+  function objectParameter(value: unknown): boolean {
+    return typeof value === "number" || typeof value === "string" ||
+      (record(value) && Object.values(value).every(objectParameter));
+  }
+
   function object(value: unknown): value is IPlaygroundComposition.IObject {
     return (
       record(value) &&
@@ -467,16 +472,14 @@ export namespace PlaygroundAddress {
       (value.kind === undefined || typeof value.kind === "string") &&
       (value.seed === undefined || typeof value.seed === "number") &&
       (value.params === undefined ||
-        (record(value.params) &&
-          Object.values(value.params).every(
-            (n: unknown): boolean =>
-              typeof n === "number" || typeof n === "string",
-          ))) &&
+        (record(value.params) && Object.values(value.params).every(objectParameter))) &&
       typeof value.x === "number" &&
       typeof value.z === "number" &&
       (value.y === undefined || typeof value.y === "number") &&
       (value.rotation === undefined || quaternion(value.rotation)) &&
       (value.trajectory === undefined || trajectory(value.trajectory)) &&
+      (value.tow === undefined || (record(value.tow) && value.trajectory === undefined &&
+        token(value.tow.leader) && token(value.tow.site))) &&
       (value.aidWalk === undefined ||
         (record(value.aidWalk) && token(value.aidWalk.subject))) &&
       (value.joints === undefined ||

@@ -134,7 +134,7 @@ export namespace SceneBuild {
     z: number,
     yaw: number = 0,
     y: number = 0,
-    params?: Record<string, number | string>,
+    params?: Record<string, IPlaygroundComposition.IObjectParameter>,
   ): IPlaygroundComposition.IObject {
     return {
       subject,

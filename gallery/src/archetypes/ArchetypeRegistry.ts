@@ -1,6 +1,7 @@
 import * as archetypes from "@automovie/archetypes";
 import type {
   IAutoMovieArchetypeError,
+  IAutoMovieMotionEntityPlan,
   IAutoMovieTransform,
   IAutoMovieValidation,
 } from "@automovie/interface";
@@ -671,6 +672,9 @@ export namespace ArchetypeRegistry {
 
     /** The ride's named instants: the trajectory's and any its support adds. */
     instants: readonly IInstant[];
+
+    /** The existing plan when something follows the ride's moving sites. */
+    plan?: IAutoMovieMotionEntityPlan;
   }
 
   /** One film second of a ride. */
@@ -706,6 +710,8 @@ export namespace ArchetypeRegistry {
     createDoubleScull: "AutoMovieMotionVehicle.drive",
     createHorse: "AutoMovieMotionLegged.move",
     createPony: "AutoMovieMotionLegged.move",
+    createDog: "AutoMovieMotionLegged.move",
+    createOx: "AutoMovieMotionLegged.move",
     createCart: "AutoMovieArchetypeRide.along",
     createCarriage: "AutoMovieArchetypeRide.along",
   };
@@ -727,7 +733,11 @@ export namespace ArchetypeRegistry {
     archetypes.AutoMovieArchetypeArmour.create,
     archetypes.AutoMovieArchetypeBird.create,
     archetypes.AutoMovieArchetypeCamel.create,
+    archetypes.AutoMovieArchetypeCar.create,
+    archetypes.AutoMovieArchetypeCarriage.create,
+    archetypes.AutoMovieArchetypeCart.create,
     archetypes.AutoMovieArchetypeCat.create,
+    archetypes.AutoMovieArchetypeChariot.create,
     archetypes.AutoMovieArchetypeCostumeCuirass.create,
     archetypes.AutoMovieArchetypeCostumeGauntlet.create,
     archetypes.AutoMovieArchetypeCostumeGreave.create,
@@ -737,18 +747,25 @@ export namespace ArchetypeRegistry {
     archetypes.AutoMovieArchetypeDeer.create,
     archetypes.AutoMovieArchetypeDog.create,
     archetypes.AutoMovieArchetypeDonkey.create,
+    archetypes.AutoMovieArchetypeDoubleScull.create,
     archetypes.AutoMovieArchetypeFish.create,
     archetypes.AutoMovieArchetypeFlower.create,
     archetypes.AutoMovieArchetypeFoal.create,
     archetypes.AutoMovieArchetypeGrass.create,
     archetypes.AutoMovieArchetypeHorse.create,
+    archetypes.AutoMovieArchetypeHorseCart.create,
     archetypes.AutoMovieArchetypeInsect.create,
+    archetypes.AutoMovieArchetypeLimber.create,
     archetypes.AutoMovieArchetypeMule.create,
     archetypes.AutoMovieArchetypeOx.create,
     archetypes.AutoMovieArchetypePony.create,
     archetypes.AutoMovieArchetypeQuadruped.create,
+    archetypes.AutoMovieArchetypeRickshaw.create,
+    archetypes.AutoMovieArchetypeShoppingTrolley.create,
     archetypes.AutoMovieArchetypeShrub.create,
     archetypes.AutoMovieArchetypeSnake.create,
+    archetypes.AutoMovieArchetypeWagon.create,
+    archetypes.AutoMovieArchetypeWheelbarrow.create,
   ]);
 
   /** Reads exact producer metadata and child factory references. */

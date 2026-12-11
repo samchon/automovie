@@ -14,6 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
@@ -208,7 +209,13 @@ const KNIGHT_GAP: number = 1.55;
 const KNIGHT_STEP: number = 0.35;
 
 /** A car as `AutoMovieArchetypeCar.create` builds it. */
-type Car = ReturnType<typeof AutoMovieArchetypeCar.create>;
+type Car = Parameters<typeof AutoMovieArchetypeCar.vehicle>[0];
+
+function referenceCar(kind: AutoMovieArchetypeCar.Kind): Car {
+  const result = AutoMovieArchetypeCar.create({ kind });
+  if (!result.success) throw new ArchetypeRegistry.ConstructionRefusal(result.errors);
+  return result.data;
+}
 
 /**
  * The van and the pickup the loading scene parks, each as a placed car with no
@@ -216,10 +223,10 @@ type Car = ReturnType<typeof AutoMovieArchetypeCar.create>;
  * at its band's middle. Their own affordance frames place the scene's stances
  * and marks.
  */
-const VAN: Car = AutoMovieArchetypeCar.create({ kind: "van" });
+const VAN: Car = referenceCar("van");
 
 /** The pickup of the loading scene, built as `VAN` is. */
-const PICKUP: Car = AutoMovieArchetypeCar.create({ kind: "pickup" });
+const PICKUP: Car = referenceCar("pickup");
 
 /**
  * Where the loading scene parks the van and the pickup along X, world metres,
@@ -752,19 +759,55 @@ export const SCENES_PLANNED: readonly IScene[] = [
     ],
   ),
   dinner(),
-  planned(
+  scene(
     {
       id: "dog-and-ox",
       title: "Dog walker and ox cart",
       summary:
         "A walker with a dog on a lead, and an ox drawing a cart behind its driver.",
       setting: "ride",
-      needs: [4958],
+      roles: { walker: "dog walker", driver: "cart driver" },
+      needs: [],
+      view: "three-quarter",
     },
-    {
-      cast: "a walker, a driver; a dog, an ox, a cart",
-      pieces: "quadrupeds on the horse's rig, a drawn cart",
-    },
+    "dog-and-ox",
+    [
+      person("walker", "f2", -0.38, 0, 0, [
+        act("walk", { to: to(-0.38, 2.25), pace: "slow", unevenness: 0 }, {
+          over: [act("leadAnimal", { on: "dog", hand: "right", duration: 2.2, transition: 0.24 })],
+        }),
+      ]),
+      person("driver", "m1", 2.9, 0.62, 0, [
+        act("walk", { to: to(2.9, 3.3), pace: "slow" }),
+        act("look", { target: at("ox", "head"), duration: 1 }),
+      ]),
+    ],
+    [
+      {
+        ...object("dog", "createDog", undefined, -1, -0.25, 0, 0, {
+          mass: 22,
+          collar: { width: 0.02, thickness: 0.003, leadLength: 0.6, leadRadius: 0.004 },
+        }),
+        trajectory: {
+          cruise: 0.78, startSpeed: 0.78, endSpeed: 0.78,
+          legs: [{ kind: "straight", length: 2.35 }],
+        },
+      },
+      {
+        ...object("ox", "createOx", undefined, 2.4, -0.5, 0, 0, {
+          mass: 300,
+          equipment: { yoke: {
+            width: 0.8, radius: 0.04, neckAt: 0.28, clearance: 0.01,
+            hook: { radius: 0.01, opening: 0.06, depth: 0.05 },
+          } },
+        }),
+        trajectory: {
+          cruise: 0.78, startSpeed: 0.78, endSpeed: 0.78,
+          legs: [{ kind: "straight", length: 2.7 }],
+        },
+      },
+      { ...object("ox-cart", "createCart", "cart", 2.4, -2.5), tow: { leader: "ox", site: "hitch" } },
+    ],
   ),
   scene(
     {

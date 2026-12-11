@@ -801,6 +801,9 @@ export namespace MotionInventory {
       crankJack: "crankJack",
       reseatWheel: "reseatWheel",
     },
+    AutoMovieMotionHumanAnimalLeading: {
+      leadAnimal: "leadAnimal",
+    },
     AutoMovieMotionHumanVehicleCabin: {
       drive: "drive",
       pilot: "pilot",

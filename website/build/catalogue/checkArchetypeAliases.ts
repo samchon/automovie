@@ -280,57 +280,14 @@ export function checkArchetypeAliases(): void {
     ],
   ] as const) {
     assert.equal(ArchetypeRegistry.get(id)?.call, create);
+    assert.equal(ArchetypeRegistry.get(id)?.validates, true, id);
     assert.equal(
       ArchetypeRegistry.get(id)?.expression,
       "archetypes." + owner + ".create",
     );
     assert.equal(listed.filter((listedId) => listedId === id).length, 1);
   }
-  for (const [id, owner, create] of [
-    [
-      "createCarriage",
-      "AutoMovieArchetypeCarriage",
-      AutoMovieArchetypeCarriage.create,
-    ],
-    [
-      "createChariot",
-      "AutoMovieArchetypeChariot",
-      AutoMovieArchetypeChariot.create,
-    ],
-    [
-      "createHorseCart",
-      "AutoMovieArchetypeHorseCart",
-      AutoMovieArchetypeHorseCart.create,
-    ],
-    [
-      "createLimber",
-      "AutoMovieArchetypeLimber",
-      AutoMovieArchetypeLimber.create,
-    ],
-    [
-      "createRickshaw",
-      "AutoMovieArchetypeRickshaw",
-      AutoMovieArchetypeRickshaw.create,
-    ],
-    [
-      "createShoppingTrolley",
-      "AutoMovieArchetypeShoppingTrolley",
-      AutoMovieArchetypeShoppingTrolley.create,
-    ],
-    ["createWagon", "AutoMovieArchetypeWagon", AutoMovieArchetypeWagon.create],
-    [
-      "createWheelbarrow",
-      "AutoMovieArchetypeWheelbarrow",
-      AutoMovieArchetypeWheelbarrow.create,
-    ],
-  ] as const) {
-    assert.equal(ArchetypeRegistry.get(id)?.call, create);
-    assert.equal(
-      ArchetypeRegistry.get(id)?.expression,
-      "archetypes." + owner + ".create",
-    );
-    assert.equal(listed.filter((listedId) => listedId === id).length, 1);
-  }
+  assert.equal(ArchetypeRegistry.get("createCart")?.validates, true);
   assert.equal(
     ArchetypeRegistry.get("createMotorcycle")?.expression,
     "archetypes.AutoMovieArchetypeMotorcycle.create",
@@ -435,9 +392,11 @@ export function checkArchetypeAliases(): void {
     ],
   };
   assert.deepEqual(SceneStatus.lacks(savedCar), []);
+  const stockSedan = AutoMovieArchetypeCar.create({ kind: "sedan" }, 3);
+  assert(stockSedan.success);
   assert.deepEqual(
     SceneArchetype.model(savedCar.objects![0]!),
-    AutoMovieArchetypeCar.create({ kind: "sedan" }, 3),
+    stockSedan.data,
   );
   const savedCarCode: string = formatSceneChain(
     savedCar,

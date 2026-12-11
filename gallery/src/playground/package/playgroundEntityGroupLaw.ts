@@ -28,7 +28,7 @@ export function playgroundEntityGroupLaw(
       const { plan, prepared, restLinks } = playgroundLeggedMove.prepare(
         SceneArchetype.physical(horse), law.params.trajectory, law.subjects[0]!,
       );
-      const cart = towed as ReturnType<typeof AutoMovieArchetypeCart.create>;
+      const cart = towed as Parameters<typeof AutoMovieArchetypeCart.towed>[0];
       const result = AutoMovieMotionVehicle.tow({
         entity: AutoMovieEngineEntity.fromModel(cart),
         vehicle: AutoMovieArchetypeCart.towed(cart),

@@ -177,7 +177,7 @@ export function playgroundEntityLaw(
     case "AutoMovieMotionVehicle.skid":
     case "AutoMovieMotionVehicle.handbrakeTurn": {
       if (object.producer !== "createCar") throw new Error(`${law.name} needs a car`);
-      const car = model as ReturnType<typeof AutoMovieArchetypeCar.create>;
+      const car = model as Parameters<typeof AutoMovieArchetypeCar.vehicle>[0];
       const vehicle = AutoMovieArchetypeCar.vehicle(car);
       const trajectory = PlaygroundConstraintRefusal.read(
         AutoMovieEngineMotionTrajectoryPlanner.plan(law.params.trajectory),

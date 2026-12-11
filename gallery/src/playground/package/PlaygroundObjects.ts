@@ -64,17 +64,36 @@ export namespace PlaygroundObjects {
       objects,
       performers,
     );
+    const staged = objects.map((object) => {
+      const fitting = fittings.get(object.subject);
+      return { object, fitting, rest: fitting?.model ?? SceneArchetype.model(object) };
+    });
+    const indexed = new Map(staged.map((entry) => [entry.object.subject, entry]));
+    const trajectories = new Map<string, playgroundVehicleTrajectory.ITrajectory | undefined>();
+    const visiting = new Set<string>();
+    function travelOf(subject: string): playgroundVehicleTrajectory.ITrajectory | undefined {
+      if (trajectories.has(subject)) return trajectories.get(subject);
+      if (visiting.has(subject)) throw new Error(`A tow returns to ${subject}`);
+      const entry = indexed.get(subject);
+      if (entry === undefined) throw new Error(`The tow leader ${subject} is not placed`);
+      visiting.add(subject);
+      const leader = entry.object.tow?.leader;
+      const travel = playgroundVehicleTrajectory(
+        entry.object,
+        entry.rest,
+        oceans,
+        leader === undefined ? undefined : travelOf(leader),
+      );
+      visiting.delete(subject);
+      trajectories.set(subject, travel);
+      return travel;
+    }
 
     // An object worn at the start rides the wearer's bone until a hand
     // draws it, as `IAutoMovieMotionHumanProp.worn` says.
-    const made: IAutoMovieMotionHumanProp[] = objects.map(
-      (object: IPlaygroundComposition.IObject): IAutoMovieMotionHumanProp => {
-        const fitting: AutoMovieArchetypeArmour.IAssemblyPiece | undefined =
-          fittings.get(object.subject);
-        const rest: SceneArchetype.Model =
-          fitting?.model ?? SceneArchetype.model(object);
-        const travel: playgroundVehicleTrajectory.ITrajectory | undefined =
-          playgroundVehicleTrajectory(object, rest, oceans);
+    const made: IAutoMovieMotionHumanProp[] = staged.map(
+      ({ object, fitting, rest }): IAutoMovieMotionHumanProp => {
+        const travel: playgroundVehicleTrajectory.ITrajectory | undefined = travelOf(object.subject);
         if (travel !== undefined && travel.gaits.length > 0)
           gaits[`${object.subject}:gaits`] = travel.gaits;
         if (travel !== undefined && travel.instants.length > 0)

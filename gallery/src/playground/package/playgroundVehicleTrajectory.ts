@@ -1,15 +1,19 @@
 import type { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
 import * as archetypes from "@automovie/archetypes";
+import { AutoMovieEngineEntity } from "@automovie/engine";
 import type {
+  IAutoMovieMotionEntityPlan,
   IAutoMovieMotionGround,
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
 } from "@automovie/interface";
+import { AutoMovieMotionVehicle } from "@automovie/motions";
 
 import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
+import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { playgroundLeggedMove } from "./playgroundLeggedMove";
 import { playgroundVehicleDrive } from "./playgroundVehicleDrive";
 import type { playgroundWaterLaw } from "./playgroundWaterLaw";
@@ -33,8 +37,9 @@ export function playgroundVehicleTrajectory(
   object: IPlaygroundComposition.IObject,
   model: SceneArchetype.Model,
   oceans?: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
+  leader?: playgroundVehicleTrajectory.ITrajectory,
 ): playgroundVehicleTrajectory.ITrajectory | undefined {
-  if (object.trajectory === undefined) {
+  if (object.trajectory === undefined && object.tow === undefined) {
     if (object.joints !== undefined)
       throw new Error(
         "Native joint keys need a vehicle trajectory on " + object.subject + ".",
@@ -43,6 +48,7 @@ export function playgroundVehicleTrajectory(
   }
   if (
     object.worn !== undefined ||
+    object.mounted !== undefined ||
     object.fixed === true ||
     object.rotation !== undefined ||
     (object.y ?? 0) !== 0
@@ -53,31 +59,12 @@ export function playgroundVehicleTrajectory(
   // A trajectory waiting on an action instant not yet placed has not begun: the
   // vehicle holds at its start (`IPlaygroundComposition.Seconds`), every
   // second read as the trajectory's first.
-  const { at: authoredStart, water, row, ...route } = object.trajectory;
-  const begins: number | undefined = placed(authoredStart ?? 0);
-  const trajectory: archetypes.AutoMovieArchetypeTrajectory.ITrajectory = {
-    ...route,
-    time: begins ?? 0,
-    start: { x: object.x, z: object.z, heading: object.yaw },
-  };
-  if (object.producer !== "createDoubleScull" && (water !== undefined || row !== undefined))
-    throw new Error(`${object.subject} does not supply a scull for this trajectory`);
-  let ride: ArchetypeRegistry.IRide;
-  if (object.producer === "createDoubleScull") {
-    const ocean = water === undefined ? undefined : oceans?.get(water)?.surface;
-    if (row === undefined || (water !== undefined && ocean === undefined))
-      throw new Error(`${object.subject} needs a stroke and each named ocean must be placed`);
-    const scull = model as Parameters<typeof archetypes.AutoMovieArchetypeDoubleScull.vehicle>[0];
-    ride = playgroundVehicleDrive(
-      scull,
-      archetypes.AutoMovieArchetypeDoubleScull.vehicle(scull, row),
-      trajectory,
-      object.subject,
-      ocean === undefined ? undefined : (time): IAutoMovieMotionGround => ({
-        height: (x, z): number => ocean.at(x, z, time).height,
-      }),
-    );
-  } else ride = buildRide(object.producer, model, trajectory, object.subject);
+  const begins: number | undefined = object.tow === undefined
+    ? placed(object.trajectory!.at ?? 0)
+    : leader?.begins;
+  const ride: ArchetypeRegistry.IRide = object.tow === undefined
+    ? drive(object, model, begins ?? 0, oceans)
+    : tow(object, model, leader?.plan);
 
   // Every reader of one film second shares one native ride sample.
   let previous: number | undefined;
@@ -171,6 +158,8 @@ export function playgroundVehicleTrajectory(
     return composed.model;
   }
   return {
+    begins,
+    plan: ride.plan,
     placement: (seconds: number): IAutoMovieRigidTransform => {
       const pose: IAutoMovieTransform = at(seconds).placement;
       return { position: pose.translation, rotation: pose.rotation };
@@ -221,6 +210,12 @@ export function playgroundVehicleTrajectory(
 export namespace playgroundVehicleTrajectory {
   /** A vehicle trajectory's readers on the film clock. */
   export interface ITrajectory {
+    /** The start cue, with undefined while the entire ride waits on it. */
+    begins: number | undefined;
+
+    /** The route if another entity needs the same moving sites. */
+    plan: IAutoMovieMotionEntityPlan | undefined;
+
     /** The vehicle's world frame at a film second. */
     placement: (seconds: number) => IAutoMovieRigidTransform;
 
@@ -255,6 +250,59 @@ export namespace playgroundVehicleTrajectory {
     /** Each articulation's travel over the film. */
     tracks: IAutoMovieMotionHumanProp.ITrack[];
   }
+}
+
+function drive(
+  object: IPlaygroundComposition.IObject,
+  model: SceneArchetype.Model,
+  begins: number,
+  oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean> | undefined,
+): ArchetypeRegistry.IRide {
+  const { at: _start, water, row, ...route } = object.trajectory!;
+  const trajectory: archetypes.AutoMovieArchetypeTrajectory.ITrajectory = {
+    ...route,
+    time: begins,
+    start: { x: object.x, z: object.z, heading: object.yaw },
+  };
+  if (object.producer !== "createDoubleScull") {
+    if (water !== undefined || row !== undefined)
+      throw new Error(`${object.subject} does not supply a scull for this trajectory`);
+    return buildRide(object.producer, model, trajectory, object.subject);
+  }
+  const ocean = water === undefined ? undefined : oceans?.get(water)?.surface;
+  if (row === undefined || (water !== undefined && ocean === undefined))
+    throw new Error(`${object.subject} needs a stroke and each named ocean must be placed`);
+  const scull = model as Parameters<typeof archetypes.AutoMovieArchetypeDoubleScull.vehicle>[0];
+  return playgroundVehicleDrive(
+    scull,
+    archetypes.AutoMovieArchetypeDoubleScull.vehicle(scull, row),
+    trajectory,
+    object.subject,
+    ocean === undefined ? undefined : (time): IAutoMovieMotionGround => ({
+      height: (x, z): number => ocean.at(x, z, time).height,
+    }),
+  );
+}
+
+function tow(
+  object: IPlaygroundComposition.IObject,
+  model: SceneArchetype.Model,
+  leader: IAutoMovieMotionEntityPlan | undefined,
+): ArchetypeRegistry.IRide {
+  if (object.trajectory !== undefined || object.producer !== "createCart" || leader === undefined)
+    throw new Error(`${object.subject} needs a stock cart and one moving tow leader`);
+  const cart = model as Parameters<typeof archetypes.AutoMovieArchetypeCart.towed>[0];
+  return playgroundVehicleDrive.ride(PlaygroundConstraintRefusal.read(
+    AutoMovieMotionVehicle.tow({
+      entity: AutoMovieEngineEntity.fromModel(cart),
+      vehicle: archetypes.AutoMovieArchetypeCart.towed(cart),
+      leader: AutoMovieEngineEntity.prepareReader(leader),
+      site: object.tow!.site,
+      start: leader.start,
+      end: leader.end,
+    }),
+    object.subject,
+  ));
 }
 
 /*
@@ -350,6 +398,10 @@ const RIDE_BUILDERS: Readonly<
       trajectory,
       subject,
     ),
+  createDog: (model, trajectory, subject) =>
+    playgroundLeggedMove(model as archetypes.AutoMovieArchetype<string, string>, trajectory, subject),
+  createOx: (model, trajectory, subject) =>
+    playgroundLeggedMove(model as archetypes.AutoMovieArchetype<string, string>, trajectory, subject),
   createCart: (model, trajectory) =>
     archetypeRide(
       archetypes.AutoMovieArchetypeRide.along(

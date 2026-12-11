@@ -16,7 +16,7 @@ export function formatSceneChain(
     composition.objects ?? [];
   const trajectories: readonly IPlaygroundComposition.IObject[] = objects.filter(
     (object: IPlaygroundComposition.IObject): boolean =>
-      object.trajectory !== undefined,
+      object.trajectory !== undefined || object.tow !== undefined,
   );
   const imports: Set<string> = new Set<string>(["AutoMovieMotionHumanChain"]);
   const body: string[] = [];
@@ -94,6 +94,16 @@ export function formatSceneChain(
     );
   for (const object of trajectories) {
     const name: string = identifier(object.subject);
+    if (object.tow !== undefined) {
+      body.push(
+        `// Use AutoMovieMotionVehicle.tow on ${identifier(object.tow.leader)}'s ${object.tow.site} site for the same film interval.`,
+        `declare const ${name}Ride: {
+  at(seconds: number): { placement: IAutoMovieTransform; archetype: typeof ${name} };
+  instants: readonly IAutoMovieMotionTrajectory.IPlanInstant[];
+};`,
+      );
+      continue;
+    }
     const { at, ...route } = object.trajectory!;
     const trajectory = {
       ...route,
@@ -233,7 +243,7 @@ ${parts.map(({ subject, act }) =>
         const travel: string =
           aidTracks.has(o.subject)
             ? `, ${name}AidTrack`
-            : o.trajectory === undefined
+            : o.trajectory === undefined && o.tow === undefined
               ? ""
               : `, (seconds) => {
     const { translation, rotation } = ${name}Ride.at(seconds).placement;

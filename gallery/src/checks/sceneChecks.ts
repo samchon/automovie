@@ -1,5 +1,6 @@
 import { SCENES } from "../scenes/SCENES";
 import type { IScene } from "../scenes/structures/IScene";
+import { checkAnimalDraft } from "./checkAnimalDraft";
 import { checkBracedAidWalk } from "./checkBracedAidWalk";
 import { checkDrivingScrew } from "./checkDrivingScrew";
 import { checkEverydayScenes } from "./checkEverydayScenes";
@@ -84,6 +85,7 @@ export namespace sceneChecks {
     { name: "Golf and baseball impacts", readers: checkSportImpacts.READERS, probe: null },
     { name: "Wheel service", readers: [checkWheelService], probe: null },
     { name: "Braced floor aids", readers: checkBracedAidWalk, probe: null },
+    { name: "Animal lead and draft", readers: [checkAnimalDraft], probe: null },
     {
       name: "vehicles",
       readers: checkVehicleScenes.READERS,

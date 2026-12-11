@@ -129,7 +129,7 @@ export namespace IPlaygroundComposition {
      * `height`), each within its band, and named read models (such as a sword's
      * `model` or a scabbard's `blade`); drawn from the seed when absent.
      */
-    params?: Record<string, number | string>;
+    params?: Record<string, IObjectParameter>;
 
     /** Floor point, world metres: x to the left of a person facing +Z. */
     x: number;
@@ -189,6 +189,9 @@ export namespace IPlaygroundComposition {
       };
     };
 
+    /** Follow a moving prop's hitch using this vehicle's own tow sheet. */
+    tow?: { leader: string; site: string };
+
     /**
      * Native joint states named at film seconds or action instants,
      * interpolated between keys; a door closing once its occupant is in.
@@ -208,6 +211,9 @@ export namespace IPlaygroundComposition {
     /** The initial rigid mount on another prop's posed affordance. */
     mounted?: IAutoMovieMotionHumanProp.IMounted;
   }
+
+  /** Plain values for producer dimensions and nested equipment fittings. */
+  export type IObjectParameter = number | string | { [key: string]: IObjectParameter };
 
   /** The walker of a floor aid. */
   export interface IAidWalk {
