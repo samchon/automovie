@@ -922,31 +922,16 @@ describe("AutoMovieEngineMotionTrajectory.prepareWarpRoot", (): void => {
     );
 
     // 2. Refusals.
-    const bad: readonly (readonly [number, number, number])[] = [
-      [0, 2, 4],
-      [1, -2, 4],
-      [1, 2, 0],
-    ];
-    assert.ok(
-      bad.every(
-        ([duration, frequency, count]: readonly [
-          number,
-          number,
-          number,
-        ]): boolean =>
-          throwsError(
-            () =>
-              AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(
-                stream,
-                duration,
-                frequency,
-                count,
-              ),
-            "positive duration, frequency and term count",
-          ),
-      ),
-      "an invalid spectrum is refused",
-    );
+    const bad = [
+      [0, 2, 4, "Smooth noise needs a positive duration, frequency and term count"],
+      [1, -2, 4, "Smooth noise needs a positive frequency and term count"],
+      [1, 2, 0, "Smooth noise needs a positive frequency and term count"],
+    ] as const;
+    for (const [duration, frequency, count, message] of bad)
+      assert.throws(
+        () => AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(stream, duration, frequency, count),
+        { message },
+      );
 
     // 3. Seeds.
     function prepare(seed: string): (ratio: number) => number {

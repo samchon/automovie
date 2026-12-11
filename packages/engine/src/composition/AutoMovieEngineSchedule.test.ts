@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { throwsError } from "@automovie/config";
 import type { IAutoMovieCheckLegality, IAutoMovieEvaluateSchedule, IAutoMovieIntent, IAutoMovieMeasureSchedule, IAutoMovieSchedule, IAutoMovieScheduleEntry, IAutoMovieScheduleLaws } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { AutoMovieEngineComposition } from "./AutoMovieEngineComposition";
@@ -40,13 +39,19 @@ describe("AutoMovieEngineSchedule.prepareAdvanceGrid", (): void => {
       10,
       () => -1,
     );
-    assert.deepEqual(advance(0, 5), 5, "first uncertified");
-    assert.deepEqual(advance(0, 100), 11, "all certified");
-    assert.deepEqual(advance(0, 0), 1, "no margin");
-    assert.deepEqual(advance(10, 5), 11, "at the end");
-    assert.deepEqual(withoutBound(3, 5), 4, "no bound");
-    assert.deepEqual(advance(4, 2.5), 7, "from the middle");
-    assert.ok(throwsError(() => negativeBound(0, 5)), "negative");
+    assert.deepEqual(advance(0, 5), { success: true, value: 5 }, "first uncertified");
+    assert.deepEqual(advance(0, 100), { success: true, value: 11 }, "all certified");
+    assert.deepEqual(advance(0, 0), { success: true, value: 1 }, "no margin");
+    assert.deepEqual(advance(10, 5), { success: true, value: 11 }, "at the end");
+    assert.deepEqual(withoutBound(3, 5), { success: true, value: 4 }, "no bound");
+    assert.deepEqual(advance(4, 2.5), { success: true, value: 7 }, "from the middle");
+    const refused: ReturnType<typeof negativeBound> = negativeBound(0, 5);
+    assert.ok(!refused.success);
+    assert.equal(refused.value, 1, "a refused bound still leaves the next index uncertified");
+    assert.deepEqual(refused.errors.map(({ kind, path, value }) => [kind, path, value]), [
+      ["range", "travel", -1],
+    ]);
+    assert.match(refused.errors[0]!.reason, /negative/);
   });
 });
 

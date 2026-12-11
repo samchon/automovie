@@ -33,11 +33,26 @@ describe("oscillatorPrepareSupport", () => {
   });
 
   test("refuses bad parameters, too little travel and a lift-off rebound", () => {
-    const bad = oscillatorPrepareSupport({ frequency: 0, speed: 1, acceleration: 9.8, travel: 1 });
-    assert.deepEqual(bad, { success: false, type: "parameter" });
-    const shallow = oscillatorPrepareSupport({ frequency: 2, speed: 3, acceleration: 9.8, travel: settled });
-    assert.deepEqual(shallow, { success: false, type: "travel" });
-    const hard = oscillatorPrepareSupport({ frequency: 2, speed: 30 * (9.8 / w), acceleration: 9.8, travel: 100 });
-    assert.deepEqual(hard, { success: false, type: "separation" });
+    const speed: number = 30 * (9.8 / w);
+    const cases = [
+      {
+        input: { frequency: 0, speed: 1, acceleration: 9.8, travel: 1 },
+        finding: ["parameter", "$input.frequency", 0],
+      },
+      {
+        input: { frequency: 2, speed: 3, acceleration: 9.8, travel: settled },
+        finding: ["travel", "$input.travel", settled],
+      },
+      {
+        input: { frequency: 2, speed, acceleration: 9.8, travel: 100 },
+        finding: ["separation", "$input.speed", speed],
+      },
+    ] as const;
+    for (const { input, finding } of cases) {
+      const refused: ReturnType<typeof oscillatorPrepareSupport> = oscillatorPrepareSupport(input);
+      assert.ok(!refused.success);
+      assert.equal(refused.value, null);
+      assert.deepEqual(refused.errors.map(({ cause, path, value }) => [cause, path, value]), [finding]);
+    }
   });
 });

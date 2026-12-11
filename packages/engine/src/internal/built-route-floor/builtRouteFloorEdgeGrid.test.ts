@@ -26,7 +26,7 @@ test("indexes the two bounding edges of each square cell in row-major order", ()
   assert.deepEqual(grid.cells, [[0, 3], [0, 1], [2, 3], [1, 2]]);
 
   const wide: IBuiltRouteFloorGrid = prepareBuiltRouteFloorEdgeGrid(edges, 5);
-  assert.equal(wide.size, 5);
+  assert.deepEqual([wide.size, wide.columns, wide.rows, wide.maximumDiscRadius], [4, 1, 1, 2]);
   assert.deepEqual(wide.cells, [[0, 1, 2, 3]]);
 });
 
