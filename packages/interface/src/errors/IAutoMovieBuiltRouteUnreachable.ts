@@ -1,11 +1,8 @@
-import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
 import type { IAutoMovieBuiltRoute } from "../architecture/IAutoMovieBuiltRoute";
+import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** Both ends stand clear, but no clear route joins them. */
-export interface IAutoMovieBuiltRouteUnreachable extends IAutoMovieRouteError {
-  /** Selects the unreachable refusal. */
-  readonly kind: "unreachable";
-
+export interface IAutoMovieBuiltRouteUnreachable extends IAutoMovieErrorBase<"route", "unreachable"> {
   /** Ids of the spaces reached from the start, in code-unit order. */
   reached: string[];
 

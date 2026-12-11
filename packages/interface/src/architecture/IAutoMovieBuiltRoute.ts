@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRouteAttempt } from "../validation/IAutoMovieRouteAttempt";
-import type { IAutoMovieRouteError } from "../errors/IAutoMovieRouteError";
+import type { IAutoMovieErrorBase } from "../errors/IAutoMovieErrorBase";
 import type { IAutoMovieBuiltRouteClosedConnector } from "./IAutoMovieBuiltRouteClosedConnector";
 import type { IAutoMovieBuiltRouteConnectorLeg } from "./IAutoMovieBuiltRouteConnectorLeg";
 import type { IAutoMovieBuiltRouteCramped } from "../errors/IAutoMovieBuiltRouteCramped";
@@ -115,9 +115,7 @@ export namespace IAutoMovieBuiltRoute {
     | IAutoMovieBuiltRouteLowHeadroom;
 
   /** An endpoint lies on a surface that has not become available. */
-  export interface IUnavailableEndpoint extends IAutoMovieRouteError {
-    /** Selects the unavailable endpoint error. */
-    readonly kind: "unavailable";
+  export interface IUnavailableEndpoint extends IAutoMovieErrorBase<"route", "unavailable"> {
     /** Affected endpoint. */
     end: "from" | "to";
     /** Space in which the endpoint was given. */

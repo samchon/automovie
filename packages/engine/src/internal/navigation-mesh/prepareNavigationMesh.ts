@@ -1,6 +1,5 @@
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieRouteError,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -495,7 +494,7 @@ function prepareRoute(
   ): AutoMovieEngineNavigationMesh.IRouteResult => {
     const fromOnMesh: boolean = holds(from);
     const toOnMesh: boolean = holds(to);
-    const errors: IAutoMovieRouteError[] = [];
+    const errors: ReturnType<typeof navigationRouteError>[] = [];
     if (!fromOnMesh) errors.push(navigationRouteError("offFloor", "from", from));
     if (!toOnMesh) errors.push(navigationRouteError("offFloor", "to", to));
     const refused = (

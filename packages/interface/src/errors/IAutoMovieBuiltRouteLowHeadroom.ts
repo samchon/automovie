@@ -1,13 +1,10 @@
-import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
+import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /**
  * An end stands clear on a floor, but its space's stated volume does not
  * reach the mover's height above the floor there.
  */
-export interface IAutoMovieBuiltRouteLowHeadroom extends IAutoMovieRouteError {
-  /** Selects the low-headroom refusal. */
-  readonly kind: "lowHeadroom";
-
+export interface IAutoMovieBuiltRouteLowHeadroom extends IAutoMovieErrorBase<"route", "lowHeadroom"> {
   /** Which end. */
   end: "from" | "to";
 

@@ -5,12 +5,13 @@ export function navigationRouteError(
   kind: "offFloor" | "unreachable",
   end: "from" | "to",
   point: IAutoMovieVector3,
-): IAutoMovieRouteError {
+): IAutoMovieRouteError.INavigationOffFloor | IAutoMovieRouteError.INavigationUnreachable {
   const offFloor: boolean = kind === "offFloor";
   const name: string = end === "from" ? "start" : "goal";
   return {
     domain: "route",
     kind,
+    end,
     severity: "error",
     path: `$input.${end}`,
     value: point,

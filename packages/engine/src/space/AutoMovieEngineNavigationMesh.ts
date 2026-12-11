@@ -84,7 +84,11 @@ export namespace AutoMovieEngineNavigationMesh {
   export type IRouteAttempt = IAutoMovieRouteAttempt<IRoute>;
 
   /** A complete route or its preview attempt with findings. */
-  export type IRouteResult = IAutoMovieResult<IAutoMovieRouteAttempt.IComplete<IRoute>, IAutoMovieRouteError, IAutoMovieRouteAttempt.IFallback<IRoute>>;
+  export type IRouteResult = IAutoMovieResult<
+    IAutoMovieRouteAttempt.IComplete<IRoute>,
+    IAutoMovieRouteError.INavigationOffFloor | IAutoMovieRouteError.INavigationUnreachable,
+    IAutoMovieRouteAttempt.IFallback<IRoute>
+  >;
 
   /** Prepared queries or the findings that prevent construction. */
   export type IPreparationResult = IAutoMovieResult<IPrepared, IAutoMovieConstraintError, null>;
