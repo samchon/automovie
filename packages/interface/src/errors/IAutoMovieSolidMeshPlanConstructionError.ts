@@ -1,4 +1,4 @@
-import type { IAutoMovieGeometryError } from "../validation/IAutoMovieGeometryError";
+import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
 
 /** Any other planning failure, such as an invalid constraint. */
 export interface IAutoMovieSolidMeshPlanConstructionError extends IAutoMovieGeometryError {

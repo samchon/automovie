@@ -1,7 +1,7 @@
 import type { IAutoMovieStageSupportWindow } from "../authoring/IAutoMovieStageSupportWindow";
 import type { IAutoMovieMountBinding } from "../harness/IAutoMovieMountBinding";
 import type { IAutoMovieScene } from "../scene/IAutoMovieScene";
-import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 
 /**

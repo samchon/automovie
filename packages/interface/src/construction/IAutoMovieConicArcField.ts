@@ -1,4 +1,4 @@
-import type { IAutoMovieGeometryError } from "../validation/IAutoMovieGeometryError";
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 import type { IAutoMovieConicFieldJet } from "./IAutoMovieConicFieldJet";
 import type { IAutoMoviePolarSector } from "./IAutoMoviePolarSector";
 

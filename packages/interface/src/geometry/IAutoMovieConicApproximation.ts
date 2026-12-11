@@ -1,5 +1,5 @@
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
-import type { IAutoMovieRecoveryError } from "../validation/IAutoMovieRecoveryError";
+import type { IAutoMovieRecoveryError } from "../errors/IAutoMovieRecoveryError";
 import type { IAutoMovieRegisteredConicArc } from "./IAutoMovieRegisteredConicArc";
 
 /**

@@ -1,5 +1,5 @@
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
-import type { IAutoMovieMotionError } from "../validation/IAutoMovieMotionError";
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionLegged } from "./IAutoMovieMotionLegged";
 import type { IAutoMovieMotionLeggedMoved } from "./IAutoMovieMotionLeggedMoved";

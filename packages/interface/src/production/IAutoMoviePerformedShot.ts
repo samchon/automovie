@@ -1,7 +1,7 @@
 import type { IAutoMovieShot } from "../cinematics/IAutoMovieShot";
 import type { IAutoMovieBeatEndFootPlant } from "../harness/IAutoMovieBeatEndFootPlant";
 import type { IAutoMovieMotion } from "../motion/IAutoMovieMotion";
-import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 
 /** A performed shot or findings from the first gate that stopped it. */

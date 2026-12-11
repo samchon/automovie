@@ -1,4 +1,4 @@
-import type { AutoMovieViolationKind } from "./AutoMovieViolationKind";
+import type { AutoMovieViolationKind } from "../validation/AutoMovieViolationKind";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** An authored value that breaches an engine constraint. */

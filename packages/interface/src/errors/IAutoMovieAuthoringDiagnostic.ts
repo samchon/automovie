@@ -1,4 +1,4 @@
-import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
+import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
 
 /** A located authoring finding with its effect on the compiled shot. */
 export interface IAutoMovieAuthoringDiagnostic extends IAutoMovieConstraintError {

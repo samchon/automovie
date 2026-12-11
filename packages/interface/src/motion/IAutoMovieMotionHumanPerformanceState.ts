@@ -15,7 +15,7 @@ import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerf
 import type { IAutoMovieMotionHumanPreparedWeapon } from "./IAutoMovieMotionHumanPreparedWeapon";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanPropFlight } from "./IAutoMovieMotionHumanPropFlight";
-import type { IAutoMovieMotionHumanRefusal } from "./IAutoMovieMotionHumanRefusal";
+import type { IAutoMovieMotionHumanRefusal } from "../errors/IAutoMovieMotionHumanRefusal";
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionHumanSharedCarry } from "./IAutoMovieMotionHumanSharedCarry";
 import type { IAutoMovieMotionHumanTether } from "./IAutoMovieMotionHumanTether";

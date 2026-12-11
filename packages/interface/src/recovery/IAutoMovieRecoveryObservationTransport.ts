@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryTransportedObservationRow,
 } from "..";
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
-import type { IAutoMovieRecoveryError } from "../validation/IAutoMovieRecoveryError";
+import type { IAutoMovieRecoveryError } from "../errors/IAutoMovieRecoveryError";
 
 /** Geometric observation-chart transport, with null when no row was produced. */
 export type IAutoMovieRecoveryObservationTransport = IAutoMovieResult<

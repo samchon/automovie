@@ -186,8 +186,6 @@ export type * from "./IAutoMovieSolidMeshConstraints";
 export type * from "./IAutoMovieSolidMeshIncidence";
 export type * from "./IAutoMovieSolidMeshLoop";
 export type * from "./IAutoMovieSolidMeshPlan";
-export type * from "./IAutoMovieSolidMeshPlanConstructionError";
-export type * from "./IAutoMovieSolidMeshPlanPartitionError";
 export type * from "./IAutoMovieSolidRail";
 export type * from "./IAutoMovieSolidRailChord";
 export type * from "./IAutoMovieSolidRailLegacyStation";

@@ -1,4 +1,4 @@
-import type { IAutoMovieGeometryError } from "../validation/IAutoMovieGeometryError";
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 import type { IAutoMovieHumanSectionSource } from "./IAutoMovieHumanSectionSource";
 
 /**

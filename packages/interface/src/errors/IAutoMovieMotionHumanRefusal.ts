@@ -1,4 +1,4 @@
-import type { IAutoMovieError } from "../validation/IAutoMovieError";
+import type { IAutoMovieError } from "./IAutoMovieError";
 
 /**
  * A composition the vocabulary refuses to perform, as a value its author can

@@ -1,6 +1,6 @@
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieMotionCycle } from "./IAutoMovieMotionCycle";
 import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";

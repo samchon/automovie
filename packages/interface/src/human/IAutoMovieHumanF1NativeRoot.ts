@@ -5,7 +5,7 @@ import type { IAutoMovieViewAxis } from "../construction/IAutoMovieViewAxis";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
-import type { IAutoMovieGeometryError } from "../validation/IAutoMovieGeometryError";
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 import type {
   IAutoMovieHumanF1NativeRootInspected,
 } from "./IAutoMovieHumanF1NativeRootInspected";

@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoverySavedSection,
 } from "..";
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
-import type { IAutoMovieRecoveryError } from "../validation/IAutoMovieRecoveryError";
+import type { IAutoMovieRecoveryError } from "../errors/IAutoMovieRecoveryError";
 import type { IAutoMovieMeshPlaneContour } from "./IAutoMovieMeshPlaneContour";
 import type { IAutoMovieRecoverySlabs } from "./IAutoMovieRecoverySlabs";
 

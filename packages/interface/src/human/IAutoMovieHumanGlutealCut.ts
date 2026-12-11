@@ -1,4 +1,4 @@
-import type { IAutoMovieGeometryError } from "../validation/IAutoMovieGeometryError";
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 
 /**
  * Horizontal original-source cut points with physical station and polar-phase

@@ -1,4 +1,4 @@
-import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
+import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
 
 /** An authored dimension that prevents route placement. */
 export interface IAutoMovieBuiltRouteDimensionError

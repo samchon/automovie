@@ -4,7 +4,7 @@ import type { IAutoMovieScheduleAlignment } from "./IAutoMovieScheduleAlignment"
 import type { IAutoMovieScheduleContext } from "./IAutoMovieScheduleContext";
 import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
 import type { IAutoMovieScheduleEntry } from "./IAutoMovieScheduleEntry";
-import type { IAutoMovieScheduleError } from "./IAutoMovieScheduleError";
+import type { IAutoMovieScheduleError } from "../errors/IAutoMovieScheduleError";
 import type { IAutoMovieScheduleSite } from "./IAutoMovieScheduleSite";
 
 /** The production's pure laws. */

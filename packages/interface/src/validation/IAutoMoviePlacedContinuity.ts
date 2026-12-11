@@ -1,6 +1,6 @@
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
-import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMoviePlacedContinuityCustodyProps } from "./IAutoMoviePlacedContinuityCustodyProps";
 import type { IAutoMoviePlacedContinuityResultChecked } from "./IAutoMoviePlacedContinuityResultChecked";
 import type { IAutoMoviePlacedContinuityResultExcluded } from "./IAutoMoviePlacedContinuityResultExcluded";

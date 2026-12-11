@@ -1,4 +1,4 @@
-import type { IAutoMovieRouteError } from "../validation/IAutoMovieRouteError";
+import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
 
 /**
  * An end stands clear on a floor, but its space's stated volume does not

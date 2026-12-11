@@ -1,7 +1,7 @@
 import type { IAutoMovieRandom } from "../core/IAutoMovieRandom";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieMotionError } from "../validation/IAutoMovieMotionError";
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
@@ -21,7 +21,7 @@ import type { IAutoMovieMotionHumanPlacedAction } from "./IAutoMovieMotionHumanP
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanPropReader } from "./IAutoMovieMotionHumanPropReader";
-import type { IAutoMovieMotionHumanRefusal } from "./IAutoMovieMotionHumanRefusal";
+import type { IAutoMovieMotionHumanRefusal } from "../errors/IAutoMovieMotionHumanRefusal";
 import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionHumanWork } from "./IAutoMovieMotionHumanWork";

@@ -1,5 +1,5 @@
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
-import type { IAutoMovieMotionHumanRefusal } from "../motion/IAutoMovieMotionHumanRefusal";
+import type { IAutoMovieMotionHumanRefusal } from "./IAutoMovieMotionHumanRefusal";
 import type { IAutoMovieError } from "./IAutoMovieError";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 

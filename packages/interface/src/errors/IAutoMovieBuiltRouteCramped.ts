@@ -1,4 +1,4 @@
-import type { IAutoMovieRouteError } from "../validation/IAutoMovieRouteError";
+import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
 
 /** An end lies on a floor but closer than the radius to one of its edges. */
 export interface IAutoMovieBuiltRouteCramped extends IAutoMovieRouteError {

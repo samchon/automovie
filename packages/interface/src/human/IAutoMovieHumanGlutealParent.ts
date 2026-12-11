@@ -1,7 +1,7 @@
 import type { IAutoMovieConstructionView } from "../construction/IAutoMovieConstructionView";
 import type { IAutoMovieLoftViewSource } from "../construction/IAutoMovieLoftViewSource";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
-import type { IAutoMovieGeometryError } from "../validation/IAutoMovieGeometryError";
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 
 /**
  * Shared original parents and native AP chord boundaries with explicit

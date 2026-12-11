@@ -1,5 +1,5 @@
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
-import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 
 /** Bounded room-path result consumed by the production mix. */
 export type IAutoMovieProductionAcousticResponse = IAutoMovieResult<

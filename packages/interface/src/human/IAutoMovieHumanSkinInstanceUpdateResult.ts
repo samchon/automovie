@@ -1,5 +1,5 @@
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
-import type { IAutoMovieGeometryError } from "../validation/IAutoMovieGeometryError";
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 
 /** Result of updating a posed realistic Human instance. */
 export type IAutoMovieHumanSkinInstanceUpdateResult = IAutoMovieResult<

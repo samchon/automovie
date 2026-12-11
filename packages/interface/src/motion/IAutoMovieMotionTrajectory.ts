@@ -1,6 +1,6 @@
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
-import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
-import type { IAutoMovieErrorRange } from "../validation/IAutoMovieErrorRange";
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
+import type { IAutoMovieErrorRange } from "../errors/IAutoMovieErrorRange";
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type {
   IAutoMovieMotionTrajectoryClothoid,

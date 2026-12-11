@@ -1,4 +1,4 @@
-import type { IAutoMovieRouteError } from "../validation/IAutoMovieRouteError";
+import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
 
 /** An end lies on no walkable surface of its space. */
 export interface IAutoMovieBuiltRouteOffFloor extends IAutoMovieRouteError {

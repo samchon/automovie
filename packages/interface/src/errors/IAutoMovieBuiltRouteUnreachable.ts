@@ -1,5 +1,5 @@
-import type { IAutoMovieRouteError } from "../validation/IAutoMovieRouteError";
-import type { IAutoMovieBuiltRoute } from "./IAutoMovieBuiltRoute";
+import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
+import type { IAutoMovieBuiltRoute } from "../architecture/IAutoMovieBuiltRoute";
 
 /** Both ends stand clear, but no clear route joins them. */
 export interface IAutoMovieBuiltRouteUnreachable extends IAutoMovieRouteError {

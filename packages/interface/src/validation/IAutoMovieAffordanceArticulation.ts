@@ -1,4 +1,4 @@
-import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 
 /** Admission of an authored articulation input. */

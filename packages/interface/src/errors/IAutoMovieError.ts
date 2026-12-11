@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieActingRhythmError } from "./IAutoMovieActingRhythmError";
 import type { IAutoMovieArchetypeError } from "./IAutoMovieArchetypeError";
 import type { IAutoMovieCameraError } from "./IAutoMovieCameraError";
+import type { IAutoMovieCollisionError } from "./IAutoMovieCollisionError";
 import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
 import type { IAutoMovieErrorAlternatives } from "./IAutoMovieErrorAlternatives";
 import type { IAutoMovieErrorRange } from "./IAutoMovieErrorRange";
@@ -10,20 +11,19 @@ import type { IAutoMovieInspectionError } from "./IAutoMovieInspectionError";
 import type { IAutoMovieMotionError } from "./IAutoMovieMotionError";
 import type { IAutoMovieRecoveryError } from "./IAutoMovieRecoveryError";
 import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
-import type { IAutoMovieSweptCapsuleCollision } from "./IAutoMovieSweptCapsuleCollision";
 
 /** SDK findings, discriminated by the producer's domain. */
 export type IAutoMovieError =
   | IAutoMovieActingRhythmError
   | IAutoMovieArchetypeError
   | IAutoMovieCameraError
+  | IAutoMovieCollisionError
   | IAutoMovieConstraintError
   | IAutoMovieGeometryError
   | IAutoMovieInspectionError
   | IAutoMovieMotionError
   | IAutoMovieRecoveryError
-  | IAutoMovieRouteError
-  | IAutoMovieSweptCapsuleCollision.IError;
+  | IAutoMovieRouteError;
 
 /** Feasible inputs and the in-film address of a finding. */
 export namespace IAutoMovieError {

@@ -1,4 +1,4 @@
-import type { IAutoMovieError } from "../validation/IAutoMovieError";
+import type { IAutoMovieError } from "../errors/IAutoMovieError";
 
 /**
  * An SDK operation's value and the findings from producing it. Use one value

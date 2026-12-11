@@ -1,4 +1,4 @@
-import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
+import type { IAutoMovieErrorBase } from "../errors/IAutoMovieErrorBase";
 
 /** Why a swept contact query could not prove clearance or sample a violation. */
 export type IAutoMovieCollisionError = IAutoMovieErrorBase<

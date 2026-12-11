@@ -1,5 +1,5 @@
 import type { IAutoMovieSequence } from "../cinematics/IAutoMovieSequence";
-import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 
 /** Editorial validation of a cut and its source-shot requirements. */

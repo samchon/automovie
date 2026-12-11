@@ -1,5 +1,5 @@
 import type { IAutoMovieModel } from "../model/IAutoMovieModel";
-import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 
 /** Validated stand-in models keyed by cast node, retaining each authored model. */

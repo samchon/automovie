@@ -10,7 +10,6 @@ export type * from "./AutoMovieRenderMetric";
 export type * from "./AutoMovieRenderMetricOrder";
 export type * from "./AutoMovieSectionPlaneState";
 export type * from "./AutoMovieSemanticKind";
-export type * from "./AutoMovieSemanticMaskVerificationErrorReason";
 export type * from "./IAutoMovieAssertCaptureClockExpected";
 export type * from "./IAutoMovieAssertCaptureClockHost";
 export type * from "./IAutoMovieAssertProductionPngPictureProps";

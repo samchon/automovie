@@ -1,5 +1,5 @@
 import type { AutoMovieVector2Tuple } from "../geometry/AutoMovieVector2Tuple";
-import type { IAutoMovieGeometryError } from "../validation/IAutoMovieGeometryError";
+import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
 
 /**
  * A planned triangle whose interior probe the keep predicate refused, so the

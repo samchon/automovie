@@ -1,4 +1,3 @@
-export type * from "./AutoMovieCanonicalJsonErrorCategory";
 export type * from "./AutoMovieChannelValueType";
 export type * from "./AutoMovieInterpolation";
 export type * from "./AutoMovieNodeKind";
