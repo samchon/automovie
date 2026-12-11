@@ -40,6 +40,7 @@ import type {
   IAutoMovieSweptCapsuleCollision,
   IAutoMovieTrajectoryIntegrationError,
   IAutoMovieResult,
+  IAutoMovieVideoEncodingError,
   IAutoMovieViewOutline,
 } from "../../index";
 
@@ -72,7 +73,8 @@ type DomainError =
   | IAutoMovieScheduleCallbackError
   | IAutoMovieScheduleError
   | IAutoMovieSemanticMaskError
-  | IAutoMovieTrajectoryIntegrationError;
+  | IAutoMovieTrajectoryIntegrationError
+  | IAutoMovieVideoEncodingError;
 
 type SuccessBranch = Pick<IAutoMovieResult.ISuccess<unknown>, "success">;
 type FailureBranch = Pick<IAutoMovieResult.IFailure<unknown>, "success">;
@@ -147,6 +149,15 @@ export interface IValidationContract {
   readonly constraintDomain: Assert<Equal<Extract<IAutoMovieError, ByDomain<"constraint">>, IAutoMovieConstraintError>>;
   readonly geometryDomain: Assert<Equal<Extract<IAutoMovieError, ByDomain<"geometry">>, IAutoMovieGeometryError>>;
   readonly recoveryDomain: Assert<Equal<Extract<IAutoMovieError, ByDomain<"recovery">>, IAutoMovieRecoveryError>>;
+  readonly recoveryCancellation: Assert<Equal<
+    Extract<IAutoMovieError.Mapper["recovery"]["kind"], "cancelled">,
+    IAutoMovieRecoveryError.ICancelled["kind"]
+  >>;
+  readonly videoEncodingDomain: Assert<Equal<IAutoMovieError.Mapper["video-encoding"], IAutoMovieVideoEncodingError>>;
+  readonly videoEncodingKinds: Assert<Equal<
+    IAutoMovieError.Mapper["video-encoding"]["kind"],
+    "clock" | "frame-rate" | "raster" | "audio" | "controls" | "preview-range" | "draw" | "encode" | "delivery" | "cleanup"
+  >>;
   readonly routeDomain: Assert<Equal<Extract<IAutoMovieError, ByDomain<"route">>, IAutoMovieRouteError>>;
   readonly cameraDomain: Assert<Equal<Extract<IAutoMovieError, ByDomain<"camera">>, IAutoMovieCameraError>>;
   readonly rhythmDomain: Assert<Equal<Extract<IAutoMovieError, ByDomain<"rhythm">>, IAutoMovieActingRhythmError>>;
