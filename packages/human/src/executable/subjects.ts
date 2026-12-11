@@ -1,13 +1,15 @@
 import {
+  AutoMovieEngineArkitChannels,
   AutoMovieEngineConstruction,
   AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
+  AutoMovieArkitChannel,
   IAutoMovieConstructionRealization,
-  IAutoMovieExpression,
   IAutoMovieHumanF1,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMark,
+  IAutoMovieMotionSample,
 } from "@automovie/interface";
 import {
   AutoMovieRenderPreparedModel,
@@ -23,7 +25,9 @@ import { AutoMovieHumanCaptureFigure } from "../capture/AutoMovieHumanCaptureFig
 import { AutoMovieHumanCaptureSubject } from "../capture/AutoMovieHumanCaptureSubject";
 import { AutoMovieHumanCaptureSubjects } from "../capture/AutoMovieHumanCaptureSubjects";
 import { HUMAN_CAPTURE_CLOSEUPS } from "../capture/HUMAN_CAPTURE_CLOSEUPS";
+import { HUMAN_CAPTURE_EXPRESSION_VIEWS } from "../capture/HUMAN_CAPTURE_EXPRESSION_VIEWS";
 import { HUMAN_CAPTURE_POSE_MATRIX } from "../capture/HUMAN_CAPTURE_POSE_MATRIX";
+import { HUMAN_CAPTURE_TONGUE_POSES } from "../capture/HUMAN_CAPTURE_TONGUE_POSES";
 import type { IHumanCaptureBodyFrame } from "../capture/IHumanCaptureBodyFrame";
 import type { IHumanCaptureCloseupEntry } from "../capture/IHumanCaptureCloseupEntry";
 import type { IHumanCaptureExpressionFrame } from "../capture/IHumanCaptureExpressionFrame";
@@ -32,6 +36,7 @@ import { listHumanCaptureExpressionFrames } from "../capture/listHumanCaptureExp
 import { poseFromCaptureMatrix } from "../capture/poseFromCaptureMatrix";
 import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
 import { AutoMovieHumanPreparedSkin } from "../skeleton/AutoMovieHumanPreparedSkin";
+import { AutoMovieHumanTonguePose } from "../skeleton/AutoMovieHumanTonguePose";
 
 /*
  * The Human figure as the subjects a draw-only page offers: every person the
@@ -48,7 +53,9 @@ import { AutoMovieHumanPreparedSkin } from "../skeleton/AutoMovieHumanPreparedSk
  * `f1@expression-matrix` seeks across the face's expression matrix (#5089)
  * that `listHumanCaptureExpressionFrames` lists: the neutral pose, each
  * undriven morph target alone and each expression preset, one frame per
- * second.
+ * second. `f1@tongue-matrix` seeks across the tongue's poses (#5090), the
+ * rest and each tongue pose field at 1 and -1, with the jaw half open, from
+ * the front and from above.
  */
 export function subjects(): Readonly<
   Record<string, IAutoMovieRenderDrawSubject>
@@ -191,7 +198,7 @@ function buildPoseMatrix(
   }
 
   if (pose === "expression-matrix") {
-    const targets: string[] = [
+    const undriven: string[] = [
       ...new Set(
         prepared.model.parts.flatMap((part): string[] =>
           part.geometry.type === "mesh"
@@ -202,8 +209,23 @@ function buildPoseMatrix(
         ),
       ),
     ];
+    // Every ARKit channel, then the other undriven targets: a channel a joint
+    // carries keeps its frame though its target became a driven corrective.
     const frames: IHumanCaptureExpressionFrame[] =
-      listHumanCaptureExpressionFrames(targets);
+      listHumanCaptureExpressionFrames([
+        ...AutoMovieEngineArkitChannels,
+        ...undriven.filter(
+          (name: string): boolean =>
+            !AutoMovieEngineArkitChannels.has(name as AutoMovieArkitChannel),
+        ),
+      ]);
+    const express = AutoMovieEngineKinematics.prepareResolveExpressionJoints(
+      prepared.skeleton,
+      prepared.model.expressionJoints ?? [],
+    );
+    const look = AutoMovieEngineKinematics.prepareResolveLookAt(
+      prepared.model.lookAt,
+    );
     const head: THREE.Vector3 = new THREE.Vector3();
     return {
       scene,
@@ -218,20 +240,36 @@ function buildPoseMatrix(
           frames[
             Math.max(0, Math.min(frames.length - 1, Math.floor(seconds)))
           ]!;
-        instance.applyPose({
-          skeleton: prepared.skeleton.id,
-          root: null,
-          joints: [],
-        });
-        const expression: IAutoMovieExpression | null =
-          frame.preset === null
-            ? null
-            : { preset: frame.preset, intensity: 1, blendshapes: null };
-        AutoMovieRenderSceneMotion.applyExpression(instance.model, expression);
-        // The preset's channels stay; every other undriven target is cleared
-        // and the frame's own one set.
+        const channel: AutoMovieArkitChannel | null =
+          frame.target !== null &&
+          AutoMovieEngineArkitChannels.has(frame.target as AutoMovieArkitChannel)
+            ? (frame.target as AutoMovieArkitChannel)
+            : null;
+        // The frame as the render player resolves a sample: the joints its
+        // channels move, then gaze; the helpers follow where it is placed.
+        const sample: IAutoMovieMotionSample = look(
+          express({
+            pose: { skeleton: prepared.skeleton.id, root: null, joints: [] },
+            expression:
+              frame.preset === null && channel === null
+                ? null
+                : {
+                    preset: frame.preset ?? "neutral",
+                    intensity: 1,
+                    blendshapes:
+                      channel === null ? null : [{ channel, weight: 1 }],
+                  },
+          }),
+        );
+        instance.applyPose(sample.pose);
+        AutoMovieRenderSceneMotion.applyExpression(
+          instance.model,
+          sample.expression,
+        );
+        // The resolved channels stay; every other undriven target is cleared
+        // and a frame's own non-ARKit target set.
         const channels: Map<string, number> =
-          AutoMovieEngineKinematics.expressionChannelWeights(expression);
+          AutoMovieEngineKinematics.expressionChannelWeights(sample.expression);
         instance.model.object.traverse((object: THREE.Object3D): void => {
           if (!(object instanceof THREE.Mesh)) return;
           const mesh: THREE.Mesh = object;
@@ -240,11 +278,12 @@ function buildPoseMatrix(
             mesh.morphTargetInfluences === undefined
           )
             return;
-          for (const name of targets) {
+          for (const name of undriven) {
             const index: number | undefined = mesh.morphTargetDictionary[name];
             if (index !== undefined)
               mesh.morphTargetInfluences[index] =
-                name === frame.target ? 1 : (channels.get(name) ?? 0);
+                channels.get(name) ??
+                (channel === null && name === frame.target ? 1 : 0);
           }
         });
         rootGroup.updateMatrixWorld(true);
@@ -257,6 +296,78 @@ function buildPoseMatrix(
           head.z + dz * 0.5,
         );
         camera.lookAt(head);
+        camera.updateMatrixWorld(true);
+      },
+      dispose: (): void => {
+        instance.dispose();
+        template.dispose();
+      },
+    };
+  }
+
+  if (pose === "tongue-matrix") {
+    // Each tongue pose from the front and from above with the jaw half open,
+    // resolved as the render player resolves a sample.
+    const frames = HUMAN_CAPTURE_TONGUE_POSES.flatMap((entry) =>
+      HUMAN_CAPTURE_EXPRESSION_VIEWS.filter(
+        (view): boolean => view.name === "front" || view.name === "above",
+      ).map((view) => ({ entry, view })),
+    );
+    const tongue = AutoMovieHumanTonguePose.prepare(prepared);
+    const express = AutoMovieEngineKinematics.prepareResolveExpressionJoints(
+      prepared.skeleton,
+      prepared.model.expressionJoints ?? [],
+    );
+    const look = AutoMovieEngineKinematics.prepareResolveLookAt(
+      prepared.model.lookAt,
+    );
+    const aim: THREE.Vector3 = new THREE.Vector3();
+    return {
+      scene,
+      camera,
+      durationSeconds: frames.length,
+      fps: 1,
+      width: RASTER,
+      height: RASTER,
+      marks: (): readonly IAutoMovieMark[] => [],
+      seek: async (seconds: number): Promise<void> => {
+        const { entry, view } =
+          frames[
+            Math.max(0, Math.min(frames.length - 1, Math.floor(seconds)))
+          ]!;
+        const sample: IAutoMovieMotionSample = look(
+          express({
+            pose: {
+              skeleton: prepared.skeleton.id,
+              root: null,
+              joints: [],
+              helpers: tongue(entry.tongue),
+            },
+            expression: {
+              preset: "neutral",
+              intensity: 1,
+              blendshapes: [{ channel: "jawOpen", weight: 0.8 }],
+            },
+          }),
+        );
+        instance.applyPose(sample.pose);
+        AutoMovieRenderSceneMotion.applyExpression(
+          instance.model,
+          sample.expression,
+        );
+        rootGroup.updateMatrixWorld(true);
+        (
+          instance.model.bones.get("tongueBlade") ??
+          instance.model.bones.get("jaw")
+        )?.getWorldPosition(aim);
+        const [dx, dy, dz] = view.direction;
+        camera.up.set(...view.up);
+        camera.position.set(
+          aim.x + dx * 0.22,
+          aim.y + dy * 0.22,
+          aim.z + dz * 0.22,
+        );
+        camera.lookAt(aim);
         camera.updateMatrixWorld(true);
       },
       dispose: (): void => {
