@@ -291,8 +291,7 @@ export namespace AutoMovieMotionHumanLook {
    * @param context The occurrence's context.
    * @param props The phases, the window, the effector and its axis, the
    *   chain's root, the target, the tracking and the reaction delay.
-   * @returns The part.
-   * @throws {Error} `parameter` on `root` when the
+   * @returns The part, or a `parameter` finding on `root` when the
    *   carrying bone does not descend from it (fix: name the carrying bone or
    *   one of its ancestors); `affordance` on `effector.prop` when no hand holds
    *   the prop as the act begins, and on `effector.site` for a site the prop
@@ -307,7 +306,7 @@ export namespace AutoMovieMotionHumanLook {
   export function aim<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLook.IAim<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareHumanLookAim<Instant>> {
     return prepareHumanLookAim<Instant>(context, props);
   }
 

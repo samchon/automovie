@@ -119,7 +119,7 @@ describe("look aim", () => {
     function build(
       props: Partial<IAutoMovieMotionHumanLook.IAim<IAutoMovieMotionHumanPhases.Instant>>,
     ): IAutoMovieMotionHumanPreparedPart {
-      return AutoMovieMotionHumanLook.aim(context, {
+      return requireMotionValue(AutoMovieMotionHumanLook.aim(context, {
         phases,
         start: "start",
         end: "end",
@@ -134,7 +134,7 @@ describe("look aim", () => {
           },
         },
         ...props,
-      });
+      }));
     }
 
     const part: IAutoMovieMotionHumanPreparedPart = build({});
