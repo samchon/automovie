@@ -43,7 +43,20 @@ export function moveLoad<Machine extends string, Load extends string>(
           ),
       ),
     });
-  if (!result.success) return result;
+  if (!result.success)
+    return {
+      success: false,
+      errors: [{
+        domain: "constraint",
+        kind: result.feasible === null ? "physics" : "range",
+        severity: "error",
+        path: `$input.${result.axis}`,
+        value: result.value,
+        expected: result.fix,
+        reason: result.reason,
+        fix: result.fix,
+      }],
+    };
   const grip: number = approach.end;
   const release: number = carry.at(-1)!.end;
   const instants: IAutoMovieMotionEntityPlan.IInstant[] = [
@@ -68,10 +81,11 @@ export function moveLoad<Machine extends string, Load extends string>(
       ],
     });
   if (!mounted.success) return mounted;
-  const placed: IAutoMovieRigidTransform = mounted.value.transform(release);
+  const attached = mounted.data;
+  const placed: IAutoMovieRigidTransform = attached.transform(release);
   return {
     success: true,
-    value: {
+    data: {
       machine: { ...result.plan, instants },
       load: {
         entity: props.load,
@@ -86,7 +100,7 @@ export function moveLoad<Machine extends string, Load extends string>(
               ? initial
               : t >= release
                 ? placed
-                : mounted.value.transform(t),
+                : attached.transform(t),
           links: {},
           travels: {},
         }),

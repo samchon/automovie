@@ -203,9 +203,7 @@ export function planLeggedPose<
       sole,
       reach: LEGGED_POSE_SOFTEN * length,
     });
-    const placed:
-      | IAutoMovieMotionStride.ISuccess
-      | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.preparePlace({
+    const placed: IAutoMovieMotionStride.IResult = AutoMovieEngineMotionStride.preparePlace({
       carrier,
       mount: { x: sole.x, y: 0, z: sole.z },
       stances: own.map(
@@ -227,13 +225,13 @@ export function planLeggedPose<
         "trajectory",
         limb.effector,
         "plan a trajectory the feet can be planted along",
-        placed.reason,
+        placed.errors.map(({ path, reason }) => `${path}: ${reason}`).join(". "),
       );
     let orientation: ILeggedPoseLimb<Link>["orientation"];
     try {
       orientation = prepareLeggedGround(
         ground,
-        placed.value.stances,
+        placed.data.stances,
         rest.links[effector.link].rotation,
         effector.contact.rotation,
       );
@@ -294,7 +292,7 @@ export function planLeggedPose<
       orientation,
       fold,
       sole: { x: sole.x, y: sole.y, z: sole.z },
-      stride: placed.value,
+      stride: placed.data,
       strides: own.map(
         (stance: IAutoMovieMotionLegged.IStance<Effector>): number =>
           Math.max(0, stance.stride),

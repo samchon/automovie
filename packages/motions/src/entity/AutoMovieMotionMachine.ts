@@ -1,15 +1,12 @@
-import {
-  AutoMovieEngineMotionFrame,
-  type IAutoMovieEngineRefusal,
-} from "@automovie/engine";
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionProfileJerkLimited,
   IAutoMovieMotionProfileMinimumJerk,
   IAutoMovieMotionProp,
   IAutoMovieRigidTransform,
+  IAutoMovieValidation,
 } from "@automovie/interface";
 
 import { clock as clockImplementation } from "../internal/entity-interaction/machine-motion/clock";
@@ -222,9 +219,7 @@ export namespace AutoMovieMotionMachine {
     return craneImplementation<Machine, Load>(props);
   }
 
-  /** The handling plans or the first refused articulation or attachment. */
+  /** The handling plans or the articulation and attachment constraints. */
   export type IHandlingResult<Machine extends string, Load extends string> =
-    | IAutoMovieMotionPreparationSuccess<IHandled<Machine, Load>>
-    | IAutoMovieMotionProp.IFailure
-    | IAutoMovieEngineRefusal<AutoMovieEngineMotionFrame.AttachRefusal>;
+    IAutoMovieValidation<IHandled<Machine, Load>, IAutoMovieConstraintError>;
 }

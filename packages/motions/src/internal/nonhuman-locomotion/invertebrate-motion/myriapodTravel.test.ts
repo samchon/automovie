@@ -88,7 +88,7 @@ function travel(
   });
   assert.ok(path.success);
   return {
-    path: path.value,
+    path: path.data,
     head,
     segments: ["head", "front", "rear"].map((link: string, i: number) => ({
       link,
