@@ -80,8 +80,8 @@ export namespace AutoMovieMotionHumanTasks {
    * and duration.
    *
    * @param context The entering grip, brush, surface and stroke.
-   * @returns The prepared stroke on the entry supports.
-   * @throws {Error} For an unheld brush, missing tip,
+   * @returns The prepared stroke or the available preparation and its findings.
+   * Reports an unheld brush, missing tip,
    *   circular dependency on the brush, invalid duration or path, or a
    *   waypoint beyond the holding arm's fit.
    * @see https://www.benjaminmoore.com/en-ca/interior-exterior-paints-stains/how-to-advice/painting-101/paint-trim
@@ -103,8 +103,8 @@ export namespace AutoMovieMotionHumanTasks {
    * performer stays on the entry supports and keeps the hoe in hand.
    *
    * @param context The held hoe, bed frame, waypoints and phase lengths.
-   * @returns The prepared hand-hoe stroke, decisive at `bite`.
-   * @throws {Error} For an unheld hoe, missing blade
+   * @returns The stroke, decisive at `bite`, or the available preparation and its findings.
+   * Reports an unheld hoe, missing blade
    *   site, nonadvancing phases or a blade point outside the arm's fit.
    * @see https://extension.umn.edu/gardening-minnesota/controlling-weeds-home-gardens
    * @mechanics delegated
@@ -195,8 +195,8 @@ export namespace AutoMovieMotionHumanTasks {
    * Skill and seed preserve the course and seconds.
    *
    * @param context The entering roll grip, receiving frame and one timed pass.
-   * @returns The prepared wrapping stroke, decisive at `wrapped`.
-   * @throws {Error} For an unheld roll, missing site,
+   * @returns The wrapping stroke, decisive at `wrapped`, or the available preparation and its findings.
+   * Reports an unheld roll, missing site,
    *   invalid path or timing, circular target or an unreachable waypoint.
    * @see https://www.stjohn.org.nz/first-aid/first-aid-library/immediate-first-aid1/dressings-and-bandages/
    * @mechanics delegated
@@ -217,8 +217,8 @@ export namespace AutoMovieMotionHumanTasks {
    * and fabric state from the scene.
    *
    * @param context The held needle, fabric frame, path, clock and digit keys.
-   * @returns The prepared needle-arm and digit tracks, decisive at `pierced`.
-   * @throws {Error} For a missing grip or tip, a
+   * @returns The stitch, decisive at `pierced`, or the available preparation and its findings.
+   * Reports a missing grip or tip, a
    *   nonadvancing stitch, an unfittable trace or invalid digit contacts.
    * @see https://extension.usu.edu/sanpete/files/Sewing_Curriculum_1.pdf#page=10
    * @mechanics delegated
@@ -240,8 +240,8 @@ export namespace AutoMovieMotionHumanTasks {
    *
    * @param context Both entry grips, the working tip's fixed-second waypoints
    *   in the resting needle's frame, and the working hand's digit keys.
-   * @returns The prepared needle and digit tracks, decisive at `drawn`.
-   * @throws {Error} For missing needle custody or
+   * @returns The stitch, decisive at `drawn`, or the available preparation and its findings.
+   * Reports missing needle custody or
    *   tip, a nonadvancing stitch, an unfittable trace or invalid digit keys.
    * @see https://media.craftyarncouncil.com/?q=node%2F313
    * @mechanics delegated

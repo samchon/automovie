@@ -279,8 +279,8 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * The scene supplies the food and any separation at `cutEnd`.
    *
    * @param context The held utensils, blade site, course and stroke seconds.
-   * @returns The prepared stroke, decisive at `cutEnd`.
-   * @throws {Error} For absent custody, an invalid
+   * @returns The stroke, decisive at `cutEnd`, or the available preparation and its findings.
+   * Reports absent custody, an invalid
    *   course or duration, a missing blade site or an unreachable blade key.
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC3932548/
    * @mechanics delegated
@@ -485,8 +485,8 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * spindle rotation and the response of the workpiece.
    *
    * @param context The held drill, trigger and bit sites, course and times.
-   * @returns The prepared drill cycle, decisive at `fed`.
-   * @throws {Error} For absent custody, a missing
+   * @returns The drill cycle, decisive at `fed`, or the available preparation and its findings.
+   * Reports absent custody, a missing
    *   bit or driven trigger site, invalid timing, or an infeasible fit.
    * @see https://www.bosch-professional.com/binary/manualsmedia/o479476v21_160992A9WR_202408.pdf#page=12
    * @mechanics delegated

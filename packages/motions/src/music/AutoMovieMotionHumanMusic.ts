@@ -50,8 +50,8 @@ export namespace AutoMovieMotionHumanMusic {
    *
    * @param context The entered grip, fixed violin, selected outer string
    *   and stroke direction and duration.
-   * @returns A prepared reach, stroke and lift over the entered base.
-   * @throws {Error} For the wrong grip, a missing
+   * @returns The prepared reach, stroke and lift or the available prefix and its findings.
+   * Reports the wrong grip, a missing
    *   fixture, string or hair site, degenerate lengths, a nonpositive
    *   stroke or arm goals the performer cannot reach.
    * @see https://doi.org/10.3813/AAA.918314
