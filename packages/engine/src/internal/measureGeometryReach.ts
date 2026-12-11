@@ -73,13 +73,21 @@ export function measureGeometryReach(
   if (localTarget === null)
     return refuseGeometry("measurement",
       `Actor "${request.actor}" has a degenerate current scale. Correct its compiled scene transform before reach measurement.`,
-      { path: "$input.request.actor", value: request.actor },
+      {
+        path: "$input.request.actor",
+        value: request.actor,
+        location: { subject: request.actor, point: spatial.position },
+      },
     );
 
   if (actor.model.skeleton === null)
     return refuseGeometry("measurement",
       `Actor "${request.actor}" has no skeleton. Bind a rigged model before reach measurement.`,
-      { path: "$input.request.actor", value: request.actor },
+      {
+        path: "$input.request.actor",
+        value: request.actor,
+        location: { subject: request.actor, point: spatial.position },
+      },
     );
 
   const skeleton: IAutoMovieSkeleton = actor.model.skeleton;
@@ -109,7 +117,11 @@ export function measureGeometryReach(
   if (left === null && right === null)
     return refuseGeometry("measurement",
       `Actor "${request.actor}" has no measurable upper-arm, lower-arm and hand chain. Correct the rig before reach measurement.`,
-      { path: "$input.request.actor", value: request.actor },
+      {
+        path: "$input.request.actor",
+        value: request.actor,
+        location: { subject: request.actor, point: spatial.position },
+      },
     );
 
   return {

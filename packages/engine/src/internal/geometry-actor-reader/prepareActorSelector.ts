@@ -40,13 +40,21 @@ export function prepareActorSelector(
     if (resolve === null)
       return refuseGeometry("measurement",
         `Actor "${selector.actor}" has no skeleton, so bone "${selector.bone}" cannot resolve.`,
-        { path: "$input.selector.bone", value: selector.bone },
+        {
+          path: "$input.selector.bone",
+          value: selector.bone,
+          location: { subject: selector.actor, point: spatial.position },
+        },
       );
     const [bone]: IAutoMovieResolvedBone[] = resolve(spatial.pose);
     if (bone === undefined)
       return refuseGeometry("measurement",
         `Actor "${selector.actor}" has no resolved bone "${selector.bone}". Correct the selector or rig.`,
-        { path: "$input.selector.bone", value: selector.bone },
+        {
+          path: "$input.selector.bone",
+          value: selector.bone,
+          location: { subject: selector.actor, point: spatial.position },
+        },
       );
     const rootPoint: IAutoMovieVector3 =
       spatial.poseRoot === null
