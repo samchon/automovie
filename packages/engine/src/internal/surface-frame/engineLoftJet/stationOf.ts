@@ -1,9 +1,9 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieLoftCapRead,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieLoftCoefficientSource,
-  IAutoMovieLoftSectionJet,
+  IAutoMovieResult,
   IAutoMovieStationHermite,
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
@@ -19,19 +19,22 @@ import type { IStation } from "./IStation";
 import { liftFits } from "./liftFits";
 
 /** Prepare a station's part of a jet: section, plane and lift controls. */
-export function stationOf(chain: IAutoMovieLoftChain, s: number): IStation {
-  const cap: IAutoMovieLoftCapRead.IJetResult =
-    AutoMovieEngineLoftCapRead.jet(chain, s);
-  if (cap !== null) {
-    return { controls: null, ...cap };
-  }
-  const [lo, hi]: [number, number] = AutoMovieEngineLoftChain.bracket(chain, s);
+export function stationOf(
+  chain: IAutoMovieLoftChain,
+  s: number,
+): IAutoMovieResult<IStation, IAutoMovieGeometryError, null> {
+  const cap = AutoMovieEngineLoftCapRead.jet(chain, s);
+  if (!cap.success) return cap;
+  if (cap.value !== null)
+    return { success: true, value: { controls: null, ...cap.value } };
+  const [lo, hi] = AutoMovieEngineLoftChain.bracket(chain, s);
   const a: IAutoMovieLoftChain.ILayer = chain.layers[lo]!;
   const b: IAutoMovieLoftChain.ILayer = chain.layers[hi]!;
   const H: number = b.y - a.y;
   const u: number = Math.min(1, Math.max(0, (s - a.y) / H));
-  const native: ((phi: number) => IAutoMovieLoftSectionJet) | null =
-    AutoMovieEngineLoftSection.jet(chain, s);
+  const prepared = AutoMovieEngineLoftSection.jet(chain, s);
+  if (!prepared.success) return prepared;
+  const native = prepared.value;
   const w: number[][] = [0, 1, 2].map((order: number): number[] =>
     AutoMovieEngineStationHermite.weights(u, H, order as 0 | 1 | 2, true),
   );
@@ -76,8 +79,9 @@ export function stationOf(chain: IAutoMovieLoftChain, s: number): IStation {
       ? new Array<number>(2 * n)
       : AutoMovieEngineStationHermite.combine(ca, cb, x),
   );
-  const actual: IAutoMovieViewAxisJet.IJet | null =
-    AutoMovieEngineLoftFrameSource.actual(a, b, s);
+  const frame = AutoMovieEngineLoftFrameSource.actual(a, b, s);
+  if (!frame.success) return frame;
+  const actual = frame.value;
   let f: number[][];
   if (actual !== null)
     f = [actual.value, actual.first, actual.second].map(
@@ -152,5 +156,5 @@ export function stationOf(chain: IAutoMovieLoftChain, s: number): IStation {
       ],
     };
   }
-  return station;
+  return { success: true, value: station };
 }

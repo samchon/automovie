@@ -1,11 +1,13 @@
 import type {
   IAutoMovieConstructionOutlineParameter,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
-import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { owner } from "./owner";
 
 /**
@@ -18,13 +20,14 @@ export function actual(
   b: IAutoMovieLoftChain.ILayer,
   station: number,
   parameter?: IAutoMovieConstructionOutlineParameter,
-): IAutoMovieViewAxisJet.IJet | null {
+): IAutoMovieResult<IAutoMovieViewAxisJet.IJet | null, IAutoMovieGeometryError, null> {
   const axis: IAutoMovieViewAxis.IAxis | null = owner(a, b);
-  if (axis === null) return null;
+  if (axis === null) return { success: true, value: null };
   const jet: IAutoMovieViewAxisJet.IJet | null = axis.jet!(station, parameter);
   if (jet === null)
-    throw new AutoMovieEngineLoftAdmissionError(
+    return refuseGeometry("surface",
       `Retained axis has no analytic frame jet at station ${station} mm`,
+      { path: "$input.station", value: station },
     );
-  return jet;
+  return { success: true, value: jet };
 }

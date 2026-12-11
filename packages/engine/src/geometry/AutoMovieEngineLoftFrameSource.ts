@@ -1,7 +1,9 @@
 import type {
   IAutoMovieConstructionOutlineParameter,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
@@ -38,7 +40,7 @@ export namespace AutoMovieEngineLoftFrameSource {
     b: IAutoMovieLoftChain.ILayer,
     station: number,
     parameter?: IAutoMovieConstructionOutlineParameter,
-  ): IAutoMovieViewAxisJet.IJet | null {
+  ): IAutoMovieResult<IAutoMovieViewAxisJet.IJet | null, IAutoMovieGeometryError, null> {
     return implementation.actual(a, b, station, parameter);
   }
 

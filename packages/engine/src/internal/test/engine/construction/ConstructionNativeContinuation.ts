@@ -1,4 +1,5 @@
 import { readGeometryFailureReason } from "../../../geometry-result/readGeometryFailureReason";
+import { requireGeometryValue } from "../geometry/requireGeometryValue";
 import { nclose } from "@automovie/config";
 import {
   AutoMovieEngineConstruction,
@@ -168,11 +169,11 @@ export namespace ConstructionNativeContinuation {
         "bottom",
       );
     if (!result.success) throw new Error(readGeometryFailureReason(result));
-    const actual: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(
+    const actual: IAutoMovieLoftSurfaceJet = requireGeometryValue(AutoMovieEngineLoftJet.at(
       result.value,
       0,
       0.37,
-    );
+    ));
     const expected: IAutoMovieLoftSurfaceJet = oracle(1, 0.37, 1);
     expected.p[1] += 0.6;
     expected.s[1] += 0.8;
@@ -211,7 +212,7 @@ export namespace ConstructionNativeContinuation {
       chain.layers[0]!,
       field.value,
     );
-    Object.assign(chain, AutoMovieEngineLoftSectionConnect.finish(chain));
+    Object.assign(chain, requireGeometryValue(AutoMovieEngineLoftSectionConnect.finish(chain)));
   }
 
   /**
@@ -455,11 +456,11 @@ export namespace ConstructionNativeContinuation {
             0.37,
             1,
           );
-          const actual: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(
+          const actual: IAutoMovieLoftSurfaceJet = requireGeometryValue(AutoMovieEngineLoftJet.at(
             current,
             station,
             0.37,
-          );
+          ));
           for (const key of ["p", "s", "t", "ss", "st", "tt"] as const)
             if (
               actual[key].some(
