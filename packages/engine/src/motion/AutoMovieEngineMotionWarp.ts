@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionWarp,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -13,6 +14,7 @@ import { warpPrepareShare } from "../internal/motion-warp/warpPrepareShare";
 import { warpPrepareSkew } from "../internal/motion-warp/warpPrepareSkew";
 import { warpPrepareTurn } from "../internal/motion-warp/warpPrepareTurn";
 import { warpScale } from "../internal/motion-warp/warpScale";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /**
  * Retarget an authored path at its landing instant.
@@ -49,7 +51,7 @@ export namespace AutoMovieEngineMotionWarp {
     warp: IAutoMovieMotionWarp.IDisplacement,
     travel: number,
     limits: IAdmitLimits,
-  ): IAdmitted | IRefused {
+  ): IAdmission {
     return warpAdmit(warp, travel, limits);
   }
 
@@ -62,20 +64,14 @@ export namespace AutoMovieEngineMotionWarp {
     turn: number;
   }
 
-  /** A warp within its limits. */
-  export interface IAdmitted {
-    /** Discriminant. */
-    success: true;
-  }
+  /** An admitted correction or neutral correction with its limit finding. */
+  export type IAdmission = IAutoMovieResult<
+    IAutoMovieMotionWarp.IDisplacement,
+    ILimitError
+  >;
 
   /** A warp beyond a limit. */
-  export interface IRefused {
-    /** Discriminant. */
-    success: false;
-
-    /** Which limit: the translation (`stretch`, metres) or the turn (degrees). */
-    type: "stretch" | "turn";
-
+  export interface ILimitError extends IAutoMovieEngineKernelError<"stretch" | "turn"> {
     /** The amount the warp asks. */
     asked: number;
 
