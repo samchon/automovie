@@ -225,7 +225,17 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     function selected(): IQuadrupedRidePoseSelection {
       if (selection !== undefined) return selection;
       const settled: IQuadrupedRidePoseTypesSettled = settle(goals, nod);
-      return (selection = { settled, root: foreRoot(settled, preferredRoot) });
+      const root: IQuadrupedRidePoseSelection["root"] = foreRoot(settled, preferredRoot);
+      const frame: IAutoMovieTransform = AutoMovieArchetypeFrame.upright({
+        x: 0,
+        y: root.height,
+        z: 0,
+      });
+      const pelvis: number = settled.pelvis(root.height);
+      const axial: QuadrupedPosePlanMutableGoals = { ...settled.axial };
+      if (pelvis !== 0)
+        axial[QUADRUPED_PELVIS_BONE] = settled.bar(QUADRUPED_PELVIS_BONE, pelvis);
+      return (selection = { settled, root, frame, axial, pelvis });
     }
   }
 
@@ -541,28 +551,14 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     checkFlatGround: boolean,
     selection: IQuadrupedRidePoseSelection,
   ): AutoMovieArchetype<Id, Dimension> {
-    const {
-      axial,
-      targets,
-      coordinateScale,
-      bar,
-      pelvis: turn,
-    }: IQuadrupedRidePoseTypesSettled = selection.settled;
+    const { targets, coordinateScale, bar }: IQuadrupedRidePoseTypesSettled = selection.settled;
+    const { frame, axial, pelvis } = selection;
     const { height, fit }: IQuadrupedRidePoseSelection["root"] = selection.root;
     /**
      * Solve the shared-root limbs and prove their canonical FK.
      */
     function geometry(): ReturnType<typeof pose.position> {
-      const root: IAutoMovieTransform = AutoMovieArchetypeFrame.upright({
-        x: 0,
-        y: height,
-        z: 0,
-      });
       const turned: QuadrupedPosePlanMutableGoals = { ...axial };
-      // Both hips ride one pelvis, turned as far as the hind needing it most requires.
-      const pelvis: number = turn(height);
-      if (pelvis !== 0)
-        turned[QUADRUPED_PELVIS_BONE] = bar(QUADRUPED_PELVIS_BONE, pelvis);
       // A fore's blade turn joins the axial goals as its limb is solved.
       const solved: Readonly<
         Record<AutoMovieArchetypeQuadrupedBody.Limb, readonly IAutoMovieVector3[]>
@@ -572,7 +568,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         leftHind: solve(targets.leftHind),
         rightHind: solve(targets.rightHind),
       };
-      return pose.position(solved, root, turned);
+      return pose.position(solved, frame, turned);
 
       /**
        * One limb's chain at the chosen root and pelvis turn.
@@ -648,21 +644,9 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
   function body(
     selection: IQuadrupedRidePoseSelection,
   ): ReturnType<typeof betweenQuadrupedRigDelta> {
-    const settled: IQuadrupedRidePoseTypesSettled = selection.settled;
-    const height: number = selection.root.height;
-    const turned: QuadrupedPosePlanMutableGoals = { ...settled.axial };
-    const pelvis: number = settled.pelvis(height);
-    if (pelvis !== 0)
-      turned[QUADRUPED_PELVIS_BONE] = settled.bar(
-        QUADRUPED_PELVIS_BONE,
-        pelvis,
-      );
     return betweenQuadrupedRigDelta(
       neutral.frames,
-      pose.read(
-        AutoMovieArchetypeFrame.upright({ x: 0, y: height, z: 0 }),
-        turned,
-      ).frames,
+      pose.read(selection.frame, selection.axial).frames,
     );
   }
 }
