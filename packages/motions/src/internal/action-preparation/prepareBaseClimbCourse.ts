@@ -116,14 +116,13 @@ function prepareCourse(
       return course.success ? course.value : course;
     }
     case "rope": {
-      const course: ReturnType<typeof readHumanValidation<ReturnType<typeof prepareBaseRopeCourse>>> = readHumanValidation(at, () => prepareBaseRopeCourse(
+      return prepareBaseRopeCourse(
         context,
         route,
         hands ?? ["left", "right"],
         start,
         horizon,
-      ));
-      return course.success ? course.value : course;
+      );
     }
   }
 

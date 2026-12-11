@@ -160,15 +160,12 @@ export namespace AutoMovieMotionHumanApparatus {
    *
    * @see https://github.com/RobotLocomotion/drake/blob/a09e1934c7efe9350ce61edb978375f6c9386862/examples/pendulum/pendulum_plant.cc#L48-L63
    * @param context The occurrence with its entered grips and displayed window.
-   * @returns The prepared swing on the hanging base.
-   * @throws {Error} `base` for an unsupported entry,
-   *   `reach` on `holds` for absent or nonstationary grips, or `parameter`
-   *   for an invalid duration, amplitude or opening angle.
+   * @returns The prepared swing or the findings for its entry, clock or grips.
    * @mechanics delegated
    */
   export function swing(
     context: IAutoMovieMotionHumanActionContext<ISwing>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof apparatusSwing> {
     return apparatusSwing(context);
   }
 

@@ -44,14 +44,12 @@ import {
 } from "../index";
 import { IDENTITY } from "../internal/reference-frames/IDENTITY";
 import { ZERO } from "../internal/reference-frames/ZERO";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Pin the bilateral apparatus hold on its own clock.
@@ -1148,17 +1146,17 @@ describe("exercise apparatus swing plan", () => {
         },
         options,
       );
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanApparatus.swing(
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanApparatus.swing(
       context,
-    );
-    const replay: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanApparatus.swing(
+    ));
+    const replay: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanApparatus.swing(
       motionActionContext(body, params, {
         ...options,
         seed: "another",
         offset: 5,
         tempo: 2,
       }),
-    );
+    ));
     const bottom: number = plan.events.find(({ name }) => name === "bottom1")?.time ?? -1;
     const second: number = plan.events.find(({ name }) => name === "bottom2")?.time ?? -1;
     assert.ok(nclose(plan.end, 3) && nclose(replay.end, 3) &&
@@ -1224,11 +1222,8 @@ describe("exercise apparatus swing plan", () => {
         "holds",
       ],
     ] as const) {
-      const refusal: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () => AutoMovieMotionHumanApparatus.swing(trial),
-      );
-      assert.deepStrictEqual([refusal?.kind, refusal?.axis], [kind, axis], `${axis} refusal`);
+      const refusal: IAutoMovieMotionError = readMotionFinding(AutoMovieMotionHumanApparatus.swing(trial));
+      assert.deepStrictEqual([refusal.kind, refusal.axis], [kind, axis], `${axis} refusal`);
     }
   });
 });

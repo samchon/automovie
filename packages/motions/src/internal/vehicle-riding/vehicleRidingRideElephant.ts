@@ -24,7 +24,7 @@ export function vehicleRidingRideElephant(
     kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
   });
   if (!timed.success) return timed;
-  const clock = AutoMovieMotionHumanPhases.sequenceResult(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"riding">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       {
         name: "riding",

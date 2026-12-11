@@ -25,7 +25,7 @@ export function vehicleRidingUnicycle(
     kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
   });
   if (!timed.success) return timed;
-  const clock = AutoMovieMotionHumanPhases.sequenceResult(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"pedal">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       {
         name: "pedal",

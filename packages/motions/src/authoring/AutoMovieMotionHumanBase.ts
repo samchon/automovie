@@ -10,7 +10,6 @@ import type {
   IAutoMovieMotionHumanLogRoll,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanRide,
   IAutoMovieMotionHumanRopeTraverseRope,
   IAutoMovieMotionHumanSeated,
@@ -1733,15 +1732,12 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence's context.
    * @param props The phases, axis, turns, window, shape and ground.
-   * @returns The prepared part.
-   * @throws {Error} `parameter` for invalid turns or
-   *   times, `base` for a nonlying entry, `reach` for an absent pivot, or
-   *   `affordance` for another axis, a different shape or an inclined plane.
+   * @returns The prepared part or the findings for the entry, axis, shape or clock.
    */
   export function tumble<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ITumble<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareBaseTumble> {
     return prepareBaseTumble(context, props);
   }
 
@@ -1881,15 +1877,12 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence's context.
    * @param props The phases, grips, amplitude, window, release and shapes.
-   * @returns The prepared part.
-   * @throws {Error} `base` for an unsupported entry,
-   *   `parameter` for invalid amplitude or times, `reach` for an absent
-   *   hinge, or `affordance` for changing shape or a giant.
+   * @returns The prepared swing or the grip, amplitude, shape or clock findings.
    */
   export function swing<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISwing<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareBaseHangingSwing> {
     return prepareBaseHangingSwing(context, props);
   }
 
@@ -1901,7 +1894,7 @@ export namespace AutoMovieMotionHumanBase {
     /** Place the prepared swing on a clock with the selected draw and release. */
     place<Instant extends string>(
       window: IAutoMovieMotionHumanBase.ISwingWindow<Instant>,
-    ): IAutoMovieMotionHumanPreparedPart;
+    ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
   }
 
   /**
@@ -1913,17 +1906,21 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The athlete's displayed entry on the bar.
    * @param props The stationary holds and amplitude in degrees.
-   * @returns The measured period and the placement stage.
-   * @throws {Error} As the swing's grip preparation refuses.
+   * @returns The measured period and checked placement stage, or the grip finding.
    */
   export function prepareSwing(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureSwing,
-  ): IPreparedSwing {
-    const swing = prepareBaseHangingSwingPlan(context, props, 0);
+  ): IAutoMovieResult<IPreparedSwing, IAutoMovieMotionError, null> {
+    const swing: ReturnType<typeof prepareBaseHangingSwingPlan> = prepareBaseHangingSwingPlan(context, props, 0);
+    if (!swing.success) return swing;
+    const planned: typeof swing.value = swing.value;
     return {
-      period: swing.profile.period,
-      place: (window) => placeBaseHangingSwing(context, window, () => swing),
+      ...swing,
+      value: {
+        period: planned.profile.period,
+        place: (window) => placeBaseHangingSwing(context, window, () => ({ success: true, value: planned })),
+      },
     };
   }
 
@@ -1945,7 +1942,7 @@ export namespace AutoMovieMotionHumanBase {
   export function measureSwing(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureSwing,
-  ): IAutoMovieMotionHumanBase.ISwingMeasure {
+  ): ReturnType<typeof measureBaseHangingSwing> {
     return measureBaseHangingSwing(context, props);
   }
 
@@ -2000,12 +1997,12 @@ export namespace AutoMovieMotionHumanBase {
    * film second. Opaque prop callbacks cannot certify this kind of travel.
    *
    * @param props The anchor's frame at film second zero and its world velocity.
-   * @returns A pure reader of the prop's frame at a film second.
-   * @throws {Error} For a nonfinite frame or a non-horizontal velocity.
+   * @returns A pure reader of the prop's frame at a film second, or the frame
+   *   or velocity finding.
    */
   export function ropeTranslation(
     props: IAutoMovieMotionHumanBase.IRopeTranslation,
-  ): NonNullable<IAutoMovieMotionHumanProp["motion"]> {
+  ): ReturnType<typeof prepareBaseRopeTranslation> {
     return prepareBaseRopeTranslation(props);
   }
 

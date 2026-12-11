@@ -227,6 +227,7 @@ function place(
     // Grip and lock, then draw up the lock whenever the lower hand rises.
     const stations: ReturnType<typeof prepareBaseRopeStations> =
       prepareBaseRopeStations(start, step, rise);
+    if (!stations.success) return stations;
     const heights: Record<AutoMovieHumanSide, number> = {
       right: start,
       left: start - step,
@@ -246,7 +247,7 @@ function place(
       ),
       stance("lock", [grips.right, grips.left, ...feet], CLIMB),
     );
-    for (const { side, height } of stations) {
+    for (const { side, height } of stations.value) {
       heights[side] = height;
       grips[side] = hand(side, height);
       steps.push(

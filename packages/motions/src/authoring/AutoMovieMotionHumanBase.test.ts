@@ -1765,10 +1765,10 @@ describe("base climb rope translation", () => {
     const { at, body, rope, line, route, placed, continued, grip, tolerance } = await ropeFixture();
     const entry = continued(placed(at, route, ["right"])).entry;
     const rate = { x: 0.09, y: 0, z: -0.04 };
-    const motion = AutoMovieMotionHumanBase.ropeTranslation({
+    const motion: IAutoMovieMotionHumanProp.IMotion = requireMotionValue(AutoMovieMotionHumanBase.ropeTranslation({
       frame: rope.frame,
       velocity: rate,
-    });
+    }));
     const rail: IAutoMovieMotionHumanProp = { ...rope, motion };
     const climb = { route, hands: ["right"] as const };
     const missing = AutoMovieMotionHumanBase.measureClimb(
@@ -1816,9 +1816,9 @@ describe("base climb rope translation", () => {
     assert.ok(!stillRise.success);
     assert.equal(stillRise.errors[0]!.axis, "route.rise");
     for (const velocity of [{ ...rate, y: 0.1 }])
-      assert.throws(
-        () => AutoMovieMotionHumanBase.ropeTranslation({ frame: rope.frame, velocity }),
-        isHumanMotionAbort,
+      assert.deepEqual(
+        motionFindingPair(AutoMovieMotionHumanBase.ropeTranslation({ frame: rope.frame, velocity })),
+        ["parameter", "velocity"],
       );
 
     const subject = "climber";
@@ -5243,14 +5243,15 @@ describe("base neutral", () => {
         supports: [],
       },
     );
-    refuses("reach", "on", () =>
-      AutoMovieMotionHumanBase.tumble(unsupported, {
+    assert.deepEqual(
+      motionFindingPair(AutoMovieMotionHumanBase.tumble(unsupported, {
         phases,
         axis: "vertical",
         turns: 1,
         start: "move",
         end: "settle",
-      }),
+      })),
+      ["reach", "on"],
     );
   }
 
@@ -5362,14 +5363,14 @@ describe("base neutral", () => {
     const phases = AutoMovieMotionHumanPhases.sequence(hanging, {
       phases: [{ name: "cycle", length: period, fixed: true, event: false }],
     });
-    const part = AutoMovieMotionHumanBase.swing(hanging, {
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanBase.swing(hanging, {
       phases,
       holds,
       amplitude,
       start: "start",
       end: "end",
       release: true,
-    });
+    }));
     assert.equal(part.ends?.kind, "airborne");
     assert.ok(nclose(event(part, "bottom1"), period / 4));
     assert.ok(nclose(event(part, "bottom2"), 3 * period / 4));
@@ -5923,7 +5924,7 @@ describe("base ride", () => {
         leftSupport.kind === "prop" &&
         leftSupport.point === "left", "two moving foot sites carry the root at their midpoint");
     // 7. Foot sites need a standing body.
-    const refusedFeet = readMotionFinding(
+    const refusedFeet: IAutoMovieMotionError = readMotionFinding(
       AutoMovieMotionHumanBase.ride(apart, {
         phases,
         site: TREAD,
