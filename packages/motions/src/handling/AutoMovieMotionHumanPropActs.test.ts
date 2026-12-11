@@ -29,7 +29,7 @@ describe("AutoMovieMotionHumanPropActs.pushPull", () => {
       [{ prop: "crate", way: "drag", to: { x: 0, y: 0, z: -2 } }, "to"],
     ];
     for (const [params, axis] of cases) {
-      const finding = readMotionFinding(AutoMovieMotionHumanPropActs.pushPull(
+      const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanPropActs.pushPull(
         motionActionContext(performer, params),
       ));
       assert.deepEqual([finding.kind, finding.axis], ["parameter", axis]);
@@ -90,7 +90,7 @@ describe("AutoMovieMotionHumanPropActs.pushPull", () => {
     const roll: number = event(plan, "roll");
     const release: number = event(plan, "release");
     assert.ok(roll < release);
-    const route = plan.tracks.find((track) => track.type === "prop" && track.prop === rear.subject);
+    const route: (typeof plan.tracks)[number] | undefined = plan.tracks.find((track) => track.type === "prop" && track.prop === rear.subject);
     assert.ok(route?.type === "prop");
     assert.deepEqual(plan.inputs.find(({ name }) => name === route.input)?.target, { type: "root" });
     for (const side of ["left", "right"] as const) {

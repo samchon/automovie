@@ -58,7 +58,7 @@ export function passed<Instant extends string>(
       reason: `the ${receiving} hand already holds ${occupied}`,
       fix: "free the receiving hand before the pass",
     }, context.offset + window.start);
-  const contact = readHumanHeldPoint(held)(
+  const contact: ReturnType<ReturnType<typeof readHumanHeldPoint>> = readHumanHeldPoint(held)(
     move.site.site,
     context.offset + window.start,
   );
@@ -93,12 +93,12 @@ export function passed<Instant extends string>(
         "both hands could not hold for the overlap before the action ends",
       fix: "close the receiving grip at least the overlap before the end",
     }, context.offset + window.end);
-  const angle = admitHumanNumericRange("move.turn", move.turn ?? 0, {
+  const angle: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("move.turn", move.turn ?? 0, {
     kind: "range", minimum: -FOREARM, maximum: FOREARM, unit: "degrees",
   });
   if (!angle.success) return angle;
   const degrees: number = angle.value;
-  const turned = degrees === 0
+  const turned: ReturnType<typeof prepareCustodyAxialTurn> | undefined = degrees === 0
     ? undefined
     : prepareCustodyAxialTurn(context, held, move.site.site, degrees, {
         start: window.start,
@@ -112,7 +112,7 @@ export function passed<Instant extends string>(
     turn === undefined
       ? context
       : withTurningProp(context, turn, held.prop, motionEnd);
-  const grip = AutoMovieMotionHumanGrip.on(receivingContext, {
+  const grip: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(receivingContext, {
       phases: props.phases,
       target: { type: "site", entity: props.prop, site: move.site.site },
       side: receiving,

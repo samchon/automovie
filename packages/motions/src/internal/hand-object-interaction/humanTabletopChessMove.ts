@@ -101,7 +101,7 @@ export function humanTabletopChessMove(
       { prop: params.capture, to: aside, hand },
     );
   }
-  const value = humanTabletopPut(
+  const value: ReturnType<typeof humanTabletopPut> = humanTabletopPut(
     humanTabletopPick(next, {
       prop: params.piece,
       handle: "grip",

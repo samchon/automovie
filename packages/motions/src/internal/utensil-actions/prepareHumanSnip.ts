@@ -30,7 +30,7 @@ export function prepareHumanSnip(
         { name: "snipped", length: 0, fixed: true },
       ],
     });
-  const held = prepareCustodyCarry(context, { phases, prop: scissors, sides: [side], start: "start", end: "end" });
+  const held: ReturnType<typeof prepareCustodyCarry> = prepareCustodyCarry(context, { phases, prop: scissors, sides: [side], start: "start", end: "end" });
   if (!held.success) return held;
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,

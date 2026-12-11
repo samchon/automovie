@@ -227,7 +227,7 @@ export function prepareBaseballPosition(
       start: 0, end: ready, time: ready, reachAxis: "partner",
     });
     if (!meeting.success) return meeting;
-    const caught = AutoMovieMotionHumanIntercept.take(lowered, {
+    const caught: ReturnType<typeof AutoMovieMotionHumanIntercept.take> = AutoMovieMotionHumanIntercept.take(lowered, {
       phases, prop: ball, sides: [gloved], meeting: meeting.value, start: "start", time: "ready",
     });
     return meeting.warnings === undefined

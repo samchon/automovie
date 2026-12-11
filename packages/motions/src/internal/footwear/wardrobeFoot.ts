@@ -46,7 +46,7 @@ export function wardrobeFoot(
     ...(prepared.warnings ?? []),
     ...(shown.warnings ?? []),
   ];
-  const findings = warnings.length === 0 ? {} : { warnings };
+  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
   return shown.success
     ? { ...shown, ...findings, value: shown.value() }
     : { ...shown, ...findings };

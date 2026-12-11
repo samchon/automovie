@@ -69,7 +69,7 @@ export function prepareWardrobeThread(
       times: { opening: "crossing", clear: "recovery" },
   });
   const warnings: readonly IAutoMovieMotionError[] = [...(natural?.warnings ?? []), ...(recovery.warnings ?? [])];
-  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "wardrobe",
     phases,
     base: sleeve ? AutoMovieMotionHumanBase.entered(context, { phases }) : written,

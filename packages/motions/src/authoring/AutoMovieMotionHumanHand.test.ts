@@ -70,6 +70,7 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
 } from "../index";
+import { readHumanObjectArticulation } from "../internal/object-articulation/readHumanObjectArticulation";
 import {
   spans as humanFingeringSpans,
 } from "../internal/piano-playing/human-fingering/spans";
@@ -849,7 +850,7 @@ describe("hand fasten", () => {
       "right",
       "indexPad",
     );
-    const material = context.prop(FIXTURE).prop.articulate!;
+    const material: IAutoMovieMotionHumanProp = context.prop(FIXTURE).prop;
     const slotPoint = AutoMovieEngineRigidTransform.prepareLocalPoint({
       position: opening.frame.translation,
       rotation,
@@ -876,8 +877,11 @@ describe("hand fasten", () => {
         );
         assert.ok(AutoMovieEngineVector3.distance(moved, pad(shown).point) <= AutoMovieEngineFilmTolerance.SITE, `the pad meets ${face.id} at ${time} s`);
       }
-      const place = AutoMovieEngineRigidTransform.preparePoint(
-        material({ slider: travel }).shapes![0]!.transform,
+      const posed: IAutoMovieMotionHumanProp.ArticulationResult =
+        readHumanObjectArticulation(material, { slider: travel });
+      assert.ok(posed.success);
+      const place: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> = AutoMovieEngineRigidTransform.preparePoint(
+        posed.value.shapes![0]!.transform,
       );
       for (const sign of [-1, 1] as const) {
         const edge: IAutoMovieVector3 = slotPoint(
@@ -1106,9 +1110,7 @@ describe("hand fasten", () => {
       openContext,
       { ...request, direction: "open" },
     ).drives[0]!.travel;
-    const posed: NonNullable<IAutoMovieMotionHumanProp["articulate"]> = context.prop(
-      FIXTURE,
-    ).prop.articulate!;
+    const material: IAutoMovieMotionHumanProp = context.prop(FIXTURE).prop;
     for (const [time, share] of [
       [2, 1],
       [1.5, 0.5],
@@ -1116,9 +1118,10 @@ describe("hand fasten", () => {
       [1.25, 53 / 512],
       [1.5, 0.5],
     ] as const) {
-      const centre: IAutoMovieVector3 = posed({
-        slider: driveAt(close, time),
-      }).shapes![0]!.transform.position;
+      const posed: IAutoMovieMotionHumanProp.ArticulationResult =
+        readHumanObjectArticulation(material, { slider: driveAt(close, time) });
+      assert.ok(posed.success);
+      const centre: IAutoMovieVector3 = posed.value.shapes![0]!.transform.position;
       const plane: number = AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.subtract(centre, opening.frame.translation),
         sliderAxis,
@@ -1634,7 +1637,7 @@ describe("hand fasten turning button", () => {
     const openState: (time: number) => Record<string, number> = opening.state(
       SUBJECT,
     );
-    const material = context.prop(SUBJECT).prop.articulate!;
+    const material: IAutoMovieMotionHumanProp = context.prop(SUBJECT).prop;
     const thumbFace: (time: number) => IAutoMovieRigidTransform = closing.site(
       SUBJECT,
       "thumb",
@@ -1679,7 +1682,9 @@ describe("hand fasten turning button", () => {
         assert.ok(nclose(reversed!, STROKE * (1 - share), 1e-10));
         assert.ok(nclose(turned!, ANGLE * (1 - 2 * share), 1e-10));
       }
-      const posed: IAutoMovieMotionHumanProp.IPosed = material(shownTravel);
+      const posed: IAutoMovieMotionHumanProp.ArticulationResult =
+        readHumanObjectArticulation(material, shownTravel);
+      assert.ok(posed.success);
       if (time <= 2) {
         const shown: IAutoMoviePose = pose(time);
         assert.ok(
@@ -1702,7 +1707,7 @@ describe("hand fasten turning button", () => {
         through,
         STROKE * share,
       );
-      assert.ok(vclose(posed.shapes![0]!.transform.position, expected, 1e-9));
+      assert.ok(vclose(posed.value.shapes![0]!.transform.position, expected, 1e-9));
     }
 
     // At share 1/4 the box centre is 6.5 mm behind the plane. On its top
@@ -3153,7 +3158,9 @@ describe("hand separating zip", () => {
         const pull: number = STROKE * (close ? second : 1 - first);
         for (const [id, travel] of [["pin", pin], ["pull", pull]] as const)
           assert.ok(nclose(driveAt(motion.drives.find(({ articulation }) => articulation === id)!.travel, time), travel, 1e-10));
-        const material = placed.prop(FIXTURE).prop.articulate!({ pin, pull });
+        const material: IAutoMovieMotionHumanProp.ArticulationResult =
+          readHumanObjectArticulation(placed.prop(FIXTURE).prop, { pin, pull });
+        assert.ok(material.success);
         const pose: IAutoMoviePose = display(
           read(time, [], undefined, placed.entry.posture),
         );
@@ -3166,7 +3173,7 @@ describe("hand separating zip", () => {
             [thumb, "Thumb"],
             [index, "Index"],
           ] as const) {
-            const surface: IAutoMovieAffordance = material.affordances.find(
+            const surface: IAutoMovieAffordance = material.value.affordances.find(
               ({ id: site }) => site === id + name,
             )!;
             const distance: number = AutoMovieEngineVector3.distance(

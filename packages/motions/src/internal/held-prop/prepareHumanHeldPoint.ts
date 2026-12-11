@@ -24,7 +24,7 @@ import { requireHumanValidation } from "../human-refusal-diagnostics/requireHuma
 export function prepareHumanHeldPoint(
   held: IAutoMovieMotionHumanHeld.IHeld,
 ): (id: string) => IAutoMovieMotionHumanHeld.IPointResult {
-  const point = readHumanHeldPoint(held);
+  const point: ReturnType<typeof readHumanHeldPoint> = readHumanHeldPoint(held);
   return (id: string): IAutoMovieMotionHumanHeld.IPointResult => requireHumanValidation(point(id));
 }
 

@@ -5,7 +5,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareHumanGloveStalls } from "./prepareHumanGloveStalls";
 
 test("reports each invalid digit seam at the displayed clear cue", async () => {
-  const result = prepareHumanGloveStalls({
+  const result: ReturnType<typeof prepareHumanGloveStalls> = prepareHumanGloveStalls({
     stalls: {
       thumb: [0, 1, 2],
       index: [0, 1, 2],

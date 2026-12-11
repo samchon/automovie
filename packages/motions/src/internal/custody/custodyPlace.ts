@@ -35,13 +35,13 @@ export function custodyPlace<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IPlace<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const grip = readMotionHumanHeld(
+  const grip: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
     context,
     props.side,
     props.prop,
   );
   if (!grip.success) return grip;
-  const held = grip.value;
+  const held: NonNullable<typeof grip.value> = grip.value;
   if (props.bond !== undefined && props.target.type !== "wear")
     return humanValidationFailure(context, [{
       kind: "parameter",
@@ -68,7 +68,7 @@ export function custodyPlace<Instant extends string>(
     ? custodySiteExtent(wearable, socket, "above")
     : 0;
   const setback: number = props.setback ?? Math.max(read!.value, clearance);
-  const bearing = laid && props.freedom === undefined && props.via !== undefined
+  const bearing: ReturnType<ReturnType<typeof readHumanHeldPoint>> | undefined = laid && props.freedom === undefined && props.via !== undefined
     ? readHumanHeldPoint(held)(props.via, context.offset + props.phases.time(props.time))
     : undefined;
   if (bearing !== undefined && !bearing.success) return bearing;
@@ -129,7 +129,7 @@ export function custodyPlace<Instant extends string>(
       reason: "a placement attitude bound is a nonnegative angle",
       fix: "give the allowable turn in nonnegative degrees",
     }], end);
-  const reached = AutoMovieMotionHumanReach.prepareArm(context, {
+  const reached: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(context, {
       phases: props.phases,
       side: props.side,
       stages: [
@@ -147,7 +147,7 @@ export function custodyPlace<Instant extends string>(
     ...reached.value.base,
     reached.value.part,
   ]);
-  const seated = rest
+  const seated: ReturnType<typeof admitCustodyRest> | undefined = rest
     ? admitCustodyRest(
       AutoMovieMotionHumanAuthoring.over(context, [reach]),
       props,
@@ -163,14 +163,14 @@ export function custodyPlace<Instant extends string>(
   if (seated?.success === false) return reachedWarnings.length === 0
     ? seated
     : { ...seated, warnings: reachedWarnings };
-  const placed = prepareHumanCustodyPlaced(
+  const placed: ReturnType<typeof prepareHumanCustodyPlaced> = prepareHumanCustodyPlaced(
     context, props.prop, props.target, props.bond, end / motionEnd, context.offset + end,
   );
   const placedWarnings: readonly IAutoMovieMotionError[] = [...reachedWarnings, ...(placed.warnings ?? [])];
   if (!placed.success) return reachedWarnings.length === 0
     ? placed
     : { ...placed, warnings: placedWarnings };
-  const supporting = support === undefined
+  const supporting: ReturnType<typeof AutoMovieMotionHumanGrip.on> | undefined = support === undefined
     ? undefined
     : AutoMovieMotionHumanGrip.on(
           AutoMovieMotionHumanAuthoring.over(context, [reach]),
@@ -188,9 +188,9 @@ export function custodyPlace<Instant extends string>(
     ...placedWarnings,
     ...(supporting?.warnings ?? []),
   ];
-  const findings = warnings.length === 0 ? {} : { warnings };
+  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
   if (supporting?.success === false) return { ...supporting, ...findings };
-  const value = joinHumanParts([
+  const value: ReturnType<typeof joinHumanParts> = joinHumanParts([
     reach,
     ...(supporting === undefined ? [] : [supporting.value]),
     AutoMovieMotionHumanHand.shape(context, {

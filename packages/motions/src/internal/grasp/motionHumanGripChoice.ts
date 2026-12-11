@@ -83,14 +83,14 @@ export function prepareHumanGripChoice(
   const { body } = context;
   const { side } = props;
   const closure: number = context.offset + props.time;
-  const reader = context.prop(props.prop);
-  const affordances = reader.prop.affordances;
+  const reader: ReturnType<typeof context.prop> = context.prop(props.prop);
+  const affordances: typeof reader.prop.affordances = reader.prop.affordances;
   const affordance: IAutoMovieAffordance | undefined = affordances?.find(
     (a: IAutoMovieAffordance): boolean => a.id === props.site,
   );
-  const admitted = prepareHumanGraspTargetModel(reader.prop, affordance ?? props.site, closure);
+  const admitted: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(reader.prop, affordance ?? props.site, closure);
   if (!admitted.success) return admitted;
-  const frame = reader.frame(closure);
+  const frame: IAutoMovieRigidTransform = reader.frame(closure);
   const target: IAutoMovieMotionHumanGrasp.ITarget = admitted.value.at(frame);
   const grip: AutoMovieGripKind = props.grip ?? target.grip;
   const family: IHumanGripCandidatesFamily = prepareHumanGripCandidatesOf(
@@ -137,9 +137,9 @@ export function prepareHumanGripChoice(
     affordances?.some(({ id, kind }) => id === "wear" && kind === "socket")
   ) {
     const declaredWrist: IAutoMovieMotionHumanHand.IWrist = wristAt(0, 0);
-    const peek = prepareHumanGripPalmClear(body, side, target)(declaredWrist, closure);
+    const peek: ReturnType<ReturnType<typeof prepareHumanGripPalmClear>> = prepareHumanGripPalmClear(body, side, target)(declaredWrist, closure);
     if (!peek.success) return peek;
-    const clearWrist = peek.value;
+    const clearWrist: IAutoMovieMotionHumanHand.IWrist = peek.value;
     if (clearWrist !== declaredWrist)
       return { ...admitted, value: { ...chosen(clearWrist, target), fixedWrist: true } };
   }
@@ -149,7 +149,7 @@ export function prepareHumanGripChoice(
     side,
   )(posture);
   const use = props.use;
-  const world = use === undefined ? undefined : frame;
+  const world: IAutoMovieRigidTransform | undefined = use === undefined ? undefined : frame;
   const prepareUse: (() => ReturnType<typeof prepareGraspUse>) | undefined =
     use === undefined
       ? undefined

@@ -117,7 +117,7 @@ export function prepareHeldText(
   const start: number = heldTimes[0]!;
   const end: number = heldTimes.at(-1)!;
   positive("settle", phases.end - end, 0, "s");
-  const carry = move === undefined
+  const carry: ReturnType<typeof AutoMovieMotionHumanCustody.move> | undefined = move === undefined
     ? undefined
     : AutoMovieMotionHumanCustody.move(context, {
         phases, prop, lead: holding, frame: move.frame, path: [{ time: last.landed, pose: move.pose }],

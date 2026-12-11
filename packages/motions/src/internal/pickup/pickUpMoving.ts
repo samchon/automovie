@@ -34,6 +34,6 @@ function planPickUpMoving(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUpMoving>,
 ): IAutoMovieMotionHumanActionPlan {
   const { closeAt } = context.params;
-  const interception = requireHumanValidation(pickUpIntercept(context, closeAt));
+  const interception: NonNullable<Extract<ReturnType<typeof pickUpIntercept>, { success: true }>["value"]> = requireHumanValidation(pickUpIntercept(context, closeAt));
   return requireHumanValidation(planMovingPickUpGrasp(context, interception));
 }

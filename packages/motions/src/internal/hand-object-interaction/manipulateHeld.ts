@@ -63,13 +63,13 @@ export function manipulateHeld(
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   const side: AutoMovieHumanSide =
     context.entry.holds.left === context.params.prop ? "left" : "right";
-  const gripAtEntry = readMotionHumanHeld(
+  const gripAtEntry: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
     context,
     side,
     context.params.prop,
   );
   if (!gripAtEntry.success) return gripAtEntry;
-  const held = gripAtEntry.value;
+  const held: NonNullable<typeof gripAtEntry.value> = gripAtEntry.value;
   const prop: IAutoMovieMotionHumanProp = context.prop(held.prop).prop;
   if (
     prop.fixed === true ||
@@ -208,7 +208,7 @@ export function manipulateHeld(
         reason: "the overlay claims only the holding thumb",
         fix: "use the thumb of the hand holding the prop",
       }, context.offset + time));
-    const contactPoint = pointOf(contact.site, context.offset + time);
+    const contactPoint: ReturnType<typeof pointOf> = pointOf(contact.site, context.offset + time);
     if (!contactPoint.success) return failed(contactPoint);
     const site: IAutoMovieMotionHumanHeld.IPointResult = contactPoint.value;
     const affordance: IAutoMovieAffordance = held.affordances.find(
@@ -282,17 +282,17 @@ export function manipulateHeld(
     knots.push({ time: duration, angles: rest });
     const body: IAutoMovieMotionHumanBody = { ...context.body, skeleton };
     const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const blends = bones.map((bone) => prepareBlendHumanJointBetween(body, bone));
+    const blends: readonly ReturnType<typeof prepareBlendHumanJointBetween>[] = bones.map((bone) => prepareBlendHumanJointBetween(body, bone));
     const segmentAt: (t: number) => number =
       AutoMovieEngineKeyframeSearch.prepareSegment(
         knots.length,
         (index: number): number => knots[index]!.time,
         "next",
       );
-    const segments = knots.slice(0, -1).map((before, index) => {
+    const segments: readonly ((t: number) => IAutoMovieMotionHumanPosture["joints"])[] = knots.slice(0, -1).map((before, index) => {
       const after: IKnot = knots[index + 1]!;
-      const progress = prepareMotionIntervalProgress(before.time, after.time);
-      const read = blends.map((blend, joint) =>
+      const progress: ReturnType<typeof prepareMotionIntervalProgress> = prepareMotionIntervalProgress(before.time, after.time);
+      const read: readonly ReturnType<ReturnType<typeof prepareBlendHumanJointBetween>>[] = blends.map((blend, joint) =>
         blend(before.angles[joint]!, after.angles[joint]!),
       );
       return (t: number): IAutoMovieMotionHumanPosture["joints"] => {

@@ -1067,7 +1067,7 @@ describe("handling pickup digit trajectory", () => {
         nclose(closedInPlace.time, liftedInPlace.time, CLOCK_ERROR) &&
         !inPlace.events.some((event) => event.name === "liftOff") &&
         inPlace.holds[0]?.prop === PARAMS.prop, "zero lift closes and keeps the grip without a lift-off");
-    const refused = readMotionFinding(
+    const refused: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanHandling.pickUp({
           ...context,
           params: { ...PARAMS, lift: -1e-6 },
@@ -1078,7 +1078,7 @@ describe("handling pickup digit trajectory", () => {
         "lift",
         { kind: "range", minimum: 0, maximum: null, unit: "m" },
       ], "negative lift refuses on the lift parameter");
-    const steadying = readMotionFinding(
+    const steadying: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanHandling.pickUp({
           ...context,
           entry: { ...context.entry, holds: { left: PARAMS.prop } },

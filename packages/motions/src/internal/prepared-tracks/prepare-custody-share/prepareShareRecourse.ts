@@ -72,12 +72,12 @@ export function prepareShareRecourse({
           AutoMovieMotionHumanAuthoring.over(context, [body]),
           props.phases.end,
         );
-      const alternative = hands(prepareKeys(adjusted));
+      const alternative: ReturnType<typeof hands> = hands(prepareKeys(adjusted));
       if (!alternative.success) {
         if (alternative.errors.every(({ kind }) => kind === "reach")) continue;
         return alternative;
       }
-      const value = [
+      const value: readonly IAutoMovieMotionHumanPreparedPart[] = [
         body,
         ...alternative.value,
         ...(defaults === undefined ? [] : [prepareHumanPart({ defaults: [defaults.use] })]),

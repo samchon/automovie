@@ -26,9 +26,9 @@ export function custodyToss<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IToss<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const tossed = prepareCustodyToss(context, props);
+  const tossed: ReturnType<typeof prepareCustodyToss> = prepareCustodyToss(context, props);
   if (!tossed.success) return tossed;
-  const { arm, side, aim, point, release, end } = tossed.value;
+  const { arm, side, aim, point, release, end }: NonNullable<typeof tossed.value> = tossed.value;
   const flight: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.launch(
     AutoMovieMotionHumanAuthoring.over(context, [arm]),
     {
@@ -40,8 +40,8 @@ export function custodyToss<Instant extends string>(
       followDisplayedHand: true,
     },
   );
-  const gap = AutoMovieEngineVector3.distance(flight.launches[0]!.point, point);
-  const maximum = AutoMovieEngineFilmTolerance.REFINEMENT;
+  const gap: number = AutoMovieEngineVector3.distance(flight.launches[0]!.point, point);
+  const maximum: number = AutoMovieEngineFilmTolerance.REFINEMENT;
   if (!(0 <= gap && gap <= maximum)) {
     const feasible: IAutoMovieErrorRange = { kind: "range", minimum: 0, maximum, unit: "m" };
     return refuseHumanMotion({

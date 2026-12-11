@@ -22,19 +22,19 @@ export function prepareHumanInfantCradle(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { prop, hand, approachSeconds, holdSeconds, sway }: AutoMovieMotionHumanTasks.IHoldInfant =
     context.params;
-  const grasp = admitHumanEntryHeld(context, {
+  const grasp: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, {
     prop,
     side: hand,
     axis: "prop",
   });
   if (!grasp.success) return grasp;
   const crook: AutoMovieHumanSide = grasp.value;
-  const support = admitHumanEntryFreeHand(context, {
+  const support: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, {
     side: crook === "left" ? "right" : "left",
     axis: "hand",
   });
   if (!support.success) return support;
-  const approach = admitHumanNumericRange("approachSeconds", approachSeconds, {
+  const approach: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("approachSeconds", approachSeconds, {
     kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
   });
   if (!approach.success) return approach;

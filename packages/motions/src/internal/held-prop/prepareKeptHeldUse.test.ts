@@ -27,13 +27,13 @@ test("keeps no grasp when no held tool use is requested", (): void => {
 });
 
 test("refuses a second handle without a primary grasp", (): void => {
-  const finding = readMotionFinding(prepareKeptHeldUse(UNREAD, "right", { other: "support" }, null));
+  const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(prepareKeptHeldUse(UNREAD, "right", { other: "support" }, null));
   assert.deepEqual([finding.kind, finding.axis, finding.value], ["parameter", "other", "support"]);
 });
 
 test("requires a working point on the held tool and a body region", (): void => {
   const grasp = { handle: "grip", line: "square" } as const;
-  const finding = readMotionFinding(prepareKeptHeldUse(
+  const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(prepareKeptHeldUse(
         UNREAD,
         "right",
         { prop: "cup", point: "rim", grasp },

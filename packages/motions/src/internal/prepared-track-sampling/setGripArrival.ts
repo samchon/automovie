@@ -75,7 +75,7 @@ export function setGripArrival(
     (closed - previous) / 2,
     (next - closed) / 2,
   );
-  const rates = gripArrivalRates(
+  const rates: ReturnType<typeof gripArrivalRates> = gripArrivalRates(
     context,
     track,
     contact,

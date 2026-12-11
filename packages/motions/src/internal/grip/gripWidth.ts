@@ -57,7 +57,7 @@ export function gripWidth(
       fix: "name an affordance the prop declares",
     }]);
   if ((reader.prop.shapes ?? []).length !== 0) {
-    const grip = prepareHumanGraspTargetModel(reader.prop, declared, context.offset);
+    const grip: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(reader.prop, declared, context.offset);
     return grip.success ? { ...grip, value: grip.value.width } : grip;
   }
   const mechanism: IAutoMovieMotionHumanDefault.Key | undefined =

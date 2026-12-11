@@ -294,12 +294,12 @@ export function prepareWardrobeFoot(
     shoe: IAutoMovieRigidTransform,
   ): ReturnType<IShell["wrist"]> {
     if (pickedParent !== undefined) {
-      const grip = pickedParent(shoe);
+      const grip: ReturnType<typeof pickedParent> = pickedParent(shoe);
       return { success: true, value: { wrist: wristAt(grip.position, grip.rotation) } };
     }
-    const grip = frameOf!(shoe);
+    const grip: ReturnType<NonNullable<typeof frameOf>> = frameOf!(shoe);
     if (!grip.success) return grip;
-    const { frame, site } = grip.value;
+    const { frame, site }: NonNullable<typeof grip.value> = grip.value;
     return { ...grip, value: { wrist: wristAt(frame.position, frame.rotation), heel: site } };
   }
   const removalPinchRoll: IShell["clearWrist"] = remove
@@ -418,7 +418,7 @@ export function prepareWardrobeFoot(
     }[] = [];
     while (next < floor.length && pair.length < 2) {
       const { footing, presentation } = floor[next++]!;
-      const candidate = admitted(keepWarnings(footing.warnings, present(footing.value)), true);
+      const candidate: Admitted<IWardrobeFootPreparation> | undefined = admitted(keepWarnings(footing.warnings, present(footing.value)), true);
       if (terminal.result !== undefined) return terminal.result;
       if (candidate !== undefined) pair.push({ candidate, presentation });
     }
@@ -442,9 +442,9 @@ export function prepareWardrobeFoot(
     if (terminal.result !== undefined) return terminal.result;
     for (const { footing } of candidates) {
       if (!footing.value.raised) continue;
-      const candidate = admitted(keepWarnings(footing.warnings, present(footing.value)), true);
+      const candidate: Admitted<IWardrobeFootPreparation> | undefined = admitted(keepWarnings(footing.warnings, present(footing.value)), true);
       if (terminal.result !== undefined) return terminal.result;
-      const shown = certified(candidate);
+      const shown: Admitted<IWardrobeFootPreparation> | undefined = certified(candidate);
       if (terminal.result !== undefined) return terminal.result;
       if (shown !== undefined) return shown;
     }
@@ -467,15 +467,15 @@ export function prepareWardrobeFoot(
     candidate: Admitted<IWardrobeFootPreparation>,
     presentation: IWardrobeFootPresentation,
   ): Admitted<IWardrobeFootPreparation> | undefined {
-    const heelYaw = candidate.value.heelYaw;
+    const heelYaw: number | undefined = candidate.value.heelYaw;
     if (
       heelYaw === undefined ||
       Math.abs(heelYaw) <= AutoMovieEngineRomTolerance
     )
       return undefined;
-    const footing = admitted(probe(presentation, heelYaw));
+    const footing: Admitted<IWardrobeFootPassage> | undefined = admitted(probe(presentation, heelYaw));
     if (footing === undefined) return undefined;
-    const corrected = admitted(keepWarnings(footing.warnings, present(footing.value, true)));
+    const corrected: Admitted<IWardrobeFootPreparation> | undefined = admitted(keepWarnings(footing.warnings, present(footing.value, true)));
     return corrected !== undefined && Math.abs(corrected.value.heelYaw ?? 0) < Math.abs(heelYaw)
       ? corrected
       : undefined;
@@ -487,7 +487,7 @@ export function prepareWardrobeFoot(
   ): Admitted<IWardrobeFootPreparation> | undefined {
     if (candidate === undefined) return undefined;
     try {
-      const shown = admitted(keepWarnings(candidate.warnings, candidate.value.certify()), true);
+      const shown: Admitted<NonNullable<ReturnType<IWardrobeFootPreparation["certify"]>["value"]>> | undefined = admitted(keepWarnings(candidate.warnings, candidate.value.certify()), true);
       return shown === undefined ? undefined : {
         ...shown,
         value: { ...candidate.value, certify: () => ({ success: true, value: shown.value }) },
@@ -552,16 +552,16 @@ export function prepareWardrobeFoot(
       terminal.result = result;
       return undefined;
     }
-    const error = result.errors.find((finding) => finding.kind === "reach");
+    const error: ReturnType<typeof result.errors.find> = result.errors.find((finding) => finding.kind === "reach");
     if (error === undefined) {
       openingRefusal ??= result;
       return undefined;
     }
     if (key) {
-      const previous = nearestKey?.errors.find((finding) => finding.kind === "reach");
+      const previous: IAutoMovieMotionError | undefined = nearestKey?.errors.find((finding) => finding.kind === "reach");
       if (previous === undefined || nearer(error, previous)) nearestKey = result;
     } else {
-      const previous = nearest?.errors.find((finding) => finding.kind === "reach");
+      const previous: IAutoMovieMotionError | undefined = nearest?.errors.find((finding) => finding.kind === "reach");
       if (previous === undefined || nearer(error, previous)) nearest = result;
     }
     return undefined;

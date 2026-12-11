@@ -31,9 +31,9 @@ export function prepareHumanScoop(
     scoopSeconds,
     liftSeconds,
   }: AutoMovieMotionHumanUtensilTasks.IScoop = context.params;
-  const range = { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s" } as const;
-  const scoop = admitHumanNumericRange("scoopSeconds", scoopSeconds, range);
-  const lift = admitHumanNumericRange("liftSeconds", liftSeconds, range);
+  const range: Parameters<typeof admitHumanNumericRange>[2] = { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s" } as const;
+  const scoop: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("scoopSeconds", scoopSeconds, range);
+  const lift: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("liftSeconds", liftSeconds, range);
   if (!scoop.success || !lift.success)
     return {
       success: false,
@@ -65,7 +65,7 @@ export function prepareHumanScoop(
         { name: "lifted", length: 0, fixed: true },
       ],
     });
-  const move = AutoMovieMotionHumanCustody.move(context, {
+  const move: ReturnType<typeof AutoMovieMotionHumanCustody.move> = AutoMovieMotionHumanCustody.move(context, {
     phases,
     prop: spoon,
     lead: side,
@@ -76,7 +76,7 @@ export function prepareHumanScoop(
       { time: "lifted", pose: lifted },
     ],
   });
-  const mount = food === undefined ? undefined
+  const mount: ReturnType<typeof AutoMovieMotionHumanCustody.mount> | undefined = food === undefined ? undefined
     : AutoMovieMotionHumanCustody.mount(context, {
       phases,
       time: "scooped",
@@ -85,7 +85,7 @@ export function prepareHumanScoop(
       point: food.point,
     });
   const loadedFood: boolean = mount?.success !== false;
-  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases: loadedFood ? phases : {
       ...phases,
       events: () => phases.events().filter(({ name }) => name !== "scooped"),
@@ -106,7 +106,7 @@ export function prepareHumanScoop(
     ...(mount?.warnings ?? []),
     ...(prepared.warnings ?? []),
   ];
-  const findings = warnings.length === 0 ? {} : { warnings };
+  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
   return mount?.success === false
     ? {
         success: false,

@@ -21,9 +21,9 @@ export function planMovingPickUpGrasp(
     context,
     context.params.hand,
   );
-  const lift = resolvePickUpLift(context, side);
+  const lift: ReturnType<typeof resolvePickUpLift> = resolvePickUpLift(context, side);
   if (!lift.success) return lift;
-  const plan = planPickUpGrasp(context, side, lift.value, {
+  const plan: ReturnType<typeof planPickUpGrasp> = planPickUpGrasp(context, side, lift.value, {
     type: "moving",
     interception,
   });

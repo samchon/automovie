@@ -54,7 +54,7 @@ export function selectSteadiestHeldEffector(
   place: Pick<IAutoMovieMotionHumanTarget.IPlace, SteadiestPlace>,
   leans: boolean = false,
 ): IAutoMovieResult<IAutoMovieMotionHumanTouchEffector.IEffector, IAutoMovieMotionError, null> {
-  const prepared = prepareHeldPropEffector(
+  const prepared: ReturnType<typeof prepareHeldPropEffector> = prepareHeldPropEffector(
     context,
     row,
     side,
@@ -62,7 +62,7 @@ export function selectSteadiestHeldEffector(
     point,
   );
   if (!prepared.success) return prepared;
-  const effect = prepared.value;
+  const effect: NonNullable<typeof prepared.value> = prepared.value;
   let best: IAutoMovieMotionHumanTouchEffector.IEffector = effect();
   if (row.upright !== true) return { ...prepared, value: best };
   const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(

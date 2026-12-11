@@ -53,7 +53,7 @@ export function prepareCustodyCradle<Instant extends string>(
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
   const side: AutoMovieHumanSide = props.crook;
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const holding = readMotionHumanHeld(
+  const holding: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
     context,
     side,
     props.prop,
@@ -75,7 +75,7 @@ export function prepareCustodyCradle<Instant extends string>(
   const time: number = props.phases.time(props.time);
   const end: number = props.phases.end;
   const sway: IAutoMovieMotionHumanCustody.ISway | undefined = props.sway;
-  const period = sway === undefined ? undefined : admitHumanNumericRange("sway.period", sway.period, {
+  const period: ReturnType<typeof admitHumanNumericRange> | undefined = sway === undefined ? undefined : admitHumanNumericRange("sway.period", sway.period, {
     kind: "range", minimum: Number.MIN_VALUE, maximum: null, unit: "",
   });
   if (period?.success === false) return period;
@@ -173,7 +173,7 @@ export function prepareCustodyCradle<Instant extends string>(
     shoulder,
   );
   const radius: number = Math.hypot(shoulderToElbow.x, shoulderToElbow.z);
-  const amplitude = sway === undefined ? undefined : admitHumanNumericRange("sway.amplitude", sway.amplitude, {
+  const amplitude: ReturnType<typeof admitHumanNumericRange> | undefined = sway === undefined ? undefined : admitHumanNumericRange("sway.amplitude", sway.amplitude, {
     kind: "range", minimum: Number.MIN_VALUE, maximum: radius, unit: "m",
   });
   if (amplitude?.success === false) return amplitude;
@@ -186,7 +186,7 @@ export function prepareCustodyCradle<Instant extends string>(
   const swayLead = prepareSway(shoulder, leadGoal);
   const swaySupport = prepareSway(shoulder, supportGoal);
 
-  const value = prepareHumanPlan(
+  const value: ReturnType<typeof prepareHumanPlan> = prepareHumanPlan(
     {
       end,
       events: [{ name: "held", time }],

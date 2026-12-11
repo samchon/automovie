@@ -45,7 +45,7 @@ export function resolvePickUpLift(
   const height: IAutoMovieMotionHumanDefault.INumbered | undefined = lift === undefined
     ? AutoMovieMotionHumanDefaults.number(context, { key: "lift.height" })
     : undefined;
-  const admitted = admitHumanNumericRange("lift", lift ?? height!.value, {
+  const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("lift", lift ?? height!.value, {
     kind: "range", minimum: 0, maximum: null, unit: "m",
   });
   if (!admitted.success) return admitted;

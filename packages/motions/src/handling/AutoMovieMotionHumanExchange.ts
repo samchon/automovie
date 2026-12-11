@@ -53,9 +53,8 @@ export namespace AutoMovieMotionHumanExchange {
    * the receiver's when `receiverHand` is absent.
    *
    * @param context The occurrence and the prop already in the giving hand.
-   * @returns The prepared offer.
-   * @throws {Error} For a missing grip or held prop, a
-   *   missing partner, or a meeting or offer beyond reach.
+   * @returns The prepared offer or findings for the grip, held prop,
+   *   partner or reachable meeting.
    * @mechanics delegated
    */
   export function handOver(

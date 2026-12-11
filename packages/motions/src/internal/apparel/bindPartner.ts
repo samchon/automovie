@@ -67,7 +67,7 @@ export function bindPartner(
       : AutoMovieMotionHumanFrame.of(context, { target: link.target });
   const planned = planDressPartner(context, { to, length: link.slack });
   if (!planned.success) return planned;
-  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     ...planned.value,
     family: "bindPartner",
     interrupts: {},

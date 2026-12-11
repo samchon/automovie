@@ -61,7 +61,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   window: IWindow,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { profile, start, held, end, back, duration }: IWindow = window;
-  const film = context.offset + held;
+  const film: number = context.offset + held;
   if (profile.type !== "minimum-jerk")
     return refuseHumanMotion({
       kind: "parameter",
@@ -99,7 +99,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   if (target.type !== "site" || target.entity === undefined || target.entity === context.subject)
     return hingeTarget(target.type, film);
   const subject: string = target.entity;
-  const readTarget = readProp(context, subject, film);
+  const readTarget: ReturnType<typeof readProp> = readProp(context, subject, film);
   if (!readTarget.success) return readTarget;
   const reader: IAutoMovieMotionHumanPropReader = readTarget.value;
   const prop: IAutoMovieMotionHumanProp = reader.prop;
@@ -179,7 +179,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   const place: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
     AutoMovieEngineRigidTransform.prepareCompose(root);
   const project: NonNullable<typeof contact.articulated> = contact.articulated;
-  const enteredModel = readHumanObjectArticulation(prop, {
+  const enteredModel: ReturnType<typeof readHumanObjectArticulation> = readHumanObjectArticulation(prop, {
     ...state,
     [articulation]: base,
   });
@@ -187,7 +187,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   if (!enteredModel.success) return {
     success: false, value: null, errors: enteredModel.errors.map(modelFinding), warnings,
   };
-  const initial = enteredModel.value;
+  const initial: NonNullable<typeof enteredModel.value> = enteredModel.value;
   function modelFinding(source: IAutoMovieArchetypeError): IAutoMovieMotionError {
     return toHumanMotionError({
       kind: source.kind === "parameter" ? "parameter" : "affordance",
@@ -262,9 +262,9 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
     ),
     end,
   ])];
-  const final = profile.to === 0 ? { success: true as const, value: first } : frameAtTravel(finish, profile.end);
+  const final: ReturnType<typeof frameAtTravel> = profile.to === 0 ? { success: true as const, value: first } : frameAtTravel(finish, profile.end);
   if (!final.success) return { ...final, warnings };
-  const last = final.value;
+  const last: IAutoMovieRigidTransform = final.value;
   const { start: strokeStart, end: strokeEnd, to: displacement } = profile;
   function frameAtTravel(value: number, time: number): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
     const site: IAutoMovieAffordance | undefined = project({
@@ -277,7 +277,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   function station(time: number): IAutoMovieResult<IStation, IAutoMovieMotionError, null> {
     if (time <= strokeStart || displacement === 0) return { success: true, value: { time, frame: first, posture } };
     if (time >= strokeEnd) return { success: true, value: { time, frame: last, posture } };
-    const frame = frameAtTravel(read(time), time);
+    const frame: ReturnType<typeof frameAtTravel> = frameAtTravel(read(time), time);
     return frame.success ? { ...frame, value: { time, frame: frame.value, posture } } : frame;
   }
   function heldKey({ time, frame }: IStation): IHumanLimbKey {
@@ -320,11 +320,11 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
     command: "AutoMovieMotionHumanGrip.drive",
     ...(context.work === undefined ? {} : { work: context.work }),
   };
-  const keysAt = times.map(station);
-  const between = times.slice(1).map((to: number, i: number) => station((times[i]! + to) / 2));
-  const stationErrors = [...keysAt, ...between].flatMap((sample) => sample.success ? [] : sample.errors);
+  const keysAt: readonly ReturnType<typeof station>[] = times.map(station);
+  const between: readonly ReturnType<typeof station>[] = times.slice(1).map((to: number, i: number) => station((times[i]! + to) / 2));
+  const stationErrors: readonly IAutoMovieMotionError[] = [...keysAt, ...between].flatMap((sample) => sample.success ? [] : sample.errors);
   if (stationErrors.length !== 0) return { success: false, value: null, errors: stationErrors, warnings };
-  const stations = keysAt.flatMap((sample) => sample.success ? [sample.value] : []);
+  const stations: readonly IStation[] = keysAt.flatMap((sample) => sample.success ? [sample.value] : []);
   const track: IAutoMovieMotionHumanPreparedLimb = prepareHumanLimbTrack({
     ...trackProps,
     start,
@@ -335,7 +335,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
       ...stations.map(heldKey),
     ],
   });
-  const checked = verifyHumanDrivenGripKeys({
+  const checked: ReturnType<typeof verifyHumanDrivenGripKeys> = verifyHumanDrivenGripKeys({
     body: context.body,
     track,
     hand: `${side}Hand`,
@@ -384,7 +384,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
       }),
     );
   }
-  const value = joinHumanParts([
+  const value: ReturnType<typeof joinHumanParts> = joinHumanParts([
     arm,
     AutoMovieMotionHumanHand.close(
       { ...gripContext, beneath: [arm] },

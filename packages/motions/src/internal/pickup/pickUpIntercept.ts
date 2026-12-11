@@ -196,7 +196,7 @@ export function pickUpIntercept(
         t,
       );
   }
-  const grasp = prepareHumanGraspTargetModel(prop.prop, context.params.handle, context.offset + closeAt);
+  const grasp: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(prop.prop, context.params.handle, context.offset + closeAt);
   if (!grasp.success) return grasp;
   const value: IPickUpInterceptResult = {
     target: placePickUpTargetAlongGrip(

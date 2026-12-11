@@ -91,7 +91,7 @@ export function prepareWardrobeHeadwear(
       ],
       names: { strokeStart: "ready" },
     });
-  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "dress",
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [

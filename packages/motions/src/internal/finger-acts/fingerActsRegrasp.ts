@@ -20,11 +20,11 @@ export function fingerActsRegrasp(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanFingerActs.IRegrasp>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { prop, side, move } = context.params;
-  const read = admitHumanNumericRange("duration", context.params.duration, {
+  const read: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("duration", context.params.duration, {
     kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
   });
   if (!read.success) return read;
-  const duration = read.value;
+  const duration: NonNullable<typeof read.value> = read.value;
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "end" | "regrasp" | "regrasped"
   > = AutoMovieMotionHumanPhases.sequence(context, {

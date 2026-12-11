@@ -21,9 +21,9 @@ export function prepareWardrobeZip(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IZip>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { kind, prop, side } = context.params;
-  const free = admitHumanEntryFreeHand(context, { side, axis: "side" });
+  const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: "side" });
   if (!free.success) return free;
-  const slide = AutoMovieMotionHumanGrip.measureSlide(context, {
+  const slide: ReturnType<typeof AutoMovieMotionHumanGrip.measureSlide> = AutoMovieMotionHumanGrip.measureSlide(context, {
     prop,
     site: "zip",
     to: kind === "closeZip" ? "forwardStop" : "rest",
@@ -35,7 +35,7 @@ export function prepareWardrobeZip(
   ];
   if (!slide.success)
     return warnings.length === 0 ? slide : { ...slide, warnings };
-  const { travel, distance } = slide.value;
+  const { travel, distance }: NonNullable<typeof slide.value> = slide.value;
   const target: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: prop,
@@ -65,7 +65,7 @@ export function prepareWardrobeZip(
       ],
       names: { end: "relax" },
     });
-  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "wardrobe",
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [{ target: "any", window: "fromRelax" }],

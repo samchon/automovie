@@ -12,7 +12,7 @@ test("the stall cap fills the rectangular mouth opposite its directed cloth seam
     { x: 3, y: 2, z: 1 },
     { x: 0, y: 2, z: 1 },
   ];
-  const result = capGloveStallEntrance(seam, points);
+  const result: ReturnType<typeof capGloveStallEntrance> = capGloveStallEntrance(seam, points);
   assert.ok(result.success);
   const cap: number[] = result.value;
   assert.equal(cap.length, 6);

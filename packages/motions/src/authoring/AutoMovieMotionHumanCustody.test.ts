@@ -152,8 +152,8 @@ describe("custody bend", () => {
       [articulation, travel.coefficients[0]!],
     ));
     assert.ok(Object.values(state).some((value) => value > 0));
-    const articulation = pole.articulate!(state);
-    const posed = (() => {
+    const articulation: ReturnType<NonNullable<typeof pole.articulate>> = pole.articulate!(state);
+    const posed: IAutoMovieMotionHumanProp.IPosed = (() => {
       if (!("success" in articulation)) return articulation;
       assert.ok(articulation.success);
       return articulation.value;
@@ -395,7 +395,7 @@ describe("custody cradle", () => {
       time: "rock",
       sway: { amplitude: 0.01, period: 1 },
     } as const;
-    const part = requireMotionValue(AutoMovieMotionHumanCustody.cradle(context, props));
+    const part: Extract<ReturnType<typeof AutoMovieMotionHumanCustody.cradle>, { success: true }>["value"] = requireMotionValue(AutoMovieMotionHumanCustody.cradle(context, props));
     const action = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -434,7 +434,7 @@ describe("custody cradle", () => {
         holds: { right: infant.subject },
       },
     );
-    const refused = readMotionFinding(
+    const refused: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanCustody.cradle(blank, props),
     );
     assert.ok(refused.kind === "affordance" && refused.axis === "prop");
@@ -506,7 +506,7 @@ describe("custody depth", () => {
           site: "wear",
         })),
       ], [0, 0], "no solids along -Y gives zero");
-    const refusal = readMotionFinding(
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanCustody.depth(context, { prop: "box", site: "missing" }),
     );
     assert.ok(refusal.kind === "affordance" &&
@@ -775,7 +775,7 @@ describe("custody fixed held regrip", () => {
       start: "shift",
       end: "settle",
     } as const;
-    const shifted = requireMotionValue(AutoMovieMotionHumanCustody.regrip(context, {
+    const shifted: Extract<ReturnType<typeof AutoMovieMotionHumanCustody.regrip>, { success: true }>["value"] = requireMotionValue(AutoMovieMotionHumanCustody.regrip(context, {
       ...props,
       move: { type: "shift", site: { type: "site", site: "far" } },
     }));
@@ -843,7 +843,7 @@ describe("custody fixed held regrip", () => {
         ),
       );
     }
-    const near = requireMotionValue(AutoMovieMotionHumanCustody.regrip(fixture, {
+    const near: Extract<ReturnType<typeof AutoMovieMotionHumanCustody.regrip>, { success: true }>["value"] = requireMotionValue(AutoMovieMotionHumanCustody.regrip(fixture, {
       ...props,
       move: { type: "shift", site: { type: "site", site: "near" } },
     }));
@@ -863,7 +863,7 @@ describe("custody fixed held regrip", () => {
     );
     assert.deepEqual(reads, [fixture.entry.time]);
 
-    const twisted = requireMotionValue(AutoMovieMotionHumanCustody.regrip(fixture, {
+    const twisted: Extract<ReturnType<typeof AutoMovieMotionHumanCustody.regrip>, { success: true }>["value"] = requireMotionValue(AutoMovieMotionHumanCustody.regrip(fixture, {
       ...props,
       move: { type: "twist", axis: "near", angle: 3 },
     }));
@@ -875,21 +875,21 @@ describe("custody fixed held regrip", () => {
     assert.equal(twisted.holds[0]?.prop, cylinder.subject);
     assert.equal(twisted.holds[0]?.site, "near");
     assert.equal(twisted.holds[0]?.grip, "power");
-    const twist = readMotionFinding(
+    const twist: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanCustody.regrip(fixture, {
         ...props,
         move: { type: "twist", axis: "near", angle: 161 },
       }),
     );
     assert.ok(twist?.kind === "reach" && twist.axis === "move.angle");
-    const roll = readMotionFinding(
+    const roll: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanCustody.regrip(fixture, {
         ...props,
         move: { type: "roll", site: { type: "site", site: "near" } },
       }),
     );
     assert.ok(roll.kind === "affordance" && roll.axis === "move.site");
-    const missingRadius = readMotionFinding(
+    const missingRadius: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanCustody.regrip(fixture, {
         ...props,
         move: { type: "roll", site: { type: "site", site: "far" } },
@@ -1042,12 +1042,12 @@ describe("custody give receive", () => {
       handle.frame,
     );
     const transfer: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanCustody.give(giver, {
+      requireMotionValue(AutoMovieMotionHumanCustody.give(giver, {
         phases,
         side: "right",
         meeting: shared,
         orientation: "upright",
-      });
+      }));
     const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
       giver,
       {
@@ -1172,12 +1172,12 @@ describe("custody give receive", () => {
     assert.ok(mismatched?.kind === "participant" && mismatched.axis === "to", "a release refuses an unmatched placed take");
 
     const withdrawn: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanCustody.give(giver, {
+      requireMotionValue(AutoMovieMotionHumanCustody.give(giver, {
         phases,
         side: "right",
         meeting: shared,
         outcome: "withdraw",
-      });
+      }));
     assert.ok(withdrawn.holds[0]?.prop === handle.subject &&
       withdrawn.holds[0].start === 0 &&
       withdrawn.contacts.some((contact) => contact.kind === "grip" && contact.end === 1) &&
@@ -1192,24 +1192,24 @@ describe("custody give receive", () => {
     assert.ok(declined.tracks.length === 0 && declined.contacts.length === 0 &&
       declined.holds.length === 0 && declined.events.length === 0, "the decline leaves the receiving hand still and empty");
 
-    const early = captureRefusal(isHumanMotionAbort, () =>
+    const early: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanCustody.give(giver, {
         phases: clock(giver, 0.099),
         side: "right",
         meeting: shared,
       }),
     );
-    assert.ok(early?.kind === "parameter" && early.axis === "phases" &&
+    assert.ok(early.kind === "parameter" && early.axis === "phases" &&
       typeof early.value === "number" && near(early.value, 0.099), "a release at 0.699 s is too early");
-    const offClock = captureRefusal(isHumanMotionAbort, () =>
+    const offClock: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanCustody.receive(receiver, {
         phases: receiving,
         side: "right",
         meeting: { ...shared, time: 0.601 },
       }),
     );
-    assert.ok(offClock?.kind === "parameter" && offClock.axis === "phases", "contact cannot leave the shared clock");
-    const occupied = readMotionFinding(
+    assert.ok(offClock.kind === "parameter" && offClock.axis === "phases", "contact cannot leave the shared clock");
+    const occupied: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanCustody.receive(giver, {
         phases,
         side: "right",
@@ -1219,7 +1219,7 @@ describe("custody give receive", () => {
       }),
     );
     assert.ok(occupied?.kind === "affordance" && occupied.axis === "side", "the receiving hand must be free");
-    const missing = readMotionFinding(
+    const missing: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanCustody.receive(receiver, {
         phases: receiving,
         side: "right",
@@ -1917,11 +1917,11 @@ describe("custody move recourse", () => {
       ],
       upright: "raised",
     } as const;
-    const refused = readMotionFinding(
+    const refused: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanCustody.move(context, { ...props, recourse: [] }),
     );
     assert.equal(refused?.kind, "reach");
-    const part = requireMotionValue(AutoMovieMotionHumanCustody.move(context, {
+    const part: Extract<ReturnType<typeof AutoMovieMotionHumanCustody.move>, { success: true }>["value"] = requireMotionValue(AutoMovieMotionHumanCustody.move(context, {
       ...props,
       recourse: ["lower"],
     }));
@@ -2232,11 +2232,11 @@ describe("custody place rest", () => {
           (AutoMovieEngineQuaternion.angle(displayed.rotation, heading) * 180) /
             Math.PI <= AutoMovieEngineFilmTolerance.SITE_ATTITUDE, `the box bottom is seated within the film bounds at ${time} s`);
     }
-    const badAttitude = readMotionFinding(
+    const badAttitude: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanCustody.place(context, { ...placement, attitude: -1 }),
     );
     assert.ok(badAttitude?.kind === "parameter" && badAttitude.axis === "attitude", "the attitude bound must be nonnegative");
-    const earlyRelease = readMotionFinding(
+    const earlyRelease: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanCustody.place(context, {
         ...placement,
         holdEnd: "start",
@@ -2588,26 +2588,6 @@ describe("custody push", () => {
  */
 describe("custody refusal", () => {
   /*
-   * Assert a call refuses with a kind on an axis.
-   */
-  function refused(
-    title: string,
-    kind: HumanMotionAbort["kind"],
-    axis: string,
-    call: () => void,
-  ): void {
-    try {
-      call();
-    } catch (error) {
-      assert.ok(isHumanMotionAbort(error) &&
-          error.kind === kind &&
-          error.axis === axis, `${title}: ${kind} on ${axis}`);
-      return;
-    }
-    throw new Error(`${title}: no refusal`);
-  }
-
-  /*
    * A hand-over meeting whose giver role is played by `giver`, its contact at
    * `at` seconds.
    */
@@ -2675,7 +2655,7 @@ describe("custody refusal", () => {
       },
     };
 
-    const wrongHand = readMotionFinding(AutoMovieMotionHumanCustody.place(context, {
+    const wrongHand: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanCustody.place(context, {
         phases,
         prop: "cup",
         side: "left",
@@ -2685,7 +2665,7 @@ describe("custody refusal", () => {
         end: "end",
     }));
     assert.deepEqual([wrongHand.kind, wrongHand.axis], ["affordance", "prop"]);
-    const restBond = readMotionFinding(
+    const restBond: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanCustody.place(context, {
         phases,
         prop: "cup",
@@ -2698,28 +2678,25 @@ describe("custody refusal", () => {
       }),
     );
     assert.deepEqual([restBond.kind, restBond.axis], ["parameter", "bond"]);
-    refused("give left", "affordance", "prop", (): void => {
-      AutoMovieMotionHumanCustody.give(context, {
+    const wrongSide: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanCustody.give(context, {
         phases,
         side: "left",
         meeting: meeting("a", phases.time("contact")),
-      });
-    });
-    refused("give before the overlap", "parameter", "phases", (): void => {
-      AutoMovieMotionHumanCustody.give(context, {
+    }));
+    assert.deepEqual([wrongSide.kind, wrongSide.axis], ["affordance", "prop"], "give left");
+    const shortOverlap: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanCustody.give(context, {
         phases,
         side: "right",
         meeting: meeting("a", phases.time("release") - 0.05),
-      });
-    });
-    refused("give without a role", "participant", "meeting", (): void => {
-      AutoMovieMotionHumanCustody.give(context, {
+    }));
+    assert.deepEqual([shortOverlap.kind, shortOverlap.axis], ["parameter", "phases"], "give before the overlap");
+    const missingRole: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanCustody.give(context, {
         phases,
         side: "right",
         meeting: meeting("someone else", phases.time("contact")),
-      });
-    });
-    const emptyPath = readMotionFinding(
+    }));
+    assert.deepEqual([missingRole.kind, missingRole.axis], ["participant", "meeting"], "give without a role");
+    const emptyPath: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanCustody.move(context, {
         phases,
         prop: "cup",
@@ -2788,7 +2765,7 @@ describe("custody regrip", () => {
       context,
       { approach: 0.4, hold: 0.6, release: 0.4 },
     );
-    const pastArc = readMotionFinding(
+    const pastArc: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanCustody.regrip(context, {
         phases,
         prop: "key",
@@ -2799,7 +2776,7 @@ describe("custody regrip", () => {
       }),
     );
     assert.deepEqual([pastArc.kind, pastArc.axis], ["reach", "move.angle"]);
-    const backward = readMotionFinding(
+    const backward: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanCustody.regrip(context, {
         phases,
         prop: "key",
@@ -2810,7 +2787,7 @@ describe("custody regrip", () => {
       }),
     );
     assert.deepEqual([backward.kind, backward.axis], ["parameter", "to"]);
-    const otherSite = readMotionFinding(
+    const otherSite: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanCustody.regrip(context, {
         phases,
         prop: "key",
@@ -2837,7 +2814,7 @@ describe("custody regrip", () => {
         carried: { right: carried },
       },
     );
-    const heldSite = readMotionFinding(AutoMovieMotionHumanCustody.regrip(gripped, {
+    const heldSite: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanCustody.regrip(gripped, {
         phases,
         prop: "key",
         side: "right",
@@ -2846,7 +2823,7 @@ describe("custody regrip", () => {
         end: "release",
     }));
     assert.deepEqual([heldSite.kind, heldSite.axis], ["affordance", "move.site"], "pass by the held site");
-    const atTail = readMotionFinding(AutoMovieMotionHumanCustody.regrip(context, {
+    const atTail: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanCustody.regrip(context, {
         phases,
         prop: "key",
         side: "right",
@@ -2864,7 +2841,7 @@ describe("custody regrip", () => {
         carried: { right: carried, left: carried },
       },
     );
-    const occupied = readMotionFinding(AutoMovieMotionHumanCustody.regrip(busy, {
+    const occupied: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanCustody.regrip(busy, {
         phases,
         prop: "key",
         side: "right",
@@ -4218,12 +4195,12 @@ describe("custody toss", () => {
       axis: string;
     }[];
     for (const { patch, axis } of refusals) {
-      const refusal = readMotionFinding(
+      const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(
         AutoMovieMotionHumanCustody.toss(context, { ...request, ...patch }),
       );
       assert.deepEqual([refusal.kind, refusal.axis], ["parameter", axis], axis);
     }
-    const empty = readMotionFinding(
+    const empty: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanCustody.toss(
         { ...context, entry: { ...context.entry, holds: {} } },
         request,
@@ -4400,7 +4377,7 @@ describe("compose human held", () => {
       },
     ], "whole-action grip");
 
-    const missing = readMotionFinding(AutoMovieMotionHumanCustody.regrip(context, {
+    const missing: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanCustody.regrip(context, {
         phases,
         prop: "glass",
         side: "right",

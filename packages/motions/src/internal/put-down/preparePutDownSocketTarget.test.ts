@@ -73,7 +73,7 @@ describe("preparePutDownSocketTarget", () => {
     assert.ok(qclose(viaBase.rotation, yaw90, 1e-9));
     assert.ok(vclose(viaBase.position, { x: 0.96, y: 0.96, z: -0.7 }, 1e-9));
 
-    const finding = readMotionFinding(readPutDownSocketTarget(context, {
+    const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(readPutDownSocketTarget(context, {
           prop: "shelf",
           point: "slot",
           via: "missing",

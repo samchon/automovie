@@ -29,13 +29,13 @@ export function handDriveHeld<Instant extends string>(
   props: IAutoMovieMotionHumanHand.IDriveHeld<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { phases, prop, side, by } = props;
-  const grip = readMotionHumanHeld(
+  const grip: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
     context,
     side,
     prop,
   );
   if (!grip.success) return grip;
-  const held = grip.value;
+  const held: NonNullable<typeof grip.value> = grip.value;
   const contact: IAutoMovieAffordance | undefined = held.affordances.find(
     (a: IAutoMovieAffordance): boolean => a.id === by.site,
   );
@@ -98,7 +98,7 @@ export function handDriveHeld<Instant extends string>(
         },
       ],
     );
-  const value = prepareHumanPart({
+  const value: ReturnType<typeof prepareHumanPart> = prepareHumanPart({
     tracks: digitTracks(
       context,
       stops.map(

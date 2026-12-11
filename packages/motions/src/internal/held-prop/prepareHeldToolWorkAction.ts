@@ -42,7 +42,7 @@ export function prepareHeldToolWorkAction(
       { name: "release", length: release, fixed: true },
     ],
   });
-  const custody =
+  const custody: ReturnType<typeof AutoMovieMotionHumanCustody.move> =
     position === undefined
       ? { success: true as const, value: AutoMovieMotionHumanCustody.carry(context, {
           phases,

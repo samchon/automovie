@@ -11,7 +11,7 @@ import { preparePickUpAction } from "./preparePickUpAction";
 export function prepareTakeFromCarrierAction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
 ): ReturnType<typeof preparePickUpAction> {
-  const pickup = preparePickUpAction(context);
+  const pickup: ReturnType<typeof preparePickUpAction> = preparePickUpAction(context);
   return pickup.success
     ? { ...pickup, value: { ...pickup.value, interrupts: CARRIER_PICKUP_CUTS } }
     : pickup;

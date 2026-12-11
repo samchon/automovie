@@ -192,12 +192,12 @@ export function planGrip<Instant extends string>(
     context,
     "grip.preshapePeak",
   );
-  const preparedGrasp = reader === undefined
+  const preparedGrasp: IAutoMovieResult<IGrasp, IAutoMovieMotionError, null> = reader === undefined
     ? body(context, props, closed)
     : prepareAffordance(context, props, reader, start, take, closed);
   if (!preparedGrasp.success) return preparedGrasp;
   let grasp: IGrasp = preparedGrasp.value;
-  const selectedDigits = gripDigitBones(props.side, grasp.kind, props.digits?.close, context.offset + closed);
+  const selectedDigits: ReturnType<typeof gripDigitBones> = gripDigitBones(props.side, grasp.kind, props.digits?.close, context.offset + closed);
   if (!selectedDigits.success)
     return preparedGrasp.warnings === undefined
       ? selectedDigits
@@ -246,7 +246,7 @@ export function planGrip<Instant extends string>(
     (take || props.place !== undefined || after.some(moves));
   if (props.arrive === "moving" && !attached)
     return refuseMovingGrip(context, closed, "a moving grip must carry the prop as it brakes");
-  const arrival = props.arrive === "moving"
+  const arrival: ReturnType<typeof readGripArrival> | undefined = props.arrive === "moving"
     ? readGripArrival(context, grasp.goal.target, closed)
     : undefined;
   if (arrival?.success === false) return arrival;
@@ -301,7 +301,7 @@ export function planGrip<Instant extends string>(
       translated.push(stage);
       continue;
     }
-    const prepared = prepareRigid(context, grasp, stage.goal, before.length + brake.length + 1 + index, closed);
+    const prepared: ReturnType<typeof prepareRigid> = prepareRigid(context, grasp, stage.goal, before.length + brake.length + 1 + index, closed);
     if (!prepared.success) return finish(prepared);
     warnings.push(...(prepared.warnings ?? []));
     translated.push({ ...stage, goal: prepared.value });
@@ -347,11 +347,11 @@ export function planGrip<Instant extends string>(
       ...(props.recourse === undefined ? {} : { recourse: props.recourse }),
       ...(props.beneath === undefined ? {} : { beneath: props.beneath }),
     });
-  const approached = arm(stages);
+  const approached: ReturnType<typeof arm> = arm(stages);
   if (!approached.success) return finish(approached);
   warnings.push(...(approached.warnings ?? []));
-  const approach = approached.value;
-  const joined = ({ base, part }: IAutoMovieMotionHumanReach.IPreparedArm): IAutoMovieMotionHumanPreparedPart =>
+  const approach: AutoMovieMotionHumanReach.IPreparedArm = approached.value;
+  const joined: (arm: AutoMovieMotionHumanReach.IPreparedArm) => IAutoMovieMotionHumanPreparedPart = ({ base, part }: IAutoMovieMotionHumanReach.IPreparedArm): IAutoMovieMotionHumanPreparedPart =>
     joinHumanParts([...base, part]);
   let fitted = joined(approach);
   if (
@@ -370,12 +370,12 @@ export function planGrip<Instant extends string>(
           value.push({ ...stage, goal: chosen.goal, fixedWrist: true });
           continue;
         }
-        const original = later[index - before.length - 1];
+        const original: (typeof later)[number] | undefined = later[index - before.length - 1];
         if (original?.type !== "goal" || !moves(original)) {
           value.push(stage);
           continue;
         }
-        const prepared = prepareRigid(context, chosen, original.goal, index, closed);
+        const prepared: ReturnType<typeof prepareRigid> = prepareRigid(context, chosen, original.goal, index, closed);
         if (!prepared.success) return prepared;
         value.push({ ...original, goal: prepared.value });
       }
@@ -392,14 +392,14 @@ export function planGrip<Instant extends string>(
       let placed: IGrasp | undefined;
       for (const pinch of pinches) {
         try {
-          const bound = bind(pinch);
+          const bound: ReturnType<typeof bind> = bind(pinch);
           if (!bound.success) return finish(bound);
-          const prepared = arm(bound.value);
+          const prepared: ReturnType<typeof arm> = arm(bound.value);
           if (!prepared.success) {
             if (prepared.errors.every((finding) => finding.kind === "reach")) continue;
             return finish(prepared);
           }
-          const trial = joined(prepared.value);
+          const trial: ReturnType<typeof joined> = joined(prepared.value);
           placed = prepareAcquisition(context, props, pinch, closed)(trial);
           if (placed === undefined) continue;
           warnings.push(...(prepared.warnings ?? []));
@@ -414,9 +414,9 @@ export function planGrip<Instant extends string>(
         }
       }
       if (placed === undefined) {
-        const bound = bind(grasp);
+        const bound: ReturnType<typeof bind> = bind(grasp);
         if (!bound.success) return finish(bound);
-        const prepared = arm(bound.value);
+        const prepared: ReturnType<typeof arm> = arm(bound.value);
         if (!prepared.success) return finish(prepared);
         warnings.push(...(prepared.warnings ?? []));
         fitted = joined(prepared.value);
@@ -440,7 +440,7 @@ export function planGrip<Instant extends string>(
           ...grasp,
           goal: { ...grasp.goal, margin: { type: "share", share: 1 } },
         };
-        const bound = bind(acquired);
+        const bound: ReturnType<typeof bind> = bind(acquired);
         if (!bound.success) return finish(bound);
         const carried = arm(
           bound.value,
@@ -453,7 +453,7 @@ export function planGrip<Instant extends string>(
           ...carried.value.base,
           carried.value.part,
         ]);
-        const held = candidate(fitted);
+        const held: ReturnType<typeof candidate> = candidate(fitted);
         if (held === undefined) return finish(refuseAcquisition(context, props.target.site, closed));
         grasp = held;
       }
@@ -471,7 +471,7 @@ export function planGrip<Instant extends string>(
         tracks.push(track);
         continue;
       }
-      const brakedTrack = setGripArrival(gripFit, track, closed, braked!, velocity);
+      const brakedTrack: ReturnType<typeof setGripArrival> = setGripArrival(gripFit, track, closed, braked!, velocity);
       if (!brakedTrack.success) return finish(brakedTrack);
       warnings.push(...(brakedTrack.warnings ?? []));
       tracks.push(brakedTrack.value);
@@ -534,15 +534,15 @@ export function planGrip<Instant extends string>(
       start: props.time,
       end: props.release ?? "after",
     }).claims;
-  const placement = props.place === undefined
+  const placement: ReturnType<typeof prepareHumanCustodyPlaced> | undefined = props.place === undefined
     ? undefined
     : prepareHumanCustodyPlaced(
       context, prop!, props.place.target, props.place.bond, release! / duration, context.offset + release!,
     );
   if (placement?.success === false) return finish(placement);
   if (placement?.warnings !== undefined) warnings.push(...placement.warnings);
-  const placed = placement?.value ?? { wears: [], mounts: [] };
-  const value = joinHumanParts([
+  const placed: Pick<IAutoMovieMotionHumanPreparedPart, 'wears' | 'mounts'> = placement?.value ?? { wears: [], mounts: [] };
+  const value: ReturnType<typeof joinHumanParts> = joinHumanParts([
     reach,
     close,
     prepareHumanPart({

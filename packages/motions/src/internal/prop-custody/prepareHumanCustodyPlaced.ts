@@ -34,8 +34,8 @@ export function prepareHumanCustodyPlaced(
     case "rest":
       return { success: true, value: { wears: [], mounts: [] } };
     case "wear": {
-      const wearing = humanCustodyWorn(context, destination, filmTime);
-      const tiedTo = bond === undefined ? undefined : humanCustodyLink(bond, filmTime);
+      const wearing: ReturnType<typeof humanCustodyWorn> = humanCustodyWorn(context, destination, filmTime);
+      const tiedTo: ReturnType<typeof humanCustodyLink> | undefined = bond === undefined ? undefined : humanCustodyLink(bond, filmTime);
       if (!wearing.success || tiedTo?.success === false) return {
         success: false,
         value: null,

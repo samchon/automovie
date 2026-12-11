@@ -48,16 +48,16 @@ export function preparePutDownTargetCheckContact(
     side === "left"
       ? AutoMovieEngineBoneIndex.leftHand
       : AutoMovieEngineBoneIndex.rightHand;
-  const via =
+  const via: ReturnType<typeof readPutDownTargetSocketFrame> | undefined =
     onto.via === undefined
       ? undefined
       : readPutDownTargetSocketFrame(context.prop(params.prop), onto.via);
-  const socket = readPutDownTargetWorldSocket(context.prop(onto.prop), onto.point);
+  const socket: ReturnType<typeof readPutDownTargetWorldSocket> = readPutDownTargetWorldSocket(context.prop(onto.prop), onto.point);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   return (posture, t) => {
-    const grip = admitPutDownRigidFrame(params.prop, offset, context.offset);
+    const grip: ReturnType<typeof admitPutDownRigidFrame> = admitPutDownRigidFrame(params.prop, offset, context.offset);
     if (!grip.success) return grip;
     const prop: IAutoMovieRigidTransform =
       AutoMovieEngineRigidTransform.prepareCompose(
@@ -66,9 +66,9 @@ export function preparePutDownTargetCheckContact(
         ),
       )(offset);
     const filmTime: number = context.offset + t;
-    const carried = via?.(filmTime);
-    const receiving = socket(filmTime);
-    const warnings = [...(carried?.warnings ?? []), ...(receiving.warnings ?? [])];
+    const carried: ReturnType<NonNullable<typeof via>> | undefined = via?.(filmTime);
+    const receiving: ReturnType<typeof socket> = socket(filmTime);
+    const warnings: readonly IAutoMovieMotionError[] = [...(carried?.warnings ?? []), ...(receiving.warnings ?? [])];
     if (carried?.success === false || !receiving.success) return {
       success: false,
       value: null,
@@ -79,7 +79,7 @@ export function preparePutDownTargetCheckContact(
       carried === undefined
         ? prop
         : AutoMovieEngineRigidTransform.prepareCompose(prop)(carried.value);
-    const errors = check(source, receiving.value, filmTime);
+    const errors: ReturnType<typeof check> = check(source, receiving.value, filmTime);
     return errors.length === 0
       ? { success: true, value: true, ...(warnings.length === 0 ? {} : { warnings }) }
       : { success: false, value: null, errors, warnings };

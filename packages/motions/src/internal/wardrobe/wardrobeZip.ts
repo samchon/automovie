@@ -78,7 +78,7 @@ export function wardrobeZip(
       ],
       names: { end: "relax" },
     });
-  const driven = AutoMovieMotionHumanGrip.prepareDrive(context, {
+  const driven: ReturnType<typeof AutoMovieMotionHumanGrip.prepareDrive> = AutoMovieMotionHumanGrip.prepareDrive(context, {
     phases,
     target,
     effector: { type: "hand", side, surface: "grip" },
@@ -87,7 +87,7 @@ export function wardrobeZip(
     holdEnd: "strokeEnd",
     end: "end",
   });
-  const warnings = [...(free.warnings ?? []), ...(found.warnings ?? []), ...(driven.warnings ?? [])];
+  const warnings: readonly IAutoMovieMotionError[] = [...(free.warnings ?? []), ...(found.warnings ?? []), ...(driven.warnings ?? [])];
   if (!driven.success) return { ...driven, warnings };
   const value: IAutoMovieMotionHumanAuthoring.IPrepare = {
     phases,

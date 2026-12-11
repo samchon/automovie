@@ -107,7 +107,7 @@ test("The free thumb follows a held screen across both text dwells", async () =>
     taps: [first, first], settle,
   };
   const context = motionActionContext(body, params, { posture, holds: { left: "phone" }, props: [phone] });
-  const motion = requireMotionValue(AutoMovieMotionHumanFingerActs.text(context));
+  const motion: Extract<ReturnType<typeof AutoMovieMotionHumanFingerActs.text>, { success: true }>["value"] = requireMotionValue(AutoMovieMotionHumanFingerActs.text(context));
   assert.equal(motion.decisive, "tap2");
   const windows = motion.contacts.filter(({ region }) => region === "thumbPadRight");
   assert.equal(windows.length, 2);

@@ -71,10 +71,10 @@ test("sets the prop on the named contact at the given share of the work", () => 
 });
 
 test("refuses a contact the receiving prop lacks and lists the ones it has", () => {
-  const result = prepareHeldStrokeMount(
+  const result: ReturnType<typeof prepareHeldStrokeMount> = prepareHeldStrokeMount(
     context(["rim"]), { prop: "egg", point: "face" }, "pan", 0.4, 0.8,
   );
-  const error = readMotionFinding(result);
+  const error: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
   assert.equal(result.value, null);
   assert.equal(error.kind, "affordance");
   assert.equal(error.axis, "point");

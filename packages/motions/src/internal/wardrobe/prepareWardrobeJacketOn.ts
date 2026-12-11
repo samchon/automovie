@@ -29,7 +29,7 @@ export function prepareWardrobeJacketOn(
       ],
       names: { end: "relax" },
     });
-  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     ...METADATA,
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),

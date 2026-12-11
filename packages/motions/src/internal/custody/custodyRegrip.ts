@@ -19,13 +19,13 @@ export function custodyRegrip<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IRegrip<Instant>,
 ): ReturnType<typeof passed<Instant>> {
-  const grip = readMotionHumanHeld(
+  const grip: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
     context,
     props.side,
     props.prop,
   );
   if (!grip.success) return grip;
-  const held = grip.value;
+  const held: NonNullable<typeof grip.value> = grip.value;
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
   const motionEnd: number = props.phases.end;

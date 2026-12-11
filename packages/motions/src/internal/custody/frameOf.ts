@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionMeeting,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 
 /**
@@ -15,14 +17,15 @@ export function frameOf(
   meeting: Pick<IAutoMovieMotionHumanMeeting.IShared, "frames"> & {
     meeting: Pick<IAutoMovieMotionMeeting, "roles">;
   },
-): IAutoMovieRigidTransform {
+  filmTime?: number,
+): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
   const role: { name: string } | undefined = meeting.meeting.roles.find(
     (r: { subject: string }): boolean => r.subject === context.subject,
   );
   const frame: IAutoMovieRigidTransform | undefined =
     role === undefined ? undefined : meeting.frames[role.name];
   if (frame === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "participant",
       axis: "meeting",
       value: context.subject,
@@ -34,6 +37,6 @@ export function frameOf(
       },
       reason: `${context.subject} plays no role of the meeting`,
       fix: "share the meeting with a role this performer plays",
-    });
-  return frame;
+    }, filmTime);
+  return { success: true, value: frame };
 }

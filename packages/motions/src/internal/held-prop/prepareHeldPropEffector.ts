@@ -46,13 +46,13 @@ export function prepareHeldPropEffector(
   point?: string,
   namedRim: boolean = false,
 ): IAutoMovieResult<ReturnType<typeof turning>, IAutoMovieMotionError, null> {
-  const grip = readMotionHumanHeld(
+  const grip: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
     context,
     side,
     subject,
   );
   if (!grip.success) return grip;
-  const held = grip.value;
+  const held: NonNullable<typeof grip.value> = grip.value;
   const name: string | undefined = point ?? row.point;
   if (name === undefined)
     return humanValidationFailure(context, [{
@@ -69,7 +69,7 @@ export function prepareHeldPropEffector(
       fix: "name one of the prop's contacts as `point`, or perform the act without a prop",
     }]);
 
-  const pointResult = readHumanHeldPoint(held)(name, context.entry.time);
+  const pointResult: ReturnType<ReturnType<typeof readHumanHeldPoint>> = readHumanHeldPoint(held)(name, context.entry.time);
   if (!pointResult.success) return pointResult;
   const named: IAutoMovieMotionHumanHeld.IPointResult = pointResult.value;
   const socket: IAutoMovieVector3 = humanHandPrepareOffset(
@@ -132,7 +132,7 @@ export function prepareHeldPropEffector(
     row.effector.surface,
     row.effector.shape,
   )().point;
-  const value = turning({
+  const value: ReturnType<typeof turning> = turning({
     surface: row.effector.surface,
     shape: row.effector.shape,
     at,

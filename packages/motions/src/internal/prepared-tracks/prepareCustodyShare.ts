@@ -49,7 +49,7 @@ export function prepareCustodyShareResult<Instant extends string>(
   props: IAutoMovieMotionHumanCustody.IShare<Instant>,
   capture?: IShareWornCapture,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const keyed = pathKeys(props, context.offset);
+  const keyed: ReturnType<typeof pathKeys> = pathKeys(props, context.offset);
   if (!keyed.success) return keyed;
   const path: readonly IShareKey[] = keyed.value;
   const model: IAutoMovieMotionHumanPropReader = capture?.model ?? context.prop(props.prop);
@@ -67,7 +67,7 @@ export function prepareCustodyShareResult<Instant extends string>(
       reason: "the shared path needs a free rigid prop",
       fix: "name a movable rigid prop with no other placement owner",
     }, context.offset);
-  const windows = holderWindows(
+  const windows: ReturnType<typeof holderWindows> = holderWindows(
     context,
     props,
     model.prop.affordances ?? [],
@@ -165,7 +165,7 @@ export function prepareCustodyShareResult<Instant extends string>(
     local,
     ...(approach === undefined ? {} : { approach }),
   };
-  const attempted = local.map(
+  const attempted: readonly ReturnType<typeof bindHand>[] = local.map(
     (holder: IShareHolder) => {
       const released: boolean = local.some(
         (earlier: IShareHolder): boolean =>
@@ -177,27 +177,27 @@ export function prepareCustodyShareResult<Instant extends string>(
       );
     },
   );
-  const bindingErrors = attempted.flatMap((bound) => bound.success ? [] : bound.errors);
-  const warnings = [...(keyed.warnings ?? []), ...(windows.warnings ?? []), ...attempted.flatMap((bound) => bound.warnings ?? [])];
+  const bindingErrors: readonly IAutoMovieMotionError[] = attempted.flatMap((bound) => bound.success ? [] : bound.errors);
+  const warnings: readonly IAutoMovieMotionError[] = [...(keyed.warnings ?? []), ...(windows.warnings ?? []), ...attempted.flatMap((bound) => bound.warnings ?? [])];
   if (bindingErrors.length !== 0) return { success: false, value: null, errors: bindingErrors, warnings };
   const bindings: readonly IShareBinding[] = attempted.flatMap((bound) => bound.success ? [bound.value] : []);
   function hands(at: IShareHands["at"]): IAutoMovieResult<readonly IAutoMovieMotionHumanPreparedPart[], IAutoMovieMotionError, null> {
-    const fitted = local.map(
+    const fitted: readonly ReturnType<typeof prepareHand>[] = local.map(
       (holder: IShareHolder, index: number) => prepareHand(context, props, { ...setup, at }, holder, bindings[index]!),
     );
-    const errors = fitted.flatMap((hand) => hand.success ? [] : hand.errors);
-    const warnings = fitted.flatMap((hand) => hand.warnings ?? []);
+    const errors: readonly IAutoMovieMotionError[] = fitted.flatMap((hand) => hand.success ? [] : hand.errors);
+    const warnings: readonly IAutoMovieMotionError[] = fitted.flatMap((hand) => hand.warnings ?? []);
     return errors.length !== 0
       ? { success: false, value: null, errors, warnings }
       : { success: true, value: fitted.flatMap((hand) => hand.success ? [hand.value] : []), warnings };
   }
-  const initial = hands(setup.at);
-  const held = !initial.success && capture === undefined && initial.errors.every(({ kind }) => kind === "reach")
+  const initial: ReturnType<typeof hands> = hands(setup.at);
+  const held: ReturnType<typeof hands> = !initial.success && capture === undefined && initial.errors.every(({ kind }) => kind === "reach")
     ? prepareShareRecourse({ context, props, setup, bindings, hands, prepareKeys, initial })
     : initial;
-  const findings = [...warnings, ...(held.warnings ?? [])];
+  const findings: readonly IAutoMovieMotionError[] = [...warnings, ...(held.warnings ?? [])];
   if (!held.success) return { ...held, warnings: findings };
-  const value = joinHumanParts([
+  const value: ReturnType<typeof joinHumanParts> = joinHumanParts([
     prepareHumanPart({
       inputs: [
         input,

@@ -44,12 +44,12 @@ export function calibrateGripCapsule(
     return { success: true, value: undefined };
   // The pickup grasp plan uses the same 6 mm increase for the candidate wrist
   // while measuring the original collider.
-  const alternative = prepareHumanGripChoice(
+  const alternative: ReturnType<typeof prepareHumanGripChoice> = prepareHumanGripChoice(
     atGripPoint(context, reader, affordance, shift, nominal.aperture + 0.006),
     options,
   );
   if (!alternative.success) return alternative;
-  const chosen = alternative.value;
+  const chosen: NonNullable<typeof alternative.value> = alternative.value;
   const held: IAutoMovieMotionHumanGrip.ICloseResult = close(
     chosen.wrist,
     nominal.colliders,

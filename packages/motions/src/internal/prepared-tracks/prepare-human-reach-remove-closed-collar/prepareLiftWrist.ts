@@ -152,7 +152,7 @@ export function prepareLiftWrist(
         2 * radius * Math.sin(angle / 2)) / AutoMovieEngineFilmTolerance.REFINEMENT;
     };
   }
-  const placed = placeHumanKeys({
+  const placed: ReturnType<typeof placeHumanKeys> = placeHumanKeys({
     times: [opening, clear],
     error: (seconds) => error(lift(seconds)),
   });
@@ -160,7 +160,7 @@ export function prepareLiftWrist(
     ...placed,
     value: placed.value === null ? null : { ...lift(placed.value), end: placed.value.at(-1)! },
   };
-  const keys = placed.value;
+  const keys: NonNullable<typeof placed.value> = placed.value;
   const fitted: IAutoMovieMotionHumanPreparedLimb = lift(keys);
   const measured: (time: number) => number = error(fitted);
   const missed: number | undefined = keys.find((time) => measured(time) > 1);

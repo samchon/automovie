@@ -99,7 +99,7 @@ export function prepareAffordance<Instant extends string>(
     AutoMovieMotionHumanFrame.prepareAt(context, {
       target: { type: "root", entity: prop },
     });
-  const placedAlong =
+  const placedAlong: ReturnType<typeof alongGrip> | undefined =
     props.along === undefined
       ? undefined
       : alongGrip(
@@ -144,17 +144,17 @@ export function prepareAffordance<Instant extends string>(
     time: t,
     ...(rides.length === 0 ? {} : { rides }),
   };
-  const choice = prepareHumanGripChoice(
+  const choice: ReturnType<typeof prepareHumanGripChoice> = prepareHumanGripChoice(
     choosing,
     options,
   );
   const warnings: IAutoMovieMotionError[] = [...(placedAlong?.warnings ?? []), ...(choice.warnings ?? [])];
   if (!choice.success) return { ...choice, warnings };
   let chosen: IHumanGripChoiceChosen = choice.value;
-  const close = prepareCloseHumanGrip(context.body, props.side, chosen.grip);
+  const close: ReturnType<typeof prepareCloseHumanGrip> = prepareCloseHumanGrip(context.body, props.side, chosen.grip);
   let closure: IAutoMovieMotionHumanGrip.ICloseResult =
     close(chosen.wrist, chosen.colliders);
-  const calibrated = calibrateGripCapsule(
+  const calibrated: ReturnType<typeof calibrateGripCapsule> = calibrateGripCapsule(
     view,
     placed,
     declared,

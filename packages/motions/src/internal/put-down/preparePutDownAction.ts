@@ -20,9 +20,9 @@ export function preparePutDownAction(
 export function preparePutDownActionResult(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const staged = custodyPreparePutDown(context);
+  const staged: ReturnType<typeof custodyPreparePutDown> = custodyPreparePutDown(context);
   if (!staged.success) return staged;
-  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     ...staged.value,
     family: "putDown",
     interrupts: PUT_DOWN_CUTS,

@@ -31,11 +31,11 @@ export function prepareAimedFaceGrip(
   aim: IAutoMovieMotionHumanHandToFace.IAim,
   grip: IAutoMovieMotionHumanGrasp.IKey,
 ): IAutoMovieResult<IAutoMovieMotionHumanGrasp.IKey, IAutoMovieMotionError, null> {
-  const holding = readMotionHumanHeld(context, side, prop);
+  const holding: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(context, side, prop);
   if (!holding.success) return holding;
-  const site = readHumanHeldPoint(holding.value);
-  const heldPivot = site(pivot.site, context.offset);
-  const heldRay = pivot.site === aim.site ? heldPivot : site(aim.site, context.offset);
+  const site: ReturnType<typeof readHumanHeldPoint> = readHumanHeldPoint(holding.value);
+  const heldPivot: ReturnType<typeof site> = site(pivot.site, context.offset);
+  const heldRay: typeof heldPivot = pivot.site === aim.site ? heldPivot : site(aim.site, context.offset);
   if (!heldPivot.success || !heldRay.success) return {
     success: false,
     value: null,

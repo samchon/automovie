@@ -16,9 +16,9 @@ import { custodyPutDownPlan } from "./custodyPutDownPlan";
 export function custodyPreparePutDown(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepare, IAutoMovieMotionError, null> {
-  const planned = preparePutDownPlan(context);
+  const planned: ReturnType<typeof preparePutDownPlan> = preparePutDownPlan(context);
   if (!planned.success) return planned;
-  const value = custodyPutDownPlan(
+  const value: IAutoMovieMotionHumanAuthoring.IPrepare = custodyPutDownPlan(
     context,
     planned.value,
     AutoMovieMotionHumanDominance.hand(context, context.params.hand),

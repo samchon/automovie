@@ -29,7 +29,7 @@ export function prepareHumanReachRemoveClosedCollar<Instant extends string>(
   const route = prepared.value;
   const lift = certifyLift(garment, route);
   if (!lift.success) return lift;
-  const acquired = AutoMovieMotionHumanGrip.on(
+  const acquired: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(
     context,
     {
       phases,
@@ -61,7 +61,7 @@ export function prepareHumanReachRemoveClosedCollar<Instant extends string>(
   ];
   if (!acquired.success)
     return warnings.length === 0 ? acquired : { ...acquired, warnings };
-  const grip = acquired.value;
+  const grip: NonNullable<typeof acquired.value> = acquired.value;
   const tracks: IAutoMovieMotionHumanPreparedTrack[] = [];
   for (const track of grip.tracks) {
     if (track.type !== "limb" || track.limb !== `${held!.hand}Arm`) {

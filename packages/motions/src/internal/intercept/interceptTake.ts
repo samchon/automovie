@@ -106,7 +106,7 @@ export function interceptTake<Instant extends string>(
       context.offset + start,
       sides.length,
     );
-  const acquired = AutoMovieMotionHumanGrip.on(
+  const acquired: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(
     context,
     {
       phases,
@@ -119,7 +119,7 @@ export function interceptTake<Instant extends string>(
     },
   );
   if (!acquired.success) return acquired;
-  const grip = acquired.value;
+  const grip: NonNullable<typeof acquired.value> = acquired.value;
   const response: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanIntercept.give(
     AutoMovieMotionHumanAuthoring.over(context, [grip]),
     {

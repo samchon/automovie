@@ -28,7 +28,7 @@ export function humanTabletopDeal(
     }), value: chain };
   const hand: IAutoMovieMotionHumanTabletop.IDeal["hand"] =
     params.hand ?? "right";
-  const value = params.cards.reduce(
+  const value: AutoMovieMotionHumanChain = params.cards.reduce(
     (
       next: AutoMovieMotionHumanChain,
       card: string,

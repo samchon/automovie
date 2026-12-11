@@ -87,16 +87,16 @@ export function carrierApproachCart(
     mode: "walk", path: [point(gap)], speed: "normal", facing: { type: "yaw", yaw },
   });
   if (walk.value === null) return noHumanMotionValue(walk);
-  const widths = walk.success
+  const widths: readonly ReturnType<typeof AutoMovieMotionHumanGrip.width>[] = walk.success
     ? handles.map(({ side, target }) => AutoMovieMotionHumanGrip.width(context, { side, target }))
     : [];
-  const widthErrors = widths.flatMap((width) => width.success ? [] : width.errors);
+  const widthErrors: readonly IAutoMovieMotionError[] = widths.flatMap((width) => width.success ? [] : width.errors);
   const earlierWarnings: readonly IAutoMovieMotionError[] = [
     ...(walk.warnings ?? []),
     ...widths.flatMap((width) => width.warnings ?? []),
   ];
   if (!walk.success || widthErrors.length !== 0) {
-    const errors = walk.success ? widthErrors : walk.errors;
+    const errors: readonly IAutoMovieMotionError[] = walk.success ? widthErrors : walk.errors;
     if (walk.value.end <= 0)
       return { success: false, value: null, errors, warnings: earlierWarnings };
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
@@ -133,7 +133,7 @@ export function carrierApproachCart(
   if (!placed.success) return { ...placed, value: null, warnings };
   const base: IAutoMovieMotionHumanPreparedPart = placed.value;
   const arrived = AutoMovieMotionHumanAuthoring.over(context, [base]);
-  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: { ...base, defaults: [...base.defaults, load.use] },
     parts: handles.map(({ side, target }) => AutoMovieMotionHumanGrip.on(arrived, {

@@ -9,29 +9,19 @@ import type {
 
 import { admitPutDownRigidFrame } from "./preparePutDownTargetRequireRigid";
 import { readPutDownTargetSocketFrame } from "./preparePutDownTargetSocketFrame";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /**
- * Read the socket in world metres at a film second. A receiver that publishes
- * its contacts' displayed frames (a horse's head, a carrier on a moving body)
- * is read there, so the socket follows what moves within the prop; otherwise
- * the prop's rigid frame carries its declared socket.
+ * Read a receiver's world socket with its frame and model findings.
+ *
+ * A receiver's displayed contact follows its articulation. Otherwise the
+ * prop's rigid frame carries the declared socket.
  */
-export function preparePutDownTargetWorldSocket(
-  reader: IAutoMovieMotionHumanPropReader,
-  id: string,
-): (t: number) => IAutoMovieRigidTransform {
-  const read = readPutDownTargetWorldSocket(reader, id);
-  return (t) => requireHumanValidation(read(t));
-}
-
-/** Read a receiver's world socket with its fitted frame and model findings. */
 export function readPutDownTargetWorldSocket(
   reader: IAutoMovieMotionHumanPropReader,
   id: string,
 ): (t: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
   const { prop } = reader;
-  const socket = readPutDownTargetSocketFrame(reader, id);
+  const socket: ReturnType<typeof readPutDownTargetSocketFrame> = readPutDownTargetSocketFrame(reader, id);
   const point: ReturnType<NonNullable<IAutoMovieMotionHumanProp["point"]>> | undefined =
     prop.point?.(id);
   return (t) => {
@@ -46,9 +36,9 @@ export function readPutDownTargetWorldSocket(
       };
       return admitPutDownRigidFrame(`${prop.subject}.${id}`, moving, t);
     }
-    const world = admitPutDownRigidFrame(prop.subject, reader.frame(t), t);
+    const world: ReturnType<typeof admitPutDownRigidFrame> = admitPutDownRigidFrame(prop.subject, reader.frame(t), t);
     if (!world.success) return world;
-    const local = socket(t);
+    const local: ReturnType<typeof socket> = socket(t);
     return local.success
       ? { ...local, value: AutoMovieEngineRigidTransform.prepareCompose(world.value)(local.value) }
       : local;

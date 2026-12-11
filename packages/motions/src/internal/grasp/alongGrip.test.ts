@@ -64,15 +64,15 @@ describe("alongGrip", () => {
     };
 
     const pointSite = testAffordance("bar", "handle", { x: 0, y: 1.2, z: 0.3 });
-    const missingLength = readMotionFinding(alongGrip(context, props, pointSite, frame, 0, 0.5));
+    const missingLength: ReturnType<typeof readMotionFinding> = readMotionFinding(alongGrip(context, props, pointSite, frame, 0, 0.5));
     assert.deepEqual([missingLength.kind, missingLength.axis], ["parameter", "along"]);
 
     const bar = testAffordance("bar", "handle", { x: 0, y: 1.2, z: 0.3 }, ID, {
       length: 0.6,
     });
     for (const share of [-0.01, 1.01]) {
-      const result = alongGrip(context, props, bar, frame, 0, share);
-      const error = readMotionFinding(result);
+      const result: ReturnType<typeof alongGrip> = alongGrip(context, props, bar, frame, 0, share);
+      const error: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
       assert.equal(result.value, null);
       assert.deepEqual([error.kind, error.axis, error.value], ["parameter", "along", share]);
     }

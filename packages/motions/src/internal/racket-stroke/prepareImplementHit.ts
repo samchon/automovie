@@ -108,7 +108,7 @@ export function prepareImplementHit(
     end: "end",
   });
   const carrying: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(poised, [strike]);
-  const second = AutoMovieMotionHumanGrip.on(carrying, {
+  const second: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(carrying, {
     phases,
     side: lead === "left" ? "right" : "left",
     target: { type: "site", entity: p.tool, site: p.support.site },

@@ -19,7 +19,7 @@ export function body<Instant extends string>(
   props: IAutoMovieMotionHumanGrip.IOn<Instant>,
   time: number,
 ): IAutoMovieResult<IGrasp, IAutoMovieMotionError, null> {
-  const target = prepareHumanGripBodyGoal(context, props, time);
+  const target: ReturnType<typeof prepareHumanGripBodyGoal> = prepareHumanGripBodyGoal(context, props, time);
   if (!target.success) return target;
   const value: IGrasp = {
     side: props.side,

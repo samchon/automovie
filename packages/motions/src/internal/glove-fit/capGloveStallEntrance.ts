@@ -16,9 +16,9 @@ import { measureHumanThreadOpening } from "../apparel/overhead/measureHumanThrea
 export function capGloveStallEntrance(
   seam: readonly number[], points: readonly IAutoMovieVector3[],
 ): IAutoMovieResult<number[], IAutoMovieMotionError | IAutoMovieGeometryError, null> {
-  const opening = measureHumanThreadOpening(points);
+  const opening: ReturnType<typeof measureHumanThreadOpening> = measureHumanThreadOpening(points);
   if (!opening.success) return opening;
-  const { normal, centre } = opening.value;
+  const { normal, centre }: NonNullable<typeof opening.value> = opening.value;
   const edge: IAutoMovieVector3 = vector.subtract(points[1]!, points[0]!);
   const x: IAutoMovieVector3 = vector.normalize(
     vector.addScaled(edge, normal, -vector.dot(edge, normal)),
@@ -30,7 +30,7 @@ export function capGloveStallEntrance(
       return { x: vector.dot(q, x), y: vector.dot(q, y) };
     },
   );
-  const prepared = AutoMovieEnginePlanarRegion.triangulate(
+  const prepared: ReturnType<typeof AutoMovieEnginePlanarRegion.triangulate> = AutoMovieEnginePlanarRegion.triangulate(
     { outer: ring },
     "glove stall",
   );
@@ -38,9 +38,9 @@ export function capGloveStallEntrance(
     ...(opening.warnings ?? []),
     ...(prepared.warnings ?? []),
   ];
-  const findings = warnings.length === 0 ? {} : { warnings };
+  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
   if (!prepared.success) return { ...prepared, ...findings };
-  const region = prepared.value;
+  const region: NonNullable<typeof prepared.value> = prepared.value;
   const cap: number[] = [];
   for (let at: number = 0; at < region.triangles.length; at += 3)
     for (const index of [at, at + 2, at + 1])

@@ -30,7 +30,7 @@ export function readHumanHeldContactSides(
   subject: string,
   point: string | undefined,
 ): IAutoMovieResult<IAutoMovieMotionHumanTouchEffector.IEffector[], IAutoMovieMotionError, null> {
-  const effect = prepareHeldPropEffector(
+  const effect: ReturnType<typeof prepareHeldPropEffector> = prepareHeldPropEffector(
     context,
     row,
     side,

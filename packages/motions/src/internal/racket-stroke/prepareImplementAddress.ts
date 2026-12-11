@@ -103,7 +103,7 @@ export function prepareImplementAddress(
         { name: "relax", length: recovery, fixed: true },
       ],
     });
-  const support = AutoMovieMotionHumanBase.footwork(context, {
+  const support: ReturnType<typeof AutoMovieMotionHumanBase.footwork> = AutoMovieMotionHumanBase.footwork(context, {
       phases,
       start: "start",
       end: "end",

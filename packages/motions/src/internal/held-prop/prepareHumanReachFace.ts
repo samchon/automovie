@@ -99,7 +99,7 @@ export function prepareHumanReachFace<Instant extends string>(
     }, context.offset + relax);
 
   if (prop !== undefined) {
-    const held = admitHumanEntryHeld(context, { prop, side, axis: "prop" });
+    const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, { prop, side, axis: "prop" });
     if (!held.success) return held;
   }
   const row: IAutoMovieMotionHumanHandToFaceRows.IRow = {
@@ -134,7 +134,7 @@ export function prepareHumanReachFace<Instant extends string>(
     row.head === 0 || (drink && ready < relax) ? at : turn.write(at, ready);
   const turned: IAutoMovieMotionHumanPosture =
     drink && ready < relax ? turn.write(beneath(relax), relax) : atFace;
-  const prepared =
+  const prepared: ReturnType<typeof prepareHeldVessel> | undefined =
     drink && prop !== undefined
       ? prepareHeldVessel(
           context,
@@ -149,12 +149,12 @@ export function prepareHumanReachFace<Instant extends string>(
         )
       : undefined;
   if (prepared?.success === false) return prepared;
-  const vessel = prepared?.value;
-  const heldSite = prop !== undefined && vessel === undefined && row.point === undefined
+  const vessel: NonNullable<NonNullable<typeof prepared>["value"]> | undefined = prepared?.value;
+  const heldSite: ReturnType<typeof facePropSite> | undefined = prop !== undefined && vessel === undefined && row.point === undefined
     ? facePropSite(context, props, prop)
     : undefined;
   if (heldSite?.success === false) return heldSite;
-  const heldEffector = prop !== undefined && vessel === undefined
+  const heldEffector: ReturnType<typeof prepareHeldPropEffector> | undefined = prop !== undefined && vessel === undefined
     ? prepareHeldPropEffector(context, row, side, prop, row.point ?? heldSite?.value)
     : undefined;
   const heldWarnings: readonly IAutoMovieMotionError[] = [
@@ -226,7 +226,7 @@ export function prepareHumanReachFace<Instant extends string>(
           }
         : {}),
   };
-  const composed = composeMotionHumanAction({
+  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
     base: { end: phases.end, events: [], contacts: [], posture: beneath },
     clock,
     primitives: [...(row.head === 0 ? [] : [turn]), ...touchPrimitive(stroke)],
@@ -235,9 +235,9 @@ export function prepareHumanReachFace<Instant extends string>(
     ...heldWarnings,
     ...(composed.warnings ?? []),
   ];
-  const findings = warnings.length === 0 ? {} : { warnings };
+  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
   if (composed.value === null) return { ...noHumanMotionValue(composed), ...findings };
-  const plan = composed.value;
+  const plan: NonNullable<typeof composed.value> = composed.value;
   const kept: IAutoMovieMotionHumanActionPlan =
     prop === undefined || !composed.success ? plan : keepHumanHeldContact(context, plan, side, prop);
   const verify: IAutoMovieMotionHumanActionPlan["verifyDisplayed"] =
@@ -247,7 +247,7 @@ export function prepareHumanReachFace<Instant extends string>(
   const channels: AutoMovieMotionHumanChannel[] = [`${side}Arm`];
   if (prop === undefined) channels.push(`${side}Hand`);
   if (row.head !== 0) channels.push("head");
-  const value = prepareHumanPlan(
+  const value: ReturnType<typeof prepareHumanPlan> = prepareHumanPlan(
     {
       ...planHumanAction(kept, context),
       events: composed.success ? [{ name: start, time: ready }] : [],
@@ -316,16 +316,16 @@ function prepareHeldVessel(
   relax: number,
 ): IAutoMovieResult<ReturnType<ReturnType<typeof prepareHandToFaceVessel>>, IAutoMovieMotionError, null> {
   const { side } = props;
-  const site = facePropSite(context, props, prop);
+  const site: ReturnType<typeof facePropSite> = facePropSite(context, props, prop);
   if (!site.success) return site;
-  const sides = readHumanHeldContactSides(context, row, side, prop, site.value);
+  const sides: ReturnType<typeof readHumanHeldContactSides> = readHumanHeldContactSides(context, row, side, prop, site.value);
   const warnings: readonly IAutoMovieMotionError[] = [
     ...(site.warnings ?? []),
     ...(sides.warnings ?? []),
   ];
-  const findings = warnings.length === 0 ? {} : { warnings };
+  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
   if (!sides.success) return { ...sides, ...findings };
-  const value = prepareHandToFaceVessel(context.body, side, sides.value)(
+  const value: ReturnType<ReturnType<typeof prepareHandToFaceVessel>> = prepareHandToFaceVessel(context.body, side, sides.value)(
     atFace,
     place(atFace, ready),
     AutoMovieMotionHumanBend.prepareHang(context.body, side)(atFace),

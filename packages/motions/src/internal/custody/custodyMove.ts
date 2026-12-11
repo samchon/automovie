@@ -29,13 +29,13 @@ export function custodyMove<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IMove<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const grip = readMotionHumanHeld(
+  const grip: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
     context,
     props.lead,
     props.prop,
   );
   if (!grip.success) return grip;
-  const held = grip.value;
+  const held: NonNullable<typeof grip.value> = grip.value;
   const first: IAutoMovieMotionHumanCustody.IKey<Instant> | undefined =
     props.path[0];
   if (first === undefined)
@@ -81,7 +81,7 @@ export function custodyMove<Instant extends string>(
       reason: "the upright instant precedes the last prop key",
       fix: "return the body at or after the last key",
     }], uprightTime);
-  const reached = AutoMovieMotionHumanReach.prepareArm(
+  const reached: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(
     context,
     {
       phases: { ...props.phases, end: uprightTime },
@@ -102,7 +102,7 @@ export function custodyMove<Instant extends string>(
         : track,
     ),
   };
-  const support = props.support === undefined
+  const support: ReturnType<typeof AutoMovieMotionHumanGrip.on> | undefined = props.support === undefined
     ? undefined
     : AutoMovieMotionHumanGrip.on(
             AutoMovieMotionHumanAuthoring.over(context, [lead]),
@@ -129,7 +129,7 @@ export function custodyMove<Instant extends string>(
     ...(reached.warnings ?? []),
     ...(support?.warnings ?? []),
   ];
-  const findings = warnings.length === 0 ? {} : { warnings };
+  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
   return support?.success === false
     ? { ...support, ...findings }
     : {

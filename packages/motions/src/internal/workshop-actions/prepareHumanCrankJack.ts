@@ -14,11 +14,11 @@ export function prepareHumanCrankJack(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.IJackCrank>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { handle, side, angle } = context.params;
-  const free = admitHumanEntryFreeHand(context, { side, axis: "side" });
+  const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: "side" });
   if (!free.success) return free;
   const phases: ReturnType<typeof prepareWheelStrokePhases> =
     prepareWheelStrokePhases(context, context.params);
-  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [AutoMovieMotionHumanGrip.prepareDrive(context, {

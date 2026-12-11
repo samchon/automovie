@@ -114,8 +114,8 @@ test("refuses a site that is not an articulated slider with travel and parts, be
   ];
   for (const [affordances, site, articulated] of cases) {
     const { context, reads } = staged(() => ({ slider: 0 }), affordances, articulated);
-    const result = gripMeasureSlide(context, { ...forward, site });
-    const error = readMotionFinding(result);
+    const result: ReturnType<typeof gripMeasureSlide> = gripMeasureSlide(context, { ...forward, site });
+    const error: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
     assert.equal(result.value, null);
     assert.equal(error.kind, "affordance");
     assert.equal(error.axis, "opening");
@@ -127,8 +127,8 @@ test("refuses a site that is not an articulated slider with travel and parts, be
 
 test("refuses a state that does not determine one travel", () => {
   const { context } = staged(() => ({ slider: 0.0625, follower: 0.25 }));
-  const result = gripMeasureSlide(context, forward);
-  const error = readMotionFinding(result);
+  const result: ReturnType<typeof gripMeasureSlide> = gripMeasureSlide(context, forward);
+  const error: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
   assert.equal(result.value, null);
   assert.equal(error.kind, "parameter");
   assert.equal(error.axis, "kind");

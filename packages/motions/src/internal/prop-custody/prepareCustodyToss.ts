@@ -30,7 +30,7 @@ export function prepareCustodyToss<Instant extends string>(
   props: IAutoMovieMotionHumanCustody.IToss<Instant>,
 ): IAutoMovieResult<IPreparedToss, IAutoMovieMotionError, null> {
   const { aim, phases, point, prop } = props;
-  const style = props.style ?? "overhand";
+  const style: string = props.style ?? "overhand";
   if (style !== "underhand")
     return refuseHumanMotion({
       kind: "parameter",
@@ -107,7 +107,7 @@ export function prepareCustodyToss<Instant extends string>(
     props.back === undefined
       ? available / 2
       : release - phases.time(props.back);
-  const timed = admitHumanNumericRange("back", swing, {
+  const timed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("back", swing, {
     kind: "range", minimum: 0, maximum: available, unit: "s", open: "both",
   });
   if (!timed.success) return timed;

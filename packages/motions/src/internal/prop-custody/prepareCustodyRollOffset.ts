@@ -29,7 +29,7 @@ export function prepareCustodyRollOffset(
   site: IAutoMovieAffordance,
   start: number,
 ): IAutoMovieResult<(progress: number) => IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
-  const film = context.offset + start;
+  const film: number = context.offset + start;
   const radius: number | undefined = site.radius;
   if (radius === undefined || radius <= 0)
     return refuseHumanMotion({

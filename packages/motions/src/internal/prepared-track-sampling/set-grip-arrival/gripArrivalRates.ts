@@ -83,8 +83,8 @@ export function gripArrivalRates(
     ).seed;
     return seed !== null && !seed.unreached ? seed : null;
   }
-  const before = at(-step, closure);
-  const after = before === null ? null : at(step, closure);
+  const before: ReturnType<typeof at> = at(-step, closure);
+  const after: ReturnType<typeof at> = before === null ? null : at(step, closure);
   if (before === null || after === null)
     return refuseMovingGrip(context, closed, "the wrist cannot keep its attitude through the moving key");
   const scale: number = Math.PI / (360 * step);

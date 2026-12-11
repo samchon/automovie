@@ -60,7 +60,7 @@ export function custodySeize<Instant extends string>(
       reason: "the prop has no taking site",
       fix: "declare a grip site on the prop",
     }, film);
-  const grip = AutoMovieMotionHumanGrip.on(context, {
+  const grip: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(context, {
       phases: props.phases,
       target: { type: "site", entity: props.prop, site: site.id },
       side: props.hand,
@@ -69,8 +69,8 @@ export function custodySeize<Instant extends string>(
       ...(props.grip === undefined ? {} : { grip: props.grip }),
   });
   if (!grip.success) return grip;
-  const events = transferEvent(props.phases.events(), "taken", time, film);
-  const warnings = [...(grip.warnings ?? []), ...(events.warnings ?? [])];
+  const events: ReturnType<typeof transferEvent> = transferEvent(props.phases.events(), "taken", time, film);
+  const warnings: readonly import("@automovie/interface").IAutoMovieMotionError[] = [...(grip.warnings ?? []), ...(events.warnings ?? [])];
   if (!events.success) return { ...events, warnings };
   return { success: true, warnings, value: joinHumanParts([
     grip.value,

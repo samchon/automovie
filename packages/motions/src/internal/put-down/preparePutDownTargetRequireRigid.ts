@@ -2,16 +2,6 @@ import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieRigidTransform 
 
 import { putDownTargetRigid } from "./putDownTargetRigid";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
-
-/**
- * Refuse malformed frames before rigid composition can normalize them.
- */
-export function preparePutDownTargetRequireRigid(
-  name: string,
-): (frame: IAutoMovieRigidTransform, t: number) => void {
-  return (frame: IAutoMovieRigidTransform, t: number): void => { requireHumanValidation(admitPutDownRigidFrame(name, frame, t)); };
-}
 
 /** Read the placed frame without normalizing an author's invalid rotation. */
 export function admitPutDownRigidFrame(

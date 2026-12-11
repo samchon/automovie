@@ -84,7 +84,7 @@ export function preparePickUp(
     context,
     params.hand,
   );
-  const lifted = resolvePickUpLift(context, side);
+  const lifted: ReturnType<typeof resolvePickUpLift> = resolvePickUpLift(context, side);
   if (!lifted.success) return lifted;
   const liftPlan: IPickUpLift = lifted.value;
   const calibrated: IAutoMovieMotionHumanActionPlan | undefined =
@@ -123,7 +123,7 @@ export function preparePickUp(
       target: grip,
     })(0);
   const reach: number = measured.travel;
-  const width = widthOf(context, {
+  const width: ReturnType<typeof widthOf> = widthOf(context, {
     target: grip,
     side,
   });

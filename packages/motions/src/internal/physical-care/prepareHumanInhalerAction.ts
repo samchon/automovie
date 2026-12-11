@@ -37,7 +37,7 @@ export function prepareHumanInhalerAction(
       { name: "lower", length: lowerSeconds, fixed: true },
     ],
   });
-  const moved = AutoMovieMotionHumanCustody.move(context, {
+  const moved: ReturnType<typeof AutoMovieMotionHumanCustody.move> = AutoMovieMotionHumanCustody.move(context, {
       phases,
       prop: inhaler,
       lead: side,

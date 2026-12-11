@@ -95,7 +95,7 @@ export function interceptPrepareSingle(
       time: closure,
     });
   if (!meeting.success) return meeting;
-  const caught = AutoMovieMotionHumanIntercept.take(supported, {
+  const caught: ReturnType<typeof AutoMovieMotionHumanIntercept.take> = AutoMovieMotionHumanIntercept.take(supported, {
       phases,
       prop: ball,
       sides: [hand],
@@ -108,7 +108,7 @@ export function interceptPrepareSingle(
     ...(meeting.warnings ?? []),
     ...(caught.warnings ?? []),
   ];
-  const findings = warnings.length === 0 ? {} : { warnings };
+  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
   return caught.success
     ? { success: true, value: { phases, base, part: caught.value }, ...findings }
     : { ...caught, ...findings };

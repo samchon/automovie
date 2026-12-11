@@ -49,8 +49,8 @@ describe("custodyDepth", () => {
       shapes: [],
     };
     const context = motionActionContext(body, {}, { props: [prop] });
-    const result = custodyDepth(context, { prop: "mug", site: "spout" });
-    const error = readMotionFinding(result);
+    const result: ReturnType<typeof custodyDepth> = custodyDepth(context, { prop: "mug", site: "spout" });
+    const error: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
     assert.equal(result.value, null);
     assert.equal(error.kind, "affordance");
     assert.equal(error.axis, "site");

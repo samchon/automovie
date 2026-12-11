@@ -9,7 +9,7 @@ test("keeps the full grip when no digits are selected", () => {
 });
 
 test("writes only the selected digits' bones", () => {
-  const bones = requireMotionValue(gripDigitBones("right", "power", ["Index"]))!;
+  const bones: NonNullable<ReturnType<typeof gripDigitBones>['value']> = requireMotionValue(gripDigitBones("right", "power", ["Index"]))!;
   assert.ok(bones.length > 0);
   assert.ok(bones.every((bone) => bone.startsWith("rightIndex")));
 });

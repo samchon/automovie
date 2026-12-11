@@ -135,7 +135,7 @@ export function preparePutDownPlan(
   // bow out between them; the hand is then laid from that body, which may
   // rest the prop at another heading or the elbow on another hint. Over a
   // carrier the carrier keeps the body.
-  const wrist = preparePutDownWrist(
+  const wrist: ReturnType<typeof preparePutDownWrist> = preparePutDownWrist(
     context,
     side,
     body,
@@ -258,7 +258,7 @@ export function preparePutDownPlan(
     context.carrier !== undefined &&
     onto !== undefined &&
     readCarriedTargetBone(context, onto.prop) !== undefined;
-  const routeResult =
+  const routeResult: ReturnType<typeof putDownTargetTranslation> | undefined =
     ridden ? undefined : putDownTargetTranslation(context, duration, aperture);
   warnings.push(...(routeResult?.warnings ?? []));
   if (routeResult?.success === false) return { ...routeResult, warnings };
@@ -331,6 +331,11 @@ export function preparePutDownPlan(
       (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
         s.part === "leftFoot" || s.part === "rightFoot",
     );
+  const mounted: ReturnType<typeof preparePutDownTargetSeated> | undefined = onto === undefined
+    ? undefined
+    : preparePutDownTargetSeated(context, onto, rested);
+  warnings.push(...(mounted?.warnings ?? []));
+  if (mounted?.success === false) return { ...mounted, warnings };
   const plan: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     events: [
@@ -369,7 +374,7 @@ export function preparePutDownPlan(
         support: { kind: "prop", subject: context.params.prop },
       },
     ],
-    ...(onto === undefined
+    ...(onto === undefined || mounted === undefined
       ? {}
       : {
           mounts: [
@@ -381,7 +386,7 @@ export function preparePutDownPlan(
               // Set exactly on its seat, its own `via` socket on the
               // receiving one, or where it rests from the socket; the hand
               // brings it there.
-              offset: preparePutDownTargetSeated(context)(rested),
+              offset: mounted.value,
             },
           ],
         }),
@@ -459,7 +464,7 @@ export function preparePutDownPlan(
     },
   };
   if (displacement !== undefined) {
-    const contact = preparePutDownTargetCheckContact(context, side, offset)(
+    const contact: ReturnType<ReturnType<typeof preparePutDownTargetCheckContact>> = preparePutDownTargetCheckContact(context, side, offset)(
       plan.posture(down),
       down,
     );

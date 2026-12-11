@@ -120,7 +120,7 @@ export function preparePutDownWrist(
   const on: IAutoMovieMotionHumanPutDown.IParams["on"] = context.params.on;
   const onto: IAutoMovieMotionHumanPutDown.IParams["onto"] =
     context.params.onto;
-  const target = preparePutDownTarget(context);
+  const target: ReturnType<typeof preparePutDownTarget> = preparePutDownTarget(context);
   if (!target.success) return target;
   const socket: IAutoMovieRigidTransform | undefined = target.value((): IAutoMoviePose => context.entry.pose);
   const wearing: IAutoMovieRigidTransform | undefined =

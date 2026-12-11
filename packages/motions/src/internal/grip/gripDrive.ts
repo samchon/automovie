@@ -55,10 +55,10 @@ export function prepareGripDrive<Instant extends string>(
     props.holdEnd === undefined ? duration : props.phases.time(props.holdEnd);
   const back: number | undefined =
     props.end === undefined ? undefined : props.phases.time(props.end);
-  const at = admitDriveOrder("at", start, held, false, context.offset + held);
-  const until = admitDriveOrder("until", held, end, true, context.offset + end);
-  const to = back === undefined ? undefined : admitDriveOrder("to", end, back, true, context.offset + back);
-  const errors = [...(at.success ? [] : at.errors), ...(until.success ? [] : until.errors), ...(to?.success === false ? to.errors : [])];
+  const at: ReturnType<typeof admitDriveOrder> = admitDriveOrder("at", start, held, false, context.offset + held);
+  const until: ReturnType<typeof admitDriveOrder> = admitDriveOrder("until", held, end, true, context.offset + end);
+  const to: ReturnType<typeof admitDriveOrder> | undefined = back === undefined ? undefined : admitDriveOrder("to", end, back, true, context.offset + back);
+  const errors: readonly IAutoMovieMotionError[] = [...(at.success ? [] : at.errors), ...(until.success ? [] : until.errors), ...(to?.success === false ? to.errors : [])];
   if (errors.length !== 0) return { success: false, value: null, errors };
   if (props.profile !== undefined)
     return prepareHumanGripFixedHingeDriveProfile(context, props, {
@@ -82,10 +82,10 @@ export function prepareGripDrive<Instant extends string>(
       reason: "the angular drive has no supported hinge or turn frame",
       fix: "name the moving site of the prop's articulation, or a world frame for a free turn",
     }, context.offset + held);
-  const measured = mechanismAmount(props.mechanism, driven, context.offset + held);
+  const measured: ReturnType<typeof mechanismAmount> = mechanismAmount(props.mechanism, driven, context.offset + held);
   if (!measured.success) return measured;
-  const amount = measured.value;
-  const travel = driven === undefined ? undefined : ranged(driven, amount, context.offset + end);
+  const amount: number = measured.value;
+  const travel: ReturnType<typeof ranged> | undefined = driven === undefined ? undefined : ranged(driven, amount, context.offset + end);
   if (travel?.success === false) return travel;
   if (
     driven === undefined &&
@@ -143,7 +143,7 @@ export function prepareGripDrive<Instant extends string>(
           },
         ];
   const released: boolean = back !== undefined && props.holdEnd !== undefined;
-  const reached = AutoMovieMotionHumanReach.prepareArm(context, {
+  const reached: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(context, {
     phases: props.phases,
     side,
     stages,
@@ -177,7 +177,7 @@ export function prepareGripDrive<Instant extends string>(
           }),
         ]
       : [];
-  const value = joinHumanParts([
+  const value: ReturnType<typeof joinHumanParts> = joinHumanParts([
     ...reached.value.base,
     reached.value.part,
     ...gripping,

@@ -67,7 +67,7 @@ export function stagePropCue(
     { target: { type: "root", entity: prop }, in: frame },
   )(0);
   const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
-  const display = AutoMovieMotionHumanCustody.move(
+  const display: ReturnType<typeof AutoMovieMotionHumanCustody.move> = AutoMovieMotionHumanCustody.move(
     AutoMovieMotionHumanAuthoring.over(context, [base]),
     {
       phases,

@@ -1,6 +1,6 @@
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { type MockInstance, test, vi } from "vitest";
 
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
@@ -56,7 +56,11 @@ test("places club and bat faces on the same clock as their ball contact", async 
       props: [tool],
     })));
   const reach = vi.spyOn(AutoMovieMotionHumanReach, "strike").mockReturnValue(prepareHumanPart({}));
-  const grip = vi.spyOn(AutoMovieMotionHumanGrip, "on").mockReturnValue(prepareHumanPart({}));
+  const grip: MockInstance<typeof AutoMovieMotionHumanGrip.on> =
+    vi.spyOn(AutoMovieMotionHumanGrip, "on").mockReturnValue({
+      success: true,
+      value: prepareHumanPart({}),
+    });
   const strike = vi.spyOn(AutoMovieMotionHumanCustody, "strike").mockReturnValue(prepareHumanPart({}));
   const turn = vi.spyOn(AutoMovieMotionHumanTrunk, "turn").mockReturnValue(prepareHumanPart({}));
   try {

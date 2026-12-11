@@ -851,7 +851,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function give<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IGive<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof custodyGive<Instant>> {
     return custodyGive<Instant>(context, props);
   }
 

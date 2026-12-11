@@ -36,14 +36,14 @@ export function preparePutDownTarget(
     if (on === undefined) return { success: true, value: (): undefined => undefined };
     const bone: number = AutoMovieEngineBoneIndex[on.bone];
     const frames: IHumanPoseBones = preparePoseBones(context.body, [on.bone]);
-    const value = (pose: OfPose): IAutoMovieRigidTransform =>
+    const value: (pose: OfPose) => IAutoMovieRigidTransform = (pose: OfPose): IAutoMovieRigidTransform =>
       AutoMovieEngineRigidTransform.prepareCompose(
         AutoMovieEngineRigidTransform.bone(frames(pose())[bone]!),
       )(on.offset);
     return { success: true, value };
   }
 
-  const placing = readPutDownSocketTarget(
+  const placing: ReturnType<typeof readPutDownSocketTarget> = readPutDownSocketTarget(
     context,
     onto,
   );

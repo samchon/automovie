@@ -90,7 +90,7 @@ export function prepareHand<Instant extends string>(
       command: "AutoMovieMotionHumanCustody.share",
       ...(context.work === undefined ? {} : { work: context.work }),
     });
-    const fitted = verifyHumanDrivenGripKeys({
+    const fitted: ReturnType<typeof verifyHumanDrivenGripKeys> = verifyHumanDrivenGripKeys({
       body: context.body,
       track,
       hand,
@@ -114,7 +114,7 @@ export function prepareHand<Instant extends string>(
       error.kind !== "reach"
     )
       throw error;
-    const errors = error.findings?.map(({ refusal, time, point }) => located(refusal, time, point)) ?? [located(error)];
+    const errors: readonly IAutoMovieMotionError[] = error.findings?.map(({ refusal, time, point }) => located(refusal, time, point)) ?? [located(error)];
     return { success: false, value: null, errors };
   }
   function located(source: IAutoMovieMotionError, filmTime?: number, point?: IAutoMovieVector3): IAutoMovieMotionError {
@@ -145,7 +145,7 @@ export function prepareHand<Instant extends string>(
     );
   }
   const from: number = start / props.phases.end;
-  const value = prepareHumanPart({
+  const value: ReturnType<typeof prepareHumanPart> = prepareHumanPart({
     tracks,
     contacts: [{
       part: hand,

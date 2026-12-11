@@ -91,7 +91,7 @@ export function planHumanHeldSupport(
   const leadBone: AutoMovieHumanoidBone = `${props.side}Hand`;
   const requested: readonly AutoMovieHumanoidBone[] = [leadBone];
   const readLead: IHumanPoseBones = preparePoseBones(body, requested);
-  const carriedGrip = readMotionHumanHeld(
+  const carriedGrip: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
     context,
     props.side,
     props.prop,
@@ -109,8 +109,8 @@ export function planHumanHeldSupport(
   const prop: ReturnType<typeof context.prop>["prop"] = context.prop(
     props.prop,
   ).prop;
-  const handle = prop.affordances?.find(({ id }: IAutoMovieAffordance): boolean => id === props.handle);
-  const grasp = prepareHumanGraspTargetModel(prop, handle ?? props.handle, context.offset + span.ready);
+  const handle: IAutoMovieAffordance | undefined = prop.affordances?.find(({ id }: IAutoMovieAffordance): boolean => id === props.handle);
+  const grasp: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(prop, handle ?? props.handle, context.offset + span.ready);
   if (!grasp.success) return grasp;
   const length: number = handle?.length ?? 0;
   const placed: ReturnType<typeof prepareHumanGraspHand> =
@@ -470,7 +470,7 @@ export function planHumanHeldSupport(
       };
     },
   };
-  const prepared = humanArmPlannedPlanned(
+  const prepared: ReturnType<typeof humanArmPlannedPlanned> = humanArmPlannedPlanned(
     body,
     span,
     [carry],
@@ -479,7 +479,7 @@ export function planHumanHeldSupport(
     group,
   );
   if (!prepared.success) return prepared;
-  const arm = humanArmCarryCarried(carry, undefined, undefined, () => prepared.value[0]!);
+  const arm: ReturnType<typeof humanArmCarryCarried> = humanArmCarryCarried(carry, undefined, undefined, () => prepared.value[0]!);
   const value: IAutoMovieMotionHumanPrimitive[] = [
     digits,
     {

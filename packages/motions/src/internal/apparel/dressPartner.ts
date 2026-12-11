@@ -36,7 +36,7 @@ export function dressPartner(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const planned = planDressPartner(context);
   if (!planned.success) return planned;
-  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     ...planned.value,
     family: "dressPartner",
     interrupts: {},

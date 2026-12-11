@@ -422,9 +422,9 @@ export function wardrobeFootPassage(
     );
     const wearing: IAutoMovieMotionHumanPosture = withFoot(upright, worn, bend);
     const placed: IAutoMovieRigidTransform = underWear(fitted(wearing));
-    const placedGrip = wrist(placed);
+    const placedGrip: ReturnType<typeof wrist> = wrist(placed);
     if (!placedGrip.success) return placedGrip;
-    const { wrist: originalHand, heel: heelHandle } = placedGrip.value;
+    const { wrist: originalHand, heel: heelHandle }: NonNullable<typeof placedGrip.value> = placedGrip.value;
     const seatedHand: IAutoMovieMotionHumanHand.IWrist =
       clearWrist?.(placed, wearing, originalHand, placed.position.y - exchangeHeight, heelHandle) ??
       originalHand;
@@ -495,12 +495,12 @@ export function wardrobeFootPassage(
       rotation: placed.rotation,
     };
     const seatedWrist: IAutoMovieVector3 = seatedHand.point;
-    const besideGrip = rolled ? undefined : wrist(beside);
+    const besideGrip: ReturnType<typeof wrist> | undefined = rolled ? undefined : wrist(beside);
     const warnings: readonly IAutoMovieMotionError[] = [
       ...(placedGrip.warnings ?? []),
       ...(besideGrip?.warnings ?? []),
     ];
-    const findings = warnings.length === 0 ? {} : { warnings };
+    const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
     if (besideGrip?.success === false) return { ...besideGrip, ...findings };
     const besideWrist: IAutoMovieVector3 = besideGrip === undefined
       ? AutoMovieEngineVector3.add(
@@ -601,42 +601,42 @@ export function wardrobeFootPassage(
   // The preferred and range leans use the same six footings. Prepare each
   // on first use so a later presentation does no work before it is tried.
   const footings: Map<number, Map<number, ReturnType<typeof footing>>> = new Map();
-  const heightsByFooting = new WeakMap<IFooting, Map<number, ReturnType<typeof footing>>>();
+  const heightsByFooting: WeakMap<IFooting, Map<number, ReturnType<typeof footing>>> = new WeakMap<IFooting, Map<number, ReturnType<typeof footing>>>();
   return { entryFoot, at: passageAt };
 
   function passageAt(
     presentation: IWardrobeFootPresentation,
     yaw: number = 0,
   ): IAutoMovieResult<IWardrobeFootPassage, IAutoMovieMotionError, null> {
-    let hips = footings.get(
+    let hips: ReturnType<typeof footings.get> = footings.get(
       presentation.knee,
     );
     if (hips === undefined) {
       hips = new Map();
       footings.set(presentation.knee, hips);
     }
-    let prepared =
+    let prepared: ReturnType<typeof footing> | undefined =
       yaw === 0 ? hips.get(presentation.abduction) : undefined;
     if (prepared === undefined) {
       prepared = footing(presentation.knee, presentation.abduction, yaw, 0);
       if (yaw === 0) hips.set(presentation.abduction, prepared);
     }
     if (!prepared.success) return prepared;
-    let at = prepared.value;
-    let warnings = prepared.warnings;
+    let at: NonNullable<typeof prepared.value> = prepared.value;
+    let warnings: typeof prepared.warnings = prepared.warnings;
     let exchangeHeight: number = 0;
     if (presentation.raised === true) {
-      const heights = heightsByFooting.get(at) ?? new Map<number, ReturnType<typeof footing>>([[0, prepared]]);
+      const heights: Map<number, ReturnType<typeof footing>> = heightsByFooting.get(at) ?? new Map<number, ReturnType<typeof footing>>([[0, prepared]]);
       heightsByFooting.set(at, heights);
       function readHeight(height: number): ReturnType<typeof footing> {
-        const known = heights.get(height);
+        const known: ReturnType<typeof heights.get> = heights.get(height);
         if (known !== undefined) return known;
-        const measured = footing(presentation.knee, presentation.abduction, yaw, height);
+        const measured: ReturnType<typeof footing> = footing(presentation.knee, presentation.abduction, yaw, height);
         heights.set(height, measured);
         return measured;
       }
       const high = body.measure.shank;
-      const legalHeight = readHeight(high).success ? high :
+      const legalHeight: number = readHeight(high).success ? high :
         AutoMovieEngineMath.bracketedBisection((height) => readHeight(height).success,
           0, high, AutoMovieEngineFilmTolerance.REFINEMENT, "lower");
       const distance = (height: number): number => {

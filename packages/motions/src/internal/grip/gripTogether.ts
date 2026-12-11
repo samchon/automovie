@@ -50,7 +50,7 @@ export function gripTogether<Instant extends string>(
       reason: "both hands need one hand breadth between their grip centres",
       fix: "move the hands farther apart or use a longer handle",
     }]);
-  const left = AutoMovieMotionHumanGrip.on(
+  const left: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(
     context,
     {
       ...props,
@@ -60,7 +60,7 @@ export function gripTogether<Instant extends string>(
       recourse: [],
     },
   );
-  const right = AutoMovieMotionHumanGrip.on(
+  const right: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(
     context,
     {
       ...props,
@@ -74,7 +74,7 @@ export function gripTogether<Instant extends string>(
     ...(left.warnings ?? []),
     ...(right.warnings ?? []),
   ];
-  const findings = warnings.length === 0 ? {} : { warnings };
+  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
   if (!left.success || !right.success)
     return {
       success: false,

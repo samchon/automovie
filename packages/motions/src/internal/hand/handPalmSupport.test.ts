@@ -21,7 +21,7 @@ test("places open-palm support on either material wall of a round bar", async ()
 
   for (const sign of [-1, 1]) {
     const normal = { x: 0, y: 0, z: sign };
-    const face = requireMotionValue(AutoMovieMotionHumanHand.palmSupport(context, {
+    const face: NonNullable<ReturnType<typeof AutoMovieMotionHumanHand.palmSupport>['value']> = requireMotionValue(AutoMovieMotionHumanHand.palmSupport(context, {
       target: site,
       normal,
     }));
@@ -33,11 +33,11 @@ test("places open-palm support on either material wall of a round bar", async ()
       1e-9,
     ));
   }
-  const result = AutoMovieMotionHumanHand.palmSupport(context, {
+  const result: ReturnType<typeof AutoMovieMotionHumanHand.palmSupport> = AutoMovieMotionHumanHand.palmSupport(context, {
     target: site,
     normal: { x: 1, y: 0, z: 0 },
   });
-  const error = readMotionFinding(result);
+  const error: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
   assert.equal(result.value, null);
   assert.equal(error.kind, "affordance");
   assert.equal(error.axis, "target");

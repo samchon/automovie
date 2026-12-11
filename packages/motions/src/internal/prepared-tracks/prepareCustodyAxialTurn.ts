@@ -42,7 +42,7 @@ export function prepareCustodyAxialTurn(
   { start, end, through, motionEnd }: IWindow,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { prop, side }: IAutoMovieMotionHumanHeld.IHeld = held;
-  const admitted = typeof handle === "string"
+  const admitted: ReturnType<typeof readHumanRegripSite> = typeof handle === "string"
     ? readHumanRegripSite(context.prop(prop).prop, handle, context.offset + start)
     : { success: true as const, value: handle };
   if (!admitted.success) return admitted;

@@ -29,13 +29,17 @@ export function custodyReceive<Instant extends string>(
   const outcome: IAutoMovieMotionHumanCustody.IReceive["outcome"] =
     props.outcome ?? "transfer";
   const contact: Instant = "contact" as Instant;
-  const frame: IAutoMovieRigidTransform = frameOf(context, props.meeting);
-  const at: number = handoverContact(props.phases, contact, props.meeting);
+  const located: ReturnType<typeof frameOf> = frameOf(context, props.meeting, context.offset + props.meeting.time);
+  if (!located.success) return located;
+  const timing: ReturnType<typeof handoverContact> = handoverContact(props.phases, contact, props.meeting, context.offset);
+  if (!timing.success) return timing;
+  const frame: IAutoMovieRigidTransform = located.value;
+  const at: number = timing.value;
   if (outcome === "decline") return { success: true, value: prepareHumanPart({}) };
   if (outcome === "withdraw" || props.prop === undefined) {
     const short: IAutoMovieMotionHumanDefault.INumbered | undefined =
       outcome === "withdraw" ? defaulted(context, "place.setback") : undefined;
-    const reached = AutoMovieMotionHumanReach.prepareArm(context, {
+    const reached: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(context, {
         phases: props.phases,
         side: props.side,
         stages: [
@@ -100,7 +104,7 @@ export function custodyReceive<Instant extends string>(
       reason: "the offered prop's own placement would override the receiving grip",
       fix: "offer a movable prop whose displayed frame can follow the receiving hand",
     }], at, frame.position);
-  const grip = AutoMovieMotionHumanGrip.on(
+  const grip: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(
     context,
     {
       phases: props.phases,

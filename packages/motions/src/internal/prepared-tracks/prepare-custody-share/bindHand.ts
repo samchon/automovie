@@ -43,7 +43,7 @@ export function bindHand(
   const { model, course }: IShareHands = setup;
   const prop: string = course.prop;
   const { side, site, index, startsHeld }: IShareHolder = holder;
-  const film = context.offset + holder.start;
+  const film: number = context.offset + holder.start;
   if (startsHeld ? held !== prop : held !== undefined)
     return refuseHumanMotion({
       kind: "affordance",
@@ -65,12 +65,12 @@ export function bindHand(
         operation: "closeHumanGrip",
         command: "AutoMovieMotionHumanCustody.share",
       });
-    const grip = prepareGripAt(
+    const grip: ReturnType<typeof prepareGripAt> = prepareGripAt(
       { ...context, prop: (): IAutoMovieMotionHumanPropReader => local },
       { side, target: { type: "site", entity: prop, site: site.id } },
     );
     if (!grip.success) return grip;
-    const closed = grip.value(holder.start);
+    const closed: ReturnType<NonNullable<typeof grip.value>> = grip.value(holder.start);
     if (!closed.success) return closed;
     const value: IShareBinding = {
       wrist: { position: closed.value.goal.point, rotation: closed.value.goal.rotation! },
@@ -91,7 +91,7 @@ export function bindHand(
     position: displayed.worldPosition,
     rotation: displayed.worldRotation,
   };
-  const grip = readHumanGripOnAt(
+  const grip: ReturnType<typeof readHumanGripOnAt> = readHumanGripOnAt(
     { prop: (): IAutoMovieMotionHumanPropReader => local },
     context.body,
     { subject: prop, affordance: site.id, side, bend: ZERO },

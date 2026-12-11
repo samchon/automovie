@@ -45,7 +45,7 @@ export function prepareFixedHeldPropRegrip(
   move: Exclude<IAutoMovieMotionHumanCustody.IRegripMove, { type: "pass" }>,
   { start, end, motionEnd }: IWindow,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const film = context.offset + start;
+  const film: number = context.offset + start;
   if (start < 0 || end > motionEnd)
     return refuseHumanMotion({
       kind: "parameter",
@@ -58,9 +58,9 @@ export function prepareFixedHeldPropRegrip(
   const { side, prop: subject, frame: initial } = held;
   const prop: IAutoMovieMotionHumanProp = context.prop(subject).prop;
   const id: string = move.type === "twist" ? move.axis : move.site.site;
-  const located = readHumanRegripSite(prop, id, film);
+  const located: ReturnType<typeof readHumanRegripSite> = readHumanRegripSite(prop, id, film);
   if (!located.success) return located;
-  const site = located.value;
+  const site: NonNullable<typeof located.value> = located.value;
   const other: "left" | "right" = side === "left" ? "right" : "left";
   if (
     context.entry.holds[other] === subject ||
@@ -82,11 +82,11 @@ export function prepareFixedHeldPropRegrip(
     }, film);
 
   if (move.type === "twist") {
-    const turned = prepareCustodyAxialTurn(context, held, site, move.angle, {
+    const turned: ReturnType<typeof prepareCustodyAxialTurn> = prepareCustodyAxialTurn(context, held, site, move.angle, {
         start, end, through: motionEnd, motionEnd,
     });
     if (!turned.success) return turned;
-    const value = joinHumanParts([
+    const value: ReturnType<typeof joinHumanParts> = joinHumanParts([
       turned.value,
       prepareHumanPart({
         contacts: [humanCustodyGrip(side, subject, 0, 1)],
@@ -95,12 +95,12 @@ export function prepareFixedHeldPropRegrip(
     ]);
     return { ...turned, value };
   }
-  const shifted =
+  const shifted: ReturnType<typeof prepareShift> =
     move.type === "roll"
       ? prepareCustodyRollOffset(context, held, site, start)
       : prepareShift(context, { side, initial, prop, site, film });
   if (!shifted.success) return shifted;
-  const displacement = shifted.value;
+  const displacement: NonNullable<typeof shifted.value> = shifted.value;
   const final: IAutoMovieRigidTransform = displacement(1);
   const from: number = start / motionEnd;
   const to: number = end / motionEnd;
@@ -125,7 +125,7 @@ export function prepareFixedHeldPropRegrip(
     move.type === "roll" && site.symmetry === "round" && held.site === id
       ? held
       : { ...held, site: undefined, grip: undefined, axialRoll: undefined };
-  const value = prepareHumanPlan(
+  const value: ReturnType<typeof prepareHumanPlan> = prepareHumanPlan(
     {
       end: motionEnd,
       events: [],
@@ -163,7 +163,7 @@ function prepareShift(
   const socket: IAutoMovieVector3 = humanHandPrepareOffset(
     context.body, side, "grip",
   )().point;
-  const grasp = prepareHumanRegripShift(
+  const grasp: ReturnType<typeof prepareHumanRegripShift> = prepareHumanRegripShift(
     context,
     side,
     prop,
@@ -173,7 +173,7 @@ function prepareShift(
     film,
   );
   if (!grasp.success) return grasp;
-  const settled = grasp.value;
+  const settled: IAutoMovieRigidTransform = grasp.value;
   const inverse: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.inverse(initial);
   const final: IAutoMovieRigidTransform =

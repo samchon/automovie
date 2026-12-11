@@ -21,7 +21,7 @@ import { gripFreedom } from "../internal/grip/gripFreedom";
 import { gripHandBack } from "../internal/grip/gripHandBack";
 import { gripMeasureSlide } from "../internal/grip/gripMeasureSlide";
 import { gripOn } from "../internal/grip/gripOn";
-import { gripOperate } from "../internal/grip/gripOperate";
+import { prepareGripOperate } from "../internal/grip/gripOperate";
 import { gripPrepareAt } from "../internal/grip/gripPrepareAt";
 import { gripPrepareCylinder } from "../internal/grip/gripPrepareCylinder";
 import { gripSoft } from "../internal/grip/gripSoft";
@@ -633,8 +633,7 @@ export namespace AutoMovieMotionHumanGrip {
    * @param context The occurrence's entering body and placed entities.
    * @param props The mechanism, hand and manner, with optional balance.
    * @returns The part: the body's motion read by time, its events and contacts, and
-   *   the driven articulation's travel.
-   * @throws {Error} `affordance` on `kind` for a swing
+   *   the driven articulation's travel, or `affordance` on `kind` for a swing
    *   without a hinge. Name its hinge point or a handle that rides a hinge.
    *   `reach` on `target` when the mechanism exceeds the arm's supported lean,
    *   or on `at` when the carrier keeps a needed lean. Move nearer first or
@@ -645,8 +644,8 @@ export namespace AutoMovieMotionHumanGrip {
   export function operate(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanOperate.IParams,
-  ): IAutoMovieMotionHumanGrip.IOperation {
-    return gripOperate(context, props);
+  ): ReturnType<typeof prepareGripOperate> {
+    return prepareGripOperate(context, props);
   }
 
   /**

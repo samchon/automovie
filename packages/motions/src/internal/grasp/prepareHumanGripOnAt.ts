@@ -61,7 +61,7 @@ export function readHumanGripOnAt(
   grip: IHumanGripOnGrip,
   filmTime?: number,
 ): IAutoMovieResult<(t: number) => IHumanGripOnHeld, IAutoMovieMotionError, null> {
-  const reader = context.prop(grip.subject);
+  const reader: ReturnType<typeof context.prop> = context.prop(grip.subject);
   const affordance: IAutoMovieAffordance | undefined = reader.prop.affordances?.find(
     (a: IAutoMovieAffordance): boolean => a.id === grip.affordance,
   );
@@ -74,7 +74,7 @@ export function readHumanGripOnAt(
       reason: `the prop ${grip.subject} declares no affordance ${grip.affordance}`,
       fix: "name an affordance the prop declares",
     }, filmTime);
-  const model = prepareHumanGraspTargetModel(reader.prop, affordance, filmTime);
+  const model: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(reader.prop, affordance, filmTime);
   if (!model.success) return model;
   const targetAt: (t: number) => IAutoMovieMotionHumanGrasp.ITarget = (t) =>
     model.value.at(reader.frame(t));
@@ -82,7 +82,7 @@ export function readHumanGripOnAt(
     body,
     grip.side,
   );
-  const value = (t: number): IHumanGripOnHeld => {
+  const value: (t: number) => IHumanGripOnHeld = (t: number): IHumanGripOnHeld => {
     const target: IAutoMovieMotionHumanGrasp.ITarget = targetAt(t);
     const wrist: IAutoMovieMotionHumanHand.IWrist = hand(target);
     const kind: AutoMovieGripKind = grip.kind ?? target.grip;

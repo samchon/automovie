@@ -63,8 +63,8 @@ export function regrasp(
       reason: `the ${p.hand} hand does not hold ${p.prop} at the act's start`,
       fix: "take the object up in that hand first",
     }, context.offset);
-  const destination = p.kind === "regrip" ? need(p.to, "to", context.offset) : need(p.axis, "axis", context.offset);
-  const amount = p.kind === "twist" ? need(p.angle, "angle", context.offset) : undefined;
+  const destination: IAutoMovieResult<string, IAutoMovieMotionError, null> = p.kind === "regrip" ? need(p.to, "to", context.offset) : need(p.axis, "axis", context.offset);
+  const amount: IAutoMovieResult<number, IAutoMovieMotionError, null> | undefined = p.kind === "twist" ? need(p.angle, "angle", context.offset) : undefined;
   if (!destination.success || amount?.success === false) return {
     success: false,
     value: null,

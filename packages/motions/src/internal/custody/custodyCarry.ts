@@ -39,12 +39,12 @@ export function prepareCustodyCarry<Instant extends string>(
   const helds: IAutoMovieMotionHumanHeld.IHeld[] = [];
   const errors: IAutoMovieMotionError[] = [];
   for (const side of props.sides) {
-    const held = readMotionHumanHeld(context, side, props.prop);
+    const held: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(context, side, props.prop);
     if (held.success) helds.push(held.value);
     else errors.push(...held.errors);
   }
   if (errors.length !== 0) return { success: false, value: null, errors };
-  const value = prepareHumanPart({
+  const value: ReturnType<typeof prepareHumanPart> = prepareHumanPart({
     tracks: props.orientation === "upright"
       ? helds.map((held) =>
           prepareHumanLevelTrack({

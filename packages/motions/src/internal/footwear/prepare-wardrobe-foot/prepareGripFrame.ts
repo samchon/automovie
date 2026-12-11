@@ -61,18 +61,18 @@ export function prepareGripFrame(
   function bindSide(id: "heelLeft" | "heelRight"): () => IAutoMovieResult<IPreparedHeelGrip, IAutoMovieMotionError, null> {
     const hold = readWardrobeAffordance(prop, id, "handle");
     if (!hold.success) return () => hold;
-    const authored = prepareHumanGraspTargetModel(prop, hold.value, context.offset);
-    const warnings = [...(hold.warnings ?? []), ...(authored.warnings ?? [])];
+    const authored: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(prop, hold.value, context.offset);
+    const warnings: IAutoMovieMotionError[] = [...(hold.warnings ?? []), ...(authored.warnings ?? [])];
     if (!authored.success) return () => ({ ...authored, warnings });
     try {
       const target: IAutoMovieMotionHumanGrasp.ITarget = authored.value.at(ORIGIN);
       const nominal: IAutoMovieMotionHumanHand.IWrist = grasp(target);
-      const cleared = target.grip === "precision"
+      const cleared: ReturnType<ReturnType<typeof prepareHumanGripPalmClear>> | undefined = target.grip === "precision"
         ? prepareHumanGripPalmClear(body, hand, target)(nominal, context.offset)
         : undefined;
       if (cleared !== undefined) warnings.push(...(cleared.warnings ?? []));
       if (cleared?.success === false) return () => ({ ...cleared, warnings });
-      const wrist = cleared?.value ?? nominal;
+      const wrist: IAutoMovieMotionHumanHand.IWrist = cleared?.value ?? nominal;
       const value: IPreparedHeelGrip = {
         localFrame: {
           position: AutoMovieEngineVector3.add(
@@ -86,7 +86,7 @@ export function prepareGripFrame(
       return () => ({ success: true, value, warnings });
     } catch (error: unknown) {
       if (!isHumanMotionAbort(error) || error.structural) return () => { throw error; };
-      const errors = error.findings?.map(({ refusal, time, point }) =>
+      const errors: readonly IAutoMovieMotionError[] = error.findings?.map(({ refusal, time, point }) =>
         toHumanMotionError(refusal, time, point),
       ) ?? [toHumanMotionError(error)];
       return () => ({ success: false, value: null, errors, warnings });

@@ -56,7 +56,7 @@ export function prepareReceive(
     outcome,
     outcome === "withdraw" ? { contact: "stopped" } : {},
   );
-  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "receive",
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),

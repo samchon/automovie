@@ -29,7 +29,7 @@ export function prepareHeldTextWrist(
   const carrier = readHeldFrameTarget(context, prop, holding);
   const anchor = prepareHumanFrame(context, carrier.of)(beneath).at;
   const rest = prepareHumanFrame(context, { type: "link", link: `${typing}Hand` })(beneath).at;
-  const elbow = prepareHumanPostureLinkFrame(context.body, `${typing}LowerArm`);
+  const elbow: ReturnType<typeof prepareHumanPostureLinkFrame> = prepareHumanPostureLinkFrame(context.body, `${typing}LowerArm`);
   const inScreen: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(screen)(wrist);
   const held: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(carrier.transform)(inScreen);
   const keys: readonly IHumanLimbKey[] = [0, ...heldTimes, phases.end].map(
@@ -39,7 +39,7 @@ export function prepareHeldTextWrist(
       const goal: IAutoMovieRigidTransform = active
         ? held
         : AutoMovieEngineRigidTransform.prepareRelative(frame)(rest(time));
-      const posture = beneath(time);
+      const posture: ReturnType<typeof beneath> = beneath(time);
       const pose: IAutoMoviePose = display(posture);
       return {
         type: "stop", time, frame, pose,

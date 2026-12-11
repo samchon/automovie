@@ -45,11 +45,11 @@ export function putDownTargetTranslation(
     context,
     onto.prop,
   );
-  const socket = readPutDownTargetWorldSocket(receiver, onto.point);
-  const mounts = (carrier?.mounts ?? []).map(({ parent, point }) => readPutDownTargetSocketFrame(parent, point));
-  const entered = socket(context.offset);
-  const finished = socket(context.offset + duration);
-  const warnings = [...(entered.warnings ?? []), ...(finished.warnings ?? [])];
+  const socket: ReturnType<typeof readPutDownTargetWorldSocket> = readPutDownTargetWorldSocket(receiver, onto.point);
+  const mounts: readonly ReturnType<typeof readPutDownTargetSocketFrame>[] = (carrier?.mounts ?? []).map(({ parent, point }) => readPutDownTargetSocketFrame(parent, point));
+  const entered: ReturnType<typeof socket> = socket(context.offset);
+  const finished: ReturnType<typeof socket> = socket(context.offset + duration);
+  const warnings: IAutoMovieMotionError[] = [...(entered.warnings ?? []), ...(finished.warnings ?? [])];
   if (!entered.success || !finished.success) return {
     success: false,
     value: null,
@@ -76,7 +76,7 @@ export function putDownTargetTranslation(
   for (let index: number = 0; index <= samples; ++index) {
     const t: number = (index / samples) * duration;
     const filmTime: number = context.offset + t;
-    const sampled = index === 0 ? entered : index === samples ? finished : socket(filmTime);
+    const sampled: typeof entered = index === 0 ? entered : index === samples ? finished : socket(filmTime);
     if (index > 0 && index < samples) warnings.push(...(sampled.warnings ?? []));
     if (!sampled.success) return { ...sampled, warnings };
     const frame: IAutoMovieRigidTransform = sampled.value;
@@ -102,10 +102,10 @@ export function putDownTargetTranslation(
     // A hand or articulation taking over the socket cannot borrow that track.
     if (carrier !== undefined && carrierEntry !== undefined) {
       const carried: IAutoMovieRigidTransform = carrier.reader.frame(filmTime);
-      const checked = admitPutDownRigidFrame(carrier.reader.prop.subject, carried, filmTime);
-      const placed = mounts.map((mount) => mount(filmTime));
+      const checked: ReturnType<typeof admitPutDownRigidFrame> = admitPutDownRigidFrame(carrier.reader.prop.subject, carried, filmTime);
+      const placed: readonly ReturnType<ReturnType<typeof readPutDownTargetSocketFrame>>[] = mounts.map((mount) => mount(filmTime));
       warnings.push(...(checked.warnings ?? []), ...placed.flatMap((mount) => mount.warnings ?? []));
-      const mountErrors = placed.flatMap((mount) => mount.success ? [] : mount.errors);
+      const mountErrors: readonly IAutoMovieMotionError[] = placed.flatMap((mount) => mount.success ? [] : mount.errors);
       if (!checked.success || mountErrors.length !== 0) return {
         success: false,
         value: null,
@@ -144,7 +144,7 @@ export function putDownTargetTranslation(
         "the moving socket requires direct placement on a rigid receiver carried by an authored track",
       fix: "use a rigid tracked receiver for direct placement, or keep the socket static until withdrawal",
     }, context.offset), warnings };
-  const value = (t: number): IAutoMovieVector3 =>
+  const value: (t: number) => IAutoMovieVector3 = (t: number): IAutoMovieVector3 =>
     AutoMovieEngineVector3.scale(velocity, t);
   return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
 }

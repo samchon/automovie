@@ -25,7 +25,7 @@ import { prepareOfferPhases } from "./prepareOfferPhases";
  */
 export function prepareHandover(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExchange.IHandOverParams>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { prop, to, handle }: AutoMovieMotionHumanExchange.IHandOverParams = context.params;
   const outcome: IAutoMovieMotionHumanHandover.Outcome =
     context.params.outcome ?? "transfer";
@@ -50,14 +50,14 @@ export function prepareHandover(
   if (!result.success) return result;
   const meeting: IAutoMovieMotionHumanMeeting.IShared = result.value;
   const transfers: boolean = outcome === "transfer";
-  const phases = prepareOfferPhases(
+  const phases: ReturnType<typeof prepareOfferPhases> = prepareOfferPhases(
     context,
     meeting,
     outcome,
     { contact: "offered", release: "offerEnd" },
     transfers,
   );
-  return { ...result, value: AutoMovieMotionHumanAuthoring.prepare(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "handOver",
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -75,5 +75,7 @@ export function prepareHandover(
     ],
     decisive: "offered",
     interrupts: transfers ? HANDOVER_INTERRUPTS : RETAINED_OFFER_CUTS,
-  }) };
+  });
+  const warnings: readonly IAutoMovieMotionError[] = [...(result.warnings ?? []), ...(prepared.warnings ?? [])];
+  return warnings.length === 0 ? prepared : { ...prepared, warnings };
 }

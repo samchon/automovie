@@ -23,7 +23,7 @@ export function gripPrepareAt(
   context: IAutoMovieMotionHumanActionContext,
   props: Pick<IAutoMovieMotionHumanGrip.IAt, "target" | "side" | "grip">,
 ): (t: number) => IAutoMovieMotionHumanGrip.IHeld {
-  const read = requireHumanValidation(prepareGripAt(context, props));
+  const read: NonNullable<Extract<ReturnType<typeof prepareGripAt>, { success: true }>["value"]> = requireHumanValidation(prepareGripAt(context, props));
   return (t: number) => requireHumanValidation(read(t));
 }
 
@@ -32,10 +32,10 @@ export function prepareGripAt(
   context: IAutoMovieMotionHumanActionContext,
   props: Pick<IAutoMovieMotionHumanGrip.IAt, "target" | "side" | "grip">,
 ): IAutoMovieResult<(t: number) => IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null>, IAutoMovieMotionError, null> {
-  const subject = readGripProp(props.target, context.offset);
+  const subject: ReturnType<typeof readGripProp> = readGripProp(props.target, context.offset);
   if (!subject.success) return subject;
   const wrist: number = context.body.measure.forearm;
-  const held = readHumanGripOnAt(
+  const held: ReturnType<typeof readHumanGripOnAt> = readHumanGripOnAt(
     context,
     context.body,
     {
@@ -48,7 +48,7 @@ export function prepareGripAt(
     context.offset,
   );
   if (!held.success) return held;
-  const readHeld = held.value;
+  const readHeld: NonNullable<typeof held.value> = held.value;
   function value(t: number): IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null> {
     const read: IHumanGripOnHeld = readHeld(context.offset + t);
     const goal: IAutoMovieHumanLimbGoal = {

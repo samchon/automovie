@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 

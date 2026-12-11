@@ -40,7 +40,7 @@ export function custodyMount<Instant extends string>(
       fix: "mount a loose or mounted prop, or use a placement command to release a held prop",
     }]);
   const cue: number = phases.time(time);
-  const mount = prepareHeldStrokeMount(
+  const mount: ReturnType<typeof prepareHeldStrokeMount> = prepareHeldStrokeMount(
     context,
     { prop, point },
     onto,

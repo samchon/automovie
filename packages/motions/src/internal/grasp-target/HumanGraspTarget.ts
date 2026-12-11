@@ -46,7 +46,7 @@ export function prepareHumanGraspTargetModel(
 ): IAutoMovieResult<IHumanGraspTargetResult, IAutoMovieMotionError, null> {
   const subject: string = prop.subject;
   // The authored id is resolved to its record here, once.
-  const id = typeof handle === "string" ? handle : handle.id;
+  const id: string = typeof handle === "string" ? handle : handle.id;
   const found: IAutoMovieAffordance | undefined = typeof handle !== "string"
     ? handle
     : prop.affordances?.find((value: IAutoMovieAffordance): boolean => value.id === id);

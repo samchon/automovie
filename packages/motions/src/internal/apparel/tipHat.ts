@@ -89,7 +89,7 @@ export function tipHat(
     side,
     target: brim,
   })(0).travel;
-  const width = AutoMovieMotionHumanGrip.width(context, {
+  const width: ReturnType<typeof AutoMovieMotionHumanGrip.width> = AutoMovieMotionHumanGrip.width(context, {
     target: brim,
     side,
   });
@@ -97,7 +97,7 @@ export function tipHat(
     ...(admitted.warnings ?? []),
     ...(width.warnings ?? []),
   ];
-  const findings = warnings.length === 0 ? {} : { warnings };
+  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
   if (!width.success) return { ...width, ...findings };
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
@@ -115,7 +115,7 @@ export function tipHat(
       ],
       names: { relax: "strokeEnd" },
     });
-  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "tipHat",
     interrupts: {
       stand: [

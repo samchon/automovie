@@ -15,7 +15,7 @@ describe("transferEvent", () => {
   });
 
   test("refuses an act event away from the transfer", () => {
-    const finding = readMotionFinding(transferEvent([{ name: "released", time: 1 }], "released", 1.25, 4.25));
+    const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(transferEvent([{ name: "released", time: 1 }], "released", 1.25, 4.25));
     assert.equal(finding.axis, "time");
     assert.equal(finding.value, 1.25);
     assert.equal(finding.location?.filmTime, 4.25);

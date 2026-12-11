@@ -33,8 +33,8 @@ describe("humanTabletopChessMove", () => {
       [{ ...MOVE, piece: "queen" }, "piece"],
     ] as const) {
       const { chain, played } = recording();
-      const result = humanTabletopChessMove(chain, params);
-      const finding = readMotionFinding(result);
+      const result: ReturnType<typeof humanTabletopChessMove> = humanTabletopChessMove(chain, params);
+      const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
       assert.deepEqual([finding.kind, finding.axis], ["parameter", axis]);
       assert.equal(result.value, chain);
       assert.deepEqual(played, [], axis);
