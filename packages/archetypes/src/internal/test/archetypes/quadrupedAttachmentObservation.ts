@@ -62,9 +62,10 @@ export function quadrupedAttachmentObservation<Id extends string, Dimension exte
     ...grounded,
     leftFore: { ...grounded.leftFore, lift: height / 128, load: 0 },
   };
-  const settled: ReturnType<typeof prepared.sample> = prepared.sample(grounded, 0, 0);
+  const settled: AutoMovieArchetype<Id, Dimension> = prepared(grounded, 0, 0).sample();
   const snapshot: string = JSON.stringify(settled);
-  const posed: ReturnType<typeof prepared.sample> = prepared.sample(raised, nod, 0);
+  const sample: ReturnType<typeof prepared> = prepared(raised, nod, 0);
+  const posed: AutoMovieArchetype<Id, Dimension> = sample.sample();
   for (const [name, model, goals] of [
     ["grounded", settled, grounded],
     ["raised", posed, raised],
@@ -89,7 +90,7 @@ export function quadrupedAttachmentObservation<Id extends string, Dimension exte
     const composed: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(placement, contact.frame);
     assert.ok(AutoMovieEngineVector3.distance(composed.translation, world(placement, contact.frame.translation)) <= ROUNDING, `${contact.id} world placement`);
     if (!["seat", "hitch", "leftLoad", "rightLoad"].includes(contact.id)) continue;
-    const frame: IAutoMovieTransform | undefined = prepared.frame(raised, nod, 0, contact.id);
+    const frame: IAutoMovieTransform | undefined = sample.frame(contact.id);
     assert.ok(
       frame !== undefined &&
         AutoMovieEngineVector3.distance(frame.translation, contact.frame.translation) <= ROUNDING &&
@@ -100,7 +101,7 @@ export function quadrupedAttachmentObservation<Id extends string, Dimension exte
   posed.parts[0]!.transform!.translation.x += 10;
   posed.affordances[0]!.frame.translation.z += 10;
   assert.equal(JSON.stringify(animal), source, "the source model is untouched");
-  assert.equal(JSON.stringify(prepared.sample(grounded, 0, 0)), snapshot, "an edited sample leaves a repeated read unchanged");
+  assert.equal(JSON.stringify(prepared(grounded, 0, 0).sample()), snapshot, "an edited sample leaves a repeated read unchanged");
 }
 
 /** A measured barrel cell: lateral and dorsoventral semi-axes and axis length, metres. */

@@ -1,0 +1,73 @@
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IQuadrupedForeAttachment } from "./IQuadrupedForeAttachment";
+import { QUADRUPED_SCAPULA_RANGE } from "./QUADRUPED_SCAPULA_RANGE";
+
+/**
+ * Cut a sagittal foreleg's root course at the boundary of its reachable set.
+ *
+ * A point on an angle limit moves along a circle. Turning its parent about
+ * a second pivot sweeps the circle between two rotated copies and its inner
+ * and outer tangency circles. In the interior of all three angles the
+ * endpoint Jacobian can lose rank only when the bars are collinear. Their
+ * collinear cases are included in the two-link reach bounds. Return the
+ * vertical line's intersections with these circles. Some cuts are on the
+ * opposite bend branch, so the caller tests each resulting interval with
+ * the actual limb solver before admitting a height.
+ */
+export function cutsQuadrupedForeRoot(
+  input: Omit<IQuadrupedForeAttachment, "height">,
+): number[] {
+  const { joint, target, reach, upper, flexion, lowerLength } = input;
+  const degree: number = AutoMovieArchetypeUnits.DEGREE;
+  const bound: number = (QUADRUPED_SCAPULA_RANGE * degree) / 2;
+  const rotations: readonly number[] = [-bound, bound];
+  const shoulderY: number = joint.glenoid.y - joint.pivot.y;
+  const shoulderZ: number = joint.glenoid.z - joint.pivot.z;
+  const upperLength: number = Math.hypot(upper.y, upper.z);
+  const goalY: number = target.y - joint.pivot.y;
+  const goalZ: number = target.z - joint.pivot.z;
+  const cuts: number[] = [];
+  for (const radius of [reach.minimum, reach.maximum])
+    sweep(shoulderY, shoulderZ, radius);
+  for (const limit of [flexion.min, flexion.max]) {
+    const angle: number = limit * degree;
+    const elbowY: number = shoulderY + upper.y * Math.cos(angle) - upper.z * Math.sin(angle);
+    const elbowZ: number = shoulderZ + upper.y * Math.sin(angle) + upper.z * Math.cos(angle);
+    sweep(elbowY, elbowZ, lowerLength);
+    for (const radius of [reach.minimum, reach.maximum]) {
+      const cosine: number = (radius * radius - upperLength * upperLength - lowerLength * lowerLength) /
+        (2 * upperLength * lowerLength);
+      // The radial bounds came from this triangle. Clamp only its roundoff
+      // spill at the collinear limits.
+      const bend: number = Math.acos(Math.max(-1, Math.min(1, cosine)));
+      for (const sign of [-1, 1]) {
+        const lowerAngle: number = angle + sign * bend;
+        const scale: number = lowerLength / upperLength;
+        const y: number = elbowY + scale * (upper.y * Math.cos(lowerAngle) - upper.z * Math.sin(lowerAngle));
+        const z: number = elbowZ + scale * (upper.y * Math.sin(lowerAngle) + upper.z * Math.cos(lowerAngle));
+        cut(0, 0, Math.hypot(y, z));
+      }
+    }
+  }
+  return cuts;
+
+  /** A circle about a centre on the rotating scapular arc. */
+  function sweep(y: number, z: number, radius: number): void {
+    const orbit: number = Math.hypot(y, z);
+    cut(0, 0, Math.abs(orbit - radius));
+    cut(0, 0, orbit + radius);
+    for (const turn of rotations) {
+      const sine: number = Math.sin(turn);
+      const cosine: number = Math.cos(turn);
+      cut(y * cosine - z * sine, y * sine + z * cosine, radius);
+    }
+  }
+
+  /** Intersect the fixed fore-aft goal line with a boundary circle. */
+  function cut(y: number, z: number, radius: number): void {
+    const across: number = Math.abs(goalZ - z);
+    if (across > radius) return;
+    const rise: number = Math.sqrt((radius - across) * (radius + across));
+    cuts.push(goalY - y - rise, goalY - y + rise);
+  }
+}

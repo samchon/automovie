@@ -31,8 +31,9 @@ describe("prepareQuadrupedRidePose", (): void => {
   };
 
   test("emits a posed archetype matching the neutral seat frame and hindquarters motion", (): void => {
-    const posed = prepared.sample(neutralGoals, 0, 0);
-    const fastSeat = prepared.frame(neutralGoals, 0, 0, "seat");
+    const sample = prepared(neutralGoals, 0, 0);
+    const posed = sample.sample();
+    const fastSeat = sample.frame("seat");
     assert.ok(fastSeat !== undefined);
     assert.ok(
       AutoMovieEngineVector3.distance(
@@ -40,17 +41,17 @@ describe("prepareQuadrupedRidePose", (): void => {
         posed.affordance("seat").frame.translation,
       ) <= 1e-9,
     );
-    const quarters = prepared.quarters(neutralGoals, 0, 0);
+    const quarters = sample.quarters();
     assert.ok(AutoMovieEngineVector3.length(quarters.translation) <= 1e-6);
   });
 
   test("returns undefined from frame() for unknown contact ids and preserves the neutral model", (): void => {
-    assert.equal(prepared.frame(neutralGoals, 0, 0, "noSuchContact"), undefined);
+    assert.equal(prepared(neutralGoals, 0, 0).frame("noSuchContact"), undefined);
     const liftedGoals = {
       ...neutralGoals,
       leftFore: { z: source.limbs.leftFore[4]!.z + 0.1, lift: 0.08, fold: 25 },
     };
-    const lifted = prepared.sample(liftedGoals, 5, 0);
+    const lifted = prepared(liftedGoals, 5, 0).sample();
     assert.notEqual(lifted, horse);
     assert.equal(lifted.parts.length, horse.parts.length);
   });

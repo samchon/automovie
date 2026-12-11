@@ -569,15 +569,14 @@ export function rideQuadruped<Affordance extends string, D extends string>(
 
     /**
      * The hindquarters' displayed world frame at a second: the displayed
-     * placement moved by the hindquarters' motion from the neutral model, read
-     * without solving a limb (`QuadrupedRidePose.IPrepared.quarters`), so the
-     * trunk's bob and the pelvis's turn carry it as they carry the tail.
+     * placement moved by the hindquarters' motion from neutral. The tail
+     * follows the same admitted root and pelvis turn as the displayed body.
      */
     function quarters(seconds: number): IAutoMovieTransform {
       const asked: IDemand = demand(plan.at(seconds), seconds);
       let motion: AutoMovieArchetypeFrame.IMotion;
       try {
-        motion = pose.quarters(asked.aims, asked.nod, -asked.sink);
+        motion = pose(asked.aims, asked.nod, -asked.sink).quarters();
       } catch (error) {
         throw refuseQuadrupedReach(species.archetype, seconds, error);
       }
@@ -667,17 +666,17 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     ): AutoMovieArchetypeRide.IPose<Affordance, Dimension> => {
       const carrying: ICarriage = carriage(state, seconds);
       const { placement, nod, sink }: ICarriage = carrying;
-      let goals: ReturnType<typeof aims> | undefined;
-      function hoofGoals(): ReturnType<typeof aims> {
-        return (goals ??= aims(carrying, seconds));
+      let supported: ReturnType<typeof pose> | undefined;
+      function placed(): ReturnType<typeof pose> {
+        return (supported ??= pose(aims(carrying, seconds), nod, -sink));
       }
       return {
-        // The whole model is posed only when it is read: a contact's frame
-        // reads its carrier's chain alone (`QuadrupedRidePose.IPrepared.frame`).
+        // The whole model is posed only when read. Rigid contacts reuse its
+        // admitted root without emitting a model.
         get archetype(): AutoMovieArchetype<Affordance, Dimension> {
           let archetype: AutoMovieArchetype<Affordance, Dimension>;
           try {
-            archetype = pose.sample(hoofGoals(), nod, -sink);
+            archetype = placed().sample();
           } catch (error) {
             throw refuseQuadrupedReach(species.archetype, seconds, error);
           }
@@ -692,7 +691,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
         placement: AutoMovieArchetypeFrame.copy(placement),
         frame: (id: Affordance): IAutoMovieTransform | undefined => {
           try {
-            return pose.frame(hoofGoals(), nod, -sink, id);
+            return placed().frame(id);
           } catch (error) {
             throw refuseQuadrupedReach(species.archetype, seconds, error);
           }
