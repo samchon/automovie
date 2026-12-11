@@ -178,6 +178,21 @@ describe("handling finger acts plan", () => {
     const refusal: ReturnType<typeof AutoMovieMotionHumanFingerActs.text> = AutoMovieMotionHumanFingerActs.text(context);
     assert.ok(!refusal.success);
     assert.equal(refusal.errors[0]?.kind, "reach", "a screen without a stationary material window refuses");
+    const invalidTiming: ReturnType<typeof AutoMovieMotionHumanFingerActs.text> =
+      AutoMovieMotionHumanFingerActs.text({
+        ...context,
+        prop: stationary,
+        params: {
+          ...text,
+          taps: [{ ...leftTap, approach: -leftTap.approach }, rightTap, leftTap],
+        },
+      });
+    const timingFinding: ReturnType<typeof readMotionFinding> =
+      readMotionFinding(invalidTiming);
+    assert.deepStrictEqual(
+      [timingFinding.kind, timingFinding.axis, invalidTiming.value],
+      ["parameter", "phases[0].length", null],
+    );
   }
 
   /** Check the hinge and edge named by the book template. */

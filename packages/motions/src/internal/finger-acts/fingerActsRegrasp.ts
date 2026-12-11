@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
@@ -19,19 +16,20 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
 export function fingerActsRegrasp(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanFingerActs.IRegrasp>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const { prop, side, move } = context.params;
+  const { prop, side, move }: AutoMovieMotionHumanFingerActs.IRegrasp =
+    context.params;
   const read: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("duration", context.params.duration, {
     kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
   });
   if (!read.success) return read;
-  const duration: NonNullable<typeof read.value> = read.value;
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "end" | "regrasp" | "regrasped"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
+  const duration: number = read.value;
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"regrasp", "regrasped">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [{ name: "regrasp", length: duration, fixed: true, event: false }],
     names: { end: "regrasped" },
   });
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  if (!clock.success) return clock;
+  const phases: typeof clock.value = clock.value;
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -48,4 +46,7 @@ export function fingerActsRegrasp(
     decisive: "regrasped",
     interrupts: recoveredCuts("regrasped"),
   });
+  return clock.warnings === undefined ? prepared : {
+    ...prepared, warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+  };
 }

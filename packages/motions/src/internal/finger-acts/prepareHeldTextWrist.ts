@@ -1,18 +1,20 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMoviePose,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
-import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
+import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
@@ -22,13 +24,16 @@ import { readHeldFrameTarget } from "../reference-frames/readHeldFrameTarget";
 export function prepareHeldTextWrist(
   context: IAutoMovieMotionHumanActionContext,
   { holding, typing, prop, phases, screen, wrist, heldTimes }: IHeldTextWrist,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const beneath: ReturnType<typeof prepareHumanBeneath> = prepareHumanBeneath(context);
   const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
     AutoMovieMotionHumanPosture.prepareDisplay(context.body, context.entry.pose);
-  const carrier = readHeldFrameTarget(context, prop, holding);
-  const anchor = prepareHumanFrame(context, carrier.of)(beneath).at;
-  const rest = prepareHumanFrame(context, { type: "link", link: `${typing}Hand` })(beneath).at;
+  const attached: ReturnType<typeof readHumanValidation<ReturnType<typeof readHeldFrameTarget>>> =
+    readHumanValidation(context, () => readHeldFrameTarget(context, prop, holding));
+  if (!attached.success) return attached;
+  const carrier: ReturnType<typeof readHeldFrameTarget> = attached.value;
+  const anchor: (time: number) => IAutoMovieRigidTransform = prepareHumanFrame(context, carrier.of)(beneath).at;
+  const rest: (time: number) => IAutoMovieRigidTransform = prepareHumanFrame(context, { type: "link", link: `${typing}Hand` })(beneath).at;
   const elbow: ReturnType<typeof prepareHumanPostureLinkFrame> = prepareHumanPostureLinkFrame(context.body, `${typing}LowerArm`);
   const inScreen: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(screen)(wrist);
   const held: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(carrier.transform)(inScreen);
@@ -52,7 +57,7 @@ export function prepareHeldTextWrist(
       };
     },
   );
-  const fitted: IAutoMovieMotionHumanPreparedLimb = prepareHumanLimbTrack({
+  const fitted: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
     body: context.body,
     limb: `${typing}Arm`,
     start: 0,
@@ -61,7 +66,9 @@ export function prepareHeldTextWrist(
     command: "AutoMovieMotionHumanFingerActs.text",
     ...(context.work === undefined ? {} : { work: context.work }),
   });
-  return prepareHumanPart({ tracks: [{ ...fitted, on: `${holding}Hand` }] });
+  return fitted.success
+    ? { ...fitted, value: prepareHumanPart({ tracks: [{ ...fitted.value, on: `${holding}Hand` }] }) }
+    : fitted;
 }
 
 interface IHeldTextWrist {

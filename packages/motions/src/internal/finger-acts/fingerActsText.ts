@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
@@ -21,7 +22,8 @@ import { thumbKeys } from "./thumbKeys";
 export function fingerActsText(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanFingerActs.IText>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const { taps, settle, held } = context.params;
+  const { taps, settle, held }: AutoMovieMotionHumanFingerActs.IText =
+    context.params;
   const strokes: readonly IStroke[] = taps.map(
     (tap: AutoMovieMotionHumanFingerActs.IThumbTap, i: number): IStroke => ({
       ...tap,
@@ -31,8 +33,8 @@ export function fingerActsText(
       approaching: `tap${i + 1}Approach`,
     }),
   );
-  const phases: IAutoMovieMotionHumanPhases<string> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: strokes.flatMap(
         (stroke: IStroke, i: number): IAutoMovieMotionHumanPhases.IPhase[] => [
           {
@@ -51,12 +53,14 @@ export function fingerActsText(
         ],
       ),
     });
+  if (!clock.success) return clock;
+  const phases: typeof clock.value = clock.value;
   const last: IStroke = strokes.at(-1)!;
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: held === undefined
-      ? SIDES.map((side: AutoMovieHumanSide) =>
+      ? SIDES.map((side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPartOutcome =>
           AutoMovieMotionHumanHand.sequence(context, {
             phases,
             side,
@@ -69,4 +73,7 @@ export function fingerActsText(
     decisive: last.landed,
     interrupts: recoveredCuts(last.lifted),
   });
+  return clock.warnings === undefined ? prepared : {
+    ...prepared, warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+  };
 }

@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
@@ -16,21 +13,22 @@ import { recoveredCuts } from "./recoveredCuts";
 export function fingerActsTurnPage(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanFingerActs.ITurnPage>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const { book, side, angle, approach, turn, recover } = context.params;
-  const phases: IAutoMovieMotionHumanPhases<
-    "approach" | "pageHeld" | "pageTurned" | "start" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
+  const { book, side, angle, approach, turn, recover }: AutoMovieMotionHumanFingerActs.ITurnPage =
+    context.params;
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "pageHeld" | "pageTurned">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "approach", length: approach, fixed: true, event: false },
       { name: "pageHeld", length: turn, fixed: true },
       { name: "pageTurned", length: recover, fixed: true },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  if (!clock.success) return clock;
+  const phases: typeof clock.value = clock.value;
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
-      AutoMovieMotionHumanGrip.prepareDrive(context, {
+      AutoMovieMotionHumanGrip.drive(context, {
         phases,
         target: { type: "site", entity: book, site: "page-edge" },
         effector: { type: "hand", side, surface: "grip" },
@@ -44,4 +42,7 @@ export function fingerActsTurnPage(
     decisive: "pageTurned",
     interrupts: recoveredCuts("pageTurned"),
   });
+  return clock.warnings === undefined ? prepared : {
+    ...prepared, warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+  };
 }

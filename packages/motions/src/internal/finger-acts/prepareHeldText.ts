@@ -14,7 +14,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -25,6 +25,7 @@ import type { AutoMovieMotionHumanFingerActs } from "../../handling/AutoMovieMot
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import { prepareHumanHandSequence } from "../gesture-vocabulary/phrases/prepareHumanHandSequence";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { UP } from "../reference-frames/UP";
 import type { IStroke } from "./IStroke";
@@ -53,8 +54,11 @@ export function prepareHeldText(
   const free: ReturnType<typeof admitHumanEntryFreeHand> =
     admitHumanEntryFreeHand(context, { side: typing, axis: "taps" });
   if (!free.success) return [free];
-  const site: IAutoMovieAffordance | undefined = context.prop(prop).prop.affordances?.find(
-    (affordance): boolean => affordance.id === screen,
+  const found: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPropReader>> =
+    readHumanValidation(context, () => context.prop(prop));
+  if (!found.success) return [found];
+  const site: IAutoMovieAffordance | undefined = found.value.prop.affordances?.find(
+    (affordance: IAutoMovieAffordance): boolean => affordance.id === screen,
   );
   if (site?.kind !== "surface" || site.width === undefined || site.depth === undefined)
     return [refuseHumanMotion({
@@ -141,12 +145,13 @@ export function prepareHeldText(
   const under: IAutoMovieMotionHumanActionContext = carry === undefined
     ? context
     : AutoMovieMotionHumanAuthoring.over(context, [carry.value]);
-  const arm: IAutoMovieMotionHumanPreparedPart = prepareHeldTextWrist(under, {
+  const arm: ReturnType<typeof prepareHeldTextWrist> = prepareHeldTextWrist(under, {
     holding, typing, prop, phases, screen: screenFrame.transform, wrist,
     heldTimes,
   });
+  if (!arm.success) return carry === undefined ? [arm] : [carry, arm];
   const keys: ReturnType<typeof prepareHumanHandSequence> = prepareHumanHandSequence(
-    AutoMovieMotionHumanAuthoring.over(under, [arm]),
+    AutoMovieMotionHumanAuthoring.over(under, [arm.value]),
     { phases, side: typing, keys: thumbKeys(bound, typing), back: "end" },
     { prop, start, end },
   );
