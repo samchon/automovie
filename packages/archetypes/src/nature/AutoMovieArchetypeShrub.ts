@@ -10,8 +10,8 @@ export namespace AutoMovieArchetypeShrub {
   /**
    * A common boxwood (Buxus sempervirens) on the ground at the origin, `+Y`
    * up: a dense, rounded crown, one ellipsoid from near the ground to the
-   * drawn height and as wide as the drawn width, borne on three main stems,
-   * each carrying one sector of the crown.
+   * drawn height and as wide as the drawn width. Three stems carry its rigid
+   * sectors, and the visible crown blends their motion as a continuous skin.
    *
    * Each main stem bends in the wind on its own hinge at the ground, `stem0`
    * to `stem2`, siblings on the root: the hinge's `+X` runs up the stem and

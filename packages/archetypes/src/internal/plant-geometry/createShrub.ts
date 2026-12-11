@@ -1,5 +1,13 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEnginePhysicalHullFaces,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMesh,
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -38,14 +46,19 @@ export function createShrub(
     draw,
   });
 
-  // The crown is one ellipsoid from its base to the drawn height, as wide as
-  // the drawn width, cut into one convex sector per main stem; each stem
-  // rises from the ground near the middle to its sector's heart.
+  // Each rigid sector supplies its stem's mass and collider. One connected
+  // skin follows all three stems so bending never exposes a sector's cut face.
   const base: number = CROWN_BASE * height;
   const middle: number = (base + height) / 2;
   const across: number = width / 2;
   const up: number = (height - base) / 2;
   const sector: number = (2 * Math.PI) / STEMS;
+  const surface: IAutoMovieVector3[] = [
+    AutoMovieEngineVector3.create(0, base, 0),
+    AutoMovieEngineVector3.create(0, height, 0),
+  ];
+  const joints: string[] = [];
+  const bearings: IAutoMovieVector3[] = [];
   for (let k: number = 0; k < STEMS; k++) {
     const from: number = k * sector;
     const points: IAutoMovieVector3[] = [
@@ -57,32 +70,65 @@ export function createShrub(
       points.push(AutoMovieEngineVector3.create(0, middle - up * Math.cos(polar), 0));
       for (let j: number = 0; j <= LONGITUDES; j++) {
         const turn: number = from + (sector * j) / LONGITUDES;
-        points.push(
-          AutoMovieEngineVector3.create(
-            across * Math.sin(polar) * Math.sin(turn),
-            middle - up * Math.cos(polar),
-            across * Math.sin(polar) * Math.cos(turn),
-          ),
+        const point: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+          across * Math.sin(polar) * Math.sin(turn),
+          middle - up * Math.cos(polar),
+          across * Math.sin(polar) * Math.cos(turn),
         );
+        points.push(point);
+        if (j < LONGITUDES) surface.push(point);
       }
     }
-    builder.convex(`crown-${k}`, points, undefined, { color: FOLIAGE });
+    const crown: string = `crown-${k}`;
+    builder.convex(crown, points, undefined, { color: FOLIAGE, opacity: 0 });
 
     const bearing: number = from + sector / 2;
+    const axis: IAutoMovieVector3 = {
+      x: Math.sin(bearing),
+      y: 0,
+      z: Math.cos(bearing),
+    };
     const foot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-      STEM_SPREAD * across * Math.sin(bearing),
+      STEM_SPREAD * across * axis.x,
       0,
-      STEM_SPREAD * across * Math.cos(bearing),
+      STEM_SPREAD * across * axis.z,
     );
     const heart: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-      HEART * across * Math.sin(bearing),
+      HEART * across * axis.x,
       middle,
-      HEART * across * Math.cos(bearing),
+      HEART * across * axis.z,
     );
     builder.rod(`stem-${k}`, STEM_RADIUS * width, foot, heart, { color: BARK });
-    addStemHinge(builder, `stem${k}`, foot, heart, [`stem-${k}`, `crown-${k}`]);
+    addStemHinge(builder, `stem${k}`, foot, heart, [`stem-${k}`, crown]);
+    joints.push(crown);
+    bearings.push(axis);
   }
 
+  const hull: IAutoMoviePhysicalHullFaces.IHull =
+    AutoMovieEnginePhysicalHullFaces.build(surface);
+  const mesh: IAutoMovieMesh = AutoMovieEngineGeometry.buildPolyhedron(
+    hull.faces.map((face: IAutoMoviePhysicalHullFaces.IFace): readonly IAutoMovieVector3[] => face.loop),
+  );
+  const indices: number[] = [];
+  const weights: number[] = [];
+  for (let i: number = 0; i < mesh.positions.length; i += 3) {
+    const x: number = mesh.positions[i]! / across;
+    const z: number = mesh.positions[i + 2]! / across;
+    // The crown's projected disk is the incircle of the equilateral triangle
+    // with vertices at twice its radius along the three stem bearings.
+    const shares: number[] = bearings.map(
+      (axis: IAutoMovieVector3): number => Math.max(0, 1 + x * axis.x + z * axis.z),
+    );
+    const sum: number = shares[0]! + shares[1]! + shares[2]!;
+    indices.push(0, 1, 2, 0);
+    weights.push(shares[0]! / sum, shares[1]! / sum, shares[2]! / sum, 0);
+  }
+  builder.partSkin(
+    "crown",
+    mesh,
+    { joints, boneIndices: indices, weights },
+    { color: FOLIAGE },
+  );
   return builder.build(d.mass);
 }
 
