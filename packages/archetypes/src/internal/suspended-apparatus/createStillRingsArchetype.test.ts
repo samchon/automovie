@@ -24,19 +24,37 @@ function ringParts(side: "left" | "right"): string[] {
   return Array.from({ length: SECTIONS }, (_, i: number): string => `${side}-ring-${i}`);
 }
 
-function band(name: keyof typeof NORMS, measure: (rings: Rings) => number) {
-  return { name, minimum: NORMS[name][0], maximum: NORMS[name][1], source: "FIG norms", measure: (s: number): number => measure(requireArchetypeFixture(createStillRingsArchetype({}, s))) };
-}
-
 describe("createStillRingsArchetype", (): void => {
   test("draws the rings, their spacing and the straps across the norms", (): void => {
+    const names: readonly (keyof typeof NORMS)[] = [
+      "opening",
+      "diameter",
+      "spacing",
+      "strapLength",
+    ];
+    const left: string[] = ringParts("left");
     assert.deepEqual(
-      archetypeBandSweep([
-        band("opening", (r) => archetypeExtent(r, "x", ringParts("left")).size - 2 * archetypeExtent(r, "z", ringParts("left")).size),
-        band("diameter", (r) => archetypeExtent(r, "z", ringParts("left")).size),
-        band("spacing", (r) => r.affordance("leftPivot").frame.translation.x - r.affordance("rightPivot").frame.translation.x),
-        band("strapLength", (r) => archetypeExtent(r, "y", ["left-strap"]).size),
-      ]),
+      archetypeBandSweep.measure(
+        names.map((name): archetypeBandSweep.IRow<Record<keyof typeof NORMS, number>> => ({
+          name,
+          minimum: NORMS[name][0],
+          maximum: NORMS[name][1],
+          source: "FIG norms",
+          measure: (measured) => measured[name],
+        })),
+        (seed) => {
+          const rings: Rings = requireArchetypeFixture(createStillRingsArchetype({}, seed));
+          const shapes = rings.shapes();
+          const diameter: number = archetypeExtent(shapes, "z", left).size;
+          return {
+            opening: archetypeExtent(shapes, "x", left).size - 2 * diameter,
+            diameter,
+            spacing: rings.affordance("leftPivot").frame.translation.x -
+              rings.affordance("rightPivot").frame.translation.x,
+            strapLength: archetypeExtent(shapes, "y", ["left-strap"]).size,
+          };
+        },
+      ),
       [],
     );
   });

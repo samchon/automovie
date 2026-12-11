@@ -52,16 +52,24 @@ function downwardMeshTravel(parts: readonly IAutoMovieModelPart[], from: IAutoMo
 const WALLS: readonly string[] = Array.from({ length: 16 }, (_, i: number): string => `wall-${i}`);
 
 test("draws each vessel's height, diameter and weight inside its read band", (): void => {
-  const rows: archetypeBandSweep.IRow[] = [];
+  const findings: string[] = [];
   for (const kind of ["cup", "pitcher"] satisfies ("cup" | "pitcher")[]) {
     const bands = POUR_VESSEL_BANDS[kind];
-    rows.push(
-      { name: `${kind} height`, ...bands.height, measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createPourVesselArchetype({ kind }, s)), "y", WALLS).high },
-      { name: `${kind} diameter`, ...bands.diameter, measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createPourVesselArchetype({ kind }, s)), "x", WALLS).size },
-      { name: `${kind} mass`, ...bands.mass, measure: (s: number): number => requireArchetypeFixture(createPourVesselArchetype({ kind }, s)).body.mass },
+    findings.push(
+      ...archetypeBandSweep.measure<{ shapes: IAutoMoviePhysicalShape[]; mass: number }>(
+        [
+          { name: `${kind} height`, ...bands.height, measure: ({ shapes }) => archetypeExtent(shapes, "y", WALLS).high },
+          { name: `${kind} diameter`, ...bands.diameter, measure: ({ shapes }) => archetypeExtent(shapes, "x", WALLS).size },
+          { name: `${kind} mass`, ...bands.mass, measure: ({ mass }) => mass },
+        ],
+        (seed) => {
+          const vessel = requireArchetypeFixture(createPourVesselArchetype({ kind }, seed));
+          return { shapes: vessel.shapes(), mass: vessel.body.mass };
+        },
+      ),
     );
   }
-  assert.deepEqual(archetypeBandSweep(rows), []);
+  assert.deepEqual(findings, []);
   assert.equal(JSON.stringify(requireArchetypeFixture(createPourVesselArchetype({ kind: "cup" }, 1004))), JSON.stringify(requireArchetypeFixture(createPourVesselArchetype({ kind: "cup" }, 1004))));
 });
 
