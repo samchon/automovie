@@ -22,6 +22,8 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieLoftViewSource,
   IAutoMovieMotionError,
+  IAutoMoviePhysicalCoupledTargetError,
+  IAutoMoviePhysicalPlaybackError,
   IAutoMovieProductionCheckValidation,
   IAutoMovieRecoveryError,
   IAutoMovieRetainedRootError,
@@ -59,6 +61,8 @@ type DomainError =
   | IAutoMovieGeometryError
   | IAutoMovieInspectionError
   | IAutoMovieMotionError
+  | IAutoMoviePhysicalCoupledTargetError
+  | IAutoMoviePhysicalPlaybackError
   | IAutoMovieRecoveryError
   | IAutoMovieRouteError
   | IAutoMovieScheduleCallbackError
@@ -71,6 +75,8 @@ export type ValidationContract = readonly [
   Assert<Equal<IAutoMovieError, DomainError>>,
   Assert<Equal<keyof IAutoMovieError.Mapper, IAutoMovieError["domain"]>>,
   Assert<Equal<IAutoMovieError.Mapper["authoring"], IAutoMovieAuthoringDiagnostic>>,
+  Assert<Equal<IAutoMovieError.Mapper["physical-coupled-target"], IAutoMoviePhysicalCoupledTargetError>>,
+  Assert<Equal<IAutoMovieError.Mapper["physical-playback"], IAutoMoviePhysicalPlaybackError>>,
   Assert<Equal<IAutoMovieError.Mapper["schedule"], IAutoMovieScheduleError | IAutoMovieScheduleCallbackError>>,
   Assert<Equal<IAutoMovieError.Mapper["semantic-mask"], IAutoMovieSemanticMaskError>>,
   Assert<Equal<IAutoMovieError.Mapper["trajectory-integration"], IAutoMovieTrajectoryIntegrationError>>,
