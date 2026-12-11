@@ -6,12 +6,14 @@ describe("SceneBuildTypes.ActionParams", () => {
   /**
    * A bound name takes its template's params alone.
    *
-   * A record in the deleted lexicon's shape on a bound name type-checked and
-   * then failed inside the template at bake. The test build checks these
-   * types, so a bound name that admits the lexicon's params again fails it.
+   * The face template owns its canonical and supported saved forms. The
+   * test build rejects an unrecognized contact and keeps the former sip.
    */
   test("types a bound name by its template's params alone", () => {
-    expectTypeOf<{ kind: "sip" }>().not.toExtend<
+    expectTypeOf<{ kind: "sip" }>().toExtend<
+      SceneBuildTypes.ActionParams<"handToFace">
+    >();
+    expectTypeOf<{ kind: "teleport" }>().not.toExtend<
       SceneBuildTypes.ActionParams<"handToFace">
     >();
     expectTypeOf<{ duration: number; style: "boxing" }>().toExtend<

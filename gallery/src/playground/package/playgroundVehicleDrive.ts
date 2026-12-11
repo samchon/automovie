@@ -6,6 +6,7 @@ import type {
   IAutoMovieEntity,
   IAutoMovieModel,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionGround,
   IAutoMovieMotionPose,
   IAutoMovieMotionTrajectory,
   IAutoMovieVehicle,
@@ -31,6 +32,7 @@ import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
  * @param vehicle Its vehicle sheet, such as `AutoMovieArchetypeCar.vehicle`'s.
  * @param trajectory The trajectory its root follows.
  * @param subject The placed subject named in a refusal.
+ * @param surface The carrier's moving support surface, when authored.
  * @returns The ride reader.
  * @throws {Error} With the refusal's reason and fix when the trajectory or the
  *   vehicle law refuses it.
@@ -40,6 +42,7 @@ export function playgroundVehicleDrive(
   vehicle: IAutoMovieVehicle,
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
   subject: string,
+  surface?: (time: number) => IAutoMovieMotionGround,
 ): ArchetypeRegistry.IRide {
   const planned: IAutoMovieMotionTrajectory.IPlan =
     PlaygroundConstraintRefusal.read(
@@ -48,7 +51,12 @@ export function playgroundVehicleDrive(
     );
   const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(model);
   const plan: IAutoMovieMotionEntityPlan<string> = PlaygroundConstraintRefusal.read(
-    AutoMovieMotionVehicle.drive({ entity, vehicle, trajectory: planned }),
+    AutoMovieMotionVehicle.drive({
+      entity,
+      vehicle,
+      trajectory: planned,
+      ...(surface === undefined ? {} : { surface }),
+    }),
     subject,
   );
   return {

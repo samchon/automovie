@@ -12,6 +12,7 @@ import { PlaygroundBodies } from "./PlaygroundBodies";
 import { PlaygroundChain } from "./PlaygroundChain";
 import { PlaygroundObjects } from "./PlaygroundObjects";
 import { playgroundObjectInstants } from "./playgroundObjectInstants";
+import { playgroundWaterLaw } from "./playgroundWaterLaw";
 
 /**
  * Builds the `AutoMovieMotionHumanPerformance` of a composition, which
@@ -69,22 +70,33 @@ export namespace PlaygroundPerformance {
   }
 
   /** Prepare a composition and expose the SDK's located result before sampling. */
-  export function prepare(composition: IPlaygroundComposition): IResult {
+  export function prepare(
+    composition: IPlaygroundComposition,
+    oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean> =
+      playgroundWaterLaw.oceans(composition),
+  ): IResult {
     const waits: Set<string> = playgroundObjectInstants.waiting(composition);
-    if (waits.size === 0) return once(composition);
+    if (waits.size === 0) return once(composition, oceans);
     playgroundObjectInstants.check(composition, waits);
     const held: IResult = once(
       playgroundObjectInstants.held(composition, waits),
+      oceans,
     );
     if (!held.success) return held;
-    return once(playgroundObjectInstants.placed(composition, held.data.performance));
+    return once(
+      playgroundObjectInstants.placed(composition, held.data.performance),
+      oceans,
+    );
   }
 
   /*
    * Build a composition whose objects wait on no unplaced instant, or hold
    * while they do.
    */
-  function once(composition: IPlaygroundComposition): IResult {
+  function once(
+    composition: IPlaygroundComposition,
+    oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
+  ): IResult {
     const node = PlaygroundChain.build(composition);
     const figures: IFigure[] = [];
     const input: IAutoMovieMotionHumanPerformance.IInput = {
@@ -123,6 +135,7 @@ export namespace PlaygroundPerformance {
         composition.objects ?? [],
         composition.performers,
         gaits,
+        oceans,
       );
 
     // The authored cue tracks and each ridden animal's own gait track reach the performance as one set of tracks.

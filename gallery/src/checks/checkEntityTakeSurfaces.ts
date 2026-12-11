@@ -7,7 +7,7 @@ import type { ITake } from "../takes/structures/ITake";
 
 /** Check that the displayed surface laws animate and survive the baked value. */
 export function checkEntityTakeSurfaces(
-  motion: IPlaygroundComposition.IEntityMotion,
+  motion: Pick<IPlaygroundComposition.IEntityMotion, "water" | "cloth">,
   take: ITake,
   baked: ITake,
 ): void {

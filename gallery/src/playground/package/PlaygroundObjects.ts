@@ -15,6 +15,7 @@ import type { IPlaygroundComposition } from "../structures/IPlaygroundCompositio
 import { PlaygroundBodies } from "./PlaygroundBodies";
 import { playgroundAidWalkAction } from "./playgroundAidWalkAction";
 import { playgroundVehicleTrajectory } from "./playgroundVehicleTrajectory";
+import type { playgroundWaterLaw } from "./playgroundWaterLaw";
 
 /**
  * The archetypes a composition places, as the props and seats its actions read,
@@ -42,6 +43,7 @@ export namespace PlaygroundObjects {
    * @param gaits Receives each ridden animal's own gait changes as the cue
    *   track `<subject>:gaits`, and each trajectory ride's other instants (`depart`,
    *   `stop` and the rest) as the cue track `<subject>:trajectory`.
+   * @param oceans The prepared surfaces available to hull trajectories.
    * @returns One prop per object; undefined when there are none.
    * @throws {Error} When objects are placed but the installed package cannot
    *   place them, or a producer is not exported.
@@ -50,6 +52,7 @@ export namespace PlaygroundObjects {
     objects: readonly IPlaygroundComposition.IObject[],
     performers: readonly IPlaygroundComposition.IPerformer[],
     gaits: Record<string, IPlaygroundComposition.ICue[]> = {},
+    oceans?: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
   ): IAutoMovieMotionHumanProp[] | undefined {
     if (objects.length === 0) return undefined;
     const human: typeof motions.AutoMovieMotionHumanObject =
@@ -71,7 +74,7 @@ export namespace PlaygroundObjects {
         const rest: SceneArchetype.Model =
           fitting?.model ?? SceneArchetype.model(object);
         const travel: playgroundVehicleTrajectory.ITrajectory | undefined =
-          playgroundVehicleTrajectory(object, rest);
+          playgroundVehicleTrajectory(object, rest, oceans);
         if (travel !== undefined && travel.gaits.length > 0)
           gaits[`${object.subject}:gaits`] = travel.gaits;
         if (travel !== undefined && travel.instants.length > 0)

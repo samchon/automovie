@@ -10,6 +10,7 @@ import type { IScene } from "../scenes/structures/IScene";
 import { TakeCompute } from "../takes/package/TakeCompute";
 import type { ITake } from "../takes/structures/ITake";
 import { checkEntityTake } from "./checkEntityTake";
+import { checkEntityTakeSurfaces } from "./checkEntityTakeSurfaces";
 
 /**
  * Play every published take of the named scenes the way the take worker does,
@@ -172,12 +173,14 @@ export namespace checkSceneTakes {
     const baked: ITake = BakedTake.decode(encoded ?? BakedTake.encode(result));
     if (baked.duration !== result.duration)
       return refuse("the baked duration changed");
-    if (composition.entityMotion !== undefined)
-      try {
+    try {
+      if (composition.entityMotion !== undefined)
         checkEntityTake(composition.entityMotion, result, baked);
-      } catch (error: unknown) {
-        return refuse(error instanceof Error ? error.message : String(error));
-      }
+      else if (composition.water !== undefined)
+        checkEntityTakeSurfaces(composition, result, baked);
+    } catch (error: unknown) {
+      return refuse(error instanceof Error ? error.message : String(error));
+    }
     return (job: ITakeJob): IResult.ISuccess => {
       const found: IScene = scene(job.id);
       return {

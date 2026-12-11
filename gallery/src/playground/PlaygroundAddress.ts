@@ -88,7 +88,14 @@ export namespace PlaygroundAddress {
           record(mutual.params),
       ) ||
       (composition.entityMotion !== undefined &&
-        !entityMotion(composition.entityMotion))
+        !entityMotion(composition.entityMotion)) ||
+      (composition.water !== undefined &&
+        (composition.entityMotion !== undefined ||
+          !Array.isArray(composition.water) ||
+          !composition.water.every((law: unknown): boolean =>
+            record(law) && law.name === "AutoMovieMotionWave.ocean" &&
+            token(law.subject) && record(law.params),
+          )))
     )
       throw new Error("The address carries a composition that cannot be read");
     admitForces(composition);
@@ -365,6 +372,11 @@ export namespace PlaygroundAddress {
           value[field] === undefined || numeric(value[field]),
       ) &&
       (value.at === undefined || seconds(value.at)) &&
+      (value.water === undefined || token(value.water)) &&
+      (value.row === undefined ||
+        (record(value.row) && numeric(value.row.stroke) &&
+          numeric(value.row.driveEnd) && numeric(value.row.recoveryStart) &&
+          numeric(value.row.bladeClearance))) &&
       (value.speeds === undefined ||
         (Array.isArray(value.speeds) && value.speeds.every(numeric)))
     );

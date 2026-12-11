@@ -7,6 +7,7 @@ import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IScene } from "../../scenes/structures/IScene";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { playgroundVehicleTrajectory } from "./playgroundVehicleTrajectory";
+import { playgroundWaterLaw } from "./playgroundWaterLaw";
 
 /**
  * Every scene object given a trajectory names a producer the playground rides.
@@ -29,22 +30,27 @@ import { playgroundVehicleTrajectory } from "./playgroundVehicleTrajectory";
  */
 describe("playgroundVehicleTrajectory", (): void => {
   test("rides every producer a scene gives a trajectory", (): void => {
-    const ridden: [string, IPlaygroundComposition.IObject][] = SCENES.flatMap(
-      (scene: IScene): [string, IPlaygroundComposition.IObject][] =>
-        (scene.composition?.objects ?? [])
-          .filter((object: IPlaygroundComposition.IObject): boolean => object.trajectory !== undefined)
-          .map((object: IPlaygroundComposition.IObject): [string, IPlaygroundComposition.IObject] => [scene.id, object]),
-    );
-    assert.ok(ridden.length > 0, "the catalog rides at least one object");
     const failures: string[] = [];
-    for (const [scene, object] of ridden) {
-      const at: string = `${scene} ${object.subject} (${object.producer})`;
-      try {
-        ArchetypeRegistry.trajectoryExpression(object.producer);
-        assert.ok(playgroundVehicleTrajectory(object, SceneArchetype.model(object)) !== undefined);
-      } catch (error: unknown) {
-        failures.push(`${at}: ${error instanceof Error ? error.message : String(error)}`);
+    let ridden: number = 0;
+    for (const scene of SCENES) {
+      const composition: IPlaygroundComposition | null = scene.composition;
+      if (composition === null) continue;
+      const oceans = playgroundWaterLaw.oceans(composition);
+      for (const object of composition.objects ?? []) {
+        if (object.trajectory === undefined) continue;
+        ++ridden;
+        const at: string = `${scene.id} ${object.subject} (${object.producer})`;
+        try {
+          ArchetypeRegistry.trajectoryExpression(object.producer);
+          assert.ok(
+            playgroundVehicleTrajectory(object, SceneArchetype.model(object), oceans),
+          );
+        } catch (error: unknown) {
+          failures.push(`${at}: ${error instanceof Error ? error.message : String(error)}`);
+        }
       }
+      }
+    assert.ok(ridden > 0, "the catalog rides at least one object");
     }
     assert.deepEqual(failures, []);
   });

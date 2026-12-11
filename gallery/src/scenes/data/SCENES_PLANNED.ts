@@ -1,9 +1,16 @@
 import {
   AutoMovieArchetypeCar,
+  type AutoMovieArchetypeDoubleScull,
   AutoMovieArchetypePoolEdge,
+  AutoMovieArchetypeSpoon,
 } from "@automovie/archetypes";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanStepMediumWater,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -22,6 +29,7 @@ const {
   person,
   planned,
   scene,
+  seat,
   sheathed,
   to,
 }: typeof SceneBuild = SceneBuild;
@@ -628,19 +636,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         "an assembly towed by a harness, a draw and loose aimed in the support's frame",
     },
   ),
-  planned(
-    {
-      id: "rowing",
-      title: "Rowing on a swell",
-      summary: "Two rowers pull a rowboat over a seeded swell.",
-      setting: "ride",
-      needs: [4954],
-    },
-    {
-      cast: "two rowers; a rowboat",
-      pieces: "rowing on a boat that rides a seeded swell",
-    },
-  ),
+  rowing(),
   planned(
     {
       id: "throwing-weapons",
@@ -755,19 +751,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       ...armoured("tor"),
     ],
   ),
-  planned(
-    {
-      id: "dinner",
-      title: "Dinner",
-      summary: "Four diners at a lit table pass dishes, eat and drink.",
-      setting: "everyday",
-      needs: [4957],
-    },
-    {
-      cast: "four diners; tableware, food, lights",
-      pieces: "tableware, food and lights as kinds",
-    },
-  ),
+  dinner(),
   planned(
     {
       id: "dog-and-ox",
@@ -1234,3 +1218,188 @@ export const SCENES_PLANNED: readonly IScene[] = [
     },
   ),
 ];
+
+/** Two separately supported rowers ride the same hull and stroke. */
+function rowing(): IScene {
+  const scull: IPlaygroundComposition.IObject = {
+    ...object("scull", "createDoubleScull", undefined, 0, 0),
+    trajectory: {
+      legs: [{ kind: "straight", length: 12 }],
+      cruise: 1.3,
+      acceleration: 0.3,
+      deceleration: 0.3,
+      water: "swell",
+      row: {
+        stroke: 2.4,
+        driveEnd: 0.7,
+        recoveryStart: 0.25,
+        bladeClearance: 0.04,
+      },
+    },
+  };
+  const staged: IScene = scene(
+    {
+      id: "rowing",
+      title: "Rowing on a swell",
+      summary: "Two rowers pull a double scull across a seeded swell.",
+      setting: "ride",
+      roles: { bow: "bow rower", stroke: "stroke rower" },
+      needs: [],
+    },
+    "rowing",
+    [
+      rower("bow", "m1", 0.36),
+      rower("stroke", "m2", -1.43),
+    ],
+    [scull, object("swell", "createPoolWater", undefined, 0, 6, 0, 0, {
+      width: 10,
+      length: 25,
+    })],
+  );
+  return {
+    ...staged,
+    composition: {
+      ...staged.composition!,
+      water: [{
+        name: "AutoMovieMotionWave.ocean",
+        subject: "swell",
+        params: {
+          type: "sea",
+          level: 0,
+          wind: { x: 1.2, y: 0, z: 2.4 },
+          shortest: 4.5,
+          count: 12,
+          choppiness: 0.25,
+          seed: "rowing",
+        },
+      }],
+    },
+  };
+
+  function rower(
+    station: AutoMovieArchetypeDoubleScull.Station,
+    body: string,
+    z: number,
+  ): SceneBuild.Performer {
+    const seatName = `${station}Seat`;
+    return person(station, body, 0, z, 180, [
+      act("sitCarried", { seat: seat("scull", seatName), hold: 0.1 }),
+      act(
+        "rideSeated",
+        {
+          on: "scull",
+          duration: 18,
+          seat: seatName,
+          feet: { left: `${station}LeftFoot`, right: `${station}RightFoot` },
+          placeFeet: true,
+          hands: { left: `${station}LeftHandle`, right: `${station}RightHandle` },
+        },
+        { until: { type: "anchor-event", of: "scull:trajectory", event: "stop" } },
+      ),
+    ]);
+  }
+}
+
+/** Serve the dish on one cue and bring the spoon's mounted portion to the mouth. */
+function dinner(): IScene {
+  const table: number = 0.736;
+  // The 20 mm side plate supports the spoon's bowl, face up ahead of Cam.
+  const ready: IAutoMovieRigidTransform = {
+    position: { x: -0.22, y: table + 0.021, z: 0.39 },
+    rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+  };
+  const loaded: IAutoMovieRigidTransform = {
+    ...ready,
+    position: { ...ready.position, z: 0.36 },
+  };
+  const lifted: IAutoMovieRigidTransform = {
+    ...loaded,
+    position: { ...loaded.position, y: table + 0.09 },
+  };
+  const morsel: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    loaded.position,
+    AutoMovieEngineQuaternion.rotateVector(
+      loaded.rotation,
+      AutoMovieArchetypeSpoon.create().affordance("face").frame.translation,
+    ),
+  );
+  return scene(
+    {
+      id: "dinner",
+      title: "Dinner",
+      summary: "Four diners pass a platter, raise a spoonful and drink under a table lamp.",
+      setting: "everyday",
+      roles: { ade: "host", ben: "guest", cam: "guest", dee: "guest" },
+      needs: [],
+      practicalLights: [{
+        prop: "lamp",
+        emitter: "light",
+        on: { subject: "ade", action: "dinner-seated", event: "seatContact" },
+        color: 0xffdf9d,
+        intensity: 8,
+      }],
+    },
+    "dinner",
+    [
+      person("ade", "m1", -0.36, -0.63, 0, [
+        act("everydaySit", { seat: seat("seatA"), hold: 0.4 }, { anchor: "dinner-seated" }),
+        act("pickUp", { prop: "platter", handle: "rightRim", hand: "right" }),
+        act(
+          "putDown",
+          { prop: "platter", to: { x: 0, y: table, z: -0.27 }, yaw: 0, hand: "right" },
+          { anchor: "dinner-pass" },
+        ),
+      ]),
+      person("ben", "f1", 0.36, -0.63, 0, [
+        act("everydaySit", { seat: seat("seatB"), hold: 0.4 }),
+        act(
+          "pickUp",
+          { prop: "platter", handle: "leftRim", hand: "right" },
+          { sync: { of: "dinner-pass", event: "release" } },
+        ),
+        act("putDown", { prop: "platter", to: { x: 0.29, y: table, z: -0.25 }, yaw: 0, hand: "right" }),
+      ]),
+      person("cam", "m2", -0.36, 0.63, 180, [
+        act("everydaySit", { seat: seat("seatC"), hold: 0.4 }),
+        act("pickUp", { prop: "spoon", handle: "grip", hand: "right", lift: 0 }),
+        act("scoop", {
+          spoon: "spoon",
+          side: "right",
+          frame: {
+            type: "world",
+            transform: { position: to(0, 0), rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          },
+          ready,
+          loaded,
+          lifted,
+          scoopSeconds: 0.4,
+          liftSeconds: 0.55,
+          food: { prop: "morsel", point: "face" },
+        }),
+        act("handToFace", { kind: "eat", prop: "spoon", point: "face", hand: "right" }),
+      ]),
+      person("dee", "f2", 0.36, 0.63, 180, [
+        act("everydaySit", { seat: seat("seatD"), hold: 0.6 }),
+        act("pickUp", { prop: "mug", handle: "handle" }),
+        act("handToFace", { contact: { type: "drink", prop: "mug" } }),
+        act("putDown", { prop: "mug", to: { x: 0.27, y: table, z: 0.27 } }),
+      ]),
+    ],
+    [
+      object("table", "createTable", "dining", 0, 0, 0, 0, { height: table, length: 1.2 }),
+      object("seatA", "createSeat", "dining", -0.36, -0.66),
+      object("seatB", "createSeat", "dining", 0.36, -0.66),
+      object("seatC", "createSeat", "dining", -0.36, 0.66, 180),
+      object("seatD", "createSeat", "dining", 0.36, 0.66, 180),
+      object("platter", "createTableware", "platter", -0.31, -0.27, 0, table),
+      object("plate", "createTableware", "plate", -0.22, 0.22, 0, table),
+      {
+        ...object("spoon", "createSpoon", undefined, ready.position.x, ready.position.z, 0, ready.position.y),
+        rotation: ready.rotation,
+      },
+      object("morsel", "createFoodPortion", "morsel", morsel.x, morsel.z, 0, morsel.y),
+      object("mug", "createDrinkware", "mug", 0.27, 0.27, 180, table),
+      object("lamp", "createLight", "tableLamp", 0.46, 0.02, 0, table),
+    ],
+  );
+}

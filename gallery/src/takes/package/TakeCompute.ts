@@ -24,6 +24,7 @@ import { PlaygroundConstraintRefusal } from "../../playground/package/Playground
 import { PlaygroundMotionRefusal } from "../../playground/package/PlaygroundMotionRefusal";
 import { PlaygroundObjects } from "../../playground/package/PlaygroundObjects";
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
+import { playgroundWaterLaw } from "../../playground/package/playgroundWaterLaw";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IPlaygroundRefusal } from "../../playground/structures/IPlaygroundRefusal";
 import type { IPlaygroundTimeline } from "../../playground/structures/IPlaygroundTimeline";
@@ -159,6 +160,8 @@ export namespace TakeCompute {
   ): ITake | IPlaygroundRefusal {
     if (composition.entityMotion !== undefined) {
       try {
+        if (composition.water !== undefined)
+          throw new Error("An entity study declares its water with its entity laws");
         return takeEntityMotion(
           composition,
           composition.entityMotion,
@@ -173,6 +176,7 @@ export namespace TakeCompute {
       }
     }
     let built: PlaygroundPerformance.IBuilt;
+    let oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>;
     const frames: SceneTrack.IPlacement[][][] = [];
     const objects: IPlaygroundComposition.IObject[] = composition.objects ?? [];
     const props: string[] = objects.map(
@@ -184,8 +188,13 @@ export namespace TakeCompute {
     const started: number = observe === undefined ? 0 : performance.now();
     let prepared: number = 0;
     let sampling: boolean = false;
+    const waterTimes: number[] = [];
     try {
-      const result: PlaygroundPerformance.IResult = PlaygroundPerformance.prepare(composition);
+      oceans = playgroundWaterLaw.oceans(composition);
+      const result: PlaygroundPerformance.IResult = PlaygroundPerformance.prepare(
+        composition,
+        oceans,
+      );
       if (!result.success) return motionRefusals(result.errors);
       built = result.data;
       if (observe !== undefined) prepared = performance.now();
@@ -209,6 +218,7 @@ export namespace TakeCompute {
       sampling = true;
       for (let k: number = 0; k <= lastFrame; k++) {
         const seconds: number = AutoMovieRenderFrameGrid.time(k, duration, fps);
+        if (oceans.size > 0) waterTimes.push(seconds);
         frames.push([
           ...built.figures.map(
             (
@@ -228,6 +238,11 @@ export namespace TakeCompute {
     } catch (error) {
       return refusal(error, sampling ? "sampling the human take" : "preparing the human take");
     }
+    const water: ITake.IWater[] = Array.from(
+      oceans.values(),
+      ({ law, object, surface }) =>
+        playgroundWaterLaw(law, object, built.performance.end, undefined, surface)(waterTimes),
+    );
     const sampled: number = observe === undefined ? 0 : performance.now();
     // A wearer's measure travels with the take only for the pieces fitted to
     // it, so a page draws them without the body.
@@ -275,6 +290,7 @@ export namespace TakeCompute {
       reflection: [...AutoMovieHumanCanonicalBody.REFLECTION],
       figures,
       props,
+      ...(water.length === 0 ? {} : { water }),
       timeline: timeline(built.performance, composition),
     };
     retain?.(built.performance);

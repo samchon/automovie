@@ -21,3 +21,9 @@ export type IPlaygroundWaterLaw =
       subject: string;
       params: { hull: string; speed: number; height: number };
     };
+
+/** A continuous water field shared by a hull and the displayed surface. */
+export type IPlaygroundOcean = Extract<
+  IPlaygroundWaterLaw,
+  { name: "AutoMovieMotionWave.ocean" }
+>;

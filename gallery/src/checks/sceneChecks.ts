@@ -52,7 +52,7 @@ export namespace sceneChecks {
   /** Each named check; all run, so one failure does not hide another. */
   export const CHECKS: readonly ICheck[] = [
     {
-      name: "office and Fall and Rise",
+      name: "office, Fall and Rise, and Dinner",
       readers: checkEverydayScenes.READERS,
       probe: checkEverydayScenes.probe,
     },

@@ -10,7 +10,7 @@ import { AutoMovieMotionSail, AutoMovieMotionWave } from "@automovie/motions";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { ITake } from "../../takes/structures/ITake";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
-import type { IPlaygroundWaterLaw } from "../structures/IPlaygroundWaterLaw";
+import type { IPlaygroundOcean, IPlaygroundWaterLaw } from "../structures/IPlaygroundWaterLaw";
 
 /** Prepare a fixed footprint once, then read the law's visible surface by time. */
 export function playgroundWaterLaw(
@@ -18,6 +18,7 @@ export function playgroundWaterLaw(
   object: IPlaygroundComposition.IObject,
   end: number,
   hull?: { length: number; heading: number },
+  preparedOcean?: playgroundWaterLaw.IOcean,
 ): (seconds: readonly number[], roots?: readonly IAutoMovieVector3[]) => ITake.IWater {
   if (object.producer !== "createPoolWater" || object.yaw !== 0 || object.rotation !== undefined)
     throw new Error(`${law.name} needs a level stock pool aligned to the world axes`);
@@ -25,6 +26,17 @@ export function playgroundWaterLaw(
   if (width === undefined || length === undefined)
     throw new Error("The water archetype did not declare its footprint");
   const cellCount: number = law.name === "AutoMovieMotionSail.prepareWake" ? 41 : 17;
+  // The wave mesh resolves at least four cells per shortest authored wave.
+  const spacing: number | undefined =
+    preparedOcean === undefined || law.name !== "AutoMovieMotionWave.ocean"
+      ? undefined
+      : (law.params.type === "sea"
+          ? law.params.shortest
+          : Math.min(...law.params.waves.map(({ length: wave }) => wave))) / 4;
+  const columns: number =
+    spacing === undefined ? cellCount : Math.max(cellCount, Math.ceil(width / spacing));
+  const rows: number =
+    spacing === undefined ? cellCount : Math.max(cellCount, Math.ceil(length / spacing));
   const depth: number = 0.2;
   const level: number = object.y ?? 0;
   const dt: number = 1 / 30;
@@ -33,8 +45,8 @@ export function playgroundWaterLaw(
     version: 1,
     units: "meter",
     grid: {
-      columns: cellCount, rows: cellCount,
-      cellX: width / cellCount, cellZ: length / cellCount,
+      columns, rows,
+      cellX: width / columns, cellZ: length / rows,
       origin: { x: object.x - width / 2, y: level - depth, z: object.z - length / 2 },
     },
     solver: {
@@ -42,13 +54,13 @@ export function playgroundWaterLaw(
       referenceDepth: depth, maxSteps: Math.ceil(end / dt),
     },
     boundaries: { xMin: "wall", xMax: "wall", zMin: "wall", zMax: "wall" },
-    bed: new Array<number>(cellCount ** 2).fill(0),
-    depth: new Array<number>(cellCount ** 2).fill(depth),
-    solid: new Array<boolean>(cellCount ** 2).fill(false),
+    bed: new Array<number>(columns * rows).fill(0),
+    depth: new Array<number>(columns * rows).fill(depth),
+    solid: new Array<boolean>(columns * rows).fill(false),
     drains: [],
     sources: [],
     sprays: law.name === "AutoMovieMotionWave.spray" ? [{
-      ...law.params, column: Math.floor(cellCount / 2), row: Math.floor(cellCount / 2),
+      ...law.params, column: Math.floor(columns / 2), row: Math.floor(rows / 2),
     }] : [],
   };
   const valid = AutoMovieEngineFluid.validateFluidDomain({ domain });
@@ -107,11 +119,10 @@ export function playgroundWaterLaw(
       }),
     });
   }
-  const water = AutoMovieMotionWave.ocean({ ...law.params, level: level + law.params.level });
-  if (!water.success) throw new Error(`${water.axis}: ${water.fix}`);
+  const water: playgroundWaterLaw.IOcean = preparedOcean ?? ocean(law, object);
   const bounds = rest.bounds!;
-  const minimum: IAutoMovieVector3 = { ...bounds.min, y: level + law.params.level - water.value.crest };
-  const maximum: IAutoMovieVector3 = { ...bounds.max, y: level + law.params.level + water.value.crest };
+  const minimum: IAutoMovieVector3 = { ...bounds.min, y: level + law.params.level - water.crest };
+  const maximum: IAutoMovieVector3 = { ...bounds.max, y: level + law.params.level + water.crest };
   return (seconds: readonly number[]): ITake.IWater => ({
     subject: object.subject,
     topology: { indices: rest.mesh.indices, uvs: rest.mesh.uvs },
@@ -120,7 +131,7 @@ export function playgroundWaterLaw(
       const normals: number[] = [];
       const flow: number[] = [];
       for (let i: number = 0; i < positions.length; i += 3) {
-        const sample = water.value.at(positions[i]!, positions[i + 2]!, time);
+        const sample = water.at(positions[i]!, positions[i + 2]!, time);
         positions[i + 1] = sample.height;
         normals.push(jsonZero(sample.normal.x), jsonZero(sample.normal.y), jsonZero(sample.normal.z));
         flow.push(jsonZero(sample.velocity.x), jsonZero(sample.velocity.z));
@@ -133,6 +144,50 @@ export function playgroundWaterLaw(
       };
     }),
   });
+}
+
+export namespace playgroundWaterLaw {
+  /** The numerical surface prepared by the ocean law. */
+  export type IOcean = Extract<
+    ReturnType<typeof AutoMovieMotionWave.ocean>,
+    { success: true }
+  >["value"];
+
+  /** One authored field and the placed footprint it fills. */
+  export interface IPlacedOcean {
+    law: IPlaygroundOcean;
+    object: IPlaygroundComposition.IObject;
+    surface: IOcean;
+  }
+
+  /** Prepare each ocean once for both carrier placement and take sampling. */
+  export function oceans(
+    composition: IPlaygroundComposition,
+  ): ReadonlyMap<string, IPlacedOcean> {
+    const prepared: Map<string, IPlacedOcean> = new Map();
+    for (const law of composition.water ?? []) {
+      const object = composition.objects?.find(({ subject }) => subject === law.subject);
+      if (object === undefined || object.producer !== "createPoolWater" ||
+          object.yaw !== 0 || object.rotation !== undefined)
+        throw new Error(`${law.subject} needs a level stock pool aligned to the world axes`);
+      if (prepared.has(law.subject)) throw new Error(`${law.subject} has more than one ocean field`);
+      prepared.set(law.subject, { law, object, surface: ocean(law, object) });
+    }
+    return prepared;
+  }
+}
+
+/** Bind a declared ocean to its footprint's world waterline. */
+function ocean(
+  law: IPlaygroundOcean,
+  object: IPlaygroundComposition.IObject,
+): playgroundWaterLaw.IOcean {
+  const result = AutoMovieMotionWave.ocean({
+    ...law.params,
+    level: (object.y ?? 0) + law.params.level,
+  });
+  if (!result.success) throw new Error(`${result.axis}: ${result.fix}`);
+  return result.value;
 }
 
 /** Signed zero has one geometry value in the baked JSON header. */

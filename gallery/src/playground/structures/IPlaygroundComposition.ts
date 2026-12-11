@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import type { IPlaygroundEntityGroupLaw } from "./IPlaygroundEntityGroupLaw";
 import type { IPlaygroundEntityLaw } from "./IPlaygroundEntityLaw";
-import type { IPlaygroundWaterLaw } from "./IPlaygroundWaterLaw";
+import type { IPlaygroundOcean, IPlaygroundWaterLaw } from "./IPlaygroundWaterLaw";
 
 /**
  * A composition as the playground holds it: plain data that the editor changes,
@@ -45,6 +45,9 @@ export interface IPlaygroundComposition {
 
   /** Entity laws for a scene with no human chain. */
   entityMotion?: IPlaygroundComposition.IEntityMotion;
+
+  /** Displayed ocean fields available to hull trajectories in a human scene. */
+  water?: IPlaygroundOcean[];
 
   /**
    * Authored impulses in world newton seconds at film seconds, as the public
@@ -171,6 +174,17 @@ export namespace IPlaygroundComposition {
     trajectory?: Omit<AutoMovieArchetypeTrajectory.ITrajectory, "start" | "time"> & {
       /** When it begins; film second 0 when absent. */
       at?: IPlaygroundComposition.Seconds;
+
+      /** The named ocean that supports this hull, when it follows a swell. */
+      water?: string;
+
+      /** The scull's distance per stroke and the intervals when its seats travel. */
+      row?: {
+        stroke: number;
+        driveEnd: number;
+        recoveryStart: number;
+        bladeClearance: number;
+      };
     };
 
     /**

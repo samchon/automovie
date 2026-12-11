@@ -1,6 +1,7 @@
 import type { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
 import * as archetypes from "@automovie/archetypes";
 import type {
+  IAutoMovieMotionGround,
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
@@ -11,6 +12,7 @@ import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { playgroundLeggedMove } from "./playgroundLeggedMove";
 import { playgroundVehicleDrive } from "./playgroundVehicleDrive";
+import type { playgroundWaterLaw } from "./playgroundWaterLaw";
 
 /**
  * Adapt an authored vehicle or ridden-animal trajectory to the performance's native
@@ -22,6 +24,7 @@ import { playgroundVehicleDrive } from "./playgroundVehicleDrive";
  *
  * @param object The vehicle and its placed trajectory.
  * @param model The same stationary archetype passed to the prop.
+ * @param oceans The named surfaces available to a hull.
  * @returns The trajectory reader and its tracks, absent for a stationary scene
  *   prop.
  * @throws {Error} If a fixed, worn, or unsupported prop names a vehicle trajectory.
@@ -29,6 +32,7 @@ import { playgroundVehicleDrive } from "./playgroundVehicleDrive";
 export function playgroundVehicleTrajectory(
   object: IPlaygroundComposition.IObject,
   model: SceneArchetype.Model,
+  oceans?: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
 ): playgroundVehicleTrajectory.ITrajectory | undefined {
   if (object.trajectory === undefined) {
     if (object.joints !== undefined)
@@ -49,19 +53,31 @@ export function playgroundVehicleTrajectory(
   // A trajectory waiting on an action instant not yet placed has not begun: the
   // vehicle holds at its start (`IPlaygroundComposition.Seconds`), every
   // second read as the trajectory's first.
-  const { at: authoredStart, ...route } = object.trajectory;
+  const { at: authoredStart, water, row, ...route } = object.trajectory;
   const begins: number | undefined = placed(authoredStart ?? 0);
   const trajectory: archetypes.AutoMovieArchetypeTrajectory.ITrajectory = {
     ...route,
     time: begins ?? 0,
     start: { x: object.x, z: object.z, heading: object.yaw },
   };
-  const ride: ArchetypeRegistry.IRide = buildRide(
-    object.producer,
-    model,
-    trajectory,
-    object.subject,
-  );
+  if (object.producer !== "createDoubleScull" && (water !== undefined || row !== undefined))
+    throw new Error(`${object.subject} does not supply a scull for this trajectory`);
+  let ride: ArchetypeRegistry.IRide;
+  if (object.producer === "createDoubleScull") {
+    const ocean = water === undefined ? undefined : oceans?.get(water)?.surface;
+    if (row === undefined || (water !== undefined && ocean === undefined))
+      throw new Error(`${object.subject} needs a stroke and each named ocean must be placed`);
+    const scull = model as Parameters<typeof archetypes.AutoMovieArchetypeDoubleScull.vehicle>[0];
+    ride = playgroundVehicleDrive(
+      scull,
+      archetypes.AutoMovieArchetypeDoubleScull.vehicle(scull, row),
+      trajectory,
+      object.subject,
+      ocean === undefined ? undefined : (time): IAutoMovieMotionGround => ({
+        height: (x, z): number => ocean.at(x, z, time).height,
+      }),
+    );
+  } else ride = buildRide(object.producer, model, trajectory, object.subject);
 
   // Every reader of one film second shares one native ride sample.
   let previous: number | undefined;

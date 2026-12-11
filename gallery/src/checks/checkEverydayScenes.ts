@@ -53,19 +53,21 @@ const BODIES: readonly number[] = [0, 2];
  * 2. On both published body combinations Dee's first recovery step lands on
  *    both soles, and her rise ends on both feet planted on the floor.
  * 3. Eve's palm holds her hip between the rise and the wipe.
- * 4. A push far beyond the feet's capture range refuses on the impulse.
+ * 4. Dinner's food stays on the spoon from its loading cue to the mouth.
+ * 5. A push far beyond the feet's capture range refuses on the impulse.
  *
- * Scenarios 1 to 3 read the office's first take and the two Fall and Rise takes
- * as their jobs play them; the probe plays scenario 4.
+ * The filmed scenarios read the office's first take and the two cast
+ * combinations for Fall and Rise and Dinner. The probe plays scenario 5.
  */
 export namespace checkEverydayScenes {
-  /** The played takes scenarios 1 to 3 read. */
+  /** The played takes scenarios 1 to 4 read. */
   export const READERS: readonly checkSceneTakes.IReader[] = [
     { scene: "office", takes: [0], read: checkOffice },
     { scene: "fall-and-rise", takes: BODIES, read: checkFall },
+    { scene: "dinner", takes: BODIES, read: checkDinner },
   ];
 
-  /** Scenario 4 on both body combinations. */
+  /** Scenario 5 on both body combinations. */
   export function probe(): void {
     const fall: IScene = SCENES.find(
       (scene: IScene): boolean => scene.id === "fall-and-rise",
@@ -101,6 +103,31 @@ export namespace checkEverydayScenes {
       );
     }
   }
+}
+
+/** Read the loaded spoon and mounted portion at the loading and mouth cues. */
+function checkDinner({ performance }: checkSceneTakes.IPlayed): void {
+  const segments = performance.segments("cam");
+  const scoop = segments.find(({ name }) => name === "scoop");
+  const eating = segments.find(({ name }) => name === "handToFace");
+  assert.ok(scoop && eating, "Cam scoops the portion and brings it to the mouth");
+  const loaded = scoop.motion.events.find(({ name }) => name === "scooped");
+  const mouth = eating.motion.events.find(({ name }) => name === "atMouth");
+  assert.ok(loaded && mouth, "the loading and mouth cues are present");
+  const portion = performance.prop("morsel");
+  const spoon = performance.site("spoon", "face");
+  const loadTime: number = scoop.offset + loaded.time;
+  const mouthTime: number = eating.offset + mouth.time;
+  for (const time of [loadTime, mouthTime])
+    assert.ok(
+      AutoMovieEngineVector3.distance(portion(time).position, spoon(time).position) <=
+        AutoMovieEngineFilmTolerance.SITE,
+      "the portion stays on the displayed spoon bowl",
+    );
+  assert.ok(
+    portion(mouthTime).position.y - portion(loadTime).position.y > AutoMovieEngineFilmTolerance.SITE,
+    "lifting the spoon carries the portion off the plate",
+  );
 }
 
 /** Dee's recovery and Eve's hip hold on one Fall and Rise take. */
