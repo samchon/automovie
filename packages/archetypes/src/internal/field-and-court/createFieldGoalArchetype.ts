@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeFieldGoal } from "../../sport/AutoMovieArchetypeFieldGoal";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { FIELD_GOAL_KINDS } from "./FIELD_GOAL_KINDS";
@@ -25,8 +24,8 @@ export function createFieldGoalArchetype(
     );
 
   const admitted = drawGoalBuild<AutoMovieArchetypeFieldGoal.Affordance>(kind, params, seed);
-  if (!admitted.success) return { ...admitted, value: null };
-  const { builder, d } = requireStockArchetype(admitted);
+  if (!admitted.success) return admitted;
+  const { builder, d } = admitted.value;
   buildRectangularGoal(
     builder,
     d,

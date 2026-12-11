@@ -1,7 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeClipboard } from "../../props/AutoMovieArchetypeClipboard";
 import { addPanelContactsStationeryDraw } from "./addPanelContactsStationeryDraw";
 import { prepareStationeryDraw } from "./prepareStationeryDraw";
@@ -19,8 +18,8 @@ export function createClipboardArchetype(
     params,
     seed,
   );
-  if (!admitted.success) return { ...admitted, value: null };
-  const { builder, d } = requireStockArchetype(admitted);
+  if (!admitted.success) return admitted;
+  const { builder, d } = admitted.value;
   const width: number = d.width!;
   const length: number = d.length!;
   const thick: number = d.thickness!;

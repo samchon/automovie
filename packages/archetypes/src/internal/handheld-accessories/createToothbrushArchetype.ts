@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeToothbrush } from "../../props/AutoMovieArchetypeToothbrush";
 import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
 import { addHeadGroomingPropDraw } from "./addHeadGroomingPropDraw";
@@ -21,8 +20,8 @@ export function createToothbrushArchetype(
     params,
     seed,
   );
-  if (!admitted.success) return { ...admitted, value: null };
-  const { builder, d } = requireStockArchetype(admitted);
+  if (!admitted.success) return admitted;
+  const { builder, d } = admitted.value;
   const length: number = d.length!;
   const width: number = d.width!;
 

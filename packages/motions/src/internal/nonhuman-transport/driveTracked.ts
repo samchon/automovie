@@ -112,7 +112,6 @@ export function driveTracked<Link extends string>(
           feasible: null,
         })),
       };
-    if (conveyor.value === null) throw new Error("Successful conveyor preparation returned no belt");
     const band: ITrackedBelt<Link> | VehicleDriveRefusal =
       prepareTrackedBelt({
         belt,

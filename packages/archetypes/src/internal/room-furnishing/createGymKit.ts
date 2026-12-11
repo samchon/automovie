@@ -9,7 +9,6 @@ import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments
 import { createBenchArchetype } from "../load-models/createBenchArchetype";
 import { createDumbbellArchetype } from "../load-models/createDumbbellArchetype";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 
@@ -47,8 +46,8 @@ export function createGymKit(
         ...(benchResult.success ? [] : benchResult.errors),
         ...(dumbbellResult.success ? [] : dumbbellResult.errors),
       ].map((error) => error.reason).join(" "));
-    const bench: IAutoMovieModel = requireStockArchetype(benchResult);
-    const dumbbell: IAutoMovieModel = requireStockArchetype(dumbbellResult);
+    const bench: IAutoMovieModel = benchResult.value;
+    const dumbbell: IAutoMovieModel = dumbbellResult.value;
     const benchBox: IAutoMoviePropBox = measureFurnishRoom(bench);
     const weightBox: IAutoMoviePropBox = measureFurnishRoom(dumbbell);
     return furnishRoom(context, {

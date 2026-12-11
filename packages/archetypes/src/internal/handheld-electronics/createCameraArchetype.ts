@@ -1,7 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeCamera } from "../../props/AutoMovieArchetypeCamera";
 import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
@@ -22,8 +21,8 @@ export function createCameraArchetype(
     params,
     seed,
   );
-  if (!admitted.success) return { ...admitted, value: null };
-  const { builder, size } = requireStockArchetype(admitted);
+  if (!admitted.success) return admitted;
+  const { builder, size } = admitted.value;
   const {
     width,
     height,

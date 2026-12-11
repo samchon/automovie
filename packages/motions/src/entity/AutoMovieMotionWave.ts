@@ -110,7 +110,7 @@ export namespace AutoMovieMotionWave {
    */
   export function spray(
     props: ISpray,
-  ): IAutoMovieResult<IPreparedSpray | null, IAutoMovieConstraintError> {
+  ): IAutoMovieResult<IPreparedSpray, IAutoMovieConstraintError, null> {
     return sprayImplementation(props);
   }
 }

@@ -1,7 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTray } from "../../props/AutoMovieArchetypeTray";
 import { TRAY_WALL } from "./TRAY_WALL";
@@ -21,8 +20,8 @@ export function servingTrayTrayConstruction(
     params,
     seed,
   );
-  if (!admitted.success) return { ...admitted, value: null };
-  const { builder, d } = requireStockArchetype(admitted);
+  if (!admitted.success) return admitted;
+  const { builder, d } = admitted.value;
   const hx: number = d.width / 2;
   const up: number = (d.height + TRAY_WALL) / 2;
   for (const [id, sign] of [

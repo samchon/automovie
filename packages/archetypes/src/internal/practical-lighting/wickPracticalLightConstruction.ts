@@ -1,7 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
 import type { PracticalLightConstructionWickContact } from "./PracticalLightConstructionWickContact";
@@ -22,8 +21,8 @@ export function wickPracticalLightConstruction(
     params,
     seed,
   );
-  if (!admitted.success) return { ...admitted, value: null };
-  const { builder, d } = requireStockArchetype(admitted);
+  if (!admitted.success) return admitted;
+  const { builder, d } = admitted.value;
   // A candle's taper, or a torch's shaft with its wick head at the top: the grip runs below the head.
   const length: number = d.length!;
   const radius: number = d.diameter! / 2;

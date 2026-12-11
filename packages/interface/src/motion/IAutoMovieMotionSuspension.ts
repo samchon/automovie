@@ -119,5 +119,5 @@ export namespace IAutoMovieMotionSuspension {
   }
 
   /** The prepared body or the authored conditions outside its oscillator's domain. */
-  export type IResult = IAutoMovieResult<IPrepared | null, IAutoMovieConstraintError>;
+  export type IResult = IAutoMovieResult<IPrepared, IAutoMovieConstraintError, null>;
 }

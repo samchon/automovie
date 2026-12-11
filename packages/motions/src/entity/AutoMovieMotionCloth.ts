@@ -86,8 +86,9 @@ export namespace AutoMovieMotionCloth {
 
   /** A prepared exchange or located findings before a playable exchange exists. */
   export type ICapsuleExchangeResult<Link extends string> = IAutoMovieResult<
-    ICapsuleExchangePlan<Link> | null,
-    IAutoMovieConstraintError
+    ICapsuleExchangePlan<Link>,
+    IAutoMovieConstraintError,
+    null
   >;
 
   /**

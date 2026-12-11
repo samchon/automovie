@@ -1,7 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypePuck } from "../../sport/AutoMovieArchetypePuck";
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
@@ -17,8 +16,8 @@ export function createPuckArchetype(
   AutoMovieArchetypePuck.Dimension
 > {
   const prepared = drawBallBuild<AutoMovieArchetypePuck.Affordance>("puck", params, seed, "rubber");
-  if (!prepared.success) return { ...prepared, value: null };
-  const { builder, d } = requireStockArchetype(prepared);
+  if (!prepared.success) return prepared;
+  const { builder, d } = prepared.value;
   const diameter: number = d.diameter!;
 
   const high: number = d.length!;

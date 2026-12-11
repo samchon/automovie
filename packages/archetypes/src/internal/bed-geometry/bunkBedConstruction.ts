@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
 import type { BedConstructionBunkContact } from "./BedConstructionBunkContact";
 import { bunkCareBedConstruction } from "./bunkCareBedConstruction";
@@ -13,8 +12,8 @@ export function bunkBedConstruction(
   seed?: number,
 ): AutoMovieArchetype.IConstruction<BedConstructionBunkContact, AutoMovieArchetypeBed.Dimension> {
   const admitted = drawBedConstruction<BedConstructionBunkContact>("bunk", params, seed);
-  if (!admitted.success) return { ...admitted, value: null };
-  const { builder, d } = requireStockArchetype(admitted);
+  if (!admitted.success) return admitted;
+  const { builder, d } = admitted.value;
   bunkCareBedConstruction(builder, d);
   return { success: true, value: builder.build(d.mass!, { rests: "wood" }) };
 }

@@ -2,7 +2,6 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCyclingHelmet } from "../../props/AutoMovieArchetypeCyclingHelmet";
 import { CYCLING_HELMET_COLOR } from "./CYCLING_HELMET_COLOR";
@@ -28,8 +27,8 @@ export function createCyclingHelmetArchetype(
     params,
     seed,
   );
-  if (!admitted.success) return { ...admitted, value: null };
-  const { builder, d } = requireStockArchetype(admitted);
+  if (!admitted.success) return admitted;
+  const { builder, d } = admitted.value;
   const halfWidth: number = d.width / 2;
   const halfDepth: number = d.depth / 2;
   const crown: number = d.height - WORN_PROP_DRAW_SHELL;

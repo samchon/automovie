@@ -2,7 +2,6 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeIceHockeyStick } from "../../sport/AutoMovieArchetypeIceHockeyStick";
 import { ICE_HOCKEY_STICK_BLADE } from "./ICE_HOCKEY_STICK_BLADE";
 import { contactsStickBuild } from "./contactsStickBuild";
@@ -17,8 +16,8 @@ export function createIceHockeyStickArchetype(
   AutoMovieArchetypeIceHockeyStick.Dimension
 > {
   const admitted = drawStickBuild<AutoMovieArchetypeIceHockeyStick.Affordance>("iceHockey", params, seed);
-  if (!admitted.success) return { ...admitted, value: null };
-  const { builder, d } = requireStockArchetype(admitted);
+  if (!admitted.success) return admitted;
+  const { builder, d } = admitted.value;
   const length: number = d.length!;
   const head: number = d.head!;
   const width: number = d.width!;

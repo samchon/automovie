@@ -63,7 +63,6 @@ export function formatSceneChain(
         `const ${name} = (() => {`,
         `  const result = ${call};`,
         `  if (!result.success) throw new AggregateError(result.errors, ${JSON.stringify(`Unable to construct ${o.subject}`)});`,
-        `  if (result.value === null) throw new Error(${JSON.stringify(`No model was constructed for ${o.subject}`)});`,
         "  return result.value;",
         "})();",
       );

@@ -534,7 +534,7 @@ export class AutoMovieArchetype<
 /** Companion types of {@link AutoMovieArchetype}. */
 export namespace AutoMovieArchetype {
   /** An admitted construction state or a null value with input findings. */
-  export type IAdmission<Value> = IAutoMovieResult<Value | null, IAutoMovieArchetypeError>;
+  export type IAdmission<Value> = IAutoMovieResult<Value, IAutoMovieArchetypeError, null>;
 
   /** A generated model or recoverable findings on its authored inputs. */
   export type IConstruction<Id extends string, Dimension extends string> =

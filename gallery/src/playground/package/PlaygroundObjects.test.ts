@@ -176,7 +176,6 @@ describe("PlaygroundObjects", (): void => {
     });
     assert.match(code, /const result = archetypes\.AutoMovieArchetypeArmour\.create\(/);
     assert.match(code, /if \(!result\.success\) throw new AggregateError\(result\.errors,/);
-    assert.match(code, /if \(result\.value === null\) throw new Error\(/);
     assert.match(code, /return result\.value;/);
     assert.match(code, /pieces: \{ chest: cuirass \}/);
   });

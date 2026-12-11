@@ -1,7 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
 import { LIGHT_GLOBE_TOP } from "./LIGHT_GLOBE_TOP";
@@ -21,8 +20,8 @@ export function lanternPracticalLightConstruction(
     params,
     seed,
   );
-  if (!admitted.success) return { ...admitted, value: null };
-  const { builder, d } = requireStockArchetype(admitted);
+  if (!admitted.success) return admitted;
+  const { builder, d } = admitted.value;
   // The fount up to the burner, the globe over it, the cap to the body's top, and the bail raised over all along X.
   const foot: number = LIGHT_LANTERN_ESTIMATES.fount;
   const crown: number = foot + d.height!;

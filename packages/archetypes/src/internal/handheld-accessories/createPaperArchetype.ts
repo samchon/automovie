@@ -1,7 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypePaper } from "../../props/AutoMovieArchetypePaper";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
@@ -29,8 +28,8 @@ export function createPaperArchetype(
   const admitted = prepareStationeryDraw<
     "grip" | "face" | "fold" | "fold-edge" | "support-grip"
   >(format === "sheet" ? "paper" : "map", params, seed);
-  if (!admitted.success) return { ...admitted, value: null };
-  const { builder, d } = requireStockArchetype(admitted);
+  if (!admitted.success) return admitted;
+  const { builder, d } = admitted.value;
   const width: number = d.width!;
   const length: number = d.length!;
   const thick: number = d.thickness!;

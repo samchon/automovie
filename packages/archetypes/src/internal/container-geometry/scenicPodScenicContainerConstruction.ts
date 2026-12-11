@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
 import type { ICreateScenicContainerParams } from "./ICreateScenicContainerParams";
 import { drawScenicContainerConstruction } from "./drawScenicContainerConstruction";
@@ -17,8 +16,8 @@ export function scenicPodScenicContainerConstruction(
     params,
     seed,
   );
-  if (!admitted.success) return { ...admitted, value: null };
-  const { builder, dimensions } = requireStockArchetype(admitted);
+  if (!admitted.success) return admitted;
+  const { builder, dimensions } = admitted.value;
   const {
     width,
     depth,

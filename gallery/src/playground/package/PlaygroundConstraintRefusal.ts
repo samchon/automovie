@@ -20,7 +20,7 @@ export class PlaygroundConstraintRefusal extends Error {
 
   /** Return the admitted value or all constraints on the authored subject. */
   public static read<T>(
-    result: IAutoMovieResult<T, PlaygroundConstraintRefusal.IFinding>,
+    result: IAutoMovieResult<T, PlaygroundConstraintRefusal.IFinding, unknown>,
     subject: string,
   ): NonNullable<T> {
     if (!result.success) throw new PlaygroundConstraintRefusal(subject, result.errors);

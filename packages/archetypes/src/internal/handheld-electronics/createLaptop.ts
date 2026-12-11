@@ -5,7 +5,6 @@ import {
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
@@ -43,8 +42,8 @@ export function createLaptop<Extra extends string = never>(
     params,
     seed,
   );
-  if (!admitted.success) return { ...admitted, value: null };
-  const { builder, d } = requireStockArchetype(admitted);
+  if (!admitted.success) return admitted;
+  const { builder, d } = admitted.value;
   const rad: number = KEYBOARD_HARDWARE_LID * AutoMovieArchetypeUnits.DEGREE;
   // The bottom edge rests on the rear of the deck. The lid leans back from it.
   const up: IAutoMovieVector3 = AutoMovieEngineVector3.create(

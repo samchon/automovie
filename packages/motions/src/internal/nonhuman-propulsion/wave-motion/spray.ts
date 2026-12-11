@@ -37,7 +37,7 @@ import { prefixPreparedDomainFinding } from "../../entity-interaction/prefixPrep
  */
 export function spray(
   props: AutoMovieMotionWave.ISpray,
-): IAutoMovieResult<AutoMovieMotionWave.IPreparedSpray | null, IAutoMovieConstraintError> {
+): IAutoMovieResult<AutoMovieMotionWave.IPreparedSpray, IAutoMovieConstraintError, null> {
   const { domain, start }: AutoMovieMotionWave.ISpray = props;
   const domainCheck: IAutoMovieConstraintValidation =
     AutoMovieEngineFluid.validateFluidDomain({ domain });

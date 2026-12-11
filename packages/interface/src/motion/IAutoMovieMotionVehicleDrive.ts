@@ -153,8 +153,9 @@ export namespace IAutoMovieMotionVehicleDrive {
 
   /** A planned ride or why it cannot be made. */
   export type IResult<Link extends string = string> = IAutoMovieResult<
-    IAutoMovieMotionEntityPlan<Link> | null,
-    IError
+    IAutoMovieMotionEntityPlan<Link>,
+    IError,
+    null
   >;
 
   /** A named vehicle constraint with an admissible repair range when available. */

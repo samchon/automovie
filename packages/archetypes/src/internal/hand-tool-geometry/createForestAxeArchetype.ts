@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeForestAxe } from "../../props/AutoMovieArchetypeForestAxe";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 
@@ -22,8 +21,8 @@ export function createForestAxeArchetype(
     params,
     seed,
   );
-  if (!admitted.success) return { ...admitted, value: null };
-  const { builder, d } = requireStockArchetype(admitted);
+  if (!admitted.success) return admitted;
+  const { builder, d } = admitted.value;
   buildForestAxe(builder, d);
   return { success: true, value: builder.build(d.mass) };
 }

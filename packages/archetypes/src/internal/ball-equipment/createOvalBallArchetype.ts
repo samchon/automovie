@@ -1,7 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeOvalBall } from "../../sport/AutoMovieArchetypeOvalBall";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
@@ -22,8 +21,8 @@ export function createOvalBallArchetype(
   if (!AutoMovieArchetypeOvalBall.KINDS.includes(kind))
     return refuseArchetypeVariant("ovalBall", "kind", kind, { rugby: true, americanFootball: true });
   const prepared = drawBallBuild<AutoMovieArchetypeOvalBall.Affordance>(kind, params, seed, "composite", "soft");
-  if (!prepared.success) return { ...prepared, value: null };
-  const { builder, d } = requireStockArchetype(prepared);
+  if (!prepared.success) return prepared;
+  const { builder, d } = prepared.value;
   const diameter: number = d.diameter!;
 
   const radius: number = diameter / 2;

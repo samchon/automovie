@@ -127,8 +127,9 @@ export namespace AutoMovieMotionBird {
 
   /** An admitted wing plan or an attempted course with the wings at rest. */
   export type IBindingResult<Link extends string> = IAutoMovieResult<
-    IAutoMovieMotionEntityPlan<Link> | null,
-    IBindingError
+    IAutoMovieMotionEntityPlan<Link>,
+    IBindingError,
+    IAutoMovieMotionEntityPlan<Link> | null
   >;
 
   /** A finding from the course, the wing stroke, or its binding. */
@@ -138,8 +139,9 @@ export namespace AutoMovieMotionBird {
 
   /** The attempted bird flight and its course or wing findings. */
   export type IFlightResult<Link extends string> = IAutoMovieResult<
-    IAutoMovieMotionEntityPlan<Link> | null,
-    IFlightError
+    IAutoMovieMotionEntityPlan<Link>,
+    IFlightError,
+    IAutoMovieMotionEntityPlan<Link> | null
   >;
 
   /**
