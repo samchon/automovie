@@ -4,6 +4,7 @@ import { test } from "vitest";
 import type { IAutoMovieEnvironmentModule, IAutoMovieModel } from "@automovie/interface";
 
 import { createGymKit } from "./createGymKit";
+import { requireFurnishingRefusal } from "./requireFurnishingRefusal";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 
 const context = (seed: number | undefined): IAutoMovieEnvironmentModule.IContext => ({
@@ -40,9 +41,7 @@ test("sets a dumbbell against each side of the bench, left on +X, all on the flo
 });
 
 test("refuses more stations than the room holds, with the count that fits", (): void => {
-  assert.throws(() => createGymKit({ room: { width: 3, depth: 3 }, stations: 50 })(context(undefined)), {
-    domain: "archetype",
-    axis: "stations",
-    value: 50,
-  });
+  const finding = requireFurnishingRefusal(createGymKit({ room: { width: 3, depth: 3 }, stations: 50 })(context(undefined)));
+  assert.equal(finding.axis, "stations");
+  assert.equal(finding.value, 50);
 });

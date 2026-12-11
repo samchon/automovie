@@ -1,3 +1,4 @@
+import type { IAutoMovieEnvironmentItem } from "@automovie/interface";
 import {
   AutoMovieEngineGeometry,
   AutoMovieEngineQuaternion,
@@ -43,7 +44,7 @@ import { passageSlabFaces } from "./passageSlabFaces";
  */
 export function createPassage(
   props: AutoMovieArchetypeEnvironment.IPassageProps,
-): IAutoMovieEnvironmentModule {
+): IAutoMovieEnvironmentItem["use"] {
   const recipe: AutoMovieArchetypeEnvironment.IPassageProps =
     structuredClone(props);
   const fromEndpoint: PassageEndpoint = admitPassageEndpoint(recipe.from);

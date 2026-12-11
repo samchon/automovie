@@ -1,3 +1,4 @@
+import type { IAutoMovieEnvironmentItem } from "@automovie/interface";
 import type {
   IAutoMovieEnvironmentModule,
   IAutoMovieModel,
@@ -10,6 +11,7 @@ import { createDumbbellArchetype } from "../load-models/createDumbbellArchetype"
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
+import { prepareFurnishRoomLayout } from "./prepareFurnishRoomLayout";
 
 /**
  * Furnish a room with bench and free-weight stations.
@@ -21,13 +23,14 @@ import { measureFurnishRoom } from "./measureFurnishRoom";
  * floor centre and follows the kit's placement frame.
  *
  * @param params The useful room layout and positive number of stations.
- * @returns The placed-room module, with stage nodes and operative prop records.
- * @throws {IAutoMovieArchetypeError} When the requested stations or their
- *   clearances do not fit.
+ * @returns A reusable room definition. Its placement returns the staged props
+ *   or the station capacity or clearance that prevented furnishing.
  */
 export function createGymKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IGymKitParams,
-): IAutoMovieEnvironmentModule {
+): IAutoMovieEnvironmentItem["use"] {
+  const layout = prepareFurnishRoomLayout(params);
+  const stations: number = params.stations;
   return (
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentModule.IResult => {
@@ -40,19 +43,25 @@ export function createGymKit(
       {},
       seed === undefined ? undefined : deriveArchetypeSeed(seed, "dumbbell"),
     );
+    const warnings = [...(benchResult.warnings ?? []), ...(dumbbellResult.warnings ?? [])];
     if (!benchResult.success || !dumbbellResult.success)
-      throw new Error([
-        ...(benchResult.success ? [] : benchResult.errors),
-        ...(dumbbellResult.success ? [] : dumbbellResult.errors),
-      ].map((error) => error.reason).join(" "));
+      return {
+        success: false,
+        value: null,
+        errors: [
+          ...(benchResult.success ? [] : benchResult.errors),
+          ...(dumbbellResult.success ? [] : dumbbellResult.errors),
+        ],
+        warnings,
+      };
     const bench: IAutoMovieModel = benchResult.value;
     const dumbbell: IAutoMovieModel = dumbbellResult.value;
     const benchBox: IAutoMoviePropBox = measureFurnishRoom(bench);
     const weightBox: IAutoMoviePropBox = measureFurnishRoom(dumbbell);
-    return furnishRoom(context, {
-      layout: params,
+    const furnished = furnishRoom(context, {
+      layout,
       grid: {
-        count: params.stations,
+        count: stations,
         capacity: "stations",
         prefix: "bench",
         group: [
@@ -76,5 +85,6 @@ export function createGymKit(
         ],
       },
     });
+    return { ...furnished, warnings: [...warnings, ...(furnished.warnings ?? [])] };
   };
 }

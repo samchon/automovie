@@ -31,13 +31,13 @@ const QUARTER: IAutoMovieTransform["rotation"] = {
 };
 
 /** A module that contributes nothing but its occurrence. */
-const EMPTY: IAutoMovieEnvironmentModule =
-  () => ({ success: true, value: {} });
+const EMPTY =
+  (): IAutoMovieEnvironmentModule.IResult => ({ success: true, value: {} });
 
 const MODEL: IAutoMovieModel = { id: "box", name: null, origin: "generated", parts: [], skeleton: null, body: null, materials: [], asset: null };
 
 /** A module that stages one empty model at its occurrence. */
-const STAGED: IAutoMovieEnvironmentModule = environmentModel({ model: MODEL });
+const STAGED = environmentModel({ model: MODEL });
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
   assert.ok(
@@ -115,9 +115,9 @@ describe("createEnvironment", (): void => {
 
   test("evaluates each module once however often it is referenced", (): void => {
     let calls: number = 0;
-    const counted: IAutoMovieEnvironmentModule = ({
+    const counted = ({
       frame,
-    }): IAutoMovieEnvironmentModule.IResult => {
+    }: IAutoMovieEnvironmentModule.IContext): IAutoMovieEnvironmentModule.IResult => {
       calls++;
       return { success: true, value: { anchors: { top: frame } } };
     };
@@ -179,7 +179,7 @@ describe("createEnvironment", (): void => {
   });
 
   test("lets two items read each other's placed origin without a cycle", (): void => {
-    const read = (id: string): IAutoMovieEnvironmentModule => ({ anchor }) => {
+    const read = (id: string) => ({ anchor }: IAutoMovieEnvironmentModule.IContext): IAutoMovieEnvironmentModule.IResult => {
       const found = anchor(id);
       return found.success ? { ...found, value: { anchors: { other: found.value } } } : found;
     };
@@ -238,6 +238,31 @@ describe("createEnvironment", (): void => {
     assert.deepEqual(result.errors, [finding]);
     assert.deepEqual(result.value?.stage.set.map(({ node }) => node), ["site/shed"]);
     assert.deepEqual(Object.keys(result.value!.anchors), ["shed"]);
+  });
+
+  test("places dependants on anchors actually produced by a partial module", (): void => {
+    const finding = createArchetypeError({
+      kind: "parameter", archetype: "building", axis: "opening", value: 0,
+      reason: "the opening has no clear section", fix: "provide positive clearance",
+    });
+    const result = createEnvironment({
+      id: "site",
+      items: {
+        attached: { at: { anchor: "building/door" }, use: STAGED },
+        building: {
+          use: ({ frame }) => ({
+            success: false,
+            value: { anchors: { door: frame } },
+            errors: [finding],
+          }),
+        },
+        missing: { at: { anchor: "building/steps" }, use: STAGED },
+      },
+    });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors, [finding]);
+    assert.deepEqual(result.value?.stage.set.map(({ node }) => node), ["site/attached"]);
+    assert.deepEqual(Object.keys(result.value!.anchors), ["attached", "building", "building/door"]);
   });
 });
 

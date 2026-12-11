@@ -1,3 +1,4 @@
+import type { IAutoMovieEnvironmentItem } from "@automovie/interface";
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -27,10 +28,10 @@ import { buildingPlans } from "./buildingPlans";
  */
 export function createBuilding(
   props: AutoMovieArchetypeEnvironment.IBuildingProps,
-): IAutoMovieEnvironmentModule {
+): IAutoMovieEnvironmentItem["use"] {
   const plan: IBuildingPlansPlan = buildingPlans(props);
   return (
-    context: Parameters<IAutoMovieEnvironmentModule>[0],
+    context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentModule.IResult => {
     const vertical: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       context.frame.rotation,

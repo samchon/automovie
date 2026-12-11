@@ -1,6 +1,7 @@
 import { AutoMovieEngineBuiltEnvironmentWorkflow } from "@automovie/engine";
 import type {
   IAutoMovieEnvironmentModule,
+  IAutoMovieError,
   IAutoMovieModel,
 } from "@automovie/interface";
 
@@ -29,6 +30,7 @@ export function assembleBuilding(
   plan: IBuildingPlansPlan,
   context: IAutoMovieEnvironmentModule.IContext,
 ): IAutoMovieEnvironmentModule.IResult {
+  const warnings: IAutoMovieError[] = [];
   const assembly: IBuildingAssembly = {
     environment: {
       id: context.id,
@@ -107,12 +109,14 @@ export function assembleBuilding(
       addBuildingWallJoints(assembly, level, joints, plan.color);
     }
     for (const stair of plan.stairs) {
-      emitBuildingStair(
+      const placed = emitBuildingStair(
         assembly.environment,
         BUILDING_ROOT,
         context.frame,
         stair,
       );
+      warnings.push(...(placed.warnings ?? []));
+      if (!placed.success) return { ...placed, warnings };
       assembly.anchors[`stairs/${stair.id}/from`] =
         AutoMovieArchetypeFrame.compose(
           context.frame,
@@ -126,8 +130,9 @@ export function assembleBuilding(
     }
   }
   const lowered = AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(assembly.environment);
-  if (!lowered.success) return lowered;
-  return { ...lowered, value: {
+  warnings.push(...(lowered.warnings ?? []));
+  if (!lowered.success) return { ...lowered, warnings };
+  return { ...lowered, warnings, value: {
     ...lowered.value,
     anchors: assembly.anchors,
     ...(assembly.props.length === 0 ? {} : { props: assembly.props }),

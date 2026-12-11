@@ -4,10 +4,10 @@ import { test } from "vitest";
 import type { IAutoMovieEnvironmentContribution, IAutoMovieEnvironmentModule } from "@automovie/interface";
 
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
-import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { createCafeKit } from "./createCafeKit";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 import { overlapsFurnishingRect } from "./overlapsFurnishingRect";
+import { requireFurnishingRefusal } from "./requireFurnishingRefusal";
 
 const context = (seed: number | undefined): IAutoMovieEnvironmentModule.IContext => ({
   id: "cafe",
@@ -36,8 +36,9 @@ function rect(result: IAutoMovieEnvironmentContribution, role: string, turned = 
 const close = (a: number, b: number): void => assert.ok(Math.abs(a - b) <= 1e-12, `${a} is not ${b}`);
 
 test("centres the counter on the -z wall and sets each chair's front against its table's edge", (): void => {
+  const cafe = createCafeKit({ room: { width: 9, depth: 8 }, tables: 2 });
   for (const seed of [undefined, 5]) {
-    const result = requireArchetypeFixture(createCafeKit({ room: { width: 9, depth: 8 }, tables: 2 })(context(seed)));
+    const result = requireArchetypeFixture(cafe(context(seed)));
     const counter = rect(result, "counter");
     close(counter.minX + counter.maxX, 0);
     close(counter.minZ, -4);
@@ -62,33 +63,20 @@ test("keeps every dining group out of the counter's approach, an aisle deep", ()
 });
 
 test("refuses more tables than the room holds", (): void => {
-  assert.throws(() => createCafeKit({ room: { width: 4, depth: 4 }, tables: 30 })(context(undefined)), {
-    domain: "archetype",
-    axis: "tables",
-    value: 30,
-  });
+  const finding = requireFurnishingRefusal(createCafeKit({ room: { width: 4, depth: 4 }, tables: 30 })(context(undefined)));
+  assert.equal(finding.axis, "tables");
+  assert.equal(finding.value, 30);
 });
 
 test("gives the table count that fits, which furnishes", (): void => {
-  const cafe = (tables: number): IAutoMovieEnvironmentContribution => requireArchetypeFixture(createCafeKit({ room: { width: 8, depth: 7 }, tables })(context(undefined)));
-  let fits: number = 0;
-  assert.throws(
-    () => cafe(50),
-    (error: unknown): boolean => {
-      assert.ok(isArchetypeError(error) && error.feasible?.kind === "range");
-      fits = error.feasible.maximum ?? 0;
-      return fits >= 1;
-    },
-  );
-  assert.throws(
-    () => cafe(fits + 1),
-    (error: unknown): boolean =>
-      isArchetypeError(error) &&
-      error.axis === "tables" &&
-      error.value === fits + 1 &&
-      error.feasible?.kind === "range" &&
-      error.feasible.minimum === 1 &&
-      error.feasible.maximum === fits,
-  );
-  assert.ok(cafe(fits).anchors?.[`table-${fits}`] !== undefined);
+  const cafe = (tables: number) => createCafeKit({ room: { width: 8, depth: 7 }, tables })(context(undefined));
+  const first = requireFurnishingRefusal(cafe(50));
+  assert.ok(first.feasible?.kind === "range");
+  const fits: number = first.feasible.maximum ?? 0;
+  assert.ok(fits >= 1);
+  const next = requireFurnishingRefusal(cafe(fits + 1));
+  assert.equal(next.axis, "tables");
+  assert.equal(next.value, fits + 1);
+  assert.deepEqual(next.feasible, { kind: "range", minimum: 1, maximum: fits, unit: "" });
+  assert.ok(requireArchetypeFixture(cafe(fits)).anchors?.[`table-${fits}`] !== undefined);
 });

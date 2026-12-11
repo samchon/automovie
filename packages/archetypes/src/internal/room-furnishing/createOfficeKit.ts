@@ -1,3 +1,4 @@
+import type { IAutoMovieEnvironmentItem } from "@automovie/interface";
 import type {
   IAutoMovieEnvironmentModule,
   IAutoMovieModel,
@@ -14,6 +15,7 @@ import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
+import { prepareFurnishRoomLayout } from "./prepareFurnishRoomLayout";
 
 /**
  * Furnish an office: repeated desks, each with an office chair facing it, on
@@ -32,13 +34,15 @@ import { measureFurnishRoom } from "./measureFurnishRoom";
  * rule, not an accessibility claim.
  *
  * @param params The room layout and the positive number of desks.
- * @returns The placed-room module.
- * @throws {Error} When a piece or clearance leaves the room or overlaps, or the
- *   desks do not fit, naming the role or the `desks` count.
+ * @returns A reusable room definition that reports the role, clearance or
+ *   desk capacity that prevented furnishing.
  */
 export function createOfficeKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IOfficeKitParams,
-): IAutoMovieEnvironmentModule {
+): IAutoMovieEnvironmentItem["use"] {
+  const layout = prepareFurnishRoomLayout(params);
+  const desks: number = params.desks;
+  const approach: number = ROOM_CLEARANCES.clearFloor.width!;
   return (
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentModule.IResult => {
@@ -65,7 +69,6 @@ export function createOfficeKit(
     const deskBox: IAutoMoviePropBox = measureFurnishRoom(desk);
     const chairBox: IAutoMoviePropBox = measureFurnishRoom(chair);
     const filingBox: IAutoMoviePropBox = measureFurnishRoom(filing);
-    const approach: number = ROOM_CLEARANCES.clearFloor.width!;
 
     // A clear floor wider than the cabinet overhangs it equally on both sides,
     // so the cabinet stands that overhang from the corner.
@@ -74,7 +77,7 @@ export function createOfficeKit(
       (approach - (filingBox.max.x - filingBox.min.x)) / 2,
     );
     return furnishRoom(context, {
-      layout: params,
+      layout,
       pieces: {
         filing: {
           model: filing,
@@ -95,7 +98,7 @@ export function createOfficeKit(
         },
       },
       grid: {
-        count: params.desks,
+        count: desks,
         capacity: "desks",
         prefix: "desk",
         group: [

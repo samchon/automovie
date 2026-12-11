@@ -1,3 +1,4 @@
+import type { IAutoMovieEnvironmentItem } from "@automovie/interface";
 import type {
   IAutoMovieEnvironmentModel,
   IAutoMovieEnvironmentModule,
@@ -7,7 +8,7 @@ import type {
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { placeEnvironmentSpace } from "./placeEnvironmentSpace";
-import { requireEnvironmentFrame } from "./requireEnvironmentFrame";
+import { environmentFrameError } from "./requireEnvironmentFrame";
 
 /**
  * Offer a supplied model as a reusable environment module.
@@ -19,15 +20,21 @@ import { requireEnvironmentFrame } from "./requireEnvironmentFrame";
  */
 export function environmentModel(
   input: IAutoMovieEnvironmentModel,
-): IAutoMovieEnvironmentModule {
+): IAutoMovieEnvironmentItem["use"] {
+  const localAnchors: [string, IAutoMovieTransform][] = Object.entries(input.anchors ?? {});
+  let anchorError: string | undefined;
+  for (const [name, local] of localAnchors) {
+    anchorError = environmentFrameError(local, `.anchors[${JSON.stringify(name)}]`);
+    if (anchorError !== undefined) break;
+  }
   return ({
     id,
     frame,
   }: IAutoMovieEnvironmentModule.IContext): IAutoMovieEnvironmentModule.IResult => {
+    if (anchorError !== undefined) throw new Error(`${id}${anchorError}`);
     const model: IAutoMovieModel = { ...input.model, id };
     const anchors: Array<readonly [string, IAutoMovieTransform]> = [];
-    for (const [name, local] of Object.entries(input.anchors ?? {})) {
-      requireEnvironmentFrame(local, `${id}.anchors[${JSON.stringify(name)}]`);
+    for (const [name, local] of localAnchors) {
       anchors.push([name, AutoMovieArchetypeFrame.compose(frame, local)]);
     }
     const value = {

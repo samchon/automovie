@@ -1,3 +1,4 @@
+import type { IAutoMovieEnvironmentItem } from "@automovie/interface";
 import {
   AutoMovieEngineMath,
   AutoMovieEngineProductionValidation,
@@ -38,7 +39,7 @@ import { terrainWoods } from "./terrainWoods";
 /** Create a world-aligned terrain module with named placement and route frames. */
 export function terrainEnvironmentArchetype(
   recipe: IAutoMovieTerrainRecipe,
-): IAutoMovieEnvironmentModule {
+): IAutoMovieEnvironmentItem["use"] {
   return (
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentModule.IResult => {

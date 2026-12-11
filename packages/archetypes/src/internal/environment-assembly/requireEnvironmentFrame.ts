@@ -19,6 +19,15 @@ export function requireEnvironmentFrame(
   frame: IAutoMovieTransform,
   path: string,
 ): void {
+  const error: string | undefined = environmentFrameError(frame, path);
+  if (error !== undefined) throw new Error(error);
+}
+
+/** Describe the first invalid component of a rigid environment frame. */
+export function environmentFrameError(
+  frame: IAutoMovieTransform,
+  path: string,
+): string | undefined {
   const collector: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
   AutoMovieEngineValidation.validateTransformScalars({
     transform: frame,
@@ -29,7 +38,8 @@ export function requireEnvironmentFrame(
   const violation: IAutoMovieConstraintViolation | undefined =
     collector.items[0];
   if (violation !== undefined)
-    throw new Error(`${violation.path}: ${violation.expected}`);
+    return `${violation.path}: ${violation.expected}`;
   if (frame.scale.x !== 1 || frame.scale.y !== 1 || frame.scale.z !== 1)
-    throw new Error(`${path}.scale: environment frames require unit scale`);
+    return `${path}.scale: environment frames require unit scale`;
+  return undefined;
 }

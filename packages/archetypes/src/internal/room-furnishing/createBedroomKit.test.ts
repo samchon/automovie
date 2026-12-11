@@ -4,6 +4,7 @@ import { test } from "vitest";
 import type { IAutoMovieEnvironmentContribution, IAutoMovieEnvironmentModule, IAutoMovieModel } from "@automovie/interface";
 
 import { createBedroomKit } from "./createBedroomKit";
+import { requireFurnishingRefusal } from "./requireFurnishingRefusal";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 
 const context = (seed: number | undefined): IAutoMovieEnvironmentModule.IContext => ({
@@ -55,13 +56,13 @@ test("takes a given chest gap over the default", (): void => {
 });
 
 test("refuses a negative chest gap and a room too narrow for the bed's side clearances", (): void => {
-  assert.throws(
-    () => createBedroomKit({ room: { width: 4.5, depth: 5 }, chestGap: -0.1 }, 0.25)(context(undefined)),
-    /^Error: bedroom chestGap needs a nonnegative distance: -0\.1$/,
+  assert.match(
+    requireFurnishingRefusal(createBedroomKit({ room: { width: 4.5, depth: 5 }, chestGap: -0.1 }, 0.25)(context(undefined))).reason,
+    /^bedroom chestGap needs a nonnegative distance: -0\.1$/,
   );
   // A double bed is about 1.4 m wide; two 0.76 m side clearances do not fit in 2.5 m.
-  assert.throws(
-    () => createBedroomKit({ room: { width: 2.5, depth: 5 } }, 0.25)(context(undefined)),
+  assert.match(
+    requireFurnishingRefusal(createBedroomKit({ room: { width: 2.5, depth: 5 } }, 0.25)(context(undefined))).reason,
     /bedroom bed left side clearance is outside the usable room/,
   );
 });

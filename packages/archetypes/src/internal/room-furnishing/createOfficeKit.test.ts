@@ -6,6 +6,7 @@ import type { IAutoMovieEnvironmentContribution, IAutoMovieEnvironmentModule } f
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { createOfficeKit } from "./createOfficeKit";
+import { requireFurnishingRefusal } from "./requireFurnishingRefusal";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 import { overlapsFurnishingRect } from "./overlapsFurnishingRect";
 
@@ -75,9 +76,7 @@ test("turns each chair to its desk, front at the desk's edge, clear of the filin
 });
 
 test("refuses more desks than the room holds", (): void => {
-  assert.throws(() => createOfficeKit({ room: ROOM, desks: 40 })(context(undefined)), {
-    domain: "archetype",
-    axis: "desks",
-    value: 40,
-  });
+  const finding = requireFurnishingRefusal(createOfficeKit({ room: ROOM, desks: 40 })(context(undefined)));
+  assert.equal(finding.axis, "desks");
+  assert.equal(finding.value, 40);
 });

@@ -115,14 +115,14 @@ test("refuses a clearance a box enters, one outside the room, a repeated name an
         a: piece({ kind: "wall", wall: "-z", offset: 1 }),
         b: piece({ kind: "wall", wall: "-z", after: "a" }, { clear: [{ side: "left", depth: 0.5, width: 0.6 }] }),
       }),
-    /^Error: kitchen a blocks b left clearance$/,
+    { reason: /^kitchen a blocks b left clearance$/ },
   );
-  assert.throws(() => resolve({ a: piece({ kind: "wall", wall: "-z", offset: 0 }, { clear: [{ side: "left", depth: 0.1 }] }) }), /kitchen a left clearance is outside the usable room/);
+  assert.throws(() => resolve({ a: piece({ kind: "wall", wall: "-z", offset: 0 }, { clear: [{ side: "left", depth: 0.1 }] }) }), { reason: /kitchen a left clearance is outside the usable room/ });
   assert.throws(
     () => resolve({ a: piece({ kind: "at", at: { x: 0, z: 0 } }, { clear: [{ depth: 0.5 }, { depth: 0.7 }] }) }),
-    /kitchen a names clearance "front" twice/,
+    { reason: /kitchen a names clearance "front" twice/ },
   );
-  assert.throws(() => resolve({ a: piece({ kind: "at", at: { x: 0, z: 0 } }, { clear: [{ depth: 0 }] }) }), /kitchen a front clearance needs a positive depth and width/);
+  assert.throws(() => resolve({ a: piece({ kind: "at", at: { x: 0, z: 0 } }, { clear: [{ depth: 0 }] }) }), { reason: /kitchen a front clearance needs a positive depth and width/ });
 });
 
 test("refuses a later piece entering an earlier clearance at its role", (): void => {
@@ -169,5 +169,5 @@ test("refuses relations naming a later, missing or other-wall piece and misused 
     [{ a: piece({ kind: "wall", wall: "-z", gap: 1 }) }, /kitchen a place.gap applies only with place.after; use place.offset/],
     [{ a: piece({ kind: "wall", wall: "-z", elevation: -0.1 }) }, /kitchen a place needs an offset, a gap and a nonnegative elevation/],
   ];
-  for (const [pieces, message] of cases) assert.throws(() => resolve(pieces), message);
+  for (const [pieces, reason] of cases) assert.throws(() => resolve(pieces), { reason });
 });

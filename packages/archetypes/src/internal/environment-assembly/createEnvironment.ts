@@ -88,11 +88,11 @@ export function createEnvironment(
     if (separator === -1) return place(key, caller);
     const name: string = reference.slice(separator + 1);
     const item = resolve(key, caller);
-    if (!item.success) return item;
-    const entries: IAutoMovieEnvironmentContribution["anchors"] = item.value.anchors;
-    if (entries === undefined || !Object.hasOwn(entries, name))
-      throw new Error(`${caller}: unknown environment anchor "${reference}"`);
-    return { success: true, value: entries[name]!, warnings: item.warnings };
+    const entries: IAutoMovieEnvironmentContribution["anchors"] = item.value?.anchors;
+    if (entries !== undefined && Object.hasOwn(entries, name))
+      return { success: true, value: entries[name]!, warnings: item.warnings };
+    if (!item.success) return { ...item, value: null };
+    throw new Error(`${caller}: unknown environment anchor "${reference}"`);
   }
 
   /**
@@ -192,8 +192,7 @@ export function createEnvironment(
             : deriveArchetypeSeed(recipe.seed, id),
         anchor: (reference: string): Frame => anchor(reference, `${path}.use`),
       });
-      if (!contribution.success) return contribution;
-      for (const [name, value] of Object.entries(contribution.value.anchors ?? {})) {
+      for (const [name, value] of Object.entries(contribution.value?.anchors ?? {})) {
         const anchorPath: string = `${path}.anchors[${JSON.stringify(name)}]`;
         requirePath(name, anchorPath);
         requireEnvironmentFrame(value, anchorPath);
@@ -214,14 +213,13 @@ export function createEnvironment(
   for (const key of items.keys()) {
     const contribution = resolve(key, itemPath(key));
     for (const warning of contribution.warnings ?? []) warnings.add(warning);
-    if (!contribution.success) {
+    if (!contribution.success)
       for (const error of contribution.errors) errors.add(error);
-      continue;
-    }
+    const item: IAutoMovieEnvironmentContribution | null = contribution.value;
+    if (item === null) continue;
     const placed = frames.get(key)!;
     if (!placed.success) throw new Error(`Missing placement for ${key}`);
     const frame: IAutoMovieTransform = placed.value;
-    const item: IAutoMovieEnvironmentContribution = contribution.value;
     anchors.push([key, frame]);
     for (const [name, value] of Object.entries(item.anchors ?? {}))
       anchors.push([`${key}/${name}`, value]);

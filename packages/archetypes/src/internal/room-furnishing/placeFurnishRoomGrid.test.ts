@@ -27,8 +27,7 @@ const PROTOTYPE: IFurnishRoomGroupPart[] = [{ role: "", placement: locateFurnish
 
 describe("placeFurnishRoomGrid", (): void => {
   test("fills slots along +X from the corner, an aisle in and a group and an aisle apart", (): void => {
-    const placed: Map<string, IFurnishingRectPlacement> = new Map();
-    placeFurnishRoomGrid("room", grid(5), PROTOTYPE, ROOM, 1, new Map(), placed);
+    const placed = placeFurnishRoomGrid("room", grid(5), PROTOTYPE, ROOM, 1, new Map(), new Map());
     assert.deepEqual(
       [...placed.entries()].map(([role, at]): [string, number, number] => [role, at.x, at.z]),
       [
@@ -43,15 +42,15 @@ describe("placeFurnishRoomGrid", (): void => {
   });
 
   test("skips a slot a blocked rectangle enters and a group already placed", (): void => {
-    const placed: Map<string, IFurnishingRectPlacement> = new Map([["seat-1", locateFurnishingRect(STOOL, UNIT, 4, 2, 0)]]);
+    const overrides: Map<string, IFurnishingRectPlacement> = new Map([["seat-1", locateFurnishingRect(STOOL, UNIT, 4, 2, 0)]]);
     const blocked: Map<string, IFurnishingRectRect> = new Map([["pillar", { minX: -4, maxX: -3, minZ: -2, maxZ: -1 }]]);
-    placeFurnishRoomGrid("room", grid(2), PROTOTYPE, ROOM, 1, blocked, placed);
+    const placed = placeFurnishRoomGrid("room", grid(2), PROTOTYPE, ROOM, 1, blocked, overrides);
     assert.equal(placed.get("seat-1")?.x, 4);
     assert.deepEqual([placed.get("seat-2")?.x, placed.get("seat-2")?.z], [-1.5, -1.5]);
   });
 
   test("refuses a count past the slots, offering the groups placed before it", (): void => {
-    assert.throws((): void => placeFurnishRoomGrid("room", grid(9), PROTOTYPE, ROOM, 1, new Map(), new Map()), {
+    assert.throws(() => placeFurnishRoomGrid("room", grid(9), PROTOTYPE, ROOM, 1, new Map(), new Map()), {
       domain: "archetype",
       axis: "stools",
       value: 9,

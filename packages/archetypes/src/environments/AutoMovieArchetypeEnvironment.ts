@@ -1,3 +1,4 @@
+import type { IAutoMovieEnvironmentItem } from "@automovie/interface";
 import type {
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentModel,
@@ -377,7 +378,9 @@ export namespace AutoMovieArchetypeEnvironment {
    * schedule drives the placed lift and checks timing for a crossing of any
    * occurrence. The support-transfer law checks the actor's motion.
    */
-  export interface ILiftDefinition extends IAutoMovieEnvironmentModule {
+  export interface ILiftDefinition {
+    (context: IAutoMovieEnvironmentModule.IContext): IAutoMovieEnvironmentModule.IResult;
+
     /**
      * Turn an authored crossing into an existing support-transfer input.
      *
@@ -495,7 +498,7 @@ export namespace AutoMovieArchetypeEnvironment {
    * @throws Error for malformed plans, unresolved openings or non-upright
    *   placements.
    */
-  export function building(props: IBuildingProps): IAutoMovieEnvironmentModule {
+  export function building(props: IBuildingProps): IAutoMovieEnvironmentItem["use"] {
     return createBuilding(props);
   }
 
@@ -539,7 +542,7 @@ export namespace AutoMovieArchetypeEnvironment {
    * @throws Error for missing anchors, incompatible landing heights, an oblique
    *   fitted opening or invalid flight dimensions.
    */
-  export function passage(props: IPassageProps): IAutoMovieEnvironmentModule {
+  export function passage(props: IPassageProps): IAutoMovieEnvironmentItem["use"] {
     return createPassage(props);
   }
 
@@ -553,7 +556,7 @@ export namespace AutoMovieArchetypeEnvironment {
    */
   export function model(
     input: IAutoMovieEnvironmentModel,
-  ): IAutoMovieEnvironmentModule {
+  ): IAutoMovieEnvironmentItem["use"] {
     return environmentModel(input);
   }
 
@@ -574,7 +577,7 @@ export namespace AutoMovieArchetypeEnvironment {
    */
   export function terrain(
     recipe: IAutoMovieTerrainRecipe,
-  ): IAutoMovieEnvironmentModule {
+  ): IAutoMovieEnvironmentItem["use"] {
     return terrainEnvironmentArchetype(recipe);
   }
 

@@ -1,6 +1,6 @@
+import type { IAutoMovieEnvironmentItem } from "@automovie/interface";
 import type {
   IAutoMovieEnvironmentModule,
-  IAutoMovieFurnishingRoomSize,
   IAutoMovieModel,
   IAutoMoviePropBox,
 } from "@automovie/interface";
@@ -8,11 +8,13 @@ import type {
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createSeat } from "../seat-geometry/createSeat";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createBookcaseArchetype } from "../storage-mechanisms/createBookcaseArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
+import { prepareFurnishRoomLayout } from "./prepareFurnishRoomLayout";
 
 /**
  * Furnish a living room: a sofa centred on the `-z` wall, a coffee table facing
@@ -30,14 +32,16 @@ import { measureFurnishRoom } from "./measureFurnishRoom";
  * distance between a sofa and a coffee table.
  *
  * @param params The room layout and the sofa-to-table gap.
- * @returns The placed-room module.
- * @throws {Error} When a piece leaves the room or overlaps another piece or a
- *   `keepClear` area, naming the role.
+ * @returns A reusable room definition that reports the role that prevented
+ *   furnishing.
  */
 export function createLivingRoomKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.ILivingRoomKitParams,
   defaultGap: number,
-): IAutoMovieEnvironmentModule {
+): IAutoMovieEnvironmentItem["use"] {
+  const layout = prepareFurnishRoomLayout(params);
+  const { width, depth } = layout;
+  const gap: number = params.tableGap ?? defaultGap;
   return (
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentModule.IResult => {
@@ -45,11 +49,16 @@ export function createLivingRoomKit(
     function draw(role: string): number | undefined {
       return seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
     }
-    const gap: number = params.tableGap ?? defaultGap;
     if (gap < 0)
-      throw new Error(
-        `${context.id} tableGap needs a nonnegative distance: ${gap}`,
-      );
+      return refuseArchetypeOperation({
+        kind: "parameter",
+        archetype: context.id,
+        axis: "tableGap",
+        value: gap,
+        feasible: { kind: "range", minimum: 0, maximum: null, unit: "m" },
+        reason: `${context.id} tableGap needs a nonnegative distance: ${gap}`,
+        fix: "Give the sofa-to-table gap in nonnegative metres.",
+      });
     const sofa: IAutoMovieModel = requireStockArchetype(createSeat({ kind: "sofa" }, draw("sofa")));
     const coffee: IAutoMovieModel = requireStockArchetype(createTableArchetype(
       { kind: "coffee" },
@@ -67,14 +76,13 @@ export function createLivingRoomKit(
     const coffeeBox: IAutoMoviePropBox = measureFurnishRoom(coffee);
     const armchairBox: IAutoMoviePropBox = measureFurnishRoom(armchair);
     const bookcaseBox: IAutoMoviePropBox = measureFurnishRoom(bookcase);
-    const { width, depth }: IAutoMovieFurnishingRoomSize = params.room;
 
     // The armchairs' front faces stand past the table's far face, and their
     // boxes sit side by side with `gap` between them.
     const across: number = gap + (coffeeBox.max.z - coffeeBox.min.z) + gap;
     const beside: number = (armchairBox.max.x - armchairBox.min.x + gap) / 2;
     return furnishRoom(context, {
-      layout: params,
+      layout,
       pieces: {
         sofa: {
           model: sofa,

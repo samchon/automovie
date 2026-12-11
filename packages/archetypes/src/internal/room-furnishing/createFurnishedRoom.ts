@@ -1,3 +1,4 @@
+import type { IAutoMovieEnvironmentItem } from "@automovie/interface";
 import type {
   IAutoMovieEnvironmentModule,
   IAutoMovieFurnishingPiece,
@@ -7,6 +8,7 @@ import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments
 import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
 import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
+import { prepareFurnishRoomLayout } from "./prepareFurnishRoomLayout";
 
 /**
  * Furnish a room by relations: pieces against walls, after one another along a
@@ -22,33 +24,26 @@ import { measureFurnishRoom } from "./measureFurnishRoom";
  * check can judge a hung mirror or board against it.
  *
  * @param params The room layout and its pieces by role.
- * @returns The placed-room module.
- * @throws {Error} When a relation or clearance is malformed, names a missing,
- *   later or other-wall piece, or leaves a piece or clearance outside the room
- *   or overlapping another piece, clearance or `keepClear` area; each refusal
- *   names the role.
+ * @returns A room definition with premeasured pieces. Its placement reports
+ *   the relation, role or clearance that prevented furnishing.
  */
 export function createFurnishedRoom(
   params: AutoMovieArchetypeEnvironmentFurnishing.IFurnishedRoomParams,
-): IAutoMovieEnvironmentModule {
-  return (
-    context: IAutoMovieEnvironmentModule.IContext,
-  ): IAutoMovieEnvironmentModule.IResult =>
-    furnishRoom(context, {
-      layout: params,
-      pieces: Object.fromEntries(
-        Object.entries(params.pieces).map(
-          ([role, piece]: [string, IAutoMovieFurnishingPiece]): [
-            string,
-            IResolveFurnishingPiecesPiece,
-          ] => [
-            role,
-            {
-              ...piece,
-              bounds: measureFurnishRoom(piece.model),
-            },
-          ],
-        ),
-      ),
-    });
+): IAutoMovieEnvironmentItem["use"] {
+  const layout = prepareFurnishRoomLayout(params);
+  const bounds = new Map<IAutoMovieFurnishingPiece["model"], IResolveFurnishingPiecesPiece["bounds"]>();
+  const pieces: Readonly<Record<string, IResolveFurnishingPiecesPiece>> = Object.fromEntries(
+    Object.entries(params.pieces).map(
+      ([role, piece]: [string, IAutoMovieFurnishingPiece]) => {
+        let box = bounds.get(piece.model);
+        if (box === undefined) {
+          box = measureFurnishRoom(piece.model);
+          bounds.set(piece.model, box);
+        }
+        return [role, { ...piece, bounds: box }];
+      },
+    ),
+  );
+  return (context: IAutoMovieEnvironmentModule.IContext): IAutoMovieEnvironmentModule.IResult =>
+    furnishRoom(context, { layout, pieces });
 }

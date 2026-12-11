@@ -6,8 +6,6 @@ import type {
   AutoMovieFurnishingWall,
   IAutoMovieEnvironmentModule,
   IAutoMovieError,
-  IAutoMovieFurnishingLayout,
-  IAutoMovieFurnishingRectangle,
   IAutoMovieModel,
   IAutoMoviePropSpec,
   IAutoMovieStageSetPiece,
@@ -17,7 +15,7 @@ import type {
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
-import { FURNISH_ROOM_DEFAULT_AISLE } from "./FURNISH_ROOM_DEFAULT_AISLE";
+import { prepareArchetypeOperation } from "../seeded-parameters/prepareArchetypeOperation";
 import { FURNISH_ROOM_WALL_FACES } from "./FURNISH_ROOM_WALL_FACES";
 import type { IFurnishRoomGrid } from "./IFurnishRoomGrid";
 import type { IFurnishRoomGroupPart } from "./IFurnishRoomGroupPart";
@@ -33,7 +31,6 @@ import { furnishRoomRole } from "./furnishRoomRole";
 import { locateFurnishingRect } from "./locateFurnishingRect";
 import { placeFurnishRoomGrid } from "./placeFurnishRoomGrid";
 import { resolveFurnishingPieces } from "./resolveFurnishingPieces";
-import { withinFurnishingRect } from "./withinFurnishingRect";
 
 /**
  * Furnish a rectangular room with related pieces and a grid of repeated prop
@@ -56,126 +53,18 @@ import { withinFurnishingRect } from "./withinFurnishingRect";
  * @param context The room's resolved world frame and occurrence id.
  * @param params The useful room, related pieces and any repeated group.
  * @returns Models, prop specs, stage placements, each role's anchors and the
- *   wall each wall piece stands on.
- * @throws {Error} If room input, capacity, relations, clearances or overrides
- *   cannot be satisfied.
+ *   wall each wall piece stands on, or the finding that prevents the room
+ *   from fitting.
  */
 export function furnishRoom(
   context: IAutoMovieEnvironmentModule.IContext,
   params: IFurnishRoomParams,
 ): IAutoMovieEnvironmentModule.IResult {
-  const layout: IAutoMovieFurnishingLayout = params.layout;
-  const { width, depth } = layout.room;
-  const aisle: number = layout.aisle ?? FURNISH_ROOM_DEFAULT_AISLE;
-  if (width <= 0 || depth <= 0 || aisle <= 0)
-    throw new Error(`${context.id} room and aisle need positive dimensions`);
-  const grid: IFurnishRoomGrid | undefined = params.grid;
-  if (grid !== undefined && grid.count < 1)
-    throw createArchetypeError({
-      kind: "parameter",
-      archetype: context.id,
-      axis: grid.capacity,
-      value: grid.count,
-      feasible: { kind: "range", minimum: 1, maximum: null, unit: "" },
-      reason: "the count needs a positive integer",
-      fix: `set ${grid.capacity} to 1 or more`,
-    });
-
-  const room: IFurnishingRectRect = {
-    minX: -width / 2,
-    maxX: width / 2,
-    minZ: -depth / 2,
-    maxZ: depth / 2,
-  };
-  const blocked: Map<string, IFurnishingRectRect> = new Map();
-  for (const [id, area] of Object.entries(layout.keepClear ?? {})) {
-    const { x, z }: IAutoMovieFurnishingRectangle = area;
-    const box: IFurnishingRectRect = {
-      minX: x,
-      maxX: x + area.width,
-      minZ: z,
-      maxZ: z + area.depth,
-    };
-    if (box.maxX <= x || box.maxZ <= z || !withinFurnishingRect(box, room))
-      throw createArchetypeError({
-        kind: "parameter",
-        archetype: context.id,
-        axis: `keepClear.${id}`,
-        value: area,
-        reason: "the area needs a positive rectangle within the room",
-        fix: `give it a positive width and depth with x from ${room.minX} to ${room.maxX} and z from ${room.minZ} to ${room.maxZ}, the useful room's bounds`,
-      });
-    blocked.set(`keepClear.${id}`, box);
-  }
-
-  // The repeated group at its own origin, and every grid role it fills.
-  const prototype: IFurnishRoomGroupPart[] = (grid?.group ?? []).map(
-    (item: IFurnishRoomItem): IFurnishRoomGroupPart => ({
-      role: item.role,
-      placement: locateFurnishingRect(
-        item.model,
-        item.bounds,
-        item.x,
-        item.z,
-        item.heading,
-      ),
-    }),
-  );
-  const gridRoles: Map<string, IFurnishRoomGroupPart> = new Map();
-  if (grid !== undefined)
-    for (let index: number = 1; index <= grid.count; ++index)
-      for (const part of prototype)
-        gridRoles.set(furnishRoomRole(grid.prefix, index, part.role), part);
-
-  const pieces: Readonly<Record<string, IResolveFurnishingPiecesPiece>> =
-    params.pieces ?? {};
-  const placed: Map<string, IFurnishingRectPlacement> = new Map();
-  for (const [role, override] of Object.entries(layout.overrides ?? {})) {
-    if (Object.hasOwn(pieces, role)) continue;
-    const original: IFurnishRoomGroupPart | undefined = gridRoles.get(role);
-    if (original === undefined)
-      throw createArchetypeError({
-        kind: "parameter",
-        archetype: context.id,
-        axis: `overrides.${role}`,
-        value: role,
-        feasible: {
-          kind: "alternatives",
-          values: [...Object.keys(pieces), ...gridRoles.keys()].sort(
-            AutoMovieEngineText.compareCodeUnits,
-          ),
-        },
-        reason: "the role names no furnished prop",
-        fix: "override one of the furnished roles",
-      });
-    const candidate: IFurnishingRectPlacement = locateFurnishingRect(
-      original.placement.model,
-      original.placement.bounds,
-      override.at.x,
-      override.at.z,
-      override.heading ?? 0,
-    );
-    claimFurnishingRect(
-      context.id,
-      `overrides.${role}`,
-      `overrides.${role}`,
-      candidate,
-      room,
-      blocked,
-    );
-    placed.set(role, candidate);
-  }
-
-  const related: IResolveFurnishingPiecesResult =resolveFurnishingPieces({
-    id: context.id,
-    room,
-    aisle,
-    overrides: layout.overrides,
-    pieces,
-    blocked,
-  });
-  if (grid !== undefined)
-    placeFurnishRoomGrid(context.id, grid, prototype, room, aisle, blocked, placed);
+  const layout = params.layout;
+  const { width, depth } = layout;
+  const planned = prepareArchetypeOperation(() => planRoom(context.id, params));
+  if (!planned.success) return planned;
+  const { related, gridPlaced } = planned.value;
 
   const anchors: Record<string, IAutoMovieTransform> = {};
   const models: IAutoMovieModel[] = [];
@@ -184,10 +73,9 @@ export function furnishRoom(
   const mounts: IAutoMovieWallMount[] = [];
   const errors: IAutoMovieError[] = [];
   const warnings: IAutoMovieError[] = [];
-  const uses: Map<IAutoMovieModel, IAutoMovieEnvironmentModule> = new Map();
-  for (const role of [...related.placed.keys(), ...gridRoles.keys()]) {
-    const p: IFurnishingRectPlacement = (related.placed.get(role) ??
-      placed.get(role))!;
+  const uses: Map<IAutoMovieModel, ReturnType<typeof createEnvironmentProp>> = new Map();
+  for (const [role, placement] of [...related.placed, ...gridPlaced]) {
+    const p: IFurnishingRectPlacement = related.placed.get(role) ?? placement;
     const frame: IAutoMovieTransform = AutoMovieArchetypeFrame.move(
       context.frame,
       {
@@ -196,7 +84,7 @@ export function furnishRoom(
         scale: AutoMovieArchetypeFrame.UNIT,
       },
     );
-    let use: IAutoMovieEnvironmentModule | undefined = uses.get(p.model);
+    let use = uses.get(p.model);
     if (use === undefined) {
       use = createEnvironmentProp({ model: p.model });
       uses.set(p.model, use);
@@ -207,11 +95,9 @@ export function furnishRoom(
       frame,
     });
     warnings.push(...(contribution.warnings ?? []));
-    if (!contribution.success) {
-      errors.push(...contribution.errors);
-      continue;
-    }
+    if (!contribution.success) errors.push(...contribution.errors);
     const built = contribution.value;
+    if (built === null) continue;
     models.push(...(built.models ?? []));
     set.push(...(built.set ?? []));
     props.push(...(built.props ?? []));
@@ -232,12 +118,133 @@ export function furnishRoom(
       });
     }
   }
-  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
-  return { success: true, warnings, value: {
+  const value = {
     anchors,
     models,
     set,
     props,
     ...(mounts.length !== 0 ? { mounts } : {}),
-  } };
+  };
+  if (errors.length === 0) return { success: true, warnings, value };
+  return {
+    success: false,
+    value: Object.keys(anchors).length === 0 ? null : value,
+    errors,
+    warnings,
+  };
+}
+
+/** Fit the complete room before any room props are realized. */
+function planRoom(id: string, params: IFurnishRoomParams): {
+  related: IResolveFurnishingPiecesResult;
+  gridPlaced: Map<string, IFurnishingRectPlacement>;
+} {
+  const { layout, grid } = params;
+  const { aisle, room } = layout;
+  if (layout.invalidDimensions)
+    throw createArchetypeError({
+      kind: "parameter",
+      archetype: id,
+      axis: "room",
+      value: { width: layout.width, depth: layout.depth, aisle },
+      reason: `${id} room and aisle need positive dimensions`,
+      fix: "Give the room and its aisle positive dimensions.",
+    });
+  if (grid !== undefined && (!Number.isSafeInteger(grid.count) || grid.count < 1))
+    throw createArchetypeError({
+      kind: "parameter",
+      archetype: id,
+      axis: grid.capacity,
+      value: grid.count,
+      feasible: { kind: "range", minimum: 1, maximum: null, unit: "" },
+      reason: "the count needs a positive integer",
+      fix: `set ${grid.capacity} to 1 or more`,
+    });
+  if (layout.invalidArea !== undefined) {
+    const { name, area } = layout.invalidArea;
+    throw createArchetypeError({
+      kind: "parameter",
+      archetype: id,
+      axis: `keepClear.${name}`,
+      value: area,
+      reason: "the area needs a positive rectangle within the room",
+      fix: `give it a positive width and depth with x from ${room.minX} to ${room.maxX} and z from ${room.minZ} to ${room.maxZ}, the useful room's bounds`,
+    });
+  }
+
+  const blocked: Map<string, IFurnishingRectRect> = new Map(layout.keepClear);
+  const prototype: IFurnishRoomGroupPart[] = (grid?.group ?? []).map(
+    (item: IFurnishRoomItem): IFurnishRoomGroupPart => ({
+      role: item.role,
+      placement: locateFurnishingRect(item.model, item.bounds, item.x, item.z, item.heading),
+    }),
+  );
+  const parts: Map<string, IFurnishRoomGroupPart> | undefined = layout.overrideEntries.length === 0
+    ? undefined
+    : new Map(prototype.map((part) => [part.role, part]));
+  const pieces: Readonly<Record<string, IResolveFurnishingPiecesPiece>> = params.pieces ?? {};
+  const overrides: Map<string, IFurnishingRectPlacement> = new Map();
+  for (const { role, override } of layout.overrideEntries) {
+    if (Object.hasOwn(pieces, role)) continue;
+    const original: IFurnishRoomGroupPart | undefined = groupPart(role);
+    if (original === undefined)
+      throw createArchetypeError({
+        kind: "parameter",
+        archetype: id,
+        axis: `overrides.${role}`,
+        value: role,
+        feasible: {
+          kind: "alternatives",
+          values: [...Object.keys(pieces), ...gridRoleNames()].sort(
+            AutoMovieEngineText.compareCodeUnits,
+          ),
+        },
+        reason: "the role names no furnished prop",
+        fix: "override one of the furnished roles",
+      });
+    const candidate: IFurnishingRectPlacement = locateFurnishingRect(
+      original.placement.model,
+      original.placement.bounds,
+      override.at.x,
+      override.at.z,
+      override.heading ?? 0,
+    );
+    claimFurnishingRect(id, `overrides.${role}`, `overrides.${role}`, candidate, room, blocked);
+    overrides.set(role, candidate);
+  }
+
+  const related: IResolveFurnishingPiecesResult = resolveFurnishingPieces({
+    id,
+    room,
+    aisle,
+    overrides: layout.overrides,
+    pieces,
+    blocked,
+  });
+  const gridPlaced = grid === undefined
+    ? overrides
+    : placeFurnishRoomGrid(id, grid, prototype, room, aisle, blocked, overrides);
+  return { related, gridPlaced };
+
+  function groupPart(role: string): IFurnishRoomGroupPart | undefined {
+    if (grid === undefined || !role.startsWith(`${grid.prefix}-`)) return undefined;
+    const suffix: string = role.slice(grid.prefix.length + 1);
+    const slash: number = suffix.indexOf("/");
+    const ordinal: string = slash === -1 ? suffix : suffix.slice(0, slash);
+    const index: number = Number(ordinal);
+    if (!Number.isSafeInteger(index) || index < 1 || index > grid.count)
+      return undefined;
+    const part: string = slash === -1 ? "" : suffix.slice(slash + 1);
+    if (furnishRoomRole(grid.prefix, index, part) !== role) return undefined;
+    return parts?.get(part);
+  }
+
+  function gridRoleNames(): Set<string> {
+    const names: Set<string> = new Set();
+    if (grid !== undefined)
+      for (let index: number = 1; index <= grid.count; ++index)
+        for (const part of prototype)
+          names.add(furnishRoomRole(grid.prefix, index, part.role));
+    return names;
+  }
 }

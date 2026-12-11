@@ -4,6 +4,7 @@ import { test } from "vitest";
 import type { IAutoMovieEnvironmentContribution, IAutoMovieEnvironmentModule, IAutoMovieModel, IAutoMoviePropBox } from "@automovie/interface";
 
 import { createKitchenKit } from "./createKitchenKit";
+import { requireFurnishingRefusal } from "./requireFurnishingRefusal";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 
 const context = (seed: number | undefined): IAutoMovieEnvironmentModule.IContext => ({
@@ -51,8 +52,8 @@ test("keeps the NKBA aisle for one cook, refusing a room that fits only that for
   // Between the one-cook 1.067 m and the two-cook 1.219 m aisle.
   const depth: number = front + 1.15;
   assert.doesNotThrow(() => requireArchetypeFixture(createKitchenKit({ room: { width: 6, depth } })(context(undefined))));
-  assert.throws(
-    () => createKitchenKit({ room: { width: 6, depth }, cooks: 2 })(context(undefined)),
-    /^Error: kitchen (counter-1|range|counter-2) work aisle clearance is outside the usable room$/,
+  assert.match(
+    requireFurnishingRefusal(createKitchenKit({ room: { width: 6, depth }, cooks: 2 })(context(undefined))).reason,
+    /^kitchen (counter-1|range|counter-2) work aisle clearance is outside the usable room$/,
   );
 });

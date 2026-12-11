@@ -47,16 +47,16 @@ describe("reserveFurnishingClearances", (): void => {
     const boxed: Map<string, IFurnishingRectRect> = new Map([["cabinet", { minX: -1, maxX: 1, minZ: 0.3, maxZ: 0.6 }]]);
     assert.throws(
       (): void => reserveFurnishingClearances("office", "desk", piece([{ depth: 0.6 }]), AT, 0, ROOM, boxed, new Set()),
-      /^Error: office cabinet blocks desk front clearance$/,
+      { reason: /^office cabinet blocks desk front clearance$/ },
     );
   });
 
   test("refuses a repeated name, an empty clearance and one leaving the room", (): void => {
     const run = (clear: IAutoMovieFurnishingClearance[]): void =>
       reserveFurnishingClearances("office", "desk", piece(clear), AT, 0, ROOM, new Map(), new Set());
-    assert.throws((): void => run([{ depth: 0.4 }, { depth: 0.6 }]), /names clearance "front" twice/);
-    assert.throws((): void => run([{ depth: 0 }]), /needs a positive depth and width/);
-    assert.throws((): void => run([{ depth: 2 }]), /clearance is outside the usable room/);
+    assert.throws((): void => run([{ depth: 0.4 }, { depth: 0.6 }]), { reason: /names clearance "front" twice/ });
+    assert.throws((): void => run([{ depth: 0 }]), { reason: /needs a positive depth and width/ });
+    assert.throws((): void => run([{ depth: 2 }]), { reason: /clearance is outside the usable room/ });
   });
 });
 

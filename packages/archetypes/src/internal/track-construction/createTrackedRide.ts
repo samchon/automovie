@@ -1,3 +1,4 @@
+import type { IAutoMovieEnvironmentItem } from "@automovie/interface";
 import { AutoMovieEngineMotionClip } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
@@ -45,7 +46,7 @@ import { prepareTrackedRideRailDistance } from "./prepareTrackedRideRailDistance
  */
 export function createTrackedRide(
   input: IAutoMovieTrackedRide,
-): IAutoMovieEnvironmentModule {
+): IAutoMovieEnvironmentItem["use"] {
   const path: IAutoMovieTrackedRide["path"] = input.path;
   const gauge: number = input.gauge ?? 1.2;
   if (gauge <= 0.1)

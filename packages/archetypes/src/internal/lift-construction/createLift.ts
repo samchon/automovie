@@ -38,7 +38,7 @@ export function createLift(
   if (props.landingDepth <= 0)
     throw new Error("Lift landing depth must be a positive number of metres.");
   const windows: Map<string, ILiftInterval[]> = prepareLiftSchedule(props);
-  const use: IAutoMovieEnvironmentModule = (
+  const use = (
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentModule.IResult => {
     const admitted = createElevatorArchetype(props.car, context.seed);

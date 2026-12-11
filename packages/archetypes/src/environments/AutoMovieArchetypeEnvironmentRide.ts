@@ -1,5 +1,5 @@
+import type { IAutoMovieEnvironmentItem } from "@automovie/interface";
 import type {
-  IAutoMovieEnvironmentModule,
   IAutoMovieModel,
   IAutoMovieTrackPath,
   IAutoMovieTrackedRide,
@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeEnvironmentRide {
    */
   export function trackedRide(
     input: IAutoMovieTrackedRide,
-  ): IAutoMovieEnvironmentModule {
+  ): IAutoMovieEnvironmentItem["use"] {
     return createTrackedRide(input);
   }
 }

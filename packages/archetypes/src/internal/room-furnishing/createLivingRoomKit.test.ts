@@ -5,6 +5,7 @@ import type { IAutoMovieEnvironmentContribution, IAutoMovieEnvironmentModule } f
 
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import { createLivingRoomKit } from "./createLivingRoomKit";
+import { requireFurnishingRefusal } from "./requireFurnishingRefusal";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 
 const context = (seed: number | undefined): IAutoMovieEnvironmentModule.IContext => ({
@@ -62,8 +63,8 @@ test("centres the bookcase along the -x wall, its back on the wall", (): void =>
 test("takes the default gap when none is given and refuses a negative one", (): void => {
   const result = requireArchetypeFixture(createLivingRoomKit({ room: { width: 6, depth: 6 } }, 0.4)(context(undefined)));
   close(rect(result, "coffee", 180).minZ - rect(result, "sofa", 0).maxZ, 0.4);
-  assert.throws(
-    () => createLivingRoomKit({ room: { width: 6, depth: 6 }, tableGap: -0.2 }, 0.4)(context(undefined)),
-    /^Error: lounge tableGap needs a nonnegative distance: -0\.2$/,
+  assert.match(
+    requireFurnishingRefusal(createLivingRoomKit({ room: { width: 6, depth: 6 }, tableGap: -0.2 }, 0.4)(context(undefined))).reason,
+    /^lounge tableGap needs a nonnegative distance: -0\.2$/,
   );
 });
