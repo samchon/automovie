@@ -293,7 +293,6 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { sol: "member", tai: "member" },
       needs: [],
-      refusedUntil: 4930,
     },
     "bar-work",
     [
@@ -318,17 +317,23 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("hangingKneeRaise", {
           bar: { type: "site", entity: "barT", site: "bar" },
           count: 4,
+          stay: true,
         }),
         act("barSwing", {
           count: 2,
-          on: { prop: "barT", affordance: "bar" },
-          manner: { pace: 1.05 },
+          amplitude: 25,
+          draw: 0.75,
+          toward: "forward",
+          holds: [
+            { effector: { type: "hand", side: "left" }, target: grip("barT", 0.3), kind: "grip" },
+            { effector: { type: "hand", side: "right" }, target: grip("barT", -0.3), kind: "grip" },
+          ],
         }),
       ]),
     ],
     [
-      object("barS", "createPullUpBar", "gym", -0.8, 0),
-      object("barT", "createPullUpBar", "gym", 0.8, 0),
+      { ...object("barS", "createPullUpBar", "gym", -0.8, 0), fixed: true },
+      { ...object("barT", "createPullUpBar", "gym", 0.8, 0), fixed: true },
     ],
   ),
   scene(

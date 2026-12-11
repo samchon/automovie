@@ -1,3 +1,5 @@
+import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
+import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
@@ -7,6 +9,7 @@ import type { IScene } from "../structures/IScene";
 import { FIST_PUMP } from "./FIST_PUMP";
 import { INSTEP_KICK } from "./INSTEP_KICK";
 import { SceneBuild } from "./SceneBuild";
+import { floorTumble, handspringVault } from "./tumblingCourse";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
@@ -31,6 +34,9 @@ const SHOT: { speed: number; lift: number } = { speed: 18, lift: 1 };
 /** The striker's receiving mark for the throw-in. */
 const RECEIVING_MARK: ReturnType<typeof to> = to(0, 3);
 
+/** The striker's displayed chest mark as he faces the incoming header. */
+const CHEST_MARK: IAutoMovieVector3 = { x: 0, y: 1.23, z: 2.84 };
+
 /**
  * Where the throw-in's ball passes, world metres: a quarter metre before the
  * midfielder's forehead toward the thrower, 1.6 m up for the f1 body's
@@ -45,11 +51,22 @@ const THROW_AT: IAutoMovieVector3 = { x: -0.25, y: 1.6, z: 0 };
  */
 const THROW_FLIGHT: number = 0.67;
 
-/**
- * The header's flick-on to the striker's chest: 6 m/s level and 1 m/s up, the
- * scene's choice for a 3 m nod-on.
- */
-const NOD_ON: { speed: number; lift: number } = { speed: 6, lift: 1 };
+/** The ball centre a radius in front of the striker at the catch. */
+const NOD_TARGET: IAutoMovieVector3 = {
+  ...CHEST_MARK,
+  z: CHEST_MARK.z -
+    AutoMovieArchetypeSphericalBall.create({ kind: "football" }).dimensions.diameter! / 2,
+};
+
+/** The 6 m/s nod-on and its height at the authored chest mark. */
+const NOD_SPEED: number = 6;
+const NOD_FLIGHT: number = Math.hypot(
+  NOD_TARGET.x - THROW_AT.x,
+  NOD_TARGET.z - THROW_AT.z,
+) / NOD_SPEED;
+const NOD_LIFT: number =
+  (NOD_TARGET.y - THROW_AT.y +
+    AutoMovieEngineGravity.STANDARD * NOD_FLIGHT ** 2 / 2) / NOD_FLIGHT;
 
 /**
  * One side shuffle's foot timing: each foot takes the motion defaults'
@@ -97,8 +114,7 @@ export const SCENES_FIELD: readonly IScene[] = [
         dag: "goalkeeper",
       },
       needs: [],
-      // The header, traps and keeper's dive have no public template until
-      // #4965.
+      // The thigh trap and the keeper's dive still need their public laws.
       refusedUntil: 4965,
     },
     "five-a-side",
@@ -133,11 +149,12 @@ export const SCENES_FIELD: readonly IScene[] = [
           "header",
           {
             ball: "ball",
-            target: at("cyr", "sternum"),
+            target: { kind: "point", at: NOD_TARGET, frame: "world" },
             // The header test's own lean and recovery spans.
             impact: 0.4,
             recovery: 0.5,
-            ...NOD_ON,
+            speed: NOD_SPEED,
+            lift: NOD_LIFT,
           },
           {
             anchor: "fs-header",
@@ -154,17 +171,17 @@ export const SCENES_FIELD: readonly IScene[] = [
       ]),
       person("cyr", "m2", 2, 1, 0, [
         act("jog", { to: to(2.3, 4) }),
-        act("jog", { to: RECEIVING_MARK, face: 0 }),
+        act("jog", { to: RECEIVING_MARK, face: 180 }),
         act("gesture", { kind: "raiseHand", hand: "left" }),
         act(
           "chestTrap",
-          {},
+          { ball: "ball", point: CHEST_MARK, impact: 0.28, recovery: 0.36 },
           {
             sync: {
               of: "fs-header",
               event: "stroke",
-              align: "contact1",
-              offset: 0.5,
+              align: "trap",
+              offset: NOD_FLIGHT,
             },
           },
         ),
@@ -324,33 +341,31 @@ export const SCENES_FIELD: readonly IScene[] = [
       setting: "sport",
       roles: { eun: "gymnast", flo: "gymnast" },
       needs: [],
-      // cartwheelRight has no public template until #4930.
-      refusedUntil: 4930,
       view: "side",
     },
     "vault-hall",
     [
       person("eun", "f1", -3, -3.5, 90, [
         act("gesture", { kind: "raiseHand" }),
-        act("cartwheelRight"),
-        act("roundOffRight"),
+        act("tumble", floorTumble("cartwheel", "right", -3, -3.5, 90)),
+        act("tumble", floorTumble("roundOff", "right", -3, -1.89, 90)),
         act("stand", { hold: 0.3 }),
-        act("frontHandspring"),
+        act("tumble", floorTumble("frontHandspring", "right", -0.8, -1.89, 270)),
         act("handstand", { hold: 0.5 }),
         act("gesture", { kind: "cheer" }),
       ]),
       person("flo", "f2", -1.5, 1, 90, [
         act("gesture", { kind: "raiseHand" }),
-        act("handspringVault", { on: "box", landOn: "mat" }),
+        act("tumble", handspringVault("box", "mat")),
         act("jog", { to: to(-0.3, 2.2) }),
         act("jog", { to: to(-1.5, 1), face: 90 }),
-        act("handspringVault", { on: "box", landOn: "mat" }),
+        act("tumble", handspringVault("box", "mat")),
         act("gesture", { kind: "raiseHand" }),
       ]),
     ],
     [
-      object("box", "createPlyoBox", "wood", 0, 1, 90),
-      object("mat", "createExerciseMat", "gym", 1.4, 1, 90),
+      { ...object("box", "createPlyoBox", "wood", 0, 1, 90), fixed: true },
+      { ...object("mat", "createExerciseMat", "gym", 1.4, 1, 90), fixed: true },
     ],
   ),
   scene(

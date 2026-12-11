@@ -494,6 +494,8 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanGymnastics: {
       handstand: "handstand",
+      tumble: "tumble",
+      barSwing: "barSwing",
     },
     AutoMovieMotionHumanHandling: {
       pickUp: "pickUp",
@@ -656,6 +658,7 @@ export namespace MotionInventory {
       baseball: "baseball",
       header: "header",
       parkourVault: "parkourVault",
+      chestTrap: "chestTrap",
     },
     AutoMovieMotionHumanStageFight: {
       slap: "slap",

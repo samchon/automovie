@@ -2,6 +2,8 @@ import type { IScene } from "../structures/IScene";
 import { CATCHER_GLOVE } from "./CATCHER_GLOVE";
 import { SceneBuild } from "./SceneBuild";
 import { SceneTakes } from "./SceneTakes";
+import { racketReady } from "./sportAddress";
+import { floorTumble } from "./tumblingCourse";
 
 const { person, to }: typeof SceneBuild = SceneBuild;
 
@@ -159,9 +161,9 @@ const COURT: SceneBuild.Composition = scene("court", [
     { name: "baseball", params: { kind: "groundBall", hold: 1.8 } },
   ]),
   person("tam", "f2", 2.3, 0, 0, [
-    { name: "readyPosition", params: { hold: 1.35 } },
+    { name: "racket", params: racketReady(1.35) },
     { name: "splitStep", params: { hold: 1.35 } },
-    { name: "readyPosition", params: { hold: 1.35 } },
+    { name: "racket", params: racketReady(1.35) },
     { name: "splitStep", params: { hold: 1.35 } },
     { name: "athletics", params: { hold: 2 } },
   ]),
@@ -170,7 +172,7 @@ const COURT: SceneBuild.Composition = scene("court", [
 const GYMNASTICS: SceneBuild.Composition = scene("gymnastics-floor", [
   person("uma", "f1", -1, 0, 0, [
     { name: "handstand", params: { hold: 1.5 } },
-    { name: "cartwheelRight", params: {} },
+    { name: "tumble", params: floorTumble("cartwheel", "right", -1, 0, 0) },
     { name: "stand", params: { hold: 0.3 } },
     { name: "forwardRoll", params: {} },
     { name: "kneel", params: { kind: "both", hold: 0.5 } },
@@ -266,7 +268,6 @@ export const SCENES_SPORT: readonly IScene[] = [
     takes: SceneTakes.of(GYMNASTICS),
     camera: { view: "side" },
     needs: [],
-    refusedUntil: 4930,
   },
   {
     id: "pool",

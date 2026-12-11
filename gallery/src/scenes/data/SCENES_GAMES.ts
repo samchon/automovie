@@ -11,6 +11,8 @@ import { READY_BOUNCE } from "./READY_BOUNCE";
 import { SceneBuild } from "./SceneBuild";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
 import { TAKE_OFF } from "./TAKE_OFF";
+import { battingAddress, golfAddress, racketReady } from "./sportAddress";
+import { floorTumble } from "./tumblingCourse";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
@@ -122,8 +124,7 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "tennis-rally",
-      // The players' ready positions and split steps have no public template
-      // until #4862.
+      // The players' split steps still need their public law.
       refusedUntil: 4862,
       title: "Tennis feed",
       summary:
@@ -161,13 +162,13 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
           { anchor: "tennis-feed" },
         ),
-        act("readyPosition", { hold: 0.4, implement: "bea-racket" }),
+        act("racket", racketReady(0.4, "bea-racket")),
         act("step", { direction: "left", steps: 1 }),
         act("step", { direction: "right", steps: 1 }),
-        act("readyPosition", { hold: 0.4, implement: "bea-racket" }),
+        act("racket", racketReady(0.4, "bea-racket")),
         act("step", { direction: "right", steps: 1 }),
         act("step", { direction: "left", steps: 1 }),
-        act("readyPosition", { hold: 0.4, implement: "bea-racket" }),
+        act("racket", racketReady(0.4, "bea-racket")),
       ]),
       person("ana", "f1", 0, 0, 0, [
         act("pickUp", {
@@ -176,7 +177,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           lift: 0.11,
           use: { tip: "sweetSpot", line: "oblique" },
         }),
-        act("readyPosition", { hold: 0.25, implement: "ana-racket" }),
+        act("racket", racketReady(0.25, "ana-racket")),
         act("step", { direction: "right", steps: 1 }),
         act("step", { direction: "left", steps: 1 }),
         act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 4 }),
@@ -202,7 +203,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("splitStep", { hold: 0.2, implement: "ana-racket" }),
         act("step", { direction: "right", steps: 1 }),
         act("step", { direction: "left", steps: 1 }),
-        act("readyPosition", { hold: 0.4, implement: "ana-racket" }),
+        act("racket", racketReady(0.4, "ana-racket")),
         act("splitStep", { hold: 0.2, implement: "ana-racket" }),
         act("step", { direction: "left", steps: 1 }),
         act("step", { direction: "right", steps: 1 }),
@@ -258,8 +259,7 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "at-bat",
-      // The batting stance and the hit keep both hands on the bat, which no
-      // public strike does until #4935.
+      // The hit still needs a public strike that keeps both hands on the bat.
       refusedUntil: 4935,
       title: "At bat",
       summary:
@@ -285,11 +285,11 @@ export const SCENES_GAMES: readonly IScene[] = [
       person("bat", "m1", 0.9, 0.7, 270, [
         act("pickUp", {
           prop: "bat",
-          handle: "grip",
+          handle: "primaryGrip",
           lift: 0.05,
           use: { tip: "strike", line: "along" },
         }),
-        act("battingStance"),
+        act("baseball", battingAddress("bat")),
         act(
           "baseballHit",
           {
@@ -545,11 +545,11 @@ export const SCENES_GAMES: readonly IScene[] = [
       person("g1", "m1", -1, 0, 0, [
         act("pickUp", {
           prop: "driver",
-          handle: "grip",
+          handle: "primaryGrip",
           lift: 0.05,
           use: { tip: "head", line: "along" },
         }),
-        act("golfAddress", { implement: "driver", hold: 0.8 }),
+        act("racket", golfAddress("driver", 0.8)),
         act("golfDrive", {
           tool: "driver",
           ball: "golfBall",
@@ -566,12 +566,12 @@ export const SCENES_GAMES: readonly IScene[] = [
       person("g2", "f1", 2.35, 1.1, 0, [
         act("pickUp", {
           prop: "putter",
-          handle: "grip",
+          handle: "primaryGrip",
           lift: 0.05,
           use: { tip: "head", line: "along" },
         }),
         act("crouch", { depth: "full", hold: 1.2 }),
-        act("golfAddress", { implement: "putter", hold: 0.6 }),
+        act("racket", golfAddress("putter", 0.6)),
         act("golfPutt", {
           tool: "putter",
           ball: "puttBall",
@@ -593,8 +593,6 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "gymnastics-hall",
-      // The tumbling elements have no public template until #4930.
-      refusedUntil: 4930,
       title: "Gymnastics hall",
       summary:
         "Three gymnasts tumble: cartwheels and handsprings, rolls and a handstand, leaps and saltos.",
@@ -606,13 +604,13 @@ export const SCENES_GAMES: readonly IScene[] = [
     "gymnastics",
     [
       person("g1", "f1", -3, -2, 90, [
-        act("cartwheelLeft"),
-        act("roundOffLeft"),
-        act("frontHandspring"),
+        act("tumble", floorTumble("cartwheel", "left", -3, -2, 90)),
+        act("tumble", floorTumble("roundOff", "left", -3, -3.61, 90)),
+        act("tumble", floorTumble("frontHandspring", "left", -0.8, -3.61, 270)),
         act("gesture", { kind: "cheer" }),
-        act("cartwheelRight"),
-        act("roundOffRight"),
-        act("frontHandspring"),
+        act("tumble", floorTumble("cartwheel", "right", -3, -3.61, 270)),
+        act("tumble", floorTumble("roundOff", "right", -3, -5.22, 270)),
+        act("tumble", floorTumble("frontHandspring", "right", -5.2, -5.22, 90)),
         act("gesture", { kind: "cheer" }),
       ]),
       person("g2", "f2", -3, 1, 90, [
@@ -621,7 +619,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("handstand", { hold: 0.5 }),
         act("stand", { hold: 0.3 }),
         act("forwardRoll"),
-        act("cartwheelRight"),
+        act("walk", { to: to(-2, 1), face: 90 }),
+        act("tumble", floorTumble("cartwheel", "right", -2, 1, 90)),
         act("gesture", { kind: "cheer" }),
       ]),
       // Each standing salto travels about a metre ahead or 0.7 m back, the
@@ -633,8 +632,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         ...leap(0.3, 4, 90),
         ...salto("frontSalto", 1.3, 4, 90),
         ...salto("backSalto", 0.6, 4, 90),
-        act("cartwheelRight"),
-        act("roundOffRight"),
+        act("tumble", floorTumble("cartwheel", "right", 0.6, 4, 90)),
+        act("tumble", floorTumble("roundOff", "right", 0.6, 5.61, 90)),
         act("gesture", { kind: "cheer" }),
       ]),
     ],

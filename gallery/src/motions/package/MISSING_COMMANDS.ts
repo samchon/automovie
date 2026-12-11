@@ -26,26 +26,15 @@ export const MISSING_COMMANDS = {
   sledPush: 4944,
 
   // Sport.
-  chestTrap: 4965,
   thighTrap: 4965,
   goalkeeperDiveLeft: 4965,
   goalkeeperDiveRight: 4965,
   slidingTackle: 4965,
-  cartwheelRight: 4930,
-  barSwing: 4930,
-  cartwheelLeft: 4930,
-  roundOffLeft: 4930,
-  roundOffRight: 4930,
-  frontHandspring: 4930,
-  handspringVault: 4930,
   fosburyFlop: 4931,
   hammerTurn: 4931,
   golfDrive: 4933,
   golfPutt: 4933,
-  readyPosition: 4862,
   splitStep: 4862,
-  golfAddress: 4862,
-  battingStance: 4935,
   baseballHit: 4935,
 
   // Fight and combat.
