@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanManipulate,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { MANIPULATE_REACH_SHARE } from "./MANIPULATE_REACH_SHARE";
@@ -44,18 +46,24 @@ import { readManipulatePresses } from "./readManipulatePresses";
 /**
  * Plan the sequence.
  * Parameter context: The action's context.
- * Returns: The plan.
- * On no contacts, an unknown site or key, or times
- * given for some contacts and not others.
+ * Returns: The playable presses and the findings at any unavailable contact.
  */
 export function planManipulateAction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanManipulate.IParams>,
-): IAutoMovieMotionHumanActionPlan {
-  return manipulatePlan(
+): IAutoMovieResult<
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionPlan | null
+> {
+  const span: number = readManipulateInterval(context);
+  const presses: ReturnType<typeof readManipulatePresses> = readManipulatePresses(context, span);
+  if (presses.value === null) return { ...presses, value: null };
+  const value: IAutoMovieMotionHumanActionPlan = manipulatePlan(
     context.body,
     context.entry.posture,
-    readManipulatePresses(context),
-    readManipulateInterval(context),
+    presses.value,
+    span,
     MANIPULATE_REACH_SHARE,
   );
+  return { ...presses, value };
 }

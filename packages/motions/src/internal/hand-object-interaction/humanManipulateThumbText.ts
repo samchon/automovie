@@ -32,9 +32,11 @@ export const humanManipulateThumbText: IAutoMovieMotionHumanActionLaw<
     plan: (
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanManipulate.IParams>,
     ): IAutoMovieMotionHumanActionPlan =>
-      context.carrier === undefined
-        ? planManipulateAction(context)
-        : requireHumanValidation(manipulateHeld(context)),
+      requireHumanValidation(
+        context.carrier === undefined
+          ? planManipulateAction(context)
+          : manipulateHeld(context),
+      ),
   },
   { hand: "right", digit: "thumb" },
 );

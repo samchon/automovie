@@ -1667,7 +1667,7 @@ describe("grip on moving", () => {
       ["an independently driven prop", { ...rail, motion: carrier.motion! }],
     ] as const) {
       const context = motionActionContext(body, {}, { props: [target] });
-      const refused = captureRefusal(isHumanMotionAbort, () =>
+      const refused: ReturnType<typeof readMotionFinding> = readMotionFinding(
         AutoMovieMotionHumanGrip.on(context, {
           phases: GripGeometryFixture.phasesOf(context),
           target: GripGeometryFixture.BAR,
@@ -1676,7 +1676,7 @@ describe("grip on moving", () => {
           arrive: "moving",
         }),
       );
-      assert.deepEqual(refused?.axis, "arrive", `${label} refuses moving custody`);
+      assert.deepEqual(refused.axis, "arrive", `${label} refuses moving custody`);
     }
 
     const yaw = AutoMovieEngineQuaternion.prepareAxisAngle({ ...zero, y: 1 });

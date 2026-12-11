@@ -586,15 +586,10 @@ describe("intercept take", () => {
 
   const SPEED: number = 0.3;
 
-  /** Match a refusal by its public fields. */
-  function refusal(
-    kind: IAutoMovieMotionError.Kind,
-    axis: string,
-  ): (thrown: unknown) => boolean {
-    return (thrown: unknown): boolean =>
-      isHumanMotionAbort(thrown) &&
-      thrown.kind === kind &&
-      thrown.axis === axis;
+  /** Match a refused take by its public fields. */
+  function refusal(result: ReturnType<typeof AutoMovieMotionHumanIntercept.take>): readonly [IAutoMovieMotionError.Kind, string] {
+    const finding: IAutoMovieMotionError = readMotionFinding(result);
+    return [finding.kind, finding.axis];
   }
 
   test("Take a tennis ball in a rotated frame from the original spherical launch", async () => {
@@ -808,16 +803,17 @@ describe("intercept take", () => {
     assert.deepEqual(palmAt(CONTACT), closed);
     assert.equal(work.length, completed);
 
-    assert.throws(
-      () =>
+    assert.deepEqual(
+      refusal(
         AutoMovieMotionHumanIntercept.take(context, {
           ...props,
           meeting: { ...meeting, time: CONTACT + 0.001 },
         }),
-      refusal("parameter", "at"),
+      ),
+      ["parameter", "at"],
     );
-    assert.throws(
-      () =>
+    assert.deepEqual(
+      refusal(
         AutoMovieMotionHumanIntercept.take(
           {
             ...context,
@@ -825,23 +821,26 @@ describe("intercept take", () => {
           },
           props,
         ),
-      refusal("channel", "sides[0]"),
+      ),
+      ["channel", "sides[0]"],
     );
-    assert.throws(
-      () =>
+    assert.deepEqual(
+      refusal(
         AutoMovieMotionHumanIntercept.take(context, {
           ...props,
           sides: ["left", "right"],
         }),
-      refusal("affordance", "prop"),
+      ),
+      ["affordance", "prop"],
     );
-    assert.throws(
-      () =>
+    assert.deepEqual(
+      refusal(
         AutoMovieMotionHumanIntercept.take(
           { ...context, prop: () => ({ ...reader, frame: () => reseated }) },
           props,
         ),
-      refusal("reach", "prop"),
+      ),
+      ["reach", "prop"],
     );
   });
 });

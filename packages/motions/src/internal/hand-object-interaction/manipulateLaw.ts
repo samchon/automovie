@@ -1,5 +1,11 @@
-import type { IAutoMovieMotionHumanActionLaw } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanManipulate,
+} from "@automovie/interface";
 
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { MANIPULATE_FINGERS } from "./MANIPULATE_FINGERS";
 import { planManipulateAction } from "./planManipulateAction";
 import { readManipulatePresses } from "./readManipulatePresses";
@@ -19,6 +25,8 @@ export const manipulateLaw = {
   name: MANIPULATE_ACTION_NAME,
   interrupts: MANIPULATE_ACTION_INTERRUPTS,
   FINGERS: MANIPULATE_FINGERS,
-  plan: planManipulateAction,
+  plan: (
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanManipulate.IParams>,
+  ): IAutoMovieMotionHumanActionPlan => requireHumanValidation(planManipulateAction(context)),
   sequence: readManipulatePresses,
 } as const;
