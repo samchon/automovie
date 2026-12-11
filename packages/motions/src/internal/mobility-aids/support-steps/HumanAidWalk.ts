@@ -78,9 +78,9 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     params: IAutoMovieMotionHumanAidWalk,
     offset: number = 0,
   ): IAutoMovieResult<IAutoMovieMotionHumanAidWalk.Track, IAutoMovieMotionError, IAutoMovieMotionHumanAidWalk.Track | null> => {
-    const prepared = trajectory(start, params);
-    if (prepared.value === null) return { ...prepared, value: null };
-    const { moves }: ITrajectory = prepared.value;
+    const prepared: ReturnType<typeof trajectory> = trajectory(start, params);
+    if (!prepared.success && prepared.value === null) return { ...prepared, value: null };
+    const { moves }: ITrajectory = prepared.value!;
     const frameAt: (t: number) => IAutoMovieRigidTransform = prepareFrameAt(
       moves,
       start,
@@ -126,9 +126,9 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     const sides: readonly AutoMovieHumanSide[] = walker
       ? ["left", "right"]
       : [side];
-    const prepared = trajectory(start, params);
-    if (prepared.value === null) return { ...prepared, value: null };
-    const { ready, moves }: ITrajectory = prepared.value;
+    const prepared: ReturnType<typeof trajectory> = trajectory(start, params);
+    if (!prepared.success && prepared.value === null) return { ...prepared, value: null };
+    const { ready, moves }: ITrajectory = prepared.value!;
     const frameAt: (t: number) => IAutoMovieRigidTransform = prepareFrameAt(
       moves,
       start,
