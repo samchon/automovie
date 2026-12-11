@@ -1,3 +1,4 @@
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -60,7 +61,7 @@ export function template(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanMartialArt.IParams>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const planned: ReturnType<typeof martialArtPlan> = martialArtPlan(context);
-  if (!planned.success && planned.value === null) return { ...planned, value: null };
+  if (planned.value === null) return noHumanMotionValue(planned);
   const end: number = planned.value.plan.end;
   const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan(
     planHumanAction(planned.value.plan, context),

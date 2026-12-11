@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import type {
@@ -273,7 +274,7 @@ describe("AutoMovieMotionHumanReaction.flinch", () => {
     };
     const at = { kind: "prop", subject: "source", point: "mark" } as const;
     const context = motionActionContext(body, { target: at, intensity: 1 }, { props: [source] });
-    const full: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanReaction.flinch(context);
+    const full: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.flinch(context));
     const time = (motion: IAutoMovieMotionHumanPrepared, name: string): number =>
       motion.events.find((event) => event.name === name)!.time;
     assert.equal(full.decisive, "stroke");
@@ -281,10 +282,10 @@ describe("AutoMovieMotionHumanReaction.flinch", () => {
     assert.ok(time(full, "stroke") > 0, `the peak at ${time(full, "stroke")} s`);
     assert.ok(nclose(time(full, "relax"), time(full, "stroke")), "the return opens at the peak");
     assert.ok(full.end > time(full, "relax"), `the act ends at ${full.end} s`);
-    const half: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanReaction.flinch({
+    const half: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.flinch({
       ...context,
       params: { target: at, intensity: 0.5 },
-    });
+    }));
     assert.deepEqual(
       half.events.map(({ name, time }) => [name, time]),
       full.events.map(({ name, time }) => [name, time]),
@@ -293,7 +294,7 @@ describe("AutoMovieMotionHumanReaction.flinch", () => {
     for (const intensity of [0, 1.5])
       assert.deepEqual(
         [
-          captureRefusal(isHumanMotionAbort, () =>
+          readMotionFinding(
             AutoMovieMotionHumanReaction.flinch({ ...context, params: { target: at, intensity } }),
           )?.axis,
         ],
@@ -307,12 +308,12 @@ describe("AutoMovieMotionHumanReaction.flinch", () => {
       frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       points: {},
     };
-    const armed: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanReaction.flinch(
+    const armed: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.flinch(
       motionActionContext(body, { target: at, intensity: 1 }, {
         props: [source, sword],
         holds: { right: "sword" },
       }),
-    );
+    ));
     assert.ok(humanMotionDrives(armed, "left") && humanMotionDrives(full, "left"), "the free hand covers");
     assert.ok(humanMotionDrives(full, "right"), "a free right hand covers too");
     assert.ok(!humanMotionDrives(armed, "right"), "the sword hand keeps its grip");
@@ -388,7 +389,7 @@ describe("AutoMovieMotionHumanReaction rows", () => {
     ] as const;
     for (const [name, row, part, way] of gives)
       assert.deepEqual(
-        shape(row(hand)),
+        shape(requireMotionValue(row(hand))),
         shape(requireMotionValue(AutoMovieMotionHumanReaction.give({ ...hand, params: { ...hand.params, part, way } }))),
         name,
       );
@@ -407,14 +408,14 @@ describe("AutoMovieMotionHumanReaction rows", () => {
 
     const threat = await facing({ target: on("handBackRight"), manner: { intensity: 0.5 } });
     assert.deepEqual(
-      shape(AutoMovieMotionHumanReaction.startle(threat)),
-      shape(AutoMovieMotionHumanReaction.flinch({ ...threat, params: { ...threat.params, intensity: 1 } })),
+      shape(requireMotionValue(AutoMovieMotionHumanReaction.startle(threat))),
+      shape(requireMotionValue(AutoMovieMotionHumanReaction.flinch({ ...threat, params: { ...threat.params, intensity: 1 } }))),
       "startle",
     );
     const pain = await facing({ intensity: 0.5 });
     assert.deepEqual(
-      shape(AutoMovieMotionHumanReaction.wince(pain)),
-      shape(AutoMovieMotionHumanReaction.flinch(pain)),
+      shape(requireMotionValue(AutoMovieMotionHumanReaction.wince(pain))),
+      shape(requireMotionValue(AutoMovieMotionHumanReaction.flinch(pain))),
       "wince",
     );
 
@@ -442,12 +443,12 @@ describe("AutoMovieMotionHumanReaction rows", () => {
       "duck",
     );
     assert.deepEqual(
-      shape(AutoMovieMotionHumanReaction.diveForCover(still)),
+      shape(requireMotionValue(AutoMovieMotionHumanReaction.diveForCover(still))),
       shape(
-        AutoMovieMotionHumanFloor.lieDown({
+        requireMotionValue(AutoMovieMotionHumanFloor.lieDown({
           ...still,
           params: { kind: "prone", hold: 3 },
-        }),
+        })),
       ),
       "diveForCover",
     );

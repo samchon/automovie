@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanBaseClimbHands,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanLieDown,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRopeTraverseRope,
 } from "@automovie/interface";
 

@@ -11,6 +11,7 @@ import {
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../carrier/AutoMovieMotionHumanVehicleRiding";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { approachClock } from "./approachClock";
 import { gripPair } from "./gripPair";
 
@@ -21,24 +22,24 @@ export function waterGlide(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { approach, duration, feet, grips, pull, crouch }: AutoMovieMotionHumanVehicleRiding.IWaterGlide = context.params;
   for (const side of ["left", "right"] as const) {
-    const free = admitHumanEntryFreeHand(context, { side, axis: `grips.${side}` });
+    const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: `grips.${side}` });
     if (!free.success) return free;
   }
-  const clock = approachClock(context, approach, duration, cue);
+  const clock: ReturnType<typeof approachClock<typeof cue>> = approachClock(context, approach, duration, cue);
   if (!clock.success) return clock;
-  const phases = clock.value;
-  const prepared = AutoMovieMotionHumanBase.glide(context, {
+  const phases: typeof clock.value = clock.value;
+  const prepared: ReturnType<typeof AutoMovieMotionHumanBase.glide> = AutoMovieMotionHumanBase.glide(context, {
     phases,
     on: { type: "deck", feet, pull },
     ...(crouch === undefined ? {} : { crouch }),
   });
-  if (!prepared.success) return prepared.value === null
+  if (!prepared.success) return withContactWarnings(prepared.value === null
     ? { ...prepared, value: null }
     : AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases: { end: prepared.value.end, events: () => [] }, base: prepared, parts: [],
-      });
-  const base = prepared.value;
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      }), clock);
+  const base: typeof prepared.value = prepared.value;
+  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: prepared,
     parts: gripPair(
@@ -49,5 +50,5 @@ export function waterGlide(
       base,
     ),
     decisive: cue,
-  });
+  }), clock);
 }

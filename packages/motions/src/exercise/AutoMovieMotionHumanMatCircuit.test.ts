@@ -12,11 +12,11 @@ import type {
 
 import { AutoMovieMotionHumanMat, AutoMovieMotionHumanObject } from "../index";
 import { MAT_POSES } from "../internal/exercise-floor/MAT_POSES";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 /**
  * The burpee transfers bearing before flight and the press works a real shaft on a real bench.
@@ -37,7 +37,7 @@ test("Burpee and loaded bench movements publish the ordered supports", async () 
     timing: { enter: 0.45, stretch: 0.30, lower: 0.25, hold: 0.12, press: 0.25, tuck: 0.30, drive: 0.25, fly: 0.24, absorb: 0.18, return: 0.21 },
   };
   const cues = (plan: IAutoMovieMotionHumanPrepared, name: string): number => plan.events.find((cue) => cue.name === name)!.time;
-  const bodyweight: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.burpee(motionActionContext(body, burpee));
+  const bodyweight: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMat.burpee(motionActionContext(body, burpee)));
   const chest: number = cues(bodyweight, "chest1");
   assert.ok(nclose(chest, 1, 1e-12));
   assert.ok(bodyweight.contacts.some(({ part, start, end }) =>
@@ -59,12 +59,10 @@ test("Burpee and loaded bench movements publish the ordered supports", async () 
     enter: 2.1, lower: 0.75, hold: 0.25, press: 0.65,
   };
   const context = motionActionContext(body, press, { props: [bench, bar], holds: { left: "bar" } });
-  const loaded: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.benchPress(context);
+  const loaded: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMat.benchPress(context));
   assert.ok(nclose(cues(loaded, "press1") - cues(loaded, "chest1"), press.hold, 1e-12));
   assert.equal(loaded.decisive, "locked");
   assert.ok(loaded.contacts.some(({ part, support }) => part === "back" && support.kind === "prop" && support.subject === "bench"));
   assert.ok(loaded.contacts.some(({ part, support }) => part === "rightHand" && support.kind === "prop" && support.subject === "bar"));
-  assert.equal(captureRefusal(isHumanMotionAbort, () =>
-    AutoMovieMotionHumanMat.benchPress({ ...context, params: { ...press, hold: 0 } }),
-  )?.axis, "hold");
+  assert.equal(readMotionFinding(AutoMovieMotionHumanMat.benchPress({ ...context, params: { ...press, hold: 0 } }))?.path, "hold");
 });

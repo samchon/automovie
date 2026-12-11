@@ -33,7 +33,7 @@ export function prepareSettlement(
   authored: ReadonlySet<number>,
   bones: HumanSoftBoundaryBoneReader,
   dt: number,
-  spans: ReturnType<typeof prepareHumanSoftBoundarySeed>["spans"],
+  spans: NonNullable<ReturnType<typeof prepareHumanSoftBoundarySeed>["value"]>["spans"],
   windows: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
   handoff: ICuffHandoff | undefined,
 ): ISoftSettlement {

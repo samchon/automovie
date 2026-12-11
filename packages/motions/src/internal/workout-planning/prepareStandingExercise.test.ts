@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionError } from "@automovie/interface";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
@@ -18,7 +20,7 @@ import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHum
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareStandingExercise } from "./prepareStandingExercise";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 let body: IAutoMovieMotionHumanBody;
 beforeAll(async (): Promise<void> => {
@@ -29,13 +31,13 @@ function squat(
   params: Omit<IAutoMovieMotionHumanExercise.IParams, "kind">,
   seed: string = "unit",
 ): IAutoMovieMotionHumanPrepared {
-  return prepareStandingExercise(
+  return requireMotionValue(prepareStandingExercise(
     motionActionContext<IAutoMovieMotionHumanExercise.IParams>(
       body,
       { kind: "squat", ...params },
       { seed },
     ),
-  );
+  ));
 }
 
 /** The top of the box prop, a step-up's raised surface. */
@@ -78,7 +80,7 @@ describe("prepareStandingExercise", () => {
       { kind: "squat", depth: "parallel", count: 2 },
       { seed: "unit" },
     );
-    const prepared: IAutoMovieMotionHumanPrepared = prepareStandingExercise(context);
+    const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareStandingExercise(context));
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, prepared);
     const resolve = prepareResolveHumanPosture(body);
     const bones = preparePoseBones(body);
@@ -155,16 +157,13 @@ describe("prepareStandingExercise", () => {
         "tempo.bottomPauseDuration",
       ],
     ] as const satisfies readonly (readonly [IAutoMovieMotionHumanExercise.IParams, string])[])
-      assert.throws(
-        () =>
-          prepareStandingExercise(
+      {
+        const finding: IAutoMovieMotionError = readMotionFinding(prepareStandingExercise(
             motionActionContext<IAutoMovieMotionHumanExercise.IParams>(body, params, { props: [box()] }),
-          ),
-        (error: unknown): boolean =>
-          isHumanMotionAbort(error) &&
-          error.kind === "parameter" &&
-          error.axis === axis,
-      );
+          ));
+        assert.ok(finding.kind === "parameter" &&
+          finding.axis === axis);
+      }
   });
 });
 
@@ -205,9 +204,9 @@ describe("AutoMovieMotionHumanWorkout.exercise kinds", () => {
   function plan(
     params: IAutoMovieMotionHumanExercise.IParams,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanWorkout.exercise(
+    return requireMotionValue(AutoMovieMotionHumanWorkout.exercise(
       motionActionContext<IAutoMovieMotionHumanExercise.IParams>(body, params, { seed: "unit" }),
-    );
+    ));
   }
   function windows(prepared: IAutoMovieMotionHumanPrepared, part: string): number {
     return prepared.contacts.filter((contact) => contact.part === part).length;
@@ -305,13 +304,13 @@ describe("AutoMovieMotionHumanWorkout.exercise kinds", () => {
     // The right foot steps onto the box, the left follows it, steps back
     // down and the right follows, once a repetition.
     const stepUp = (manner?: IAutoMovieMotionHumanExercise.IParams["manner"]): IAutoMovieMotionHumanPrepared =>
-      AutoMovieMotionHumanWorkout.exercise(
+      requireMotionValue(AutoMovieMotionHumanWorkout.exercise(
         motionActionContext<IAutoMovieMotionHumanExercise.IParams>(
           body,
           { kind: "stepUp", count: 2, on: BOX, ...(manner === undefined ? {} : { manner }) },
           { seed: "unit", props: [box()] },
         ),
-      );
+      ));
     const prepared: IAutoMovieMotionHumanPrepared = stepUp();
     let previous: number = -Infinity;
     for (const n of [1, 2])

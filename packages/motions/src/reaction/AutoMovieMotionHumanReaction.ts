@@ -80,7 +80,7 @@ export namespace AutoMovieMotionHumanReaction {
    */
   export function slipOnIce(
     context: IAutoMovieMotionHumanActionContext<IIceSlip>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof slipOnIceImplementation> {
     return slipOnIceImplementation(context);
   }
 
@@ -129,7 +129,7 @@ export namespace AutoMovieMotionHumanReaction {
    */
   export function flinch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFlinch.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof flinchImplementation> {
     return flinchImplementation(context);
   }
 
@@ -403,7 +403,7 @@ export namespace AutoMovieMotionHumanReaction {
    */
   export function startle(
     context: IAutoMovieMotionHumanActionContext<IStartle>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof flinchImplementation> {
     return flinchImplementation({
       ...context,
       params: { ...context.params, intensity: 1 },
@@ -424,7 +424,7 @@ export namespace AutoMovieMotionHumanReaction {
    */
   export function wince(
     context: IAutoMovieMotionHumanActionContext<IWince>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof flinchImplementation> {
     return flinchImplementation(context);
   }
 
@@ -471,7 +471,7 @@ export namespace AutoMovieMotionHumanReaction {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["diveForCover"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof AutoMovieMotionHumanFloor.lieDown> {
     return AutoMovieMotionHumanFloor.lieDown({
       ...context,
       params: { ...context.params, kind: "prone", hold: 3 },

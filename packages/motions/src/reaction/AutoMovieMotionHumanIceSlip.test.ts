@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type { IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { AutoMovieMotionHumanReaction } from "./AutoMovieMotionHumanReaction";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * @evidence contracts/development/common.md#meaningful-documentation The checks name the slipping heel, the opposite support and the fixed cue order.
@@ -21,7 +21,7 @@ describe("AutoMovieMotionHumanReaction.slipOnIce", () => {
   test("lets exactly one heel bear and replant on the authored clock", async () => {
     const body = await humanFixtureBody("m-average");
     const context = motionActionContext(body, slip);
-    const plan = AutoMovieMotionHumanReaction.slipOnIce(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.slipOnIce(context));
     assert.equal(plan.decisive, "slipped");
     assert.deepEqual(plan.events.filter(({ name }) =>
       name === "slipped" || name === "caught" || name === "recovered"), [
@@ -45,9 +45,9 @@ describe("AutoMovieMotionHumanReaction.slipOnIce", () => {
       { part: "rightFoot" as const, kind: "plant" as const, support: base },
       { part: "leftFoot" as const, kind: "plant" as const, support: base },
     ] } };
-    assert.equal(captureRefusal(isHumanMotionAbort, () =>
+    assert.equal(readMotionFinding(
       AutoMovieMotionHumanReaction.slipOnIce({ ...context, params: { ...slip, travel: 0 } }))?.axis, "travel");
-    assert.equal(captureRefusal(isHumanMotionAbort, () =>
+    assert.equal(readMotionFinding(
       AutoMovieMotionHumanReaction.slipOnIce(unsupported))?.axis, "support");
   });
 });

@@ -1,36 +1,57 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanConditioning,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { SIDES } from "../reference-frames/SIDES";
 import { standingExerciseFeet } from "../workout-planning/standing-exercise/standingExerciseFeet";
 import { standingWorkoutUpright } from "../workout-planning/standing-workout/standingWorkoutUpright";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 
 /** Transfer from feet to palms and toes, bear the chest, then tuck and jump. */
 export function prepareBurpee(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConditioning.IBurpee>,
-): IAutoMovieMotionHumanPrepared {
-  AutoMovieMotionHumanEntry.base(context, ["standing"]);
-  AutoMovieMotionHumanEntry.planted(context);
-  for (const side of SIDES) AutoMovieMotionHumanEntry.free(context, { side, axis: "palms" });
-  const { count, timing, palms, toes, floor, footLift, crouch, plank, bottom } = context.params;
-  const { above, integer } = HumanMotionBound;
-  const reps: number[] = Array.from({ length: integer("count", count) }, (_, index: number): number => index + 1);
-  for (const [name, seconds] of Object.entries(timing)) above(`timing.${name}`, seconds, 0, "s");
-  above("footLift", footLift, 0, "m");
-  const phases: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence(context, {
+): ReturnType<typeof prepareHumanSupportedAction> {
+  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  if (!standing.success) return standing;
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  if (!planted.success) return planted;
+  for (const side of SIDES) {
+    const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: "palms" });
+    if (!free.success) return free;
+  }
+  const { count, timing, palms, toes, floor, footLift, crouch, plank, bottom }: typeof context.params = context.params;
+  const cycles: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", count, {
+    kind: "range", minimum: 1, maximum: null, whole: true, unit: "",
+  });
+  if (!cycles.success) return cycles;
+  const reps: number[] = Array.from({ length: cycles.value }, (_: unknown, index: number): number => index + 1);
+  for (const [name, seconds] of Object.entries(timing)) {
+    const span: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("timing." + name, seconds, {
+      kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
+    });
+    if (!span.success) return span;
+  }
+  const level: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("footLift", footLift, {
+    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m",
+  });
+  if (!level.success) return level;
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> = AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
     phases: reps.flatMap((n: number): IAutoMovieMotionHumanPhases.IPhase[] => [
       { name: `lower${n}`, length: timing.enter, fixed: true },
       { name: `palms${n}`, length: timing.stretch, fixed: true },
@@ -44,23 +65,25 @@ export function prepareBurpee(
       { name: `absorbed${n}`, length: timing.return, fixed: true },
     ]),
   });
-  const home = standingWorkoutUpright(context.entry.posture.joints);
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
+  const home: IAutoMovieMotionHumanExerciseKey.IKey = standingWorkoutUpright(context.entry.posture.joints);
   const shape = (pose: IAutoMovieMotionHumanLieDown.IPose): IAutoMovieMotionHumanExerciseKey.IKey =>
     ({ ...pose, yaw: 0, lift: 0 });
-  const down = shape(crouch);
-  const long = shape(plank);
-  const chest = shape(bottom);
-  const rise = standingWorkoutUpright({
+  const down: IAutoMovieMotionHumanExerciseKey.IKey = shape(crouch);
+  const long: IAutoMovieMotionHumanExerciseKey.IKey = shape(plank);
+  const chest: IAutoMovieMotionHumanExerciseKey.IKey = shape(bottom);
+  const rise: IAutoMovieMotionHumanExerciseKey.IKey = standingWorkoutUpright({
     ...home.joints,
     leftUpperArm: [180, 0, 0], rightUpperArm: [180, 0, 0],
     leftLowerArm: [0, 0, 0], rightLowerArm: [0, 0, 0],
   });
   const contacts: IAutoMovieMotionHumanBase.ISupportContact<string>[] = SIDES.flatMap(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
-      ...standingExerciseFeet(context, side, reps.flatMap((n: number) => [
+      ...standingExerciseFeet(context, side, reps.flatMap((n: number): IAutoMovieMotionHumanFoot.IPatternWindow<string>[] => [
         { leave: `palms${n}`, time: `tucked${n}` },
         { leave: `takeoff${n}`, time: `landed${n}` },
-      ]), "ball").map((contact) => ({ ...contact, lift: footLift })),
+      ]), "ball").map((contact: IAutoMovieMotionHumanBase.ISupportContact<string>): IAutoMovieMotionHumanBase.ISupportContact<string> => ({ ...contact, lift: footLift })),
       ...reps.flatMap((n: number): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
         { effector: { type: "hand", side, surface: "palm" }, target: palms[side], start: `palms${n}`, end: `tucked${n}` },
         { effector: { type: "foot", side, point: "toe" }, target: toes[side], start: `plank${n}`, end: `pressed${n}`, lift: footLift },
@@ -72,9 +95,10 @@ export function prepareBurpee(
     target: floor,
     start: `chest${n}`, end: `press${n}`,
   })));
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return withContactWarnings(prepareHumanSupportedAction(
+    context,
     phases,
-    base: AutoMovieMotionHumanBase.support(context, {
+    AutoMovieMotionHumanBase.support(context, {
       phases, contacts, ends: "standing", balance: "free",
       keys: reps.flatMap((n: number): IAutoMovieMotionHumanBase.ISupportKey<string>[] => [
         { time: `palms${n}`, posture: down },
@@ -88,9 +112,13 @@ export function prepareBurpee(
         { time: `absorbed${n}`, posture: down },
         { time: n === count ? "end" : `lower${n + 1}`, posture: home },
       ]),
-      flights: reps.map((n: number) => ({ start: `takeoff${n}`, end: `landed${n}` })),
+      flights: reps.map((n: number): IAutoMovieMotionHumanBase.ISupportFlight<string> => ({ start: `takeoff${n}`, end: `landed${n}` })),
     }),
-    parts: [],
-    decisive: `landed${count}`,
-  });
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [],
+      decisive: `landed${count}`,
+    }),
+  ), clock);
 }

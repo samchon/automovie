@@ -1,3 +1,4 @@
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformanceSoft,
@@ -47,8 +48,8 @@ export function solveHumanPerformanceSoft(
   const budget = HumanPerformanceSoftBudget(subject, domain, state.end);
   if (!budget.success) return budget;
   const initial: ReturnType<typeof prepareHumanSoftBoundarySeed> = prepareHumanSoftBoundarySeed(state, domain, span, budget.value);
-  if (!initial.success && initial.value === null)
-    return { ...initial, value: null, warnings: [...(budget.warnings ?? []), ...(initial.warnings ?? [])] };
+  if (initial.value === null)
+    return { ...noHumanMotionValue(initial), warnings: [...(budget.warnings ?? []), ...(initial.warnings ?? [])] };
   const { seed, spans }: NonNullable<typeof initial.value> = initial.value;
   const count: number = spans === undefined ? budget.value : spans.length - 1;
   const through: number = spans === undefined || initial.success ? state.end : Math.min(state.end, count * dt);

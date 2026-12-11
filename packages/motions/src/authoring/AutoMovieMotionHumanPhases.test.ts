@@ -1,3 +1,4 @@
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
@@ -76,10 +77,10 @@ describe("phases", () => {
         skill: humanSkillResolve({ type: "level", level }, "unit"),
       };
       // The performer's own aimed time for the reach and the handle.
-      const aimed: number = AutoMovieMotionHumanVariation.accuracy(context, {
+      const aimed: number = requireMotionValue(AutoMovieMotionHumanVariation.accuracy(context, {
         distance: REACH,
         target: HANDLE,
-      }).duration;
+      })).duration;
       const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
         context,
         spec,
@@ -712,14 +713,14 @@ describe("phases sequence", () => {
       ...motionActionContext(body, {}),
       skill: humanSkillResolve({ type: "level", level: "trained" }, "unit"),
     };
-    const grip: number = AutoMovieMotionHumanVariation.accuracy(trained, {
+    const grip: number = requireMotionValue(AutoMovieMotionHumanVariation.accuracy(trained, {
       distance: GRIP.reach,
       target: GRIP.target,
-    }).duration;
-    const release: number = AutoMovieMotionHumanVariation.transport(trained, {
+    })).duration;
+    const release: number = requireMotionValue(AutoMovieMotionHumanVariation.transport(trained, {
       distance: RELEASE.reach,
       target: 0,
-    }).duration;
+    })).duration;
     const lay = (
       level: "novice" | "trained" | "elite",
       still: boolean,
@@ -759,14 +760,14 @@ describe("phases sequence", () => {
         ...motionActionContext(body, {}),
         skill: humanSkillResolve({ type: "level", level }, "unit"),
       };
-      const ownGrip: number = AutoMovieMotionHumanVariation.accuracy(own, {
+      const ownGrip: number = requireMotionValue(AutoMovieMotionHumanVariation.accuracy(own, {
         distance: GRIP.reach,
         target: GRIP.target,
-      }).duration;
-      const ownRelease: number = AutoMovieMotionHumanVariation.transport(own, {
+      })).duration;
+      const ownRelease: number = requireMotionValue(AutoMovieMotionHumanVariation.transport(own, {
         distance: RELEASE.reach,
         target: 0,
-      }).duration;
+      })).duration;
       const at = phases.time;
       assert.ok(at("start") === 0 &&
           at("walk") === 0 &&

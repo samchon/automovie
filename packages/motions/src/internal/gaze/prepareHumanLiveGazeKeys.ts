@@ -23,6 +23,7 @@ export function prepareHumanLiveGazeKeys<Key extends ITimedGazeKey>(
   }
   const bound: number = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE;
   return placeHumanFittedKeys({
+    type: "direct",
     times,
     fit,
     error(keys: readonly Key[]): (t: number) => number {

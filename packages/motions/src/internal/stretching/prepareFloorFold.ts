@@ -2,43 +2,53 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanFloorStretch,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { SIDES } from "../reference-frames/SIDES";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 
 /** Fold a seated body over the named extended limb supports. */
 export function prepareFloorFold(
   context: IAutoMovieMotionHumanActionContext<
     IAutoMovieMotionHumanFloorStretch.IFold | IAutoMovieMotionHumanFloorStretch.IHurdler
   >,
-): IAutoMovieMotionHumanPrepared {
-  AutoMovieMotionHumanEntry.base(context, ["seated"]);
-  const { enter, hold, release, bend } = context.params;
-  const { above, least } = HumanMotionBound;
-  above("enter", enter, 0, "s");
-  above("hold", hold, 0, "s");
-  above("release", release, 0, "s");
-  least("bend[0]", bend[0], 0, "deg");
-  const phases: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence(context, {
+): ReturnType<typeof prepareHumanSupportedAction> {
+  const seatedEntry: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["seated"]);
+  if (!seatedEntry.success) return seatedEntry;
+  const { enter, hold, release, bend }: typeof context.params = context.params;
+  for (const [axis, value, unit] of [["enter", enter, "s"], ["hold", hold, "s"], ["release", release, "s"]] as const) {
+    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, value, {
+      kind: "range", minimum: 0, maximum: null, unit, open: "minimum",
+    });
+    if (!admitted.success) return admitted;
+  }
+  const angle: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("bend[0]", bend[0], {
+    kind: "range", minimum: 0, maximum: null, unit: "deg",
+  });
+  if (!angle.success) return angle;
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> = AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
     phases: [
       { name: "enter", length: enter, fixed: true },
       { name: "reached", length: hold, fixed: true },
       { name: "release", length: release, fixed: true },
     ],
   });
-  const { posture } = context.entry;
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
+  const { posture }: typeof context.entry = context.entry;
   const seated: IAutoMovieMotionHumanExerciseKey.IKey = {
     yaw: 0, pitch: posture.pitch, roll: posture.roll, lift: 0, joints: posture.joints,
   };
@@ -74,9 +84,10 @@ export function prepareFloorFold(
     foldedJoints[`${side}UpperLeg`] = [90 + bend[0], 0, 0];
     foldedJoints[`${side}LowerLeg`] = [0, 0, 0];
   }
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return withContactWarnings(prepareHumanSupportedAction(
+    context,
     phases,
-    base: AutoMovieMotionHumanBase.support(context, {
+    AutoMovieMotionHumanBase.support(context, {
       phases, contacts, ends: "seated",
       ...(bendLeg === undefined ? {} : { selfContacts: [bendLeg] }),
       keys: [
@@ -86,9 +97,13 @@ export function prepareFloorFold(
         { time: "end", posture: seated },
       ],
     }),
-    parts: [],
-    decisive: "reached",
-  });
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base: base,
+      parts: [],
+      decisive: "reached",
+    }),
+  ), clock);
 
   function floor(site: string): IAutoMovieMotionFrameTarget {
     return {

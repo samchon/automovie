@@ -20,11 +20,11 @@ import {
   AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanObject,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /** Seconds of agreement between an authored and a planned instant. */
 const SECONDS: number = 1e-6;
@@ -136,7 +136,7 @@ function onRay(
 describe("firearm template plan", () => {
   test("Aiming lays the gun on the line to the mark at 0.7 s and holds a second", async () => {
     const context = await shooter({ gun: "gun", target: DOWNRANGE });
-    const aim: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFirearm.present(context);
+    const aim: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFirearm.present(context));
     assert.ok(nclose(at(aim, "presented"), 0.7, SECONDS) && nclose(aim.end, 1.7, SECONDS), "presented at 0.7 s, held to 1.7 s");
     assert.deepStrictEqual(aim.yields, ["head", "leftArm", "leftHand"], "the head and the support arm stay free");
     const entry: IAutoMovieResolvedBones = motionActionContext.prepareDisplay(context.body)(context.entry.posture).bones;
@@ -151,7 +151,7 @@ describe("firearm template plan", () => {
     const wrists: Record<"highReady" | "lowReady", number> = { highReady: 0, lowReady: 0 };
     for (const carriage of ["highReady", "lowReady"] as const) {
       const context = await shooter({ gun: "gun", target: DOWNRANGE, carriage, hold: 0.5 });
-      const ready: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFirearm.present(context);
+      const ready: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFirearm.present(context));
       assert.ok(nclose(at(ready, "presented"), 0.7, SECONDS) && nclose(ready.end, 1.2, SECONDS), `${carriage} reached at 0.7 s and held 0.5 s`);
       const bones: IAutoMovieResolvedBones = sampler(context, ready)(0.95);
       wrists[carriage] = joint(bones, "rightEye").y - joint(bones, "rightHand").y;
@@ -162,7 +162,7 @@ describe("firearm template plan", () => {
 
   test("A shot breaks, rises and returns", async () => {
     const context = await shooter({ gun: "gun", target: DOWNRANGE });
-    const shot: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFirearm.fire(context);
+    const shot: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFirearm.fire(context));
     assert.ok(nclose(at(shot, "break"), 0.1, SECONDS) &&
         nclose(at(shot, "risen"), 0.17, SECONDS) &&
         nclose(shot.end, 0.42, SECONDS), "break at 0.1 s, risen at 0.17 s, back by 0.42 s");
@@ -185,7 +185,7 @@ describe("firearm template plan", () => {
   test("A surrender lays both hands on the head and holds", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context = motionActionContext(body, {});
-    const surrender: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFirearm.surrender(context);
+    const surrender: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFirearm.surrender(context));
     assert.ok(nclose(at(surrender, "surrendered"), 0.8, SECONDS) && nclose(surrender.end, 2.8, SECONDS), "hands on the head at 0.8 s, held to 2.8 s");
     assert.deepStrictEqual(surrender.yields, ["head"], "both arms stay with the surrender");
     const bones: IAutoMovieResolvedBones = sampler(context, surrender)(1.8);
@@ -218,7 +218,7 @@ describe("firearm template plan", () => {
 
   test("A negative hold refuses", async () => {
     const context = await shooter({ gun: "gun", hold: -1 });
-    const refusal = captureRefusal(isHumanMotionAbort, () =>
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanFirearm.present(context),
     );
     assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["parameter", "hold"], "a negative hold refuses");
@@ -265,7 +265,7 @@ describe("firearm draw and holster rows", () => {
     );
     const drawing = motionActionContext(body, { prop: "gun" }, { props: [holstered] });
     assert.deepStrictEqual(
-      outline(() => AutoMovieMotionHumanFirearm.draw(drawing)),
+      outline((): IAutoMovieMotionHumanPrepared => requireMotionValue(AutoMovieMotionHumanFirearm.draw(drawing))),
       outline(() =>
         AutoMovieMotionHumanHandling.pickUp({
           ...drawing,

@@ -65,7 +65,7 @@ describe("street", () => {
   test("refuses an unconnected entry lane on the vehicle", () => {
     const refused: AutoMovieMotionTraffic.IResult = street({ ...props(), vehicles: [{ ...LEADER, lane: "unconnected" }] });
     assert.ok(!refused.success);
-    assert.equal(refused.type, "lanes");
-    assert.equal(refused.axis, "vehicles[0].lane");
+    assert.equal(refused.errors[0]!.cause, "lanes");
+    assert.equal(refused.errors[0]!.axis, "vehicles[0].lane");
   });
 });

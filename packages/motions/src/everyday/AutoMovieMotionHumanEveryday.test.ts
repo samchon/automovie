@@ -49,7 +49,7 @@ import {
 } from "../internal/hand-placement/human-hand/prepareFrame";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
@@ -208,17 +208,6 @@ describe("everyday lean on plan", () => {
     return result.time;
   }
 
-  /** Match an input refusal at the template boundary. */
-  function refuses(
-    kind: HumanMotionAbort["kind"],
-    axis: string,
-  ): (error: unknown) => boolean {
-    return (error: unknown): boolean =>
-      isHumanMotionAbort(error) &&
-      error.kind === kind &&
-      error.axis === axis;
-  }
-
   test("A standing lean bears on the named fixture over its contact phase", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const flat: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -259,7 +248,7 @@ describe("everyday lean on plan", () => {
         AutoMovieMotionHumanEveryday.ILeanOn
       > = entry(body, fixture);
       const plan: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanEveryday.leanOn(context);
+        requireMotionValue(AutoMovieMotionHumanEveryday.leanOn(context));
       assert.ok(nclose(plan.end, 3));
       assert.equal(plan.decisive, "contact");
       assert.ok(nclose(event(plan, "contact"), 0.75));
@@ -294,7 +283,7 @@ describe("everyday lean on plan", () => {
       assert.deepEqual(plan.interrupts.stand?.[0]?.window, { start: 1, end: 1 });
 
       const replay: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanEveryday.leanOn(entry(body, fixture, 0.5));
+        requireMotionValue(AutoMovieMotionHumanEveryday.leanOn(entry(body, fixture, 0.5)));
       assert.ok(nclose(event(replay, "contact"), 0.75));
       assert.ok(nclose(event(replay, "release"), 2));
       assert.ok(
@@ -311,17 +300,15 @@ describe("everyday lean on plan", () => {
     const valid: IAutoMovieMotionHumanActionContext<
       AutoMovieMotionHumanEveryday.ILeanOn
     > = entry(body, fixtures[1]!);
-    assert.throws(
-      () =>
-        AutoMovieMotionHumanEveryday.leanOn({
+    {
+      const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanEveryday.leanOn({
           ...valid,
           entry: { ...valid.entry, base: { kind: "crouched" } },
-        }),
-      refuses("base", "base"),
-    );
-    assert.throws(
-      () =>
-        AutoMovieMotionHumanEveryday.leanOn({
+        }));
+      assert.deepEqual([finding.kind, finding.axis], ["base", "base"]);
+    }
+    {
+      const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanEveryday.leanOn({
           ...valid,
           entry: {
             ...valid.entry,
@@ -330,25 +317,23 @@ describe("everyday lean on plan", () => {
               right: { ...valid.entry.feet.right, planted: false },
             },
           },
-        }),
-      refuses("base", "base"),
-    );
-    assert.throws(
-      () =>
-        AutoMovieMotionHumanEveryday.leanOn({
+        }));
+      assert.deepEqual([finding.kind, finding.axis], ["base", "base"]);
+    }
+    {
+      const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanEveryday.leanOn({
           ...valid,
           entry: { ...valid.entry, holds: { left: "bag" } },
-        }),
-      refuses("affordance", "effector.side"),
-    );
-    assert.throws(
-      () =>
-        AutoMovieMotionHumanEveryday.leanOn({
+        }));
+      assert.deepEqual([finding.kind, finding.axis], ["affordance", "effector.side"]);
+    }
+    {
+      const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanEveryday.leanOn({
           ...valid,
           params: { ...valid.params, hold: 0 },
-        }),
-      refuses("parameter", "hold"),
-    );
+        }));
+      assert.deepEqual([finding.kind, finding.axis], ["parameter", "hold"]);
+    }
   });
 });
 
@@ -580,14 +565,10 @@ describe("everyday look plan", () => {
       at: { x: 0, y: 1.6, z: -2 },
       frame: "world",
     };
-    let refused: HumanMotionAbort | undefined;
-    try {
-      look({ target: behind });
-    } catch (error: unknown) {
-      if (!(isHumanMotionAbort(error))) throw error;
-      refused = error;
-    }
-    assert.ok(refused?.kind === "parameter" &&
+    const refused: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      AutoMovieMotionHumanEveryday.look(motionActionContext<IAutoMovieMotionHumanLook.IParams>(body, { target: behind })),
+    );
+    assert.ok(refused.kind === "parameter" &&
         refused.axis === "yaw" &&
         refused.feasible?.kind === "range" &&
         refused.feasible.minimum === -60 &&

@@ -16,11 +16,9 @@ import type {
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanPerformance,
-  HumanMotionAbort,
 } from "../../../index";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { humanCoverMoveInCover } from "./HumanCover";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("cover travel", () => {
   /**
@@ -154,13 +152,7 @@ describe("cover travel", () => {
       axis: string,
       sill?: number,
     ): boolean {
-      try {
-        run(params, sill);
-      } catch (error: unknown) {
-        if (!(isHumanMotionAbort(error))) throw error;
-        return error.axis === axis;
-      }
-      return false;
+      return run(params, sill).errors.some((error: AutoMovieMotionHumanPerformance["errors"][number]): boolean => error.axis === axis);
     }
     assert.ok(refuses({ ...sidle, along: 3 }, "along") && refuses(passage, "window", 0.4), "out-of-face and low-sill requests name their respective parameters");
   });

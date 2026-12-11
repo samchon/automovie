@@ -456,7 +456,7 @@ describe("everyday gesture standalone chin lift", () => {
   /* Place the same stance, gesture clock and successor in each take. */
   function take(
     actor: IAutoMovieMotionHumanPerformer,
-    gesture: (context: GestureContext) => IAutoMovieMotionHumanPrepared,
+    gesture: (context: GestureContext) => IAutoMovieMotionHumanPrepared | ReturnType<typeof AutoMovieMotionHumanEveryday.gesture>,
     cut: number,
     deck?: IAutoMovieMotionHumanProp,
   ): AutoMovieMotionHumanPerformance {

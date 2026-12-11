@@ -23,10 +23,10 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanStrike,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /** The leg segments, each from its bone's joint to the next one down. */
 const SEGMENTS = ["UpperLeg", "LowerLeg", "Foot"] as const;
@@ -131,10 +131,10 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
       const kicked: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams> = kicking(z);
       // The mark in the world: the bag's place plus the mark's height.
       const mark: IAutoMovieVector3 = { x: 0, y: 0.55 * body.measure.stature, z };
-      const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanStrike.kick({
+      const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanStrike.kick({
         ...kicked,
         params: { technique, at },
-      });
+      }));
       const time = (name: string): number =>
         motion.events.find((event: IAutoMovieMotionEvent) => event.name === name)!.time;
       assert.equal(motion.decisive, "impact");
@@ -172,7 +172,7 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
       }
     }
     const names = (params: IAutoMovieMotionHumanKick.IParams): string[] =>
-      AutoMovieMotionHumanStrike.kick({ ...context, params }).events.map(
+      requireMotionValue(AutoMovieMotionHumanStrike.kick({ ...context, params })).events.map(
         (event: IAutoMovieMotionEvent) => event.name,
       );
     assert.ok(names({ technique: "round", at: { kind: "none" } }).includes("extended"), "a kick at nobody extends");
@@ -191,9 +191,7 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
         `accuracy ${accuracy ?? "absent"}: ${shown.join(", ")}`,
       );
     }
-    const refusal: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(
         AutoMovieMotionHumanStrike.kick({
           ...context,
           params: { technique: "round", at, feint: 0.9 },

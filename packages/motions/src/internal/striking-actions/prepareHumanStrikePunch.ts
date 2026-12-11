@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPhases,
@@ -194,7 +195,7 @@ export function prepareHumanStrikePunch(
       phases,
     },
   );
-  const body: readonly IAutoMovieMotionHumanPreparedPart[] = [
+  const body: readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [
     ...(steps
       ? [
           AutoMovieMotionHumanStep.shuffle(context, {
@@ -256,9 +257,15 @@ export function prepareHumanStrikePunch(
         ]
       : []),
   ];
+  const preparedBody: IAutoMovieMotionHumanPreparedPart[] = [base];
+  for (const part of body) {
+    if (!("success" in part)) preparedBody.push(part);
+    else if (part.success) preparedBody.push(part.value);
+    else return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: body });
+  }
   const over: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
     context,
-    [base, ...body],
+    preparedBody,
   );
   const aim: { x: number; z: number } | undefined =
     typeof p.accuracy === "object"

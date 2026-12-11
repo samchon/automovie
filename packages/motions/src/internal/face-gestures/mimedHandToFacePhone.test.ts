@@ -34,7 +34,7 @@ test("brings the free hand to the ear on the native phone clock while seated", a
       depth: 0.45,
     },
   });
-  const sit = AutoMovieMotionHumanSeatedTransitions.sit(entering);
+  const sit: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanSeatedTransitions.sit(entering));
   assert.ok(sit.ends?.kind === "seated");
   const posture = AutoMovieMotionHumanEvaluator.prepareRead(body, sit)(
     sit.end - 1e-6,

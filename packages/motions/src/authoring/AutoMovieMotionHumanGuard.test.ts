@@ -28,7 +28,8 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 /**
  * The guard holds both wrists at places read on the entered body.
@@ -76,13 +77,13 @@ describe("guard hold", () => {
         phases,
         base: AutoMovieMotionHumanBase.entered(context, { phases }),
         parts: [
-          AutoMovieMotionHumanGuard.hold(context, {
+          requireMotionValue(AutoMovieMotionHumanGuard.hold(context, {
             phases,
             start: "start",
             end: "end",
             lead: "left",
             ...props,
-          }),
+          })),
         ],
       });
       const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
@@ -140,26 +141,13 @@ describe("guard hold", () => {
         vclose(position(single.shown, "rightLowerArm"), position(entry, "rightLowerArm"), 1e-9), "the other arm keeps its entry posture");
     assert.deepEqual([single.motion.events, single.motion.cues], [[], []], "holding emits no event or cue");
 
-    const refused = (task: () => unknown, axis: string): boolean => {
-      try {
-        task();
-        return false;
-      } catch (error) {
-        return (
-          isHumanMotionAbort(error) &&
-          error.kind === "parameter" &&
-          error.axis === axis
-        );
-      }
-    };
-    assert.ok(refused(
-        () => AutoMovieMotionHumanGuard.hold(here, { phases, start: "end", end: "start" }),
-        "to",
-      ) &&
-        refused(
-          () => AutoMovieMotionHumanGuard.hold(here, { phases, start: "start", end: "end", sides: [] }),
-          "sides",
-        ), "refusals name their axes");
+    const window: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      AutoMovieMotionHumanGuard.hold(here, { phases, start: "end", end: "start" }),
+    );
+    const arms: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      AutoMovieMotionHumanGuard.hold(here, { phases, start: "start", end: "end", sides: [] }),
+    );
+    assert.deepEqual([window.kind, window.axis, arms.kind, arms.axis], ["parameter", "to", "parameter", "sides"]);
   });
 });
 
@@ -199,12 +187,12 @@ describe("guard take", () => {
         phases,
         base: AutoMovieMotionHumanBase.entered(context, { phases }),
         parts: [
-          AutoMovieMotionHumanGuard.take(context, {
+          requireMotionValue(AutoMovieMotionHumanGuard.take(context, {
             phases,
             start: "start",
             end: "set",
             lead: "left",
-          }),
+          })),
         ],
       });
       const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
@@ -266,17 +254,9 @@ describe("guard take", () => {
         return vclose(a, left, AutoMovieEngineFilmTolerance.SLIP) &&
           vclose(b, right, AutoMovieEngineFilmTolerance.SLIP);
       }), "the planted ankles stay in place while the root bounces");
-    assert.ok((() => {
-        try {
-          AutoMovieMotionHumanGuard.take(context, { phases, start: "set", end: "start" });
-          return false;
-        } catch (error) {
-          return (
-            isHumanMotionAbort(error) &&
-            error.kind === "parameter" &&
-            error.axis === "to"
-          );
-        }
-      })(), "a stance set before it forms is refused");
+    const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanGuard.take(
+      context, { phases, start: "set", end: "start" },
+    ));
+    assert.deepEqual([finding.kind, finding.axis], ["parameter", "to"], "a stance set before it forms is refused");
   });
 });

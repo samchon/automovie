@@ -1,3 +1,4 @@
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -53,7 +54,7 @@ export function prepareAuthoredHumanForcePivot<Instant extends string>(
     start,
   );
   const flightWarnings: readonly IAutoMovieMotionError[] = [...(answer.warnings ?? []), ...(flight.warnings ?? [])];
-  if (flight.value === null) return { ...flight, value: null, ...(flightWarnings.length === 0 ? {} : { warnings: flightWarnings }) };
+  if (flight.value === null) return { ...noHumanMotionValue(flight), ...(flightWarnings.length === 0 ? {} : { warnings: flightWarnings }) };
   const thrown: IHumanForceExchangeThrow = flight.value;
   const broken: number = start + answered.broken;
   const land: number = broken + thrown.end;

@@ -250,7 +250,7 @@ export function prepareHumanStrikeDefend(
       back: "end",
     });
   }
-  function lean(azimuth: number, angle: number): IAutoMovieMotionHumanPreparedPart {
+  function lean(azimuth: number, angle: number): ReturnType<typeof AutoMovieMotionHumanTrunk.lean<Instant>> {
     return AutoMovieMotionHumanTrunk.lean(context, {
       phases,
       toward: { type: "heading", azimuth },

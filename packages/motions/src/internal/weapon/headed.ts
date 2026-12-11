@@ -21,7 +21,6 @@ import { STRAIGHT } from "./STRAIGHT";
 import { landing } from "./landing";
 import { trackingRefusal } from "./trackingRefusal";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * A head strike (`AutoMovieMotionHumanWeapon.strike` with a head effector): the
@@ -110,15 +109,15 @@ export function headed<Instant extends string>(
         : outcome.type === "feint"
           ? "shown"
           : "contact";
-  const leaned: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> =
-    readHumanValidation(context, (): IAutoMovieMotionHumanPreparedPart => AutoMovieMotionHumanTrunk.lean(context, {
+  const leaned: ReturnType<typeof AutoMovieMotionHumanTrunk.lean<Instant>> =
+    AutoMovieMotionHumanTrunk.lean(context, {
       phases: props.phases,
       start: props.start,
       end: props.end,
       rise: time - start,
       fall: end - time,
       within: [goal],
-    }), time);
+    });
   if (!leaned.success) return leaned;
   const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
     leaned.value,

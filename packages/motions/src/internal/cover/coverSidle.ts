@@ -23,12 +23,15 @@ export function coverSidle(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCover.IParams>,
   p: IAutoMovieMotionHumanCoverSidle,
 ): ReturnType<typeof coverTravel> {
-  const face: ICoverFace = readCoverWall(context, p.wall, p.face);
+  const wall: ReturnType<typeof readCoverWall> = readCoverWall(context, p.wall, p.face);
+  if (!wall.success) return wall;
+  const face: ICoverFace = wall.value;
   if (Math.abs(p.along) > face.half)
-    throw refuseCoverWall(
+    return refuseCoverWall(
       "along",
       p.along,
       "the stop is beyond the wall's ends",
+      context.offset,
     );
   const offset: IAutoMovieMotionHumanDefault.INumbered | undefined =
     p.offset === undefined

@@ -344,7 +344,9 @@ describe("sport aquatic crew closeout", () => {
       for (const driving of [true, false, true]) {
         const local: number = start + (driving ? 0.49 : 1.49);
         const film: number = 7 + 1.5 * local;
-        const frame = prepared.at(film);
+        const placed: ReturnType<typeof prepared.at> = prepared.at(film);
+        assert.ok(placed.success);
+        const frame: typeof placed.value = placed.value;
         const root: IAutoMovieRigidTransform = read.root(local);
         const distance: number = local - 2;
         const turn: number = Math.max(0, distance - 6) / 4;

@@ -239,6 +239,7 @@ function changeBone(
 /** The plan of an admitted pose. */
 function admitted(result: ReturnType<typeof prepareVegetationPose<Link>>): Plan {
   if (!result.success) throw new Error(`${result.errors[0]!.axis}: ${result.errors[0]!.fix}`);
+  assert.ok(result.value !== null);
   return result.value;
 }
 

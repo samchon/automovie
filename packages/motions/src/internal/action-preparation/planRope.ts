@@ -7,7 +7,6 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { ropeSwing } from "../human-reaction/fall/stunt-fall-pose/ropeSwing";
 import { upright as ropeSupportUpright } from "../rope/rope-support/upright";
 import { planHumanAction } from "./planHumanAction";
@@ -41,16 +40,17 @@ export function planRope(
       });
     }
     case "swing": {
-      const planned = readHumanValidation(context, () => ropeSwing(context, p));
+      const planned: ReturnType<typeof ropeSwing> = ropeSwing(context, p);
       if (!planned.success) return planned;
-      const plan = planned.value;
-      const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      const plan: typeof planned.value = planned.value;
+      const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"swing">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
         phases: [{ name: "swing", length: plan.end, fixed: true, event: false }],
       });
+      if (!clock.success) return { ...clock, warnings: [...(planned.warnings ?? []), ...(clock.warnings ?? [])] };
       return AutoMovieMotionHumanAuthoring.prepareResult(context, {
         yields: plan.yields ?? [],
-        phases,
-        base: prepareHumanPlan(planHumanAction(plan, context)),
+        phases: clock.value,
+        base: { ...planned, value: prepareHumanPlan(planHumanAction(plan, context)), warnings: [...(planned.warnings ?? []), ...(clock.warnings ?? [])] },
         parts: [],
       });
     }

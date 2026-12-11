@@ -400,9 +400,8 @@ export function preparePerturb(
       origin: { x: 0, y: 0, z: 0 },
       yaw: entry.posture.yaw,
     })(push);
-    if (local.z >= -Math.abs(local.x) && Math.hypot(local.x, local.z) > 0)
-      return carry(
-        collapse({
+    if (local.z >= -Math.abs(local.x) && Math.hypot(local.x, local.z) > 0) {
+      const falling: ReturnType<typeof collapse> = collapse({
           ...context,
           entry,
           params: {
@@ -410,8 +409,11 @@ export function preparePerturb(
             side: local.x >= 0 ? "left" : "right",
             target: from,
           },
-        }),
-      );
+        });
+      warnings.push(...(falling.warnings ?? []));
+      if (falling.success) return carry(falling.value);
+      return { ...falling, warnings, value: falling.value === null ? null : carry(falling.value).value };
+    }
     return carry(
       AutoMovieMotionHumanReaction.knockdown({
         ...context,

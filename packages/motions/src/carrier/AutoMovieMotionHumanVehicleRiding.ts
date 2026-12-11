@@ -1,3 +1,4 @@
+import { noHumanMotionValue } from "../internal/human-refusal-diagnostics/noHumanMotionValue";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTargetSite,
@@ -313,7 +314,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
       context,
       context.params,
     );
-    if (fitted.value === null) return { ...fitted, value: null };
+    if (fitted.value === null) return noHumanMotionValue(fitted);
     const { phases, base }: IAutoMovieMotionHumanBase.IPreparedSeatedRide = fitted.value;
     return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,

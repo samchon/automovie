@@ -293,7 +293,7 @@ describe("entity spacecraft plans", () => {
       },
     };
     const slew: IAutoMovieMotionEntityPlan<"hull"> =
-      spacecraftSlew(turn).value;
+      admitted(spacecraftSlew(turn));
     equals(
       "slew cues",
       slew.instants.map(({ name }): string => name),

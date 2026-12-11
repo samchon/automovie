@@ -14,7 +14,8 @@ import { AutoMovieMotionHumanHandFrame } from "../../authoring/AutoMovieMotionHu
 import { createHumanObjectProp } from "../object-articulation/createHumanObjectProp";
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
 import { prepareHumanInfantCradle } from "./prepareHumanInfantCradle";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 /** The tolerance of a phase sum, seconds. */
 const ROUNDING: number = 1e-9;
@@ -46,7 +47,7 @@ describe("prepareHumanInfantCradle", () => {
   ) => motionActionContext(body, { ...params(), ...changed }, { props: [prop], holds });
 
   test("reaches the support hand over the approach, holds through the dwell and cuts at relax keeping the grip", () => {
-    const plan: IAutoMovieMotionHumanPrepared = prepareHumanInfantCradle(context());
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareHumanInfantCradle(context()));
     const held = plan.events.filter(({ name }) => name === "held");
     assert.equal(held.length, 1);
     assert.ok(Math.abs(held[0]!.time - 1) <= ROUNDING);
@@ -59,7 +60,7 @@ describe("prepareHumanInfantCradle", () => {
   });
 
   test("keeps the entry grip arm on the infant and bears the other hand on it until held", () => {
-    const plan: IAutoMovieMotionHumanPrepared = prepareHumanInfantCradle(context());
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareHumanInfantCradle(context()));
     assert.deepEqual(
       plan.holds.map(({ side, prop, start }) => [side, prop, start]),
       [["right", infant.subject, 0]],
@@ -76,9 +77,6 @@ describe("prepareHumanInfantCradle", () => {
       [() => context({}, { right: infant.subject }, { ...infant, affordances: [] }), "prop"],
       [() => context({ approachSeconds: 0 }), "approachSeconds"],
     ] as const)
-      assert.throws(
-        (): unknown => prepareHumanInfantCradle(build()),
-        (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === axis,
-      );
+      assert.equal(readMotionFinding(prepareHumanInfantCradle(build())).axis, axis);
   });
 });

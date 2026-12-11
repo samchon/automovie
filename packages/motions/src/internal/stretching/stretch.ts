@@ -2,16 +2,17 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStretch,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { baseStand } from "../base/baseStand";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
@@ -68,7 +69,7 @@ const SPINE: readonly AutoMovieHumanoidBone[] = ["spine", "chest"];
 export function stretch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStretch.IParams>,
 ): ReturnType<typeof stretchSelfContact> {
-  const { kind, manner } = context.params;
+  const { kind, manner }: typeof context.params = context.params;
   const side: AutoMovieHumanSide = context.params.side ?? "right";
   const toward: AutoMovieHumanSide = side === "right" ? "left" : "right";
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
@@ -92,8 +93,8 @@ export function stretch(
   if (kind === "calf") return stretchCalf(context, { enter, hold, share, uses });
   if (kind === "warriorOne" || kind === "warriorTwo" || kind === "triangle")
     return stretchYoga(context, { kind, enter, hold, share, read, uses });
-  const phases: IAutoMovieMotionHumanPhases<StretchInstant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<StretchInstant>> =
+    AutoMovieMotionHumanPhases.sequenceResult<StretchInstant>(context, {
       ...(manner === undefined ? {} : { manner }),
       phases: [
         { name: "enter", length: enter },
@@ -101,6 +102,8 @@ export function stretch(
         { name: "release", length: enter },
       ],
     });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<StretchInstant> = clock.value;
   const rise: number = phases.time("reachEnd") - phases.time("start");
   const fall: number = phases.end - phases.time("release");
   const limits: IAutoMovieMotionHumanLimits = AutoMovieMotionHumanLimits.of(
@@ -118,11 +121,9 @@ export function stretch(
     const room: number = toward === "right" ? range.maximum : -range.minimum;
     return Number.isFinite(room) ? Math.max(0, room) : undefined;
   }
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.stand(
-    context,
-    { phases },
-  );
-  const parts: IAutoMovieMotionHumanPreparedPart[] =
+  const base: ReturnType<typeof baseStand> = baseStand(context, { phases });
+  if (!base.success) return withContactWarnings(base, clock);
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] =
     kind === "neckSide"
       ? [
           AutoMovieMotionHumanLook.tilt(context, {
@@ -143,8 +144,8 @@ export function stretch(
           }),
         ]
       : overhead();
-  function overhead(): IAutoMovieMotionHumanPreparedPart[] {
-    const lean: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanTrunk.lean(
+  function overhead(): IAutoMovieMotionHumanAuthoring.IPartOutcome[] {
+    const lean: ReturnType<typeof AutoMovieMotionHumanTrunk.lean<StretchInstant>> = AutoMovieMotionHumanTrunk.lean(
       context,
       {
         phases,
@@ -163,6 +164,7 @@ export function stretch(
         share: "spine",
       },
     );
+    if (!lean.success) return [lean];
     // The arms rise by their own clinical angles, so they ride the chest the
     // lean bends: each joint adds what the entry posture leaves to its target.
     const shoulder: number = read("stretch.overheadShoulder");
@@ -194,9 +196,7 @@ export function stretch(
       rows: [{ target: "any", window: "anytime", blend: "smooth" }],
     }),
     phases,
-    base,
-    parts: parts.map((part: IAutoMovieMotionHumanPreparedPart, index: number) =>
-      index === 0 ? { ...part, defaults: [...part.defaults, ...uses] } : part,
-    ),
+    base: withContactWarnings({ ...base, value: { ...base.value, defaults: [...base.value.defaults, ...uses] } }, clock),
+    parts,
   });
 }

@@ -27,7 +27,9 @@ describe("roll", () => {
   test("passes the kernel's refusal of a centre off the surface through", () => {
     const result = roll({ entity: ENTITY, motion: { ...MOTION, from: { ...MOTION.from, position: { x: 0, y: 0.252, z: 0 } } } });
     assert.equal(result.success, false);
-    if (!result.success) assert.equal(result.errors[0]!.cause, "apart");
+    const error: (typeof result.errors)[number] = result.errors[0]!;
+    assert.ok("cause" in error);
+    assert.equal(error.cause, "apart");
   });
 });
 

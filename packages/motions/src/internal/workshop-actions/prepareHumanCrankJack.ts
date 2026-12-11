@@ -23,7 +23,7 @@ export function prepareHumanCrankJack(
   const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [AutoMovieMotionHumanGrip.prepareDrive(context, {
+    parts: [AutoMovieMotionHumanGrip.drive(context, {
       phases,
       target: handle,
       effector: { type: "hand", surface: "grip", side },

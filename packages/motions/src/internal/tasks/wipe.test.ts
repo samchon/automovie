@@ -16,7 +16,8 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { measure } from "../collider-audit/auto-movie-motion-human-audit-tangle/measure";
 import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 import { wipe } from "./wipe";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 describe("wipe", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -38,7 +39,7 @@ describe("wipe", async () => {
   ] as const)
     test(`brackets the ${hand} hand's circles by its cues, keeps the body untangled and withdraws without an elbow jump`, () => {
       const wiping = context(hand, x, 3);
-      const motion: IAutoMovieMotionHumanPrepared = wipe(wiping);
+      const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(wipe(wiping));
       const time = (name: string): number | undefined =>
         motion.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)?.time;
       const strokeStart: number = time("strokeStart")!;
@@ -65,7 +66,8 @@ describe("wipe", async () => {
         "a",
         body,
       );
-      assert.ok(tangle.worst.value <= HUMAN_MOTION_AUDIT_LIMITS.tangle);
+      assert.ok(tangle.success);
+        assert.ok(tangle.value.worst.value <= HUMAN_MOTION_AUDIT_LIMITS.tangle);
 
       const step: number = 1e-6;
       const handover = at(strokeEnd);
@@ -89,7 +91,7 @@ describe("wipe", async () => {
           on: { kind: "point", at: { x, y: 0.914, z: 0.33 }, frame: "world" },
           count: 6,
         } satisfies IAutoMovieMotionHumanWipe.IParams);
-        const motion: IAutoMovieMotionHumanPrepared = wipe(wiping);
+        const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(wipe(wiping));
         const read = AutoMovieMotionHumanEvaluator.prepareRead(person, motion);
         const display = motionActionContext.prepareDisplay(person);
         const bones = (seconds: number) => display(read(seconds, [], undefined, wiping.entry.posture)).bones;
@@ -102,14 +104,12 @@ describe("wipe", async () => {
           "a",
           person,
         );
-        assert.ok(tangle.worst.value <= HUMAN_MOTION_AUDIT_LIMITS.tangle);
+        assert.ok(tangle.success);
+        assert.ok(tangle.value.worst.value <= HUMAN_MOTION_AUDIT_LIMITS.tangle);
       });
 
   test("refuses a fractional count on the count", () => {
-    assert.throws(
-      (): unknown => wipe(context("right", -0.15, 2.5)),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) && error.kind === "parameter" && error.axis === "count",
-    );
+    const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(wipe(context("right", -0.15, 2.5)));
+    assert.deepEqual([finding.kind, finding.axis], ["parameter", "count"]);
   });
 });

@@ -258,7 +258,9 @@ describe("tow", () => {
       const refused = tow({ ...CART, leader: rising, site: "", start: 0, end: END });
       assert.ok(!refused.success);
       assert.equal(refused.errors[0]!.path, "$input.site");
-      assert.ok(typeof refused.value === "number" && refused.value >= crossing && refused.value <= END, `${refused.value}`);
+      assert.equal(refused.value, null);
+      const outside: unknown = refused.errors[0]!.value;
+      assert.ok(typeof outside === "number" && outside >= crossing && outside <= END, String(outside));
     });
 
     test("refuses a window that ends before it begins", () => {

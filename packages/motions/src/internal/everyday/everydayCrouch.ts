@@ -33,7 +33,7 @@ export function everydayCrouch(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const depth: IAutoMovieMotionHumanCrouch.Depth =
     context.params.depth ?? "partial";
-  const hold = admitHumanNumericRange("hold", context.params.hold ?? 1, {
+  const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", context.params.hold ?? 1, {
     kind: "range", minimum: 0, maximum: null, unit: "s",
   });
   if (!hold.success) return hold;
@@ -75,7 +75,7 @@ export function everydayCrouch(
       context.time,
       context.notice,
     );
-  const crouched: IAutoMovieMotionHumanPreparedPart =
+  const crouch: ReturnType<typeof AutoMovieMotionHumanTrunk.crouch<string>> =
     AutoMovieMotionHumanTrunk.crouch(context, {
       phases,
       start: "descend",
@@ -89,17 +89,17 @@ export function everydayCrouch(
       },
       pitch: CROUCH_INCLINE[depth],
     });
-  const stance: IAutoMovieMotionHumanPreparedPart[] = [crouched];
-  if (balanceWindow !== null)
-    stance.push(
-      AutoMovieMotionHumanBalance.keep(
-        AutoMovieMotionHumanAuthoring.over(context, [base, crouched]),
-        { window: balanceWindow },
-      ),
-    );
+  if (!crouch.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [crouch] });
+  const kept: ReturnType<typeof AutoMovieMotionHumanBalance.keep<string>> = AutoMovieMotionHumanBalance.keep(
+    AutoMovieMotionHumanAuthoring.over(context, [base, crouch.value]),
+    { window: balanceWindow },
+  );
+  if (!kept.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [crouch, kept] });
   const lowered: IAutoMovieMotionHumanActionContext =
-    AutoMovieMotionHumanAuthoring.over(context, [base, ...stance]);
-  const palms = (["left", "right"] as const).map((side) =>
+    AutoMovieMotionHumanAuthoring.over(context, [base, crouch.value, kept.value]);
+  const palms: ReturnType<typeof AutoMovieMotionHumanBearing.bear<string>>[] = (["left", "right"] as const).map((side: "left" | "right"): ReturnType<typeof AutoMovieMotionHumanBearing.bear<string>> =>
     AutoMovieMotionHumanBearing.bear(lowered, {
       phases,
       effector: { type: "hand", side, surface: "palm" },
@@ -108,8 +108,7 @@ export function everydayCrouch(
       end: "ascend",
     }),
   );
-  const errors = palms.flatMap((palm) => palm.success ? [] : palm.errors);
-  const prepared = AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     // A crouch stands up at any time, and kneels or handles a low thing
     // from its lowest pose.
     interrupts: {
@@ -163,9 +162,6 @@ export function everydayCrouch(
     phases,
     base,
     decisive: "lowest",
-    parts: [...stance, ...palms.flatMap((palm) => palm.success ? [palm.value] : [])],
+    parts: [crouch, kept, ...palms],
   });
-  return errors.length === 0
-    ? { success: true, value: prepared }
-    : { success: false, value: prepared, errors };
 }

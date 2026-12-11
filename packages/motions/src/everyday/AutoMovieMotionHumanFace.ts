@@ -301,9 +301,9 @@ export namespace AutoMovieMotionHumanFace {
         },
       });
     }
-    return { success: true, value: AutoMovieMotionHumanEveryday.gesture({
+    return AutoMovieMotionHumanEveryday.gesture({
       ...context,
       params: { ...context.params, kind: "wave", count: 6 },
-    }) };
+    });
   }
 }

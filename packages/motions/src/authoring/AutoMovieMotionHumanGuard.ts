@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanGuard,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -100,14 +99,13 @@ export namespace AutoMovieMotionHumanGuard {
    *
    * @param context The occurrence's context, whose entry stands the feet.
    * @param props The phases, the window, the lead, the facing and the bounce.
-   * @returns The part.
-   * @throws {Error} `parameter`, as above.
+   * @returns The stance or the fitted prefix and the findings that stopped it.
    */
   export function take<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGuard.ITake<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanGuardTake<Instant>(context, props);
+  ): ReturnType<typeof prepareHumanGuardTake<Instant>> {
+    return prepareHumanGuardTake(context, props);
   }
 
   /**
@@ -142,13 +140,12 @@ export namespace AutoMovieMotionHumanGuard {
    * @param context The occurrence's context, whose entry feet decide the
    *   default lead.
    * @param props The phases, the window, the lead, the style and the arms.
-   * @returns The part: one limb track per held arm.
-   * @throws {Error} `parameter`, as above.
+   * @returns One limb track per held arm, or the timing or fitting findings.
    */
   export function hold<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGuard.IHold<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareHumanGuardHold<Instant>> {
     return prepareHumanGuardHold<Instant>(context, props);
   }
 

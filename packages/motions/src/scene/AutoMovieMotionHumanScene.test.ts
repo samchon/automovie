@@ -37,6 +37,7 @@ import { pickUpBottle } from "../internal/test/motions/authoring/pickUpBottle";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 describe("AutoMovieMotionHumanScene recipes", () => {
   const CLOCK_ERROR: number = 1e-9;
@@ -101,7 +102,7 @@ describe("AutoMovieMotionHumanScene recipes", () => {
     const answer: IAutoMovieMotionHumanSegment = actions[0]!;
     const readStart = { of: "answer", event: "start" };
     assert.ok(nclose(answer.entryTime, start, CLOCK_ERROR) &&
-        nclose(take.time(readStart), start, CLOCK_ERROR), "the response starts on the cue and offset");
+        nclose(requireMotionValue(take.time(readStart)), start, CLOCK_ERROR), "the response starts on the cue and offset");
     assert.deepStrictEqual(answer.context.entry.holds.left, "parcel", "the response keeps the parcel in the left hand");
     assert.deepStrictEqual(answer.motion.contacts
         .filter(({ part, kind, support }) =>
@@ -133,7 +134,7 @@ describe("AutoMovieMotionHumanScene recipes", () => {
     const middle: number = (start + answer.end) / 2;
     for (const second of [answer.end, middle, start, middle])
       assert.ok(vclose(relative(second), before, GRIP_ERROR), `the prop retains its grip-relative position at ${second} s`);
-    assert.ok(nclose(take.time(readStart), start, CLOCK_ERROR), "reverse-seeking does not change the cue");
+    assert.ok(nclose(requireMotionValue(take.time(readStart)), start, CLOCK_ERROR), "reverse-seeking does not change the cue");
   }
 
   /**
@@ -236,14 +237,14 @@ describe("AutoMovieMotionHumanScene recipes", () => {
     checkResponse(nod, body, SETTLED + OFFSET, ["look", "gesture"]);
     checkResponse(still, body, TAPE + OFFSET, ["stand"]);
     assert.ok(nclose(requireHumanValidation(nod.time({ of: LIVE_CUE.of, event: "end" })), SETTLED, CLOCK_ERROR) &&
-        nclose(nod.time(LIVE_CUE), SETTLED + OFFSET, CLOCK_ERROR), "the exact boundary keeps the decisive cue");
+        nclose(requireMotionValue(nod.time(LIVE_CUE)), SETTLED + OFFSET, CLOCK_ERROR), "the exact boundary keeps the decisive cue");
     assert.ok(nclose(requireHumanValidation(still.time({ of: LIVE_CUE.of, event: "end" })), EARLY, CLOCK_ERROR) &&
         nclose(
           requireHumanValidation(still.time({ of: "speaker-replacement", event: "start" })),
           EARLY,
           CLOCK_ERROR,
         ) &&
-        nclose(still.time(RECORDED_CUE), TAPE + OFFSET, CLOCK_ERROR), "the replacement stops the first stand before the recorded line");
+        nclose(requireMotionValue(still.time(RECORDED_CUE)), TAPE + OFFSET, CLOCK_ERROR), "the replacement stops the first stand before the recorded line");
     const refused = stage(early, LIVE_CUE, { type: "still", hold: 0.4 }).errors[0];
     assert.ok(refused?.performer === "listener" &&
         refused.act === "stand" &&

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionFixture } from "@automovie/interface";
+import type { IAutoMovieMotionEntityPlan } from "@automovie/interface";
 
 import { fixtureEntities } from "../../test/motions/fixtureEntities";
 import type { AutoMovieMotionFixture } from "../../../entity/AutoMovieMotionFixture";

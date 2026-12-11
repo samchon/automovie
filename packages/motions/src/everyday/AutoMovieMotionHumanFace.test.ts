@@ -558,10 +558,10 @@ describe("everyday hand to face", () => {
       ["leftHand:cheekLeft", "rightHand:cheekRight"],
     );
     const fan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFace.fanSelf(context));
-    const wave: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanEveryday.gesture({
+    const wave: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanEveryday.gesture({
       ...context,
       params: { kind: "wave", count: 6 },
-    });
+    }));
     assert.deepEqual(fan.events, wave.events);
     assert.equal(fan.end, wave.end);
     assert.deepEqual(fan.holds, []);

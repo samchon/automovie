@@ -66,6 +66,8 @@ import {
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 /**
  * The free foot inherits the actual contact pose at either swing boundary. In
@@ -536,14 +538,14 @@ describe("pose exercise", () => {
       balance: "free",
       ends: "leaning",
     } as const;
-    const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.exercise(
+    const base: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanPose.exercise(
       context,
       {
         phases,
         keys,
         support,
       },
-    );
+    ));
     const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
       context,
       {
@@ -580,14 +582,12 @@ describe("pose exercise", () => {
         context.entry.posture,
       ).joints.rightLowerArm![0];
     assert.ok(flexion(1) > flexion(0) + 3 && flexion(1) > flexion(1.9) + 3, "the bottom bends the elbow before it extends again");
-    const refusal = captureRefusal(isHumanMotionAbort, () =>
-      AutoMovieMotionHumanPose.exercise(context, {
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanPose.exercise(context, {
         phases,
         keys: [keys[1]!, keys[1]!],
         support,
-      }),
-    );
-    assert.deepEqual([refusal?.kind, refusal?.axis], ["parameter", "keys[1].time"], "two keys at one instant");
+      }));
+    assert.deepEqual([refusal?.kind, refusal?.path], ["parameter", "keys[1].time"], "two keys at one instant");
   }
 
   /**
@@ -622,11 +622,11 @@ describe("pose exercise", () => {
           const phases = curlPhases(context);
           return AutoMovieMotionHumanAuthoring.prepare(context, {
             phases,
-            base: AutoMovieMotionHumanPose.exercise(context, {
+            base: requireMotionValue(AutoMovieMotionHumanPose.exercise(context, {
               phases,
               keys: CURL,
               load: { prop: prop.subject },
-            }),
+            })),
             parts: [],
           });
         },
@@ -679,14 +679,14 @@ describe("pose exercise", () => {
       body,
       {},
     );
-    const refusal = captureRefusal(isHumanMotionAbort, () =>
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanPose.exercise(empty, {
         phases: curlPhases(empty),
         keys: CURL,
         load: { prop: prop.subject, hand: "left" },
       }),
     );
-    assert.deepEqual([refusal?.kind, refusal?.axis], ["affordance", "prop"], "a load must already be held");
+    assert.deepEqual([refusal.kind, refusal.path], ["affordance", "prop"], "a load must already be held");
   }
 
   interface IStation {

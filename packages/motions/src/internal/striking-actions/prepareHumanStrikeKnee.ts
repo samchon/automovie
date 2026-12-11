@@ -138,7 +138,7 @@ export function prepareHumanStrikeKnee(
       ? lacking +
         AutoMovieMotionHumanDefaults.number(context, { key: "contact.point" }).value
       : 0;
-  const lean: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanTrunk.lean(
+  const lean: ReturnType<typeof AutoMovieMotionHumanTrunk.lean<string>> = AutoMovieMotionHumanTrunk.lean(
     context,
     {
       phases,
@@ -155,8 +155,9 @@ export function prepareHumanStrikeKnee(
       fall: AutoMovieMotionHumanPhases.span(phases, "impact", "end"),
     },
   );
+  if (!lean.success) return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [...body, lean] });
   const over: IAutoMovieMotionHumanActionContext =
-    AutoMovieMotionHumanAuthoring.over(context, [base, ...body, lean]);
+    AutoMovieMotionHumanAuthoring.over(context, [base, ...body, lean.value]);
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     // The knee recoils while the opponent's next strike is read: a defence
     // takes over from the impact.

@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanStretch,
 } from "@automovie/interface";
 
@@ -18,6 +19,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { prepareStretchStandingShift } from "./prepareStretchStandingShift";
 import { prepareStretchSelfContactPose } from "./prepareStretchSelfContactPose";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 
 /** Shared instants; only the single-leg poses have the transfer events. */
@@ -35,7 +37,7 @@ export function stretchSelfContact(
     uses: readonly IAutoMovieMotionHumanDefault.IUse[];
   },
 ): ReturnType<typeof prepareHumanSupportedAction> {
-  const { entry } = context;
+  const { entry }: typeof context = context;
   if (entry.base.kind !== "standing" || !entry.feet.left.planted || !entry.feet.right.planted)
     return refuseHumanMotion({
       kind: "base",
@@ -44,11 +46,11 @@ export function stretchSelfContact(
       reason: "the stretch begins by transferring weight from two planted soles",
       fix: "enter the stretch in a standing two-foot plant",
     });
-  const { kind, side } = props;
+  const { kind, side }: typeof props = props;
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const single: boolean = kind !== "crossBody";
   const step: number = props.enter / 3;
-  const phases: IAutoMovieMotionHumanPhases<Instant> = AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Instant>> = AutoMovieMotionHumanPhases.sequenceResult<Instant>(context, {
     ...(context.params.manner === undefined ? {} : { manner: context.params.manner }),
     phases: single
       ? [
@@ -65,6 +67,8 @@ export function stretchSelfContact(
           { name: "release", length: props.enter },
         ],
   });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
   const standing: IAutoMovieMotionHumanExerciseKey.IKey = {
     pitch: entry.posture.pitch,
     roll: entry.posture.roll,
@@ -75,9 +79,9 @@ export function stretchSelfContact(
   const shifted: IAutoMovieMotionHumanExerciseKey.IKey = single
     ? prepareStretchStandingShift(context, standing, other)
     : standing;
-  const pose = prepareStretchSelfContactPose(context, { kind, side, other, share: props.share, shifted });
-  const lifted = AutoMovieMotionHumanFoot.entryContact<Instant>(context, side);
-  const holdKey = { posture: pose.key, stop: true, ...(pose.angles === undefined ? {} : { angles: pose.angles }) };
+  const pose: ReturnType<typeof prepareStretchSelfContactPose> = prepareStretchSelfContactPose(context, { kind, side, other, share: props.share, shifted });
+  const lifted: IAutoMovieMotionHumanBase.ISupportContact<Instant> = AutoMovieMotionHumanFoot.entryContact<Instant>(context, side);
+  const holdKey: Omit<IAutoMovieMotionHumanBase.ISupportKey<Instant>, "time"> = { posture: pose.key, stop: true, ...(pose.angles === undefined ? {} : { angles: pose.angles }) };
   const keys: IAutoMovieMotionHumanBase.ISupportKey<Instant>[] = [
     { time: "reachEnd", ...holdKey },
   ];
@@ -98,7 +102,7 @@ export function stretchSelfContact(
         ? [{ ...lifted, end: "lift" as const }, { ...lifted, start: "returned" as const }]
         : [lifted]),
     ],
-    selfContacts: pose.contacts.map((contact) => ({ ...contact, start: "reachEnd", end: "release" })),
+    selfContacts: pose.contacts.map((contact: (typeof pose.contacts)[number]): NonNullable<typeof plan.selfContacts>[number] => ({ ...contact, start: "reachEnd", end: "release" })),
     keys,
     balance: "static",
     ends: "standing",
@@ -106,9 +110,9 @@ export function stretchSelfContact(
   return prepareHumanSupportedAction(
     context,
     phases,
-    AutoMovieMotionHumanBase.support(context, plan),
-    (base) => {
-      const parts: IAutoMovieMotionHumanPreparedPart[] = [];
+    withContactWarnings(AutoMovieMotionHumanBase.support(context, plan), clock),
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
+      const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [];
       if (kind === "quadriceps")
         parts.push(AutoMovieMotionHumanHand.close(AutoMovieMotionHumanAuthoring.over(context, [base]), {
           phases,

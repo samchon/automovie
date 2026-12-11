@@ -33,14 +33,12 @@ import {
 import {
   workoutTemplatePlanFixtures,
 } from "../internal/test/motions/authoring/workoutTemplatePlanFixtures";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Pin the four support stations of each staged floor hold.
@@ -758,10 +756,8 @@ describe("exercise workout template plan standing", () => {
       [{ kind: "chestStretch", hold: -0.01 }, "parameter", "hold"],
       [loaded, "affordance", "prop"],
     ] as const) {
-      const refusal: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () =>
-          AutoMovieMotionHumanWorkout.workout(motionActionContext(body, params)),
+      const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(
+        AutoMovieMotionHumanWorkout.workout(motionActionContext(body, params)),
       );
       assert.deepStrictEqual([refusal?.kind, refusal?.axis], [kind, axis], `${axis} refusal`);
     }

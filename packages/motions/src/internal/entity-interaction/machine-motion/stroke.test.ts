@@ -12,7 +12,7 @@ import { stroke } from "./stroke";
 
 describe("stroke", () => {
   test("drives the motor on a jerk-limited profile from rest, holding before the start and at the stop after", () => {
-    const { plan } = run(stroke({ entity: fixtureEntities.door(), placement: ORIGIN, motor: "leaf", stroke: DRIVE }));
+    const { value: plan } = run(stroke({ entity: fixtureEntities.door(), placement: ORIGIN, motor: "leaf", stroke: DRIVE }));
     assert.equal(plan.start, 2);
     for (const [second, degrees] of [
       [1, 0],
@@ -28,7 +28,7 @@ describe("stroke", () => {
       [mounted("engine", CRANK), 360],
       [mounted("wheel", GONDOLA, AXLE), 60],
     ] as const) {
-      const { plan } = run(stroke({ entity, placement: ORIGIN, motor: "spindle", stroke: { ...DRIVE, to: stop } }));
+      const { value: plan } = run(stroke({ entity, placement: ORIGIN, motor: "spindle", stroke: { ...DRIVE, to: stop } }));
       for (const second of [1, plan.end + 1]) {
         const { travels } = plan.pose(second);
         assert.deepEqual(Object.keys(travels), ["spindle"], `${entity.id} at ${second} s`);

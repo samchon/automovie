@@ -257,7 +257,7 @@ export function planSnowGlide(
         phases: [
           { name: "traverse", length: plan.end, fixed: true, event: false },
         ],
-      }),
+      });
     const warnings: IAutoMovieMotionError[] = [...(glide.warnings ?? []), ...(clock.warnings ?? [])];
     const notices: Pick<ISnowResult, "warnings"> = warnings.length === 0 ? {} : { warnings };
     return clock.success

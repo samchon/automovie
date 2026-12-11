@@ -21,7 +21,6 @@ import {
 import {
   requireHumanEntryPlanted,
 } from "../internal/action-entry/requireHumanEntryPlanted";
-import { HumanMotionBound } from "../internal/human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Admit the state a performer enters an action in: the base it is on, the feet

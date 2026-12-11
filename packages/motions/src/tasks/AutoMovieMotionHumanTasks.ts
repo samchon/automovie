@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -173,15 +172,13 @@ export namespace AutoMovieMotionHumanTasks {
    * The other arm and the entry bearing contacts stay in place.
    *
    * @param context The lying entry, working hand, inspection frame and clock.
-   * @returns The supported reach, decisive at `contact`.
-   * @throws {Error} For a non-lying entry, occupied hand,
-   *   invalid timing, unavailable target or an unreachable contact.
+   * @returns The supported reach, decisive at `contact`, or the entry, hand, timing or contact findings with any admitted motion.
    * @see https://www.ccohs.ca/oshanswers/safety_haz/garages/working_under.html
    * @mechanics delegated
    */
   export function workUnderCar(
     context: IAutoMovieMotionHumanActionContext<IWorkUnderCar>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanUnderbodyReach> {
     return prepareHumanUnderbodyReach(context);
   }
 
@@ -270,7 +267,7 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function cprReach(
     context: IAutoMovieMotionHumanActionContext<ICprReach>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanCprReach> {
     return prepareHumanCprReach(context);
   }
 

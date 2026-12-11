@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCollapse,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
@@ -26,7 +25,6 @@ import {
   AutoMovieMotionHumanVariation,
 } from "../../../authoring/AutoMovieMotionHumanVariation";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { requireHumanValidation } from "../../human-refusal-diagnostics/requireHumanValidation";
 import type { CollapseInstant } from "./collapse/CollapseInstant";
 import { HANDS } from "./collapse/HANDS";
 import { LANDED } from "./collapse/LANDED";
@@ -37,7 +35,7 @@ import { away } from "./collapse/away";
 import { braced } from "./collapse/braced";
 import { folded } from "./collapse/folded";
 import { route } from "./collapse/route";
-import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * A collapse's act: the sag, the fall along the direction's route, the hold.
@@ -46,26 +44,22 @@ import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBou
  *
  * @param context The authored direction, tone, side, target, sag and hold.
  * @returns The act.
- * @throws When the sag or the hold is negative.
+ * Refuses a negative sag or hold.
  */
 export function collapse(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCollapse.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanCollapse.IParams = context.params;
   const direction: IAutoMovieMotionHumanCollapse.Direction =
     p.direction ?? "forward";
-  const sag: number = HumanMotionBound.least(
-    "sag",
-    p.sag ?? 0,
-    0,
-    "s",
-  );
-  const hold: number = HumanMotionBound.least(
-    "hold",
-    p.hold ?? 1,
-    0,
-    "s",
-  );
+  const sag: number = p.sag ?? 0;
+  const hold: number = p.hold ?? 1;
+  for (const [axis, duration] of [["sag", sag], ["hold", hold]] as const) {
+    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, duration, {
+      kind: "range", minimum: 0, maximum: null, unit: "s",
+    });
+    if (!admitted.success) return admitted;
+  }
   const phases: IAutoMovieMotionHumanPhases<CollapseInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       names: { knees: "stroke" },
@@ -93,7 +87,7 @@ export function collapse(
   const side: AutoMovieHumanSide = p.side ?? away(context);
   const size: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range: SIZE });
-  return requireHumanValidation(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base:
       direction === "inPlace"
@@ -133,5 +127,5 @@ export function collapse(
         ? [braced(context, phases, direction, side, size.value)]
         : []),
     ],
-  }));
+  });
 }

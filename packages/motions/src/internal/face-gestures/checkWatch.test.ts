@@ -19,7 +19,8 @@ import { AutoMovieMotionHumanEvaluator } from "../../index";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { checkWatch } from "./checkWatch";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 describe("checkWatch", () => {
   test("presents the left wrist through the reading hold and returns to the entry pose", async (): Promise<void> => {
@@ -28,7 +29,7 @@ describe("checkWatch", () => {
       body,
       {},
     );
-    const motion: IAutoMovieMotionHumanPrepared = checkWatch(context);
+    const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(checkWatch(context));
 
     assert.equal(motion.decisive, "atWatch");
     const arrival: IAutoMovieMotionEvent | undefined = motion.events.find(
@@ -115,13 +116,9 @@ describe("checkWatch", () => {
       { holds: { left: "bag" } },
     );
 
-    assert.throws(
-      () => checkWatch(context),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) &&
-        error.kind === "affordance" &&
-        error.axis === "hand" &&
-        error.value === "bag",
-    );
+    const result: ReturnType<typeof checkWatch> = checkWatch(context);
+    const error: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
+    assert.equal(result.value, null);
+    assert.deepEqual([error.kind, error.axis, error.value], ["affordance", "hand", "bag"]);
   });
 });

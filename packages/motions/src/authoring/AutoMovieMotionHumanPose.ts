@@ -25,7 +25,7 @@ import {
 import { poseAdd } from "../internal/pose/poseAdd";
 import { poseAngles } from "../internal/pose/poseAngles";
 import { poseExercise } from "../internal/pose/poseExercise";
-import { poseKeys } from "../internal/pose/poseKeys";
+import { poseKeys, poseKeysResult } from "../internal/pose/poseKeys";
 import { posePrepareCarry } from "../internal/pose/posePrepareCarry";
 import { posePrepareHips } from "../internal/pose/posePrepareHips";
 import { posePrepareLower } from "../internal/pose/posePrepareLower";
@@ -358,6 +358,14 @@ export namespace AutoMovieMotionHumanPose {
     return poseKeys<Instant>(context, props);
   }
 
+  /** Fit the supplied postures or return the first invalid key or interval. */
+  export function keysResult<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanPose.IKeys<Instant>,
+  ): ReturnType<typeof poseKeysResult<Instant>> {
+    return poseKeysResult(context, props);
+  }
+
   /**
    * Prepare exercise postures, bearing windows and an existing one-hand grip.
    *
@@ -383,7 +391,7 @@ export namespace AutoMovieMotionHumanPose {
   export function exercise<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanPose.IExercise<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof poseExercise<Instant>> {
     return poseExercise<Instant>(context, props);
   }
 
@@ -604,17 +612,17 @@ export namespace AutoMovieMotionHumanPose {
    *     ],
    *     angles: [{ at: [[{ bone: "leftUpperLeg" }], [{ bone: "leftLowerLeg" }], [{ bone: "leftFoot" }]], degrees: frontKnee }],
    *   });
+   *   const posture = set.success ? set.value.posture : context.entry.posture;
    *
    * @param context The occurrence's context; its body is fitted and its entry
    *   seeds the solve.
    * @param props The holds, the angles, the centre, the seed and the hands.
-   * @returns The fitted posture and its draws.
-   * @throws {Error} `parameter` or `reach`, as above.
+   * @returns The fitted posture and its draws, or findings on the requested fit.
    */
   export function fit(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanPose.IFit,
-  ): IAutoMovieMotionHumanPose.IFitted {
+  ): ReturnType<typeof fitAuthoredHumanPose> {
     return fitAuthoredHumanPose(context, props);
   }
 }

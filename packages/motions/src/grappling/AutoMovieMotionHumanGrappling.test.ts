@@ -22,7 +22,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { syntheticHumanPlan } from "../internal/test/motions/synthetic/syntheticHumanPlan";
 import { AutoMovieMotionHumanGrappling } from "./AutoMovieMotionHumanGrappling";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
@@ -247,16 +247,16 @@ describe("AutoMovieMotionHumanGrappling rows", () => {
   test("A headlock plans as the clinch's headlock grip on the partner", async () => {
     const lock = await facing({ partner: "b" }, true);
     assert.deepEqual(
-      shape(AutoMovieMotionHumanGrappling.headlock(lock)),
-      shape(AutoMovieMotionHumanGrappling.clinch({ ...lock, params: { partner: "b", grip: "headlock" } })),
+      shape(requireMotionValue(AutoMovieMotionHumanGrappling.headlock(lock))),
+      shape(requireMotionValue(AutoMovieMotionHumanGrappling.clinch({ ...lock, params: { partner: "b", grip: "headlock" } }))),
     );
   });
 
   test("A restraint plans as the clinch on the partner kept three seconds", async () => {
     const hold = await facing({ partner: "b" });
     assert.deepEqual(
-      shape(AutoMovieMotionHumanGrappling.restrain(hold)),
-      shape(AutoMovieMotionHumanGrappling.clinch({ ...hold, params: { partner: "b", hold: 3 } })),
+      shape(requireMotionValue(AutoMovieMotionHumanGrappling.restrain(hold))),
+      shape(requireMotionValue(AutoMovieMotionHumanGrappling.clinch({ ...hold, params: { partner: "b", hold: 3 } }))),
     );
   });
 });
@@ -336,12 +336,9 @@ describe("AutoMovieMotionHumanGrappling.grapple", () => {
         role: "receiver",
         partner: "a",
       });
-    assert.throws(
-      () => AutoMovieMotionHumanGrappling.grapple(context),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) &&
-        error.kind === "participant" &&
-        error.axis === "partner",
-    );
+    const result: ReturnType<typeof AutoMovieMotionHumanGrappling.grapple> = AutoMovieMotionHumanGrappling.grapple(context);
+    const error: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
+    assert.equal(result.value, null);
+    assert.deepEqual([error.kind, error.axis], ["participant", "partner"]);
   });
 });

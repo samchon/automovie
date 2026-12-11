@@ -39,12 +39,10 @@ import {
 } from "../index";
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { ZERO } from "../internal/reference-frames/ZERO";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 import { refuseHumanMotion } from "../internal/human-refusal-diagnostics/refuseHumanMotion";
 
 /**
@@ -547,8 +545,8 @@ describe("tasks work craft plans", () => {
     assert.ok(plan.tracks.some((track) => track.type === "limb" && track.limb === "rightArm") &&
       plan.tracks.every((track) => track.type !== "limb" || track.limb !== "leftArm") &&
       plan.contacts.some(({ part, start, end }) => part === "back" && start === 0 && end === 1), "only the working arm reaches and the back stays supported");
-    assert.deepEqual(resultRefusal(() => AutoMovieMotionHumanTasks.workUnderCar({ ...entry, params })), ["base", "base"], "the work requires a lying entry");
-    assert.deepEqual(resultRefusal(() =>
+    assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.workUnderCar> => AutoMovieMotionHumanTasks.workUnderCar({ ...entry, params })), ["base", "base"], "the work requires a lying entry");
+    assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.workUnderCar> =>
         AutoMovieMotionHumanTasks.workUnderCar({
           ...lying,
           entry: { ...lying.entry, holds: { right: "tool" } },
@@ -610,13 +608,13 @@ describe("tasks work craft plans", () => {
       holdSeconds: 0.25,
     };
     const reachPlan: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanTasks.cprReach({ ...kneeling, params: reach });
+      requireMotionValue(AutoMovieMotionHumanTasks.cprReach({ ...kneeling, params: reach }));
     assertEvent(reachPlan, "handsPlaced", 0.5);
     assert.ok(reachPlan.tracks.some((t) => t.type === "limb" && t.limb === "leftArm") &&
       reachPlan.tracks.some((t) => t.type === "limb" && t.limb === "rightArm") &&
       reachPlan.contacts.some(({ region }) => region === "kneeLeft") &&
       reachPlan.contacts.some(({ region }) => region === "kneeRight"), "both arms are planned over the original knee supports");
-    assert.deepEqual(refusal(() =>
+    assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.cprReach> =>
         AutoMovieMotionHumanTasks.cprReach({
           ...kneeling,
           entry: { ...kneeling.entry, base: { kind: "standing" } },
@@ -772,12 +770,6 @@ describe("tasks work craft plans", () => {
     return [finding.kind, finding.axis];
   }
 
-  /** Read the public refusal kind and axis. */
-  function refusal(read: () => IAutoMovieMotionHumanPrepared): readonly string[] {
-    const error: HumanMotionAbort | null =
-      captureRefusal(isHumanMotionAbort, read);
-    return error === null ? [] : [error.kind, error.axis];
-  }
 
   test("Work and craft templates preserve their staged bases, contacts and cues", async () => {
     await workCraft();

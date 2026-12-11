@@ -14,7 +14,7 @@ describe("clock", () => {
   });
 
   test("steps the hand by minimum jerk and holds it between steps", () => {
-    const { plan } = run();
+    const { value: plan } = run();
     for (const [second, degrees] of [
       [12, 12],
       [9, 0],

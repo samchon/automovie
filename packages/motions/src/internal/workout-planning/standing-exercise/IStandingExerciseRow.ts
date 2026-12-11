@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPhases,
@@ -59,7 +61,7 @@ export namespace IStandingExerciseRow {
     | ((
         phases: IAutoMovieMotionHumanPhases<string>,
         time: string,
-      ) => IAutoMovieMotionHumanExerciseKey.IKey);
+      ) => IAutoMovieResult<IAutoMovieMotionHumanExerciseKey.IKey, IAutoMovieMotionError, null>);
 
   /** A step into or out of the row's stance. */
   export interface IStep {

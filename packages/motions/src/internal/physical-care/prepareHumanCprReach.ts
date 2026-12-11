@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -22,7 +21,7 @@ import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHuman
  */
 export function prepareHumanCprReach(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTasks.ICprReach>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { leftPalm, rightPalm, reachSeconds, holdSeconds }: AutoMovieMotionHumanTasks.ICprReach =
     context.params;
   const phases: IAutoMovieMotionHumanPhases<
@@ -33,11 +32,14 @@ export function prepareHumanCprReach(
       { name: "handsPlaced", length: holdSeconds, fixed: true },
     ],
   });
-  const base: IAutoMovieMotionHumanPreparedPart =
+  const kneeling: ReturnType<typeof AutoMovieMotionHumanBase.kneel> =
     AutoMovieMotionHumanBase.kneel(context, { phases });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  if (!kneeling.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base: kneeling, parts: [] });
+  const base: IAutoMovieMotionHumanPreparedPart = kneeling.value;
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base,
+    base: { ...kneeling, value: base },
     parts: [
       AutoMovieMotionHumanReach.both(context, {
         left: {

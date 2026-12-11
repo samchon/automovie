@@ -12,11 +12,19 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanConditioning,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieVector3,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanEntry } from "../../../authoring/AutoMovieMotionHumanEntry";
+import { admitHumanEntryBase } from "../../action-entry/requireHumanEntryBase";
+import { admitHumanEntryPlanted } from "../../action-entry/requireHumanEntryPlanted";
+import { admitHumanEntryFreeHand } from "../../action-entry/requireHumanEntryFreeHand";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { AutoMovieMotionHumanFoot } from "../../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../../authoring/AutoMovieMotionHumanGrip";
@@ -27,57 +35,81 @@ import { SIDES } from "../../reference-frames/SIDES";
 import { UP } from "../../reference-frames/UP";
 import { standingWorkoutUpright } from "../standing-workout/standingWorkoutUpright";
 import { standingExerciseFeet } from "./standingExerciseFeet";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { prepareHumanSupportedAction } from "../../base/prepareHumanSupportedAction";
 
 /** Synchronize the cable's measured underpass and the simultaneous-foot ballistic hop. */
 export function prepareRopeTurns(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConditioning.IRope>,
 ): ReturnType<typeof prepareHumanSupportedAction> {
-  AutoMovieMotionHumanEntry.base(context, ["standing"]);
-  AutoMovieMotionHumanEntry.planted(context);
-  for (const side of SIDES) AutoMovieMotionHumanEntry.free(context, { side, axis: "rope" });
-  const { count, period, flight, enter, prop, rotation, leftGrip, rightGrip, cord } = context.params;
-  const { integer, above } = HumanMotionBound;
-  const reps: number[] = Array.from({ length: integer("count", count) }, (_, index: number): number => index + 1);
-  above("flight", flight, 0, "s");
-  above("period", period, flight, "s");
-  above("enter", enter, 0, "s");
-  const rope = context.prop(prop);
-  const crank: IAutoMovieAffordance | undefined = rope.prop.affordances?.find(({ id }) => id === rotation);
-  const rest: IAutoMovieAffordance | undefined = rope.prop.affordances?.find(({ id }) => id === cord);
+  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  if (!standing.success) return standing;
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  if (!planted.success) return planted;
+  for (const side of SIDES) {
+    const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: "rope" });
+    if (!free.success) return free;
+  }
+  const { count, period, flight, enter, prop, rotation, leftGrip, rightGrip, cord }: typeof context.params = context.params;
+  const cycles: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", count, {
+    kind: "range", minimum: 1, maximum: null, whole: true, unit: "",
+  });
+  if (!cycles.success) return cycles;
+  for (const [axis, value, minimum] of [["flight", flight, 0], ["period", period, flight], ["enter", enter, 0]] as const) {
+    const span: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, value, {
+      kind: "range", minimum, maximum: null, open: "minimum", unit: "s",
+    });
+    if (!span.success) return span;
+  }
+  const read: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPropReader>> = readHumanValidation(
+    context, (): IAutoMovieMotionHumanPropReader => context.prop(prop),
+  );
+  if (!read.success) return read;
+  const rope: IAutoMovieMotionHumanPropReader = read.value;
+  const crank: IAutoMovieAffordance | undefined = rope.prop.affordances?.find(({ id }: IAutoMovieAffordance): boolean => id === rotation);
+  const rest: IAutoMovieAffordance | undefined = rope.prop.affordances?.find(({ id }: IAutoMovieAffordance): boolean => id === cord);
   if (rope.prop.fixed !== true || crank?.kind !== "crank" || crank.radius === undefined || rest?.rides !== rotation)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance", axis: "rope", value: prop,
       reason: "the cable must turn on a fixed handle axle and declare the crown riding that axle",
       fix: "stage the swing profile of a rope with both grips on its axis",
     });
-  const frame = (site: string) => AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "site", entity: prop, site } })(0);
-  const axle = frame(rotation);
-  const crown = frame(cord);
-  const axis = AutoMovieEngineQuaternion.rotateVector(axle.rotation, UP);
-  const relative = AutoMovieEngineVector3.subtract(crown.position, axle.position);
-  const lower = AutoMovieEngineVector3.add(
+  function frame(site: string): ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAtResult>> {
+    return AutoMovieMotionHumanFrame.prepareAtResult(context, { target: { type: "site", entity: prop, site } })(0);
+  }
+  const pivot: ReturnType<typeof frame> = frame(rotation);
+  if (!pivot.success) return pivot;
+  const arc: ReturnType<typeof frame> = frame(cord);
+  if (!arc.success) return withContactWarnings(arc, pivot);
+  const axle: IAutoMovieRigidTransform = pivot.value;
+  const crown: IAutoMovieRigidTransform = arc.value;
+  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(axle.rotation, UP);
+  const relative: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(crown.position, axle.position);
+  const lower: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     axle.position,
     AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.prepareAxisAngle(axis)(180), relative),
   );
-  const floor: number = AutoMovieMotionHumanFrame.prepareAt(context, {
+  const contact: ReturnType<typeof frame> = AutoMovieMotionHumanFrame.prepareAtResult(context, {
     target: AutoMovieMotionHumanFoot.entryContact(context, "left", "ball").target,
-  })(0).position.y;
+  })(0);
+  if (!contact.success) return withContactWarnings(contact, pivot, arc);
+  const floor: number = contact.value.position.y;
   const lift: number = AutoMovieEngineGravity.STANDARD * flight ** 2 / 8;
   const radius: number = AutoMovieEngineVector3.length(relative) - crank.radius;
   const footClearance: number = lower.y - floor;
   if (Math.abs(axis.y) > AutoMovieEngineFilmTolerance.SITE || radius <= 0 ||
       crown.position.y < floor + context.body.measure.stature ||
       footClearance < 0 || footClearance + 2 * radius > lift)
-    throw createHumanMotionAbort({
+    return withContactWarnings(refuseHumanMotion({
       kind: "reach", axis: "rope", value: footClearance,
       reason: "the cable cannot clear the floor, feet and head at these staged heights",
       fix: "level the axle and size its visible arch to the cast and hop",
-    });
+    }), pivot, arc, contact);
+  const reps: number[] = Array.from({ length: cycles.value }, (_: unknown, index: number): number => index + 1);
   const ground: number = (period - flight) / 4;
-  const phases: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> = AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
     phases: [
       { name: "takeHandles", length: enter, fixed: true },
       ...reps.flatMap((n: number): IAutoMovieMotionHumanPhases.IPhase[] => [
@@ -91,18 +123,20 @@ export function prepareRopeTurns(
       { name: "release", length: enter, fixed: true },
     ],
   });
+  if (!clock.success) return withContactWarnings(clock, pivot, arc, contact);
+  const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
   const depth: number = AutoMovieEngineGravity.STANDARD * flight * ground / 4;
   const bend: number = 2 * Math.acos(1 - depth / (context.body.measure.thigh + context.body.measure.shank)) * 180 / Math.PI;
-  const tall = standingWorkoutUpright(context.entry.posture.joints);
-  const low = standingWorkoutUpright({
+  const tall: ReturnType<typeof standingWorkoutUpright> = standingWorkoutUpright(context.entry.posture.joints);
+  const low: ReturnType<typeof standingWorkoutUpright> = standingWorkoutUpright({
     ...tall.joints,
     leftUpperLeg: [bend / 2, 0, 0], leftLowerLeg: [bend, 0, 0], leftFoot: [bend / 2, 0, 0],
     rightUpperLeg: [bend / 2, 0, 0], rightLowerLeg: [bend, 0, 0], rightFoot: [bend / 2, 0, 0],
   });
-  const contacts = SIDES.flatMap((side: AutoMovieHumanSide) => standingExerciseFeet(
-    context, side, reps.map((n: number) => ({ leave: `takeoff${n}`, time: `landed${n}` })), "ball",
+  const contacts: ReturnType<typeof standingExerciseFeet> = SIDES.flatMap((side: AutoMovieHumanSide): ReturnType<typeof standingExerciseFeet> => standingExerciseFeet(
+    context, side, reps.map((n: number): IAutoMovieMotionHumanFoot.IPatternWindow<string> => ({ leave: `takeoff${n}`, time: `landed${n}` })), "ball",
   ));
-  return prepareHumanSupportedAction(
+  return withContactWarnings(prepareHumanSupportedAction(
     context,
     phases,
     AutoMovieMotionHumanBase.support(context, {
@@ -115,9 +149,9 @@ export function prepareRopeTurns(
         { time: `absorbed${n}`, posture: low },
         ...(n === count ? [{ time: "release", posture: tall }] : []),
       ]),
-      flights: reps.map((n: number) => ({ start: `takeoff${n}`, end: `landed${n}` })),
+      flights: reps.map((n: number): IAutoMovieMotionHumanBase.ISupportFlight<string> => ({ start: `takeoff${n}`, end: `landed${n}` })),
     }),
-    (base) => {
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
       const under: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base]);
       const initial: number = rope.state?.(context.offset)?.[rotation] ?? 0;
       const keys: AutoMovieEngineMotionKeyCurve.IKey[] = [
@@ -135,7 +169,7 @@ export function prepareRopeTurns(
       return AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases, base,
         parts: [
-          ...SIDES.map((side: AutoMovieHumanSide) => AutoMovieMotionHumanGrip.on(under, {
+          ...SIDES.map((side: AutoMovieHumanSide): ReturnType<typeof AutoMovieMotionHumanGrip.on<string>> => AutoMovieMotionHumanGrip.on(under, {
             phases, side, time: "turn1", release: "release",
             target: { type: "site", entity: prop, site: side === "left" ? leftGrip : rightGrip },
           })),
@@ -146,5 +180,5 @@ export function prepareRopeTurns(
         decisive: `ropeUnder${count}`,
       });
     },
-  );
+  ), pivot, arc, contact, clock);
 }

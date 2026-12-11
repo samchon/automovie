@@ -621,6 +621,6 @@ export const humanTravelCarGetIn =
         posture: prepareDuck(undocked),
         preparePosture: (channels) => prepareDuck(entered.preparePosture?.(channels) ?? undocked),
       };
-      return { ...support, value: plan };
+      return { ...support, value: plan, warnings: [...(support.warnings ?? []), ...(duck.warnings ?? [])] };
     },
   };

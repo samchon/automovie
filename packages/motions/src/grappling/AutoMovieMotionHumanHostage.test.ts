@@ -22,7 +22,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import { testAffordance } from "../internal/test/motions/testAffordance";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 const IDENTITY: IAutoMovieRigidTransform = {
@@ -227,24 +227,19 @@ describe("AutoMovieMotionHumanHostage", () => {
       posture: () => farContext.entry.posture,
     };
 
-    assert.throws(
-      () =>
-        AutoMovieMotionHumanHostage.disarm(
+    {
+      const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanHostage.disarm(
           motionActionContext<IAutoMovieMotionHumanDisarm.IParams>(
             body,
             { partner: "bob", prop: "knife", kind: "knife", lever: -0.2 },
             { partners: [{ subject: "bob", body, plan: farPartner }], props: [makeKnife()] },
           ),
-        ),
-      (err: unknown): boolean =>
-        isHumanMotionAbort(err) &&
-        err.kind === "parameter" &&
-        err.axis === "phases[1].length",
-    );
+        ));
+      assert.deepEqual([finding.kind, finding.axis], ["parameter", "phases[1].length"]);
+    }
 
-    assert.throws(
-      () =>
-        AutoMovieMotionHumanHostage.disarm(
+    {
+      const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanHostage.disarm(
           motionActionContext<IAutoMovieMotionHumanDisarm.IParams>(
             body,
             { partner: "bob", prop: "knife", kind: "knife", lever: 0.4 },
@@ -265,12 +260,9 @@ describe("AutoMovieMotionHumanHostage", () => {
               props: [makeKnife()],
             },
           ),
-        ),
-      (err: unknown): boolean =>
-        isHumanMotionAbort(err) &&
-        err.kind === "participant" &&
-        err.axis === "from",
-    );
+        ));
+      assert.deepEqual([finding.kind, finding.axis], ["participant", "from"]);
+    }
 
     const emptyPlaced = {
       subject: "holder",
@@ -280,30 +272,27 @@ describe("AutoMovieMotionHumanHostage", () => {
       motion: { ...preparedMotion.of([]), events: [] },
     } as unknown as IAutoMovieMotionHumanPlacedAction;
 
-    assert.throws(
-      () =>
-        AutoMovieMotionHumanHostage.yieldWeapon(
+    {
+      const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanHostage.yieldWeapon(
           motionActionContext<IAutoMovieMotionHumanDisarm.IYield>(
             body,
             { partner: "holder", of: "act1", prop: "knife" },
             { actions: { act1: emptyPlaced } },
           ),
-        ),
-      (err: unknown): boolean =>
-        isHumanMotionAbort(err) && err.kind === "participant",
-    );
+        ));
+      assert.equal(finding.kind, "participant");
+    }
 
-    assert.throws(
-      () =>
-        AutoMovieMotionHumanHostage.hold(
+    {
+      const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanHostage.hold(
           motionActionContext<IAutoMovieMotionHumanHostageHold.IParams>(
             body,
             { partner: "victim", arm: "chest", duration: 1.5 },
             { partners: [{ subject: "victim", body, plan: farPartner }] },
           ),
-        ),
-      HumanMotionAbort,
-    );
+        ));
+      assert.equal(finding.domain, "motion");
+    }
 
     const validHold = {
       subject: "holder",
@@ -319,19 +308,15 @@ describe("AutoMovieMotionHumanHostage", () => {
       },
     } as unknown as IAutoMovieMotionHumanPlacedAction;
 
-    assert.throws(
-      () =>
-        AutoMovieMotionHumanHostage.held(
+    {
+      const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanHostage.held(
           motionActionContext<IAutoMovieMotionHumanHostageHold.IHeld>(
             body,
             { partner: "holder", of: "hold1" },
             { offset: 1.0, actions: { hold1: validHold } },
           ),
-        ),
-      (err: unknown): boolean =>
-        isHumanMotionAbort(err) &&
-        err.kind === "parameter" &&
-        err.axis === "phases[0].length",
-    );
+        ));
+      assert.deepEqual([finding.kind, finding.axis], ["parameter", "phases[0].length"]);
+    }
   });
 });

@@ -1,6 +1,8 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieResult,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanExercise,
@@ -18,8 +20,7 @@ import { standingWorkoutArms } from "../standing-workout/standingWorkoutArms";
 import { standingWorkoutUpright } from "../standing-workout/standingWorkoutUpright";
 import type { IStandingExerciseRow } from "./IStandingExerciseRow";
 import { standingExerciseFeet } from "./standingExerciseFeet";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The jumping jack's repetition: two flights, each landing in a bounce.
@@ -47,9 +48,6 @@ import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBou
  * @param tempo The spans.
  * @param top Seconds paused on top.
  * @returns The row.
- * @throws {Error} `parameter` on a flight or a floor
- *   span of no seconds, and on a bounce deeper than the performer's knees
- *   and ankles bend.
  */
 export function standingExerciseJumpingJack(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanExercise.IParams>,
@@ -57,12 +55,8 @@ export function standingExerciseJumpingJack(
   top: number,
 ): IStandingExerciseRow {
   const count: number = context.params.count ?? 3;
-  const out: number = HumanMotionBound.above(
-    "tempo.eccentricDuration", tempo.eccentricDuration, 0, "s",
-  );
-  const back: number = HumanMotionBound.above(
-    "tempo.concentricDuration", tempo.concentricDuration, 0, "s",
-  );
+  const out: number = tempo.eccentricDuration;
+  const back: number = tempo.concentricDuration;
   // The sink after a landing and the push into the next take-off reach one
   // depth, `v t / 2` each, so they share the floor span inversely to their
   // flights' rates, which grow with the flights' seconds.
@@ -70,12 +64,8 @@ export function standingExerciseJumpingJack(
     sink: (span * takeoff) / (landing + takeoff),
     push: (span * landing) / (landing + takeoff),
   });
-  const apart = share(
-    HumanMotionBound.above("tempo.bottomPauseDuration", tempo.bottomPauseDuration, 0, "s"),
-    out,
-    back,
-  );
-  const together = share(top, back, out);
+  const apart: ReturnType<typeof share> = share(tempo.bottomPauseDuration, out, back);
+  const together: ReturnType<typeof share> = share(top, back, out);
   const { shoulderHalfWidth, hipHalfWidth, thigh, shank } = context.body.measure;
   // Each foot moves out from under its hip to 1.5 half shoulder widths from
   // the midline, in the pattern's shoulder widths.
@@ -118,7 +108,7 @@ export function standingExerciseJumpingJack(
     open: boolean,
     phases: IAutoMovieMotionHumanPhases<string>,
     halves: readonly IBounceHalf[],
-  ): IAutoMovieMotionHumanExerciseKey.IKey => {
+  ): IAutoMovieResult<IAutoMovieMotionHumanExerciseKey.IKey, IAutoMovieMotionError, null> => {
     const climb: number = open ? spread : -spread;
     const depth: number = Math.max(
       ...halves.map(({ flight, floor }: IBounceHalf): number => {
@@ -131,23 +121,23 @@ export function standingExerciseJumpingJack(
     // their straight height times one less the half bend's cosine.
     const knee: number = (2 * Math.acos(1 - depth / (leg * Math.cos((open ? OPEN : 0) * RADIAN)))) / RADIAN;
     if (!(knee <= deepest))
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "tempo",
         value: depth,
         reason: `a jumping jack's bounce sinks ${depth.toFixed(3)} m between its flights, deeper than the performer's knees and ankles bend`,
         fix: "shorten the flights or the pause apart, or perform at a quicker pace",
       });
-    return pose(open, knee);
+    return { success: true, value: pose(open, knee) };
   };
   const straight = { open: pose(true, 0), closed: pose(false, 0) };
   const rep = (time: string, stem: string): number => Number(time.slice(stem.length));
-  const reps: number[] = Array.from({ length: count }, (_, i: number) => i + 1);
+  const reps: number[] = Array.from({ length: count }, (_: unknown, i: number): number => i + 1);
   return {
     // The act opens with a dip from the stand into the first take-off.
     enter: {
       seconds: together.sink,
-      key: (phases: IAutoMovieMotionHumanPhases<string>, time: string): IAutoMovieMotionHumanExerciseKey.IKey =>
+      key: (phases: IAutoMovieMotionHumanPhases<string>, time: string): ReturnType<typeof dip> =>
         dip(false, phases, [{ flight: ["eccentricStart1", "bottom1"], floor: [time, "eccentricStart1"] }]),
     },
     steps: [
@@ -157,7 +147,7 @@ export function standingExerciseJumpingJack(
         leave: "sinkApart",
         arrive: "dipApart",
         seconds: apart.sink,
-        key: (phases: IAutoMovieMotionHumanPhases<string>, time: string): IAutoMovieMotionHumanExerciseKey.IKey => {
+        key: (phases: IAutoMovieMotionHumanPhases<string>, time: string): ReturnType<typeof dip> => {
           const n: number = rep(time, "dipApart");
           return dip(true, phases, [
             { flight: [`eccentricStart${n}`, `bottom${n}`], floor: [`bottom${n}`, time] },
@@ -171,7 +161,7 @@ export function standingExerciseJumpingJack(
         leave: "sinkTogether",
         arrive: "dipTogether",
         seconds: together.sink,
-        key: (phases: IAutoMovieMotionHumanPhases<string>, time: string): IAutoMovieMotionHumanExerciseKey.IKey => {
+        key: (phases: IAutoMovieMotionHumanPhases<string>, time: string): ReturnType<typeof dip> => {
           const n: number = rep(time, "dipTogether");
           const halves: IBounceHalf[] = [
             { flight: [`concentricStart${n}`, `top${n}`], floor: [`top${n}`, time] },

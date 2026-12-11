@@ -215,9 +215,9 @@ export function wipe(
     ...(withdrawal.success ? (withdrawal.warnings ?? []) : []),
   ];
   const arm: IAutoMovieMotionHumanPreparedPart = withdrawal.value;
-  const remaining: ReturnType<typeof readHumanValidation<ReturnType<typeof balanced>>> = withdrawal.success
-    ? readHumanValidation(context, (): ReturnType<typeof balanced> => balanced(context, phases, arm))
-    : { ...withdrawal, value: null };
+  const remaining: ReturnType<typeof balanced> = withdrawal.success
+    ? balanced(context, phases, arm)
+    : [{ ...withdrawal, value: null }];
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
@@ -242,7 +242,7 @@ export function wipe(
           },
         ],
       }),
-      ...(remaining.success ? remaining.value : [remaining]),
+      ...remaining,
     ],
     decisive: "strokeStart",
     overlay: true,

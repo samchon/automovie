@@ -28,12 +28,10 @@ import {
   AutoMovieMotionHumanVehicleRiding as Riding,
 } from "../index";
 
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { vehicleAdmissionContext } from "../internal/test/motions/fixtures/vehicleAdmissionContext";
 import { vehicleRiderFixture } from "../internal/test/motions/fixtures/vehicleRiderFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
@@ -226,9 +224,9 @@ describe("riding rows", () => {
       feet: { ...params.feet, left: params.grips.left },
     };
     assert.equal(
-      captureRefusal(isHumanMotionAbort, () =>
+      readMotionFinding(
         Riding.rideMotorcycle(motionActionContext(body, other, seated)),
-      )?.axis,
+      ).axis,
       "feet.left",
     );
     const left: string = params.feet.left.site;
@@ -239,7 +237,7 @@ describe("riding rows", () => {
     ]) {
       const bad = { ...carrier, points: { ...carrier.points, [left]: changed } };
       assert.equal(
-        captureRefusal(isHumanMotionAbort, () =>
+        readMotionFinding(
           Riding.rideMotorcycle(
             motionActionContext(body, params, {
               ...seated,
@@ -249,7 +247,7 @@ describe("riding rows", () => {
               ),
             }),
           ),
-        )?.kind,
+        ).kind,
         "reach",
       );
     }
@@ -266,7 +264,7 @@ describe("riding rows", () => {
             }
           : undefined,
     };
-    const dynamic = captureRefusal(isHumanMotionAbort, () =>
+    const dynamic: ReturnType<typeof readMotionFinding> = readMotionFinding(
       Riding.rideMotorcycle(
         motionActionContext(body, params, {
           ...seated,
@@ -276,8 +274,8 @@ describe("riding rows", () => {
         }),
       ),
     );
-    assert.equal(dynamic?.kind, "affordance");
-    assert.equal(dynamic?.axis, "site");
+    assert.equal(dynamic.kind, "affordance");
+    assert.equal(dynamic.axis, "site");
   }
 
   /** Compare a named event with its authored instant. */
@@ -443,11 +441,11 @@ describe("riding rows", () => {
     );
     assert.ok(vclose(skateAt(1.5).root, coast, 1e-10));
     assert.equal(
-      captureRefusal(isHumanMotionAbort, () =>
+      readMotionFinding(
         Riding.rollerSkate(
           motionActionContext(body, { ...roll, speed: 0.99 }, rollerOptions),
         ),
-      )?.axis,
+      ).axis,
       "on.speed",
     );
 
@@ -483,18 +481,18 @@ describe("riding rows", () => {
       checkContacts(plan, ["leftFoot", "rightFoot"], ["leftHand", "rightHand"]);
     }
     assert.equal(
-      captureRefusal(isHumanMotionAbort, () =>
+      readMotionFinding(
         Riding.waterSki(
           motionActionContext(body, water, {
             ...standing,
             holds: { left: "other" },
           }),
         ),
-      )?.axis,
+      ).axis,
       "grips.left",
     );
     assert.equal(
-      captureRefusal(isHumanMotionAbort, () =>
+      readMotionFinding(
         Riding.kitesurf(
           motionActionContext(
             body,
@@ -502,7 +500,7 @@ describe("riding rows", () => {
             standing,
           ),
         ),
-      )?.axis,
+      ).axis,
       "on.pull.newtons",
     );
 
@@ -642,7 +640,7 @@ describe("riding rows", () => {
             base: { kind: "standing" },
           }),
         ),
-      )?.axis,
+      ).axis,
       "base",
     );
   });

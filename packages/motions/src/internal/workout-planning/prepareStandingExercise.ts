@@ -4,12 +4,12 @@ import type {
   IAutoMovieMotionHumanExercise,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { IStandingExerciseRow } from "./standing-exercise/IStandingExerciseRow";
 import type { IStandingExerciseTempo } from "./standing-exercise/IStandingExerciseTempo";
@@ -24,8 +24,11 @@ import { standingExerciseSquat } from "./standing-exercise/standingExerciseSquat
 import { prepareStepUp } from "./prepareStepUp";
 import { STANDING_WORKOUT_CUTS } from "./standing-workout/STANDING_WORKOUT_CUTS";
 import { varyStandingWorkoutSteps } from "./standing-workout/varyStandingWorkoutSteps";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 
 /**
  * Plan a standing bodyweight exercise counted in repetitions
@@ -45,28 +48,33 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
  * trial of the performer's timing, a novice's less regular than an elite's.
  *
  * @param context The standing entry and the exercise.
- * @returns The prepared repetitions.
- * @throws {Error} `base` on a nonstanding or unplanted
- *   entry, and `parameter` on a count that is not a positive whole number, a
- *   negative tempo span, or an `on` given to a kind other than the step-up.
+ * @returns The repetitions, or a finding about entry, tempo, support or a timed pose.
  */
 export function prepareStandingExercise(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanExercise.IParams>,
-): IAutoMovieMotionHumanPrepared {
-  AutoMovieMotionHumanEntry.base(context, ["standing"]);
-  AutoMovieMotionHumanEntry.planted(context);
-  const { params } = context;
-  const count: number = HumanMotionBound.integer(
-    "count",
-    params.count ?? 3,
-  );
+): ReturnType<typeof prepareHumanSupportedAction> {
+  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  if (!standing.success) return standing;
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  if (!planted.success) return planted;
+  const { params }: typeof context = context;
+  const repetitions: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", params.count ?? 3, {
+    kind: "range", minimum: 1, maximum: Number.MAX_SAFE_INTEGER, whole: true, unit: "",
+  });
+  if (!repetitions.success) return repetitions;
+  const count: number = repetitions.value;
   const pace: IStandingExerciseTempo = STANDING_EXERCISE_TEMPI[params.kind];
   const tempo: IAutoMovieMotionHumanExercise.ITempo = params.tempo ?? pace.tempo;
-  for (const [axis, value] of Object.entries(tempo))
-    HumanMotionBound.least(`tempo.${axis}`, value, 0, "s");
+  for (const [axis, value] of Object.entries(tempo)) {
+    const span: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(`tempo.${axis}`, value, {
+      kind: "range", minimum: 0, maximum: null, unit: "s",
+      ...(params.kind === "jumpingJack" ? { open: "minimum" as const } : {}),
+    });
+    if (!span.success) return span;
+  }
   if (params.kind === "stepUp") return prepareStepUp(context, count, tempo);
   if (params.on !== undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "on",
       value: params.on,
@@ -76,7 +84,7 @@ export function prepareStandingExercise(
   const counted: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanExercise.IParams> =
     { ...context, params: { ...params, count } };
   const row: IStandingExerciseRow = ROWS[params.kind](counted, tempo, pace.top);
-  const { phases, keys }: IAutoMovieMotionHumanPhases.IRepeated<IStandingExerciseRow.Key> =
+  const repeated: ReturnType<typeof AutoMovieMotionHumanPhases.repeat<IStandingExerciseRow.Key>> =
     AutoMovieMotionHumanPhases.repeat<IStandingExerciseRow.Key>(context, {
       enter: { name: "enter", length: row.enter?.seconds ?? 0 },
       ...(row.enter === undefined ? {} : { first: row.enter.key }),
@@ -85,12 +93,14 @@ export function prepareStandingExercise(
       ...releasePhases(row.release),
       ...(params.manner === undefined ? {} : { manner: params.manner }),
     });
+  if (!repeated.success) return repeated;
+  const { phases, keys }: IAutoMovieMotionHumanPhases.IRepeated<IStandingExerciseRow.Key> = repeated.value;
   const alternate: IStandingExerciseRow["alternate"] = row.alternate;
   // The cues of the even repetitions, where an alternating row mirrors.
   const even: ReadonlySet<string> = new Set(
-    Array.from({ length: Math.floor(count / 2) }, (_, i: number) => 2 * (i + 1))
+    Array.from({ length: Math.floor(count / 2) }, (_: unknown, i: number): number => 2 * (i + 1))
       .flatMap((n: number): string[] =>
-        row.steps.flatMap(({ leave, arrive }): string[] => [`${leave}${n}`, `${arrive}${n}`]),
+        row.steps.flatMap(({ leave, arrive }: IStandingExerciseRow.Step): string[] => [`${leave}${n}`, `${arrive}${n}`]),
       ),
   );
   // The body moves through a take-off and a landing, and stops at every
@@ -100,9 +110,20 @@ export function prepareStandingExercise(
       ({ start, end }: IAutoMovieMotionHumanBase.ISupportFlight<string>): string[] => [start, end],
     ),
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const postures: IAutoMovieMotionHumanBase.ISupportKey<string>[] = [];
+  for (const { time, value } of keys) {
+    let posture: IAutoMovieMotionHumanExerciseKey.IKey;
+    if (typeof value === "function") {
+      const timed: ReturnType<typeof value> = value(phases, time);
+      if (!timed.success) return withContactWarnings(timed, repeated);
+      posture = timed.value;
+    } else posture = alternate !== undefined && even.has(time) ? alternate(value) : value;
+    postures.push({ time, posture, stop: !moving.has(time) });
+  }
+  return withContactWarnings(prepareHumanSupportedAction(
+    context,
     phases,
-    base: AutoMovieMotionHumanBase.support(context, {
+    AutoMovieMotionHumanBase.support(context, {
       phases,
       // A foot that leaves its place as the act opens, or regains it as the
       // next repetition leaves, bears there for no time.
@@ -110,31 +131,22 @@ export function prepareStandingExercise(
         ({ start = "start", end = "end" }: IAutoMovieMotionHumanBase.ISupportContact<string>): boolean =>
           phases.time(end) > phases.time(start),
       ),
-      keys: keys.map(
-        ({ time, value }): IAutoMovieMotionHumanBase.ISupportKey<string> => ({
-          time,
-          // A timed key is read on the clock; an alternating row reaches its
-          // mirrored key on even repetitions.
-          posture:
-            typeof value === "function"
-              ? value(phases, time)
-              : alternate !== undefined && even.has(time)
-                ? alternate(value)
-                : value,
-          stop: !moving.has(time),
-        }),
-      ),
+      keys: postures,
       ...(row.flights === undefined ? {} : { flights: row.flights }),
       balance: row.balance,
       ends: "standing",
     }),
-    family: "exercise",
-    parts: [],
-    interrupts: {
-      ...STANDING_WORKOUT_CUTS,
-      exercise: STANDING_WORKOUT_CUTS.stand!,
-    },
-  });
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      family: "exercise",
+      parts: [],
+      interrupts: {
+        ...STANDING_WORKOUT_CUTS,
+        exercise: STANDING_WORKOUT_CUTS.stand!,
+      },
+    }),
+  ), repeated);
 }
 
 /**
