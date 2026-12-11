@@ -446,9 +446,9 @@ describe("trace along", () => {
  *    the truncated envelope of its two draws, and not every size is 1.
  * 3. A window exactly as long as the path's time-optimal timing (the least
  *    window a 10 ms window's refusal names) draws every seed at size 1.
- * 4. A straight path from 0.15 m ahead of the shoulder whose far end lies at
- *    0.15 m + (span − 0.15 m) / 1.2 · s from it reaches the arm's span at a
- *    size of 1.2: inside the elite's largest size (1 + 0.05 · 2.83) for every
+ * 4. Reuse the admitted opening and place the far endpoint so the straight
+ *    path reaches the arm's span at a size of 1.2: inside the elite's largest
+ *    size (1 + 0.05 · 2.83) for every
  *    seed, beyond the novice's (1 + 0.1 · 2.83), so the novice is refused on
  *    `reach` at `path.points[1]` for every seed and the elite never.
  *
@@ -541,13 +541,14 @@ describe("trace amplitude", () => {
         (seed: string): boolean => size(requireMotionValue(along(context("novice", seed), near, window(least)))) === 1,
       ), "a window with no room above the time-optimal timing draws size 1");
 
+    const opening: IAutoMovieVector3 = near[0]!;
     const span: number = bound(
       refusal(() =>
         // A window long enough for the 3 m segment, so only the reach refuses.
         along(
           context("elite"),
           [
-            { x: 0, y: 0, z: 0.15 },
+            opening,
             { x: 0, y: 0, z: 3 },
           ],
           window(5),
@@ -556,8 +557,8 @@ describe("trace amplitude", () => {
       "maximum",
     );
     const border: IAutoMovieVector3[] = [
-      { x: 0, y: 0, z: 0.15 },
-      { x: 0, y: 0, z: 0.15 + (span - 0.15) / 1.2 },
+      opening,
+      { ...opening, z: opening.z + (span - opening.z) / 1.2 },
     ];
     function findings(level: "novice" | "elite"): (IAutoMovieMotionError | undefined)[] {
       return SEEDS.map((seed: string): IAutoMovieMotionError | undefined =>

@@ -310,7 +310,7 @@ export function prepareHumanHandTraceTrack(
         prepareHumanCurve({
           type: "scalar",
           angle,
-          keys: times.map((time: number, index: number): AutoMovieEngineMotionKeyCurve.IScalarKey => ({
+          keys: times.map((time: number, index: number): AutoMovieEngineMotionKeyCurve.IKey => ({
             time,
             type: stopped.has(time) ? "stop" : "pass",
             value: read(seeds[index]!),
