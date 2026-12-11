@@ -134,6 +134,7 @@ export function prepareShakenHandshake(
       point: frame.position,
       amplitude: meeting.amplitude ?? 0,
       close: true,
+      fixedAttitude: true,
       hands: [
         claspHand(context.subject, context.body, context.entry.posture, frame),
         claspHand(partner, reader.body, posture, meeting.frames[other]!),

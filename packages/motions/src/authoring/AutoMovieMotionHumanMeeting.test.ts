@@ -139,6 +139,21 @@ describe("meeting clasp", () => {
         (bone: AutoMovieHumanoidBone): boolean =>
           !nclose(closed.fingers[bone]![0], closed.offered[bone]![0], 0.1),
       ), "the clasp curls at least one offered digit");
+
+    const fixed: IAutoMovieMotionHumanMeeting.IClasped = AutoMovieMotionHumanMeeting.clasp({
+      side: "right",
+      point,
+      amplitude: 0.025,
+      hands: [b, a],
+      close: true,
+      fixedAttitude: true,
+    });
+    // The canonical right hand's fingers point along its local -X axis.
+    const fingers: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      fixed.wrist.rotation,
+      { x: -1, y: 0, z: 0 },
+    );
+    assert.ok(vclose(fingers, b.fingers, 1e-9), "the closed fingers fit the wrist used by playback");
   });
 });
 

@@ -140,6 +140,8 @@ export namespace IAutoMovieMotionHumanMeeting {
     hands: readonly [IClaspHand, IClaspHand];
     /** Whether to close the digits around the other hand. */
     close: boolean;
+    /** Keep the authored finger directions when the shared meeting has fitted them. */
+    fixedAttitude?: boolean;
   }
 
   /** The first hand's fitted wrist and fingers, with its pair's clearance. */

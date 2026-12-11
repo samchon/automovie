@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_MEETING_COMFORT } from "../meeting-contacts/HUMAN_MEETING_COMFORT";
 import type { IMeetingClaspPalm } from "./IMeetingClaspPalm";
 import { meetingClaspCandidates } from "./meetingClaspCandidates";
 import { meetingClaspCost } from "./meetingClaspCost";
@@ -14,6 +15,7 @@ import { prepareMeetingClaspClearance } from "./prepareMeetingClaspClearance";
  * Like `HumanClasp`, test open hands before choosing a pair. Use the posed
  * palm, digit and forearm profile shapes as in `HandOverlap`, allowing the
  * intended hand-on-hand contact and requiring clearance from both forearms.
+ * Rank the reached, clear pairs within the upper-arm comfort band first.
  */
 export function fitHumanMeetingClasp(
   a: IMeetingClaspPalm,
@@ -37,19 +39,22 @@ export function fitHumanMeetingClasp(
     `${second.side}LowerArm`,
   );
   let best: Readonly<Record<string, number>> | undefined;
+  let band: boolean = false;
   let least: number = Infinity;
   for (const x of one.fits)
     for (const y of two.fits) {
       const cost: number =
         Math.max(meetingClaspCost(x.reach, first), meetingClaspCost(y.reach, second)) +
         0.01 * (Math.abs(x.reach.turn) + Math.abs(y.reach.turn));
+      const comfortable: boolean = Math.max(x.elevation, y.elevation) <= HUMAN_MEETING_COMFORT;
       if (
-        cost >= least ||
+        (band && !comfortable) || (comfortable === band && cost >= least) ||
         AutoMovieEngineVector3.distance(x.palm, y.palm) >
           AutoMovieEngineFilmTolerance.SITE ||
         !clears(x.segments, y.segments)
       )
         continue;
+      band = comfortable;
       least = cost;
       best = { [first.role.name]: x.reach.turn, [second.role.name]: y.reach.turn };
     }

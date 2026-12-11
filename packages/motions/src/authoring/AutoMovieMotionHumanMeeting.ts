@@ -153,6 +153,8 @@ export namespace AutoMovieMotionHumanMeeting {
    * forearms ranks ahead of an intersecting pair. If none clears, the result
    * gives the least penetration as negative clearance. If an arm has no
    * reachable turn, its fits still participate in the ranking.
+   * With `fixedAttitude`, the supplied finger directions define the wrists'
+   * attitudes during the fit and digit closure.
    *
    * The turns and any finger closure use subject order. With `close`, the
    * first subject closes against the other open hand, then the other closes

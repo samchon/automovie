@@ -18,6 +18,7 @@ import type {
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { fitHumanMeetingClasp } from "../collider-placement/fitHumanMeetingClasp";
+import { readHandshakeForearm } from "../partner-exchange/readHandshakeForearm";
 import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
 import { prepareHumanTargetGridHeight } from "../target-grid/prepareHumanTargetGridHeight";
 import { HUMAN_MEETING_COMFORT } from "./HUMAN_MEETING_COMFORT";
@@ -159,29 +160,27 @@ export function motionHumanMeetingKind(
     // heights, unless an arm leaves the comfortable band there. Try an even
     // elevation first, then a comfortable boundary closer to the mean.
     // The worse angle and band endpoints are symmetric under role reversal.
-    function lift(height: number): readonly [number, number] {
-      const contact: IAutoMovieVector3 = contactAt(height, share(height));
-      return [
-        humanMeetingKindElevation(
-          pa.point,
-          a.role.body.measure.upperArm,
-          a.role.body.measure.forearm + a.role.body.measure.hand / 2,
-          contact,
-        ),
-        humanMeetingKindElevation(
-          pb.point,
-          b.role.body.measure.upperArm,
-          b.role.body.measure.forearm + b.role.body.measure.hand / 2,
-          contact,
-        ),
-      ];
-    }
     function comfortable(lifts: readonly [number, number]): boolean {
       return Math.max(lifts[0], lifts[1]) <= HUMAN_MEETING_COMFORT;
     }
     function height(bandA: number): number {
       const mean: number = (bandA + hb) / 2;
-      if (bandA === hb || comfortable(lift(mean))) return mean;
+      if (bandA === hb) return mean;
+      function forearm(role: IAutoMovieMotionMeetingRole): number {
+        return props.kind === "handshake"
+          ? readHandshakeForearm(role.body, sideOf(role.name))
+          : role.body.measure.forearm + role.body.measure.hand / 2;
+      }
+      const lowerA: number = forearm(a.role);
+      const lowerB: number = forearm(b.role);
+      function lift(at: number): readonly [number, number] {
+        const contact: IAutoMovieVector3 = contactAt(at, share(at));
+        return [
+          humanMeetingKindElevation(pa.point, a.role.body.measure.upperArm, lowerA, contact),
+          humanMeetingKindElevation(pb.point, b.role.body.measure.upperArm, lowerB, contact),
+        ];
+      }
+      if (comfortable(lift(mean))) return mean;
       const low: number = Math.min(bandA, hb);
       const high: number = Math.max(bandA, hb);
       function difference(at: number): number {
