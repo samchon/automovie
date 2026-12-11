@@ -3,7 +3,6 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieResult,
-  IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
@@ -21,7 +20,9 @@ export function actual(
   station: number,
   parameter?: IAutoMovieConstructionOutlineParameter,
 ): IAutoMovieResult<IAutoMovieViewAxisJet.IJet | null, IAutoMovieGeometryError, null> {
-  const axis: IAutoMovieViewAxis.IAxis | null = owner(a, b);
+  const owned = owner(a, b);
+  if (!owned.success) return owned;
+  const axis = owned.value;
   if (axis === null) return { success: true, value: null };
   const jet: IAutoMovieViewAxisJet.IJet | null = axis.jet!(station, parameter);
   if (jet === null)

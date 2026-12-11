@@ -28,14 +28,8 @@ export function check(
   const admitted = validateSectionSource(chain, index, index);
   if (!admitted.success) return admitted;
   const native = admitted.value;
-  try {
-    validateFrameSource(layer);
-  } catch (error: unknown) {
-    return refuseGeometry("surface", error instanceof Error ? error.message : String(error), {
-      path: `$input.layers[${index}].frameSource`,
-      value: layer.y,
-    });
-  }
+  const frame = validateFrameSource(layer);
+  if (!frame.success) return frame;
   if (
     native === null ||
     source.station !== native.data.domain[pole.end === "bottom" ? 0 : 1] ||

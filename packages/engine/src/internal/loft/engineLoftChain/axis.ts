@@ -1,9 +1,9 @@
 import type {
   IAutoMovieLoftChain,
-  IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
 
 import { normal } from "../../surface-frame/engineLoftFrame/normal";
+import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import { place } from "../../surface-frame/engineLoftFrame/place";
 import { readLoftChainCoefficients } from "../loftChainSampling/readLoftChainCoefficients";
 import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
@@ -24,7 +24,9 @@ export function axis(
     chain,
     readLoftChainCoefficients(chain, s),
   );
-  const f: IAutoMovieLoftSectionFrame = readLoftChainFrame(chain, s);
+  const frame = readLoftChainFrame(chain, s);
+  if (!frame.success) throw new Error(readGeometryFailureReason(frame));
+  const f = frame.value;
   const p: [number, number, number] = place(f, x, z);
 
   // The mean lift over uniform phase is the control-value mean, as for

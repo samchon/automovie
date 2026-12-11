@@ -25,12 +25,12 @@ const near = (actual: readonly number[], expected: readonly number[]): void =>
 
 describe("lazy", () => {
   test("places the section in the station's horizontal frame at every phase", () => {
-    const read = lazy(chain(), 3.5);
+    const read = requireGeometryValue(lazy(chain(), 3.5));
     for (const t of [0, 1.2, 4, -2]) near(requireGeometryValue(read(t)), [2, 3.5, -5]);
   });
 
   test("raises a lifted section along the frame normal", () => {
     // The frame (x, z) has normal v × u = +y; a constant lift of 1.5 moves the point by 1.5 along it.
-    near(requireGeometryValue(lazy(chain([1.5, 1.5, 1.5, 1.5]), 3.5)(0.7)), [2, 5, -5]);
+    near(requireGeometryValue(requireGeometryValue(lazy(chain([1.5, 1.5, 1.5, 1.5]), 3.5))(0.7)), [2, 5, -5]);
   });
 });

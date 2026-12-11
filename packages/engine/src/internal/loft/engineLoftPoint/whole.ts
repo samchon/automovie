@@ -2,7 +2,6 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
-  IAutoMovieLoftSectionFrame,
   IAutoMovieLoftSectionNative,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -41,7 +40,9 @@ export function whole(
   if (!source.success) return source;
   const c: number[] | null =
     source.value === null ? readLoftChainCoefficients(chain, s) : null;
-  const f: IAutoMovieLoftSectionFrame = readLoftChainFrame(chain, s);
+  const frame = readLoftChainFrame(chain, s);
+  if (!frame.success) return frame;
+  const f = frame.value;
 
   // A lifted section leaves its plane along the frame normal by the
   // spline of its lift values, evaluated as the x block of a section

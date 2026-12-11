@@ -32,6 +32,5 @@ export function sampler(
     } };
   }
   if (chain.basis !== "spline" || present(chain)) return whole(chain, s);
-  const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(chain, s);
-  return admitted.success ? { ...admitted, value: lazy(chain, s) } : admitted;
+  return lazy(chain, s);
 }

@@ -27,7 +27,9 @@ export namespace AutoMovieEngineLoftFrameSource {
   }
 
   /** Validate a present retained source without changing its meaning. */
-  export function validate(layer: IAutoMovieLoftChain.ILayer): void {
+  export function validate(
+    layer: IAutoMovieLoftChain.ILayer,
+  ): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
     return implementation.validate(layer);
   }
 
@@ -53,7 +55,7 @@ export namespace AutoMovieEngineLoftFrameSource {
     s: number,
     lo: number,
     hi: number,
-  ): IAutoMovieLoftSectionFrame {
+  ): IAutoMovieResult<IAutoMovieLoftSectionFrame, IAutoMovieGeometryError, null> {
     return implementation.frame(chain, s, lo, hi);
   }
 }

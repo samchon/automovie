@@ -2,7 +2,6 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieLoftPhaseReading,
-  IAutoMovieLoftSectionFrame,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
@@ -52,7 +51,9 @@ export function phaseSampler(
   if (!source.success) return source;
   const c: number[] | null =
     source.value === null ? readLoftChainCoefficients(chain, s) : null;
-  const f: IAutoMovieLoftSectionFrame = readLoftChainFrame(chain, s);
+  const frame = readLoftChainFrame(chain, s);
+  if (!frame.success) return frame;
+  const f = frame.value;
   const n: [number, number, number] = normal(f);
   const l: number[] | null = readLoftChainLift(chain, s);
   const lifted: number[] | null = l === null ? null : [...l, ...l];

@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import * as implementation from "../internal/loft/engineLoftChain";
+import { readGeometryFailureReason } from "../internal/geometry-result/readGeometryFailureReason";
 
 /**
  * Read a chain from its immutable principal values and explicit
@@ -106,7 +107,9 @@ export namespace AutoMovieEngineLoftChain {
     chain: IAutoMovieLoftChain,
     s: number,
   ): IAutoMovieLoftSectionFrame {
-    return implementation.frame(chain, s);
+    const frame = implementation.frame(chain, s);
+    if (!frame.success) throw new Error(readGeometryFailureReason(frame));
+    return frame.value;
   }
 
   /** Central-axis point `[x, y, z]` in mm at station s: the section centroid. */

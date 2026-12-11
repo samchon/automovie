@@ -259,6 +259,7 @@ export function realizeConstruction(
       state.chainList.push(chain);
       state.chainSurfaces.push(surface);
     } catch (error: unknown) {
+      if (node.type !== "source") throw error;
       const reason = error instanceof Error ? error.message : String(error);
       const failure = refuseGeometry("surface", reason, {
         path: "$input.root",
@@ -266,10 +267,8 @@ export function realizeConstruction(
       });
       return report(
         node.name,
-        node.type === "source" ? "source" : "surface",
-        node.type === "source"
-          ? `evaluated source ${node.source} failed while preparing its face: ${reason}`
-          : reason,
+        "source",
+        `evaluated source ${node.source} failed while preparing its face: ${reason}`,
         failure.errors,
       );
     }
