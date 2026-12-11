@@ -55,7 +55,12 @@ export function prepareMotionProfile(
         ...profile,
         pendulum: { ...profile.pendulum },
       });
-      return positive("period", value.period, "s") ?? { success: true, value };
+      return Number.isFinite(value.period)
+        ? positive("period", value.period, "s") ?? { success: true, value }
+        : decline("parameter", "period", value.period,
+            { kind: "range", minimum: 0, maximum: null, unit: "s", open: "both" },
+            "the derived pendulum period exceeds the representable range",
+            "Give the pendulum physical parameters with a representable period.");
     }
     case "braked":
       return positive("rate", profile.rate) ?? { success: true, value: prepareBrakedMotionProfile({ ...profile }) };
@@ -63,9 +68,9 @@ export function prepareMotionProfile(
 }
 
 function positive(axis: string, value: number, unit: string = ""): ReturnType<typeof decline> | null {
-  return value > 0 && Number.isFinite(value) ? null : decline("parameter", axis, value,
-    { kind: "range", minimum: 0, maximum: null, unit, open: "both" },
-    `${axis} ${value} must be positive and bounded`, `Give ${axis} a positive finite value.`);
+  return value > 0 ? null : decline("parameter", axis, value,
+    { kind: "range", minimum: 0, maximum: null, unit, open: "minimum" },
+    `${axis} ${value} must be positive`, `Give ${axis} a positive value.`);
 }
 
 function decline(

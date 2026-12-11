@@ -26,12 +26,6 @@ import {
   AutoMovieEngineViolationCollector,
 } from "../index";
 
-function admittedClearance(
-  result: ReturnType<typeof AutoMovieEngineCameraClearance.evaluateCameraClearance>,
-): IAutoMovieCameraClearanceReport {
-  assert.ok(result.success);
-  return result.value;
-}
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import {
   assertFilmCameraClearanceArtifacts,
@@ -60,6 +54,13 @@ import type {
   IFilmCameraClearanceSample,
 } from "../internal/test/engine/IFilmCameraClearanceSample";
 import { test12ValuesClose } from "../internal/test/engine/test12ValuesClose";
+
+function admittedClearance(
+  result: ReturnType<typeof AutoMovieEngineCameraClearance.evaluateCameraClearance>,
+): IAutoMovieCameraClearanceReport {
+  assert.ok(result.success);
+  return result.value;
+}
 
 describe("AutoMovieEngineCameraClearance.evaluateCameraClearance", (): void => {
   /**
