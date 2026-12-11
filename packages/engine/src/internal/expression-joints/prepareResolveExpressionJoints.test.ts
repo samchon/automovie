@@ -145,15 +145,30 @@ describe("prepareResolveExpressionJoints with visemes", (): void => {
     VISEMES,
   );
 
-  test("moves each viseme-bound joint by the viseme-weighted sum of its motions, in place of its channels", (): void => {
+  test("moves each viseme-bound joint by the viseme-weighted sum of its motions, its channels yielding by the speaking share", (): void => {
     const pose: IAutoMoviePose = resolve(
       sample({ jawOpen: 1, tongueOut: 1, eyeBlinkLeft: 0.5 }),
       { aa: 0.5, TH: 0.25, sil: 0.25 },
     ).pose;
-    assert.ok(nclose(angle(pose, "jaw"), 0.5 * 20 + 0.25 * 6, 1e-12));
-    assert.ok(nclose(slide(pose, "tongueRoot"), 0.25 * 0.004, 1e-15));
+    // The speaking share is 0.75, so the channels keep a quarter.
+    assert.ok(nclose(angle(pose, "jaw"), 0.25 * 24 + 0.5 * 20 + 0.25 * 6, 1e-12));
+    assert.ok(nclose(slide(pose, "tongueRoot"), 0.25 * 0.006 + 0.25 * 0.004, 1e-15));
     // A channel on a joint no viseme binds keeps its authored weight.
     assert.ok(nclose(angle(pose, "leftUpperLid"), 20, 1e-12));
+    // A held viseme owns its joints alone.
+    const held: IAutoMoviePose = resolve(sample({ jawOpen: 1, tongueOut: 1 }), { TH: 1 }).pose;
+    assert.ok(nclose(angle(held, "jaw"), 6, 1e-12));
+    assert.ok(nclose(slide(held, "tongueRoot"), 0.004, 1e-15));
+  });
+
+  test("moves a joint continuously as a line begins", (): void => {
+    const authored: IAutoMovieMotionSample = sample({ jawOpen: 0.5, tongueOut: 1 });
+    const before: IAutoMoviePose = resolve(authored, { sil: 1 }).pose;
+    const onset: IAutoMoviePose = resolve(authored, { aa: 1e-6, sil: 1 - 1e-6 }).pose;
+    // One millionth of speech moves the jaw by at most a millionth of its
+    // channel's and its viseme's motions.
+    assert.ok(nclose(angle(onset, "jaw"), angle(before, "jaw"), 1e-6 * (24 + 20)));
+    assert.ok(nclose(slide(onset, "tongueRoot"), slide(before, "tongueRoot"), 1e-6 * (0.006 + 0.004)));
   });
 
   test("resolves { sil: 1 } and no visemes as the channels alone", (): void => {
@@ -173,15 +188,24 @@ describe("prepareResolveExpressionJoints with visemes", (): void => {
     assert.deepEqual(plain(authored, { aa: 1 }), plain(authored));
   });
 
-  test("weighs each viseme's target by its weight and yields the owned channels' targets", (): void => {
-    const speaking = visemeExpressionWeights({ aa: 0.5, TH: 0.5 }, BINDINGS, VISEMES);
+  test("weighs each viseme's target by its weight and yields the owned channels' targets by the speaking share", (): void => {
+    const channels: Map<string, number> = new Map([
+      ["jawOpen", 1],
+      ["tongueOut", 0.5],
+      ["eyeBlinkLeft", 1],
+    ]);
+    const speaking = visemeExpressionWeights(channels, { aa: 0.5, TH: 0.5 }, BINDINGS, VISEMES);
     assert.equal(speaking.get("viseme_aa"), 0.5);
     assert.equal(speaking.get("viseme_TH"), 0.5);
     assert.equal(speaking.get("viseme_PP"), 0);
     assert.equal(speaking.get("jawOpen"), 0);
     assert.equal(speaking.get("tongueOut"), 0);
     assert.equal(speaking.has("eyeBlinkLeft"), false);
-    const silent = visemeExpressionWeights({ sil: 1 }, BINDINGS, VISEMES);
+    const onset = visemeExpressionWeights(channels, { aa: 0.25, sil: 0.75 }, BINDINGS, VISEMES);
+    assert.equal(onset.get("viseme_aa"), 0.25);
+    assert.equal(onset.get("jawOpen"), 0.75);
+    assert.equal(onset.get("tongueOut"), 0.375);
+    const silent = visemeExpressionWeights(channels, { sil: 1 }, BINDINGS, VISEMES);
     assert.ok([...silent.keys()].every((name: string): boolean => name.startsWith("viseme_")));
     assert.ok([...silent.values()].every((w: number): boolean => w === 0));
   });

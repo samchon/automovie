@@ -83,9 +83,12 @@ describe("applySceneExpression", (): void => {
       ],
     };
     applySceneExpression(model, authored, { aa: 0.75, sil: 0.25 });
-    // The viseme's own target, never a preset; the jaw's channel yields and
-    // the smile stays.
-    assert.deepEqual(mesh.morphTargetInfluences, [0.75, 0, 0, 0.5]);
+    // The viseme's own target, never a preset; the jaw's channel yields by
+    // the speaking share 0.75 and the smile stays.
+    assert.deepEqual(mesh.morphTargetInfluences, [0.75, 0, 0.25, 0.5]);
+    applySceneExpression(model, authored, { aa: 1 });
+    // A held viseme owns the jaw alone.
+    assert.deepEqual(mesh.morphTargetInfluences, [1, 0, 0, 0.5]);
     applySceneExpression(model, authored, { sil: 1 });
     // Outside a line the viseme targets clear and the authored jaw returns.
     assert.deepEqual(mesh.morphTargetInfluences, [0, 0, 1, 0.5]);

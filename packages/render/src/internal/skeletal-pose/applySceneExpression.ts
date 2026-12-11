@@ -27,8 +27,8 @@ import { layerVisemeWeights } from "./layerVisemeWeights";
  *
  * A model that carries `viseme_<name>` targets (`visemeTargets`) takes its
  * visemes' own shapes instead: each viseme weighs its target, 0 outside a
- * line, and while it speaks the channels of the joints its visemes own weigh
- * 0, so the visemes alone set the jaw and the tongue
+ * line, and the channels of the joints its visemes own yield by the speaking
+ * share, so a held viseme alone sets the jaw and the tongue
  * (`AutoMovieEngineKinematics.visemeExpressionWeights`). Every other channel
  * keeps its authored weight.
  */
@@ -41,6 +41,7 @@ export function applySceneExpression(
     AutoMovieEngineKinematics.expressionChannelWeights(expression);
   if (target.visemeTargets === true)
     for (const [name, weight] of AutoMovieEngineKinematics.visemeExpressionWeights(
+      weights,
       visemes,
       target.expressionJoints ?? [],
       target.visemeJoints ?? [],

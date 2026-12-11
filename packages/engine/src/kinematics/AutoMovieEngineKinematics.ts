@@ -408,10 +408,12 @@ export namespace AutoMovieEngineKinematics {
    * {@link prepareAddJointMotions}. The expression is kept, so the channel
    * still drives the morph target of its name.
    *
-   * While the model speaks, any viseme but `sil` weighing, the visemes own
-   * every joint a viseme binding (`IAutoMovieModel.visemeJoints`) moves: it
-   * takes each viseme binding at its viseme's weight in place of its channel
-   * bindings. `{ sil: 1 }` or no visemes resolve the channels alone.
+   * While the model speaks, the visemes take over every joint a viseme
+   * binding (`IAutoMovieModel.visemeJoints`) moves by the speaking share `s`,
+   * the summed weight of every viseme but `sil`: each viseme binding moves
+   * its joint at its viseme's weight and the channel bindings there at
+   * `1 - s` of theirs. `{ sil: 1 }` or no visemes resolve the channels alone,
+   * and a line's onset blends without a jump.
    *
    * @param skeleton The model's skeleton.
    * @param bindings The model's expression joints.
@@ -437,21 +439,30 @@ export namespace AutoMovieEngineKinematics {
   /**
    * The morph target weights a model's visemes set over its expression's
    * channel weights, for a model that carries `viseme_<name>` targets: each
-   * viseme but `sil` weighs its target, 0 outside speech, and while the model
-   * speaks every channel whose expression joint moves a viseme-bound joint
-   * weighs 0.
+   * viseme but `sil` weighs its target, 0 outside speech, and every channel
+   * whose expression joint moves a viseme-bound joint keeps `1 - s` of its
+   * weight, `s` the speaking share {@link prepareResolveExpressionJoints}
+   * yields the joint by.
    *
+   * @param channels The expression's channel weights
+   *   ({@link expressionChannelWeights}).
    * @param visemes The viseme weights, or `undefined` outside speech.
    * @param bindings The model's expression joints.
    * @param visemeBindings The model's viseme joints.
    * @returns The weights to set over the expression's channel weights.
    */
   export function visemeExpressionWeights(
+    channels: ReadonlyMap<string, number>,
     visemes: IAutoMovieHumanVisemeWeights | undefined,
     bindings: readonly IAutoMovieExpressionJoint[],
     visemeBindings: readonly IAutoMovieVisemeJoint[],
   ): Map<string, number> {
-    return visemeExpressionWeightsOwner(visemes, bindings, visemeBindings);
+    return visemeExpressionWeightsOwner(
+      channels,
+      visemes,
+      bindings,
+      visemeBindings,
+    );
   }
 
   /**
