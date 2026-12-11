@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanChain } from "@automovie/motions";
 
+import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import { MotionInventory } from "../../motions/package/MotionInventory";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundObjects } from "./PlaygroundObjects";
@@ -19,14 +20,18 @@ export namespace PlaygroundChain {
     }
   }
 
-  export function build(data: IPlaygroundComposition): IAutoMovieComposition {
+  export function build(
+    data: IPlaygroundComposition,
+    models?: ReadonlyMap<string, SceneArchetype.Model>,
+    hold?: true,
+  ): IAutoMovieComposition {
     const objects: readonly IPlaygroundComposition.IObject[] = data.objects ?? [];
 
     function append(
       chain: AutoMovieMotionHumanChain,
       action: IPlaygroundComposition.IAction,
     ): AutoMovieMotionHumanChain {
-      const params = PlaygroundObjects.resolve(action.params, objects);
+      const params = PlaygroundObjects.resolve(action.params, objects, models);
       const base = playing(action.name, params, action.anchor);
       let next: AutoMovieMotionHumanChain = chain.play(action.catching === undefined
         ? base
@@ -52,7 +57,7 @@ export namespace PlaygroundChain {
       );
 
     const joined: IAutoMovieChain[] = data.mutuals.map((mutual) => {
-      const roles: readonly IPart[] = parts(mutual, objects);
+      const roles: readonly IPart[] = parts(mutual, objects, models);
       return AutoMovieMotionHumanChain.together(
         roles.map(({ subject, act }) => ({
           chain: AutoMovieMotionHumanChain.subject(subject),
@@ -63,6 +68,8 @@ export namespace PlaygroundChain {
     const people: IAutoMovieChain | undefined =
       chains.length <= 1 ? chains[0] : chains[0]!.with(...chains.slice(1));
     const head: IAutoMovieChain | undefined = people ?? joined[0];
+    if (head === undefined && hold === true && data.performers.length > 0)
+      return AutoMovieMotionHumanChain.subject(data.performers[0]!.subject).node;
     if (head === undefined)
       throw new Error("The composition has no action; add one to a performer");
     const rest: IAutoMovieChain[] = people === undefined ? joined.slice(1) : joined;
@@ -78,6 +85,7 @@ export namespace PlaygroundChain {
   export function parts(
     mutual: IPlaygroundComposition.IMutual,
     objects: readonly IPlaygroundComposition.IObject[],
+    models?: ReadonlyMap<string, SceneArchetype.Model>,
   ): IPart[] {
     const binding: MotionInventory.IMutualBinding | undefined =
       MotionInventory.mutual(mutual.name);
@@ -90,7 +98,7 @@ export namespace PlaygroundChain {
       throw new Error(
         `The mutual action ${mutual.name} has no performer cast as ${uncast.join(", ")}; choose one for each role`,
       );
-    const params = PlaygroundObjects.resolve(mutual.params, objects);
+    const params = PlaygroundObjects.resolve(mutual.params, objects, models);
     return binding.record.roles.map((role) => ({
       subject: mutual.cast[role]!,
       act: binding.record.act(role, params, mutual.cast),

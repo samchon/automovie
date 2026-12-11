@@ -6,10 +6,11 @@ import {
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieAffordance,
+  IAutoMovieError,
+  IAutoMovieResult,
   IAutoMovieEntity,
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionLegged,
   IAutoMovieMotionPose,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
@@ -18,7 +19,6 @@ import { AutoMovieMotionLegged } from "@automovie/motions";
 
 import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
-import { PlaygroundMotionRefusal } from "./PlaygroundMotionRefusal";
 
 /**
  * Move a quadruped archetype along a trajectory by the legged law
@@ -46,10 +46,12 @@ export function playgroundLeggedMove(
   animal: archetypes.AutoMovieArchetype<string, string>,
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
   subject: string,
-): ArchetypeRegistry.IRide {
-  const { plan, prepared, restLinks } = playgroundLeggedMove.prepare(animal, trajectory, subject);
+): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
+  const result = playgroundLeggedMove.prepare(animal, trajectory, subject);
+  if (!result.success) return result;
+  const { plan, prepared, restLinks } = result.value;
   const draw = AutoMovieEngineEntity.prepareDrawFromLinks(animal, prepared.entity, restLinks);
-  return {
+  const value: ArchetypeRegistry.IRide = {
     plan,
     at: (seconds: number): ArchetypeRegistry.ISample => {
       const pose: IAutoMovieMotionPose<AutoMovieQuadrupedLink> =
@@ -92,24 +94,27 @@ export function playgroundLeggedMove(
       }),
     ),
   };
+  return { ...result, value };
 }
 
 export namespace playgroundLeggedMove {
+  /** A prepared legged route and the skeleton needed to draw it. */
+  export interface IPrepared {
+    plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>;
+    prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string>;
+    restLinks: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>>;
+  }
   /** Prepare the stock gait for its own poses and any entity following its sites. */
   export function prepare(
     animal: archetypes.AutoMovieArchetype<string, string>,
     trajectory: IAutoMovieMotionTrajectory.ITrajectory,
     subject: string,
-  ): {
-    plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>;
-    prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string>;
-    restLinks: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>>;
-  } {
-    const planned: IAutoMovieMotionTrajectory.IPlan =
-      PlaygroundConstraintRefusal.read(
-        AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory),
-        subject,
-      );
+  ): IAutoMovieResult<IPrepared, IAutoMovieError, null> {
+    const planned = PlaygroundConstraintRefusal.located(
+      AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory),
+      subject,
+    );
+    if (!planned.success) return { ...planned, value: null };
     const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> = {
       ...archetypes.AutoMovieArchetypeQuadrupedEntity.of(animal),
       id: subject,
@@ -119,11 +124,7 @@ export namespace playgroundLeggedMove {
     const restLinks = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
     const hip: number = restLinks.leftHindFemur.position.y;
     const dimensions: Readonly<Partial<Record<string, number>>> = animal.dimensions;
-    const moved: IAutoMovieMotionLegged.IMoveResult<
-      archetypes.AutoMovieArchetypeQuadrupedGait.Gait,
-      string,
-      AutoMovieQuadrupedLink
-    > = AutoMovieMotionLegged.move({
+    const moved = AutoMovieMotionLegged.move({
       table: archetypes.AutoMovieArchetypeQuadruped.species(animal).table,
       body: {
         withers: dimensions.withersHeight!,
@@ -131,11 +132,12 @@ export namespace playgroundLeggedMove {
         mass: animal.properties.mass,
         ...(dimensions.tempo === undefined ? {} : { tempo: dimensions.tempo }),
       },
-      trajectory: planned,
+      trajectory: planned.value,
       entity,
       neck: "neck",
     });
-    return { plan: PlaygroundMotionRefusal.read(moved).plan, prepared, restLinks };
+    if (!moved.success) return { ...moved, value: null };
+    return { ...moved, value: { plan: moved.value.plan, prepared, restLinks } };
   }
 }
 

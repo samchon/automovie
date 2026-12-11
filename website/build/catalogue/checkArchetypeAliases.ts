@@ -104,10 +104,12 @@ export function checkArchetypeAliases(): void {
     trajectory: { legs: [{ kind: "straight", length: 1 }], cruise: 1 },
   };
   const seat: SceneArchetype.Model = SceneArchetype.model(bench);
-  assert.throws(
-    () => playgroundVehicleTrajectory(bench, seat),
-    /"createSeat" does not supply a vehicle trajectory\./,
-  );
+  const trajectory = playgroundVehicleTrajectory(bench, seat);
+  assert.equal(trajectory.success, false);
+  if (trajectory.success) throw new Error("A stationary bench accepted a vehicle trajectory");
+  assert.equal(trajectory.value, null);
+  assert.equal(trajectory.errors[0]?.path, "trajectory.producer");
+  assert.equal(trajectory.errors[0]?.location?.subject, bench.subject);
 
   const catalogue = GalleryCatalogue.catalogue();
   const listed = catalogue.groups.flatMap((group) =>
@@ -129,8 +131,9 @@ export function checkArchetypeAliases(): void {
   assert(wheelService, "the public scene includes the stock service rig");
   const sharedWheel = PlaygroundAddress.decode(PlaygroundAddress.encode(wheelService));
   assert(sharedWheel);
-  const installedWheel = PlaygroundObjects.props(sharedWheel.objects!, sharedWheel.performers)
-    ?.find(({ subject }) => subject === "wheel");
+  const wheelProps = PlaygroundObjects.props(sharedWheel.objects!, sharedWheel.performers);
+  assert(wheelProps.success);
+  const installedWheel = wheelProps.value.props?.find(({ subject }) => subject === "wheel");
   assert(installedWheel?.mounted);
   assert.equal(installedWheel.mounted.prop, "hub");
   assert.equal(installedWheel.mounted.point, "mount");
@@ -908,9 +911,10 @@ export function checkArchetypeAliases(): void {
   const withScabbard = PlaygroundObjects.props(
     sheathed.objects!,
     sheathed.performers,
-  )!;
+  );
+  assert(withScabbard.success);
   assert.equal(
-    withScabbard.find(({ subject }) => subject === "swordA")?.mounted?.prop,
+    withScabbard.value.props?.find(({ subject }) => subject === "swordA")?.mounted?.prop,
     "scabbardA",
   );
 
@@ -969,18 +973,21 @@ export function checkArchetypeAliases(): void {
       startSpeed: speed,
       endSpeed: speed,
     };
-    const oldRide: ReturnType<typeof AutoMovieArchetypeQuadruped.ride> =
+    const oldAdmission =
       AutoMovieArchetypeQuadruped.ride(
         legacy as AutoMovieArchetype,
         trajectory,
         gait,
       );
-    const newRide: ReturnType<typeof AutoMovieArchetypeQuadruped.ride> =
+    const newAdmission =
       AutoMovieArchetypeQuadruped.ride(
         named as AutoMovieArchetype,
         trajectory,
         gait,
       );
+    assert(oldAdmission.success && newAdmission.success);
+    const oldRide = oldAdmission.value;
+    const newRide = newAdmission.value;
     assert.deepEqual(newRide.instants, oldRide.instants, `${kind} gait events`);
     const landings = newRide.instants.filter(
       (event) => event.label === "leftForeOn" && event.time > 0,
@@ -1090,11 +1097,14 @@ export function checkArchetypeAliases(): void {
   ];
   checkFormattedArchetypes(restored, bindings);
   checkFormattedArchetypes(named, bindings);
-  const placed = PlaygroundObjects.props(savedObjects, restored.performers)!;
-  const namedPlaced = PlaygroundObjects.props(
+  const placedResult = PlaygroundObjects.props(savedObjects, restored.performers);
+  const namedResult = PlaygroundObjects.props(
     namedObjects,
     restored.performers,
-  )!;
+  );
+  assert(placedResult.success && namedResult.success);
+  const placed = placedResult.value.props!;
+  const namedPlaced = namedResult.value.props!;
   assert.deepEqual(
     placed.map((prop) => prop.subject),
     ["lens-fixture", "edit-laptop", "saved-phone"],
@@ -1205,7 +1215,17 @@ function checkFormattedArchetypes(
     "formatted scene must import the archetype SDK",
   );
   const requested: ReadonlySet<string> = new Set<string>(bindings);
-  const models: ts.VariableStatement[] = formatted.statements.filter(
+  const admissions = new Set(bindings.map((name) => `${name}Admission`));
+  const prepared = formatted.statements
+    .filter(ts.isVariableStatement)
+    .flatMap((statement) => [...statement.declarationList.declarations])
+    .find((declaration) => ts.isIdentifier(declaration.name) && declaration.name.text === "prepared")
+    ?.initializer;
+  assert(prepared && ts.isCallExpression(prepared));
+  const body = prepared.expression;
+  assert(ts.isParenthesizedExpression(body) && ts.isArrowFunction(body.expression) && ts.isBlock(body.expression.body));
+  const statements = body.expression.body.statements;
+  const models: ts.VariableStatement[] = statements.filter(
     (statement: ts.Statement): statement is ts.VariableStatement =>
       ts.isVariableStatement(statement) &&
       statement.declarationList.declarations.some(
@@ -1221,10 +1241,18 @@ function checkFormattedArchetypes(
   );
   const source: string = [
     sdkImport.getText(formatted),
-    ...models.map((model: ts.VariableStatement): string =>
-      model.getText(formatted),
-    ),
-    `export const built = [${bindings.join(", ")}];`,
+    "export const built = (() => {",
+    ...statements.filter((statement) =>
+      ts.isIfStatement(statement) && ts.isReturnStatement(statement.thenStatement)
+        ? statement.thenStatement.expression !== undefined &&
+          admissions.has(statement.thenStatement.expression.getText(formatted))
+        : ts.isVariableStatement(statement) && statement.declarationList.declarations.some(
+          (declaration) => ts.isIdentifier(declaration.name) &&
+            (requested.has(declaration.name.text) || admissions.has(declaration.name.text)),
+        ),
+    ).map((statement) => statement.getText(formatted)),
+    `return { success: true, value: [${bindings.join(", ")}] };`,
+    "})();",
   ].join("\n");
   const compiled: ts.TranspileOutput = ts.transpileModule(source, {
     compilerOptions: {
@@ -1239,7 +1267,10 @@ function checkFormattedArchetypes(
   compileFunction(compiled.outputText, ["require", "exports"], {
     filename: "saved-archetype-models.cjs",
   })(require, output);
-  const built: unknown = output.built;
+  const result: unknown = output.built;
+  assert(typeof result === "object" && result !== null &&
+    "success" in result && result.success === true && "value" in result);
+  const built = result.value;
   assert(Array.isArray(built));
   assert.equal(built.length, composition.objects?.length);
   for (const [index, object] of composition.objects!.entries()) {

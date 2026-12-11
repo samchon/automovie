@@ -36,15 +36,15 @@ describe("playgroundVehicleTrajectory", (): void => {
       const composition: IPlaygroundComposition | null = scene.composition;
       if (composition === null) continue;
       const oceans = playgroundWaterLaw.oceans(composition);
+      assert(oceans.success);
       for (const object of composition.objects ?? []) {
         if (object.trajectory === undefined) continue;
         ++ridden;
         const at: string = `${scene.id} ${object.subject} (${object.producer})`;
         try {
           ArchetypeRegistry.trajectoryExpression(object.producer);
-          assert.ok(
-            playgroundVehicleTrajectory(object, SceneArchetype.model(object), oceans),
-          );
+          const ride = playgroundVehicleTrajectory(object, SceneArchetype.model(object), oceans.value);
+          assert.ok(ride.success && ride.value !== null);
         } catch (error: unknown) {
           failures.push(`${at}: ${error instanceof Error ? error.message : String(error)}`);
         }

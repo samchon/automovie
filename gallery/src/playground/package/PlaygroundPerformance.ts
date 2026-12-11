@@ -1,6 +1,6 @@
 import type {
   IAutoMovieHumanCanonicalBody,
-  IAutoMovieMotionError,
+  IAutoMovieError,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieResult,
   IAutoMovieScheduleCue,
@@ -10,7 +10,6 @@ import { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundBodies } from "./PlaygroundBodies";
 import { PlaygroundChain } from "./PlaygroundChain";
-import { PlaygroundMotionRefusal } from "./PlaygroundMotionRefusal";
 import { PlaygroundObjects } from "./PlaygroundObjects";
 import { playgroundObjectInstants } from "./playgroundObjectInstants";
 import { playgroundWaterLaw } from "./playgroundWaterLaw";
@@ -46,42 +45,42 @@ export namespace PlaygroundPerformance {
     textiles?: NonNullable<IAutoMovieMotionHumanPerformance.IInput["props"]>;
   }
 
-  /** A gallery performance and the located errors of any fallback. */
-  export type IResult = IAutoMovieResult<IBuilt, IAutoMovieMotionError>;
-
-  /**
-   * Build an admitted gallery performance.
-   *
-   * An object that waits on an action's instant
-   * (`IPlaygroundComposition.Seconds`) is placed after that action: the
-   * composition is first built with it holding at its start, the timing that
-   * waits on its own cue tracks left out and each chain ending with the last
-   * action its instants need (`playgroundObjectInstants.held`), its instants
-   * are read from that performance, and the composition is built again with
-   * them placed. Every read of the object before an instant sees it stationary
-   * in both, so the action it waits on plays as it was placed.
-   *
-   * @param composition The composition.
-   * @returns The performance and its figures.
-   * @throws The motion findings when the package refuses the composition.
-   * @throws {Error} When the composition needs an operator, a row or a prop the
-   *   installed packages lack, or an object waits on an action instant the
-   *   composition does not place or on an action that waits on it.
-   */
-  export function build(composition: IPlaygroundComposition): IBuilt {
-    return PlaygroundMotionRefusal.read(prepare(composition));
-  }
-
   /** Prepare a composition and expose the SDK's located result before sampling. */
   export function prepare(
     composition: IPlaygroundComposition,
-    oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean> =
-      playgroundWaterLaw.oceans(composition),
-  ): IResult {
+    oceans?: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
+  ): IAutoMovieResult<IBuilt, IAutoMovieError, IBuilt | null> {
+    const prepared = oceans === undefined
+      ? playgroundWaterLaw.oceans(composition)
+      : { success: true as const, value: oceans };
+    const performance = prepareWithWater(composition, prepared.value);
+    if (prepared.success) return performance;
+    return {
+      success: false,
+      value: performance.value,
+      errors: [...prepared.errors, ...(performance.success ? [] : performance.errors)],
+      warnings: [...(prepared.warnings ?? []), ...(performance.warnings ?? [])],
+    };
+  }
+
+  /** Prepare actions after placing the admitted water fields. */
+  function prepareWithWater(
+    composition: IPlaygroundComposition,
+    oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
+  ): IAutoMovieResult<IBuilt, IAutoMovieError, IBuilt | null> {
     const waits: Set<string> = playgroundObjectInstants.waiting(composition);
     if (waits.size === 0) return once(composition, oceans);
-    playgroundObjectInstants.check(composition, waits);
-    const held: IResult = once(
+    const cycle = playgroundObjectInstants.check(composition, waits);
+    if (cycle.length > 0) {
+      const fallback = once(playgroundObjectInstants.prefix(composition, waits), oceans, true);
+      return {
+        success: false,
+        value: fallback.value,
+        errors: [...cycle, ...(fallback.success ? [] : fallback.errors)],
+        warnings: fallback.warnings ?? [],
+      };
+    }
+    const held = once(
       playgroundObjectInstants.held(composition, waits),
       oceans,
     );
@@ -98,8 +97,18 @@ export namespace PlaygroundPerformance {
   function once(
     composition: IPlaygroundComposition,
     oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
-  ): IResult {
-    const node = PlaygroundChain.build(composition);
+    hold?: true,
+  ): IAutoMovieResult<IBuilt, IAutoMovieError, IBuilt | null> {
+    const gaits: Record<string, IPlaygroundComposition.ICue[]> = {};
+    const staged = PlaygroundObjects.props(
+      composition.objects ?? [],
+      composition.performers,
+      gaits,
+      oceans,
+    );
+    if (staged.value === null) return { ...staged, value: null };
+    const { props, models } = staged.value;
+    const node = PlaygroundChain.build(composition, models, hold);
     const figures: IFigure[] = [];
     const input: IAutoMovieMotionHumanPerformance.IInput = {
       seed: composition.seed,
@@ -130,16 +139,6 @@ export namespace PlaygroundPerformance {
         : { forces: composition.forces }),
     };
 
-    // Props and cue tracks come from the same placed objects.
-    const gaits: Record<string, IPlaygroundComposition.ICue[]> = {};
-    const props: IAutoMovieMotionHumanPerformance.IInput["props"] =
-      PlaygroundObjects.props(
-        composition.objects ?? [],
-        composition.performers,
-        gaits,
-        oceans,
-      );
-
     // The authored cue tracks and each ridden animal's own gait track reach the performance as one set of tracks.
     const cues: Record<string, readonly IAutoMovieScheduleCue[]> =
       Object.fromEntries(
@@ -163,6 +162,16 @@ export namespace PlaygroundPerformance {
       figures,
       ...(textiles.length === 0 ? {} : { textiles }),
     };
-    return { ...result, value };
+    const warnings = [...(staged.warnings ?? []), ...(result.warnings ?? [])];
+    if (staged.success && result.success) return { success: true, value, warnings };
+    return {
+      success: false,
+      value,
+      errors: [
+        ...(staged.success ? [] : staged.errors),
+        ...(result.success ? [] : result.errors),
+      ],
+      warnings,
+    };
   }
 }

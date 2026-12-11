@@ -6,7 +6,7 @@ import {
 } from "@automovie/archetypes";
 import { AutoMovieEngineAffordanceValidation } from "@automovie/engine";
 import { ArchetypeRegistry } from "@automovie/gallery";
-import type { IAutoMovieMark } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieMark, IAutoMovieResult } from "@automovie/interface";
 
 import type { IGalleryRequest } from "../structures/IGalleryRequest";
 import type { IGalleryView } from "../structures/IGalleryView";
@@ -46,7 +46,7 @@ export namespace GalleryArchetype {
    * @throws The construction findings when the producer cannot build the model.
    * @throws {Error} When the producer is missing or an articulation travel is invalid.
    */
-  export function build(request: IGalleryRequest): IBuilt {
+  export function build(request: IGalleryRequest): IAutoMovieResult<IBuilt, IAutoMovieArchetypeError, null> {
     const producer: GalleryCatalogue.IProducer | undefined =
       GalleryCatalogue.producer(request.subject);
     if (producer === undefined)
@@ -60,9 +60,9 @@ export namespace GalleryArchetype {
       ...referenceOf(producer.producers[request.variant]),
       ...(key === "" ? {} : { [key]: request.variant }),
     };
-    const rest: GalleryCatalogue.Model = ArchetypeRegistry.requireValue(
-      ArchetypeRegistry.construct(producer, params, request.seed ?? undefined),
-    );
+    const prepared = ArchetypeRegistry.construct(producer, params, request.seed ?? undefined);
+    if (!prepared.success) return prepared;
+    const rest = prepared.value;
 
     // Only the articulations the archetype has are moved, so a state kept
     // from another subject asks for nothing.
@@ -71,8 +71,15 @@ export namespace GalleryArchetype {
         rest.affordances.some((a): boolean => a.id === id),
       ),
     );
-    const archetype: GalleryCatalogue.Model =
-      Object.keys(state).length === 0 ? rest : rest.articulate(state);
+    let archetype = rest;
+    if (Object.keys(state).length > 0) {
+      try {
+        archetype = rest.articulate(state);
+      } catch (error) {
+        if (!ArchetypeRegistry.isArchetypeError(error)) throw error;
+        return { success: false, value: null, errors: [error] };
+      }
+    }
 
     // Each dimension is listed from the archetype's own record of where it came
     // from: a drawn one with the band it was drawn in, a picked model's figure
@@ -82,7 +89,7 @@ export namespace GalleryArchetype {
       rest.provenance;
     const drawn: Readonly<Partial<Record<string, number>>> =
       archetype.dimensions;
-    return {
+    const value: IBuilt = {
       archetype,
       view: {
         name: archetype.name ?? request.subject,
@@ -155,6 +162,7 @@ export namespace GalleryArchetype {
         ),
       },
     };
+    return { ...prepared, value };
   }
 
   /**

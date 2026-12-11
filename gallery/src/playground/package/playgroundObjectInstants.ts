@@ -1,8 +1,9 @@
 import { AutoMovieEngineScheduleCut } from "@automovie/engine";
-import type { IAutoMovieIntent, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieConstraintError, IAutoMovieIntent, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
+import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 
 /**
  * The objects of a composition that wait on its actions' instants
@@ -48,21 +49,26 @@ export namespace playgroundObjectInstants {
    *
    * @param composition The composition.
    * @param waits The waiting objects' subjects (`waiting`).
-   * @throws {Error} When an object waits on an anchor the composition does not
-   *   place, or on an action that waits on the object, naming both.
+   * @returns Each unplaced or cyclic dependency, naming the affected object.
    */
   export function check(
     composition: IPlaygroundComposition,
     waits: ReadonlySet<string>,
-  ): void {
+  ): IAutoMovieConstraintError[] {
+    const errors: IAutoMovieConstraintError[] = [];
     for (const object of composition.objects ?? []) {
       if (!waits.has(object.subject)) continue;
       for (const instant of instants(object)) {
         const found: IFound | undefined = anchored(composition, instant.of);
-        if (found === undefined)
-          throw new Error(
+        if (found === undefined) {
+          errors.push(PlaygroundConstraintRefusal.finding(
+            object.subject, "object.cue", instant,
             `The object ${object.subject} waits on ${instant.of}.${instant.event}, and the composition places no action anchored ${instant.of}`,
-          );
+            "Choose an anchor already placed by a performer.",
+            "temporal",
+          ));
+          continue;
+        }
         const before: IPlaygroundComposition.IAction[] =
           found.performer.actions.slice(0, found.index + 1);
         const cycle: IPlaygroundComposition.IAction | undefined = before
@@ -73,11 +79,31 @@ export namespace playgroundObjectInstants {
             ),
           );
         if (cycle !== undefined)
-          throw new Error(
+          errors.push(PlaygroundConstraintRefusal.finding(
+            object.subject, "object.cue", instant,
             `The object ${object.subject} waits on ${instant.of}.${instant.event}, which is placed after ${found.performer.subject}'s ${cycle.anchor ?? cycle.name}, and that waits on ${object.subject}'s own cue tracks`,
-          );
+            "Break the cycle by starting the object at an independent cue.",
+            "temporal",
+          ));
       }
     }
+    return errors;
+  }
+
+  /** Keep the playable chain prefix before the first unavailable object cue. */
+  export function prefix(
+    composition: IPlaygroundComposition,
+    waits: ReadonlySet<string>,
+  ): IPlaygroundComposition {
+    return {
+      ...composition,
+      performers: composition.performers.map((performer) => {
+        const first = performer.actions.findIndex((action) =>
+          flatten(action).some((part) => waitsOn(part, waits).length > 0),
+        );
+        return first < 0 ? performer : { ...performer, actions: performer.actions.slice(0, first) };
+      }),
+    };
   }
 
   /**
@@ -206,10 +232,7 @@ export namespace playgroundObjectInstants {
                   : {
                       joints: Object.fromEntries(
                         Object.entries(object.joints).map(
-                          ([id, keys]: [
-                            string,
-                            readonly IPlaygroundComposition.IJointKey[],
-                          ]): [string, IPlaygroundComposition.IJointKey[]] => [
+                          ([id, keys]) => [
                             id,
                             keys.map(
                               (

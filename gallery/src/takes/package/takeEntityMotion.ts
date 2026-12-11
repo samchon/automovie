@@ -1,7 +1,8 @@
-import type { IAutoMovieModelPart, IAutoMovieMotionError, IAutoMovieRenderSoftPropFrame, IAutoMovieResult, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieModelPart, IAutoMovieError, IAutoMovieRenderSoftPropFrame, IAutoMovieResult, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import { playgroundClothExchange } from "../../playground/package/playgroundClothExchange";
+import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
 import { playgroundEntityGroupLaw } from "../../playground/package/playgroundEntityGroupLaw";
 import { playgroundEntityLaw } from "../../playground/package/playgroundEntityLaw";
 import { playgroundFracture } from "../../playground/package/playgroundFracture";
@@ -20,8 +21,7 @@ export function takeEntityMotion(
   rootId: string,
   preview: boolean,
   observe?: (prepared: number, sampled: number, packed: number) => void,
-): IAutoMovieResult.ISuccess<ITake, IAutoMovieMotionError>
-  | IAutoMovieResult.IFailure<ITake | null, IAutoMovieMotionError> {
+): IAutoMovieResult<ITake, IAutoMovieError, ITake | null> {
   const started: number = observe === undefined ? 0 : performance.now();
   if (composition.performers.length > 0 || composition.mutuals.length > 0)
     throw new Error("An entity study cannot contain a human chain");
@@ -38,6 +38,15 @@ export function takeEntityMotion(
     throw new Error("Each entity study object needs a unique subject");
   const plans: Map<string, playgroundEntityLaw.IPlan> = new Map();
   const models: Map<string, SceneArchetype.Model> = new Map();
+  const errors: IAutoMovieError[] = [];
+  const warnings: IAutoMovieError[] = [];
+  for (const object of objects) {
+    const built = SceneArchetype.prepare(object);
+    warnings.push(...(built.warnings ?? []));
+    if (built.success) models.set(object.subject, built.value);
+    else errors.push(...built.errors);
+  }
+  if (errors.length > 0) return { success: false, value: null, errors, warnings };
   const tracks: IPlaygroundTimeline.ITrack[] = [];
   const fractures: ITake.IFracture[] = [];
   function objectFor(subject: string): IPlaygroundComposition.IObject {
@@ -48,9 +57,7 @@ export function takeEntityMotion(
   function modelFor(subject: string): SceneArchetype.Model {
     const present: SceneArchetype.Model | undefined = models.get(subject);
     if (present !== undefined) return present;
-    const model: SceneArchetype.Model = SceneArchetype.model(objectFor(subject));
-    models.set(subject, model);
-    return model;
+    throw new Error(`No model was prepared for ${subject}`);
   }
   function register(name: string, subject: string, plan: playgroundEntityLaw.IPlan): void {
     if (plans.has(subject)) throw new Error(`Entity ${subject} has more than one law`);
@@ -90,25 +97,38 @@ export function takeEntityMotion(
     } else register(law.name, law.subject, playgroundEntityLaw(law, object, model, motion.end));
   }
   for (const law of motion.groups ?? []) {
-    const group: readonly playgroundEntityLaw.IPlan[] = playgroundEntityGroupLaw(
+    const preparedGroup = playgroundEntityGroupLaw(
       law,
       law.subjects.map(modelFor),
     );
+    warnings.push(...(preparedGroup.warnings ?? []));
+    if (!preparedGroup.success) {
+      errors.push(...preparedGroup.errors);
+      continue;
+    }
+    const group = preparedGroup.value;
     if (group.length !== law.subjects.length)
       throw new Error(`${law.name} did not prepare one plan per subject`);
     group.forEach((plan, index): void => register(law.name, law.subjects[index]!, plan));
   }
-  const errors = [...plans.values()].flatMap((plan) => plan.errors ?? []);
-  const warnings = [...plans.values()].flatMap((plan) => plan.warnings ?? []);
+  for (const plan of plans.values()) {
+    errors.push(...(plan.errors ?? []));
+    warnings.push(...(plan.warnings ?? []));
+  }
   if (errors.length > 0 && !preview)
     return { success: false, value: null, errors, warnings };
-  const cloth: ReturnType<typeof playgroundClothExchange> | undefined =
+  const clothSetup =
     motion.cloth === undefined ? undefined : playgroundClothExchange(
       objectFor(motion.cloth.subject),
       objectFor(motion.cloth.capsule),
       motion.cloth.velocity,
       motion.end,
     );
+  if (clothSetup !== undefined) {
+    warnings.push(...(clothSetup.warnings ?? []));
+    if (!clothSetup.success) errors.push(...clothSetup.errors);
+  }
+  const cloth = clothSetup?.success ? clothSetup.value : undefined;
   if (cloth !== undefined && motion.cloth !== undefined) {
     if (plans.has(motion.cloth.subject))
       throw new Error(`Entity ${motion.cloth.subject} has more than one displayed law`);
@@ -122,28 +142,40 @@ export function takeEntityMotion(
     if (surfaceSubjects.has(law.subject) || plans.has(law.subject))
       throw new Error(`Entity ${law.subject} has more than one displayed law`);
     surfaceSubjects.add(law.subject);
-    addTrack(law.name, law.subject, 0, motion.end);
   }
-  const waterReaders = (motion.water ?? []).map((law): {
-    read: ReturnType<typeof playgroundWaterLaw>;
-    hull?: number;
-  } => {
-    const pool: IPlaygroundComposition.IObject = objectFor(law.subject);
-    if (law.name !== "AutoMovieMotionSail.prepareWake")
-      return { read: playgroundWaterLaw(law, pool, motion.end) };
+  const waterReaders: IWaterReader[] = [];
+  for (const law of motion.water ?? []) {
+    const pool = objectFor(law.subject);
+    if (law.name !== "AutoMovieMotionSail.prepareWake") {
+      const water = playgroundWaterLaw(law, pool, motion.end);
+      warnings.push(...(water.warnings ?? []));
+      if (water.success) waterReaders.push({ read: water.value, name: law.name });
+      else errors.push(...water.errors);
+      continue;
+    }
     const hull: IPlaygroundComposition.IObject = objectFor(law.params.hull);
     const length: number | undefined = modelFor(hull.subject).dimensions.length;
     const plane = motion.laws.find((candidate) =>
       candidate.name === "AutoMovieMotionSail.plane" && candidate.subject === hull.subject,
     );
     if (plane?.name !== "AutoMovieMotionSail.plane" || plane.params.speed !== law.params.speed ||
-        hull.rotation !== undefined || length === undefined)
-      throw new Error("A straight-run wake needs a planing hull at the declared speed and heading");
-    return {
-      read: playgroundWaterLaw(law, pool, motion.end, { length, heading: hull.yaw }),
-      hull: objects.indexOf(hull),
-    };
-  });
+        hull.rotation !== undefined || length === undefined) {
+      errors.push(PlaygroundConstraintRefusal.finding(
+        law.subject, "water.wake", law.params,
+        "A straight-run wake needs a planing hull at the declared speed and heading.",
+        "Use the placed hull and speed of an admitted straight planing law.",
+      ));
+      continue;
+    }
+
+    if ((plans.get(hull.subject)?.errors?.length ?? 0) > 0) continue;
+    const water = playgroundWaterLaw(law, pool, motion.end, { length, heading: hull.yaw });
+    warnings.push(...(water.warnings ?? []));
+    if (water.success) waterReaders.push({ read: water.value, name: law.name, hull: objects.indexOf(hull) });
+    else errors.push(...water.errors);
+  }
+  if (errors.length > 0 && !preview)
+    return { success: false, value: null, errors, warnings };
 
   const readers: ((seconds: number) => SceneTrack.IPlacement[])[] = objects.map((object) => {
     const plan: playgroundEntityLaw.IPlan | undefined = plans.get(object.subject);
@@ -172,12 +204,19 @@ export function takeEntityMotion(
   const frames: SceneTrack.IPlacement[][][] = seconds.map((time) =>
     readers.map((read) => read(time)),
   );
-  const water: ITake.IWater[] = waterReaders.map(({ read, hull }): ITake.IWater =>
-    read(seconds, hull === undefined ? undefined : frames.map((frame): IAutoMovieVector3 => {
+  const water: ITake.IWater[] = [];
+  for (const { read, name, hull } of waterReaders) {
+    const sampled = read(seconds, hull === undefined ? undefined : frames.map((frame): IAutoMovieVector3 => {
       const [x, y, z] = frame[hull]![0]!.position;
       return { x, y, z };
-    })),
-  );
+    }));
+    warnings.push(...(sampled.warnings ?? []));
+    if (sampled.success) addTrack(name, sampled.value.subject, 0, motion.end);
+    else errors.push(...sampled.errors);
+    water.push(sampled.value);
+  }
+  if (errors.length > 0 && !preview)
+    return { success: false, value: null, errors, warnings };
   let fabric: ITake.ICloth | undefined;
   if (cloth !== undefined) {
     const first: IAutoMovieRenderSoftPropFrame = cloth.at(seconds[0]!);
@@ -215,6 +254,13 @@ export function takeEntityMotion(
   return errors.length === 0
     ? { success: true, value: take, warnings }
     : { success: false, value: take, errors, warnings };
+}
+
+/** A displayed water reader and the hull sample it may follow. */
+interface IWaterReader {
+  read: playgroundWaterLaw.Reader;
+  name: string;
+  hull?: number;
 }
 
 const IDENTITY: IAutoMovieRigidTransform = {

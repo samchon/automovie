@@ -43,17 +43,19 @@ describe("PlaygroundObjects", (): void => {
       SceneBuild.fitted("ser-cuirass", "cuirass", "ser", "chest"),
       SceneBuild.fitted("ada-cuirass", "cuirass", "ada", "chest"),
     ];
-    const props: IAutoMovieMotionHumanProp[] = PlaygroundObjects.props(
+    const staged = PlaygroundObjects.props(
       objects,
       performers,
-    )!;
-    const expected: readonly [string, string, string][] = [
-      ["ser", "head", "m2"],
-      ["ser", "chest", "m2"],
-      ["ada", "chest", "f1"],
+    );
+    assert(staged.success && staged.value.props !== undefined);
+    const props: IAutoMovieMotionHumanProp[] = staged.value.props;
+    const expected = [
+      { wearer: "ser", bone: "head", body: "m2" },
+      { wearer: "ser", bone: "chest", body: "m2" },
+      { wearer: "ada", bone: "chest", body: "f1" },
     ];
     expected.forEach(
-      ([wearer, bone, body]: [string, string, string], i: number): void => {
+      ({ wearer, bone, body }, i: number): void => {
         assert.equal(props[i]!.worn?.subject, wearer, `${objects[i]!.subject} wearer`);
         assert.equal(props[i]!.worn?.bone, bone, `${objects[i]!.subject} bone`);
         const measure: IAutoMovieBodyMeasure =
@@ -175,7 +177,7 @@ describe("PlaygroundObjects", (): void => {
       formats: [],
     });
     assert.match(code, /const result = archetypes\.AutoMovieArchetypeArmour\.create\(/);
-    assert.match(code, /if \(!result\.success\) throw new AggregateError\(result\.errors,/);
+    assert.match(code, /if \(!\w+Admission\.success\) return \w+Admission;/);
     assert.match(code, /return result\.value;/);
     assert.match(code, /pieces: \{ chest: cuirass \}/);
   });

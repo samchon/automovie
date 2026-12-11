@@ -460,11 +460,11 @@ export namespace ArchetypeRegistry {
     id: string;
     /** Source expression used in generated scene code. */
     expression: string;
-    /** The actual package function. */
+    /** The installed producer with its declared construction outcome. */
     call: (
       params: Record<string, unknown>,
       seed?: number,
-    ) => Model | IAutoMovieResult<Model, IAutoMovieArchetypeError, null>;
+    ) => IAutoMovieResult<Model, IAutoMovieArchetypeError, null>;
     /** Whether the public function exposes a validation result. */
     validates: boolean;
     /** The selector parameter and supported variant IDs. */
@@ -504,12 +504,26 @@ export namespace ArchetypeRegistry {
     factories: readonly IFactory[];
   }
 
+  /** A factory's original installed return contract. */
+  type InstalledFactory = (
+    params: Record<string, unknown>,
+    seed?: number,
+  ) => Model | IAutoMovieResult<Model, IAutoMovieArchetypeError, null>;
+
   /** A package export associated with a stable authored root ID. */
-  type IRoot = Pick<IFactory, "id" | "expression" | "call">;
+  interface IRoot extends Pick<IFactory, "id" | "expression"> {
+    call: InstalledFactory;
+  }
+
+  /** Installed roots under one family ID. */
+  interface IFamilyRoots {
+    id: string;
+    roots: IRoot[];
+  }
 
   /** Registration order and direct lookup of the same installed producers. */
   interface IRegistration {
-    families: { id: string; roots: IRoot[] }[];
+    families: IFamilyRoots[];
     byId: ReadonlyMap<string, IRoot>;
     ids: readonly string[];
   }
@@ -611,19 +625,6 @@ export namespace ArchetypeRegistry {
     return requireValue(construct(found, params, seed));
   }
 
-  /** Findings when a caller requires a model that could not be built. */
-  export interface IConstructionFailure {
-    readonly type: "gallery-archetype";
-    readonly errors: readonly IAutoMovieArchetypeError[];
-    readonly warnings?: readonly IAutoMovieArchetypeError[];
-  }
-
-  /** Identify a refusal passed through a model-only caller. */
-  export function isConstructionFailure(error: unknown): error is IConstructionFailure {
-    return typeof error === "object" && error !== null &&
-      "type" in error && error.type === "gallery-archetype";
-  }
-
   /** Identify an archetype finding from a producer. */
   export function isArchetypeError(error: unknown): error is IAutoMovieArchetypeError {
     return typeof error === "object" && error !== null &&
@@ -660,8 +661,7 @@ export namespace ArchetypeRegistry {
         }] };
     }
     try {
-      const result = producer.call(params, seed);
-      return "success" in result ? result : { success: true, value: result };
+      return producer.call(params, seed);
     } catch (error) {
       if (!isArchetypeError(error)) throw error;
       return { success: false, value: null, errors: [error] };
@@ -673,11 +673,7 @@ export namespace ArchetypeRegistry {
     result: IAutoMovieResult<Value, IAutoMovieArchetypeError, null>,
   ): Value {
     if (!result.success)
-      throw {
-        type: "gallery-archetype",
-        errors: result.errors,
-        ...(result.warnings === undefined ? {} : { warnings: result.warnings }),
-      } satisfies IConstructionFailure;
+      throw new Error(result.errors.map(describeError).join("\n"));
     return result.value;
   }
 
@@ -748,13 +744,13 @@ export namespace ArchetypeRegistry {
   };
 
   /** Find the namespace metadata by the function used in dispatcher tables. */
-  const NAMESPACE_OWNERS: ReadonlyMap<IFactory["call"], string> = new Map(
+  const NAMESPACE_OWNERS: ReadonlyMap<InstalledFactory, string> = new Map(
     Object.keys(STABLE_PRODUCER_IDS).flatMap(
-      (name: string): [IFactory["call"], string][] => {
+      (name: string) => {
         const owner: unknown = Reflect.get(archetypes, name);
         if (!isRecord(owner)) return [];
         const create: unknown = Reflect.get(owner, "create");
-        return isFactory(create) ? [[create, name]] : [];
+        return isFactory(create) ? [[create, name] as const] : [];
       },
     ),
   );
@@ -771,7 +767,7 @@ export namespace ArchetypeRegistry {
   function record(
     id: string,
     expression: string,
-    factory: IFactory["call"],
+    factory: InstalledFactory,
   ): IFactory {
     const owner: string | undefined = NAMESPACE_OWNERS.get(factory);
     const table: string =
@@ -797,11 +793,15 @@ export namespace ArchetypeRegistry {
           `${table}.PRODUCERS[${JSON.stringify(name)}]`,
           child,
         );
+    const validates = VALIDATING.has(factory);
+    const call: IFactory["call"] = validates
+      ? factory as IFactory["call"]
+      : (params, seed) => ({ success: true, value: factory(params, seed) as Model });
     return {
       id,
       expression: owner === undefined ? expression : `${table}.create`,
-      call: factory,
-      validates: VALIDATING.has(factory),
+      call,
+      validates,
       variant,
       ...(metadata.REFERENCE === undefined
         ? {}
@@ -814,7 +814,7 @@ export namespace ArchetypeRegistry {
   }
 
   /** A producer the registry can call. */
-  function isFactory(value: unknown): value is IFactory["call"] {
+  function isFactory(value: unknown): value is InstalledFactory {
     return typeof value === "function";
   }
 

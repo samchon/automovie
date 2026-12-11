@@ -60,11 +60,9 @@ export function formatSceneChain(
     const call: string = `${producer}(${fitted}${o.seed === undefined ? "" : `, ${JSON.stringify(o.seed)}`})`;
     if (factory?.validates === true)
       body.push(
-        `const ${name} = (() => {`,
-        `  const result = ${call};`,
-        `  if (!result.success) throw new AggregateError(result.errors, ${JSON.stringify(`Unable to construct ${o.subject}`)});`,
-        "  return result.value;",
-        "})();",
+        `const ${name}Admission = ${call};`,
+        `if (!${name}Admission.success) return ${name}Admission;`,
+        `const ${name} = ${name}Admission.value;`,
       );
     else body.push(`const ${name} = ${call};`);
     if (o.worn !== undefined && "contact" in o.worn && o.worn.contact !== undefined) {
@@ -105,19 +103,20 @@ export function formatSceneChain(
         ...(costumes.get(o.worn.subject) ?? []),
         `${o.worn.slot}: ${identifier(o.subject)}`,
       ]);
-  for (const [subject, pieces] of costumes)
+  for (const [subject, pieces] of costumes) {
+    const name = `${identifier(subject)}Costume`;
     body.push(
-      `const ${identifier(subject)}Costume = archetypes.AutoMovieArchetypeArmour.assembleCostumeArmour({ subject: ${JSON.stringify(subject)}, body: ${wearer(subject)}, pieces: { ${pieces.join(", ")} } });`,
+      `const ${name}Admission = archetypes.AutoMovieArchetypeArmour.assembleCostumeArmour({ subject: ${JSON.stringify(subject)}, body: ${wearer(subject)}, pieces: { ${pieces.join(", ")} } });`,
+      `if (!${name}Admission.success) return ${name}Admission;`,
+      `const ${name} = ${name}Admission.value;`,
     );
+  }
   for (const object of trajectories) {
     const name: string = identifier(object.subject);
     if (object.tow !== undefined) {
       body.push(
         `// Use AutoMovieMotionVehicle.tow on ${identifier(object.tow.leader)}'s ${object.tow.site} site for the same film interval.`,
-        `declare const ${name}Ride: {
-  at(seconds: number): { placement: IAutoMovieTransform; archetype: typeof ${name} };
-  instants: readonly IAutoMovieMotionTrajectory.IPlanInstant[];
-};`,
+        `declare const ${name}Ride: archetypes.AutoMovieArchetypeRide.IRide<string, string>;`,
       );
       continue;
     }
@@ -140,13 +139,14 @@ export function formatSceneChain(
     );
     const planner: string = sceneTrajectoryBuilder(object.producer);
     if (planner === "AutoMovieArchetypeRide.along")
-      body.push(`const ${name}Ride = archetypes.AutoMovieArchetypeRide.along(${name}, ${routeName});`);
+      body.push(
+        `const ${name}RideAdmission = archetypes.AutoMovieArchetypeRide.along(${name}, ${routeName});`,
+        `if (!${name}RideAdmission.success) return ${name}RideAdmission;`,
+        `const ${name}Ride = ${name}RideAdmission.value;`,
+      );
     else body.push(
       `// Supply the posed model and instants from ${planner} for this trajectory.`,
-      `declare const ${name}Ride: {
-  at(seconds: number): { placement: IAutoMovieTransform; archetype: typeof ${name} };
-  instants: readonly IAutoMovieMotionTrajectory.IPlanInstant[];
-};`,
+      `declare const ${name}Ride: archetypes.AutoMovieArchetypeRide.IRide<string, string>;`,
     );
     if (object.joints === undefined) continue;
     body.push(
@@ -330,9 +330,7 @@ ${parts.map(({ subject, act }) =>
     ...(objects.length === 0 ? [] : ["  props,"]),
     ...(hasCues ? ["  cues,"] : []),
     "};",
-    "const prepared = AutoMovieMotionHumanPerformance.prepare(input);",
-    "if (!prepared.success) console.error(prepared.errors);",
-    "const performance = prepared.value;",
+    "return AutoMovieMotionHumanPerformance.prepare(input);",
   );
 
   const header: string[] = [
@@ -349,7 +347,15 @@ ${parts.map(({ subject, act }) =>
     ...requiredParts,
     ...(templates.size === 0 && requiredParts.length === 0 ? [] : [""]),
   ];
-  return [...header, ...body].join("\n");
+  const declarations = body.filter((line) => line.startsWith("declare const "));
+  return [
+    ...header,
+    ...declarations,
+    "const prepared = (() => {",
+    ...body.filter((line) => !line.startsWith("declare const ")).map((line) => indent(line, "  ")).map((line) => line === "" ? "" : `  ${line}`),
+    "})();",
+    "const performance = prepared.value;",
+  ].join("\n");
 }
 
 export namespace formatSceneChain {

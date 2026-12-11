@@ -1,7 +1,7 @@
 import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
 import { strict as assert } from "node:assert";
 
-import { PlaygroundMotionRefusal } from "../playground/package/PlaygroundMotionRefusal";
+import { requireSceneResult } from "./requireSceneResult";
 import { SceneArchetype } from "../scenes/package/SceneArchetype";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { sceneAffordanceFrame } from "./sceneAffordanceFrame";
@@ -19,9 +19,9 @@ function read({ composition, performance }: checkSceneTakes.IPlayed): void {
   const action = performance.segments("walker").find(({ name }) => name === "aidWalk");
   assert(action);
   for (const station of [1, 2, 3]) {
-    const planted = PlaygroundMotionRefusal.read(performance.time({ of: "aided-walk", event: `aidPlant${station}` }));
-    const loaded = PlaygroundMotionRefusal.read(performance.time({ of: "aided-walk", event: `aidLoad${station}` }));
-    const unloaded = PlaygroundMotionRefusal.read(performance.time({ of: "aided-walk", event: `aidUnload${station}` }));
+    const planted = requireSceneResult(performance.time({ of: "aided-walk", event: `aidPlant${station}` }));
+    const loaded = requireSceneResult(performance.time({ of: "aided-walk", event: `aidLoad${station}` }));
+    const unloaded = requireSceneResult(performance.time({ of: "aided-walk", event: `aidUnload${station}` }));
     assert(planted < loaded && loaded < unloaded, `station ${station} plants before bearing`);
     const tip = sceneAffordanceFrame(performance, model, "aid", "tip", planted).pose.translation;
     assert(Math.abs(tip.y) <= AutoMovieEngineFilmTolerance.SITE, `station ${station} plants on the floor`);

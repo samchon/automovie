@@ -7,6 +7,8 @@ import type {
   IAutoMovieModel,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionGround,
+  IAutoMovieError,
+  IAutoMovieResult,
   IAutoMovieMotionPose,
   IAutoMovieMotionTrajectory,
   IAutoMovieVehicle,
@@ -43,23 +45,24 @@ export function playgroundVehicleDrive(
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
   subject: string,
   surface?: (time: number) => IAutoMovieMotionGround,
-): ArchetypeRegistry.IRide {
-  const planned: IAutoMovieMotionTrajectory.IPlan =
-    PlaygroundConstraintRefusal.read(
-      AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory),
-      subject,
-    );
+): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
+  const route = PlaygroundConstraintRefusal.located(
+    AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory),
+    subject,
+  );
+  if (!route.success) return { ...route, value: null };
   const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(model);
-  const plan: IAutoMovieMotionEntityPlan<string> = PlaygroundConstraintRefusal.read(
+  const planned = PlaygroundConstraintRefusal.located(
     AutoMovieMotionVehicle.drive({
       entity,
       vehicle,
-      trajectory: planned,
+      trajectory: route.value,
       ...(surface === undefined ? {} : { surface }),
     }),
     subject,
   );
-  return playgroundVehicleDrive.ride(plan);
+  if (!planned.success) return { ...planned, value: null };
+  return { ...planned, value: playgroundVehicleDrive.ride(planned.value) };
 }
 
 export namespace playgroundVehicleDrive {

@@ -1,13 +1,14 @@
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieError,
   IAutoMovieHumanCanonicalBody,
   IAutoMovieModelPart,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanVerdicts,
   IAutoMoviePose,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
 } from "@automovie/interface";
 import {
   type AutoMovieMotionHumanPerformance,
@@ -18,7 +19,6 @@ import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
 import { PlaygroundChain } from "../../playground/package/PlaygroundChain";
-import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
 import { PlaygroundMotionRefusal } from "../../playground/package/PlaygroundMotionRefusal";
 import { PlaygroundObjects } from "../../playground/package/PlaygroundObjects";
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
@@ -90,15 +90,15 @@ export namespace TakeCompute {
     transfer: ArrayBuffer[];
   } {
     try {
-      if (request.kind === "verdicts")
+      if (request.kind === "verdicts") {
+        const report = verdicts(request.composition);
         return {
-          response: {
-            kind: "verdicts",
-            id: request.id,
-            verdicts: verdicts(request.composition),
-          },
+          response: report.success
+            ? { kind: "verdicts", id: request.id, verdicts: report.value }
+            : { kind: "refusal", id: request.id, value: null, refusal: admissionRefusals(report.errors, report.warnings) },
           transfer: [],
         };
+      }
       last = null;
       const made: ITake | IRefusedTake = compute(
         request.composition,
@@ -132,14 +132,6 @@ export namespace TakeCompute {
 
   /** Describe a thrown value with the operation that received it. */
   export function describeThrown(error: unknown, operation: string): string {
-    if (PlaygroundMotionRefusal.is(error))
-      return error.errors.map(PlaygroundMotionRefusal.describe).join("\n");
-    if (PlaygroundConstraintRefusal.is(error))
-      return error.errors.map(({ path, reason, fix }) =>
-        `${error.subject} ${path}: ${reason}. ${fix}`,
-      ).join("\n");
-    if (ArchetypeRegistry.isConstructionFailure(error))
-      return error.errors.map(ArchetypeRegistry.describeError).join("\n");
     if (ArchetypeRegistry.isArchetypeError(error))
       return ArchetypeRegistry.describeError(error);
     if (error instanceof Error) return error.message;
@@ -202,7 +194,7 @@ export namespace TakeCompute {
         );
         if (!entity.success)
           return {
-            refusal: motionRefusals(entity.errors, entity.warnings),
+            refusal: admissionRefusals(entity.errors, entity.warnings),
             value: entity.value,
           };
         return entity.value;
@@ -224,14 +216,22 @@ export namespace TakeCompute {
     let refused: IPlaygroundRefusal | undefined;
     const waterTimes: number[] = [];
     try {
-      const oceans = playgroundWaterLaw.oceans(composition);
-      const result: PlaygroundPerformance.IResult = PlaygroundPerformance.prepare(
+      const waterSetup = playgroundWaterLaw.oceans(composition);
+      if (!waterSetup.success) {
+        refused = admissionRefusals(waterSetup.errors, waterSetup.warnings);
+        if (!preview) return { refusal: refused, value: null };
+      }
+      const oceans = waterSetup.value;
+      const result = PlaygroundPerformance.prepare(
         composition,
         oceans,
       );
       if (!result.success) {
-        refused = motionRefusals(result.errors, result.warnings);
-        if (!preview) return { refusal: refused, value: null };
+        refused = admissionRefusals(
+          [...(refused?.errors ?? []), ...result.errors],
+          [...(refused?.warnings ?? []), ...(result.warnings ?? [])],
+        );
+        if (!preview || result.value === null) return { refusal: refused, value: null };
       }
       const built = result.value;
       if (observe !== undefined) prepared = performance.now();
@@ -276,11 +276,26 @@ export namespace TakeCompute {
           ),
         ]);
       }
-      const water: ITake.IWater[] = Array.from(
-        oceans.values(),
-        ({ law, object, surface }) =>
-          playgroundWaterLaw(law, object, duration, undefined, surface)(waterTimes),
-      );
+      const water: ITake.IWater[] = [];
+      for (const { law, object, surface } of oceans.values()) {
+        const preparedWater = playgroundWaterLaw(law, object, duration, undefined, surface);
+        if (!preparedWater.success) {
+          const errors = [...(refused?.errors ?? []), ...preparedWater.errors];
+          const warnings = [...(refused?.warnings ?? []), ...(preparedWater.warnings ?? [])];
+          refused = admissionRefusals(errors, warnings);
+          if (!preview) return { refusal: refused, value: null };
+          continue;
+        }
+        const sampledWater = preparedWater.value(waterTimes);
+        if (!sampledWater.success) {
+          refused = admissionRefusals(
+            [...(refused?.errors ?? []), ...sampledWater.errors],
+            [...(refused?.warnings ?? []), ...(sampledWater.warnings ?? [])],
+          );
+          if (!preview) return { refusal: refused, value: null };
+        }
+        water.push(sampledWater.value);
+      }
       const sampled: number = observe === undefined ? 0 : performance.now();
       // Only the fitted costume pieces need their wearer's measure on the client.
       const fitted: Set<string> = new Set(
@@ -437,21 +452,22 @@ export namespace TakeCompute {
    *
    * @param composition The composition, built again unless the browser worker
    *   already holds it for this request.
-   * @returns The report.
-   * @throws The preparation findings when a strict report cannot be built.
+   * @returns The report or the findings that prevented preparation.
    */
   export function verdicts(
     composition: IPlaygroundComposition,
-  ): IPlaygroundVerdicts {
+  ): IAutoMovieResult<IPlaygroundVerdicts, IAutoMovieError, null> {
     const key: string = JSON.stringify(composition);
     if (last?.key !== key) {
       last = null;
-      last = { key, performance: PlaygroundPerformance.build(composition).performance };
+      const prepared = PlaygroundPerformance.prepare(composition);
+      if (!prepared.success) return { ...prepared, value: null };
+      last = { key, performance: prepared.value.performance };
     }
     const { performance } = last;
     const report: IAutoMovieMotionHumanVerdicts.IReport =
       AutoMovieMotionHumanVerdicts.read(performance);
-    return {
+    return { success: true, value: {
       clean: report.clean,
       text: AutoMovieMotionHumanVerdicts.describe(report),
       findings: report.findings.map(
@@ -462,7 +478,7 @@ export namespace TakeCompute {
           seconds: finding.time,
         }),
       ),
-    };
+    } };
   }
 
   /** A figure's rest bones and the order its placements come in. */
@@ -486,47 +502,7 @@ export namespace TakeCompute {
 
   /** Convert a failed preparation or structural exception to an editor refusal. */
   function refusal(error: unknown, operation: string): IPlaygroundRefusal {
-    if (PlaygroundMotionRefusal.is(error))
-      return motionRefusals(error.errors, error.warnings);
-    if (PlaygroundConstraintRefusal.is(error)) {
-      const first = error.errors[0]!;
-      return {
-        kind: first.kind,
-        message: describeThrown(error, operation),
-        performer: first.location?.subject ?? error.subject,
-        act: first.location?.act ?? "",
-        instance: first.location?.instance ?? 0,
-        axis: first.path,
-        value: first.value,
-        feasible: first.feasible ? first.expected : null,
-        alternatives: [],
-        fix: first.fix,
-        errors: error.errors,
-      };
-    }
-    const archetype = ArchetypeRegistry.isConstructionFailure(error)
-      ? error
-      : ArchetypeRegistry.isArchetypeError(error) ? { errors: [error] } : undefined;
-    if (archetype !== undefined) {
-      const first = archetype.errors[0]!;
-      const warnings = "warnings" in archetype ? archetype.warnings : undefined;
-      return {
-        kind: first.kind,
-        message: describeThrown(error, operation),
-        performer: "",
-        act: "",
-        instance: 0,
-        axis: first.axis,
-        value: first.value,
-        feasible: first.feasible?.kind === "alternatives"
-          ? first.feasible.values.join(", ") || "none"
-          : first.feasible === null ? null : first.expected,
-        alternatives: first.feasible?.kind === "alternatives" ? [...first.feasible.values] : [],
-        fix: first.fix,
-        errors: archetype.errors,
-        ...(warnings === undefined ? {} : { warnings }),
-      };
-    }
+    if (ArchetypeRegistry.isArchetypeError(error)) return admissionRefusals([error]);
     const missing = error instanceof PlaygroundChain.MissingAction;
     return {
       kind: missing ? "dependency" : "error",
@@ -546,21 +522,26 @@ export namespace TakeCompute {
   }
 
   /** Preserve every emitted SDK finding and the first finding's editor fields. */
-  function motionRefusals(
-    errors: readonly IAutoMovieMotionError[],
-    warnings?: readonly IAutoMovieMotionError[],
+  function admissionRefusals(
+    errors: readonly IAutoMovieError[],
+    warnings?: readonly IAutoMovieError[],
   ): IPlaygroundRefusal {
-    const error: IAutoMovieMotionError = errors[0]!;
+    const error = errors[0]!;
+    const feasible = "feasible" in error ? error.feasible : null;
     return {
       kind: error.kind,
-      message: errors.map(PlaygroundMotionRefusal.describe).join("\n"),
-      performer: error.performer,
-      act: error.act,
-      instance: error.instance,
-      axis: error.axis,
+      message: errors.map((finding) =>
+        finding.domain === "motion" ? PlaygroundMotionRefusal.describe(finding)
+          : finding.domain === "archetype" ? ArchetypeRegistry.describeError(finding)
+            : `${finding.path}: ${finding.reason}. ${finding.fix}`,
+      ).join("\n"),
+      performer: error.domain === "motion" ? error.performer : error.location?.subject ?? "",
+      act: error.domain === "motion" ? error.act : error.location?.act ?? "",
+      instance: error.domain === "motion" ? error.instance : error.location?.instance ?? 0,
+      axis: error.domain === "motion" || error.domain === "archetype" ? error.axis : error.path,
       value: error.value,
-      feasible: error.feasible === null ? null : error.expected,
-      alternatives: error.feasible?.kind === "alternatives" ? [...error.feasible.values] : [],
+      feasible: feasible == null ? null : error.expected,
+      alternatives: feasible?.kind === "alternatives" ? [...feasible.values] : [],
       fix: error.fix,
       errors,
       ...(warnings === undefined ? {} : { warnings }),

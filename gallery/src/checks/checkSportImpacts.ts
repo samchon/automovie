@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPropFlight, IAutoMovieVector3 } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
-import { PlaygroundMotionRefusal } from "../playground/package/PlaygroundMotionRefusal";
+import { requireSceneResult } from "./requireSceneResult";
 import { SceneArchetype } from "../scenes/package/SceneArchetype";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { sceneAffordanceFrame } from "./sceneAffordanceFrame";
@@ -70,7 +70,7 @@ function hammer(played: checkSceneTakes.IPlayed): void {
   assert.equal(flights.length, 1, "the held hammer launches once after the rehearsal");
   const flight = flights[0]!;
   assert.equal(flight.source.subject, "thr");
-  assert.equal(flight.launch, PlaygroundMotionRefusal.read(played.performance.time({ of: "hammer-release", event: "release" })));
+  assert.equal(flight.launch, requireSceneResult(played.performance.time({ of: "hammer-release", event: "release" })));
   assert(flight.end > flight.launch, "the released hammer has an independent flight");
   assert(AutoMovieEngineVector3.length(flight.published.velocity) > 0, "the held implement gives the release a tangent");
   const attitude = flight.published.attitude;

@@ -18,6 +18,7 @@ import type {
   IAutoMovieArticulatedRig,
   IAutoMovieConstraintError,
   IAutoMovieEntity,
+  IAutoMovieError,
   IAutoMovieErrorFeasible,
   IAutoMovieLinkBody,
   IAutoMovieModelPart,
@@ -48,6 +49,18 @@ import type { IPlaygroundComposition } from "../structures/IPlaygroundCompositio
 import type { IPlaygroundEntityLaw } from "../structures/IPlaygroundEntityLaw";
 import { playgroundSail } from "./playgroundSail";
 
+/** Constraint findings that provide an authored axis or range. */
+interface IEntityConstraintFinding extends IAutoMovieConstraintError {
+  axis?: string;
+  feasible?: IAutoMovieErrorFeasible | null;
+  cause?: string;
+}
+
+/** An entity motion finding with its originating constraint cause. */
+interface IEntityMotionFinding extends IAutoMovieMotionError {
+  cause: string;
+}
+
 /** Bind storable arguments to the public law and prepare its displayed model. */
 export function playgroundEntityLaw(
   law: IPlaygroundEntityLaw,
@@ -58,8 +71,8 @@ export function playgroundEntityLaw(
   const placed = (): IAutoMovieRigidTransform => playgroundEntityLaw.placement(object);
   const shape = (): IAutoMovieEntity => ({ ...AutoMovieEngineEntity.fromModel(model), id: object.subject });
   function motionFinding(
-    error: IAutoMovieConstraintError & { axis?: string; feasible?: IAutoMovieErrorFeasible | null; cause?: string },
-  ): IAutoMovieMotionError & { cause: string } {
+    error: IEntityConstraintFinding,
+  ): IEntityMotionFinding {
     return {
       ...error, cause: error.cause ?? error.kind,
       domain: "motion", kind: "parameter", performer: object.subject, act: law.name, instance: 0,
@@ -68,7 +81,7 @@ export function playgroundEntityLaw(
     };
   }
   function drawResult<Link extends string>(
-    result: IAutoMovieResult<IAutoMovieMotionEntityPlan<Link> | null, IAutoMovieMotionError | IAutoMovieConstraintError>,
+    result: IAutoMovieResult<IAutoMovieMotionEntityPlan<Link> | null, IAutoMovieError>,
     prepared?: IAutoMovieEntity.IPrepared<Link>,
     rest?: Readonly<Record<Link, IAutoMovieRigidTransform>>,
   ): playgroundEntityLaw.IPlan {
@@ -81,9 +94,9 @@ export function playgroundEntityLaw(
       ...plan,
       ...(frame === undefined ? {} : { start: 0, end, instants: [], at: () => frame }),
       ...(result.success ? {} : { errors: result.errors.map((error) =>
-        error.domain === "motion" ? error : motionFinding(error)) }),
+        error.domain === "constraint" ? motionFinding(error) : error) }),
       ...(result.warnings === undefined ? {} : { warnings: result.warnings.map((warning) =>
-        warning.domain === "motion" ? warning : motionFinding(warning)) }),
+        warning.domain === "constraint" ? motionFinding(warning) : warning) }),
     };
   }
   switch (law.name) {
@@ -279,8 +292,8 @@ export namespace playgroundEntityLaw {
     end: number;
     instants: readonly IAutoMovieMotionEntityPlan.IInstant[];
     /** Findings produced while preparing the shown entity motion. */
-    errors?: readonly IAutoMovieMotionError[];
-    warnings?: readonly IAutoMovieMotionError[];
+    errors?: readonly IAutoMovieError[];
+    warnings?: readonly IAutoMovieError[];
     at: (seconds: number) => ISample;
   }
 

@@ -3,6 +3,8 @@ import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngi
 import type {
   IAutoMovieAffordance,
   IAutoMovieBodyMeasure,
+  IAutoMovieError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanAidWalk,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanObject,
@@ -13,6 +15,7 @@ import type {
 import * as motions from "@automovie/motions";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
+import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { PlaygroundBodies } from "./PlaygroundBodies";
 import { playgroundAidWalkAction } from "./playgroundAidWalkAction";
 import { playgroundVehicleTrajectory } from "./playgroundVehicleTrajectory";
@@ -35,6 +38,19 @@ import type { playgroundWaterLaw } from "./playgroundWaterLaw";
 export namespace PlaygroundObjects {
   type IPlacement = IAutoMovieMotionHumanObject.IPlacement;
 
+  /** Staged props and the source models used by their action references. */
+  export interface IPrepared {
+    props: IAutoMovieMotionHumanProp[] | undefined;
+    models: ReadonlyMap<string, SceneArchetype.Model>;
+  }
+
+  /** One placed object and its fitted appearance. */
+  interface IStaged {
+    object: IPlaygroundComposition.IObject;
+    fitting: AutoMovieArchetypeArmour.IAssemblyPiece | undefined;
+    rest: SceneArchetype.Model;
+  }
+
   /**
    * The props of a composition's objects.
    *
@@ -54,38 +70,64 @@ export namespace PlaygroundObjects {
     performers: readonly IPlaygroundComposition.IPerformer[],
     gaits: Record<string, IPlaygroundComposition.ICue[]> = {},
     oceans?: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
-  ): IAutoMovieMotionHumanProp[] | undefined {
-    if (objects.length === 0) return undefined;
+  ): IAutoMovieResult<IPrepared, IAutoMovieError, IPrepared | null> {
+    const models = new Map<string, SceneArchetype.Model>();
+    if (objects.length === 0) return { success: true, value: { props: undefined, models } };
+    const errors: IAutoMovieError[] = [];
+    const warnings: IAutoMovieError[] = [];
     const human: typeof motions.AutoMovieMotionHumanObject =
       motions.AutoMovieMotionHumanObject;
     // A costume piece fitted to its wearer is built and worn where the
     // wearer's whole fitting binds it, read once for all of that wearer's
     // pieces.
-    const fittings: Map<string, AutoMovieArchetypeArmour.IAssemblyPiece> = fit(
-      objects,
-      performers,
-    );
-    const staged = objects.map((object) => {
-      const fitting = fittings.get(object.subject);
-      return { object, fitting, rest: fitting?.model ?? SceneArchetype.model(object) };
-    });
+    const fitted = fit(objects, performers);
+    if (!fitted.success) return fitted;
+    warnings.push(...(fitted.warnings ?? []));
+    const staged: IStaged[] = [];
+    for (const object of objects) {
+      const fitting = fitted.value.get(object.subject);
+      const built = fitting === undefined
+        ? PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object), object.subject)
+        : { success: true as const, value: fitting.model };
+      if (!built.success) {
+        errors.push(...built.errors);
+        warnings.push(...(built.warnings ?? []));
+        continue;
+      }
+      if ("warnings" in built) warnings.push(...(built.warnings ?? []));
+      models.set(object.subject, built.value);
+      staged.push({ object, fitting, rest: built.value });
+    }
+    if (errors.length > 0) return { success: false, value: null, errors, warnings };
     const indexed = new Map(staged.map((entry) => [entry.object.subject, entry]));
     const trajectories = new Map<string, playgroundVehicleTrajectory.ITrajectory | undefined>();
     const visiting = new Set<string>();
+    const refused = new Set<string>();
     function travelOf(subject: string): playgroundVehicleTrajectory.ITrajectory | undefined {
       if (trajectories.has(subject)) return trajectories.get(subject);
-      if (visiting.has(subject)) throw new Error(`A tow returns to ${subject}`);
       const entry = indexed.get(subject);
-      if (entry === undefined) throw new Error(`The tow leader ${subject} is not placed`);
+      if (visiting.has(subject) || entry === undefined) {
+        errors.push(PlaygroundConstraintRefusal.finding(
+          subject, "tow.leader", subject,
+          entry === undefined ? `The tow leader ${subject} is not placed.` : `A tow returns to ${subject}.`,
+          "Choose a placed leader outside the dependent tow chain.",
+        ));
+        refused.add(subject);
+        return undefined;
+      }
       visiting.add(subject);
       const leader = entry.object.tow?.leader;
-      const travel = playgroundVehicleTrajectory(
-        entry.object,
-        entry.rest,
-        oceans,
-        leader === undefined ? undefined : travelOf(leader),
-      );
+      const following = leader === undefined ? undefined : travelOf(leader);
+      const result = leader !== undefined && refused.has(leader)
+        ? undefined
+        : playgroundVehicleTrajectory(entry.object, entry.rest, oceans, following);
       visiting.delete(subject);
+      if (result !== undefined) {
+        warnings.push(...(result.warnings ?? []));
+        if (!result.success) errors.push(...result.errors);
+      }
+      if (result === undefined || (!result.success && result.value === null)) refused.add(subject);
+      const travel = result?.value ?? undefined;
       trajectories.set(subject, travel);
       return travel;
     }
@@ -181,7 +223,10 @@ export namespace PlaygroundObjects {
         made[index] = staged.blade;
       },
     );
-    return made;
+    const value: IPrepared = { props: made, models };
+    return errors.length === 0
+      ? { success: true, value, warnings }
+      : { success: false, value, errors, warnings };
   }
 
   /**
@@ -199,6 +244,7 @@ export namespace PlaygroundObjects {
   export function resolve(
     params: Record<string, unknown>,
     objects: readonly IPlaygroundComposition.IObject[],
+    models?: ReadonlyMap<string, SceneArchetype.Model>,
   ): Record<string, unknown> {
     function walk(value: unknown): unknown {
       if (Array.isArray(value)) return value.map(walk);
@@ -217,7 +263,7 @@ export namespace PlaygroundObjects {
         // trajectory the sit moves with, or rests and holds the seat declares.
         const id: string | undefined =
           typeof record["id"] === "string" ? record["id"] : undefined;
-        const rest: SceneArchetype.Model = model(object);
+        const rest: SceneArchetype.Model = models?.get(subject) ?? model(object);
         const declared: IAutoMovieAffordance | undefined = (
           rest.affordances ?? []
         ).find(
@@ -240,6 +286,7 @@ export namespace PlaygroundObjects {
           record["$aperture"],
           typeof record["id"] === "string" ? record["id"] : undefined,
           objects,
+          models,
         );
       return Object.fromEntries(
         Object.entries(record).map(
@@ -262,6 +309,7 @@ export namespace PlaygroundObjects {
     subject: string,
     id: string | undefined,
     objects: readonly IPlaygroundComposition.IObject[],
+    models?: ReadonlyMap<string, SceneArchetype.Model>,
   ): unknown {
     const object: IPlaygroundComposition.IObject | undefined = objects.find(
       (o: IPlaygroundComposition.IObject): boolean => o.subject === subject,
@@ -271,7 +319,7 @@ export namespace PlaygroundObjects {
         `An aperture names the object ${subject}, which the composition does not place; it places ${objects.map((o: IPlaygroundComposition.IObject): string => o.subject).join(", ") || "none"}`,
       );
     const openings: IAutoMovieMotionObstacleAperture[] =
-      motions.AutoMovieMotionHumanObject.prepareApertures(model(object))(
+      motions.AutoMovieMotionHumanObject.prepareApertures(models?.get(subject) ?? model(object))(
         placement(object),
       );
     const found: IAutoMovieMotionObstacleAperture | undefined =
@@ -317,9 +365,10 @@ export namespace PlaygroundObjects {
   function fit(
     objects: readonly IPlaygroundComposition.IObject[],
     performers: readonly IPlaygroundComposition.IPerformer[],
-  ): Map<string, AutoMovieArchetypeArmour.IAssemblyPiece> {
+  ): IAutoMovieResult<Map<string, AutoMovieArchetypeArmour.IAssemblyPiece>, IAutoMovieError, null> {
     const fitted: Map<string, AutoMovieArchetypeArmour.IAssemblyPiece> =
       new Map();
+    const warnings: IAutoMovieError[] = [];
     const wearers: Set<string> = new Set(
       objects
         .filter(SceneArchetype.fits)
@@ -342,16 +391,20 @@ export namespace PlaygroundObjects {
           throw new Error(
             `${subject} wears two fitted pieces on ${object.worn.slot}; a fitting takes one a slot`,
           );
-        pieces[object.worn.slot] = SceneArchetype.model(
-          object,
-          body.measure,
-        ) as AutoMovieArchetypeArmour.IAssemblyModel;
+        const built = PlaygroundConstraintRefusal.located(
+          SceneArchetype.prepare(object, body.measure), object.subject,
+        );
+        if (!built.success) return built;
+        warnings.push(...(built.warnings ?? []));
+        pieces[object.worn.slot] = built.value as AutoMovieArchetypeArmour.IAssemblyModel;
       }
-      for (const piece of AutoMovieArchetypeArmour.assembleCostumeArmour({
+      const assembled = PlaygroundConstraintRefusal.located(
+        AutoMovieArchetypeArmour.assembleCostumeArmour({ subject, body, pieces }),
         subject,
-        body,
-        pieces,
-      })) {
+      );
+      if (!assembled.success) return assembled;
+      warnings.push(...(assembled.warnings ?? []));
+      for (const piece of assembled.value) {
         // A piece split by bones comes back as segment models, not itself.
         if (!Object.values(pieces).includes(piece.model))
           throw new Error(
@@ -360,7 +413,7 @@ export namespace PlaygroundObjects {
         fitted.set(piece.model.id, piece);
       }
     }
-    return fitted;
+    return { success: true, value: fitted, warnings };
   }
 
   /** The performer a worn object names. */

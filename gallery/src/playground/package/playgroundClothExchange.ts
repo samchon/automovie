@@ -7,8 +7,10 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
+  IAutoMovieError,
   IAutoMovieIndexedSoftCloth,
   IAutoMovieRenderSoftPropFrame,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -19,20 +21,27 @@ import type { IPlaygroundComposition } from "../structures/IPlaygroundCompositio
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { playgroundEntityLaw } from "./playgroundEntityLaw";
 
-/** Stage the stock fabric panel against the exact stock pike's rounded tip. */
+/** The two readers produced by the staged cloth exchange. */
+interface IClothExchange {
+  prop: playgroundEntityLaw.IPlan;
+  at: (seconds: number) => IAutoMovieRenderSoftPropFrame;
+}
+
+/** Stage the fabric panel against its authored contact fixture. */
 export function playgroundClothExchange(
   cloth: IPlaygroundComposition.IObject,
   capsule: IPlaygroundComposition.IObject,
   velocity: IAutoMovieVector3,
   end: number,
-): {
-  prop: playgroundEntityLaw.IPlan;
-  at: (seconds: number) => IAutoMovieRenderSoftPropFrame;
-} {
+): IAutoMovieResult<IClothExchange, IAutoMovieError, null> {
   if (cloth.producer !== "createCloth" || cloth.kind !== "towel")
     throw new Error("The cloth exchange needs a stock towel panel");
-  const record = SceneArchetype.model(cloth).record as AutoMovieArchetypeCloth.IRecord;
-  const model: SceneArchetype.Model = SceneArchetype.model(capsule);
+  const panel = SceneArchetype.prepare(cloth);
+  if (!panel.success) return panel;
+  const propModel = SceneArchetype.prepare(capsule);
+  if (!propModel.success) return propModel;
+  const record = panel.value.record as AutoMovieArchetypeCloth.IRecord;
+  const model = propModel.value;
   const tip = model.parts.find((part) => part.id === "ornament");
   if (tip?.geometry.type !== "primitive" || tip.geometry.shape.type !== "capsule" ||
       tip.transform === null || tip.material === null)
@@ -93,19 +102,22 @@ export function playgroundClothExchange(
       particle,
       position: { x: rest[particle * 3]!, y: rest[particle * 3 + 1]!, z: rest[particle * 3 + 2]! },
     }));
-  const exchange = PlaygroundConstraintRefusal.read(
+  const attempt = PlaygroundConstraintRefusal.located(
     AutoMovieMotionCloth.capsuleExchange({
       domain, start: 0, prop, velocity, from: playgroundEntityLaw.placement(capsule),
       pins: new Array<typeof pinned>(maxSteps + 1).fill(pinned),
     }),
     cloth.subject,
   );
+  if (!attempt.success) return { ...attempt, value: null };
+  const exchange = attempt.value;
   const surface = AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry(domain);
-  return {
+  const value: IClothExchange = {
     prop: playgroundEntityLaw.bind(model, exchange.prop),
     at: (seconds: number): IAutoMovieRenderSoftPropFrame => {
       const { positions, step } = exchange.at(seconds);
       return { subject: cloth.subject, status: "solved", surface: surface({ positions: [...positions], step }) };
     },
   };
+  return { ...attempt, value };
 }

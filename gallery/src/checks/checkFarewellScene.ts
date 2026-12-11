@@ -106,6 +106,7 @@ export namespace checkFarewellScene {
     assert.equal(refused.success, false);
     assert(refused.errors.some(
       (error) =>
+        error.domain === "motion" &&
         error.performer === "tia" &&
         error.act === "cheekKiss" &&
         error.axis === "region",

@@ -29,7 +29,7 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { PlaygroundMotionRefusal } from "../playground/package/PlaygroundMotionRefusal";
+import { requireSceneResult } from "./requireSceneResult";
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SceneTake } from "../scenes/SceneTake";
@@ -131,9 +131,9 @@ export namespace checkVehicleScenes {
 
 /** The carrier advances through the cue and the padded prop stays held. */
 function readMountedDisplay({ performance }: checkSceneTakes.IPlayed): void {
-  const trumpet = PlaygroundMotionRefusal.read(performance.time({ of: "charge", event: "charge" }));
+  const trumpet = requireSceneResult(performance.time({ of: "charge", event: "charge" }));
   for (const index of [0, 1, 2, 3, 4, 5]) {
-    const accent = PlaygroundMotionRefusal.read(performance.time({ of: `display-${index}`, event: "accent" }));
+    const accent = requireSceneResult(performance.time({ of: `display-${index}`, event: "accent" }));
     assert.equal(accent, trumpet);
     assert.equal(performance.flights(`s${index}`).length, 0);
     const prop = performance.prop(`s${index}`);

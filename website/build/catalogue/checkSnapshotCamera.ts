@@ -29,7 +29,9 @@ export function checkSnapshotCamera(): void {
     "createCamera",
     "Snapshot uses the named camera",
   );
-  const { performance } = PlaygroundPerformance.build(composition);
+  const prepared = PlaygroundPerformance.prepare(composition);
+  assert(prepared.success);
+  const { performance } = prepared.value;
   const photos = performance
     .segments("fay")
     .filter((segment) => segment.name === "photograph");

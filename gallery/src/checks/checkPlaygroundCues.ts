@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 
-import { PlaygroundMotionRefusal } from "../playground/package/PlaygroundMotionRefusal";
+import { requireSceneResult } from "./requireSceneResult";
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 
@@ -47,15 +47,16 @@ export function checkPlaygroundCues(): void {
     ],
     cues: { stage: [{ name: "charge", seconds: 6 }] },
   };
-  const built: PlaygroundPerformance.IBuilt =
-    PlaygroundPerformance.build(composition);
+  const prepared = PlaygroundPerformance.prepare(composition);
+  assert.ok(prepared.success);
+  const built = prepared.value;
   assert.equal(
-    PlaygroundMotionRefusal.read(built.performance.time({ of: "stage", event: "charge" })),
+    requireSceneResult(built.performance.time({ of: "stage", event: "charge" })),
     6,
     "an authored track's instant resolves at its second",
   );
   assert.ok(
-    PlaygroundMotionRefusal.read(
+    requireSceneResult(
       built.performance.time({ of: "h0:gaits", event: "gait:walk-trot" }),
     ) >
       DEPART,
@@ -76,7 +77,8 @@ export function checkPlaygroundCues(): void {
       trajectory: { ...horse.trajectory!, at: [{ of: "watch", event: "unplayed" }] },
     }],
   });
-  assert.ok(!waiting.success);
-  assert.ok(waiting.errors.some(({ axis, value }) => axis === "event" && value === "unplayed"));
+  assert.ok(!waiting.success && waiting.value !== null);
+  assert.ok(waiting.errors.some((error) =>
+    error.domain === "motion" && error.axis === "event" && error.value === "unplayed"));
   assert.equal(waiting.value.performance.end, 8);
 }

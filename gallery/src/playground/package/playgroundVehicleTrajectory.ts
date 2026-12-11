@@ -4,6 +4,8 @@ import { AutoMovieEngineEntity } from "@automovie/engine";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionGround,
+  IAutoMovieError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
@@ -31,20 +33,21 @@ import type { playgroundWaterLaw } from "./playgroundWaterLaw";
  * @param oceans The named surfaces available to a hull.
  * @returns The trajectory reader and its tracks, absent for a stationary scene
  *   prop.
- * @throws {Error} If a fixed, worn, or unsupported prop names a vehicle trajectory.
  */
 export function playgroundVehicleTrajectory(
   object: IPlaygroundComposition.IObject,
   model: SceneArchetype.Model,
   oceans?: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
   leader?: playgroundVehicleTrajectory.ITrajectory,
-): playgroundVehicleTrajectory.ITrajectory | undefined {
+): IAutoMovieResult<playgroundVehicleTrajectory.ITrajectory | null, IAutoMovieError> {
   if (object.trajectory === undefined && object.tow === undefined) {
     if (object.joints !== undefined)
-      throw new Error(
-        "Native joint keys need a vehicle trajectory on " + object.subject + ".",
+      return PlaygroundConstraintRefusal.unavailable(
+        object.subject, "joints", object.joints,
+        "Native joint keys need a vehicle trajectory.",
+        "Provide a trajectory or remove the joint keys.",
       );
-    return undefined;
+    return { success: true, value: null };
   }
   if (
     object.worn !== undefined ||
@@ -53,8 +56,10 @@ export function playgroundVehicleTrajectory(
     object.rotation !== undefined ||
     (object.y ?? 0) !== 0
   )
-    throw new Error(
-      `The vehicle trajectory of "${object.subject}" must start at a level moving prop's floor placement.`,
+    return PlaygroundConstraintRefusal.unavailable(
+      object.subject, "trajectory", object.trajectory,
+      "The trajectory needs a free vehicle at its level floor placement.",
+      "Set a floor origin and remove initial fixed, mounted or worn placement.",
     );
   // A trajectory waiting on an action instant not yet placed has not begun: the
   // vehicle holds at its start (`IPlaygroundComposition.Seconds`), every
@@ -62,9 +67,11 @@ export function playgroundVehicleTrajectory(
   const begins: number | undefined = object.tow === undefined
     ? placed(object.trajectory!.at ?? 0)
     : leader?.begins;
-  const ride: ArchetypeRegistry.IRide = object.tow === undefined
+  const prepared = object.tow === undefined
     ? drive(object, model, begins ?? 0, oceans)
     : tow(object, model, leader?.plan);
+  if (!prepared.success) return prepared;
+  const ride = prepared.value;
 
   // Every reader of one film second shares one native ride sample.
   let previous: number | undefined;
@@ -78,22 +85,14 @@ export function playgroundVehicleTrajectory(
     return sample;
   }
   // A key at an action instant not yet placed is not yet met.
-  const keyed: [string, readonly IPlacedKey[]][] = Object.entries(
-    object.joints ?? {},
-  ).map(
-    ([id, keys]: [string, readonly IPlaygroundComposition.IJointKey[]]): [
-      string,
-      IPlacedKey[],
-    ] => [
-      id,
-      keys.flatMap((key: IPlaygroundComposition.IJointKey): IPlacedKey[] => {
-        const seconds: number | undefined = placed(key.seconds);
-        return seconds === undefined ? [] : [{ seconds, value: key.value }];
-      }),
-    ],
-  );
-  for (const [id, keys] of keyed) {
+  const keyed = new Map<string, readonly IPlacedKey[]>();
+  const errors: IAutoMovieError[] = [];
+  for (const [id, source] of Object.entries(object.joints ?? {})) {
     model.travel(id);
+    const keys: IPlacedKey[] = source.flatMap((key) => {
+      const seconds = placed(key.seconds);
+      return seconds === undefined ? [] : [{ seconds, value: key.value }];
+    });
     if (
       keys[0]?.seconds !== 0 ||
       keys.some(
@@ -101,26 +100,28 @@ export function playgroundVehicleTrajectory(
           index > 0 && key.seconds <= keys[index - 1]!.seconds,
       )
     )
-      throw new Error(
-        `Joint "${id}" on "${object.subject}" needs increasing keys from film second zero.`,
-      );
+      errors.push(PlaygroundConstraintRefusal.finding(
+        object.subject, `joints.${id}`, source,
+        "The joint keys do not increase from film second zero.",
+        "Start the joint at second zero and give every later key a unique increasing time.",
+        "temporal",
+      ));
+    else keyed.set(id, keys);
   }
   const articulations: string[] = [
     ...new Set([
       ...Object.keys(at(0).state),
-      ...keyed.map(([id]: [string, readonly IPlacedKey[]]): string => id),
+      ...keyed.keys(),
     ]),
   ];
   function state(seconds: number): Partial<Record<string, number>> {
     return {
       ...at(seconds).state,
       ...Object.fromEntries(
-        keyed.map(
-          ([id, keys]: [string, readonly IPlacedKey[]]): [string, number] => [
+        Array.from(keyed, ([id, keys]) => [
             id,
             jointValue(keys, seconds),
-          ],
-        ),
+          ] as const),
       ),
     };
   }
@@ -157,7 +158,7 @@ export function playgroundVehicleTrajectory(
       composed = { seconds, key, model: shown.articulate(set) };
     return composed.model;
   }
-  return {
+  const value: playgroundVehicleTrajectory.ITrajectory = {
     begins,
     plan: ride.plan,
     placement: (seconds: number): IAutoMovieRigidTransform => {
@@ -206,6 +207,9 @@ export function playgroundVehicleTrajectory(
       }),
     ),
   };
+  return errors.length === 0
+    ? { ...prepared, value }
+    : { ...prepared, success: false, value, errors };
 }
 export namespace playgroundVehicleTrajectory {
   /** A vehicle trajectory's readers on the film clock. */
@@ -257,7 +261,7 @@ function drive(
   model: SceneArchetype.Model,
   begins: number,
   oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean> | undefined,
-): ArchetypeRegistry.IRide {
+): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   const { at: _start, water, row, ...route } = object.trajectory!;
   const trajectory: archetypes.AutoMovieArchetypeTrajectory.ITrajectory = {
     ...route,
@@ -266,16 +270,29 @@ function drive(
   };
   if (object.producer !== "createDoubleScull") {
     if (water !== undefined || row !== undefined)
-      throw new Error(`${object.subject} does not supply a scull for this trajectory`);
+      return PlaygroundConstraintRefusal.unavailable(
+        object.subject, "trajectory", object.trajectory,
+        "This vehicle does not supply a scull for the rowing trajectory.",
+        "Use a stock double scull or remove the stroke and ocean references.",
+      );
     return buildRide(object.producer, model, trajectory, object.subject);
   }
   const ocean = water === undefined ? undefined : oceans?.get(water)?.surface;
   if (row === undefined || (water !== undefined && ocean === undefined))
-    throw new Error(`${object.subject} needs a stroke and each named ocean must be placed`);
+    return PlaygroundConstraintRefusal.unavailable(
+      object.subject, "trajectory.row", object.trajectory,
+      "The scull has no stroke or its named ocean is unavailable.",
+      "Author a stroke and place the referenced ocean.",
+    );
   const scull = model as Parameters<typeof archetypes.AutoMovieArchetypeDoubleScull.vehicle>[0];
+  const vehicle = PlaygroundConstraintRefusal.located(
+    archetypes.AutoMovieArchetypeDoubleScull.vehicle(scull, row),
+    object.subject,
+  );
+  if (!vehicle.success) return vehicle;
   return playgroundVehicleDrive(
     scull,
-    archetypes.AutoMovieArchetypeDoubleScull.vehicle(scull, row),
+    vehicle.value,
     trajectory,
     object.subject,
     ocean === undefined ? undefined : (time): IAutoMovieMotionGround => ({
@@ -288,21 +305,32 @@ function tow(
   object: IPlaygroundComposition.IObject,
   model: SceneArchetype.Model,
   leader: IAutoMovieMotionEntityPlan | undefined,
-): ArchetypeRegistry.IRide {
+): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   if (object.trajectory !== undefined || object.producer !== "createCart" || leader === undefined)
-    throw new Error(`${object.subject} needs a stock cart and one moving tow leader`);
+    return PlaygroundConstraintRefusal.unavailable(
+      object.subject, "tow", object.tow,
+      "The tow has no usable stock cart and moving leader.",
+      "Place a stock cart without its own trajectory and name a moving leader.",
+    );
   const cart = model as Parameters<typeof archetypes.AutoMovieArchetypeCart.towed>[0];
-  return playgroundVehicleDrive.ride(PlaygroundConstraintRefusal.read(
+  const towed = PlaygroundConstraintRefusal.located(
+    archetypes.AutoMovieArchetypeCart.towed(cart),
+    object.subject,
+  );
+  if (!towed.success) return towed;
+  const planned = PlaygroundConstraintRefusal.located(
     AutoMovieMotionVehicle.tow({
       entity: AutoMovieEngineEntity.fromModel(cart),
-      vehicle: archetypes.AutoMovieArchetypeCart.towed(cart),
+      vehicle: towed.value,
       leader: AutoMovieEngineEntity.prepareReader(leader),
       site: object.tow!.site,
       start: leader.start,
       end: leader.end,
     }),
     object.subject,
-  ));
+  );
+  if (!planned.success) return { ...planned, value: null };
+  return { ...planned, value: playgroundVehicleDrive.ride(planned.value) };
 }
 
 /*
@@ -350,7 +378,7 @@ const RIDE_BUILDERS: Readonly<
       model: object,
       trajectory: archetypes.AutoMovieArchetypeTrajectory.ITrajectory,
       subject: string,
-    ) => ArchetypeRegistry.IRide
+    ) => IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null>
   >
 > = {
   createCar: (model, trajectory, subject) => {
@@ -402,19 +430,21 @@ const RIDE_BUILDERS: Readonly<
     playgroundLeggedMove(model as archetypes.AutoMovieArchetype<string, string>, trajectory, subject),
   createOx: (model, trajectory, subject) =>
     playgroundLeggedMove(model as archetypes.AutoMovieArchetype<string, string>, trajectory, subject),
-  createCart: (model, trajectory) =>
+  createCart: (model, trajectory, subject) =>
     archetypeRide(
       archetypes.AutoMovieArchetypeRide.along(
         model as Parameters<typeof archetypes.AutoMovieArchetypeRide.along>[0],
         trajectory,
       ),
+      subject,
     ),
-  createCarriage: (model, trajectory) =>
+  createCarriage: (model, trajectory, subject) =>
     archetypeRide(
       archetypes.AutoMovieArchetypeRide.along(
         model as Parameters<typeof archetypes.AutoMovieArchetypeRide.along>[0],
         trajectory,
       ),
+      subject,
     ),
 };
 
@@ -424,17 +454,25 @@ function buildRide(
   model: object,
   trajectory: archetypes.AutoMovieArchetypeTrajectory.ITrajectory,
   subject: string,
-): ArchetypeRegistry.IRide {
+): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   if (!Object.hasOwn(RIDE_BUILDERS, id))
-    throw new Error(`"${id}" does not supply a vehicle trajectory.`);
+    return PlaygroundConstraintRefusal.unavailable(
+      subject, "trajectory.producer", id,
+      `"${id}" does not supply a vehicle trajectory.`,
+      "Use a stock model with a trajectory driver.",
+    );
   return RIDE_BUILDERS[id]!(model, trajectory, subject);
 }
 
 /** An archetype ride as the shared ride reader. */
 function archetypeRide(
-  ride: archetypes.AutoMovieArchetypeRide.IRide<string, string>,
-): ArchetypeRegistry.IRide {
-  return {
+  result: archetypes.AutoMovieArchetype.IAdmission<archetypes.AutoMovieArchetypeRide.IRide<string, string>>,
+  subject: string,
+): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
+  const located = PlaygroundConstraintRefusal.located(result, subject);
+  if (!located.success) return located;
+  const ride = located.value;
+  const value: ArchetypeRegistry.IRide = {
     at: (seconds: number): ArchetypeRegistry.ISample => {
       const sample: archetypes.AutoMovieArchetypeRide.ISample<string, string> =
         ride.at(seconds);
@@ -449,4 +487,5 @@ function archetypeRide(
       seconds: time,
     })),
   };
+  return { ...located, value };
 }
