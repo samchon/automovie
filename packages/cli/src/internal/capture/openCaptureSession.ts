@@ -42,6 +42,11 @@ export async function openCaptureSession(
     (message: { type(): string; text(): string }): void => {
       if (message.type() === "error")
         console.error("Draw page console:", message.text());
+      else if (message.type() === "info") {
+        const text: string = message.text();
+        if (text.startsWith("human.skin.cache ") || text.startsWith("human.skin.stage "))
+          console.error(text);
+      }
     },
   );
   try {
