@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { AutoMovieEngineSkinning } from "@automovie/engine";
 import { describe, test } from "vitest";
 import type {
   AutoMovieQuaternionTuple,
@@ -127,6 +128,41 @@ const about = (
 };
 
 describe("prepareHumanJawTargets", (): void => {
+  test("a viseme reaches its carried shift with the jaw corrective active", (): void => {
+    const motion: IHumanJawRig.IMotion = {
+      ...JAW.channels[0]!,
+      channel: "viseme_aa",
+      flexion: 10,
+      rotation: turn([0, 0, -1], 10),
+    };
+    const targets: IAutoMovieMeshMorphTarget[] = prepareHumanJawTargets({
+      jaw: { ...JAW, channels: [motion, ...JAW.channels] },
+      method: "dual-quaternion",
+      positions: POSITIONS,
+      jawWeights: WEIGHTS,
+      carried: [
+        { name: "jawOpen", indices: [2], positions: [0, -0.004, 0], normals: null },
+        { name: motion.channel, indices: [2], positions: [0, -0.001, 0], normals: null },
+      ],
+      motions: new Map(),
+      lining: [],
+      followers: NO_FOLLOWERS,
+      shape,
+    });
+    const weights: (number | undefined)[] =
+      AutoMovieEngineSkinning.prepareMorphTargetWeights(targets)({
+        skeleton: "test",
+        root: null,
+        joints: [{ bone: "jaw", flexion: 10, abduction: 0, twist: 0 }],
+      });
+    let shift: number = 0;
+    targets.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
+      const weight: number = weights[i] ?? (target.name === motion.channel ? 1 : 0);
+      shift += weight * shiftOf(target, 2)[1]!;
+    });
+    assert.ok(Math.abs(shift + 0.001) < 1e-12, `carried shift was ${shift} m`);
+  });
+
   test("a fully jaw-weighted vertex reaches MetaHuman's motion, turn and slide, under the joint's turn", (): void => {
     const left = prepareHumanJawTargets({
       jaw: JAW,

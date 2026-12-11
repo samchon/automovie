@@ -6,6 +6,8 @@ import type {
 import type { IHumanFaceUnitsFollowers } from "../face-units/IHumanFaceUnitsFollowers";
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import type { IHumanJawRig } from "./IHumanJawRig";
+import type { IHumanJawTargetShape } from "./IHumanJawTargetShape";
+import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
 
 /**
  * The skin targets of the ARKit jaw channels: what the jaw's turn about its
@@ -47,7 +49,9 @@ import type { IHumanJawRig } from "./IHumanJawRig";
  *
  * A viseme's motion (`deriveHumanVisemeJaws`) is MakeHuman's own, `M = H`, so
  * its target reproduces `P(v) = v + T(v)`, the carried `viseme_<name>` shift,
- * over the jaw's turn, and keeps its name.
+ * over the jaw's turn, and keeps its name. The turn also drives the opening
+ * corrective. Each channel other than jawOpen therefore stores the difference
+ * from the opening at its flexion, for positions and normals alike.
  *
  * References: J. P. Lewis, M. Cordner and N. Fong, "Pose space deformation: a
  * unified approach to shape interpolation and skeleton-driven deformation",
@@ -78,7 +82,7 @@ export function prepareHumanJawTargets(input: {
       at: (v: number, out: number[]) => void;
       back: (v: number, normal: readonly number[], out: number[]) => void;
     },
-  ) => { indices: number[]; positions: number[]; normals: number[] };
+  ) => IHumanJawTargetShape;
 }): IAutoMovieMeshMorphTarget[] {
   const { jaw, positions, jawWeights, followers } = input;
   const vertexCount: number = positions.length / 3;
@@ -113,7 +117,12 @@ export function prepareHumanJawTargets(input: {
   const joint: number[] = [0, 0, 0];
   const mh: number[] = [0, 0, 0];
   const hm: number[] = [0, 0, 0];
-  for (const channel of jaw.channels) {
+  let opening: IHumanJawTargetShape | undefined;
+  const channels: readonly IHumanJawRig.IMotion[] =
+    open === undefined || open === jaw.channels[0]
+      ? jaw.channels
+      : [open, ...jaw.channels.filter((c: IHumanJawRig.IMotion): boolean => c !== open)];
+  for (const channel of channels) {
     const turn: IHumanRigidMotion = about(channel.rotation, pivot, [0, 0, 0]);
     const metaHuman: IHumanRigidMotion = about(
       channel.rotation,
@@ -175,11 +184,17 @@ export function prepareHumanJawTargets(input: {
       carried.fill(0, 3 * v, 3 * v + 3);
       soft.fill(0, 3 * v, 3 * v + 3);
     }
-    if (moved.length === 0) continue;
+    // The driver's two or three control points lie on the same line. It
+    // holds the endpoint outputs outside the interval.
+    const weight: number = opening === undefined || open === undefined
+      ? 0
+      : Math.max(0, Math.min(channel.flexion, Math.max(open.flexion, jaw.flexionLimit))) /
+        open.flexion;
+    if (moved.length === 0 && weight === 0) continue;
     moved.sort((a: number, b: number): number => a - b);
     // The target's surface is the posed one, and its normals turn back by the
     // skinning's inverse (`prepareHumanSkinTargetShape`).
-    const stored = input.shape(shift, moved, {
+    const stored: IHumanJawTargetShape = input.shape(shift, moved, {
       at: (v: number, out: number[]): void => {
         read(positions, v, point);
         for (let a: number = 0; a < 3; ++a)
@@ -191,9 +206,13 @@ export function prepareHumanJawTargets(input: {
     });
     for (const v of moved) shift.fill(0, 3 * v, 3 * v + 3);
     if (channel.channel !== "jawOpen") {
-      targets.push({ name: channel.channel, ...stored });
+      const residual: IHumanJawTargetShape = weight === 0
+        ? stored
+        : subtractHumanJawCorrective(stored, opening!, weight);
+      targets.push({ name: channel.channel, ...residual });
       continue;
     }
+    opening = stored;
     const full: number = open!.flexion;
     targets.push({
       name: "jaw_open_corrective",
