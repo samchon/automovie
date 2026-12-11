@@ -7,11 +7,14 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRock } from "../../nature/AutoMovieArchetypeRock";
 import { ROCK_BANDS } from "./ROCK_BANDS";
 import { ROCK_UNITS } from "./ROCK_UNITS";
 import { irregularRockForm } from "./irregularRockForm";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * A loose stone: a cobble a hand picks up, or a boulder a person sits on, hides
@@ -20,20 +23,25 @@ import { irregularRockForm } from "./irregularRockForm";
 export function createRockArchetype(
   params: AutoMovieArchetypeRock.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeRock.Affordance,
   AutoMovieArchetypeRock.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRock.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRock.Dimension>(
       "rock",
       ROCK_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeRock.Kind = params.kind;
+  if (!Object.hasOwn(ROCK_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, ROCK_BANDS);
   const d: Record<AutoMovieArchetypeRock.Dimension, number> =
     draw.dimensions(ROCK_BANDS[kind]);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeRock.Affordance,
     AutoMovieArchetypeRock.Dimension
@@ -110,7 +118,7 @@ export function createRockArchetype(
   }
 
   // Its mass: its volume times its specific gravity times water's 1000 kg per cubic metre.
-  return builder.build(volume * d.gravity * 1000, { rests: "stone" });
+  return { success: true, value: builder.build(volume * d.gravity * 1000, { rests: "stone" }) };
 }
 
 interface ICreateLook {

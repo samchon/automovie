@@ -4,11 +4,12 @@ import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeTent } from "../../nature/AutoMovieArchetypeTent";
 import { createTentArchetype } from "./createTentArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const SOURCE: string = "UNHCR Family Tent eco-design";
 
-function tent(seed: number): ReturnType<typeof createTentArchetype> {
-  return createTentArchetype({ kind: "reliefFamily" }, seed);
+function tent(seed: number): Extract<ReturnType<typeof createTentArchetype>, { success: true }>["value"] {
+  return requireArchetypeFixture(createTentArchetype({ kind: "reliefFamily" }, seed));
 }
 
 describe("createTentArchetype", (): void => {

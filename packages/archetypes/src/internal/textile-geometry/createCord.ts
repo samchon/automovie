@@ -4,11 +4,14 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCord } from "../../props/AutoMovieArchetypeCord";
 import { UP } from "../world-axes/UP";
 import { CORD_BANDS } from "./CORD_BANDS";
 import { CORD_UNITS } from "./CORD_UNITS";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * Build a rope or a lace straight on the floor with a grip at each end, and
@@ -23,21 +26,26 @@ import { CORD_UNITS } from "./CORD_UNITS";
 export function createCord(
   params: AutoMovieArchetypeCord.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeCord.Affordance,
   AutoMovieArchetypeCord.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCord.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCord.Dimension>(
       "cord",
       CORD_UNITS,
       seed,
       params,
+      errors,
     );
+  if (!Object.hasOwn(CORD_BANDS, params.model))
+    return refuseArchetypeVariant(draw.archetype, "model", params.model, CORD_BANDS);
   const d: Record<AutoMovieArchetypeCord.Dimension, number> = draw.dimensions(
     CORD_BANDS[params.model],
     CORD_BANDS,
   );
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const radius: number = d.diameter / 2;
   const first: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     d.length / 2,
@@ -86,7 +94,7 @@ export function createCord(
     diameter: d.diameter,
     linearMass: d.linearMass,
   });
-  return builder.build(d.linearMass * d.length);
+  return { success: true, value: builder.build(d.linearMass * d.length) };
 }
 
 /** Colours: a manila rope and a white lace. */

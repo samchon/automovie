@@ -28,6 +28,7 @@ import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/Archetyp
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
  * The capture catalog's building subjects: doors and the windows, switches and
@@ -59,7 +60,7 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         "switch",
         AutoMovieArchetypeSwitch.KINDS,
         (kind: AutoMovieArchetypeSwitch.Kind): AutoMovieArchetype =>
-          AutoMovieArchetypeSwitch.create({ kind }),
+          requireArchetypeFixture(AutoMovieArchetypeSwitch.create({ kind })),
       ),
       ...archetypeCaptureKinds(
         "control",
@@ -67,12 +68,12 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         (kind: AutoMovieArchetypeControl.Kind): AutoMovieArchetype =>
           AutoMovieArchetypeControl.create({ kind }),
       ),
-      hatch: AutoMovieArchetypeHatch.create(),
-      beerTap: AutoMovieArchetypeBeerTap.create(),
+      hatch: requireArchetypeFixture(AutoMovieArchetypeHatch.create()),
+      beerTap: requireArchetypeFixture(AutoMovieArchetypeBeerTap.create()),
     }),
     climbing: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
       stairs: AutoMovieArchetypeStairs.create({ steps: 8 }),
-      ramp: AutoMovieArchetypeRamp.create(),
+      ramp: requireArchetypeFixture(AutoMovieArchetypeRamp.create()),
       ...archetypeCaptureKinds(
         "ladder",
         AutoMovieArchetypeLadder.KINDS,

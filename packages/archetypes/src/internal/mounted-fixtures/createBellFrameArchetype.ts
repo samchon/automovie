@@ -5,24 +5,29 @@ import type { AutoMovieArchetypeBellFrame } from "../../architecture/AutoMovieAr
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { BELL_FRAME_BANDS } from "./BELL_FRAME_BANDS";
 import { BELL_FRAME_UNITS } from "./BELL_FRAME_UNITS";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** A fixed civic bell in an open timber frame on a low plinth. */
 export function createBellFrameArchetype(
   params: AutoMovieArchetypeBellFrame.IParams = {},
   seed?: number,
-): AutoMovieArchetype<"step", AutoMovieArchetypeBellFrame.Dimension> {
+): AutoMovieArchetype.IConstruction<"step", AutoMovieArchetypeBellFrame.Dimension> {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBellFrame.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "bell frame",
       BELL_FRAME_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Record<AutoMovieArchetypeBellFrame.Dimension, number> =
     draw.dimensions(BELL_FRAME_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     "step",
     AutoMovieArchetypeBellFrame.Dimension
@@ -152,5 +157,5 @@ export function createBellFrameArchetype(
       color: lip,
     },
   );
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

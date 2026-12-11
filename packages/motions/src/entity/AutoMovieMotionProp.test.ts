@@ -55,7 +55,9 @@ describe("AutoMovieMotionProp.articulate", () => {
   test("plays a siege engine's swing from its cocked travel up to the published release", () => {
     for (const kind of AutoMovieArchetypeSiegeEngine.KINDS)
       for (const seed of [0, 7]) {
-        const engine = AutoMovieArchetypeSiegeEngine.create({ kind }, seed);
+        const construction = AutoMovieArchetypeSiegeEngine.create({ kind }, seed);
+        assert.equal(construction.success, true);
+        const engine = construction.value;
         const cocked: number = engine.dimensions.cocked!;
         const release: number = engine.dimensions.release!;
         const label: string = `${kind}@${seed}`;

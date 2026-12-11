@@ -280,7 +280,7 @@ export function archetypeCaptureCatalog(): Readonly<
         highChair: AutoMovieArchetypeHighChair.create(),
         lectern: AutoMovieArchetypeLectern.create(),
         console: AutoMovieArchetypeConsole.create(),
-        safe: AutoMovieArchetypeSafe.create(),
+        safe: requireArchetypeFixture(AutoMovieArchetypeSafe.create()),
         showcase: AutoMovieArchetypeShowcase.create(),
       }),
     ...archetypeCaptureFixtures(),
@@ -397,7 +397,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "cord",
           AutoMovieArchetypeCord.MODELS,
           (model: AutoMovieArchetypeCord.Model): AutoMovieArchetype =>
-            AutoMovieArchetypeCord.create({ model }),
+            requireArchetypeFixture(AutoMovieArchetypeCord.create({ model })),
         ),
       }),
     // The honey bee at mid-stroke, and with its wings folded back.
@@ -428,24 +428,24 @@ export function archetypeCaptureCatalog(): Readonly<
       }),
     "balance-beam": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        beam: AutoMovieArchetypeBalanceBeam.create(),
+        beam: requireArchetypeFixture(AutoMovieArchetypeBalanceBeam.create()),
       }),
     "still-rings": (): IArchetypeCaptureSubject =>
-      createStillArchetypeCaptureSubject({ rings: AutoMovieArchetypeStillRings.create() }),
+      createStillArchetypeCaptureSubject({ rings: requireArchetypeFixture(AutoMovieArchetypeStillRings.create()) }),
       "still-rings-posed": (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
-        rings: AutoMovieArchetypeStillRings.create().articulate({ leftPivot: -15, rightPivot: 30 }),
+        rings: requireArchetypeFixture(AutoMovieArchetypeStillRings.create()).articulate({ leftPivot: -15, rightPivot: 30 }),
       }),
     "uneven-bars": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        bars: AutoMovieArchetypeUnevenBars.create(),
+        bars: requireArchetypeFixture(AutoMovieArchetypeUnevenBars.create()),
       }),
     "wooden-dummy": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        dummy: AutoMovieArchetypeWoodenDummy.create(),
+        dummy: requireArchetypeFixture(AutoMovieArchetypeWoodenDummy.create()),
       }),
     "rhythmic-ball": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        ball: AutoMovieArchetypeRhythmicBall.create(),
+        ball: requireArchetypeFixture(AutoMovieArchetypeRhythmicBall.create()),
       }),
     nature: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
@@ -453,19 +453,19 @@ export function archetypeCaptureCatalog(): Readonly<
           "rock",
           AutoMovieArchetypeRock.KINDS,
           (kind: AutoMovieArchetypeRock.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeRock.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeRock.create({ kind })),
         ),
         ...archetypeCaptureKinds(
           "fireRing",
           AutoMovieArchetypeFireRing.KINDS,
           (kind: AutoMovieArchetypeFireRing.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeFireRing.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeFireRing.create({ kind })),
         ),
         ...archetypeCaptureKinds(
           "tent",
           AutoMovieArchetypeTent.KINDS,
           (kind: AutoMovieArchetypeTent.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeTent.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeTent.create({ kind })),
         ),
         ...archetypeCaptureKinds(
           "tree",
@@ -534,7 +534,7 @@ export function archetypeCaptureCatalog(): Readonly<
     },
     "sport-venues": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        "pole-vault": AutoMovieArchetypeHighJump.create({ kind: "poleVault" }),
+        "pole-vault": requireArchetypeFixture(AutoMovieArchetypeHighJump.create({ kind: "poleVault" })),
         ...archetypeCaptureKinds(
           "poolEdge",
           AutoMovieArchetypePoolEdge.KINDS,
@@ -542,7 +542,7 @@ export function archetypeCaptureCatalog(): Readonly<
             AutoMovieArchetypePoolEdge.create({ kind }),
         ),
         boxingGlove: AutoMovieArchetypeBoxingGlove.create(),
-        heavyBag: AutoMovieArchetypeHeavyBag.create(),
+        heavyBag: requireArchetypeFixture(AutoMovieArchetypeHeavyBag.create()),
         ...archetypeCaptureKinds(
           "goal",
           AutoMovieArchetypeGoal.KINDS,
@@ -556,7 +556,7 @@ export function archetypeCaptureCatalog(): Readonly<
             AutoMovieArchetypeStick.create({ kind }),
         ),
         cue: AutoMovieArchetypeCue.create(),
-        cueTable: AutoMovieArchetypeCueTable.create(),
+        cueTable: requireArchetypeFixture(AutoMovieArchetypeCueTable.create()),
         skateboard: AutoMovieArchetypeSkateboard.create(),
         ski: AutoMovieArchetypeSki.create(),
         surfboard: AutoMovieArchetypeSurfboard.create(),
@@ -573,7 +573,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "microphone",
           AutoMovieArchetypeMicrophone.KINDS,
           (kind: AutoMovieArchetypeMicrophone.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeMicrophone.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeMicrophone.create({ kind })),
         ),
       }),
     "ride-trolley": (): IArchetypeCaptureSubject => createMovingArchetypeCaptureSubject(

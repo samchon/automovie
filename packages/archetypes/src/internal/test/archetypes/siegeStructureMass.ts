@@ -138,7 +138,7 @@ export function siegeStructureMass(
 }
 
 /** The actual public launcher with its complete real coarse solids. */
-type Engine = ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>;
+type Engine = Extract<ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>, { success: true }>["value"];
 
 /**
  * An independently measured uniform actual solid and its central principal

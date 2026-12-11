@@ -25,6 +25,7 @@ import {
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 /** Seconds of agreement between an authored and a planned instant. */
 const SECONDS: number = 1e-6;
@@ -51,16 +52,16 @@ async function athlete<P extends object>(
   const props: IAutoMovieMotionHumanProp[] = [
     AutoMovieMotionHumanObject.prop(
       "bar",
-      AutoMovieArchetypePullUpBar.create({ kind: "gym", height: BAR_HEIGHT, length: 1.2 }),
+      requireArchetypeFixture(AutoMovieArchetypePullUpBar.create({ kind: "gym", height: BAR_HEIGHT, length: 1.2 })),
       { at: { x: 0, y: 0, z: 0 }, yaw: 0, fixed: true },
     ),
     AutoMovieMotionHumanObject.prop(
       "dips",
-      AutoMovieArchetypeParallelBars.create({
+      requireArchetypeFixture(AutoMovieArchetypeParallelBars.create({
         kind: "dipStation",
         height: DIPS.height,
         spacing: DIPS.spacing,
-      }),
+      })),
       { at: { x: 0, y: 0, z: 0 }, yaw: 0, fixed: true },
     ),
   ];

@@ -4,6 +4,8 @@ import { test } from "vitest";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { createCord } from "./createCord";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 function near(actual: number | undefined, expected: number, label: string): void {
   assert.ok(actual !== undefined && Math.abs(actual - expected) < 1e-12, `${label}: ${actual} is not ${expected}`);
@@ -20,7 +22,7 @@ test("lays each line straight along X on the floor at its bands' middles, held a
     ["rope", 9, 0.02, 0.25, "power"],
     ["lace", 1.2, 0.0035, 0.00175, "precision"],
   ] as const) {
-    const line = createCord({ model });
+    const line = requireArchetypeFixture(createCord({ model }));
     const published = line.record;
     assert.ok(published?.kind === "cord", `${model} publishes its record`);
     near(published.diameter, diameter, `${model} diameter`);
@@ -41,5 +43,5 @@ test("lays each line straight along X on the floor at its bands' middles, held a
 });
 
 test("refuses a dimension outside its model's band", (): void => {
-  assert.throws(() => createCord({ model: "lace", length: 3 }), { name: "AutoMovieArchetypeRefusal", axis: "length" });
+  assertArchetypeRefused(createCord({ model: "lace", length: 3 }), { axis: "length" });
 });

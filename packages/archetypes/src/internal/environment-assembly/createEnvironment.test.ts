@@ -20,6 +20,7 @@ import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable
 import { AutoMovieArchetypeRock } from "../../nature/AutoMovieArchetypeRock";
 import { createEnvironment } from "./createEnvironment";
 import { environmentModel } from "./environmentModel";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 /** A quarter turn about +Y, which carries local +X to world -Z. */
 const QUARTER: IAutoMovieTransform["rotation"] = {
@@ -301,7 +302,7 @@ describe("createEnvironment support report", (): void => {
             amenities: { rock: { x: 3, z: 12 }, bench: { x: 27, z: 8 } },
           }),
         },
-        rock: { at: { anchor: "land/amenities/rock" }, use: AutoMovieArchetypeEnvironmentFurnishing.prop({ model: AutoMovieArchetypeRock.create({ kind: "boulder" }, 1023) }) },
+        rock: { at: { anchor: "land/amenities/rock" }, use: AutoMovieArchetypeEnvironmentFurnishing.prop({ model: requireArchetypeFixture(AutoMovieArchetypeRock.create({ kind: "boulder" }, 1023)) }) },
         bench: { at: { anchor: "land/amenities/bench" }, use: AutoMovieArchetypeEnvironmentFurnishing.prop({ model: AutoMovieArchetypeSeat.create({ kind: "bench" }, 1024) }) },
       },
     });

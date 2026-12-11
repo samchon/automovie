@@ -4,6 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTrampoline } from "../../gym/AutoMovieArchetypeTrampoline";
 import { TRAMPOLINE_BANDS } from "./TRAMPOLINE_BANDS";
@@ -11,24 +12,28 @@ import { TRAMPOLINE_BED } from "./TRAMPOLINE_BED";
 import { TRAMPOLINE_MARGIN } from "./TRAMPOLINE_MARGIN";
 import { TRAMPOLINE_RAIL } from "./TRAMPOLINE_RAIL";
 import { TRAMPOLINE_UNITS } from "./TRAMPOLINE_UNITS";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** A trampoline: a sprung bed laced inside a frame on legs. */
 export function createTrampolineArchetype(
   params: AutoMovieArchetypeTrampoline.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeTrampoline.Affordance,
   AutoMovieArchetypeTrampoline.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTrampoline.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTrampoline.Dimension>(
       "trampoline",
       TRAMPOLINE_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Record<AutoMovieArchetypeTrampoline.Dimension, number> =
     draw.dimensions(TRAMPOLINE_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeTrampoline.Affordance,
     AutoMovieArchetypeTrampoline.Dimension
@@ -94,5 +99,5 @@ export function createTrampolineArchetype(
     width: d.width,
     depth: d.length,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

@@ -9,13 +9,12 @@ export namespace AutoMovieArchetypeGolfTee {
    *
    * @param params The scene id and any fixed seat height.
    * @param seed Draws the seat height within its range when omitted.
-   * @returns The tee with an upward `seat` affordance at the ball's lower pole.
-   * @throws {AutoMovieArchetypeRefusal} When the given height is outside the band.
+   * @returns The admitted model or independent authored input findings.
    */
   export function create(
     params: AutoMovieArchetypeGolfTee.IParams = {},
     seed?: number,
-  ): AutoMovieArchetype<"seat", AutoMovieArchetypeGolfTee.Dimension> {
+  ): AutoMovieArchetype.IConstruction<"seat", AutoMovieArchetypeGolfTee.Dimension> {
     return createGolfTeeArchetype(params, seed);
   }
 

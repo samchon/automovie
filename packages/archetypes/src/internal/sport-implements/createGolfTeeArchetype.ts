@@ -5,8 +5,10 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeGolfTee } from "../../sport/AutoMovieArchetypeGolfTee";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 const HEIGHT = AutoMovieArchetypeBand.metres(
   0.015,
@@ -26,11 +28,14 @@ const WOOD_DENSITY: number = 600;
 export function createGolfTeeArchetype(
   params: AutoMovieArchetypeGolfTee.IParams,
   seed?: number,
-): AutoMovieArchetype<"seat", AutoMovieArchetypeGolfTee.Dimension> {
+): AutoMovieArchetype.IConstruction<"seat", AutoMovieArchetypeGolfTee.Dimension> {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw = new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGolfTee.Dimension>(
     "golfTee", { height: "m", mass: "kg" }, seed, params,
+    errors,
   );
   const { height } = draw.dimensions({ height: HEIGHT });
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const neck: number = height - FLARE;
   const builder = new AutoMovieArchetypeBuilder<"seat", AutoMovieArchetypeGolfTee.Dimension>({
     id: params.id, name: "golf tee", material: "wood", draw,
@@ -64,5 +69,5 @@ export function createGolfTeeArchetype(
     depth: 2 * SEAT,
   });
   const coreVolume: number = Math.PI * (STEM ** 2 * shoulder + SEAT ** 2 * (height - shoulder));
-  return builder.build(draw.derive("mass", WOOD_DENSITY * coreVolume));
+  return { success: true, value: builder.build(draw.derive("mass", WOOD_DENSITY * coreVolume)) };
 }

@@ -4,10 +4,12 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeBalanceBeam } from "../../gym/AutoMovieArchetypeBalanceBeam";
 import { BALANCE_BEAM_BANDS } from "./BALANCE_BEAM_BANDS";
 import { BALANCE_BEAM_UNITS } from "./BALANCE_BEAM_UNITS";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A competition balance beam with a narrow flat bearing surface, shaped sides
@@ -16,19 +18,22 @@ import { BALANCE_BEAM_UNITS } from "./BALANCE_BEAM_UNITS";
 export function createBalanceBeamArchetype(
   params: AutoMovieArchetypeBalanceBeam.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeBalanceBeam.Affordance,
   AutoMovieArchetypeBalanceBeam.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBalanceBeam.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "balanceBeam",
       BALANCE_BEAM_UNITS,
       seed,
       params,
+      errors,
     );
   const values: Record<AutoMovieArchetypeBalanceBeam.Dimension, number> =
     draw.dimensions(BALANCE_BEAM_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const length: number = values.length;
   const height: number = values.height;
   const width: number = values.width;
@@ -95,5 +100,5 @@ export function createBalanceBeamArchetype(
     width,
     depth: length,
   });
-  return builder.build(values.mass);
+  return { success: true, value: builder.build(values.mass) };
 }

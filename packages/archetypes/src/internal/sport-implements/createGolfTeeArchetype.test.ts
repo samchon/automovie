@@ -2,10 +2,11 @@ import { AutoMovieEngineGeometry } from "@automovie/engine";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeGolfTee } from "../../sport/AutoMovieArchetypeGolfTee";
 import { AutoMovieArchetypeSphericalBall } from "../../sport/AutoMovieArchetypeSphericalBall";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 /**
  * @evidence contracts/development/common.md#meaningful-documentation Measures ground support, the rendered cup and its stock golf-ball contact at both height limits and in the middle.
@@ -15,7 +16,7 @@ import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 test("rests on the turf and bears a golf ball at the chosen height", () => {
   const radius: number = AutoMovieArchetypeSphericalBall.create({ kind: "golf" }).dimensions.diameter! / 2;
   for (const height of [0.015, 0.0214, 0.04]) {
-    const tee = AutoMovieArchetypeGolfTee.create({ height }, 7);
+    const tee = requireArchetypeFixture(AutoMovieArchetypeGolfTee.create({ height }, 7));
     const bounds = archetypeExtent(tee, "y");
     assert(Math.abs(bounds.low) < 1e-12);
     assert(Math.abs(bounds.high - height) < 1e-12);
@@ -31,5 +32,5 @@ test("rests on the turf and bears a golf ball at the chosen height", () => {
       assert(Math.hypot(x, y - height - radius, z) >= radius - 1e-12);
     }
   }
-  assert.throws(() => AutoMovieArchetypeGolfTee.create({ height: 0 }), AutoMovieArchetypeRefusal);
+  assertArchetypeRefused(AutoMovieArchetypeGolfTee.create({ height: 0 }));
 });

@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The producer's origin is the turf line. The exposed height is measured to the base of the golf ball at the upward `seat`, with the lip above that plane. The permitted height band describes this provisional planted model. The R&A specifies what a tee does and limits total length, including its buried part. [Equipment Rules, Part 6](https://www.randa.org/en/roe/the-rules-of-equipment/part-6-devices-and-other-equipment)
+The producer's origin is the turf line. The exposed height is measured to the base of the golf ball at the upward `seat`, with the lip above that plane. The permitted height band describes this provisional planted model. An inadmissible height returns a finding at its input path before the tee is built. The R&A specifies what a tee does and limits total length, including its buried part. [Equipment Rules, Part 6](https://www.randa.org/en/roe/the-rules-of-equipment/part-6-devices-and-other-equipment)
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 

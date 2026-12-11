@@ -65,6 +65,7 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 /**
  * The free foot inherits the actual contact pose at either swing boundary. In
@@ -605,7 +606,7 @@ describe("pose exercise", () => {
     const prop: IAutoMovieMotionHumanProp = {
       ...AutoMovieMotionHumanObject.prop(
         "dumbbell",
-        AutoMovieArchetypeDumbbell.create({}),
+        requireArchetypeFixture(AutoMovieArchetypeDumbbell.create({})),
         { at: ZERO, yaw: 0 },
       ),
       held: { subject, side: "right", site: "grip" },

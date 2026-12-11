@@ -3,6 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRack } from "../../gym/AutoMovieArchetypeRack";
 import { RACK_BANDS } from "./RACK_BANDS";
@@ -11,6 +12,8 @@ import { RACK_LIP } from "./RACK_LIP";
 import { RACK_POST } from "./RACK_POST";
 import { RACK_SEAT } from "./RACK_SEAT";
 import { RACK_UNITS } from "./RACK_UNITS";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * A squat rack: two uprights, each with a hook a barbell rests on.
@@ -29,20 +32,25 @@ import { RACK_UNITS } from "./RACK_UNITS";
 export function createRack(
   params: AutoMovieArchetypeRack.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeRack.Affordance,
   AutoMovieArchetypeRack.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRack.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRack.Dimension>(
       "rack",
       RACK_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeRack.Kind = params.kind ?? "squat";
+  if (!Object.hasOwn(RACK_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, RACK_BANDS);
   const d: Record<AutoMovieArchetypeRack.Dimension, number> =
     draw.dimensions(RACK_BANDS[kind], RACK_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const half: number = d.width / 2;
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeRack.Affordance,
@@ -82,5 +90,5 @@ export function createRack(
     width: d.width,
     depth: RACK_HOOK,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

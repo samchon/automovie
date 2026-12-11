@@ -362,4 +362,4 @@ export function siegeStructureControls(
 }
 
 /** The actual public launcher and its current real controls. */
-type Engine = ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>;
+type Engine = Extract<ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>, { success: true }>["value"];

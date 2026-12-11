@@ -3,6 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeGolfClub } from "../../sport/AutoMovieArchetypeGolfClub";
 import { GOLF_CLUB_BANDS } from "./GOLF_CLUB_BANDS";
@@ -11,25 +12,32 @@ import { GOLF_CLUB_HEAD_HEIGHT } from "./GOLF_CLUB_HEAD_HEIGHT";
 import { GOLF_CLUB_SHAFT } from "./GOLF_CLUB_SHAFT";
 import { GOLF_CLUB_UNITS } from "./GOLF_CLUB_UNITS";
 import { splitTwoHandGrip } from "./splitTwoHandGrip";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /** A golf club: a driver, an iron or a putter. */
 export function createGolfClubArchetype(
   params: AutoMovieArchetypeGolfClub.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeGolfClub.Affordance,
   AutoMovieArchetypeGolfClub.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGolfClub.Dimension> =
   new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGolfClub.Dimension>(
     "golfClub",
     GOLF_CLUB_UNITS,
     seed,
     params,
+    errors,
   );
   const kind: AutoMovieArchetypeGolfClub.Kind = params.kind;
+  if (!Object.hasOwn(GOLF_CLUB_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, GOLF_CLUB_BANDS);
   const d: Record<AutoMovieArchetypeGolfClub.Dimension, number> =
   draw.dimensions(GOLF_CLUB_BANDS[kind]);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
   AutoMovieArchetypeGolfClub.Affordance,
   AutoMovieArchetypeGolfClub.Dimension
@@ -101,5 +109,5 @@ export function createGolfClubArchetype(
     ),
     extent: null,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

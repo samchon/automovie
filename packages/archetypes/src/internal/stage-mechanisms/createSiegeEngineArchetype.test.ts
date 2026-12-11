@@ -11,11 +11,13 @@ import { siegeStructureFloor } from "../test/archetypes/siegeStructureFloor";
 import { siegeStructureMass } from "../test/archetypes/siegeStructureMass";
 import { createSiegeEngineArchetype } from "./createSiegeEngineArchetype";
 import { launchSiegeEngineArchetype } from "./launchSiegeEngineArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 test("lets the arm rise past level as far as it was cocked beyond its quarter-turn rest, energy kept", (): void => {
   for (const kind of ["trebuchet", "mangonel"] satisfies ("trebuchet" | "mangonel")[])
     for (const seed of [0, 6]) {
-      const engine = createSiegeEngineArchetype({ kind }, seed);
+      const engine = requireArchetypeFixture(createSiegeEngineArchetype({ kind }, seed));
       const { reach, cocked } = engine.dimensions;
       assert.ok(reach !== undefined && cocked !== undefined, kind);
       assert.equal(reach, 180 + cocked);
@@ -24,7 +26,7 @@ test("lets the arm rise past level as far as it was cocked beyond its quarter-tu
 
 test("weighs the engine at its drawn mass", (): void => {
   for (const kind of ["trebuchet", "mangonel"] satisfies ("trebuchet" | "mangonel")[]) {
-    const engine = createSiegeEngineArchetype({ kind }, 2);
+    const engine = requireArchetypeFixture(createSiegeEngineArchetype({ kind }, 2));
     const mass: number | undefined = engine.dimensions.mass;
     assert.ok(mass !== undefined, kind);
     const sum: number = Object.values(engine.masses).reduce((total: number, part: number): number => total + part, 0);
@@ -33,13 +35,13 @@ test("weighs the engine at its drawn mass", (): void => {
 });
 
 test("refuses an arm far outside its band and draws the same engine for the same seed", (): void => {
-  assert.throws((): unknown => createSiegeEngineArchetype({ kind: "mangonel", armLength: 1000 }), AutoMovieArchetypeRefusal);
-  assert.deepEqual(createSiegeEngineArchetype({ kind: "trebuchet" }, 4).parts, createSiegeEngineArchetype({ kind: "trebuchet" }, 4).parts);
+  assertArchetypeRefused(createSiegeEngineArchetype({ kind: "mangonel", armLength: 1000 }));
+  assert.deepEqual(requireArchetypeFixture(createSiegeEngineArchetype({ kind: "trebuchet" }, 4)).parts, requireArchetypeFixture(createSiegeEngineArchetype({ kind: "trebuchet" }, 4)).parts);
 });
 
 
 describe("createSiegeEngineArchetype fittings", (): void => {
-  type Engine = ReturnType<typeof createSiegeEngineArchetype>;
+  type Engine = Extract<ReturnType<typeof createSiegeEngineArchetype>, { success: true }>["value"];
   type Kind = "trebuchet" | "mangonel";
   const CASES = (["trebuchet", "mangonel"] as const).flatMap((kind) => [0, 3, 7, 12].map((seed) => ({ kind, seed, label: `${kind}/${seed}` })));
 
@@ -93,7 +95,7 @@ describe("createSiegeEngineArchetype fittings", (): void => {
 
   test("keeps the primary arm and axle figures, the stated mass over its solids and every solid above the floor", (): void => {
     for (const { kind, seed, label } of CASES) {
-      const engine = createSiegeEngineArchetype({ kind }, seed);
+      const engine = requireArchetypeFixture(createSiegeEngineArchetype({ kind }, seed));
       const { long, short, height } = figures(kind);
       near(engine.dimensions.armLength!, long, `${label} long arm`);
       near(engine.dimensions.shortArm!, short, `${label} short arm`);
@@ -109,7 +111,7 @@ describe("createSiegeEngineArchetype fittings", (): void => {
 
   test("swings the rigid arm about the shaft between its posts, carrying both folded slings and the open cradle", (): void => {
     for (const { kind, seed, label } of CASES) {
-      const engine = createSiegeEngineArchetype({ kind }, seed);
+      const engine = requireArchetypeFixture(createSiegeEngineArchetype({ kind }, seed));
       const { long, short, height } = figures(kind);
       const r: number = section(kind);
       const d = engine.dimensions;
@@ -160,7 +162,7 @@ describe("createSiegeEngineArchetype fittings", (): void => {
 
   test("hangs the trebuchet's counterweight plumb from the pin on the arm's short end, its pin and windlass on their controls", (): void => {
     for (const { kind, seed, label } of CASES) {
-      const engine = createSiegeEngineArchetype({ kind }, seed);
+      const engine = requireArchetypeFixture(createSiegeEngineArchetype({ kind }, seed));
       const { short, height } = figures(kind);
       const d = engine.dimensions;
       for (const angle of [-d.cocked!, 0, 90, d.release!, d.reach!]) {
@@ -184,7 +186,7 @@ describe("createSiegeEngineArchetype fittings", (): void => {
 
   test("replays every pose in any order without its outputs rewriting the source", (): void => {
     for (const { kind, seed, label } of CASES) {
-      const engine = createSiegeEngineArchetype({ kind }, seed);
+      const engine = requireArchetypeFixture(createSiegeEngineArchetype({ kind }, seed));
       const original: string = JSON.stringify(engine);
       const d = engine.dimensions;
       const angles: number[] = [-d.cocked!, 0, 90, d.release!, d.reach!];
@@ -205,7 +207,7 @@ describe("createSiegeEngineArchetype fittings", (): void => {
 
   test("launches from the cradle at release with the long arm's tip speed, and refuses pin and arm travel past their range", (): void => {
     for (const { kind, seed, label } of CASES) {
-      const engine = createSiegeEngineArchetype({ kind }, seed);
+      const engine = requireArchetypeFixture(createSiegeEngineArchetype({ kind }, seed));
       const release: number = engine.dimensions.release!;
       // An arm turning 120 degrees per second through its release.
       const shot = launchSiegeEngineArchetype(engine, 120);

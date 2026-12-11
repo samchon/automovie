@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { createSiegeEngineArchetype } from "./createSiegeEngineArchetype";
 import { launchSiegeEngineArchetype } from "./launchSiegeEngineArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 test("throws from the pouch at release with the long end's tangential speed ω·L", (): void => {
   for (const kind of ["trebuchet", "mangonel"] satisfies ("trebuchet" | "mangonel")[]) {
-    const engine = createSiegeEngineArchetype({ kind }, 5);
+    const engine = requireArchetypeFixture(createSiegeEngineArchetype({ kind }, 5));
     const rate: number = 180;
     const launch = launchSiegeEngineArchetype(engine, rate);
     const { armLength: length, release } = engine.dimensions;

@@ -8,13 +8,14 @@ import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { UP } from "../world-axes/UP";
 import { FINGER_RING_PIECES } from "./FINGER_RING_PIECES";
 import { createFingerRingArchetype } from "./createFingerRingArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("createFingerRingArchetype", (): void => {
   test("bends the wire round the drawn finger in the XY plane, the finger along Z", (): void => {
-    const model: ReturnType<typeof createFingerRingArchetype> = createFingerRingArchetype(
+    const model: Extract<ReturnType<typeof createFingerRingArchetype>, { success: true }>["value"] = requireArchetypeFixture(createFingerRingArchetype(
       {},
       13,
-    );
+    ));
     const { circumference, wire, mass }: typeof model.dimensions = model.dimensions;
     assert.ok(
       circumference !== undefined && wire !== undefined && mass !== undefined,

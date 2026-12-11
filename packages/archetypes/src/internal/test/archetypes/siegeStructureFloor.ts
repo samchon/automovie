@@ -150,7 +150,7 @@ export function siegeStructureFloor(
 }
 
 /** Actual source and posed public launcher. */
-type Engine = ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>;
+type Engine = Extract<ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>, { success: true }>["value"];
 
 /**
  * Every vertex follows from the actual box dimensions and current rigid

@@ -8,11 +8,12 @@ import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { UP } from "../world-axes/UP";
 import { GLOVE_THICKNESS } from "./GLOVE_THICKNESS";
 import { createGloveArchetype } from "./createGloveArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("createGloveArchetype", (): void => {
   for (const kind of ["fielder", "catcher"] satisfies ("fielder" | "catcher")[])
     test(`lays the ${kind}'s glove flat with the hand in at its heel and the pocket on top`, (): void => {
-      const model: ReturnType<typeof createGloveArchetype> = createGloveArchetype({ kind }, 21);
+      const model: Extract<ReturnType<typeof createGloveArchetype>, { success: true }>["value"] = requireArchetypeFixture(createGloveArchetype({ kind }, 21));
       const { width, length, mass }: typeof model.dimensions = model.dimensions;
       assert.ok(
         width !== undefined && length !== undefined && mass !== undefined,

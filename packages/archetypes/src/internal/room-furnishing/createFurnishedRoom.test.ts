@@ -5,6 +5,7 @@ import type { IAutoMovieEnvironmentModule } from "@automovie/interface";
 import { AutoMovieArchetypeBench } from "../../gym/AutoMovieArchetypeBench";
 import { createFurnishedRoom } from "./createFurnishedRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const CONTEXT: IAutoMovieEnvironmentModule.IContext = {
   id: "room",
@@ -21,7 +22,7 @@ const CONTEXT: IAutoMovieEnvironmentModule.IContext = {
 
 test("measures each piece's own rest box, so a wall piece's back and start side meet the walls", (): void => {
   for (const seed of [1, 2]) {
-    const model = AutoMovieArchetypeBench.create({ kind: "flat" }, seed);
+    const model = requireArchetypeFixture(AutoMovieArchetypeBench.create({ kind: "flat" }, seed));
     const box = measureFurnishRoom(model);
     const result = createFurnishedRoom({
       room: { width: 6, depth: 4 },

@@ -3,11 +3,13 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTightrope } from "../../gym/AutoMovieArchetypeTightrope";
 import { TIGHTROPE_BANDS } from "./TIGHTROPE_BANDS";
 import { TIGHTROPE_POST } from "./TIGHTROPE_POST";
 import { TIGHTROPE_UNITS } from "./TIGHTROPE_UNITS";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A tightrope or slackline: a wire stretched level between two anchor posts.
@@ -26,19 +28,22 @@ import { TIGHTROPE_UNITS } from "./TIGHTROPE_UNITS";
 export function createTightrope(
   params: AutoMovieArchetypeTightrope.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeTightrope.Affordance,
   AutoMovieArchetypeTightrope.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTightrope.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTightrope.Dimension>(
       "tightrope",
       TIGHTROPE_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Record<AutoMovieArchetypeTightrope.Dimension, number> =
     draw.dimensions(TIGHTROPE_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const half: number = d.span / 2;
   const height: number = d.height;
   const builder: AutoMovieArchetypeBuilder<
@@ -80,5 +85,5 @@ export function createTightrope(
     length: d.span,
     aperture: d.diameter,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

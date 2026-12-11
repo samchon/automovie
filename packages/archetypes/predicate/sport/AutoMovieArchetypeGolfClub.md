@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The club extends from its sole toward positive Y. Its grip is a cylinder at the butt end, with a full two-hand contact and individual primary and support sites. The primary grip is nearer the head and the support grip is nearer the butt.
+The club extends from its sole toward positive Y. Its grip is a cylinder at the butt end, with a full two-hand contact and individual primary and support sites. The primary grip is nearer the head and the support grip is nearer the butt. The result returns either this admitted model or all independent invalid dimensions for the selected club.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 

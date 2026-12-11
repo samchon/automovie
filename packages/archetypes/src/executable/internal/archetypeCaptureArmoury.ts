@@ -29,6 +29,7 @@ import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/Archetyp
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
  * The capture catalog's armoury: the firearms, their holsters and magazines,
@@ -60,7 +61,7 @@ export function archetypeCaptureArmoury(): Readonly<
         "magazine",
         AutoMovieArchetypeMagazine.KINDS,
         (kind: AutoMovieArchetypeMagazine.Kind): AutoMovieArchetype =>
-          AutoMovieArchetypeMagazine.create({ kind }),
+          requireArchetypeFixture(AutoMovieArchetypeMagazine.create({ kind })),
       ),
       ...archetypeCaptureKinds(
         "projectile",
@@ -110,7 +111,7 @@ export function archetypeCaptureArmoury(): Readonly<
         (kind: AutoMovieArchetypePolearm.Kind): AutoMovieArchetype =>
           AutoMovieArchetypePolearm.create({ kind }),
       ),
-      pell: AutoMovieArchetypePell.create(),
+      pell: requireArchetypeFixture(AutoMovieArchetypePell.create()),
     }),
   };
 }

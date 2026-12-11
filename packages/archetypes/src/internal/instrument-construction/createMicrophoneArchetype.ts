@@ -3,11 +3,14 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeMicrophone } from "../../music/AutoMovieArchetypeMicrophone";
 import { MICROPHONE_BANDS } from "./MICROPHONE_BANDS";
 import { MICROPHONE_ESTIMATES } from "./MICROPHONE_ESTIMATES";
 import { MICROPHONE_UNITS } from "./MICROPHONE_UNITS";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * A microphone: a handheld vocal microphone, or a tripod boom stand that holds
@@ -16,20 +19,25 @@ import { MICROPHONE_UNITS } from "./MICROPHONE_UNITS";
 export function createMicrophoneArchetype(
   params: AutoMovieArchetypeMicrophone.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeMicrophone.Affordance,
   AutoMovieArchetypeMicrophone.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMicrophone.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMicrophone.Dimension>(
       "microphone",
       MICROPHONE_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeMicrophone.Kind = params.kind;
+  if (!Object.hasOwn(MICROPHONE_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, MICROPHONE_BANDS);
   const d: Partial<Record<AutoMovieArchetypeMicrophone.Dimension, number>> =
     draw.dimensions(MICROPHONE_BANDS[kind], MICROPHONE_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeMicrophone.Affordance,
     AutoMovieArchetypeMicrophone.Dimension
@@ -169,5 +177,5 @@ export function createMicrophoneArchetype(
     extent: null,
     rides: "height",
   });
-  return builder.build(d.mass!);
+  return { success: true, value: builder.build(d.mass!) };
 }

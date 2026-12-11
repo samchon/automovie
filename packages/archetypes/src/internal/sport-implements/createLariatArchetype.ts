@@ -4,6 +4,7 @@ import { type IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeLariat } from "../../sport/AutoMovieArchetypeLariat";
 import { LARIAT_BANDS } from "./LARIAT_BANDS";
@@ -12,6 +13,7 @@ import { LARIAT_COIL_SLACK } from "./LARIAT_COIL_SLACK";
 import { LARIAT_HONDO } from "./LARIAT_HONDO";
 import { LARIAT_SEGMENTS } from "./LARIAT_SEGMENTS";
 import { LARIAT_UNITS } from "./LARIAT_UNITS";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A lariat, a roper's catch rope: a loop running through the hondo, the eye
@@ -21,20 +23,23 @@ import { LARIAT_UNITS } from "./LARIAT_UNITS";
 export function createLariatArchetype(
   params: AutoMovieArchetypeLariat.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeLariat.Affordance,
   AutoMovieArchetypeLariat.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLariat.Dimension> =
   new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLariat.Dimension>(
     "lariat",
     LARIAT_UNITS,
     seed,
     params,
+    errors,
   );
   const d: Record<AutoMovieArchetypeLariat.Dimension, number> = draw.dimensions(
     LARIAT_BANDS,
   );
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
   AutoMovieArchetypeLariat.Affordance,
   AutoMovieArchetypeLariat.Dimension
@@ -157,5 +162,5 @@ export function createLariatArchetype(
     extent: null,
     width: d.loop,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

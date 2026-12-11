@@ -17,6 +17,7 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { standingTransitionsStepOver } from "./standingTransitionsStepOver";
+import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 
 /** A crossing with its expected first foot and clock scale. */
 interface IStepOverRow {
@@ -34,8 +35,8 @@ interface ISwingPlants {
 
 describe("standingTransitionsStepOver", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const model: ReturnType<typeof AutoMovieArchetypeKerb.create> =
-    AutoMovieArchetypeKerb.create({ kind: "kerb", height: 0.1 });
+  const model: Extract<ReturnType<typeof AutoMovieArchetypeKerb.create>, { success: true }>["value"] =
+    requireArchetypeFixture(AutoMovieArchetypeKerb.create({ kind: "kerb", height: 0.1 }));
   const kerb: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "kerb",
     model,

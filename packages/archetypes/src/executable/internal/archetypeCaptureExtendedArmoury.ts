@@ -22,6 +22,7 @@ import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/Archetyp
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
  * Museum armour pieces, both siege engines/arm swings and a field-gun launch.
@@ -43,7 +44,7 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
       "siege",
       AutoMovieArchetypeSiegeEngine.KINDS,
       (kind: AutoMovieArchetypeSiegeEngine.Kind): AutoMovieArchetype =>
-        AutoMovieArchetypeSiegeEngine.create({ kind }),
+        requireArchetypeFixture(AutoMovieArchetypeSiegeEngine.create({ kind })),
     ),
     ),
     "armour-pieces": (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject(
@@ -65,10 +66,10 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
   };
   for (const kind of AutoMovieArchetypeSiegeEngine.KINDS)
     subjects[`siege-${kind}-throw`] = (): IArchetypeCaptureSubject => {
-      const engine: ReturnType<typeof AutoMovieArchetypeSiegeEngine.create> =
-        AutoMovieArchetypeSiegeEngine.create({
+      const engine: Extract<ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>, { success: true }>["value"] =
+        requireArchetypeFixture(AutoMovieArchetypeSiegeEngine.create({
           kind,
-        });
+        }));
       // The pin is drawn over half a second on the minimum-jerk profile, then
       // the arm swings for one exact period of its pendulum.
       const release: number = 0.5;

@@ -9,12 +9,13 @@ import { UP } from "../world-axes/UP";
 import { STAGE_FOOTWEAR_HEEL_SEAT } from "./STAGE_FOOTWEAR_HEEL_SEAT";
 import { STAGE_FOOTWEAR_PROFILES } from "./STAGE_FOOTWEAR_PROFILES";
 import { createStageFootwearArchetype } from "./createStageFootwearArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("createStageFootwearArchetype", (): void => {
   for (const kind of ["shoe", "sock"] satisfies ("shoe" | "sock")[])
     test(`walls the ${kind}'s drawn foot cavity and seats the heel on its sole`, (): void => {
-      const model: ReturnType<typeof createStageFootwearArchetype> =
-        createStageFootwearArchetype({ kind }, 37);
+      const model: Extract<ReturnType<typeof createStageFootwearArchetype>, { success: true }>["value"] =
+        requireArchetypeFixture(createStageFootwearArchetype({ kind }, 37));
       const { length, width, height }: typeof model.dimensions = model.dimensions;
       assert.ok(
         length !== undefined && width !== undefined && height !== undefined,

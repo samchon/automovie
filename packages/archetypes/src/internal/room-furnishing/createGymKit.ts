@@ -33,14 +33,21 @@ export function createGymKit(
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentContribution => {
     const seed: number | undefined = context.seed;
-    const bench: IAutoMovieModel = createBenchArchetype(
+    const benchResult = createBenchArchetype(
       { kind: "flat" },
       seed === undefined ? undefined : deriveArchetypeSeed(seed, "bench"),
     );
-    const dumbbell: IAutoMovieModel = createDumbbellArchetype(
+    const dumbbellResult = createDumbbellArchetype(
       {},
       seed === undefined ? undefined : deriveArchetypeSeed(seed, "dumbbell"),
     );
+    if (!benchResult.success || !dumbbellResult.success)
+      throw new Error([
+        ...(benchResult.success ? [] : benchResult.errors),
+        ...(dumbbellResult.success ? [] : dumbbellResult.errors),
+      ].map((error) => error.reason).join(" "));
+    const bench: IAutoMovieModel = benchResult.value;
+    const dumbbell: IAutoMovieModel = dumbbellResult.value;
     const benchBox: IAutoMoviePropBox = measureFurnishRoom(bench);
     const weightBox: IAutoMoviePropBox = measureFurnishRoom(dumbbell);
     return furnishRoom(context, {
