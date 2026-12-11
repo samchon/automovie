@@ -255,20 +255,21 @@ export namespace AutoMovieCliCaptureTypes {
   }
 
   /** Verified evidence or the reason a requested frame could not be opened. */
-  export type RetainedFrame =
-    | IAutoMovieResult.ISuccess<IRetainedPicture, RetainedFrameError>
-    | IUnavailableFrame;
+  export type RetainedFrame = IAutoMovieResult<IRetainedFrameValue, RetainedFrameError>;
 
   /** Finding for a frame whose PNG or recorded identity could not be verified. */
   export type RetainedFrameError = IAutoMovieInspectionError<"retained-frame">;
 
-  /** The native frame requested by a lookup. */
-  export interface IRetainedFrameAddress {
+  /** The requested address and its verified picture, when available. */
+  export interface IRetainedFrameValue {
+    /** Native frame index within the requested source. */
     readonly frame: number;
+    /** The authenticated PNG, or null when it could not be verified. */
+    readonly picture: IRetainedPicture | null;
   }
 
   /** Original retained PNG and its checked file identity. */
-  export interface IRetainedPicture extends IRetainedFrameAddress {
+  export interface IRetainedPicture {
     /** Absolute path of the stored PNG. */
     readonly file: string;
     /** SHA-256 of the bytes returned. */
@@ -286,7 +287,7 @@ export namespace AutoMovieCliCaptureTypes {
 
   /** Missing, ambiguous, or unverifiable picture at a requested address. */
   export type IUnavailableFrame = IAutoMovieResult.IFailure<
-    IRetainedFrameAddress,
+    IRetainedFrameValue,
     RetainedFrameError
   >;
 

@@ -124,19 +124,20 @@ function videoClock(
 ): ReadonlyMap<number, IAutoMovieDeliveryContentAudit.ITimestamp> {
   const clock: AutoMovieEngineCaptureRecord.IRetainedVideoClock | undefined =
     stored.type === "video" ? stored.clock : undefined;
-  if (clock?.success === false && clock.reason === "invalid-frame")
+  const retained = clock?.value;
+  if (retained?.type === "unusable" && retained.reason === "invalid-frame")
     throw new Error(
       "The retained decoder clock contains an invalid or duplicate native frame.",
     );
   if (
-    clock?.success !== true ||
-    clock.fileSha256 !== source.fileSha256 ||
-    clock.streamIndex !== source.streamIndex
+    retained?.type !== "exact" ||
+    retained.fileSha256 !== source.fileSha256 ||
+    retained.streamIndex !== source.streamIndex
   )
     throw new Error(
       "The retained record has no exact decoder clock for the expected file and stream.",
     );
-  return clock.times;
+  return retained.times;
 }
 
 /**
@@ -188,7 +189,7 @@ async function readPicture(
   ): AutoMovieCliCaptureTypes.IUnavailableFrame {
     return {
       success: false,
-      value: { frame },
+      value: { frame, picture: null },
       errors: [{
         domain: "inspection",
         kind: "retained-frame",
@@ -239,11 +240,13 @@ async function readPicture(
     success: true,
     value: {
       frame,
-      file,
-      fileSha256: row.fileSha256,
-      bytes,
-      inspection,
-      ...(presentation === undefined ? {} : { presentation }),
+      picture: {
+        file,
+        fileSha256: row.fileSha256,
+        bytes,
+        inspection,
+        ...(presentation === undefined ? {} : { presentation }),
+      },
     },
   };
 }

@@ -513,13 +513,15 @@ export async function renderVideoImplementation(
             run,
           );
         const videoStream: IAutoMovieDeliveryContentAudit.IStream =
-          streamedReferenceVideo.success
+          streamedReferenceVideo.success && streamedReferenceVideo.value !== null
             ? (await readDeliveryDecode(streamedReferenceVideo.value, expected))
                 .video
             : {
                 success: false,
                 type: "uncovered",
-                reason: streamedReferenceVideo.errors.map(({ reason }) => reason).join("\n"),
+                reason: streamedReferenceVideo.success
+                  ? "The video reference decode has no verified log"
+                  : streamedReferenceVideo.errors.map(({ reason }) => reason).join("\n"),
               };
         const firstInput: number = attempt.args.indexOf("-i");
         const secondInput: number =
@@ -721,9 +723,10 @@ export async function renderVideoImplementation(
 }
 
 /** Result of the parallel streaming reference video decode pass. */
-type IStreamedReferenceVideo =
-  | IAutoMovieResult.ISuccess<string, IAutoMovieInspectionError<"delivery-decode">>
-  | IAutoMovieResult.IFailure<null, IAutoMovieInspectionError<"delivery-decode">>;
+type IStreamedReferenceVideo = IAutoMovieResult<
+  string | null,
+  IAutoMovieInspectionError<"delivery-decode">
+>;
 
 /** Report the reference stream that could not be decoded during encoding. */
 function refusedReferenceVideo(reason: string): IStreamedReferenceVideo {

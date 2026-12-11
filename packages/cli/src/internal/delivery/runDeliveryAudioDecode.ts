@@ -36,11 +36,13 @@ export async function runDeliveryAudioDecode(
     path,
     streamIndex,
   );
-  if (!track.success)
+  if (!track.success || track.value === null)
     return {
       success: false,
       type: "uncovered",
-      reason: track.errors.map(({ reason }) => reason).join("\n"),
+      reason: track.success
+        ? "The audio track has no verified presented timing"
+        : track.errors.map(({ reason }) => reason).join("\n"),
     };
   return decodeDeliveryAudio(
     binary,

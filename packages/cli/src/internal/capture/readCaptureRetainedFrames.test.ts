@@ -143,11 +143,13 @@ describe("readCaptureRetainedFrames", () => {
           success: true,
           value: {
             frame: 3,
-            file: path.join(root, "frame-3.png"),
-            fileSha256: hash(still),
-            bytes: still,
-            inspection: "",
-            presentation: { ticks: 500, timeBase: [1, 1000] },
+            picture: {
+              file: path.join(root, "frame-3.png"),
+              fileSha256: hash(still),
+              bytes: still,
+              inspection: "",
+              presentation: { ticks: 500, timeBase: [1, 1000] },
+            },
           },
         },
         unavailable(4, "The stored PNG does not match its byte digest."),
@@ -301,10 +303,12 @@ describe("readCaptureRetainedFrames", () => {
         success: true,
         value: {
           frame: 3,
-          file: path.join(root, "frame-3.png"),
-          fileSha256: hash(still),
-          bytes: still,
-          inspection,
+          picture: {
+            file: path.join(root, "frame-3.png"),
+            fileSha256: hash(still),
+            bytes: still,
+            inspection,
+          },
         },
       });
       assert.deepEqual((await lookup("subject=hero")).frames, [expected("")]);
@@ -319,7 +323,7 @@ describe("readCaptureRetainedFrames", () => {
 function unavailable(frame: number, reason: string): AutoMovieCliCaptureTypes.IUnavailableFrame {
   return {
     success: false,
-    value: { frame },
+    value: { frame, picture: null },
     errors: [{
       domain: "inspection", kind: "retained-frame", severity: "error",
       path: `frames[${frame}]`, value: frame,

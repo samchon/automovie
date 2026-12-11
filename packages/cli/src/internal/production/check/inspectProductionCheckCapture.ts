@@ -59,7 +59,7 @@ export async function inspectProductionCheckCapture(
       }).join("\n"),
     );
   const capture = observation.value;
-  if (capture.subject !== check.subject)
+  if (capture === null || capture.subject !== check.subject)
     return absent("Capture the selected subject with its diagnostic enabled.");
 
   const at: IAutoMovieProductionCheck.ICaptureTime = check.at;

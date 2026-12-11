@@ -9,19 +9,24 @@ export function printCaptureRetainedFrames(
   write: (text: string) => void,
   found: AutoMovieCliCaptureTypes.IRetainedFrames,
 ): number {
+  let status: number = 0;
   write(
     JSON.stringify({
       requested: found.requested,
       truncated: found.truncated,
       frames: found.frames.map((frame) => {
-        if (!frame.success)
+        const { frame: index, picture } = frame.value;
+        if (!frame.success || picture === null) {
+          status = 1;
           return {
             success: false,
-            frame: frame.value.frame,
-            reason: frame.errors.map(({ reason }) => reason).join("\n"),
+            frame: index,
+            reason: frame.success
+              ? "The retained frame contains no verified PNG."
+              : frame.errors.map(({ reason }) => reason).join("\n"),
           };
-        const { frame: index, file, fileSha256, inspection, presentation } =
-          frame.value;
+        }
+        const { file, fileSha256, inspection, presentation } = picture;
         return {
           success: true,
           frame: index,
@@ -33,9 +38,5 @@ export function printCaptureRetainedFrames(
       }),
     }) + "\n",
   );
-  return found.frames.some(
-    (frame: AutoMovieCliCaptureTypes.RetainedFrame): boolean => !frame.success,
-  )
-    ? 1
-    : 0;
+  return status;
 }
