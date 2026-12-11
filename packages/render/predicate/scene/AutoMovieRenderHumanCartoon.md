@@ -2,21 +2,21 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Each admitted label has its FACS number in the declaration. The runtime table supplies the public readonly unit list.
+Each admitted label has its FACS number in the declaration. The public tuple gives the same names at runtime.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-The literal union gives each supported semantic activation one name. The number table satisfies a complete record of the union, so a missing name or unsupported label is rejected at compile time.
+The literal union gives each supported semantic activation one name. The tuple checks every element against the union, and the public declaration checks that the union is covered by the tuple. A missing name or unsupported label fails either check.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-The union names the channels this drawing consumes. The separate list exposes those same channels for caller enumeration without exporting the internal numeric lookup.
+The union names the channels this drawing consumes. Its public tuple exposes those same channels for enumeration and supplies the face builder's lookup.
 
 # src/scene/AutoMovieRenderHumanCartoon.ts#AutoMovieRenderHumanCartoon.SUPPORTED_UNITS
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The list is documented as the exact names accepted by the drawing and is frozen when the runtime table is read.
+The frozen tuple contains the exact names accepted by the drawing in driver evaluation order.
 
 # src/scene/AutoMovieRenderHumanCartoon.ts#AutoMovieRenderHumanCartoon.IExpressionMouth
 

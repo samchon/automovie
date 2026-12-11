@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
-import { CARTOON_ACTION_UNIT_NUMBERS } from "./CARTOON_ACTION_UNIT_NUMBERS";
+import { CARTOON_ACTION_UNIT_SET } from "./CARTOON_ACTION_UNIT_SET";
 import { CARTOON_EYE_SPHERE_TEMPLATE } from "./CARTOON_EYE_SPHERE_TEMPLATE";
 import { CARTOON_PUPIL_SPHERE_TEMPLATE } from "./CARTOON_PUPIL_SPHERE_TEMPLATE";
 import type { IBuildHumanCartoonFaceResult } from "./IBuildHumanCartoonFaceResult";
@@ -75,7 +75,7 @@ export function buildHumanCartoonFace(
     actions.set(unit, pair);
     if (
       value !== 0 &&
-      !Object.hasOwn(CARTOON_ACTION_UNIT_NUMBERS, unit) &&
+      !CARTOON_ACTION_UNIT_SET.has(unit) &&
       !unsupported.includes(unit)
     )
       unsupported.push(unit);

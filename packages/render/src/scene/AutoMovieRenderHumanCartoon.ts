@@ -1,7 +1,7 @@
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { CARTOON_ACTION_UNIT_NUMBERS } from "../internal/polygon-body/CARTOON_ACTION_UNIT_NUMBERS";
+import { CARTOON_ACTION_UNITS } from "../internal/polygon-body/CARTOON_ACTION_UNITS";
 import { buildHumanCartoonFace } from "../internal/polygon-body/buildHumanCartoonFace";
 import { prepareCartoonFaceDriver } from "../internal/polygon-body/prepareCartoonFaceDriver";
 
@@ -39,9 +39,10 @@ export namespace AutoMovieRenderHumanCartoon {
     | "eyesClosed";
 
   /** The exact names accepted in {@link IUnitIntensity}. */
-  export const SUPPORTED_UNITS: readonly ActionUnit[] = Object.freeze(
-    Object.keys(CARTOON_ACTION_UNIT_NUMBERS) as ActionUnit[],
-  );
+  export const SUPPORTED_UNITS: ActionUnit extends
+    (typeof CARTOON_ACTION_UNITS)[number]
+    ? typeof CARTOON_ACTION_UNITS
+    : never = CARTOON_ACTION_UNITS;
 
   /** A timed expression with finite seconds and jaw displacements. */
   export interface IFaceCue {
