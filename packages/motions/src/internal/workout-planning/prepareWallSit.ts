@@ -80,7 +80,7 @@ export function prepareWallSit(
     target: { type: "site", site: "lowerBack" },
   })(0).position;
   const seat: IAutoMovieVector3 = { ...back, y: back.y - context.body.measure.thigh };
-  const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.surfacePatch(context, {
+  const patch: ReturnType<typeof AutoMovieMotionHumanFrame.surfacePatch> = AutoMovieMotionHumanFrame.surfacePatch(context, {
     of: wall,
     placement: {
       type: "nearest",
@@ -91,6 +91,8 @@ export function prepareWallSit(
     },
     axis: "on",
   });
+  if (!patch.success) return patch;
+  const target: IAutoMovieMotionFrameTarget = patch.value;
   const phases: IAutoMovieMotionHumanPhases<WallSitInstant> = AutoMovieMotionHumanPhases.sequence<
     "enter" | "seated" | "release",
     "relax"

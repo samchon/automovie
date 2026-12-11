@@ -310,13 +310,13 @@ describe("AutoMovieMotionHumanStageFight aim", () => {
       { target, manner: { variation: 1 } },
       "stage-fight-aim",
     );
-    const offset = AutoMovieMotionHumanVariation.strike(context, {
+    const offset: NonNullable<ReturnType<typeof AutoMovieMotionHumanVariation.strike>["value"]> = requireMotionValue(AutoMovieMotionHumanVariation.strike(context, {
       key: "slap",
       radius:
         context.performer("b").body.surfaces.regions.cheekLeft.radius ?? 0,
       scatter: 0,
       manner: { variation: 1 },
-    });
+    }));
     const slap: IAutoMovieMotionHumanPrepared =
       requireMotionValue(AutoMovieMotionHumanStageFight.slap(context));
     assert.deepEqual(

@@ -1,11 +1,12 @@
 import type {
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLexiconStageFightParams,
   IAutoMovieMotionHumanStageProp,
   IAutoMovieMotionHumanTouch,
-  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionTarget,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../authoring/AutoMovieMotionHumanDominance";
@@ -90,12 +91,11 @@ export namespace AutoMovieMotionHumanStageFight {
   ): ReturnType<typeof strike> {
     return strike(context, {
       ...context.params,
-      target: aim(context, context.params.target, "slap"),
       effector: "palm",
       kind: "tap",
       count: 1,
       tangent: "across",
-    });
+    }, "slap");
   }
 
   /**
@@ -117,12 +117,11 @@ export namespace AutoMovieMotionHumanStageFight {
   ): ReturnType<typeof strike> {
     return strike(context, {
       ...context.params,
-      target: aim(context, context.params.target, "backhand"),
       effector: "handBack",
       kind: "tap",
       count: 1,
       tangent: "across",
-    });
+    }, "backhand");
   }
 
   /**
@@ -145,10 +144,9 @@ export namespace AutoMovieMotionHumanStageFight {
   ): ReturnType<typeof strike> {
     return strike(context, {
       ...context.params,
-      target: aim(context, context.params.target, "poke"),
       effector: "forefinger",
       kind: "tap",
-    });
+    }, "poke");
   }
 
   /**
@@ -173,11 +171,10 @@ export namespace AutoMovieMotionHumanStageFight {
   ): ReturnType<typeof strike> {
     return strike(context, {
       ...context.params,
-      target: aim(context, context.params.target, "shove"),
       effector: "palm",
       kind: "press",
       count: 1,
-    });
+    }, "shove");
   }
 
   /**
@@ -202,13 +199,12 @@ export namespace AutoMovieMotionHumanStageFight {
   ): ReturnType<typeof strike> {
     return strike(context, {
       ...context.params,
-      target: aim(context, context.params.target, "stageSlap"),
       effector: "palm",
       kind: "tap",
       count: 1,
       tangent: "across",
       clear: 0.5,
-    });
+    }, "stageSlap");
   }
 
   /**
@@ -265,16 +261,21 @@ export namespace AutoMovieMotionHumanStageFight {
 
   /** Plan the row on the touch law with the named or dominant hand. */
   function strike(
-    context: IAutoMovieMotionHumanActionContext<object>,
+    context: IAutoMovieMotionHumanActionContext<{ manner?: IAutoMovieMotionHumanTouch.IParams["manner"] }>,
     params: IAutoMovieMotionHumanTouch.IParams,
+    key: string,
   ): ReturnType<typeof AutoMovieMotionHumanTouch.touch> {
-    return AutoMovieMotionHumanTouch.touch({
+    const aimed: ReturnType<typeof aim> = aim(context, params.target, key);
+    if (!aimed.success) return aimed;
+    const prepared: ReturnType<typeof AutoMovieMotionHumanTouch.touch> = AutoMovieMotionHumanTouch.touch({
       ...context,
       params: {
         ...params,
+        target: aimed.value,
         hand: AutoMovieMotionHumanDominance.hand(context, params.hand),
       },
     });
+    return aimed.warnings === undefined ? prepared : { ...prepared, warnings: [...aimed.warnings, ...(prepared.warnings ?? [])] };
   }
 
   /**
@@ -288,10 +289,10 @@ export namespace AutoMovieMotionHumanStageFight {
     }>,
     target: IAutoMovieMotionTarget,
     key: string,
-  ): IAutoMovieMotionTarget {
+  ): IAutoMovieResult<IAutoMovieMotionTarget, IAutoMovieMotionError, null> {
     const variation: number = context.params.manner?.variation ?? 0;
-    if (target.kind !== "person" || variation <= 0) return target;
-    const spread: IAutoMovieMotionHumanVariation.ITangent =
+    if (target.kind !== "person" || variation <= 0) return { success: true, value: target };
+    const spread: ReturnType<typeof AutoMovieMotionHumanVariation.strike> =
       AutoMovieMotionHumanVariation.strike(context, {
         key,
         radius:
@@ -306,10 +307,11 @@ export namespace AutoMovieMotionHumanStageFight {
             : { consistency: context.params.manner.consistency }),
         },
       });
+    if (!spread.success) return spread;
     const tangent: IAutoMovieHumanoidSurfaces.ITangent = {
-      up: (target.tangent?.up ?? 0) + spread.up,
-      out: (target.tangent?.out ?? 0) + spread.out,
+      up: (target.tangent?.up ?? 0) + spread.value.up,
+      out: (target.tangent?.out ?? 0) + spread.value.out,
     };
-    return { ...target, tangent };
+    return { ...spread, value: { ...target, tangent } };
   }
 }

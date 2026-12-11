@@ -98,7 +98,7 @@ export function prepareHumanStrikePunch(
   // bounded by its radius, spread by the manner's variation and read at its
   // aim skill. The limb's own endpoint scatter is the strike's
   // (`Weapon.strike`), so none is joined here. An authored aim replaces it.
-  const spread: IAutoMovieMotionHumanVariation.ITangent | undefined =
+  const scattered: ReturnType<typeof AutoMovieMotionHumanVariation.strike> | undefined =
     p.at.kind === "person" &&
     typeof p.accuracy !== "object" &&
     (p.manner?.variation ?? 0) > 0
@@ -116,6 +116,8 @@ export function prepareHumanStrikePunch(
           },
         })
       : undefined;
+  if (scattered?.success === false) return scattered;
+  const spread: IAutoMovieMotionHumanVariation.ITangent | undefined = scattered?.value;
   // The spread is laid around the author's own point on the region, its
   // `tangent`, as one point on the body's curved surface: the point the
   // struck region's audit reads (`prepareStrikingRegion`).
@@ -265,9 +267,10 @@ export function prepareHumanStrikePunch(
   const publish = (context as IAutoMovieMotionHumanActionContext & IHumanPlacementBasisContext)[HUMAN_PLACEMENT_BASIS];
   // A simultaneous partner aiming at this body can read the settled entry,
   // shift and trunk while the arm fits to the partner's moving target.
-  return publish === undefined || p.at.kind !== "person"
+  const prepared: ReturnType<typeof finish> = publish === undefined || p.at.kind !== "person"
     ? finish(() => false)
     : publish(over, phases.end, finish);
+  return scattered?.warnings === undefined ? prepared : { ...prepared, warnings: [...scattered.warnings, ...(prepared.warnings ?? [])] };
 
   function finish(borrowed: () => boolean): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
     try {

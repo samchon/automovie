@@ -52,7 +52,7 @@ export function measurePhaseLength(
     return measured(readScaledPhaseLength(context, axis, length));
   if (length.type === "action-tempo")
     return measured(admitPhaseDuration(axis, length.seconds * (context.tempo ?? 1)));
-  const timed: IAutoMovieMotionHumanVariation.IAccurate =
+  const timed: ReturnType<typeof AutoMovieMotionHumanVariation.accuracy> =
     length.type === "aimed"
       ? AutoMovieMotionHumanVariation.accuracy(context, {
           distance: length.reach,
@@ -62,7 +62,8 @@ export function measurePhaseLength(
           distance: length.reach,
           target: 0,
         });
-  return { success: true, value: { duration: timed.duration, uses: timed.uses } };
+  if (!timed.success) return timed;
+  return { ...timed, value: { duration: timed.value.duration, uses: timed.value.uses } };
 
   function measured(
     duration: IAutoMovieResult<number, IAutoMovieMotionError, null>,

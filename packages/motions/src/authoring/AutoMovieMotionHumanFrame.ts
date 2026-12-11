@@ -96,7 +96,7 @@ export namespace AutoMovieMotionHumanFrame {
     subject: string,
     site: string,
     share: number,
-  ): number {
+  ): ReturnType<typeof frameAffordanceDistance> {
     return frameAffordanceDistance(context, subject, site, share);
   }
 
@@ -186,7 +186,7 @@ export namespace AutoMovieMotionHumanFrame {
   export function surfacePatch(
     context: Pick<IAutoMovieMotionHumanActionContext, "series">,
     props: IAutoMovieMotionHumanFrame.ISurfacePatch,
-  ): IAutoMovieMotionFrameTarget {
+  ): ReturnType<typeof prepareHumanSurfacePatchTarget> {
     return prepareHumanSurfacePatchTarget(context, props);
   }
 

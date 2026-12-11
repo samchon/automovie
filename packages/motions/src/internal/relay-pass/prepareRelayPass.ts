@@ -2,12 +2,13 @@ import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/eng
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRelayPass,
   IAutoMovieVector3,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -16,7 +17,7 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * The upsweep's palm attitude in the runner's root frame: the palm's outward
@@ -51,31 +52,31 @@ const UPSWEEP = { x: 0, y: Math.SQRT1_2, z: -Math.SQRT1_2, w: 0 } as const;
  */
 export function prepareRelayPass(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelayPass.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const params: IAutoMovieMotionHumanRelayPass.IParams = context.params;
   for (const axis of ["baton", "end"] as const)
     if (params[axis] !== undefined)
-      throw createHumanMotionAbort({
+      return humanValidationFailure(context, [{
         kind: "parameter",
         axis,
         value: params[axis],
         reason:
           "a worn baton needs a public command that puts a worn prop on the outgoing hand at an instant, which does not exist yet",
         fix: "mime the pass: leave `baton` and `end` absent",
-      });
+      }]);
   const side: AutoMovieHumanSide = params.hand ?? "right";
   const partnerSide: AutoMovieHumanSide = params.partnerHand ?? side;
   const at: number = params.time - context.offset;
   const outgoing: boolean = params.role === "outgoing";
   if (outgoing && params.palm === undefined)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "palm",
       value: params.palm,
       reason:
         "no measured study places the outgoing runner's open palm, so the author must",
       fix: "give the palm's centre from the pelvis along the runner's root frame, metres",
-    });
+    }]);
   const target: IAutoMovieMotionFrameTarget = outgoing
     ? {
         type: "offset",
@@ -113,12 +114,14 @@ export function prepareRelayPass(
     target,
     effector: goal.effector,
   })(Math.max(at, 0)).travel;
-  const reach: number = AutoMovieMotionHumanVariation.transport(context, {
+  const transported: ReturnType<typeof AutoMovieMotionHumanVariation.transport> = AutoMovieMotionHumanVariation.transport(context, {
     distance: travel,
     target: 0,
-  }).duration;
+  });
+  if (!transported.success) return transported;
+  const reach: number = transported.value.duration;
   if (at < reach)
-    throw createHumanMotionAbort({
+    return { ...humanValidationFailure(context, [{
       kind: "parameter",
       axis: "time",
       value: params.time,
@@ -130,14 +133,13 @@ export function prepareRelayPass(
       },
       reason: `the pass at ${params.time.toFixed(3)} s leaves the arm ${Math.max(at, 0).toFixed(3)} s from the run's start, less than its ${reach.toFixed(3)} s reach`,
       fix: "pass later in the run, or start the run earlier",
-    });
-  if (params.zone !== undefined) checkZone(context, params.zone, at);
+    }], at), ...notices() };
+  const zone: ReturnType<typeof checkZone> | undefined = params.zone === undefined ? undefined : checkZone(context, params.zone, at);
+  if (zone?.success === false) return { ...zone, ...notices(zone) };
   const hold: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "handover.hold",
   }).value;
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "run" | "reach" | "pass" | "back" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"run" | "reach" | "pass" | "back">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "run", length: at - reach, fixed: true, event: false },
       { name: "reach", length: { type: "at", time: at } },
@@ -145,7 +147,9 @@ export function prepareRelayPass(
       { name: "back", length: { type: "transport", reach: travel } },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  if (!timed.success) return { ...timed, ...notices(zone, timed) };
+  const phases: IAutoMovieMotionHumanPhases<"start" | "run" | "reach" | "pass" | "back" | "end"> = timed.value;
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "relayPass",
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -174,6 +178,17 @@ export function prepareRelayPass(
       }),
     ],
   });
+  return { ...prepared, ...notices(zone, timed, prepared) };
+
+  function notices(
+    ...results: readonly (Pick<ReturnType<typeof prepareRelayPass>, "warnings"> | undefined)[]
+  ): Pick<ReturnType<typeof prepareRelayPass>, "warnings"> {
+    const warnings: readonly IAutoMovieMotionError[] = [
+      ...(transported.warnings ?? []),
+      ...results.flatMap((result: Pick<ReturnType<typeof prepareRelayPass>, "warnings"> | undefined): readonly IAutoMovieMotionError[] => result?.warnings ?? []),
+    ];
+    return warnings.length === 0 ? {} : { warnings };
+  }
 }
 
 /**
@@ -184,10 +199,10 @@ function checkZone(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelayPass.IParams>,
   zone: IAutoMovieMotionHumanRelayPass.IZone,
   at: number,
-): void {
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const root: IAutoMovieVector3 | undefined =
     context.carrier?.frame(at).transform.position;
-  if (root === undefined) return;
+  if (root === undefined) return { success: true, value: undefined };
   const lane: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(zone.to, zone.from);
   const along: number =
     AutoMovieEngineVector3.dot(
@@ -195,11 +210,12 @@ function checkZone(
       lane,
     ) / AutoMovieEngineVector3.dot(lane, lane);
   if (along < 0 || along > 1)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "zone",
       value: zone,
       reason: `${context.subject} is ${(along * 100).toFixed(0)} % along the takeover zone at the pass, outside it`,
       fix: "pass at a second the runs put both runners inside the zone",
-    });
+    }], at, root);
+  return { success: true, value: undefined };
 }
