@@ -26,6 +26,7 @@ import type {
 
 import {
   AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanFace,
   AutoMovieMotionHumanRefusal,
 } from "../index";
@@ -492,5 +493,43 @@ describe("everyday hand to face", () => {
     }
     assert.ok(nclose(flexion(instant(bow, "atNose")) - flexion(0), 12));
     assert.ok(nclose(flexion(bow.end), flexion(0)));
+  });
+
+  /**
+   * Check the puff's dwell, bilateral face contact, and free-hand fanning.
+   *
+   * @evidence contracts/development/testing.md#behavioral-verification The public daily templates report the puff's clock, the two cheek contacts and the six-beat wave's event sequence.
+   * @evidence contracts/development/testing.md#independent-expectations The puff interval comes from the cited studies and the cheek names come from the staged gesture.
+   */
+  test("Smoking, cream and fanning preserve their distinct timing and contacts", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+    const smoke: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFace.smoke(context);
+    const dwell: number = instant(smoke, "relax") - instant(smoke, "strokeEnd");
+    assert.equal(smoke.decisive, "atMouth");
+    assert.ok(dwell >= 1.6 && dwell <= 2.1);
+    assert.deepEqual(AutoMovieMotionHumanFace.smoke(context).events, smoke.events);
+
+    const cream: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFace.applyCream({
+      ...context,
+      params: { hand: "left" },
+    });
+    assert.equal(cream.decisive, "atFace");
+    assert.deepEqual(
+      cream.contacts.flatMap(({ part, support }) =>
+        support.kind === "person" && (part === "leftHand" || part === "rightHand")
+          ? [`${part}:${support.region}`]
+          : [],
+      ).sort(),
+      ["leftHand:cheekLeft", "rightHand:cheekRight"],
+    );
+    const fan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFace.fanSelf(context);
+    const wave: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanEveryday.gesture({
+      ...context,
+      params: { kind: "wave", count: 6 },
+    });
+    assert.deepEqual(fan.events, wave.events);
+    assert.equal(fan.end, wave.end);
+    assert.deepEqual(fan.holds, []);
   });
 });
