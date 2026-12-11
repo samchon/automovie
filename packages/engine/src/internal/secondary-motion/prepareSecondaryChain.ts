@@ -161,11 +161,13 @@ export function prepareSecondaryChain(
     },
   );
 
-  function sample(t: number): IAutoMovieSecondaryChain.IPose {
-    const anchor: IAutoMovieTransform = anchorAt(t);
+  function sample(
+    t: number,
+    anchor: IAutoMovieTransform = anchorAt(t),
+  ): IAutoMovieSecondaryChain.IPose {
     const centre: IAutoMovieQuaternion = rotationAt(t);
     const colliders: readonly ProjectSecondaryCollider[] =
-      collidersAt?.(t).map(prepareProjectSecondaryCollider) ?? [];
+      collidersAt?.(t, anchor).map(prepareProjectSecondaryCollider) ?? [];
     const index: number = t <= first ? -1 : t >= last ? count : locate(t);
     const local: number = index < 0 ? 0 : t - times[index]!;
     const segments: IAutoMovieSecondaryChain.ISegment[] = [];

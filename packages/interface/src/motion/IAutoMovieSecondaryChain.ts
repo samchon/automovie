@@ -73,9 +73,10 @@ export namespace IAutoMovieSecondaryChain {
 
     /**
      * The world colliders at a film second, resolved in order; none when
-     * absent.
+     * absent. The supplied anchor is the frame used to place the chain at
+     * that second.
      */
-    colliders?: (t: number) => readonly ICollider[];
+    colliders?: (t: number, anchor: IAutoMovieTransform) => readonly ICollider[];
 
     /**
      * World air velocity in metres per second at a point and film second.
@@ -133,9 +134,10 @@ export namespace IAutoMovieSecondaryChain {
   export interface IPrepared {
     /**
      * The chain at a film second; the same for repeated and shuffled reads and
-     * for any read rate.
+     * for any read rate. Supply the already evaluated anchor for that second
+     * when the caller has it. Otherwise the chain reads its anchor callback.
      */
-    sample: (t: number) => IPose;
+    sample: (t: number, anchor?: IAutoMovieTransform) => IPose;
   }
 
   /** The prepared chain or every independent invalid input. */
