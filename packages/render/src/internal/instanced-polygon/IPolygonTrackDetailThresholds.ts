@@ -12,7 +12,6 @@ export interface IPolygonTrackDetailThresholds {
   /**
    * Integer frame-rate divisor applied in the `distant` detail level.
    *
-   * @minimum 2
    * @multipleOf 1
    */
   readonly distantRateDivisor: number;
