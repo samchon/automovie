@@ -20,6 +20,8 @@ export namespace IAutoMovieSweptCapsuleCollision {
     /**
      * Positive world radius in metres. A degenerate segment can describe a
      * sphere.
+     *
+     * @exclusiveMinimum 0
      */
     radius: number;
     /** The source's authority for the supplied solid over this interval. */
@@ -36,7 +38,11 @@ export namespace IAutoMovieSweptCapsuleCollision {
     startSeconds: number;
     /** Inclusive end, strictly later than start, on the same clock. */
     endSeconds: number;
-    /** Nonnegative depth allowed throughout this interval. */
+    /**
+     * Nonnegative depth allowed throughout this interval.
+     *
+     * @minimum 0
+     */
     maxPenetration: number;
     /** Maximum intervals whose bound and optional centre sample can be examined. */
     maxIntervals: number;

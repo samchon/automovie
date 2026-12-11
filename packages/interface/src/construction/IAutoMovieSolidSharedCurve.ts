@@ -63,7 +63,11 @@ export namespace IAutoMovieSolidSharedCurve {
     /** Points over one turn at the clocks `2 pi i / count`, at least 8. */
     count: number;
 
-    /** Largest distance of a loop point from the part, mm, positive. */
+    /**
+     * Largest distance of a loop point from the part, mm, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     tolerance: number;
 
     /**

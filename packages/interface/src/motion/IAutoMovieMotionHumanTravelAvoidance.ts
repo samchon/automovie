@@ -19,7 +19,11 @@ export namespace IAutoMovieMotionHumanTravelAvoidance {
     /** Its centre, world metres. The floor coordinate is ignored. */
     at: IAutoMovieVector3;
 
-    /** Physical radius, metres, positive. */
+    /**
+     * Physical radius, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     radius: number;
   }
 }

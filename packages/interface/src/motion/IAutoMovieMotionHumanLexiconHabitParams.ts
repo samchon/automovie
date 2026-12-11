@@ -86,7 +86,11 @@ export interface IAutoMovieMotionHumanLexiconHabitParams {
    * head bowed by the authored angle as the hand arrives.
    */
   blowNose: Omit<IAutoMovieMotionHumanHandToFace.IParams, "kind"> & {
-    /** Positive degrees of forward head flexion. */
+    /**
+     * Positive degrees of forward head flexion.
+     *
+     * @exclusiveMinimum 0
+     */
     head: number;
   };
 

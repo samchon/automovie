@@ -53,6 +53,8 @@ export namespace IAutoMovieMotionHumanAthletics {
     /**
      * The drive from the gun to the front block's exit, seconds, positive; the
      * action ends at the gun when absent.
+     *
+     * @exclusiveMinimum 0
      */
     drive?: number;
 

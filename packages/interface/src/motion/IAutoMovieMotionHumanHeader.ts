@@ -28,10 +28,18 @@ export namespace IAutoMovieMotionHumanHeader {
      */
     target?: IAutoMovieMotionTarget;
 
-    /** Seconds from the act's start to the contact; positive. */
+    /**
+     * Seconds from the act's start to the contact; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     impact: number;
 
-    /** Seconds from the contact back to the stance; positive. */
+    /**
+     * Seconds from the contact back to the stance; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     recovery: number;
 
     /** The ball's launch speed along the line, m/s; a contact only when absent. */

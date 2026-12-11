@@ -85,7 +85,11 @@ export namespace IAutoMovieCaptureCellRecord {
      */
     hash: string;
 
-    /** Lowercase hexadecimal SHA-256 of the stored still's encoded file bytes. */
+    /**
+     * Lowercase hexadecimal SHA-256 of the stored still's encoded file bytes.
+     *
+     * @pattern ^[0-9a-f]{64}$
+     */
     fileSha256: string;
 
     /**

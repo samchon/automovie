@@ -47,6 +47,9 @@ export interface IAutoMovieMotionHumanWalkGait {
    * The share, in (0, 1], of a hip's usable twist one step of a turn in place
    * takes; 1 when absent. A frail gait turns by shorter steps, so a half turn
    * takes more of them.
+   *
+   * @exclusiveMinimum 0
+   * @maximum 1
    */
   turn?: number;
 

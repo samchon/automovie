@@ -88,6 +88,9 @@ export namespace IAutoMovieMotionHumanFormation {
     /**
      * How many members it holds, a positive whole number within the layout's
      * capacity.
+     *
+     * @exclusiveMinimum 0
+     * @multipleOf 1
      */
     count: number;
 
@@ -103,6 +106,8 @@ export namespace IAutoMovieMotionHumanFormation {
     /**
      * Its dressing's and scatter's seed, a whole number; drawn from the
      * formation's key when absent.
+     *
+     * @multipleOf 1
      */
     seed?: number;
   }

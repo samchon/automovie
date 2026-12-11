@@ -33,13 +33,26 @@ export namespace IAutoMovieMotionHumanPlatformDive {
     /** The spot over the water the flight comes down toward, read at the start. */
     to: IAutoMovieMotionFrameTarget;
 
-    /** The root's rise above its take-off height, metres; positive. */
+    /**
+     * The root's rise above its take-off height, metres; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     apex: number;
 
-    /** Seconds of the crouch and push before the feet leave; positive. */
+    /**
+     * Seconds of the crouch and push before the feet leave; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     push: number;
 
-    /** Knee flexion at the deepest of the crouch, degrees in [0, 130]; 70 when absent. */
+    /**
+     * Knee flexion at the deepest of the crouch, degrees in [0, 130]; 70 when absent.
+     *
+     * @minimum 0
+     * @maximum 130
+     */
     depth?: number;
 
     /**
@@ -55,7 +68,11 @@ export namespace IAutoMovieMotionHumanPlatformDive {
      */
     lineup: number;
 
-    /** Seconds from the entry to the hips' stop under the surface; positive. */
+    /**
+     * Seconds from the entry to the hips' stop under the surface; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     stop: number;
   }
 }

@@ -70,7 +70,11 @@ export namespace IAutoMovieMotionHumanPhases {
     /** Keep the resulting duration through any manner variation. */
     type: "action-tempo";
 
-    /** Seconds at the default tempo, nonnegative. */
+    /**
+     * Seconds at the default tempo, nonnegative.
+     *
+     * @minimum 0
+     */
     seconds: number;
   }
 

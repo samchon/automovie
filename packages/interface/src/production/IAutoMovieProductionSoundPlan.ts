@@ -72,13 +72,26 @@ export interface IAutoMovieProductionSoundPlan {
 export namespace IAutoMovieProductionSoundPlan {
   /** The `scoreDucking` of `IAutoMovieProductionSoundPlan`. */
   export interface IScoreDucking {
-    /** Finite linear music gain during dialogue, in [0, 1]. */
+    /**
+     * Finite linear music gain during dialogue, in [0, 1].
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     gain: number;
 
-    /** Nonnegative safe-integer film frames for the pre-dialogue ramp. */
+    /**
+     * Nonnegative safe-integer film frames for the pre-dialogue ramp.
+     *
+     * @minimum 0
+     */
     attackFrames: number;
 
-    /** Nonnegative safe-integer film frames for the post-dialogue ramp. */
+    /**
+     * Nonnegative safe-integer film frames for the post-dialogue ramp.
+     *
+     * @minimum 0
+     */
     releaseFrames: number;
   }
 }

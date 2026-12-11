@@ -23,12 +23,18 @@ export namespace IAutoMovieMeshSweep {
      * At least two finite strictly increasing normalized spine coordinates,
      * exactly 0 first and 1 last. Omission uses the spine points' chord-length
      * shares.
+     *
+     * @minItems 2
      */
     rows?: readonly number[];
 
     /**
      * Samples per loop unless parameter correspondence supplies a polygon's
      * corners. Supply a safe integer of at least three; the default is 32.
+     *
+     * @type int64
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
      */
     columns?: number;
 

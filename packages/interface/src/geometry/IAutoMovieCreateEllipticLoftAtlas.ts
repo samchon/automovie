@@ -42,12 +42,16 @@ export namespace IAutoMovieCreateEllipticLoftAtlas {
      * Positive atlas-to-triangle tolerance in metres, forwarded for later
      * tessellation and separate from circular-arc approximation error; later
      * atlas admission also requires millimetre conversion.
+     *
+     * @exclusiveMinimum 0
      */
     tolerance: number;
 
     /**
      * Positive safe-integer cell budget forwarded to atlas tessellation; this
      * producer does not tessellate or spend it.
+     *
+     * @exclusiveMinimum 0
      */
     maxCells: number;
 
@@ -55,6 +59,10 @@ export namespace IAutoMovieCreateEllipticLoftAtlas {
      * Positive safe integer preserved in the generated recipe. The producer
      * accepts one and two. Model atlas admission before realization requires at
      * least three.
+     *
+     * @exclusiveMinimum 0
+     * @type int64
+     * @maximum 9007199254740991
      */
     maxVertices: number;
   }

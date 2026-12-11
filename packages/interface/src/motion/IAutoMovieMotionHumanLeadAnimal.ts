@@ -29,6 +29,8 @@ export interface IAutoMovieMotionHumanLeadAnimal {
 
   /**
    * Authored seconds to reach the lead and to return after release, positive.
+   *
+   * @exclusiveMinimum 0
    */
   transition: number;
 }

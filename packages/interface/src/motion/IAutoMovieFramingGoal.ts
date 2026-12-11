@@ -15,6 +15,9 @@ export interface IAutoMovieFramingGoal {
   /**
    * Perspective height fraction in (0, 1] used to size the enclosing-radius
    * framing estimate; distance is radius / (fill * tan(fieldOfView / 2)).
+   *
+   * @exclusiveMinimum 0
+   * @maximum 1
    */
   fill: number;
 

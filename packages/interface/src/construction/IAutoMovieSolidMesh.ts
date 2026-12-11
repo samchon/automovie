@@ -177,7 +177,11 @@ export namespace IAutoMovieSolidMesh {
       number,
       number,
     ][];
-    /** Integer closing turn relative to the first occurrence. */
+    /**
+     * Integer closing turn relative to the first occurrence.
+     *
+     * @multipleOf 1
+     */
     winding: number;
     /** Complete periodic endpoint, otherwise null for a planar domain rim. */
     end:

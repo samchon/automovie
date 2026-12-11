@@ -235,6 +235,9 @@ export namespace IAutoMovieConstructionSplitBand {
     /**
      * The share of its length a ribbon keeps at a fork
      * (`IAutoMovieConstructionSplit.IProfile.reach`), in `(0, 1]`; absent, 1.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
      */
     reach?: number;
 

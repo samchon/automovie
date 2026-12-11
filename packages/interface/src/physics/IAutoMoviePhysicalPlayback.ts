@@ -111,16 +111,24 @@ export namespace IAutoMoviePhysicalPlayback {
     /**
      * Exact sha256:<64 lowercase hex digits> identity of complete sampled
      * simulation inputs, matched to the caller's expected identity.
+     *
+     * @pattern ^sha256:[0-9a-f]{64}$
      */
     identity: string;
 
     /**
      * Positive finite local film duration in seconds; duration times rate must
      * be a safe integer.
+     *
+     * @exclusiveMinimum 0
      */
     end: number;
 
-    /** Positive safe-integer cached intervals per second. */
+    /**
+     * Positive safe-integer cached intervals per second.
+     *
+     * @exclusiveMinimum 0
+     */
     rate: number;
 
     /**

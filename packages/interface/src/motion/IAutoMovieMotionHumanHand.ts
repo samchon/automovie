@@ -304,7 +304,11 @@ export namespace IAutoMovieMotionHumanHand {
      * key, so the tip travels along -Y.
      */
     target: IAutoMovieMotionFrameTarget;
-    /** How far the tip goes down, metres, positive. */
+    /**
+     * How far the tip goes down, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     travel: number;
   }
 

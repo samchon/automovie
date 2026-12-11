@@ -21,7 +21,11 @@ export interface IAutoMovieInstanceSlot {
   /** Compiler-derived world-space heading in degrees. */
   facingDeg: number;
 
-  /** Positive sampled uniform scale; `scale3` is the scale placement uses. */
+  /**
+   * Positive sampled uniform scale; `scale3` is the scale placement uses.
+   *
+   * @exclusiveMinimum 0
+   */
   scale: number;
 
   /**

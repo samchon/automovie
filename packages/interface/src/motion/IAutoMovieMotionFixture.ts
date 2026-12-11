@@ -46,13 +46,25 @@ export namespace IAutoMovieMotionFixture {
      */
     band: Link;
 
-    /** The inclination of the working run, degrees from level; nonnegative. */
+    /**
+     * The inclination of the working run, degrees from level; nonnegative.
+     *
+     * @minimum 0
+     */
     incline: number;
 
-    /** The step or pallet pitch along the band, metres; positive. */
+    /**
+     * The step or pallet pitch along the band, metres; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     pitch: number;
 
-    /** The rated band speed, metres per second; positive. */
+    /**
+     * The rated band speed, metres per second; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     speed: number;
 
     /** Whether the band runs the path's way (`1`) or against it (`-1`). */
@@ -137,7 +149,11 @@ export namespace IAutoMovieMotionFixture {
      */
     hanger: Link;
 
-    /** Pivot to the seated centre of mass, metres; positive. */
+    /**
+     * Pivot to the seated centre of mass, metres; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     length: number;
 
     /** The swing angle at the first turning point, degrees, in `(−60, 60)`. */
@@ -146,13 +162,22 @@ export namespace IAutoMovieMotionFixture {
     /** The film second of the first turning point. */
     epoch: number;
 
-    /** Half swings after it; a nonnegative integer. */
+    /**
+     * Half swings after it; a nonnegative integer.
+     *
+     * @minimum 0
+     */
     halves: number;
 
     /** The first half swings pumped; at most `halves`. */
     pumps: number;
 
-    /** The amplitude each pumped half swing adds, degrees, in `[0, 15)`. */
+    /**
+     * The amplitude each pumped half swing adds, degrees, in `[0, 15)`.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 15
+     */
     increment: number;
   }
 
@@ -178,6 +203,9 @@ export namespace IAutoMovieMotionFixture {
      * The beam's angle with an end on the ground, degrees, in `(0, 90)`: the
      * angle whose sine is the pivot height over half the beam. The beam's joint
      * must admit both this angle and its negative.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 90
      */
     limit: number;
 
@@ -187,7 +215,11 @@ export namespace IAutoMovieMotionFixture {
      */
     settle: number;
 
-    /** Seconds one rock from end to end takes; positive. */
+    /**
+     * Seconds one rock from end to end takes; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     rock: number;
 
     /**
@@ -255,7 +287,11 @@ export namespace IAutoMovieMotionFixture {
     /** The doors; none when absent. */
     doors?: IDoor<Link>[];
 
-    /** Seconds the doors take to open or to shut; positive. */
+    /**
+     * Seconds the doors take to open or to shut; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     doorDuration: number;
 
     /** The trips, in film-second order. */
@@ -264,13 +300,25 @@ export namespace IAutoMovieMotionFixture {
 
   /** An elevator car's rated limits. */
   export interface IRated {
-    /** Metres per second; positive. */
+    /**
+     * Metres per second; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     speed: number;
 
-    /** Metres per second squared; positive. */
+    /**
+     * Metres per second squared; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     acceleration: number;
 
-    /** Metres per second cubed; positive. */
+    /**
+     * Metres per second cubed; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     jerk: number;
   }
 

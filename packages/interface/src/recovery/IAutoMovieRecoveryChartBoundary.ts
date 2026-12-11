@@ -19,12 +19,16 @@ export namespace IAutoMovieRecoveryChartBoundary {
     /**
      * Positive finite requested positional discrepancy in millimetres; it is
      * not a continuous-surface certificate.
+     *
+     * @exclusiveMinimum 0
      */
     toleranceMm: number;
 
     /**
      * Positive integer ceiling on fitted cubic spans; exhausting it refuses the
      * affected fit.
+     *
+     * @exclusiveMinimum 0
      */
     maxSpans: number;
 

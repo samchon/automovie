@@ -285,6 +285,9 @@ export namespace IAutoMovieMotionHumanReach {
      * `strike.impactSpeed.arm`), 0.55 for a roundhouse kick (key
      * `strike.impactSpeed.leg`). The effector peaks at `speed / impact` before
      * `at`. When absent, the speed peaks at the contact.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
      */
     impact?: number;
     /**
@@ -897,7 +900,11 @@ export namespace IAutoMovieMotionHumanReach {
     /** Whole cycles over the hold, at least 1. */
     count: number;
 
-    /** The pump's peak rise and fall about the target, metres; positive. */
+    /**
+     * The pump's peak rise and fall about the target, metres; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     amplitude: number;
   }
 

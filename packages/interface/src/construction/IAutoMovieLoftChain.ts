@@ -64,6 +64,8 @@ export interface IAutoMovieLoftChain {
    * Positive integer ring vertex count. It fixes the length of an explicit
    * phases list or the number of uniform phases. The section basis order is
    * independent.
+   *
+   * @exclusiveMinimum 0
    */
   samples: number;
 

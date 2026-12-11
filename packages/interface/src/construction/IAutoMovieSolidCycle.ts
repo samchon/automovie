@@ -92,7 +92,12 @@ export namespace IAutoMovieSolidCycle {
     /** The segment, `k` to `k + 1`. */
     segment: number;
 
-    /** The share along it, `[0, 1]`. */
+    /**
+     * The share along it, `[0, 1]`.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     share: number;
 
     /**

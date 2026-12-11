@@ -71,6 +71,10 @@ export interface IAutoMovieConstructionView {
    */
   order: number;
 
-  /** Uniform phases of the tessellated rings of the part, a positive integer. */
+  /**
+   * Uniform phases of the tessellated rings of the part, a positive integer.
+   *
+   * @exclusiveMinimum 0
+   */
   samples: number;
 }

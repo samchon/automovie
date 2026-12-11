@@ -106,18 +106,24 @@ export namespace IAutoMovieMotionTrajectory {
     /**
      * The cruising speed, metres per second, positive: the top speed of a
      * trajectory without speed marks, and of a leg between two stops.
+     *
+     * @exclusiveMinimum 0
      */
     cruise: number;
 
     /**
      * The acceleration, metres per second squared, positive; absent for a
      * trajectory that never speeds up, and refused as missing when it does.
+     *
+     * @exclusiveMinimum 0
      */
     acceleration?: number;
 
     /**
      * The braking, metres per second squared, positive; absent for a trajectory
      * that never slows, and refused as missing when it does.
+     *
+     * @exclusiveMinimum 0
      */
     deceleration?: number;
 

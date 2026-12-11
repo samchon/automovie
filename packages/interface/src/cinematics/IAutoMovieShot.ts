@@ -159,6 +159,10 @@ export interface IAutoMovieShot {
    */
   cameraClearance?: IAutoMovieCameraClearanceReport[];
 
-  /** Finite positive shot length in seconds (local time origin = 0). */
+  /**
+   * Finite positive shot length in seconds (local time origin = 0).
+   *
+   * @exclusiveMinimum 0
+   */
   duration: number;
 }

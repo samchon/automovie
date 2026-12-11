@@ -66,6 +66,8 @@ export namespace IAutoMovieMotionHumanPushPull {
     /**
      * Positive seconds of open-palm pressure. Required when `moves` is
      * `false`, for the interval from `press` to `release`.
+     *
+     * @exclusiveMinimum 0
      */
     duration?: number;
   }

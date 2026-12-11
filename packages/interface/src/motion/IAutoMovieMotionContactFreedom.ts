@@ -79,6 +79,8 @@ export namespace IAutoMovieMotionContactFreedom {
      * The distance from the ball's centre to the site's contact, metres,
      * positive: the ball's radius plus the palm's stand-off on it. The centre
      * lies this far along the site's palm normal from the site.
+     *
+     * @exclusiveMinimum 0
      */
     radius: number;
 

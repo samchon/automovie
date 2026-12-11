@@ -113,7 +113,11 @@ export interface IAutoMovieConstructionJoin {
    */
   count: number;
 
-  /** Rows of the blend's tessellation between its rails, a positive integer. */
+  /**
+   * Rows of the blend's tessellation between its rails, a positive integer.
+   *
+   * @exclusiveMinimum 0
+   */
   rows: number;
 
   /**
@@ -125,6 +129,8 @@ export interface IAutoMovieConstructionJoin {
   /**
    * Least angle between the two tangent planes along the curve, radians,
    * positive; under it the contact is reported as tangential.
+   *
+   * @exclusiveMinimum 0
    */
   grazing: number;
 

@@ -111,7 +111,12 @@ export namespace IAutoMovieMotionHumanBalance {
 
   /** The poised member of a family. */
   export interface IPoised {
-    /** The share whose centre of mass lies over the point, in [0, 1]. */
+    /**
+     * The share whose centre of mass lies over the point, in [0, 1].
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     share: number;
 
     /** The posture at that share, world metres. */
@@ -232,10 +237,18 @@ export namespace IAutoMovieMotionHumanBalance {
    * factor.
    */
   export interface IRamp {
-    /** Seconds from the opening bound to full weight, nonnegative. */
+    /**
+     * Seconds from the opening bound to full weight, nonnegative.
+     *
+     * @minimum 0
+     */
     in: number;
 
-    /** Seconds from full weight down to zero at the closing bound, nonnegative. */
+    /**
+     * Seconds from full weight down to zero at the closing bound, nonnegative.
+     *
+     * @minimum 0
+     */
     out: number;
   }
 

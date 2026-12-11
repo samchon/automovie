@@ -14,7 +14,12 @@ export interface IAutoMovieCameraInspection {
    */
   framing: IAutoMovieCameraInspection.Framing;
 
-  /** Source-authored maximum occluded fraction, inclusive and in [0, 1]. */
+  /**
+   * Source-authored maximum occluded fraction, inclusive and in [0, 1].
+   *
+   * @minimum 0
+   * @maximum 1
+   */
   maxOcclusionRatio?: number;
 
   /** Checked rays that meet the subject's admitted surface. */

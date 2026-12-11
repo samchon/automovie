@@ -230,6 +230,10 @@ export namespace IAutoMoviePerformShotProps {
      * fallback applies. Without `frameRate` it must be a positive safe integer;
      * with it, it must equal that rate's quotient. A violation of either is
      * reported at `$input.frameFormat.fps`.
+     *
+     * @type int64
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
      */
     fps?: number;
 

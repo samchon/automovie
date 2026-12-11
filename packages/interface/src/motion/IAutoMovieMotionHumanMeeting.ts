@@ -470,10 +470,18 @@ export namespace IAutoMovieMotionHumanMeeting {
     /** Seconds the follower's steps lag the leader's, 0 or more. */
     delay: number;
 
-    /** The spring's natural frequency, hertz, positive. */
+    /**
+     * The spring's natural frequency, hertz, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     frequency: number;
 
-    /** The spring's damping ratio, positive; 1 is critical. */
+    /**
+     * The spring's damping ratio, positive; 1 is critical.
+     *
+     * @exclusiveMinimum 0
+     */
     damping: number;
   }
 

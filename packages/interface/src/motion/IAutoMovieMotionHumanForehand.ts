@@ -46,6 +46,8 @@ export namespace IAutoMovieMotionHumanForehand {
     /**
      * The return's length, seconds, positive: the racket back to the stance
      * after the forward swing ends.
+     *
+     * @exclusiveMinimum 0
      */
     recovery: number;
 
@@ -53,6 +55,8 @@ export namespace IAutoMovieMotionHumanForehand {
      * Horizontal launch speed of the ball, m/s, positive, authored and never
      * derived from the racket. Omit for a contact-only stroke: the face meets
      * the ball and the ball is not launched.
+     *
+     * @exclusiveMinimum 0
      */
     speed?: number;
 

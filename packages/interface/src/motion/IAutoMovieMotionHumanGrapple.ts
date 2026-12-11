@@ -69,10 +69,18 @@ export namespace IAutoMovieMotionHumanGrapple {
     /** Minimum seconds of approach, positive. The actors' shared reach can take longer. */
     approach?: number;
 
-    /** Positive seconds the open palms stay at the mark. Use the meeting's dwell when absent. */
+    /**
+     * Positive seconds the open palms stay at the mark. Use the meeting's dwell when absent.
+     *
+     * @exclusiveMinimum 0
+     */
     hold?: number;
 
-    /** Positive seconds to return to each actor's entry before the next beat. */
+    /**
+     * Positive seconds to return to each actor's entry before the next beat.
+     *
+     * @exclusiveMinimum 0
+     */
     recover: number;
   }
 

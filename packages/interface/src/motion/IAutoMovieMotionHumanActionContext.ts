@@ -474,6 +474,9 @@ export namespace IAutoMovieMotionHumanActionContext {
     /**
      * The share of this action's uncut duration the cut falls at, in [0, 1];
      * absent when the cut is at an event.
+     *
+     * @minimum 0
+     * @maximum 1
      */
     ratio?: number;
 

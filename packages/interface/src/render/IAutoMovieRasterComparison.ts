@@ -12,7 +12,12 @@ export interface IAutoMovieRasterComparison {
   /** Number of pixels whose largest channel difference exceeds the tolerance. */
   changed: number;
 
-  /** `changed` over the pixel count, in [0, 1]. */
+  /**
+   * `changed` over the pixel count, in [0, 1].
+   *
+   * @minimum 0
+   * @maximum 1
+   */
   ratio: number;
 
   /** Largest channel difference found anywhere, 0 to 255, tolerance not applied. */

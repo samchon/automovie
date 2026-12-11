@@ -53,6 +53,10 @@ export namespace IAutoMovieLowerServiceNetwork {
     /**
      * Regular polygon vertex count per ring, a safe integer of at least 3.
      * Omit it to use 8 vertices.
+     *
+     * @minimum 3
+     * @type int64
+     * @maximum 9007199254740991
      */
     sides?: number | undefined;
   }

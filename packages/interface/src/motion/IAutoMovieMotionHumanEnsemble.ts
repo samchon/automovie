@@ -44,7 +44,12 @@ export namespace IAutoMovieMotionHumanEnsemble {
     /** The chain seed every draw starts from: the performance's `seed`. */
     seed: string;
 
-    /** How many members, a positive whole number. */
+    /**
+     * How many members, a positive whole number.
+     *
+     * @exclusiveMinimum 0
+     * @multipleOf 1
+     */
     count: number;
 
     /**
@@ -188,7 +193,11 @@ export namespace IAutoMovieMotionHumanEnsemble {
 
   /** A role: how many members take it and which. */
   export interface IRole {
-    /** How many members, a whole number. */
+    /**
+     * How many members, a whole number.
+     *
+     * @multipleOf 1
+     */
     count: number;
 
     /**
@@ -233,6 +242,9 @@ export namespace IAutoMovieMotionHumanEnsemble {
     /**
      * Expected share of ensemble members assigned to groups, in [0, 1]; a
      * random grouping need not realise the exact fraction.
+     *
+     * @minimum 0
+     * @maximum 1
      */
     share: number;
     /**

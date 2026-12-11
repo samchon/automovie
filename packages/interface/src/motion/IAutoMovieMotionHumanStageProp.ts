@@ -40,7 +40,11 @@ export interface IAutoMovieMotionHumanStageProp {
    */
   at?: IAutoMovieVector3;
 
-  /** Staged time, seconds, positive; the beat's authored time when absent. */
+  /**
+   * Staged time, seconds, positive; the beat's authored time when absent.
+   *
+   * @exclusiveMinimum 0
+   */
   duration?: number;
 }
 

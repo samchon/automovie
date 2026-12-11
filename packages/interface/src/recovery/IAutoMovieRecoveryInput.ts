@@ -29,15 +29,23 @@ export interface IAutoMovieRecoveryInput {
   /**
    * Positive nominal station spacing, millimetres; every resolvable critical
    * bracket is added.
+   *
+   * @exclusiveMinimum 0
    */
   stepMm: number;
 
-  /** Positive complete-polyline fitting tolerance, millimetres. */
+  /**
+   * Positive complete-polyline fitting tolerance, millimetres.
+   *
+   * @exclusiveMinimum 0
+   */
   toleranceMm: number;
 
   /**
    * Positive cubic tessellation chord tolerance, millimetres; not a surface
    * bound.
+   *
+   * @exclusiveMinimum 0
    */
   chordToleranceMm: number;
 
@@ -56,6 +64,11 @@ export interface IAutoMovieRecoveryInput {
    */
   sourceOrientationSign: 1 | -1;
 
-  /** Operational turn angle for automatic C0 corners, degrees in (0,180). */
+  /**
+   * Operational turn angle for automatic C0 corners, degrees in (0,180).
+   *
+   * @exclusiveMinimum 0
+   * @exclusiveMaximum 180
+   */
   cornerDegrees: number;
 }

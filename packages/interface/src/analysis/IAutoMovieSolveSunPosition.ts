@@ -11,7 +11,12 @@ export namespace IAutoMovieSolveSunPosition {
    * absolute zero.
    */
   export interface IProps {
-    /** Geodetic latitude in degrees, north positive; within `[-90, 90]`. */
+    /**
+     * Geodetic latitude in degrees, north positive; within `[-90, 90]`.
+     *
+     * @minimum -90
+     * @maximum 90
+     */
     latitude: number;
 
     /** Longitude in degrees, east positive; finite. */
@@ -58,7 +63,12 @@ export namespace IAutoMovieSolveSunPosition {
     /** Minute of the hour, 0 to 59. */
     minute: number;
 
-    /** Second of the minute, finite within `[0, 60]`; 60 admits a leap second. */
+    /**
+     * Second of the minute, finite within `[0, 60]`; 60 admits a leap second.
+     *
+     * @minimum 0
+     * @maximum 60
+     */
     second: number;
   }
 }

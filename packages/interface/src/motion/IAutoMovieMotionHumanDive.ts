@@ -55,7 +55,11 @@ export namespace IAutoMovieMotionHumanDive {
     /** Centre of mass velocity at release, world metres per second. */
     velocity: IAutoMovieVector3;
 
-    /** Sliding friction coefficient of the body against the ground, positive. */
+    /**
+     * Sliding friction coefficient of the body against the ground, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     friction: number;
 
     /** Seconds after touchdown, including the friction stop. */
@@ -73,7 +77,11 @@ export namespace IAutoMovieMotionHumanDive {
     /** The side of the pelvis that meets the ground. */
     side: AutoMovieHumanSide;
 
-    /** A positive twist in turns that brings the named hip down. */
+    /**
+     * A positive twist in turns that brings the named hip down.
+     *
+     * @exclusiveMinimum 0
+     */
     lean: number;
   }
 }

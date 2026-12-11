@@ -29,7 +29,11 @@ export namespace IAutoMovieRetainedWorldRootComparison {
     /** Bytes of the sealed source manifest, or null when it is missing. */
     readonly manifest: Uint8Array | null;
 
-    /** Expected SHA-256 of the manifest bytes, lowercase hexadecimal. */
+    /**
+     * Expected SHA-256 of the manifest bytes, lowercase hexadecimal.
+     *
+     * @pattern ^[0-9a-f]{64}$
+     */
     readonly manifestSha256: string;
 
     /** Index of the drawn cell whose trail sample is compared. */
@@ -104,7 +108,11 @@ export namespace IAutoMovieRetainedWorldRootComparison {
     /** Manifest format version. */
     readonly version: 1;
 
-    /** SHA-256 of the capture record bytes, lowercase hexadecimal. */
+    /**
+     * SHA-256 of the capture record bytes, lowercase hexadecimal.
+     *
+     * @pattern ^[0-9a-f]{64}$
+     */
     readonly recordSha256: string;
 
     /** The measured role, entity, root path and world frame. */
@@ -119,10 +127,18 @@ export namespace IAutoMovieRetainedWorldRootComparison {
     /** Relative file name with forward slashes. */
     readonly file: string;
 
-    /** SHA-256 of the file before capture, lowercase hexadecimal. */
+    /**
+     * SHA-256 of the file before capture, lowercase hexadecimal.
+     *
+     * @pattern ^[0-9a-f]{64}$
+     */
     readonly beforeSha256: string;
 
-    /** SHA-256 of the file after capture, lowercase hexadecimal. */
+    /**
+     * SHA-256 of the file after capture, lowercase hexadecimal.
+     *
+     * @pattern ^[0-9a-f]{64}$
+     */
     readonly afterSha256: string;
   }
 
@@ -257,10 +273,20 @@ export namespace IAutoMovieRetainedWorldRootComparison {
 
   /** The phases two matched cells occupy in their declared intervals. */
   export interface IComparedPhase {
-    /** Earlier cell's phase in [0, 1]. */
+    /**
+     * Earlier cell's phase in [0, 1].
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     readonly earlier: number;
 
-    /** Later cell's phase in [0, 1]. */
+    /**
+     * Later cell's phase in [0, 1].
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     readonly current: number;
   }
 

@@ -41,6 +41,8 @@ export namespace IAutoMovieConstructionSkinCut {
     /**
      * The rounding length of the planes' edges, mm, positive; absent, the plain
      * minimum.
+     *
+     * @exclusiveMinimum 0
      */
     round?: number;
 

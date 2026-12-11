@@ -17,7 +17,11 @@ export namespace IAutoMovieProjectSoftClothSelfContact {
     /** Inverse masses, per kilogram; 0 holds a particle. */
     inverseMass: Float64Array<ArrayBufferLike>;
 
-    /** The sheet's half thickness, metres, positive. */
+    /**
+     * The sheet's half thickness, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     thickness: number;
 
     /** Coulomb friction, not negative. */

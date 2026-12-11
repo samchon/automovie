@@ -10,7 +10,12 @@ export interface IAutoMovieCameraError
   /** Path of the occluding drawable, when a witness identifies one. */
   readonly blocker?: string;
 
-  /** Fraction of visibility witnesses blocked, in [0, 1]. */
+  /**
+   * Fraction of visibility witnesses blocked, in [0, 1].
+   *
+   * @minimum 0
+   * @maximum 1
+   */
   readonly occludedShare?: number;
 
   /** First and last affected sample seconds on the film clock. */

@@ -38,6 +38,9 @@ export interface IAutoMovieAimDriver {
   /**
    * Blend factor `[0, 1]`: `0` keeps the composed rotation, `1` applies the
    * full aim.
+   *
+   * @minimum 0
+   * @maximum 1
    */
   influence: number;
 }

@@ -25,19 +25,35 @@ export namespace IAutoMovieRecoveryChartBatch {
 
   /** Discrepancy and work limits shared by the chart fits. */
   export interface IFitPolicy {
-    /** Positive finite positional discrepancy, in millimetres. */
+    /**
+     * Positive finite positional discrepancy, in millimetres.
+     *
+     * @exclusiveMinimum 0
+     */
     toleranceMm: number;
 
-    /** Positive integer limit on fitted boundary spans. */
+    /**
+     * Positive integer limit on fitted boundary spans.
+     *
+     * @exclusiveMinimum 0
+     */
     maxSpans: number;
 
     /** Turning-angle threshold for preserving a corner, in degrees. */
     cornerDegrees: number;
 
-    /** Positive integer limit on chart patches. */
+    /**
+     * Positive integer limit on chart patches.
+     *
+     * @exclusiveMinimum 0
+     */
     maxPatches: number;
 
-    /** Positive integer limit on numerical iterations. */
+    /**
+     * Positive integer limit on numerical iterations.
+     *
+     * @exclusiveMinimum 0
+     */
     maxIterations: number;
 
     /** Maximum retained area-quadrature rows per fit. Defaults to 250,000. */
@@ -52,6 +68,8 @@ export namespace IAutoMovieRecoveryChartBatch {
     /**
      * Nonnegative physical-gradient weight length in millimetres. Defaults to
      * zero.
+     *
+     * @minimum 0
      */
     physicalGradientLengthMm?: number;
   }

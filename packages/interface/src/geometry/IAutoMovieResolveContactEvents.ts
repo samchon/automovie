@@ -248,7 +248,11 @@ export namespace IAutoMovieResolveContactEvents {
     /** The span's end, where the last step is clipped. */
     end: number;
 
-    /** The step, seconds; positive. */
+    /**
+     * The step, seconds; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     step: number;
   }
 
@@ -535,7 +539,11 @@ export namespace IAutoMovieResolveContactEvents {
     /** Span end, seconds. */
     end: number;
 
-    /** Scan step, seconds; positive. */
+    /**
+     * Scan step, seconds; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     step: number;
   }
 

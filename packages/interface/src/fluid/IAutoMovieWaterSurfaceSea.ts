@@ -11,7 +11,11 @@ export interface IAutoMovieWaterSurfaceSea {
   /** The wind that raised it, world metres per second. */
   wind: IAutoMovieVector3;
 
-  /** The shortest wave drawn, metres, positive. */
+  /**
+   * The shortest wave drawn, metres, positive.
+   *
+   * @exclusiveMinimum 0
+   */
   shortest: number;
 
   /** How many waves are drawn, at least 1; 64 when absent. */

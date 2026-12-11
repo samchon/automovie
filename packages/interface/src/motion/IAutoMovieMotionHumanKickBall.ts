@@ -39,18 +39,26 @@ export namespace IAutoMovieMotionHumanKickBall {
     /** Where the ball is kicked toward; along the heading when absent. */
     target?: IAutoMovieMotionTarget;
 
-    /** The backswing's length, seconds, positive: the foot drawn back. */
+    /**
+     * The backswing's length, seconds, positive: the foot drawn back.
+     *
+     * @exclusiveMinimum 0
+     */
     backswing: number;
 
     /**
      * The follow-through's length, seconds, positive: the foot running on
      * along the line past the contact.
+     *
+     * @exclusiveMinimum 0
      */
     followThrough: number;
 
     /**
      * The return's length, seconds, positive: the foot back to its stance
      * after the follow-through.
+     *
+     * @exclusiveMinimum 0
      */
     recovery: number;
 
@@ -58,6 +66,8 @@ export namespace IAutoMovieMotionHumanKickBall {
      * Horizontal launch speed of the ball, m/s, positive, authored and never
      * derived from the leg. Omit for a contact-only kick: the foot meets the
      * ball and the ball is not launched.
+     *
+     * @exclusiveMinimum 0
      */
     speed?: number;
 

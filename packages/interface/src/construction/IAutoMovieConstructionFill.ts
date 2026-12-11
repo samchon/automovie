@@ -12,7 +12,11 @@
  * fill is left out.
  */
 export type IAutoMovieConstructionFill = {
-  /** The disc's radius along the skin, metres, positive. */
+  /**
+   * The disc's radius along the skin, metres, positive.
+   *
+   * @exclusiveMinimum 0
+   */
   radius: number;
 } & (
   | {

@@ -19,10 +19,20 @@ export interface IAutoMovieDeliveryCropNdc {
   /** Bottom crop edge in NDC, from −1 at the uncropped gate's bottom edge. */
   bottom: number;
 
-  /** Crop width as a fraction of the uncropped gate width, in `(0, 1]`. */
+  /**
+   * Crop width as a fraction of the uncropped gate width, in `(0, 1]`.
+   *
+   * @exclusiveMinimum 0
+   * @maximum 1
+   */
   width: number;
 
-  /** Crop height as a fraction of the uncropped gate height, in `(0, 1]`. */
+  /**
+   * Crop height as a fraction of the uncropped gate height, in `(0, 1]`.
+   *
+   * @exclusiveMinimum 0
+   * @maximum 1
+   */
   height: number;
 
   /** True when the crop is the whole gate, so NDC needs no rescaling. */

@@ -34,6 +34,9 @@ export namespace IAutoMovieMotionHumanLineWalk {
     /**
      * How many steps, a whole number of at least 1; the fewest heel-to-toe
      * steps that reach `to` when absent.
+     *
+     * @minimum 1
+     * @multipleOf 1
      */
     steps?: number;
 

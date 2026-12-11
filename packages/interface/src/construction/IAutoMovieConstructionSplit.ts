@@ -139,7 +139,11 @@ export namespace IAutoMovieConstructionSplit {
    * derivatives. The opposite end of the host is outside the cut's range.
    */
   export interface IHostArch {
-    /** Positive peak station displacement into the retained host, metres. */
+    /**
+     * Positive peak station displacement into the retained host, metres.
+     *
+     * @exclusiveMinimum 0
+     */
     riseMetres: number;
 
     /** Phase of the first zero, radians. */
@@ -214,6 +218,8 @@ export namespace IAutoMovieConstructionSplit {
     /**
      * The rounding length of the wedge's edges, metres, positive; absent, the
      * edges are sharp.
+     *
+     * @exclusiveMinimum 0
      */
     round?: number;
   }

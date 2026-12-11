@@ -65,7 +65,11 @@ export namespace IAutoMovieInspectionCamera {
     /** Applied column-major view-to-clip matrix, 16 finite numbers. */
     readonly viewToClip: readonly number[];
 
-    /** Camera's active layer mask, a signed 32-bit integer. */
+    /**
+     * Camera's active layer mask, a signed 32-bit integer.
+     *
+     * @type int32
+     */
     readonly layers: number;
   }
 }

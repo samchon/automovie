@@ -40,7 +40,11 @@ export interface IAutoMovieMotionHumanActionPlan {
   /** Admitted goal movements retained when this plan becomes another plan's base. */
   armChoices?: IAutoMovieHumanLimbGoal.Choices;
 
-  /** Duration, seconds; positive. */
+  /**
+   * Duration, seconds; positive.
+   *
+   * @exclusiveMinimum 0
+   */
   end: number;
 
   /** Named instants in seconds from the action start. */

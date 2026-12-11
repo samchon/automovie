@@ -29,7 +29,11 @@ export namespace IAutoMovieMotionHumanInstance {
     /** The template performer, composed before the instance. */
     of: string;
 
-    /** How long the instance lasts, seconds, positive. */
+    /**
+     * How long the instance lasts, seconds, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     duration: number;
 
     /** Whole film frames it lags the template by, at least 0; 0 when absent. */

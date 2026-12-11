@@ -163,7 +163,11 @@ export namespace IAutoMovieMotionHumanIntercept {
     partner: string;
     /** The portable, drag-free ball with a spherical `grip` site. */
     ball: string;
-    /** Positive seconds after launch when both palms receive the ball. */
+    /**
+     * Positive seconds after launch when both palms receive the ball.
+     *
+     * @exclusiveMinimum 0
+     */
     intercept: number;
   }
 

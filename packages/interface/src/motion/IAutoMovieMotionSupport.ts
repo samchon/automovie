@@ -13,7 +13,11 @@ import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 export namespace IAutoMovieMotionSupport {
   /** A point mass, or the total of several. */
   export interface IMass {
-    /** Mass, kilograms; positive. */
+    /**
+     * Mass, kilograms; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     mass: number;
 
     /** Its centre, world metres. */

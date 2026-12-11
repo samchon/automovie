@@ -29,6 +29,8 @@ export interface IAutoMovieBuiltSupportQuery {
    * placement epsilon, `1e-9` metres. A negative value throws a `RangeError`
    * instead of being defaulted, because it would make every distance read as
    * `floating` or `sunk`.
+   *
+   * @minimum 0
    */
   tolerance?: number;
 }

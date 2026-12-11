@@ -36,6 +36,8 @@ export interface IAutoMovieCapturePlanRequest {
   /**
    * Frames drawn on each side of an event or cut, a whole number. Zero draws
    * only the frame nearest the instant.
+   *
+   * @multipleOf 1
    */
   window: number;
 

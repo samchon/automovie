@@ -88,6 +88,8 @@ export namespace IAutoMovieMotionLegged {
      * Height of the hip joint above the ground standing, metres; positive: the
      * leg length a Froude change rule (`IAutoMovieGaitTableFroude`) is read
      * on.
+     *
+     * @exclusiveMinimum 0
      */
     hip: number;
 
@@ -403,7 +405,11 @@ export namespace IAutoMovieMotionLegged {
     /** The film second it ends. */
     end: number;
 
-    /** Cycles per second, positive. */
+    /**
+     * Cycles per second, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     rate: number;
 
     /** Degrees each way about the spine's line. */

@@ -58,7 +58,11 @@ export namespace IAutoMovieProductionCheck {
 
   /** Nonempty half-open interval of output frames for a review criterion. */
   export interface IReviewFrames {
-    /** Nonnegative first required output frame, inclusive. */
+    /**
+     * Nonnegative first required output frame, inclusive.
+     *
+     * @minimum 0
+     */
     readonly fromFrame: number;
 
     /** Exclusive end, greater than the first required frame. */

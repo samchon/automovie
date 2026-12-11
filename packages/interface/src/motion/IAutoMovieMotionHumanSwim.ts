@@ -21,6 +21,8 @@ export namespace IAutoMovieMotionHumanSwim {
     /**
      * Number of cycles, a positive integer. The default is three. A `falter`
      * has one nonrepeating cycle and defaults to one.
+     *
+     * @exclusiveMinimum 0
      */
     count?: number;
 

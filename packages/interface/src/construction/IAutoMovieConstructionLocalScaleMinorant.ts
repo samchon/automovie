@@ -8,7 +8,12 @@ export namespace IAutoMovieConstructionLocalScaleMinorant {
     /** Original column index in the scale field. */
     readonly index: number;
 
-    /** Previously admitted factor, in (0, 1]. */
+    /**
+     * Previously admitted factor, in (0, 1].
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
     readonly factor: number;
 
     /** Existing finite nonpositive upper bound in natural-log scale. */
@@ -32,7 +37,12 @@ export namespace IAutoMovieConstructionLocalScaleMinorant {
   export interface IAccepted {
     /** Certified factor per column. */
     field: number[];
-    /** Uniform factor in (0, 1], or 1 when no cap is violated. */
+    /**
+     * Uniform factor in (0, 1], or 1 when no cap is violated.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
     alpha: number;
     /** Columns whose violated cap attains the limiting ratio. */
     limitingIndices: number[];

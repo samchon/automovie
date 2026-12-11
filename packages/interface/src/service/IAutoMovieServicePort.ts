@@ -38,6 +38,8 @@ export interface IAutoMovieServicePort {
    * on its `in` supply port and what it discharges on its `out` waste port, so
    * a supply system and a drainage system are each loaded by the end that
    * actually loads them.
+   *
+   * @minimum 0
    */
   demand: number;
 

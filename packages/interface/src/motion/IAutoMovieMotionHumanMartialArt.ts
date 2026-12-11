@@ -46,6 +46,9 @@ export namespace IAutoMovieMotionHumanMartialArt {
     /**
      * Punches of a choku-zuki series, a whole number of at least 1; 4 when
      * absent. Each punch extends in 0.2 s and stays 0.2 s (`martialArt`).
+     *
+     * @minimum 1
+     * @multipleOf 1
      */
     count?: number;
 

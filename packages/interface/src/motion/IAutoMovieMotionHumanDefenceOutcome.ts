@@ -41,10 +41,19 @@ export namespace IAutoMovieMotionHumanDefenceOutcome {
     /** The strike's contact, film seconds; after the launch. */
     hit: number;
 
-    /** How much of the attack its preparation shows, in [0, 1]. */
+    /**
+     * How much of the attack its preparation shows, in [0, 1].
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     telegraph: number;
 
-    /** The defence's movement time, seconds; positive. */
+    /**
+     * The defence's movement time, seconds; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     movement: number;
 
     /** The defender's skill. */

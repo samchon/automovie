@@ -8,6 +8,9 @@ export interface IAutoMovieMotionHumanHeadTilt {
   /**
    * Total added cervical roll in degrees, in [-20, 20]. Positive tilts toward
    * the actor's right.
+   *
+   * @minimum -20
+   * @maximum 20
    */
   degrees: number;
 

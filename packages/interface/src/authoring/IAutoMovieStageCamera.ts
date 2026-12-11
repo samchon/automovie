@@ -29,7 +29,11 @@ export interface IAutoMovieStageCamera {
   /** Vertical field of view in degrees, strictly between `0` and `180`. */
   fovDeg: number;
 
-  /** Finite positive near clip distance in camera-space metres. */
+  /**
+   * Finite positive near clip distance in camera-space metres.
+   *
+   * @exclusiveMinimum 0
+   */
   near: number;
 
   /** Finite far clip distance in camera-space metres, greater than `near`. */

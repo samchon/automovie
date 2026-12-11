@@ -67,7 +67,13 @@ export namespace IAutoMovieFilmSound {
     /** Speaker whose binding moves an actor's mouth; absent, no mouth moves. */
     speaker?: string;
 
-    /** Film-global start frame, a nonnegative safe integer. */
+    /**
+     * Film-global start frame, a nonnegative safe integer.
+     *
+     * @type int64
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
     startFrame: number;
 
     /** Production-relative path of the mono 32-bit float WAVE file. */
@@ -103,7 +109,11 @@ export namespace IAutoMovieFilmSound {
     /** Number of recording frames the cue plays. */
     durationFrames: number;
 
-    /** Non-negative linear amplitude multiplier. */
+    /**
+     * Non-negative linear amplitude multiplier.
+     *
+     * @minimum 0
+     */
     gain: number;
 
     /** Fade-in length within the cue, in frames. */

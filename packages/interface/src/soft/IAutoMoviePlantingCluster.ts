@@ -28,7 +28,13 @@ export interface IAutoMoviePlantingCluster {
   /** Half-extent of the placement rectangle in metres; each `>= 0`. */
   extent: IAutoMoviePlantingExtent;
 
-  /** Deterministic seed; any safe integer. */
+  /**
+   * Deterministic seed; any safe integer.
+   *
+   * @type int64
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
   seed: number;
 
   /**
@@ -51,6 +57,9 @@ export interface IAutoMoviePlantingCluster {
    * normalized quaternion interpolation, so a partial jitter is a partial
    * rotation rather than a scaled angle no trigonometry-free derivation could
    * reproduce exactly.
+   *
+   * @minimum 0
+   * @maximum 1
    */
   yawJitter: number;
 }

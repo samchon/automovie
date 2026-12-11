@@ -41,6 +41,9 @@ export namespace IAutoMovieMotionHumanFlinch {
      * `flinch.SHIFT`, `flinch.DUCK`, provisional); the peak comes at 0.2 s and
      * the body is back by 0.6 s (Landis and Hunt 1939). 1 fits a start or a
      * near miss; less fits a small twitch.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
      */
     intensity?: number;
 

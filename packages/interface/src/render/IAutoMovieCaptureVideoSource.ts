@@ -36,7 +36,11 @@ export namespace IAutoMovieCaptureVideoSource {
     /** The extraction confirmed the stream and every requested frame clock. */
     readonly success: true;
 
-    /** SHA-256 of the encoded input bytes, lowercase hexadecimal. */
+    /**
+     * SHA-256 of the encoded input bytes, lowercase hexadecimal.
+     *
+     * @pattern ^[0-9a-f]{64}$
+     */
     readonly fileSha256: string;
 
     /** Absolute stream index in the first FFmpeg input. */

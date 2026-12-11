@@ -14,7 +14,11 @@ export interface IAutoMovieEditPlan {
   /** Stable finished-film identity and display name. */
   sequence: IAutoMovieNamedId;
 
-  /** Finite positive playback frame rate in frames per second. */
+  /**
+   * Finite positive playback frame rate in frames per second.
+   *
+   * @exclusiveMinimum 0
+   */
   fps: number;
 
   /** Shot placements in playback order; at least one is required. */

@@ -136,7 +136,11 @@ export namespace IAutoMovieMotionHumanFrame {
     /** The ray's direction, world; any non-zero vector. */
     direction: IAutoMovieVector3;
 
-    /** The ray's length, metres, positive; 1 when absent. */
+    /**
+     * The ray's length, metres, positive; 1 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
     distance?: number;
 
     /**
@@ -174,7 +178,11 @@ export namespace IAutoMovieMotionHumanFrame {
     /** The formation's centre on the floor, world metres. */
     center: IAutoMovieVector3;
 
-    /** Metres between neighbouring places, positive. */
+    /**
+     * Metres between neighbouring places, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     spacing: number;
 
     /** The formation's front, degrees about +Y; 0 when absent. */

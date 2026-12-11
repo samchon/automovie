@@ -28,6 +28,8 @@ export namespace IAutoMovieMotionSlot {
     /**
      * How many claims it admits at once, a positive integer: a saddle 1, a
      * bench's seat 3.
+     *
+     * @exclusiveMinimum 0
      */
     capacity: number;
 

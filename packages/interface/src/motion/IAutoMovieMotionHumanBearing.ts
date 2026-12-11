@@ -125,7 +125,11 @@ export namespace IAutoMovieMotionHumanBearing {
      */
     by: IAutoMovieMotionFrameTarget;
 
-    /** The deepest the chest yields, metres; positive. */
+    /**
+     * The deepest the chest yields, metres; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     depth: number;
 
     /** The instant the chest starts to yield. */

@@ -19,11 +19,15 @@ export namespace IAutoMovieApplyInteriorAcousticResponse {
     /**
      * Positive integer channel count per sample frame. Each delay preserves
      * channel positions without cross-channel mixing.
+     *
+     * @exclusiveMinimum 0
      */
     channels: number;
     /**
      * Positive sample frames per second, used to round the 20 ms tap spacing;
      * it is independent of the film frame rate.
+     *
+     * @exclusiveMinimum 0
      */
     sampleRate: number;
     /**

@@ -106,10 +106,18 @@ export namespace IAutoMovieProductionVideoProbe {
     /** Parsed pasp declaration. */
     kind: "explicit";
 
-    /** Positive horizontal pixel-aspect term. */
+    /**
+     * Positive horizontal pixel-aspect term.
+     *
+     * @exclusiveMinimum 0
+     */
     hSpacing: number;
 
-    /** Positive vertical pixel-aspect term. */
+    /**
+     * Positive vertical pixel-aspect term.
+     *
+     * @exclusiveMinimum 0
+     */
     vSpacing: number;
   }
 
@@ -121,7 +129,11 @@ export namespace IAutoMovieProductionVideoProbe {
     /** Source start in media ticks; minus one denotes an empty edit. */
     mediaTime: number;
 
-    /** Integer part of the signed fixed-point media rate. */
+    /**
+     * Integer part of the signed fixed-point media rate.
+     *
+     * @multipleOf 1
+     */
     mediaRateInteger: number;
 
     /** Fractional part of the fixed-point media rate. */

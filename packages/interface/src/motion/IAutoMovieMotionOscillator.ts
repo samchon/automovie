@@ -19,7 +19,11 @@ export namespace IAutoMovieMotionOscillator {
 
   /** The oscillator's natural frequency and damping. */
   export interface ISpring {
-    /** The undamped natural frequency, hertz; positive. */
+    /**
+     * The undamped natural frequency, hertz; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     frequency: number;
 
     /**
@@ -35,13 +39,21 @@ export namespace IAutoMovieMotionOscillator {
     /** The state at the start. */
     state: IState;
 
-    /** Seconds since the start; non-negative. */
+    /**
+     * Seconds since the start; non-negative.
+     *
+     * @minimum 0
+     */
     time: number;
   }
 
   /** The initial position and velocity of one end of a free spring. */
   export interface IPairEnd extends IState {
-    /** The end's inertial mass, kilograms, positive. */
+    /**
+     * The end's inertial mass, kilograms, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     mass: number;
   }
 
@@ -80,6 +92,9 @@ export namespace IAutoMovieMotionOscillator {
     /**
      * The share of the start the response's envelope must stay within, in (0,
      * 1): 0.02 for the usual 2 % settling time.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
      */
     share: number;
   }
@@ -89,7 +104,11 @@ export namespace IAutoMovieMotionOscillator {
    * rate: when it happens, and how far it goes per unit of initial rate.
    */
   export interface IPeak {
-    /** Seconds from the release to the excursion's turning point; positive. */
+    /**
+     * Seconds from the release to the excursion's turning point; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     time: number;
 
     /**

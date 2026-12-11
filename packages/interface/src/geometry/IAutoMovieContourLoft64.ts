@@ -40,6 +40,8 @@ export interface IAutoMovieContourLoft64 {
   /**
    * Positive chord-error tolerance for cubic tessellation, millimetres; not a
    * surface-error bound.
+   *
+   * @exclusiveMinimum 0
    */
   chordToleranceMm: number;
 }

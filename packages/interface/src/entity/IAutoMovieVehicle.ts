@@ -130,7 +130,11 @@ export namespace IAutoMovieVehicle {
      */
     strut?: Link;
 
-    /** The rolling radius, metres; positive. */
+    /**
+     * The rolling radius, metres; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     radius: number;
   }
 
@@ -158,6 +162,8 @@ export namespace IAutoMovieVehicle {
     /**
      * The tyres' rolling resistance coefficient, dimensionless; nonnegative,
      * about 0.01 for a passenger car on asphalt.
+     *
+     * @minimum 0
      */
     rolling: number;
 
@@ -226,10 +232,18 @@ export namespace IAutoMovieVehicle {
 
   /** One gear of a chain drive. */
   export interface IGear {
-    /** Teeth of the chainring; a positive integer. */
+    /**
+     * Teeth of the chainring; a positive integer.
+     *
+     * @exclusiveMinimum 0
+     */
     chainring: number;
 
-    /** Teeth of the sprocket; a positive integer. */
+    /**
+     * Teeth of the sprocket; a positive integer.
+     *
+     * @exclusiveMinimum 0
+     */
     sprocket: number;
   }
 
@@ -248,13 +262,25 @@ export namespace IAutoMovieVehicle {
      */
     sweep: Link[];
 
-    /** The distance the boat covers a stroke, metres; positive. */
+    /**
+     * The distance the boat covers a stroke, metres; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     stroke: number;
 
-    /** The sweep at the catch, degrees toward the bow; positive. */
+    /**
+     * The sweep at the catch, degrees toward the bow; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     catch: number;
 
-    /** The sweep at the finish, degrees toward the stern; positive. */
+    /**
+     * The sweep at the finish, degrees toward the stern; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     finish: number;
 
     /**
@@ -324,19 +350,37 @@ export namespace IAutoMovieVehicle {
     /** Independent prismatic seats, each at zero travel at the catch. */
     links: readonly Link[];
 
-    /** Fraction of the drive at which each seat reaches its rig's positive limit, in (0, 1]. */
+    /**
+     * Fraction of the drive at which each seat reaches its rig's positive limit, in (0, 1].
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
     driveEnd: number;
 
-    /** Fraction of the recovery at which the seats begin returning, in [0, 1). */
+    /**
+     * Fraction of the recovery at which the seats begin returning, in [0, 1).
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
     recoveryStart: number;
   }
 
   /** The sweep a blade travels entering and leaving the water. */
   export interface ISlip {
-    /** After the catch, degrees; positive. */
+    /**
+     * After the catch, degrees; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     catch: number;
 
-    /** Before the finish, degrees; positive. */
+    /**
+     * Before the finish, degrees; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     finish: number;
   }
 

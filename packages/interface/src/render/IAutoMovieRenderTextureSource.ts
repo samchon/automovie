@@ -107,10 +107,18 @@ export interface IAutoMovieRenderTextureSource {
   /** Project asset id, as a material binding cites it. */
   asset: string;
 
-  /** Decoded width in pixels, a positive integer. */
+  /**
+   * Decoded width in pixels, a positive integer.
+   *
+   * @exclusiveMinimum 0
+   */
   width: number;
 
-  /** Decoded height in pixels, a positive integer. */
+  /**
+   * Decoded height in pixels, a positive integer.
+   *
+   * @exclusiveMinimum 0
+   */
   height: number;
 
   /**

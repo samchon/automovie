@@ -67,7 +67,12 @@ export namespace IAutoMovieMotionHumanUseTool {
      */
     hand?: AutoMovieHumanSide;
 
-    /** How many cycles, a whole number of at least 1; 4 when absent. */
+    /**
+     * How many cycles, a whole number of at least 1; 4 when absent.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     count?: number;
 
     /** How it is performed. */

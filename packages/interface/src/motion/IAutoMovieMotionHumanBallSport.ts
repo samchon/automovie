@@ -61,6 +61,9 @@ export namespace IAutoMovieMotionHumanBallSport {
      * Bounces of the implied `dribble` only, a whole number of at least 1; 4
      * when absent, at 2 bounces a second (`ballSport.BOUNCES`, provisional): a
      * 2 s dribble. A `dribbleRelease` pushes the ball once and ignores it.
+     *
+     * @minimum 1
+     * @multipleOf 1
      */
     count?: number;
 
@@ -93,6 +96,8 @@ export namespace IAutoMovieMotionHumanBallSport {
      * degrees through `at`, and each court skill takes its own provisional
      * time: a chest pass 0.42 s, a bounce pass 0.28 s, a set shot 0.88 s, a
      * handball throw 0.33 s. A `dribbleRelease` and a contest have none.
+     *
+     * @exclusiveMinimum 0
      */
     flightDuration?: number;
 
@@ -139,10 +144,19 @@ export namespace IAutoMovieMotionHumanBallSport {
     /** The dribbling hand; the performer's dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
-    /** How many bounces, a whole number of at least 1. */
+    /**
+     * How many bounces, a whole number of at least 1.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     count: number;
 
-    /** Seconds from one push's start to the next, positive. */
+    /**
+     * Seconds from one push's start to the next, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     period: number;
 
     /**

@@ -10,7 +10,11 @@ export interface IAutoMovieFormationPoseTake {
   /** The take's name, as a gait's: the name a population cue selects. */
   gait: string;
 
-  /** Seconds of one cycle, positive. */
+  /**
+   * Seconds of one cycle, positive.
+   *
+   * @exclusiveMinimum 0
+   */
   periodSeconds: number;
 
   /**

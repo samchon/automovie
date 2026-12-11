@@ -167,6 +167,8 @@ export namespace IAutoMovieConstructionState {
     /**
      * Positive reach along mesh edges in millimetres, checked by fairSolidMesh
      * for retained nonempty regions.
+     *
+     * @exclusiveMinimum 0
      */
     radius: number;
   }

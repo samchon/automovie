@@ -31,6 +31,8 @@ export interface IAutoMovieLightBase {
    * nits (candela per square metre) for an area panel. Three's rectangular-area
    * power convention is luminous flux in lumens equal to intensity times width
    * times height times PI.
+   *
+   * @minimum 0
    */
   intensity: number;
 

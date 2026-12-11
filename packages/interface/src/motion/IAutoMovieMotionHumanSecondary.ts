@@ -28,6 +28,8 @@ export namespace IAutoMovieMotionHumanSecondary {
     /**
      * The natural frequency, hertz, positive: higher follows the driver more
      * tightly. The defaults key `secondary.frequency` when absent.
+     *
+     * @exclusiveMinimum 0
      */
     frequency?: number;
 

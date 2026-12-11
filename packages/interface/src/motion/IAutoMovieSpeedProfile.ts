@@ -25,12 +25,16 @@ export namespace IAutoMovieSpeedProfile {
     /**
      * The acceleration, metres per second squared, positive; absent for a path
      * whose stretches never speed up, and required by the first that does.
+     *
+     * @exclusiveMinimum 0
      */
     acceleration?: number;
 
     /**
      * The braking, metres per second squared, positive; absent for a path whose
      * stretches never slow, and required by the first that does.
+     *
+     * @exclusiveMinimum 0
      */
     deceleration?: number;
 

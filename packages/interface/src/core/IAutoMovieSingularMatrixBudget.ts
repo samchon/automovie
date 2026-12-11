@@ -3,12 +3,18 @@ export interface IAutoMovieSingularMatrixBudget {
   /**
    * Maximum entries in each input and square right-basis array, separately; a
    * positive safe integer.
+   *
+   * @type int64
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
    */
   maxEntries: number;
 
   /**
    * Positive safe-integer maximum complete cyclic sweeps, including the final
    * convergence check.
+   *
+   * @exclusiveMinimum 0
    */
   maxSweeps: number;
 

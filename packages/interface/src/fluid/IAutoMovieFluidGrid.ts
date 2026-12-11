@@ -9,10 +9,22 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * validateFluidDomain rejects more than 65,536 cells.
  */
 export interface IAutoMovieFluidGrid {
-  /** Cell count along `+x`; a safe integer of at least 1. */
+  /**
+   * Cell count along `+x`; a safe integer of at least 1.
+   *
+   * @minimum 1
+   * @type int64
+   * @maximum 9007199254740991
+   */
   columns: number;
 
-  /** Cell count along `+z`; a safe integer of at least 1. */
+  /**
+   * Cell count along `+z`; a safe integer of at least 1.
+   *
+   * @minimum 1
+   * @type int64
+   * @maximum 9007199254740991
+   */
   rows: number;
 
   /** Cell size along `+x` in metres; finite and strictly positive. */

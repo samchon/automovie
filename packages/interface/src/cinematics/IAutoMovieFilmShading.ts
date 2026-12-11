@@ -92,6 +92,10 @@ export namespace IAutoMovieFilmShading {
      * The renderer layer holding the static set and the lights that light it, a
      * safe integer within [1, 31]; the bake draws this layer alone, and a light
      * off the layer does not light the bake.
+     *
+     * @minimum 1
+     * @maximum 31
+     * @type int64
      */
     layer: number;
 

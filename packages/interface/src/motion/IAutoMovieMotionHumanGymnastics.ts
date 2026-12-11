@@ -118,7 +118,11 @@ export namespace IAutoMovieMotionHumanGymnastics {
 
   /** The pose reached after one author-timed interval. */
   export interface IBeat {
-    /** Positive seconds from the preceding cue or the start. */
+    /**
+     * Positive seconds from the preceding cue or the start.
+     *
+     * @exclusiveMinimum 0
+     */
     seconds: number;
 
     /** The athlete's body and joint angles, in the entered heading. */
@@ -130,7 +134,12 @@ export namespace IAutoMovieMotionHumanGymnastics {
     /** Degrees from hanging to a turning point, strictly between 0 and 180. */
     amplitude: number;
 
-    /** Complete swings there and back, a positive whole number. */
+    /**
+     * Complete swings there and back, a positive whole number.
+     *
+     * @exclusiveMinimum 0
+     * @multipleOf 1
+     */
     count: number;
 
     /** Seconds in which the gymnast draws to the first turning point. */

@@ -56,10 +56,20 @@ export namespace IAutoMovieMotionCycle {
     /** The planting effector's id. */
     effector: string;
 
-    /** Its touchdown as a share of the cycle, in [0, 1). */
+    /**
+     * Its touchdown as a share of the cycle, in [0, 1).
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
     touchdown: number;
 
-    /** Its duty factor: the share of the cycle it stands, in (0, 1). */
+    /**
+     * Its duty factor: the share of the cycle it stands, in (0, 1).
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
     duty: number;
   }
 
@@ -81,10 +91,19 @@ export namespace IAutoMovieMotionCycle {
      */
     end?: number;
 
-    /** Cycles per second, positive. */
+    /**
+     * Cycles per second, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     frequency: number;
 
-    /** The phase at `start`, turns in [0, 1). Absent, 0. */
+    /**
+     * The phase at `start`, turns in [0, 1). Absent, 0.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
     offset?: number;
 
     /** The footfall table, constant over the cycle's life. Absent, none. */
@@ -111,7 +130,12 @@ export namespace IAutoMovieMotionCycle {
      */
     strides: readonly IAutoMovieMotionCycle.IStride[];
 
-    /** The phase where the path begins, turns in [0, 1). Absent, 0. */
+    /**
+     * The phase where the path begins, turns in [0, 1). Absent, 0.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
     offset?: number;
 
     /** The footfall table, constant over the cycle's life. Absent, none. */
@@ -131,6 +155,9 @@ export namespace IAutoMovieMotionCycle {
     /**
      * The turns before the cycle starts, in [0, 1), from which completed cycles
      * are counted. Absent, 0.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
      */
     offset?: number;
 
@@ -158,7 +185,11 @@ export namespace IAutoMovieMotionCycle {
     /** Speed along the path, metres per second, at least 0. */
     speed: number;
 
-    /** The distance covered per cycle at that speed, metres, positive. */
+    /**
+     * The distance covered per cycle at that speed, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     length: number;
   }
 

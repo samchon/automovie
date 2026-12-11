@@ -85,6 +85,9 @@ export namespace IAutoMovieDeliveryContentAudit {
     /**
      * The loudest amplitude, in [0, 1], still counted as quiet on every
      * channel.
+     *
+     * @minimum 0
+     * @maximum 1
      */
     maximumAmplitude: number;
   }
@@ -94,7 +97,12 @@ export namespace IAutoMovieDeliveryContentAudit {
     /** The shortest freeze reported. */
     minimumDuration: ITimestamp;
 
-    /** The largest mean picture change, in [0, 1], still counted as unchanged. */
+    /**
+     * The largest mean picture change, in [0, 1], still counted as unchanged.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     maximumMeanDifference: number;
   }
 
@@ -103,10 +111,20 @@ export namespace IAutoMovieDeliveryContentAudit {
     /** The shortest black interval reported. */
     minimumDuration: ITimestamp;
 
-    /** The share of the picture, in [0, 1], that must be dark. */
+    /**
+     * The share of the picture, in [0, 1], that must be dark.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     minimumPictureRatio: number;
 
-    /** The darkness level, in [0, 1]: a pixel at or below it counts as dark. */
+    /**
+     * The darkness level, in [0, 1]: a pixel at or below it counts as dark.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     maximumPixelThreshold: number;
   }
 
@@ -183,7 +201,11 @@ export namespace IAutoMovieDeliveryContentAudit {
   export interface ISource {
     /** The decoded file's name, relative to the delivery folder. */
     file: string;
-    /** Lowercase hexadecimal SHA-256 of the file's bytes. */
+    /**
+     * Lowercase hexadecimal SHA-256 of the file's bytes.
+     *
+     * @pattern ^[0-9a-f]{64}$
+     */
     sha256: string;
   }
 

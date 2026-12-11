@@ -43,6 +43,8 @@ export namespace IAutoMovieBuiltRoute {
      * The mover's disc radius in metres, positive: half a walker's shoulder
      * breadth, or a wheelchair's half width. The route keeps this distance from
      * every edge of the floor it crosses and from every obstacle.
+     *
+     * @exclusiveMinimum 0
      */
     radius: number;
 
@@ -50,6 +52,8 @@ export namespace IAutoMovieBuiltRoute {
      * Nonnegative headroom required above the floor, in metres. Use the
      * mover's standing height, or zero to request no additional headroom.
      * Connectors and bounded spaces must provide this much height.
+     *
+     * @minimum 0
      */
     height: number;
 

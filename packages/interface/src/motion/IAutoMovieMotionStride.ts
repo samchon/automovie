@@ -52,6 +52,8 @@ export namespace IAutoMovieMotionStride {
     /**
      * The swing's apex height above the line between plants, metres;
      * nonnegative.
+     *
+     * @minimum 0
      */
     lift: number;
 
@@ -101,6 +103,8 @@ export namespace IAutoMovieMotionStride {
     /**
      * The swing's apex height above the line between plants, metres;
      * nonnegative.
+     *
+     * @minimum 0
      */
     lift: number;
 

@@ -14,7 +14,11 @@ export interface IAutoMovieTerrainRecipeReliefNoise {
    * The ground stays within the mean plus or minus this.
    */
   amplitude: number;
-  /** Wavelength of the first, coarsest octave in metres, strictly positive. */
+  /**
+   * Wavelength of the first, coarsest octave in metres, strictly positive.
+   *
+   * @exclusiveMinimum 0
+   */
   wavelength: number;
   /**
    * Number of octaves, an integer from 1 to 8; each halves the previous

@@ -23,7 +23,11 @@ import type { IAutoMovieMotionHumanFlight } from "./IAutoMovieMotionHumanFlight"
 export namespace IAutoMovieMotionHumanSalto {
   /** Parameters. */
   export interface IParams {
-    /** The root's rise above its take-off height, metres; positive. */
+    /**
+     * The root's rise above its take-off height, metres; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     apex: number;
 
     /**
@@ -33,10 +37,19 @@ export namespace IAutoMovieMotionHumanSalto {
      */
     to?: IAutoMovieMotionFrameTarget;
 
-    /** Seconds of the crouch and push before the feet leave; positive. */
+    /**
+     * Seconds of the crouch and push before the feet leave; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     push: number;
 
-    /** Knee flexion at the deepest of the crouch, degrees in [0, 130]; 70 when absent. */
+    /**
+     * Knee flexion at the deepest of the crouch, degrees in [0, 130]; 70 when absent.
+     *
+     * @minimum 0
+     * @maximum 130
+     */
     depth?: number;
 
     /** Whether the arms swing up with the push; they do when absent. */

@@ -71,10 +71,19 @@ export namespace IAutoMovieMotionHumanWeapon {
 
   /** A strike's delivery re-timed as a feint. */
   export interface IFeint {
-    /** The full delivery's time, seconds, positive. */
+    /**
+     * The full delivery's time, seconds, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     delivery: number;
 
-    /** The share of the delivery shown, in (0, 1). */
+    /**
+     * The share of the delivery shown, in (0, 1).
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
     share: number;
   }
 
@@ -83,7 +92,11 @@ export namespace IAutoMovieMotionHumanWeapon {
     /** The strike's timing. */
     attack: IAttack;
 
-    /** The defence's own movement time, seconds, positive. */
+    /**
+     * The defence's own movement time, seconds, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     movement: number;
 
     /** The outcome the author forces. Drawn from the defender's skill when absent. */
@@ -110,7 +123,12 @@ export namespace IAutoMovieMotionHumanWeapon {
     /** The film second it makes contact; after the launch. */
     hit: number;
 
-    /** How much of the strike its preparation shows, in [0, 1]. */
+    /**
+     * How much of the strike its preparation shows, in [0, 1].
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     telegraph: number;
 
     /**
@@ -285,6 +303,9 @@ export namespace IAutoMovieMotionHumanWeapon {
      * defaults key of the limb: `strike.impactSpeed.arm` for an arm (0.78, a lead
      * straight punch; Liu et al. 2022), `strike.impactSpeed.leg` for a leg (0.55, a
      * roundhouse kick; Gavagan and Sayers 2017).
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
      */
     impact?: number;
 

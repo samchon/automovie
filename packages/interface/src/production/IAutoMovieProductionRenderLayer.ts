@@ -19,6 +19,9 @@ export interface IAutoMovieProductionRenderLayer {
   /**
    * Linear compositing weight in `[0, 1]`: `1` for a plain cut, the fade factor
    * during a fade, and complementary values across a dissolve.
+   *
+   * @minimum 0
+   * @maximum 1
    */
   weight: number;
 }

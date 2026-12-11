@@ -33,6 +33,8 @@ export namespace IAutoMovieMotionHumanStand {
     /**
      * How long to stand, seconds, positive; 1.5 when absent (provisional,
      * `stand.SECONDS`): a beat between actions, not a held pose.
+     *
+     * @exclusiveMinimum 0
      */
     hold?: number;
 

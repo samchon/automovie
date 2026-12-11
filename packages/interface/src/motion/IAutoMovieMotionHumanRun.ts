@@ -86,16 +86,27 @@ export namespace IAutoMovieMotionHumanRun {
     /**
      * Step-length scale in [0.6, 1.3]; 1 when absent. It changes the step and
      * the steps a minute inversely and leaves the speed.
+     *
+     * @minimum 0.6
+     * @maximum 1.3
      */
     stride?: number;
 
     /**
      * Arm-swing scale in [0, 2]; 1 when absent. It multiplies the shoulder
      * swing of the pace (`run.GAITS`: 25, 35 and 50 degrees either way).
+     *
+     * @minimum 0
+     * @maximum 2
      */
     armSwing?: number;
 
-    /** Elbows held out, degrees in [0, 30]; 0 when absent. */
+    /**
+     * Elbows held out, degrees in [0, 30]; 0 when absent.
+     *
+     * @minimum 0
+     * @maximum 30
+     */
     elbows?: number;
 
     /**

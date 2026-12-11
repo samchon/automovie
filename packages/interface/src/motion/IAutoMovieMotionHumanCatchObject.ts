@@ -78,6 +78,8 @@ export namespace IAutoMovieMotionHumanCatchObject {
      * `stageCatch` reads the realized interception; `stageCatch` admits it only
      * inside the source action's surviving window. The ordinary throw's
      * approach when absent.
+     *
+     * @exclusiveMinimum 0
      */
     intercept?: number;
   }

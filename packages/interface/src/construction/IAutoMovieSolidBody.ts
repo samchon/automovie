@@ -131,6 +131,8 @@ export namespace IAutoMovieSolidBody {
     /**
      * Positive integer subdivision count across the blend span, yielding rows+1
      * station samples; BodyMerge relies on this caller premise.
+     *
+     * @exclusiveMinimum 0
      */
     rows: number;
   }

@@ -596,10 +596,18 @@ export namespace IAutoMovieMotionHumanCustody {
 
   /** A rocking sway (`cradle`). */
   export interface ISway {
-    /** Metres side to side, positive. */
+    /**
+     * Metres side to side, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     amplitude: number;
 
-    /** Seconds per sway, positive. */
+    /**
+     * Seconds per sway, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     period: number;
   }
 
@@ -948,13 +956,27 @@ export namespace IAutoMovieMotionHumanCustody {
      */
     pattern: string;
 
-    /** The highest throw's rise above the hands, metres, positive. */
+    /**
+     * The highest throw's rise above the hands, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     height: number;
 
-    /** The share of a hand's cycle it holds a prop, in (0, 1); 0.75 when absent. */
+    /**
+     * The share of a hand's cycle it holds a prop, in (0, 1); 0.75 when absent.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
     dwell?: number;
 
-    /** How many throws, a whole number of at least 1. */
+    /**
+     * How many throws, a whole number of at least 1.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     throws: number;
 
     /** The throws, counted from 1, whose prop is not caught; none when absent. */
@@ -990,7 +1012,11 @@ export namespace IAutoMovieMotionHumanCustody {
     /** The carried load, kilograms, 0 or more. */
     load: number;
 
-    /** The performer's unloaded walking speed, metres per second, positive. */
+    /**
+     * The performer's unloaded walking speed, metres per second, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     speed: number;
 
     /** The ground's grade, percent, 0 to 25; 0 when absent. */

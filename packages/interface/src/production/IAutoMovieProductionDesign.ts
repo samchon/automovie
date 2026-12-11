@@ -14,12 +14,20 @@ export namespace IAutoMovieProductionDesign {
     /**
      * Integer pixel width from 16 through 16,384. Width times height may not
      * exceed 16,777,216 pixels, the exact-frame review capture ceiling.
+     *
+     * @minimum 16
+     * @maximum 16384
+     * @multipleOf 1
      */
     width: number;
 
     /**
      * Integer pixel height from 16 through 16,384. Width times height may not
      * exceed 16,777,216 pixels, the exact-frame review capture ceiling.
+     *
+     * @minimum 16
+     * @maximum 16384
+     * @multipleOf 1
      */
     height: number;
 

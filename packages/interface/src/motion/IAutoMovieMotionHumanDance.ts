@@ -39,7 +39,11 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 export namespace IAutoMovieMotionHumanDance {
   /** The parameters of a slow-dance sway: its size, beat and repetitions. */
   export interface ISlowDanceSway {
-    /** How far the pelvis goes over each foot, metres; positive. */
+    /**
+     * How far the pelvis goes over each foot, metres; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     by: number;
 
     /**
@@ -51,6 +55,9 @@ export namespace IAutoMovieMotionHumanDance {
     /**
      * How many sways, each over the left foot and then the right; a whole
      * number of at least 1.
+     *
+     * @minimum 1
+     * @multipleOf 1
      */
     count: number;
   }
@@ -60,13 +67,20 @@ export namespace IAutoMovieMotionHumanDance {
     /** The step. */
     kind: IAutoMovieMotionHumanDance.Kind;
 
-    /** Beats per minute, positive; `dance.BPM` (120) when absent. */
+    /**
+     * Beats per minute, positive; `dance.BPM` (120) when absent.
+     *
+     * @exclusiveMinimum 0
+     */
     bpm?: number;
 
     /**
      * How many beats, a whole number of at least 1; 8 when absent. At the
      * default 120 beats a minute a beat is 0.5 s (`dance.BPM`), so 8 beats take
      * 4 s plus one beat.
+     *
+     * @minimum 1
+     * @multipleOf 1
      */
     count?: number;
 

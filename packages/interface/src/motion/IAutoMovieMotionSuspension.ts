@@ -15,10 +15,18 @@ import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 export namespace IAutoMovieMotionSuspension {
   /** A rotational mode of the body on its springs: pitch or roll. */
   export interface IRotation {
-    /** The mode's undamped natural frequency, hertz; positive. */
+    /**
+     * The mode's undamped natural frequency, hertz; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     frequency: number;
 
-    /** Its damping ratio; nonnegative. */
+    /**
+     * Its damping ratio; nonnegative.
+     *
+     * @minimum 0
+     */
     damping: number;
 
     /**
@@ -32,10 +40,18 @@ export namespace IAutoMovieMotionSuspension {
 
   /** The body's vertical mode on its springs. */
   export interface IHeave {
-    /** The mode's undamped natural frequency, hertz; positive. */
+    /**
+     * The mode's undamped natural frequency, hertz; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     frequency: number;
 
-    /** Its damping ratio; nonnegative. */
+    /**
+     * Its damping ratio; nonnegative.
+     *
+     * @minimum 0
+     */
     damping: number;
   }
 

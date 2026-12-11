@@ -110,6 +110,8 @@ export namespace IAutoMovieMotionHumanLexiconPrecisionSportParams {
     /**
      * Positive seconds from the action start to impact. Omit for the stroke's
      * neutral timing (the row's own, provisional).
+     *
+     * @exclusiveMinimum 0
      */
     impact?: number;
 
@@ -117,6 +119,8 @@ export namespace IAutoMovieMotionHumanLexiconPrecisionSportParams {
      * Positive outgoing ball speed in metres per second. The row fixes the
      * departure inclination. No natural value is defined: choose it for the
      * beat (provisional, missing).
+     *
+     * @exclusiveMinimum 0
      */
     speed: number;
 

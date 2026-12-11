@@ -113,6 +113,8 @@ export interface IAutoMovieInspectionRequest {
   /**
    * Trail samples per second, positive: one tick per sample, on a grid through
    * the drawn second.
+   *
+   * @exclusiveMinimum 0
    */
   ticks: number;
 

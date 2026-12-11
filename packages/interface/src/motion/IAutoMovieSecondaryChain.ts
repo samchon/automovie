@@ -40,7 +40,11 @@ export namespace IAutoMovieSecondaryChain {
      */
     gravity: number;
 
-    /** The segment's collision radius about its tip, metres; nonnegative. */
+    /**
+     * The segment's collision radius about its tip, metres; nonnegative.
+     *
+     * @minimum 0
+     */
     radius: number;
   }
 

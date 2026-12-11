@@ -343,7 +343,12 @@ export namespace IAutoMovieMotionHumanTouch {
     /** The kind. */
     kind: IAutoMovieMotionHumanTouchForm.Kind;
 
-    /** How many repetitions; a positive whole number. */
+    /**
+     * How many repetitions; a positive whole number.
+     *
+     * @exclusiveMinimum 0
+     * @multipleOf 1
+     */
     count: number;
 
     /** The travel's direction; `up` when absent. */

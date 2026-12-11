@@ -8,9 +8,17 @@ export interface IAutoMovieMotionHumanChestTrap {
   /** The sternum contact on the ball's exterior, world metres. */
   point: IAutoMovieVector3;
 
-  /** Seconds from the action's start to contact, positive. */
+  /**
+   * Seconds from the action's start to contact, positive.
+   *
+   * @exclusiveMinimum 0
+   */
   impact: number;
 
-  /** Seconds to return from contact to the entered stance, positive. */
+  /**
+   * Seconds to return from contact to the entered stance, positive.
+   *
+   * @exclusiveMinimum 0
+   */
   recovery: number;
 }

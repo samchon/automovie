@@ -40,6 +40,8 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
     /**
      * The step, seconds, positive; `STEP` when absent. Under a `tolerance`, the
      * first step tried.
+     *
+     * @exclusiveMinimum 0
      */
     h?: number;
 
@@ -124,10 +126,18 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
    * norm the root mean square of the components' error over that.
    */
   export interface ITolerance {
-    /** The share of a component's value, non-negative. */
+    /**
+     * The share of a component's value, non-negative.
+     *
+     * @minimum 0
+     */
     relative: number;
 
-    /** The component's own unit, non-negative; not both zero. */
+    /**
+     * The component's own unit, non-negative; not both zero.
+     *
+     * @minimum 0
+     */
     absolute: number;
 
     /**

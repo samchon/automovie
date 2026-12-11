@@ -31,7 +31,12 @@ export interface IAutoMovieCamera {
    */
   transform: IAutoMovieTransform;
 
-  /** Vertical field of view in degrees, `(0, 180)`. */
+  /**
+   * Vertical field of view in degrees, `(0, 180)`.
+   *
+   * @exclusiveMinimum 0
+   * @exclusiveMaximum 180
+   */
   fovY: number;
 
   /** Near clip plane distance, meters. */

@@ -23,7 +23,12 @@ export namespace IAutoMovieMotionWarp {
      */
     translation?: IAutoMovieVector3;
 
-    /** The rotation weight in [0, 1]; 1 when absent. */
+    /**
+     * The rotation weight in [0, 1]; 1 when absent.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     rotation?: number;
 
     /**
