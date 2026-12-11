@@ -83,8 +83,11 @@ export namespace AutoMovieMotionInvertebrate {
   export type StrideRefusal = AutoMovieEngineMotionCycle.MetachronalRefusal | "clock" | "frequency";
 
   /** A prepared stride or the gait and clock findings. */
-  export type IStrideResult =
-    IAutoMovieEngineKernelError.IResult<IAutoMovieMotionCycle.IPlanned, StrideRefusal>;
+  export type IStrideResult = IAutoMovieResult<
+    IAutoMovieMotionCycle.IPlanned,
+    IAutoMovieEngineKernelError<StrideRefusal>,
+    null
+  >;
 
   /** A finding reports a body, gait or clock constraint. */
   export type IMyriapodError = IAutoMovieEngineKernelError<

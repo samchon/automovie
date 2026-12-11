@@ -7,6 +7,7 @@ import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
+  IAutoMovieResult,
   IAutoMovieMotionProfileJerkLimited,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -76,7 +77,11 @@ export namespace AutoMovieMotionRail {
   }
 
   /** A train or tram trip outside its track, or a refused consist geometry. */
-  export type IRailResult<T> = IAutoMovieEngineKernelError.IResult<T, IAutoMovieEngineMotionChainAlong.RefusalKind | "head">;
+  export type IRailResult<T> = IAutoMovieResult<
+    T,
+    IAutoMovieEngineKernelError<IAutoMovieEngineMotionChainAlong.RefusalKind | "head">,
+    null
+  >;
 
   /**
    * Run a train or an articulated tram along a prepared track.
@@ -137,7 +142,7 @@ export namespace AutoMovieMotionRail {
    */
   export function cableCar<Link extends string>(
     props: ICableCar<Link>,
-  ): IAutoMovieEngineKernelError.IResult<IAutoMovieMotionEntityPlan<Link>, "head"> {
+  ): IAutoMovieResult<IAutoMovieMotionEntityPlan<Link>, IAutoMovieEngineKernelError<"head">, null> {
     return cableCarImplementation<Link>(props);
   }
 }

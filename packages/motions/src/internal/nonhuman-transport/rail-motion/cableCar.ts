@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
   IAutoMovieMotionProfile,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -25,7 +26,7 @@ import { tripRange } from "./tripRange";
  */
 export function cableCar<Link extends string>(
   props: AutoMovieMotionRail.ICableCar<Link>,
-): IAutoMovieEngineKernelError.IResult<IAutoMovieMotionEntityPlan<Link>, "head"> {
+): IAutoMovieResult<IAutoMovieMotionEntityPlan<Link>, IAutoMovieEngineKernelError<"head">, null> {
   const refused: IAutoMovieEngineKernelError<"head"> | null = tripRange(props, 0);
   if (refused !== null) return { success: false, value: null, errors: [refused] };
   const { entity, mount, path, run } = props;
