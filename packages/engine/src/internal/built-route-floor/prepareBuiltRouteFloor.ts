@@ -4,9 +4,11 @@ import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 import {
   prepareClosestPointOnSegmentXZ,
 } from "../segment-geometry/segmentDistanceOperations/prepareClosestPointOnSegmentXZ";
+import { BUILT_ROUTE_CLEARANCE_SLACK } from "./BUILT_ROUTE_CLEARANCE_SLACK";
 import type { IBuiltRouteFloor } from "./IBuiltRouteFloor";
 import type { IBuiltRouteFloorCut } from "./IBuiltRouteFloorCut";
 import type { IBuiltRouteFloorEdge } from "./IBuiltRouteFloorEdge";
+import type { IBuiltRouteFloorGrid } from "./IBuiltRouteFloorGrid";
 import type { IBuiltRouteFloorProps } from "./IBuiltRouteFloorProps";
 import { arcNodes } from "./arcNodes";
 import { isBuiltRouteFloorPointClear } from "./isBuiltRouteFloorPointClear";
@@ -95,10 +97,17 @@ export function prepareBuiltRouteFloor(
       rimmed: index < rimmed.length,
     }),
   );
+  const grid: IBuiltRouteFloorGrid = prepareBuiltRouteFloorEdgeGrid(
+    edges,
+    props.radius,
+  );
+  const minimumClearance: number = props.radius * (1 - BUILT_ROUTE_CLEARANCE_SLACK);
   const floor: IBuiltRouteFloor = {
     space: props.space,
     surface: props.surface,
     radius: props.radius,
+    minimumClearance,
+    canFitDisc: minimumClearance <= grid.maximumDiscRadius,
     headroom: props.headroom,
     placeOuter: AutoMovieEngineSpace.prepareFootprintRingPlacement(
       AutoMovieEngineSpace.footprintRing(outer),
@@ -106,10 +115,13 @@ export function prepareBuiltRouteFloor(
     cuts: cutPlaces,
     ground: props.ground,
     edges,
-    grid: prepareBuiltRouteFloorEdgeGrid(edges, props.radius),
+    grid,
     corners: [],
     cornerDistances: null,
   };
+  // A disc must fit within the plan bounds before it can fit any of the
+  // polygons they contain. Skip arc construction for an impossible radius.
+  if (!floor.canFitDisc) return floor;
   const corners: IAutoMovieVector3[] = rings
     .flatMap((ring: IAutoMovieVector3[]): IAutoMovieVector3[] =>
       arcNodes(ring, props.radius),

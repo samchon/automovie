@@ -510,6 +510,35 @@ describe("AutoMovieEngineBuiltRoute.plan", (): void => {
   });
 
   /**
+   * @evidence contracts/development/common.md#meaningful-documentation Check the largest finite and unbounded radius against a bounded floor.
+   * @evidence contracts/development/testing.md#behavioral-verification Plans through the public route owner with the same point on the same floor.
+   * @evidence contracts/development/testing.md#independent-expectations A disc wider than the entire floor fits neither endpoint. The request still has the route domain's ordinary cramped finding.
+   */
+  test("reports both cramped endpoints when the radius exceeds the whole floor", (): void => {
+    const environment: IAutoMovieBuiltEnvironment = levels();
+    const point: IAutoMovieVector3 = { x: 13, y: 0, z: 3 };
+    const end: IAutoMovieBuiltRoute.IEnd = { space: "office", point };
+    for (const radius of [Number.MAX_VALUE, Infinity]) {
+      const result: IAutoMovieBuiltRoute.IResult =
+        AutoMovieEngineBuiltRoute.plan(environment, {
+          ...MOVER,
+          from: end,
+          to: end,
+          radius,
+          tolerance: 0,
+        });
+      assert.equal(result.success, false);
+      assert.deepEqual(
+        result.errors.map((error) => [error.kind, error.path, error.location?.point]),
+        [
+          ["cramped", "$input.from.point", point],
+          ["cramped", "$input.to.point", point],
+        ],
+      );
+    }
+  });
+
+  /**
    * @evidence contracts/development/common.md#meaningful-documentation Address the missing start and goal independently.
    * @evidence contracts/development/testing.md#behavioral-verification Both references throw through the route owner with admitted and refused dimensions.
    * @evidence contracts/development/testing.md#independent-expectations The fixture has no logical space named missing, so the thrown message must name the environment and that id.

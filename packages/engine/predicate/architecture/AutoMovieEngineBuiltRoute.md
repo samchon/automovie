@@ -20,7 +20,7 @@ The route reports range constraints in metres and names the refused input. An un
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The planner resolves both endpoint space ids before dimension admission. Independent dimension failures share one result. Floor construction follows successful dimension admission, and graph search follows successful placement of both endpoints.
+The planner resolves both endpoint space ids before dimension admission. Independent dimension failures share one result. Once a floor's edge grid has its plan bounds, half the shorter side limits the disk clearance anywhere on that floor. The planner reports the ordinary cramped endpoint before taking a step or building visibility arcs for a disk beyond that limit.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
