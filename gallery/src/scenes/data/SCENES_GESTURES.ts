@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
 
 import type { IScene } from "../structures/IScene";
+import { HUSH } from "./HUSH";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, at, mutual, object, person, scene, seat, to }: typeof SceneBuild =
@@ -64,7 +65,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           kind: "hold",
         }),
         // Hush: a fingertip held on the lips.
-        act("handToFace", { contact: { type: "touch", region: "mouth" } }),
+        act("handToFace", HUSH),
         act("halt"),
       ]),
     ],

@@ -89,7 +89,49 @@ export function checkPlaygroundScheduleCuts(): void {
   });
   assert.match(code, /\.until\(\{\s*type: "share",\s*ratio: 0\.5\s*\}\)/);
 
+  checkSavedFaceContacts();
   checkActionParameters();
+}
+
+/** Decode former face contacts before the canonical template sees them. */
+function checkSavedFaceContacts(): void {
+  const source = saved(2, undefined, {
+    name: "handToFace",
+    params: { contact: { type: "drink", prop: "mug" }, hand: "left", hold: 0.9 },
+    over: [
+      { name: "handToFace", params: { contact: { type: "phone" } } },
+      {
+        name: "handToFace",
+        params: { contact: { type: "cover", region: "cheekLeft" }, hand: "left" },
+      },
+    ],
+  });
+  const decoded = PlaygroundAddress.decode(hash(source))!;
+  const action = decoded.performers[0]!.actions[0]!;
+  assert.deepEqual(action.params, {
+    kind: "drink", prop: "mug", hand: "left", strokeSeconds: 0.9, hold: 0,
+  });
+  assert.deepEqual(action.over?.[0]?.params, {
+    kind: "phone", hand: "right", strokeSeconds: 0, hold: 3,
+  });
+  assert.deepEqual(action.over?.[1]?.params, {
+    hand: "left",
+    strokeSeconds: 0,
+    kind: {
+      type: "row",
+      row: {
+        region: "cheekRight",
+        effector: { surface: "palm", shape: "flat" },
+        kind: "hold",
+        count: 1,
+        hold: 1.2,
+        tangent: "across",
+        head: 0,
+        at: "atFace",
+      },
+    },
+  });
+  assert.deepEqual(PlaygroundAddress.decode(PlaygroundAddress.encode(decoded)), decoded);
 }
 
 /** Refuse malformed saved action parameters in the playback binder. */

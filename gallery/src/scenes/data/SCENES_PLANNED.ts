@@ -1381,7 +1381,7 @@ function dinner(): IScene {
       person("dee", "f2", 0.36, 0.63, 180, [
         act("everydaySit", { seat: seat("seatD"), hold: 0.6 }),
         act("pickUp", { prop: "mug", handle: "handle" }),
-        act("handToFace", { contact: { type: "drink", prop: "mug" } }),
+        act("handToFace", { kind: "drink", prop: "mug", strokeSeconds: 1.71, hold: 0 }),
         act("putDown", { prop: "mug", to: { x: 0.27, y: table, z: 0.27 } }),
       ]),
     ],

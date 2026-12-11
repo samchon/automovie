@@ -27,7 +27,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         act(
           "walk",
           { to: to(3, 0) },
-          { over: [act("handToFace", { contact: { type: "phone" } })] },
+          { over: [act("handToFace", { kind: "phone", strokeSeconds: 0, hold: 3 })] },
         ),
       ]),
       person("lou", "m1", 3, 1.5, 270, [

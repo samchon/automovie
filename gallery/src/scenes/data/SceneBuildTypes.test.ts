@@ -6,14 +6,17 @@ describe("SceneBuildTypes.ActionParams", () => {
   /**
    * A bound name takes its template's params alone.
    *
-   * The face template owns its canonical and supported saved forms. The
-   * test build rejects an unrecognized contact and keeps the former sip.
+   * The public face template takes its named rows. The address reader
+   * handles the earlier contact form before it reaches the template.
    */
   test("types a bound name by its template's params alone", () => {
     expectTypeOf<{ kind: "sip" }>().toExtend<
       SceneBuildTypes.ActionParams<"handToFace">
     >();
     expectTypeOf<{ kind: "teleport" }>().not.toExtend<
+      SceneBuildTypes.ActionParams<"handToFace">
+    >();
+    expectTypeOf<{ contact: { type: "phone" } }>().not.toExtend<
       SceneBuildTypes.ActionParams<"handToFace">
     >();
     expectTypeOf<{ duration: number; style: "boxing" }>().toExtend<

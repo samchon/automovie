@@ -159,12 +159,14 @@ export namespace PlaygroundAddress {
   }
 
   /**
-   * Convert the parameters saved before `stand` named its hold `hold`: a
-   * saved `seconds` becomes the hold unless the action also states one.
+   * Convert the earlier stand and face-contact action inputs into current
+   * template parameters.
    */
   function savedParams(
     action: IPlaygroundComposition.IAction,
   ): IPlaygroundComposition.IAction["params"] {
+    if (action.name === "handToFace" && "contact" in action.params)
+      return savedFaceContact(action.params);
     if (
       action.name !== "stand" ||
       action.params.hold !== undefined ||
@@ -173,6 +175,57 @@ export namespace PlaygroundAddress {
       return action.params;
     const { seconds, ...params } = action.params;
     return { ...params, hold: seconds };
+  }
+
+  /** Preserve the hand, dwell and working point of a saved face-contact task. */
+  function savedFaceContact(
+    input: IPlaygroundComposition.IAction["params"],
+  ): IPlaygroundComposition.IAction["params"] {
+    const { contact, hold, ...params } = input;
+    if (!record(contact) || (hold !== undefined && typeof hold !== "number"))
+      throw new Error("The address carries a face contact that cannot be read");
+    const { type } = contact;
+    if (type === "drink" || type === "phone") {
+      if (contact.prop !== undefined && !token(contact.prop))
+        throw new Error("The address carries a face prop that cannot be read");
+      const dwell: number = hold ?? (type === "drink" ? 1.71 : 3);
+      return {
+        ...params,
+        kind: type,
+        ...(contact.prop === undefined
+          ? { hand: params.hand ?? "right" }
+          : { prop: contact.prop }),
+        strokeSeconds: type === "drink" ? dwell : 0,
+        hold: type === "drink" ? 0 : dwell,
+      };
+    }
+    if ((type !== "touch" && type !== "cover" && type !== "wipe") || !token(contact.region))
+      throw new Error("The address carries a face contact that cannot be read");
+    const dwell: number = hold ?? (type === "wipe" ? 0.6 : type === "cover" ? 1.2 : 1);
+    // The current row names the right-hand reference even for a left action.
+    const region: string = params.hand === "left"
+      ? contact.region.replace(/(?:Left|Right)$/u, (side) => side === "Left" ? "Right" : "Left")
+      : contact.region;
+    return {
+      ...params,
+      hand: params.hand ?? "right",
+      strokeSeconds: type === "wipe" ? dwell : 0,
+      kind: {
+        type: "row",
+        row: {
+          region,
+          effector: type === "touch"
+            ? { surface: "indexTip", shape: "point" }
+            : { surface: "palm", shape: "flat" },
+          kind: type === "wipe" ? "rub" : "hold",
+          count: 1,
+          hold: type === "wipe" ? 0 : dwell,
+          tangent: "across",
+          head: 0,
+          at: "atFace",
+        },
+      },
+    };
   }
 
   /** Convert the shapes saved by the website before the SDK required tagged cuts. */

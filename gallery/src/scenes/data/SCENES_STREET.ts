@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IScene } from "../structures/IScene";
+import { HUSH } from "./HUSH";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, at, person, scene, to }: typeof SceneBuild = SceneBuild;
@@ -183,13 +184,13 @@ export const SCENES_STREET: readonly IScene[] = [
           { to: to(-0.5, -3.3), manner: { pace: 2 / 3 } },
           { over: [act("checkPhone", { hold: 2 })] },
         ),
-        act("handToFace", { contact: { type: "phone" }, hold: 2 }),
+        act("handToFace", { kind: "phone", strokeSeconds: 0, hold: 2 }),
         act(
           "walk",
           { to: to(-4.5, -3.6) },
           {
             over: [
-              act("handToFace", { contact: { type: "phone" }, hold: 1.5 }),
+              act("handToFace", { kind: "phone", strokeSeconds: 0, hold: 1.5 }),
             ],
           },
         ),
@@ -266,7 +267,7 @@ export const SCENES_STREET: readonly IScene[] = [
         act("stroll", { to: to(-2.5, -3.5) }),
         act("flinch", { intensity: 1 }, { sync: { of: "bolt" } }),
         act("hurry", { to: to(-1.5, 3) }),
-        act("handToFace", { contact: { type: "phone" }, hold: 3 }),
+        act("handToFace", { kind: "phone", strokeSeconds: 0, hold: 3 }),
       ]),
       person("vip", "f1", -3, 1.6, 90, [
         act("stroll", { to: to(-1, 1.6) }),
@@ -351,7 +352,7 @@ export const SCENES_STREET: readonly IScene[] = [
         }),
         act(
           "handToFace",
-          { contact: { type: "touch", region: "mouth" } },
+          HUSH,
           { sync: { of: "ike-in", offset: 0.5 } },
         ),
         act("comeHere", { hand: "left" }),

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
+import { HUSH } from "./HUSH";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, at, object, person, scene, seat, to, worn }: typeof SceneBuild =
@@ -158,7 +159,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("ana", "f1", -0.66, 1.5, 90, [
         act("everydaySit", { seat: seat("chairA"), hold: 1 }),
         act("pickUp", { prop: "mugA", handle: "handle" }),
-        act("handToFace", { contact: { type: "drink", prop: "mugA" } }),
+        act("handToFace", { kind: "drink", prop: "mugA", strokeSeconds: 1.71, hold: 0 }),
         act("putDown", {
           prop: "mugA",
           to: { x: -0.45, y: DINING_TOP, z: 1.62 },
@@ -170,7 +171,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("everydaySit", { seat: seat("chairB"), hold: 1 }),
         act("checkPhone", { hold: 2 }),
         act("pickUp", { prop: "mugB", handle: "handle" }),
-        act("handToFace", { contact: { type: "drink", prop: "mugB" } }),
+        act("handToFace", { kind: "drink", prop: "mugB", strokeSeconds: 1.71, hold: 0 }),
         act("putDown", {
           prop: "mugB",
           to: { x: 0.45, y: DINING_TOP, z: 1.38 },
@@ -223,7 +224,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("everydaySit", { seat: seat("chairE"), hold: 0.5 }),
         act("checkWatch"),
         act("shift", { by: 0.1 }),
-        act("handToFace", { contact: { type: "phone" } }),
+        act("handToFace", { kind: "phone", strokeSeconds: 0, hold: 3 }),
         act("rise", RISE),
         act("approach", {
           target: { kind: "prop", subject: "switch", point: "press" },
@@ -413,11 +414,11 @@ export const SCENES_DAILY: readonly IScene[] = [
     [
       person("lea", "f1", -1, 0, 45, [
         act("sitCrossLegged"),
-        act("handToFace", { contact: { type: "drink" } }),
+        act("handToFace", { kind: "drink", strokeSeconds: 1.71, hold: 0 }),
       ]),
       person("max", "m1", 1, 0, 315, [
         act("sitOnFloor"),
-        act("handToFace", { contact: { type: "drink" } }),
+        act("handToFace", { kind: "drink", strokeSeconds: 1.71, hold: 0 }),
       ]),
       person("nia", "f2", 0, 1.4, 180, [
         act("kneelSit"),
@@ -641,9 +642,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("yui", "m2", 0.4, 1.1, 200, [
         act("comeHere"),
         act("halt"),
-        act("handToFace", {
-          contact: { type: "touch", region: "mouth" },
-        }),
+        act("handToFace", HUSH),
         act("fingerSnap"),
         act("handsUp"),
       ]),
