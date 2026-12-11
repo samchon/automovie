@@ -16,15 +16,15 @@ The owner reads the socket and hip rest data and places one point in the seat fr
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The keyed support command records the anatomical contacts, their timing and the unsupported flight windows. A fixed sole or palm stays on its material point between posture keys. A pivot binds the heel or ball while the foot turns. An optional relative target keeps a palm, wrist or foot point on a named bone through its window.
+The keyed support command records the anatomical contacts, their timing and the unsupported flight windows. A fixed sole, palm or grip stays on its material point between posture keys. A pivot binds the heel or ball while the foot turns. An optional relative target keeps a palm, wrist or foot point on a named bone through its window.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The supported poses fit the material point and normal at each shared key. A key's included angles use the same fit's displayed landmarks at that instant. For a fixed palm the first admitted wrist attitude defines a stationary wrist target from the canonical hand-local palm point. The arm fit keeps that target and the body's authored elbow line across the support window. A relative point joins the same fit in its target's live bone frame and contributes no external support. The phase law uses a ballistic arc only between the declared release and landing.
+At every supported key the preferred shape's contact centroid translates onto the settled sites before fitting. Its orientation and joint configuration seed the same solver from standing, seated and hanging entries. The balance fit and admission read the same lower collider cores for anatomical bearing patches, along with sole outlines and foot pivots. A fixed hand's first admitted attitude defines its wrist target from the canonical hand-local point. The arm fit keeps that target and the body's authored elbow line across the support window. A relative point joins the same fit in its target's live bone frame and contributes no external support. The phase law uses a ballistic arc only between the declared release and landing.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
-The command bounds its fits by the authored postures, support boundaries, swing clearances and ballistic keys. Fixed contact frames and the palm's wrist target are bound during preparation. Playback reads the prepared root, joint and planted-limb curves. A relative limb closes on its prepared point using the target bone's displayed frame.
+The command bounds its fits by the authored postures, support boundaries, swing clearances and ballistic keys. Each bearing bone's collider readers and each fixed hand target are bound during preparation. Playback reads the prepared root, joint and planted-limb curves. A relative limb closes on its prepared point using the target bone's displayed frame.
 
 # src/authoring/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.prepareSwing
 

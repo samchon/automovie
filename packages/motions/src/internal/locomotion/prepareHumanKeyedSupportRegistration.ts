@@ -14,7 +14,7 @@ import type { prepareResolveHumanPosture } from "../body-kinematics/prepareResol
 import type { IPrepareHumanKeyedSupportGoal as IGoal } from "./IPrepareHumanKeyedSupportGoal";
 
 /**
- * Place a keyed seed on its bearing contacts before the fit.
+ * Register the preferred shape to its settled material sites before fitting.
  *
  * A key states the body's shape and its pitch about the entry root, which
  * stands at the floor, so a folded or pitched key seeds its contacts far from
@@ -27,7 +27,7 @@ import type { IPrepareHumanKeyedSupportGoal as IGoal } from "./IPrepareHumanKeye
  * Parameter frames: The body's pose-to-bones reader.
  * Returns: The seed moved onto the contacts, or unmoved with none.
  */
-export function prepareHumanKeyedSupportPlaceSeed(
+export function prepareHumanKeyedSupportRegistration(
   resolve: ReturnType<typeof prepareResolveHumanPosture>,
   frames: ReturnType<typeof preparePoseBones>,
 ): (

@@ -18,8 +18,8 @@ import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack"
 import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 import type { IPrepareHumanKeyedSupportKey as IKey } from "./IPrepareHumanKeyedSupportKey";
 
-/** Keep the fitted palm on its material point while the keyed trunk turns. */
-export function prepareHumanKeyedSupportPalm(
+/** Keep a fixed hand on its material site as the fitted trunk moves. */
+export function prepareHumanKeyedSupportHand(
   context: IAutoMovieMotionHumanActionContext,
   contact: IHumanKeyedSupportContact,
   keys: readonly IKey[],

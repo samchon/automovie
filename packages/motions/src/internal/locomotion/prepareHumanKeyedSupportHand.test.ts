@@ -23,7 +23,7 @@ import { motionActionContext } from "../test/motions/motionActionContext";
  * @evidence contracts/development/testing.md#behavioral-verification The public support command emits an arm track whose wrist stays at one point through the fixed palm window.
  * @evidence contracts/development/testing.md#independent-expectations The whole held hand keeps the original wrist position on its observed entry plane between the posture keys.
  */
-test("pins a fixed palm between keyed postures", async () => {
+test.each(["bear", "grip"] as const)("pins a fixed hand between keyed postures during %s", async (kind) => {
   const body = await humanFixtureBody("m-average");
   const context = motionActionContext(body, {});
   const palm = body.surfaces.regions.palmRight;
@@ -43,6 +43,7 @@ test("pins a fixed palm between keyed postures", async () => {
   const support = AutoMovieMotionHumanBase.support(context, {
     phases,
     contacts: [{
+      kind,
       effector: { type: "hand", side: "right", surface: "palm" },
       target: {
         type: "world",
