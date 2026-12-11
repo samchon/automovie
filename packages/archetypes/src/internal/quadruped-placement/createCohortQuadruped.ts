@@ -3,7 +3,6 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBandUnit } from "../../core/AutoMovieArchetypeBandUnit";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { rigQuadrupedBodyArchetype } from "../quadruped-anatomy/rigQuadrupedBodyArchetype";
@@ -100,13 +99,7 @@ export function createCohortQuadruped<Cohort extends string>(
       props.params.lead === undefined
         ? undefined
         : prepareQuadrupedLeadPlan(rig, props.params.lead, props.kind, equipment);
-    let addition: CreateCohortQuadrupedAddition | undefined;
-    try {
-      addition = props.prepare?.(rig, key, equipment);
-    } catch (error) {
-      if (!(isArchetypeError(error))) throw error;
-      equipment.push(error);
-    }
+    const addition: CreateCohortQuadrupedAddition | undefined = props.prepare?.(rig, key, equipment);
     for (const error of equipment)
       if (!errors.some((retained) => retained.axis === error.axis))
         errors.push(

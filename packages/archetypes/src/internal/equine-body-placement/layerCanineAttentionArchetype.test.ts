@@ -21,6 +21,7 @@ import {
 import { layerCanineAttentionArchetype } from "./layerCanineAttentionArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
+import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 type Dog = Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, IAutoMovieResult.ISuccess<unknown>>["value"];
 type DogRide = AutoMovieArchetypeRide.IRide<
@@ -43,7 +44,7 @@ describe("layerCanineAttentionArchetype", (): void => {
   test("returns the input ride for an empty cue list", (): void => {
     const dog: Dog = requireArchetypeFixture(AutoMovieArchetypeDog.create(PET, 43));
     const base: DogRide = walk(dog);
-    assert.equal(layerCanineAttentionArchetype(dog, base, []), base);
+    assert.equal(requireArchetypeFixture(layerCanineAttentionArchetype(dog, base, [])), base);
   });
 
   test("marks held turns in order and keeps base travel and planted paw frames", (): void => {
@@ -62,10 +63,10 @@ describe("layerCanineAttentionArchetype", (): void => {
         },
       },
     };
-    const turned: DogRide = layerCanineAttentionArchetype(dog, base, [
+    const turned: DogRide = requireArchetypeFixture(layerCanineAttentionArchetype(dog, base, [
       TURN,
       earlier,
-    ]);
+    ]));
     const ordinary: DogSample = base.at(HELD);
     const looking: DogSample = turned.at(HELD);
     assert.ok(
@@ -133,10 +134,7 @@ describe("layerCanineAttentionArchetype", (): void => {
       endSpeed: 1,
       legs: [{ kind: "straight", length: 2 }],
     }));
-    assert.throws(() => layerCanineAttentionArchetype(horse, approach, [TURN]), {
-      domain: "archetype",
-      axis: "animal",
-    });
+    assertArchetypeRefused(layerCanineAttentionArchetype(horse, approach, [TURN]), { axis: "animal" });
 
     const dog: Dog = requireArchetypeFixture(AutoMovieArchetypeDog.create(PET, 43));
     const base: DogRide = walk(dog);
@@ -144,10 +142,7 @@ describe("layerCanineAttentionArchetype", (): void => {
       [TURN, { ...TURN, from: 2, to: 3 }],
       [{ ...TURN, ease: 1 }],
     ])
-      assert.throws(() => layerCanineAttentionArchetype(dog, base, cues), {
-        domain: "archetype",
-        axis: "cues",
-      });
+      assertArchetypeRefused(layerCanineAttentionArchetype(dog, base, cues), { axis: "cues" });
   });
 
   test("carries the lead grasp with its rod through a held turn and restores it at release", (): void => {
@@ -164,7 +159,7 @@ describe("layerCanineAttentionArchetype", (): void => {
       43,
     ));
     const base: DogRide = walk(dog);
-    const attention: DogRide = layerCanineAttentionArchetype(dog, base, [TURN]);
+    const attention: DogRide = requireArchetypeFixture(layerCanineAttentionArchetype(dog, base, [TURN]));
     const original: IAutoMovieTransform = base.frame("lead", HELD);
     const turned: IAutoMovieTransform = attention.frame("lead", HELD);
     const ordinaryRod: IAutoMovieTransform = partWorld(base.at(HELD), "lead");

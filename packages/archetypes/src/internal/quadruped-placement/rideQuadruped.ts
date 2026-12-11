@@ -426,6 +426,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
           species,
           { gait, lead: "left" },
           0,
+          row,
         );
         const admitted: ITrunkGait = {
           minimum: rangeQuadrupedGaitArchetype(species, gait, withers).minimum,
@@ -438,6 +439,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
                 species,
                 { gait, lead: "right" },
                 0,
+                row,
               )
             : left,
         };

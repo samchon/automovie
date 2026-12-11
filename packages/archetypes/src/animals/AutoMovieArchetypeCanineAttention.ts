@@ -2,7 +2,6 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { layerCanineAttentionArchetype } from "../internal/equine-body-placement/layerCanineAttentionArchetype";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * A dog's cued attention over any of its rides: the neck and head turn to face
@@ -51,6 +50,6 @@ export namespace AutoMovieArchetypeCanineAttention {
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
     cues: readonly IAttend[],
   ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.IRide<Id, D>> {
-    return prepareArchetypeOperation(() => layerCanineAttentionArchetype<Id, D>(dog, ride, cues));
+    return layerCanineAttentionArchetype(dog, ride, cues);
   }
 }
