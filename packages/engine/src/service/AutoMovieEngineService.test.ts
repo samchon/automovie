@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { nclose, throwsError, vclose } from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import { AutoMovieServiceDiscipline, AutoMovieServiceFlow, AutoMovieServiceMedium, AutoMovieServiceUnit, IAutoMovieBuiltEnvironment, type IAutoMovieBuiltSpace, IAutoMovieConstraintViolation, type IAutoMovieFluidDomain, type IAutoMovieLowerWetZoneDrainage, IAutoMovieMesh, IAutoMovieMeshGeometry, IAutoMovieModel, IAutoMoviePropBox, IAutoMovieServiceNetwork, IAutoMovieServiceNode, IAutoMovieServicePenetration, IAutoMovieServicePort, IAutoMovieServiceSegment, IAutoMovieServiceSystem, IAutoMovieStageSetPiece, IAutoMovieConstraintValidation, IAutoMovieVector3, type IAutoMovieViolationAppendSink, IAutoMovieWetZone } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { AutoMovieEngineArchitecture } from "../architecture/AutoMovieEngineArchitecture";
@@ -26,6 +26,22 @@ import { withSleeve } from "../internal/test/engine/serviceFixturesInternal/with
 import { withSystem } from "../internal/test/engine/serviceFixturesInternal/withSystem";
 import { withZone } from "../internal/test/engine/serviceFixturesInternal/withZone";
 import { AutoMovieEngineService } from "./AutoMovieEngineService";
+
+function reached(
+  props: Parameters<typeof AutoMovieEngineService.serviceSystemReach>[0],
+): string[] {
+  const result = AutoMovieEngineService.serviceSystemReach(props);
+  assert.ok(result.success);
+  return result.value;
+}
+
+function readSchematic(
+  props: Parameters<typeof AutoMovieEngineService.serviceNetworkSchematic>[0],
+): NonNullable<ReturnType<typeof AutoMovieEngineService.serviceNetworkSchematic>["value"]> {
+  const result = AutoMovieEngineService.serviceNetworkSchematic(props);
+  assert.ok(result.success);
+  return result.value;
+}
 
 describe("AutoMovieEngineService circulation loops", (): void => {
   const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
@@ -269,7 +285,7 @@ describe("AutoMovieEngineService circulation loops", (): void => {
         [
           "undirected",
           (): boolean =>
-            AutoMovieEngineService.serviceSystemReach({
+            reached({
               network: loop,
               system: "loop",
             }).join() === "heater,riser-tee,loop-tap",
@@ -277,7 +293,7 @@ describe("AutoMovieEngineService circulation loops", (): void => {
         [
           "fromRoot",
           (): boolean =>
-            AutoMovieEngineService.serviceSystemReach({
+            reached({
               network: flowing("from-root"),
               system: "loop",
             }).join() === "heater,riser-tee,loop-tap",
@@ -285,7 +301,7 @@ describe("AutoMovieEngineService circulation loops", (): void => {
         [
           "toRoot",
           (): boolean =>
-            AutoMovieEngineService.serviceSystemReach({
+            reached({
               network: flowing("to-root"),
               system: "loop",
             }).join() === "heater,riser-tee,loop-tap",
@@ -403,9 +419,7 @@ describe("AutoMovieEngineService circulation loops", (): void => {
         ["alone", (): boolean => violationCount(starved) === 1],
       ]), { load: true, refused: true, overshoot: true, alone: true }, "the ring is loaded once by each inlet, however often the walk passes it");
 
-    const schematic: ReturnType<
-      typeof AutoMovieEngineService.serviceNetworkSchematic
-    > = AutoMovieEngineService.serviceNetworkSchematic({
+    const schematic = readSchematic({
       network: loop,
       system: "loop",
     });
@@ -468,7 +482,7 @@ describe("AutoMovieEngineService circulation loops", (): void => {
         [
           "stillReached",
           (): boolean =>
-            AutoMovieEngineService.serviceSystemReach({
+            reached({
               network: opened,
               system: "loop",
             }).join() === "heater,riser-tee,loop-tap",
@@ -480,7 +494,7 @@ describe("AutoMovieEngineService circulation loops", (): void => {
         network.segments.filter(
           (run: IAutoMovieServiceSegment): boolean => run.system === id,
         ).length ===
-        AutoMovieEngineService.serviceSystemReach({ network, system: id })
+        reached({ network, system: id })
           .length -
           1
       );
@@ -1268,8 +1282,9 @@ describe("AutoMovieEngineService network geometry", (): void => {
     const coldRun: IAutoMovieServiceSegment = network.segments[0]!;
     const coldBranch: IAutoMovieServiceSegment = network.segments[1]!;
 
-    const overall: IAutoMoviePropBox =
-      AutoMovieEngineService.serviceSegmentBounds(coldRun);
+    const padded = AutoMovieEngineService.serviceSegmentBounds(coldRun);
+    assert.ok(padded.success);
+    const overall: IAutoMoviePropBox = padded.value;
     assert.deepEqual(namedFacts([
         [
           "min",
@@ -1282,13 +1297,15 @@ describe("AutoMovieEngineService network geometry", (): void => {
             vclose(overall.max, { x: 8.025, y: 2.525, z: 1.025 }, 1e-12),
         ],
       ]), { min: true, max: true }, "a run's overall bound is its extremes grown by its radius");
-    assert.ok(throwsError(
-        (): IAutoMoviePropBox =>
-          AutoMovieEngineService.serviceSegmentBounds(
-            segment({ id: "ghost", route: [] }),
-          ),
-        ['"ghost" has no route'],
-      ), "a run with no route has no bound to give");
+    const empty = AutoMovieEngineService.serviceSegmentBounds(
+      segment({ id: "ghost", route: [] }),
+    );
+    assert.ok(!empty.success);
+    assert.equal(empty.value, null, "a run with no route has no bound to give");
+    assert.deepEqual(
+      empty.errors.map(({ path, reason }) => [path, reason]),
+      [["$service.segment.route", 'service segment "ghost" has no route to take a bound from']],
+    );
 
     const spans: IAutoMoviePropBox[] =
       AutoMovieEngineService.serviceSegmentSpanBounds(coldBranch);
@@ -3472,7 +3489,7 @@ describe("AutoMovieEngineService network topology", (): void => {
         network.systems.map(
           (system: (typeof network.systems)[number]): [string, string[]] => [
             system.id,
-            AutoMovieEngineService.serviceSystemReach({
+            reached({
               network,
               system: system.id,
             }),
@@ -3513,13 +3530,13 @@ describe("AutoMovieEngineService network topology", (): void => {
         [
           "ring",
           (): boolean =>
-            AutoMovieEngineService.serviceSystemReach({ network: ring, system: "hot" }).join() ===
+            reached({ network: ring, system: "hot" }).join() ===
             "hot-main,basin",
         ],
         [
           "directed",
           (): boolean =>
-            AutoMovieEngineService.serviceSystemReach({ network: backwards, system: "hot" }).join() ===
+            reached({ network: backwards, system: "hot" }).join() ===
             "basin",
         ],
       ]), { ring: true, directed: true }, "an undirected system walks a run either way, a directed one does not");
@@ -3541,13 +3558,13 @@ describe("AutoMovieEngineService network topology", (): void => {
         [
           "designReach",
           (): boolean =>
-            AutoMovieEngineService.serviceSystemReach({ network: shut, system: "cold" }).join() ===
+            reached({ network: shut, system: "cold" }).join() ===
             "cold-main,bath-valve,basin",
         ],
         [
           "operatingReach",
           (): boolean =>
-            AutoMovieEngineService.serviceSystemReach({
+            reached({
               network: shut,
               system: "cold",
               closedValvesBlock: true,
@@ -3556,7 +3573,7 @@ describe("AutoMovieEngineService network topology", (): void => {
         [
           "openValvePasses",
           (): boolean =>
-            AutoMovieEngineService.serviceSystemReach({
+            reached({
               network,
               system: "cold",
               closedValvesBlock: true,
@@ -3586,7 +3603,7 @@ describe("AutoMovieEngineService network topology", (): void => {
         [
           "designReach",
           (): boolean =>
-            AutoMovieEngineService.serviceSystemReach({
+            reached({
               network: deEnergised,
               system: "lighting",
             }).join() === "panel,bath-light",
@@ -3594,7 +3611,7 @@ describe("AutoMovieEngineService network topology", (): void => {
         [
           "operatingReach",
           (): boolean =>
-            AutoMovieEngineService.serviceSystemReach({
+            reached({
               network: deEnergised,
               system: "lighting",
               closedValvesBlock: true,
@@ -3603,7 +3620,7 @@ describe("AutoMovieEngineService network topology", (): void => {
         [
           "liveCircuitPasses",
           (): boolean =>
-            AutoMovieEngineService.serviceSystemReach({
+            reached({
               network,
               system: "lighting",
               closedValvesBlock: true,
@@ -3626,35 +3643,23 @@ describe("AutoMovieEngineService network topology", (): void => {
         root: "no-such-node",
       }),
     );
-    assert.deepEqual(namedFacts([
-        [
-          "rootless",
-          (): boolean =>
-            AutoMovieEngineService.serviceSystemReach({ network: rootless, system: "cold" }).length ===
-            0,
-        ],
-        [
-          "reachRefuses",
-          (): boolean =>
-            throwsError(
-              (): ReturnType<typeof AutoMovieEngineService.serviceSystemReach> =>
-                AutoMovieEngineService.serviceSystemReach({ network, system: "steam" }),
-              ['has no system "steam"'],
-            ),
-        ],
-        [
-          "schematicRefuses",
-          (): boolean =>
-            throwsError(
-              (): ReturnType<typeof AutoMovieEngineService.serviceNetworkSchematic> =>
-                AutoMovieEngineService.serviceNetworkSchematic({ network, system: "steam" }),
-              ['has no system "steam"'],
-            ),
-        ],
-      ]), { rootless: true, reachRefuses: true, schematicRefuses: true }, "an unresolved root reaches nothing and an unknown system is refused");
+    assert.deepEqual(
+      AutoMovieEngineService.serviceSystemReach({ network: rootless, system: "cold" }),
+      { success: true, value: [] },
+      "an unresolved root reaches nothing",
+    );
+    const reachRefused = AutoMovieEngineService.serviceSystemReach({ network, system: "steam" });
+    const schematicRefused = AutoMovieEngineService.serviceNetworkSchematic({ network, system: "steam" });
+    assert.ok(!reachRefused.success && !schematicRefused.success);
+    assert.equal(reachRefused.value, null);
+    assert.equal(schematicRefused.value, null);
+    assert.deepEqual(
+      reachRefused.errors.map(({ kind, path, value, reason }) => [kind, path, value, reason]),
+      [["type", "$service.system", "steam", `service network "${network.id}" has no system "steam"`]],
+    );
+    assert.deepEqual(schematicRefused.errors, reachRefused.errors);
 
-    const schematic: ReturnType<typeof AutoMovieEngineService.serviceNetworkSchematic> =
-      AutoMovieEngineService.serviceNetworkSchematic({ network, system: "cold" });
+    const schematic = readSchematic({ network, system: "cold" });
     assert.deepEqual(namedFacts([
         ["discipline", (): boolean => schematic.discipline === "plumbing"],
         ["unit", (): boolean => schematic.unit === "cubic-meter-per-second"],
@@ -3717,8 +3722,7 @@ describe("AutoMovieEngineService network topology", (): void => {
         unreachable: true,
       }, "the cold schematic is the same graph in plan, with its own totals");
 
-    const stack: ReturnType<typeof AutoMovieEngineService.serviceNetworkSchematic> =
-      AutoMovieEngineService.serviceNetworkSchematic({
+    const stack = readSchematic({
         network,
         system: "waste",
       });
@@ -3748,8 +3752,7 @@ describe("AutoMovieEngineService network topology", (): void => {
         unreachable: true,
       }, "a stack's schematic reports what discharges into it");
 
-    const broken: ReturnType<typeof AutoMovieEngineService.serviceNetworkSchematic> =
-      AutoMovieEngineService.serviceNetworkSchematic({
+    const broken = readSchematic({
         network: {
           ...network,
           segments: network.segments.map(

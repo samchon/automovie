@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieAppendServiceInsideSpace,
   IAutoMovieAppendServiceNetworkNodes,
   IAutoMovieAppendServiceNetworkSegments,
@@ -6,6 +7,7 @@ import type {
   IAutoMovieLowerServiceNetwork,
   IAutoMovieLowerWetZoneDrainage,
   IAutoMoviePropBox,
+  IAutoMovieResult,
   IAutoMovieServiceAnalysisSupport,
   IAutoMovieServiceCheckReport,
   IAutoMovieServiceClash,
@@ -15,7 +17,6 @@ import type {
   IAutoMovieServiceNode,
   IAutoMovieServicePenetration,
   IAutoMovieServicePort,
-  IAutoMovieServiceSchematic,
   IAutoMovieServiceSegment,
   IAutoMovieServiceSystemLoad,
   IAutoMovieServiceSystemReach,
@@ -327,22 +328,23 @@ export namespace AutoMovieEngineService {
    *
    * Plan X and Y read world X and Z. Edge lengths follow the three-dimensional
    * routes. Unreachable nodes are listed in declaration order, and an endpoint
-   * without an owner keeps its port id. Throws for an unknown system.
+   * without an owner keeps its port id. An unknown system gives a finding and
+   * a null report.
    */
   export function serviceNetworkSchematic(
     props: IAutoMovieServiceNetworkSchematic.IProps,
-  ): IAutoMovieServiceSchematic {
+  ): IAutoMovieServiceNetworkSchematic.IResult {
     return serviceNetworkSchematicImplementation(props);
   }
 
   /**
    * Enclose a service route in one world-space box padded by its radius.
    *
-   * Throws for an empty route.
+   * An empty route produces a finding and a null bound.
    */
   export function serviceSegmentBounds(
     segment: IAutoMovieServiceSegment,
-  ): IAutoMoviePropBox {
+  ): IAutoMovieResult<IAutoMoviePropBox, IAutoMovieConstraintError, null> {
     return readServiceSegmentBoundsInternal(segment);
   }
 
@@ -386,12 +388,12 @@ export namespace AutoMovieEngineService {
    *
    * Runs are walked forward for from-root, backward for to-root and both ways
    * for undirected flow. With `closedValvesBlock`, a reached node with zero
-   * opening stops the walk. Throws for an unknown system; an unresolved root
-   * returns an empty list.
+   * opening stops the walk. An unresolved root yields an empty list, and an
+   * unknown system yields a finding and null.
    */
   export function serviceSystemReach(
     props: IAutoMovieServiceSystemReach.IProps,
-  ): string[] {
+  ): IAutoMovieServiceSystemReach.IResult {
     return serviceSystemReachImplementation(props);
   }
 
