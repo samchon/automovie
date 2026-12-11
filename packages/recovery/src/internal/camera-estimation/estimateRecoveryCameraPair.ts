@@ -55,8 +55,9 @@ export function estimateRecoveryCameraPair(
   try {
     if (pollRecoveryCancellation(polling))
       return interruptedRecovery(operator, recoveryCancellation("camera-observation"));
-    const prepared: IAutoMovieRecoveryCameraPairAdmission.IResult =
-      admitRecoveryCameraPair(input);
+    const admission: ReturnType<typeof admitRecoveryCameraPair> = admitRecoveryCameraPair(input);
+    if (!admission.success) return interruptedRecovery(operator, admission);
+    const prepared: IAutoMovieRecoveryCameraPairAdmission.IResult = admission.value;
     const stable: IAutoMovieRecoveryCameraPairInput = {
       ...input,
       policy: { ...input.policy },

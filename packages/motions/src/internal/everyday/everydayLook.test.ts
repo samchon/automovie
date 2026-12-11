@@ -1,21 +1,22 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMotionHumanLook, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanLook, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { everydayLook } from "./everydayLook";
 
 describe("everydayLook", () => {
   test("plans an overlayable orienting turn with a full-span cut and deliberate gait blends", async () => {
-    const body = await humanFixtureBody("m-average");
-    const prepared: IAutoMovieMotionHumanPrepared = everydayLook(
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(everydayLook(
       motionActionContext<IAutoMovieMotionHumanLook.IParams>(body, {
         target: { kind: "point", frame: "world", at: { x: 1.5, y: 1.6, z: 1.5 } },
         duration: 1.2,
       }),
-    );
+    ));
 
     assert.ok(Math.abs(prepared.end - 1.2) <= 1e-9);
     assert.equal(prepared.overlay, true);

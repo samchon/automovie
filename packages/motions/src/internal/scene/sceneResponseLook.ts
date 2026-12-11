@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { LOOK_HOLD } from "./LOOK_HOLD";
 
 /** Hear the cue, turn the eyes and head, then hold the speaker's face. */
@@ -20,11 +20,8 @@ export function sceneResponseLook(
     Pick<IAutoMovieMotionHumanLook.IParams, "target">
   >,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const focus: IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> = readHumanValidation(context,
-    (): IAutoMovieMotionFrameTarget => AutoMovieMotionHumanFrame.of(
-    context,
-    context.params,
-  ));
+  const focus: IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> =
+    AutoMovieMotionHumanFrame.ofResult(context, context.params);
   if (!focus.success) return focus;
   const target: IAutoMovieMotionFrameTarget = focus.value;
   const oriented: ReturnType<typeof AutoMovieMotionHumanLook.orienting> = AutoMovieMotionHumanLook.orienting(
@@ -36,7 +33,7 @@ export function sceneResponseLook(
       hold: LOOK_HOLD,
     },
   );
-  if (!oriented.success) return oriented;
+  if (!oriented.success) return withContactWarnings(oriented, focus);
   const { phases, timing }: AutoMovieMotionHumanLook.IOriented = oriented.value;
   const action: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
@@ -71,7 +68,5 @@ export function sceneResponseLook(
     },
     overlay: true,
   });
-  return oriented.warnings === undefined ? action : {
-    ...action, warnings: [...oriented.warnings, ...(action.warnings ?? [])],
-  };
+  return withContactWarnings(action, focus, oriented);
 }

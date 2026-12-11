@@ -91,7 +91,7 @@ export function resolve(
   const admitted: ReturnType<typeof humanFormationCreate> | undefined =
     input.formation === undefined
       ? undefined
-      : humanFormationCreate(input.formation);
+      : humanFormationCreate(input.formation, read);
   if (admitted?.success === false) return { ...admitted, value: null };
   const prepared: IHumanFormationPrepared | undefined = admitted?.value;
   const formation: IAutoMovieMotionHumanFormation | undefined = prepared?.formation;
@@ -105,15 +105,6 @@ export function resolve(
         "give the formation a slot for every member",
         { kind: "range", minimum: input.count, maximum: null, unit: "" },
       );
-    const frame: IAutoMovieMotionHumanFormation.IFrame = formation.frame;
-    if (frame.kind === "guide" && read === undefined)
-      return refuseHumanMotion({
-        kind: "participant",
-        axis: "frame",
-        value: frame.subject,
-        reason: `the formation follows ${frame.subject}, whose placed path is read only while the performance places its members`,
-        fix: "read the slot from a law's context, or give the formation a fixed or path frame",
-      });
   }
   let placement: Placement;
   if (prepared === undefined) {
@@ -177,7 +168,7 @@ export function resolve(
     if (placement.type === "formation") {
       const readSlot: ReturnType<IHumanFormationPrepared["slot"]> = placement.prepared.slot(index);
       const slot: IAutoMovieResult<IAutoMovieMotionHumanFormation.ISlot, IAutoMovieMotionError, null> =
-        readHumanValidation(undefined, (): IAutoMovieMotionHumanFormation.ISlot => readSlot(0, read));
+        readHumanValidation(undefined, (): IAutoMovieMotionHumanFormation.ISlot => readSlot(0));
       if (!slot.success) return slot;
       place = placeOf(slot.value);
     } else if (placement.type === "rule") place = placement.read(index);

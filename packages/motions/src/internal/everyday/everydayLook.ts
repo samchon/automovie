@@ -12,7 +12,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { LOOK_HOLD } from "./LOOK_HOLD";
 
 /**
@@ -28,11 +28,8 @@ export function everydayLook(
     context.params.recruit ?? "auto";
   const standing: boolean =
     context.carrier === undefined && context.entry.base.kind === "standing";
-  const focus: IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> = readHumanValidation(context,
-    (): IAutoMovieMotionFrameTarget => AutoMovieMotionHumanFrame.of(
-    context,
-    { target: context.params.target },
-  ));
+  const focus: IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> =
+    AutoMovieMotionHumanFrame.ofResult(context, { target: context.params.target });
   if (!focus.success) return focus;
   const target: IAutoMovieMotionFrameTarget = focus.value;
   const oriented: ReturnType<typeof AutoMovieMotionHumanLook.orienting> =
@@ -46,7 +43,7 @@ export function everydayLook(
         ? {}
         : { duration: context.params.duration }),
     });
-  if (!oriented.success) return oriented;
+  if (!oriented.success) return withContactWarnings(oriented, focus);
   const { phases, timing }: AutoMovieMotionHumanLook.IOriented = oriented.value;
   const action: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     // A look holds no contact beyond the stand, so it can be cut anywhere.
@@ -98,7 +95,5 @@ export function everydayLook(
       timing,
     ],
   });
-  return oriented.warnings === undefined ? action : {
-    ...action, warnings: [...oriented.warnings, ...(action.warnings ?? [])],
-  };
+  return withContactWarnings(action, focus, oriented);
 }

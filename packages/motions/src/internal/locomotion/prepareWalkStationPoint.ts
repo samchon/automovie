@@ -31,15 +31,10 @@ export function prepareWalkStationPoint(
   prepared: IHumanFormationPrepared,
   end: number,
 ): (t: number) => IAutoMovieVector3 {
-  const read: IAutoMovieMotionHumanFormation.Reader = (
-    subject: string,
-    t: number,
-  ): IAutoMovieMotionHumanActionContext.IRoot =>
-    context.performer(subject).root(t);
   const dress: IWalkStationWalkStationPointDress | undefined = station.dress;
   if (dress === undefined || dress.bound <= 0) {
     const slot: ReturnType<typeof prepared.slot> = prepared.slot(station.slot);
-    return (t: number): IAutoMovieVector3 => slot(t, read).at;
+    return (t: number): IAutoMovieVector3 => slot(t).at;
   }
 
   // A slow deviation from the slot along each of the frame's axes, smooth and zero where the station begins and ends (`seededSmoothNoise`), swinging at most `DRESS_FREQUENCY` hertz.
@@ -69,7 +64,7 @@ export function prepareWalkStationPoint(
     );
   return (t: number): IAutoMovieVector3 => {
     const u: number = (t - start) / span;
-    return humanFormationPlace(prepared.frame(t, read), {
+    return humanFormationPlace(prepared.frame(t), {
       lateral: local.lateral + dress.bound * lateral(u),
       depth: local.depth + dress.bound * depth(u),
     });

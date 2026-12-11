@@ -26,10 +26,14 @@ export function manoeuvreCrossings(
   const members: readonly IManoeuvreCrossingsMember[] = ensemble.members;
   // One record per part, in the parts' order: its member, the place it stands
   // at the word and ends on, and where it is at a time after the word.
-  const walkers: ICrossingWalker[] = parts.map(
-    (part: IAutoMovieMotionHumanManoeuvre.IPart, i: number): ICrossingWalker =>
-      prepareCrossingWalker(part, members[i]!, speeds[i]!, at),
-  );
+  const walkers: ICrossingWalker[] = [];
+  const warnings: IAutoMovieMotionError[] = [];
+  for (const [i, part] of parts.entries()) {
+    const prepared: ReturnType<typeof prepareCrossingWalker> = prepareCrossingWalker(part, members[i]!, speeds[i]!, at);
+    warnings.push(...(prepared.warnings ?? []));
+    if (!prepared.success) return warnings.length === 0 ? prepared : { ...prepared, warnings };
+    walkers.push(prepared.value);
+  }
   const end: number = Math.max(
     0,
     ...walkers.map((walker: ICrossingWalker): number => walker.end),
@@ -63,8 +67,8 @@ export function manoeuvreCrossings(
           points[i]!.x - points[j]!.x,
           points[i]!.z - points[j]!.z,
         );
-        if (d < floor[i]![j]! - 1e-3)
-          return refuseHumanMotion({
+        if (d < floor[i]![j]! - 1e-3) {
+          const refusal: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
             kind: "participant",
             performer: walkers[i]!.member.subject,
             axis: `${ensemble.input.id}.manoeuvre`,
@@ -72,7 +76,9 @@ export function manoeuvreCrossings(
             reason: `${walkers[i]!.member.subject} and ${walkers[j]!.member.subject} come ${d.toFixed(3)} m apart ${t.toFixed(3)} s after the word, closer than ${floor[i]![j]!.toFixed(3)} m: their ways cross`,
             fix: "step off in another order, or let the crowd's steering take the crossing (path: steered)",
           }, at + t, points[i]!);
+          return warnings.length === 0 ? refusal : { ...refusal, warnings };
+        }
       }
   }
-  return { success: true, value: undefined };
+  return { success: true, value: undefined, ...(warnings.length === 0 ? {} : { warnings }) };
 }

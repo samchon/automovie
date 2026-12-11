@@ -48,8 +48,9 @@ export function estimateRecoveryCameraMap(
   try {
     if (pollRecoveryCancellation(polling))
       return interruptedRecovery(operator, recoveryCancellation("camera-map-admission"));
-    const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] =
-      admitRecoveryCameraMap(input);
+    const admission: ReturnType<typeof admitRecoveryCameraMap> = admitRecoveryCameraMap(input);
+    if (!admission.success) return interruptedRecovery(operator, admission);
+    const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = admission.value;
     const stable: IAutoMovieRecoveryCameraMapInput = {
       ...input,
       seedPolicy: { ...input.seedPolicy },

@@ -269,11 +269,11 @@ export namespace AutoMovieRecoveryCameraMap {
    *
    * Returns charts in input order. The first two views have a seed cap within
    * the total pixel cap. Invalid inputs or unrepresentable chart arithmetic
-   * throw before extraction.
+   * return an admission finding before extraction.
    */
   export function admitCameraMap(
     input: IAutoMovieRecoveryCameraMapInput,
-  ): IAutoMovieRecoveryCameraChartCreation.IResult[] {
+  ): IAutoMovieResult<IAutoMovieRecoveryCameraChartCreation.IResult[], IAutoMovieRecoveryError.IAdmission, null> {
     return admitRecoveryCameraMap(input);
   }
 
@@ -281,11 +281,11 @@ export namespace AutoMovieRecoveryCameraMap {
    * Admit exactly two fixed RGB8 views with unique identities under one
    * asserted scene. Return their row-major pinhole matrices and analytic
    * inverses in source order, with the total pixel count. Invalid provenance,
-   * raster size, policy, budgets or chart arithmetic throws before extraction.
+   * raster size, policy, budgets or chart arithmetic prevent extraction and return an admission finding.
    */
   export function admitCameraPair(
     input: IAutoMovieRecoveryCameraPairInput,
-  ): IAutoMovieRecoveryCameraPairAdmission.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryCameraPairAdmission.IResult, IAutoMovieRecoveryError.IAdmission, null> {
     return admitRecoveryCameraPair(input);
   }
 
@@ -293,11 +293,11 @@ export namespace AutoMovieRecoveryCameraMap {
    * Admit at least three fixed RGB8 views within the scene's view cap, and
    * return supplied corrected pinhole charts in source order. Views zero and
    * one define the seed and have a separate pixel cap. Invalid view metadata,
-   * controls, aggregate pixels or chart arithmetic throws before extraction.
+   * controls, aggregate pixels or chart arithmetic prevent extraction and return an admission finding.
    */
   export function admitCameraScene(
     input: IAutoMovieRecoveryCameraSceneInput,
-  ): IAutoMovieRecoveryCameraChartCreation.IResult[] {
+  ): IAutoMovieResult<IAutoMovieRecoveryCameraChartCreation.IResult[], IAutoMovieRecoveryError.IAdmission, null> {
     return admitRecoveryCameraScene(input);
   }
 
@@ -305,11 +305,11 @@ export namespace AutoMovieRecoveryCameraMap {
    * Construct row-major pinhole calibration and analytic inverse from admitted
    * focal lengths, skew and principal point in pixels. Integer coordinates
    * identify pixel centres. Nonpositive focal lengths or pixel increments lost
-   * in the binary64 round trip throw.
+   * in the binary64 round trip return an admission finding.
    */
   export function createCameraChart(
     view: IAutoMovieRecoveryCameraPairInput["views"][number],
-  ): IAutoMovieRecoveryCameraChartCreation.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryCameraChartCreation.IResult, IAutoMovieRecoveryError.IAdmission, null> {
     return createRecoveryCameraChart(view);
   }
 

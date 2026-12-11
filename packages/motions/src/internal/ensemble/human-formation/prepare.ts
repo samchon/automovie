@@ -18,8 +18,7 @@ import { TURN as HUMAN_FORMATION_TURN } from "./TURN";
 import { count as humanFormationCount } from "./count";
 import { local as humanFormationLocal } from "./local";
 import { place as humanFormationPlace } from "./place";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
-import { requireHumanValidation } from "../../human-refusal-diagnostics/requireHumanValidation";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * Formations: validating one, and reading where each member's slot stands at a
@@ -35,30 +34,24 @@ import { requireHumanValidation } from "../../human-refusal-diagnostics/requireH
  * speed matching (`walkStation`).
  */
 
-/**
- * Prepare a formation for reading: a path frame is laid once
- * (`HumanFormationPath.lay`, at the frame's acceleration and turn or
- * `ACCELERATION` and `TURN`), and the frame and slots are then read from it.
- *
- * @param formation The formation.
- * @returns The prepared formation.
- * @throws {Error} When a path frame cannot be laid.
- */
-export function prepare(
-  formation: IAutoMovieMotionHumanFormation,
-): IHumanFormationPrepared {
-  return requireHumanValidation(admitFormation(formation));
-}
-
 /** Prepare the formation and retain any usable path-frame prefix. */
 export function admitFormation(
   formation: IAutoMovieMotionHumanFormation,
+  read?: IAutoMovieMotionHumanFormation.Reader,
 ): IAutoMovieResult<IHumanFormationPrepared, IAutoMovieMotionError, IHumanFormationPrepared | null> {
   const f: IAutoMovieMotionHumanFormation.IFrame = formation.frame;
+  if (f.kind === "guide" && read === undefined)
+    return refuseHumanMotion({
+      kind: "participant",
+      axis: "frame",
+      value: f.subject,
+      reason: `the formation follows ${f.subject}, whose placed path is read only while the performance places its members`,
+      fix: "read the slot from a law's context, or give the formation a fixed or path frame",
+    });
   const trajectory: ReturnType<typeof prepareFormationTrajectoryFrame> | undefined =
     f.kind === "trajectory" ? prepareFormationTrajectoryFrame(f) : undefined;
   if (trajectory?.success === false) return trajectory;
-  const pathResult =
+  const pathResult: ReturnType<typeof humanFormationPathLay> | undefined =
     f.kind === "path"
       ? humanFormationPathLay(
           f,
@@ -84,17 +77,8 @@ export function admitFormation(
           ? trajectory!.value
           : (
               t: number,
-              read?: IAutoMovieMotionHumanFormation.Reader,
             ): IAutoMovieMotionHumanFormation.IFrameResult => {
-              if (read === undefined)
-                throw createHumanMotionAbort({
-                  kind: "participant",
-                  axis: "frame",
-                  value: f.subject,
-                  reason: `the formation follows ${f.subject}, whose placed path is read only while the performance places its members`,
-                  fix: "read the slot from a law's context, or give the formation a fixed or path frame",
-                });
-              const root: IAutoMovieMotionHumanActionContext.IRoot = read(
+              const root: IAutoMovieMotionHumanActionContext.IRoot = read!(
                 f.subject,
                 t,
               );
@@ -108,14 +92,8 @@ export function admitFormation(
       formation,
       index,
     );
-    return (
-      t: number,
-      read?: IAutoMovieMotionHumanFormation.Reader,
-    ): IAutoMovieMotionHumanFormation.ISlot => {
-      const origin: IAutoMovieMotionHumanFormation.IFrameResult = frame(
-        t,
-        read,
-      );
+    return (t: number): IAutoMovieMotionHumanFormation.ISlot => {
+      const origin: IAutoMovieMotionHumanFormation.IFrameResult = frame(t);
       return {
         at: humanFormationPlace(origin, spot),
         heading: origin.heading + spot.facing,
@@ -139,7 +117,6 @@ export function admitFormation(
       start: number,
       end: number,
       step: number = HUMAN_FORMATION_SAMPLE,
-      read?: IAutoMovieMotionHumanFormation.Reader,
     ): IAutoMovieMotionHumanFormation.ISample[] => {
       if (end <= start || step <= 0)
         throw new RangeError(
@@ -150,7 +127,7 @@ export function admitFormation(
       const samples: IAutoMovieMotionHumanFormation.ISample[] = [];
       for (let k: number = 0; k <= last; ++k) {
         const t: number = k === last ? end : start + k * step;
-        const at: IAutoMovieVector3 = humanFormationPlace(frame(t, read), spot);
+        const at: IAutoMovieVector3 = humanFormationPlace(frame(t), spot);
         samples.push({ time: t, x: at.x, y: at.y, z: at.z });
       }
       return samples;
@@ -162,7 +139,7 @@ export function admitFormation(
   ) => {
     const slots: number = humanFormationCount(formation);
     if (members.length > slots)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "members",
         value: members.length,
@@ -170,18 +147,16 @@ export function admitFormation(
         reason: `${members.length} members cannot take distinct slots of ${slots}`,
         fix: "give the formation a slot for every member",
       });
-    if (rule === "order")
-      return (): number[] =>
-        members.map((_: IAutoMovieVector3, i: number): number => i);
+    if (rule === "order") {
+      const order: number[] = members.map((_: IAutoMovieVector3, i: number): number => i);
+      return { success: true, value: (): number[] => order.slice() };
+    }
     const readers: ReturnType<IHumanFormationPrepared["slot"]>[] = [];
     for (let s: number = 0; s < slots; ++s) readers.push(slot(s));
-    return (
-      t: number,
-      read?: IAutoMovieMotionHumanFormation.Reader,
-    ): number[] => {
+    const nearest: (t: number) => number[] = (t: number): number[] => {
       const points: IAutoMovieVector3[] = readers.map(
         (at: ReturnType<IHumanFormationPrepared["slot"]>): IAutoMovieVector3 =>
-          at(t, read).at,
+          at(t).at,
       );
       return AutoMovieEngineMath.assignMinimumCost(
         members.map((m: IAutoMovieVector3): number[] =>
@@ -191,6 +166,7 @@ export function admitFormation(
         ),
       );
     };
+    return { success: true, value: nearest };
   };
   const end: number | null =
     f.kind === "path"

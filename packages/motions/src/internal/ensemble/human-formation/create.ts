@@ -10,10 +10,12 @@ import { admitFormation } from "./prepare";
  * size positive.
  *
  * @param formation The formation.
+ * @param read The guide's placed root reader, when required.
  * @returns The placed formation or a finding naming the block or frame at fault.
  */
 export function create(
   formation: IAutoMovieMotionHumanFormation,
+  read?: IAutoMovieMotionHumanFormation.Reader,
 ): IAutoMovieResult<IHumanFormationPrepared, IAutoMovieMotionError, IHumanFormationPrepared | null> {
   if (formation.blocks.length === 0)
     return refuseHumanMotion({
@@ -41,5 +43,5 @@ export function create(
         });
   }
 
-  return admitFormation(formation);
+  return admitFormation(formation, read);
 }

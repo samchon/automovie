@@ -17,7 +17,6 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanGesture } from "../../authoring/AutoMovieMotionHumanGesture";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { retimeHumanPart } from "../prepared-motion-travel/retimeHumanPart";
 
 /** Prepare a cue's staggered gesture against an entered support and live focus. */
@@ -86,7 +85,8 @@ export function prepareGroupReaction(
   const watching: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base, placed]);
   const focus: IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> =
-    readHumanValidation(context, (): IAutoMovieMotionFrameTarget => AutoMovieMotionHumanFrame.of(context, { target }));
+    AutoMovieMotionHumanFrame.ofResult(context, { target });
+  if (focus.success) warnings.push(...(focus.warnings ?? []));
   const look: ReturnType<typeof AutoMovieMotionHumanLook.at> = !focus.success ? focus : AutoMovieMotionHumanLook.at(watching, {
     phases,
     start: "start",

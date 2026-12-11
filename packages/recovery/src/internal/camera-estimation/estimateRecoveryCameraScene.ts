@@ -49,8 +49,9 @@ export function estimateRecoveryCameraScene(
   try {
     if (pollRecoveryCancellation(polling))
       return interruptedRecovery(operator, recoveryCancellation("camera-scene-admission"));
-    const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] =
-      admitRecoveryCameraScene(input);
+    const admission: ReturnType<typeof admitRecoveryCameraScene> = admitRecoveryCameraScene(input);
+    if (!admission.success) return interruptedRecovery(operator, admission);
+    const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = admission.value;
     const stable: IAutoMovieRecoveryCameraSceneInput = {
       ...input,
       seedPolicy: { ...input.seedPolicy },

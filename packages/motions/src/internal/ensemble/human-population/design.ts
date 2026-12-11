@@ -8,7 +8,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { count as humanFormationCount } from "../human-formation/count";
 import { create as prepareFormation } from "../human-formation/create";
@@ -53,15 +52,7 @@ export function design(
   const time: number = props.time ?? 0;
   if (!prepared.success && (prepared.value === null || prepared.value.end === null || time > prepared.value.end))
     return { ...prepared, value: null };
-  const read: NonNullable<typeof prepared.value>["frame"] = prepared.value!.frame;
-  const placed: IAutoMovieResult<IDesignOrigin, IAutoMovieMotionError, null> =
-    readHumanValidation(undefined, (): IDesignOrigin => read(time));
-  if (!placed.success) return {
-    ...placed,
-    errors: prepared.success ? placed.errors : [...prepared.errors, ...placed.errors],
-    ...(prepared.warnings === undefined ? {} : { warnings: prepared.warnings }),
-  };
-  const origin: IDesignOrigin = placed.value;
+  const origin: IDesignOrigin = prepared.value!.frame(time);
   const value: IAutoMovieFormationDesign = {
     id: props.id,
     model: props.model,

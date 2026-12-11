@@ -39,7 +39,7 @@ export function prepareResolveTravels<Bone extends string>(
                   apply: prepareApplyCoupling(joint.coupling),
                   invert:
                     joint.coupling.reversible === true
-                      ? prepareInvertCoupling(joint.coupling)
+                      ? prepareInvertCoupling(joint.coupling, travelPath(at))
                       : null,
                 },
           interlock:
@@ -69,7 +69,9 @@ export function prepareResolveTravels<Bone extends string>(
           `Articulated ${names[at]} is coupled and cannot be set directly`,
           "Set the leader or use a reversible follower.",
         );
-      const derived: number = coupling.invert(travels[at]!);
+      const inverted: ReturnType<typeof coupling.invert> = coupling.invert(travels[at]!);
+      if (!inverted.success) return inverted;
+      const derived: number = inverted.value;
       const known: number | undefined = given[coupling.leader];
       if (
         known !== undefined &&
@@ -110,9 +112,13 @@ export function prepareResolveTravels<Bone extends string>(
     return { success: true, value: values };
   };
 
+  function travelPath(at: number): string {
+    return "$input.travels[" + JSON.stringify(names[at]) + "]";
+  }
+
   function refuse(at: number, value: unknown, kind: IAutoMovieConstraintError["kind"], reason: string, fix: string, feasible?: IAutoMovieErrorRange): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
     return { success: false, value: null, errors: [{
-      domain: "constraint", kind, severity: "error", path: `$input.travels[${JSON.stringify(names[at])}]`,
+      domain: "constraint", kind, severity: "error", path: travelPath(at),
       value, reason, fix, expected: fix, ...(feasible === undefined ? {} : { feasible }),
     }] };
   }

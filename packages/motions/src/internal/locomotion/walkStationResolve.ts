@@ -8,7 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { SAMPLE as HUMAN_FORMATION_SAMPLE } from "../ensemble/human-formation/SAMPLE";
-import { prepare as humanFormationPrepare } from "../ensemble/human-formation/prepare";
+import { create as humanFormationPrepare } from "../ensemble/human-formation/create";
+import type { IPrepared } from "../ensemble/human-formation/IPrepared";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type { IResolvedWalkStation } from "./IResolvedWalkStation";
 import { WALK_STATION_SPACING } from "./WALK_STATION_SPACING";
@@ -34,13 +36,15 @@ export function walkStationResolve<
     context.params.station;
   if (station === undefined) return { success: true, value: { context } };
   const { offset: start }: IAutoMovieMotionHumanActionContext<P> = context;
-  const prepared: IAutoMovieResult<ReturnType<typeof humanFormationPrepare>, IAutoMovieMotionError, null> =
-    readHumanValidation(context, () => humanFormationPrepare(station.formation));
-  if (!prepared.success) return prepared;
-  const formation: ReturnType<typeof humanFormationPrepare> = prepared.value;
+  const prepared: ReturnType<typeof humanFormationPrepare> = humanFormationPrepare(
+    station.formation,
+    (subject: string, t: number): IAutoMovieMotionHumanActionContext.IRoot => context.performer(subject).root(t),
+  );
+  if (!prepared.success) return { ...prepared, value: null };
+  const formation: IPrepared = prepared.value;
   const rested: ReturnType<typeof walkStationRests> = walkStationRests(context, station, formation.end);
-  if (!rested.success) return rested;
-  return readHumanValidation(context, () => resolve(station, rested.value));
+  if (!rested.success) return withContactWarnings(rested, prepared);
+  return withContactWarnings(readHumanValidation(context, (): IResolvedWalkStation<P> => resolve(station, rested.value)), prepared, rested);
 
   function resolve(station: IAutoMovieMotionHumanFormation.IStation, end: number): IResolvedWalkStation<P> {
     // The slot's way at the formation's sampling, each point the member's dressed place there.
