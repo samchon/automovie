@@ -1,6 +1,7 @@
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieConstraintError,
+  IAutoMovieError,
   IAutoMovieMotionError,
 } from "@automovie/interface";
 
@@ -44,6 +45,9 @@ export interface IPlaygroundRefusal {
 
   /** The SDK's located findings when preparation returned a failed result. */
   errors?: readonly (IAutoMovieArchetypeError | IAutoMovieConstraintError | IAutoMovieMotionError)[];
+
+  /** Non-blocking findings emitted alongside a failed preparation. */
+  warnings?: readonly IAutoMovieError[];
 
   /**
    * Where a runtime error of kind `error` was thrown, as its stack reads, for

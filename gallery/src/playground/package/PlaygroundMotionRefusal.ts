@@ -9,7 +9,10 @@ export class PlaygroundMotionRefusal extends Error {
   }
 
   /** Read the admitted motion or propagate all of its findings. */
-  public static read<T>(result: IAutoMovieResult<T, IAutoMovieMotionError>): T {
+  public static read<T>(result:
+    | IAutoMovieResult.ISuccess<T, IAutoMovieMotionError>
+    | IAutoMovieResult.IFailure<unknown, IAutoMovieMotionError>,
+  ): T {
     if (result.success) return result.value;
     throw new PlaygroundMotionRefusal(result.errors);
   }

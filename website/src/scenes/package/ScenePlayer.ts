@@ -1,6 +1,7 @@
 import {
   AutoMovieRenderFrameGrid,
   AutoMovieRenderHumanPolygon,
+  AutoMovieRenderInspectionOverlay,
   AutoMovieRenderSceneLayout,
   AutoMovieRenderSceneRenderMode,
   AutoMovieRenderSceneResource,
@@ -17,6 +18,7 @@ import {
 } from "@automovie/gallery";
 import type {
   IPlaygroundComposition,
+  IPlaygroundRefusal,
   ITake,
   IScene,
 } from "@automovie/gallery";
@@ -63,6 +65,7 @@ export namespace ScenePlayer {
    * @param signal Aborted when the view stops waiting.
    * @param baked Where the first take was baked, which plays from its bytes; a
    *   take never baked is computed instead.
+   * @param preview Whether to play a refused value with its diagnostics.
    * @returns The player.
    * @throws {Error} When the packages refuse the take, the worker fails, a
    *   baked take is broken, or `signal` aborts.
@@ -72,6 +75,7 @@ export namespace ScenePlayer {
     take: number,
     signal?: AbortSignal,
     baked?: BakedClient.Kind,
+    preview?: boolean,
   ): Promise<IScenePlayer> {
     // A take the build computed plays at once; the worker computes it only
     // when the site was served without a bake.
@@ -92,8 +96,11 @@ export namespace ScenePlayer {
       scene,
       take,
       signal,
+      preview,
     );
     if (result.kind === "take") return build(scene, result.take);
+    if (preview === true && result.value !== null)
+      return build(scene, result.value, result.refusal);
     if (scene.refusedUntil !== undefined) {
       const refused: Error = new Error(result.refusal.message);
       refused.name = SCENE_REFUSAL;
@@ -105,7 +112,7 @@ export namespace ScenePlayer {
   }
 
   /** Build the scene of a computed take. */
-  function build(record: IScene, take: ITake): IScenePlayer {
+  function build(record: IScene, take: ITake, refusal?: IPlaygroundRefusal): IScenePlayer {
     const track: SceneTrack.ITrack = take.track;
     const reader: SceneTrack.IReader = SceneTrack.prepare(track);
     const { width, offsets }: SceneTrack.IReader = reader;
@@ -231,7 +238,9 @@ export namespace ScenePlayer {
       position: [0, 0, 0],
       rotation: [0, 0, 0, 1],
     };
+    let filmTime: number = 0;
     function seek(seconds: number): void {
+      filmTime = seconds;
       reader.seek(seconds);
       poseSceneFigures(reader, figures);
       poseSceneProps(reader, props, seconds, propTransform);
@@ -358,12 +367,29 @@ export namespace ScenePlayer {
     }
     frame(record.camera.view);
 
+    const errors = refusal?.errors ?? [];
+    const warnings = refusal?.warnings ?? [];
+    const overlay = [...errors, ...warnings].some(({ location }) => location?.point !== undefined)
+      ? AutoMovieRenderInspectionOverlay.createDiagnosticOverlay()
+      : undefined;
+    if (overlay !== undefined) disposers.push(overlay.dispose);
+
     return {
       scene,
       camera,
       duration: take.duration,
       fps: track.fps,
       timeline: take.timeline,
+      ...(refusal === undefined ? {} : { refusal }),
+      ...(overlay === undefined ? {} : {
+        render: (width: number, height: number, draw: () => void): void => {
+          overlay.render({
+            scene, filmTime, width, height, stroke: 2, render: draw,
+            holdMotionWitnesses: true,
+            validation: { success: false, value: null, errors, warnings },
+          });
+        },
+      }),
       centre: centre.toArray() as [number, number, number],
       seek,
       frame,

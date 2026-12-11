@@ -44,7 +44,7 @@ export namespace PlaygroundPerformance {
   }
 
   /** A gallery performance and the located errors of any fallback. */
-  export type IResult = IAutoMovieResult<IBuilt, IAutoMovieMotionError, IBuilt>;
+  export type IResult = IAutoMovieResult<IBuilt, IAutoMovieMotionError>;
 
   /**
    * Build a composition. An object that waits on an action's instant

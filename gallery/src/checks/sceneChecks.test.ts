@@ -1,16 +1,67 @@
+import { AutoMovieEngineSpace } from "@automovie/engine";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { BakedTake } from "../baked/BakedTake";
+import { PlaygroundAddress } from "../playground/PlaygroundAddress";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SCENES } from "../scenes/SCENES";
 import { SCENE_FPS } from "../scenes/SCENE_FPS";
 import { SceneTrack } from "../scenes/SceneTrack";
+import { SceneBuild } from "../scenes/data/SceneBuild";
 import type { IScene } from "../scenes/structures/IScene";
 import { TakeCompute } from "../takes/package/TakeCompute";
 import type { ITake } from "../takes/structures/ITake";
 import { checkSceneTakes } from "./checkSceneTakes";
 import { sceneChecks } from "./sceneChecks";
+
+/** A saved origin-to-wall route remains failed while the author can see the real prefix. */
+test("a saved route previews a moving prefix with its blocking witness", (): void => {
+  const { act, person, to } = SceneBuild;
+  const mesh = {
+    area: {
+      outer: AutoMovieEngineSpace.footprintRing([to(-4, -2), to(4, -2), to(4, 8), to(-4, 8)]),
+      holes: [],
+    },
+    obstacles: [{ footprint: [to(-1, 2), to(1, 2), to(1, 4), to(-1, 4)] }],
+    radius: 0.5,
+    height: 2,
+  };
+  const input: IPlaygroundComposition = {
+    version: 3,
+    seed: "blocked-navigation",
+    performers: [person("walker", "m1", 0, 0, 0, [
+      act("navigate", { mesh, from: to(0, 0), to: to(0, 3), seconds: 3, hold: 0.2 }, { anchor: "route" }),
+    ])],
+    mutuals: [],
+  };
+  const composition = PlaygroundAddress.decode(PlaygroundAddress.encode(input));
+  assert(composition);
+  const request = { kind: "take", id: 41, composition, fps: 12 } as const;
+  const strict = TakeCompute.answer(request);
+  assert(strict.response.kind === "refusal" && strict.response.value === null);
+  assert.deepEqual(strict.transfer, []);
+
+  const preview = TakeCompute.answer({ ...request, preview: true });
+  const { response } = preview;
+  assert(response.kind === "refusal" && response.value !== null);
+  assert.deepEqual(response.refusal.errors, strict.response.refusal.errors);
+  assert(response.refusal.errors?.some(({ location }) => location?.subject === "walker" && location.point !== undefined));
+  assert.equal(preview.transfer[0], response.value.track.values.buffer);
+  const { track, duration } = response.value;
+  assert(track.frames > 1 && duration > 0);
+  const reader = SceneTrack.prepare(track);
+  const hips = track.orders[0]!.indexOf("hips");
+  assert(hips >= 0);
+  const decoded: SceneTrack.ITransform = { position: [0, 0, 0], rotation: [0, 0, 0, 1] };
+  reader.seek(0);
+  reader.read(hips * SceneTrack.STRIDE, decoded);
+  const start = decoded.position[2];
+  reader.seek(duration);
+  reader.read(hips * SceneTrack.STRIDE, decoded);
+  const travel = Math.abs(decoded.position[2] - start);
+  assert(travel > 0.25 && travel < 3, `the displayed route travels only its feasible prefix (${travel} m)`);
+});
 
 describe("sceneChecks.CHECKS", () => {
   /**

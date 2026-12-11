@@ -64,6 +64,12 @@ export namespace TakeCompute {
     packingMs: number,
   ) => void;
 
+  /** The drawable value of a successfully sampled preview remains refused. */
+  interface IRefusedTake {
+    refusal: IPlaygroundRefusal;
+    value: ITake | null;
+  }
+
   /**
    * The browser worker's last performance, held for a verdict request on the
    * same composition. Build-time callers already receive a performance through
@@ -95,9 +101,10 @@ export namespace TakeCompute {
           transfer: [],
         };
       last = null;
-      const made: ITake | IPlaygroundRefusal = take(
+      const made: ITake | IRefusedTake = compute(
         request.composition,
         request.fps,
+        request.preview === true,
         undefined,
         (performance): void => {
           last = { key: JSON.stringify(request.composition), performance };
@@ -109,8 +116,8 @@ export namespace TakeCompute {
             transfer: [made.track.values.buffer as ArrayBuffer],
           }
         : {
-            response: { kind: "refusal", id: request.id, refusal: made },
-            transfer: [],
+            response: { kind: "refusal", id: request.id, ...made },
+            transfer: made.value === null ? [] : [made.value.track.values.buffer as ArrayBuffer],
           };
     } catch (error) {
       return {
@@ -158,6 +165,18 @@ export namespace TakeCompute {
     observe?: Observe,
     retain?: (performance: AutoMovieMotionHumanPerformance) => void,
   ): ITake | IPlaygroundRefusal {
+    const result = compute(composition, fps, false, observe, retain);
+    return "track" in result ? result : result.refusal;
+  }
+
+  /** Compute one film, admitting a refused value only for the browser preview. */
+  function compute(
+    composition: IPlaygroundComposition,
+    fps: number,
+    preview: boolean,
+    observe?: Observe,
+    retain?: (performance: AutoMovieMotionHumanPerformance) => void,
+  ): ITake | IRefusedTake {
     if (composition.entityMotion !== undefined) {
       try {
         if (composition.water !== undefined)
@@ -172,11 +191,9 @@ export namespace TakeCompute {
             : (prepared, sampled, packed): void => observe(undefined, prepared, sampled, packed),
         );
       } catch (error: unknown) {
-        return refusal(error, "preparing or sampling the entity take");
+        return { refusal: refusal(error, "preparing or sampling the entity take"), value: null };
       }
     }
-    let built: PlaygroundPerformance.IBuilt;
-    let oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>;
     const frames: SceneTrack.IPlacement[][][] = [];
     const objects: IPlaygroundComposition.IObject[] = composition.objects ?? [];
     const props: string[] = objects.map(
@@ -188,15 +205,21 @@ export namespace TakeCompute {
     const started: number = observe === undefined ? 0 : performance.now();
     let prepared: number = 0;
     let sampling: boolean = false;
+    let refused: IPlaygroundRefusal | undefined;
     const waterTimes: number[] = [];
     try {
-      oceans = playgroundWaterLaw.oceans(composition);
+      const oceans = playgroundWaterLaw.oceans(composition);
       const result: PlaygroundPerformance.IResult = PlaygroundPerformance.prepare(
         composition,
         oceans,
       );
-      if (!result.success) return motionRefusals(result.errors);
-      built = result.value;
+      if (!result.success) {
+        refused = motionRefusals(result.errors);
+        if (result.warnings !== undefined)
+          refused = { ...refused, warnings: result.warnings };
+        if (!preview) return { refusal: refused, value: null };
+      }
+      const built = result.value;
       if (observe !== undefined) prepared = performance.now();
       const duration: number = built.performance.end;
       const readers: ((seconds: number) => SceneTrack.IPlacement[])[] =
@@ -235,66 +258,66 @@ export namespace TakeCompute {
           ),
         ]);
       }
-    } catch (error) {
-      return refusal(error, sampling ? "sampling the human take" : "preparing the human take");
-    }
-    const water: ITake.IWater[] = Array.from(
-      oceans.values(),
-      ({ law, object, surface }) =>
-        playgroundWaterLaw(law, object, built.performance.end, undefined, surface)(waterTimes),
-    );
-    const sampled: number = observe === undefined ? 0 : performance.now();
-    // A wearer's measure travels with the take only for the pieces fitted to
-    // it, so a page draws them without the body.
-    const fitted: Set<string> = new Set(
-      objects
-        .filter(SceneArchetype.fits)
-        .map((o: IPlaygroundComposition.IObject): string => o.worn!.subject),
-    );
-    const figures: ITake.IFigure[] = built.figures.map(
-      (figure: PlaygroundPerformance.IFigure): ITake.IFigure => ({
-        subject: figure.subject,
-        body: figure.body,
-        bones: rest(figure).bones,
-        ...(fitted.has(figure.subject)
-          ? { measure: PlaygroundBodies.get(figure.body).body.measure }
-          : {}),
-      }),
-    );
-    const orders: string[][] = [
-      ...built.figures.map(
-        (figure: PlaygroundPerformance.IFigure): string[] => rest(figure).order,
-      ),
-      ...frames[0]!
-        .slice(figures.length)
-        .map((group: SceneTrack.IPlacement[]): string[] =>
-          group.map((entry: SceneTrack.IPlacement): string => entry.bone),
+      const water: ITake.IWater[] = Array.from(
+        oceans.values(),
+        ({ law, object, surface }) =>
+          playgroundWaterLaw(law, object, duration, undefined, surface)(waterTimes),
+      );
+      const sampled: number = observe === undefined ? 0 : performance.now();
+      // Only the fitted costume pieces need their wearer's measure on the client.
+      const fitted: Set<string> = new Set(
+        objects.filter(SceneArchetype.fits).map(({ worn }) => worn.subject),
+      );
+      const figures: ITake.IFigure[] = built.figures.map(
+        (figure: PlaygroundPerformance.IFigure): ITake.IFigure => ({
+          subject: figure.subject,
+          body: figure.body,
+          bones: rest(figure).bones,
+          ...(fitted.has(figure.subject)
+            ? { measure: PlaygroundBodies.get(figure.body).body.measure }
+            : {}),
+        }),
+      );
+      const orders: string[][] = [
+        ...built.figures.map(
+          (figure: PlaygroundPerformance.IFigure): string[] => rest(figure).order,
         ),
-    ];
-    const values: SceneTrack.Values = SceneTrack.encode(frames, orders);
-    observe?.(
-      built.performance,
-      prepared - started,
-      sampled - prepared,
-      performance.now() - sampled,
-    );
-    const take: ITake = {
-      duration: built.performance.end,
-      track: {
-        fps,
-        frames: frames.length,
-        duration: built.performance.end,
-        orders,
-        values,
-      },
-      reflection: [...AutoMovieHumanCanonicalBody.REFLECTION],
-      figures,
-      props,
-      ...(water.length === 0 ? {} : { water }),
-      timeline: timeline(built.performance, composition),
-    };
-    retain?.(built.performance);
-    return take;
+        ...frames[0]!
+          .slice(figures.length)
+          .map((group: SceneTrack.IPlacement[]): string[] =>
+            group.map((entry: SceneTrack.IPlacement): string => entry.bone),
+          ),
+      ];
+      const values: SceneTrack.Values = SceneTrack.encode(frames, orders);
+      observe?.(
+        built.performance,
+        prepared - started,
+        sampled - prepared,
+        performance.now() - sampled,
+      );
+      const take: ITake = {
+        duration,
+        track: { fps, frames: frames.length, duration, orders, values },
+        reflection: [...AutoMovieHumanCanonicalBody.REFLECTION],
+        figures,
+        props,
+        ...(water.length === 0 ? {} : { water }),
+        timeline: timeline(built.performance, composition),
+      };
+      if (refused !== undefined) return { refusal: refused, value: take };
+      retain?.(built.performance);
+      return take;
+    } catch (error) {
+      const failure = refusal(error, sampling ? "sampling the human take" : "preparing the human take");
+      return {
+        refusal: refused === undefined ? failure : {
+          ...refused,
+          message: `${refused.message}\n${failure.message}`,
+          errors: [...(refused.errors ?? []), ...(failure.errors ?? [])],
+        },
+        value: null,
+      };
+    }
   }
 
   /**

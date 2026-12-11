@@ -23,6 +23,9 @@ export type ITakeResponse =
 
       /** The refusal with any structured findings from the packages. */
       refusal: IPlaygroundRefusal;
+
+      /** The drawable failed performance, or null when no preview was sampled. */
+      value: ITake | null;
     }
   | {
       /** The verdict report. */

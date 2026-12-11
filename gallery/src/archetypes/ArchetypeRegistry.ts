@@ -462,7 +462,10 @@ export namespace ArchetypeRegistry {
     call: (
       params: Record<string, unknown>,
       seed?: number,
-    ) => Model | IAutoMovieResult<Model, IAutoMovieArchetypeError>;
+    ) =>
+      | Model
+      | IAutoMovieResult.ISuccess<Model, IAutoMovieArchetypeError>
+      | IAutoMovieResult.IFailure<null, IAutoMovieArchetypeError>;
     /** Whether the public function exposes a validation result. */
     validates: boolean;
     /** The selector parameter and supported variant IDs. */

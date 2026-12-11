@@ -47,12 +47,14 @@ export function createTakeClient(
   let next: number = 0;
 
   function take(
-    key: string,
+    identity: string,
     composition: IPlaygroundComposition,
     fps: number,
     signal?: AbortSignal,
+    preview: boolean = false,
   ): Promise<ITakeResult> {
     if (signal?.aborted === true) return Promise.reject(aborted());
+    const key = takeKey(identity, preview);
     const cached: ITakeResult | undefined = readCostCache(recent, key);
     if (cached !== undefined)
       return follow(key, Promise.resolve(cached), signal);
@@ -60,7 +62,7 @@ export function createTakeClient(
     let entry: ITakePending | undefined = pending.get(key);
     if (entry === undefined) {
       const { job, response }: { job: ITakeJob; response: Promise<ITakeResponse> } =
-        enqueue({ kind: "take", id: next++, composition, fps }, null, key);
+        enqueue({ kind: "take", id: next++, composition, fps, ...(preview ? { preview } : {}) }, null, key);
       const made: ITakePending = {
         job,
         result: response
@@ -68,7 +70,7 @@ export function createTakeClient(
             if (answer.kind === "take")
               return retain(key, { kind: "take", take: answer.take });
             if (answer.kind === "refusal")
-              return retain(key, { kind: "refusal", refusal: answer.refusal });
+              return retain(key, { kind: "refusal", refusal: answer.refusal, value: answer.value });
             throw new Error(
               answer.kind === "error"
                 ? answer.message
@@ -87,19 +89,21 @@ export function createTakeClient(
 
   /** Enter a settled result at the cost of its recorded motion data. */
   function retain(key: string, result: ITakeResult): ITakeResult {
+    const value = result.kind === "take" ? result.take : result.value;
     writeCostCache(
       recent,
       key,
       result,
-      result.kind === "take" ? takeCost(result.take) : 0,
+      value === null ? 0 : takeCost(value),
     );
     return result;
   }
 
   async function verdicts(
-    key: string,
+    identity: string,
     composition: IPlaygroundComposition,
   ): Promise<IPlaygroundVerdicts> {
+    const key = takeKey(identity, false);
     let builder: ITakeSlot | null = null;
     for (const [slot, built] of builders) if (built === key) builder = slot;
     const answer: ITakeResponse = await enqueue(
@@ -214,6 +218,7 @@ export function createTakeClient(
           const job: ITakeJob | null = made.job;
           made.job = null;
           if (job !== null) {
+            if (job.request.kind === "take") builders.delete(made);
             if (response.kind === job.request.kind) {
               builders.delete(made);
               builders.set(made, job.key);
@@ -244,6 +249,11 @@ export function createTakeClient(
   }
 
   return { take, verdicts };
+}
+
+/** A preview can retain motion from a refusal, so it owns a different cache entry. */
+function takeKey(identity: string, preview: boolean): string {
+  return `${preview ? "preview" : "take"}:${identity}`;
 }
 
 /** Count the data retained by one cached take, including shared mesh topology once. */

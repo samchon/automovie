@@ -14,6 +14,9 @@ export type ITakeRequest =
 
       /** Frames a second of its track. */
       fps: number;
+
+      /** Draw the SDK's failed performance value for authoring inspection. */
+      preview?: boolean;
     }
   | {
       /** Read every physical bound on a composition's performance. */
