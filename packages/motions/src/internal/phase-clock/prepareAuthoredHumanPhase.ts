@@ -1,12 +1,15 @@
 import type {
   IAutoMovieMotionClock,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionManner,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
 import { HUMAN_REACH_PHASE_ALIASES } from "./HUMAN_REACH_PHASE_ALIASES";
+import type { IPhaseTiming } from "./IPhaseTiming";
 import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
 import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { admitPhaseDuration } from "./admitPhaseDuration";
@@ -18,7 +21,8 @@ import { preparePhaseTiming } from "./preparePhaseTiming";
 import { readAuthoredHumanPhases } from "./readAuthoredHumanPhases";
 import { readHumanReachPhaseInstant } from "./readHumanReachPhaseInstant";
 import { readScaledPhaseLength } from "./readScaledPhaseLength";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * Lays out one reach to a contact and back on one clock: an optional wait,
@@ -52,8 +56,8 @@ export function prepareAuthoredHumanPhase<Alias extends string = never>(
   context: IAutoMovieMotionHumanActionContext,
   spec: IAutoMovieMotionHumanPhases.ISpec<Alias>,
 ): IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanPhases.Instant | Alias> {
-  const wait: number = admitPhaseDuration("spec.wait", spec.delay ?? 0);
-  const hold: number = admitPhaseDuration("spec.hold", spec.hold ?? 0);
+  const wait: number = requireHumanValidation(admitPhaseDuration("spec.wait", spec.delay ?? 0));
+  const hold: number = requireHumanValidation(admitPhaseDuration("spec.hold", spec.hold ?? 0));
   const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
     context,
     spec.manner,
@@ -62,7 +66,7 @@ export function prepareAuthoredHumanPhase<Alias extends string = never>(
     spec.release === undefined &&
     typeof spec.approach === "object" &&
     spec.approach.type === "scaled"
-      ? readScaledPhaseLength(context, "spec.approach", spec.approach)
+      ? requireHumanValidation(readScaledPhaseLength(context, "spec.approach", spec.approach))
       : spec.approach;
   // The phrase's `strokeStart` opens the approach and its `relax` the
   // release.
@@ -82,20 +86,21 @@ export function prepareAuthoredHumanPhase<Alias extends string = never>(
     holds: ["start", "stroke"],
     fixed: fixedPhaseLengths(lengths),
   });
-  const { clock, uses } = preparePhaseTiming(
+  const { clock, uses }: IPhaseTiming =
+    requireHumanValidation(preparePhaseTiming(
     context,
     lengths,
-    (durations: readonly number[]): IAutoMovieMotionClock => {
+    (durations: readonly number[]): IAutoMovieResult<IAutoMovieMotionClock, IAutoMovieMotionError, null> => {
       const [approach, release] = durations as readonly [number, number];
       if (wait + approach + hold + release === 0)
-        throw createHumanMotionAbort({
+        return refuseHumanMotion({
           kind: "parameter",
           axis: "spec",
           value: spec,
           reason: "the phases have no length at all",
           fix: "give the approach a positive length in seconds or as a timed movement",
         });
-      return motionMannerTime(
+      return { success: true, value: motionMannerTime(
         motionClockPhrase({
           prepare: wait,
           attack: approach,
@@ -104,7 +109,7 @@ export function prepareAuthoredHumanPhase<Alias extends string = never>(
         }),
         modifiers,
         spans(),
-      );
+      ) };
     },
     () => ({
       modifiers,
@@ -118,17 +123,17 @@ export function prepareAuthoredHumanPhase<Alias extends string = never>(
         { opening: "relax", index: 1 },
       ],
     }),
-  );
+  ));
   return readAuthoredHumanPhases(clock, {
     aliases: [
       ...HUMAN_REACH_PHASE_ALIASES,
-      ...prepareHumanPhaseAliases(
+      ...requireHumanValidation(prepareHumanPhaseAliases(
         "spec.names",
         spec.names ?? {},
         clock,
         ["start", "approach", "contact", "release", "end"],
         readHumanReachPhaseInstant,
-      ),
+      )),
     ],
     silent: [],
     uses,

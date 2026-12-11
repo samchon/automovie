@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { MOTION_MANNER_NEUTRAL } from "./MOTION_MANNER_NEUTRAL";
-import { resolveMotionManner } from "./resolveMotionManner";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
+import { readMotionManner } from "./readMotionManner";
 
 /**
  * The modifiers of an action's manner, drawn from the action's own seeded
@@ -32,19 +32,5 @@ export function motionManner(
   context: Pick<IAutoMovieMotionHumanActionContext, "skill" | "random" | "tempo">,
   manner: IAutoMovieMotionManner | undefined,
 ): IAutoMovieMotionManner.IModifiers {
-  const own: IAutoMovieMotionManner.IModifiers =
-    manner === undefined
-      ? MOTION_MANNER_NEUTRAL
-      : resolveMotionManner(
-          manner,
-          context.random("manner"),
-          context.skill.axes,
-        );
-
-  // The action's own time scale, where it is replanned to take the time
-  // its motion needs, slows its moving spans only: a hold is a duration,
-  // not a speed-limited phase, so its seconds (an authored hold's
-  // included) stay as the manner gives them.
-  const scale: number = context.tempo ?? 1;
-  return scale === 1 ? own : { ...own, tempo: own.tempo * scale };
+  return requireHumanValidation(readMotionManner(context, manner));
 }

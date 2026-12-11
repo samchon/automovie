@@ -1,22 +1,10 @@
 import type {
-  IAutoMovieMotionClock,
-  IAutoMovieMotionClockPhase,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
-import { MOTION_CLOCK_END } from "./MOTION_CLOCK_END";
-import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
-import { fixedPhaseLengths } from "./fixedPhaseLengths";
-import { motionClockSequence } from "./motionClockSequence";
-import { motionManner } from "./motionManner";
-import { motionMannerTime } from "./motionMannerTime";
-import { prepareHumanPhaseAliases } from "./prepareHumanPhaseAliases";
-import { preparePhaseTiming } from "./preparePhaseTiming";
-import { readAuthoredHumanPhases } from "./readAuthoredHumanPhases";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
+import { prepareAuthoredHumanPhaseSequenceResult } from "./prepareAuthoredHumanPhaseSequenceResult";
 
 /**
  * Lays out named phases in order on one clock, for an action whose shape is
@@ -55,92 +43,5 @@ export function prepareAuthoredHumanPhaseSequence<
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPhases.ISequence<Name, Alias>,
 ): IAutoMovieMotionHumanPhases<Name | "start" | "end" | Alias> {
-  const names: Set<string> = new Set();
-  const lengths: IPhaseTimingAxis[] = props.phases.map(
-    (phase: IAutoMovieMotionHumanPhases.IPhase<Name>, i: number): IPhaseTimingAxis => {
-      const name: string = phase.name;
-      const reserved: boolean =
-        name === MOTION_CLOCK_START || name === MOTION_CLOCK_END;
-      if (reserved || names.has(name))
-        throw createHumanMotionAbort({
-          kind: "parameter",
-          axis: `phases[${i}].name`,
-          value: name,
-          reason: reserved
-            ? `"${name}" is an instant every clock has`
-            : `"${name}" names an earlier phase too`,
-          fix: "give each phase its own name other than start and end",
-        });
-      names.add(name);
-      return {
-        opening: name,
-        axis: `phases[${i}].length`,
-        length: phase.length,
-      };
-    },
-  );
-  const holds: string[] = props.phases.flatMap(
-    (phase: IAutoMovieMotionHumanPhases.IPhase<Name>): string[] =>
-      phase.still === true ? [phase.name] : [],
-  );
-  const fixed: string[] = props.phases.flatMap(
-    (phase: IAutoMovieMotionHumanPhases.IPhase<Name>): string[] =>
-      phase.still !== true && phase.fixed === true ? [phase.name] : [],
-  );
-  const silent: string[] = props.phases.flatMap(
-    (phase: IAutoMovieMotionHumanPhases.IPhase<Name>): string[] =>
-      phase.event === false ? [phase.name] : [],
-  );
-  const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
-    context,
-    props.manner,
-  );
-  const spans = (): IAutoMovieMotionManner.ISpans => ({
-    holds,
-    fixed: [...fixed, ...fixedPhaseLengths(lengths)],
-  });
-  const { clock, uses } = preparePhaseTiming(
-    context,
-    lengths,
-    (durations: readonly number[]): IAutoMovieMotionClock => {
-      const phases: IAutoMovieMotionClockPhase[] = lengths.map(
-        (axis: IPhaseTimingAxis, i: number): IAutoMovieMotionClockPhase => ({
-          name: axis.opening,
-          duration: durations[i]!,
-        }),
-      );
-      if (
-        phases.every(
-          (p: IAutoMovieMotionClockPhase): boolean => p.duration === 0,
-        )
-      )
-        throw createHumanMotionAbort({
-          kind: "parameter",
-          axis: "phases",
-          value: props.phases.length,
-          reason: "the phases have no length at all",
-          fix: "give at least one phase a positive length in seconds or as a timed movement",
-        });
-      return motionMannerTime(motionClockSequence(phases), modifiers, spans());
-    },
-    () => ({
-      modifiers,
-      manner: spans(),
-      spans: [
-        { opening: MOTION_CLOCK_START, duration: 0 },
-        ...lengths.map(({ opening }, index) => ({ opening, index })),
-      ],
-    }),
-  );
-  return readAuthoredHumanPhases(clock, {
-    aliases: prepareHumanPhaseAliases(
-      "names",
-      props.names ?? {},
-      clock,
-      [],
-      (instant: string): string => instant,
-    ),
-    silent,
-    uses,
-  });
+  return requireHumanValidation(prepareAuthoredHumanPhaseSequenceResult(context, props));
 }

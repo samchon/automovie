@@ -16,6 +16,7 @@ import { prepareAuthoredHumanPhase } from "../internal/phase-clock/prepareAuthor
 import {
   prepareAuthoredHumanPhaseSequence,
 } from "../internal/phase-clock/prepareAuthoredHumanPhaseSequence";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../internal/phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { prepareHumanPhaseProgress } from "../internal/phase-clock/prepareHumanPhaseProgress";
 import { readHumanPhasePause } from "../internal/phase-clock/readHumanPhasePause";
 import { readHumanPhaseSpan } from "../internal/phase-clock/readHumanPhaseSpan";
@@ -154,6 +155,17 @@ export namespace AutoMovieMotionHumanPhases {
   }
 
   /**
+   * Lay out the same clock as {@link sequence} and return a refusal when a
+   * phase, anchor or alias cannot be timed.
+   */
+  export function sequenceResult<Name extends string, Alias extends string = never>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanPhases.ISequence<Name, Alias>,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPhases<Name | "start" | "end" | Alias>, IAutoMovieMotionError, null> {
+    return prepareAuthoredHumanPhaseSequenceResult(context, props);
+  }
+
+  /**
    * Split a measured duration into authored shares before laying out phases.
    *
    * Shares are independent and may overlap or extend beyond the duration.
@@ -202,7 +214,7 @@ export namespace AutoMovieMotionHumanPhases {
   export function repeat<Value>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanPhases.IRepeatedSpec<Value>,
-  ): IAutoMovieMotionHumanPhases.IRepeated<Value> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPhases.IRepeated<Value>, IAutoMovieMotionError, null> {
     return repeatHumanPhases<Value>(context, props);
   }
 
