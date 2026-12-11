@@ -361,8 +361,11 @@ export function planGrip<Instant extends string>(
     grasp.goal.freedom?.type === "fixed" &&
     grasp.colliders?.length
   ) {
-    const candidate = prepareAcquisition(context, props, grasp, closed);
-    const reached = candidate(fitted);
+    const candidate: ReturnType<typeof prepareAcquisition> = prepareAcquisition(context, props, grasp, closed);
+    const verified: ReturnType<typeof candidate> = candidate(fitted);
+    if (!verified.success) return finish(verified);
+    warnings.push(...(verified.warnings ?? []));
+    const reached: IGrasp | undefined = verified.value;
     function bind(chosen: IGrasp): IAutoMovieResult<IAutoMovieMotionHumanReach.IStage<Instant>[], IAutoMovieMotionError, null> {
       const value: IAutoMovieMotionHumanReach.IStage<Instant>[] = [];
       for (const [index, stage] of stages.entries()) {
@@ -382,15 +385,17 @@ export function planGrip<Instant extends string>(
       return { success: true, value };
     }
     if (reached === undefined) {
-      const pinches = prepareBoxAcquisitions(
+      const pinches: ReturnType<typeof prepareBoxAcquisitions> = prepareBoxAcquisitions(
         context,
         props,
         prop!,
         grasp,
         closed,
       );
+      if (!pinches.success) return finish(pinches);
+      warnings.push(...(pinches.warnings ?? []));
       let placed: IGrasp | undefined;
-      for (const pinch of pinches) {
+      for (const pinch of pinches.value) {
         try {
           const bound: ReturnType<typeof bind> = bind(pinch);
           if (!bound.success) return finish(bound);
@@ -400,7 +405,10 @@ export function planGrip<Instant extends string>(
             return finish(prepared);
           }
           const trial: ReturnType<typeof joined> = joined(prepared.value);
-          placed = prepareAcquisition(context, props, pinch, closed)(trial);
+          const received: ReturnType<typeof candidate> = prepareAcquisition(context, props, pinch, closed)(trial);
+          if (!received.success) return finish(received);
+          warnings.push(...(received.warnings ?? []));
+          placed = received.value;
           if (placed === undefined) continue;
           warnings.push(...(prepared.warnings ?? []));
           fitted = trial;
@@ -420,7 +428,10 @@ export function planGrip<Instant extends string>(
         if (!prepared.success) return finish(prepared);
         warnings.push(...(prepared.warnings ?? []));
         fitted = joined(prepared.value);
-        placed = candidate(fitted);
+        const received: ReturnType<typeof candidate> = candidate(fitted);
+        if (!received.success) return finish(received);
+        warnings.push(...(received.warnings ?? []));
+        placed = received.value;
         if (placed === undefined) return finish(refuseAcquisition(context, props.target.site, closed));
       }
       grasp = placed;
@@ -454,8 +465,10 @@ export function planGrip<Instant extends string>(
           carried.value.part,
         ]);
         const held: ReturnType<typeof candidate> = candidate(fitted);
-        if (held === undefined) return finish(refuseAcquisition(context, props.target.site, closed));
-        grasp = held;
+        if (!held.success) return finish(held);
+        warnings.push(...(held.warnings ?? []));
+        if (held.value === undefined) return finish(refuseAcquisition(context, props.target.site, closed));
+        grasp = held.value;
       }
     }
   }

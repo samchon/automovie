@@ -27,7 +27,7 @@ export function measureConvexSeparation(
   a: readonly IAutoMovieVector3[],
   b: readonly IAutoMovieVector3[],
   sufficient: number = Infinity,
-  spend?: () => boolean | void,
+  spend?: (() => boolean) | (() => void),
 ): number | IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | null {
   if (a.length < 1 || b.length < 1 || sufficient < 0)
     throw new Error(

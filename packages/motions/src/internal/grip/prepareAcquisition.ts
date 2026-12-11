@@ -5,9 +5,11 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -15,6 +17,8 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { HUMAN_GRIP_CLOSING } from "../grasp/HUMAN_GRIP_CLOSING";
+import type { ISelectiveSetDownGripMeasure } from "../grasp/ISelectiveSetDownGripMeasure";
+import { mapHumanGripGeometryFinding } from "../grasp/mapHumanGripGeometryFinding";
 import { prepareHumanGripMaterial } from "../grasp/prepareHumanGripMaterial";
 import { prepareSelectiveSetDownGripMeasure } from "../grasp/prepareSelectiveSetDownGripMeasure";
 import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
@@ -29,7 +33,7 @@ export function prepareAcquisition<Instant extends string>(
   props: IAutoMovieMotionHumanGrip.IOn<Instant>,
   grasp: IGrasp,
   closed: number,
-): (part: IAutoMovieMotionHumanPreparedPart) => IGrasp | undefined {
+): (part: IAutoMovieMotionHumanPreparedPart) => IAutoMovieResult<IGrasp | undefined, IAutoMovieMotionError, null> {
   const { body } = context;
   const hand = `${props.side}Hand` as const;
   const index = AutoMovieEngineBoneIndex[hand];
@@ -63,6 +67,7 @@ export function prepareAcquisition<Instant extends string>(
     const bone = read.map(pose)[index]!;
     const wrist = { point: bone.worldPosition, rotation: bone.worldRotation };
     let held: IGrasp["fingers"];
+    let warnings: readonly IAutoMovieMotionError[] | undefined;
     if (box?.shape.kind === "box" && measure !== undefined) {
       const fingers = grasp.fingers ?? {};
       const bones = body.poseResolution.resolveMap({
@@ -80,11 +85,12 @@ export function prepareAcquisition<Instant extends string>(
         ],
       });
       const received = measure(bones);
-      if (
-        !received.selected(box.shape, box.frame) ||
-        !received.clear(box.shape, box.frame)
-      )
-        return undefined;
+      const contact: ReturnType<ISelectiveSetDownGripMeasure["selected"]> = received.selected(box.shape, box.frame);
+      warnings = contact.warnings?.map((source) => mapHumanGripGeometryFinding(source, context.offset + closed, context.subject));
+      if (!contact.success)
+        return { success: false, value: null, errors: contact.errors.map((source) => mapHumanGripGeometryFinding(source, context.offset + closed, context.subject)), ...(warnings === undefined ? {} : { warnings }) };
+      if (!contact.value || !received.clear(box.shape, box.frame))
+        return { success: true, value: undefined, ...(warnings === undefined ? {} : { warnings }) };
       held = fingers;
     } else {
       const fingers = close(wrist, colliders);
@@ -95,16 +101,16 @@ export function prepareAcquisition<Instant extends string>(
           (fingers.gaps[digit] ?? -Infinity) < -AutoMovieEngineFilmTolerance.RIGID,
         )
       )
-        return undefined;
-      if (digits.includes("Thumb") && !touches("Thumb")) return undefined;
+        return { success: true, value: undefined };
+      if (digits.includes("Thumb") && !touches("Thumb")) return { success: true, value: undefined };
       if (
         digits.some((digit) => digit !== "Thumb") &&
         !digits.some((digit) => digit !== "Thumb" && touches(digit))
       )
-        return undefined;
-      if (material?.(wrist, fingers.joints) === false) return undefined;
+        return { success: true, value: undefined };
+      if (material?.(wrist, fingers.joints) === false) return { success: true, value: undefined };
       held = fingers.joints;
     }
-    return acquiredGrip(grasp, props.target, local, rest, wrist, held);
+    return { success: true, value: acquiredGrip(grasp, props.target, local, rest, wrist, held), ...(warnings === undefined ? {} : { warnings }) };
   };
 }

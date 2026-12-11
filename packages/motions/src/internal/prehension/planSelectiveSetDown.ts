@@ -15,6 +15,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieCurlChainUntilContact,
+  IAutoMovieGeometryError,
   IAutoMovieHumanEffectorPointLimit,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbGoalAxisRange,
@@ -56,6 +57,7 @@ import type { IHumanGripPressed } from "../grasp/IHumanGripPressed";
 import type { ISelectiveSetDownGrip } from "../grasp/ISelectiveSetDownGrip";
 import type { ISelectiveSetDownGripMeasure } from "../grasp/ISelectiveSetDownGripMeasure";
 import { SELECTIVE_SET_DOWN_CONTACT } from "../grasp/SELECTIVE_SET_DOWN_CONTACT";
+import { mapHumanGripGeometryFinding } from "../grasp/mapHumanGripGeometryFinding";
 import { prepareOpenHandPreshape } from "../grasp/prepareOpenHandPreshape";
 import { prepareSelectiveSetDownGrip } from "../grasp/prepareSelectiveSetDownGrip";
 import { prepareSelectiveSetDownGripMeasure } from "../grasp/prepareSelectiveSetDownGripMeasure";
@@ -113,8 +115,13 @@ export function planSelectiveSetDown(
   stage: IAutoMovieMotionHumanCustody.ISelectivePlacement,
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   const { body, entry, offset: start } = context;
+  const warnings: IAutoMovieMotionError[] = [];
+  function geometry(source: IAutoMovieGeometryError, at: number = start): IAutoMovieMotionError {
+    return mapHumanGripGeometryFinding(source, at, context.subject);
+  }
   function decline(axis: string, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-    return refuseHumanMotion(selectiveFinding(axis, reason), start);
+    const refused: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion(selectiveFinding(axis, reason), start);
+    return warnings.length === 0 ? refused : { ...refused, warnings };
   }
   // The load phase between contact and lift-off (Johansson and Westling 1984).
   const loading: number = AutoMovieMotionHumanDefaults.number(context, {
@@ -204,22 +211,28 @@ export function planSelectiveSetDown(
   // retained one is stored in the palm by the ulnar digits (`grip`), and the
   // retained item's own pinch before it is stored (`storing`, the same fit with
   // the items' roles swapped: its `selected` is the retained item's pinch).
-  const both: ISelectiveSetDownGrip | undefined =
+  const both: ReturnType<typeof prepareSelectiveSetDownGrip> =
     prepareSelectiveSetDownGrip(body, hand, chosen.shape, keeper.shape);
-  if (both === undefined)
+  warnings.push(...(both.warnings ?? []).map((source) => geometry(source)));
+  if (!both.success)
+    return { success: false, value: null, errors: both.errors.map((source) => geometry(source)), warnings };
+  if (both.value === undefined)
     return decline(
       "grip",
       "use items that fit an opposed pinch and a separate palm grip on this hand",
     );
-  const swapped: ISelectiveSetDownGrip | undefined =
+  const swapped: ReturnType<typeof prepareSelectiveSetDownGrip> =
     prepareSelectiveSetDownGrip(body, hand, keeper.shape, chosen.shape);
-  if (swapped === undefined)
+  warnings.push(...(swapped.warnings ?? []).map((source) => geometry(source)));
+  if (!swapped.success)
+    return { success: false, value: null, errors: swapped.errors.map((source) => geometry(source)), warnings };
+  if (swapped.value === undefined)
     return decline(
       "retained.grip",
       "use a retained item that fits an opposed pinch on this hand",
     );
-  const grip: ISelectiveSetDownGrip = both;
-  const storing: ISelectiveSetDownGrip = swapped;
+  const grip: ISelectiveSetDownGrip = both.value;
+  const storing: ISelectiveSetDownGrip = swapped.value;
 
   const wristName: "leftHand" | "rightHand" = `${hand}Hand`;
   const socket = body.surfaces.sockets[hand === "left"
@@ -1535,7 +1548,8 @@ export function planSelectiveSetDown(
   const holding: ReturnType<typeof readMotionHumanHeld> | undefined = otherSubject === undefined
     ? undefined
     : readMotionHumanHeld(context, otherHand, otherSubject);
-  if (holding?.success === false) return holding;
+  warnings.push(...(holding?.warnings ?? []));
+  if (holding?.success === false) return { ...holding, warnings };
   const carried: NonNullable<ReturnType<typeof readMotionHumanHeld>["value"]> | undefined = holding?.value;
   const carryGrip = carried === undefined ? undefined : humanHeldGrip(carried);
   const carryHold = carried === undefined
@@ -1818,35 +1832,37 @@ export function planSelectiveSetDown(
             t,
           ));
         }
-        if (
-          t >= retainedClosed &&
-          t <= retainedLifted &&
-          !actual.selected(keeper.shape, secondary, keys.retainedAxis.unit)
-        )
-          findings.push(displayFinding(
-            "retained.grip",
-            `the retained pinch at ${t.toFixed(3)} s must keep both pads on opposed faces through the lift: ${actual.pinchGaps(keeper.shape, secondary, keys.retainedAxis.unit)}`,
-            t,
-          ));
-        if (
-          t >= stored &&
-          !actual.retained(keeper.shape, secondary, pocketAxis.unit)
-        )
-          findings.push(displayFinding(
-            "retained.grip",
-            "keep the displayed palm and ring finger on the stored item",
-            t,
-          ));
-        if (
-          t >= selectedClosed &&
-          t <= settled &&
-          !actual.selected(chosen.shape, primary, keys.selectedAxis.unit)
-        )
-          findings.push(displayFinding(
-            "selected.grip",
-            "keep opposed displayed thumb and index contacts until settlement",
-            t,
-          ));
+        if (t >= retainedClosed && t <= retainedLifted) {
+          const pinch: ReturnType<ISelectiveSetDownGripMeasure["selected"]> = actual.selected(keeper.shape, secondary, keys.retainedAxis.unit);
+          if (observed(pinch, t) === false) {
+            const gaps: ReturnType<ISelectiveSetDownGripMeasure["pinchGaps"]> = actual.pinchGaps(keeper.shape, secondary, keys.retainedAxis.unit);
+            const description: string | undefined = observed(gaps, t);
+            if (description !== undefined)
+              findings.push(displayFinding(
+                "retained.grip",
+                `the retained pinch at ${t.toFixed(3)} s must keep both pads on opposed faces through the lift: ${description}`,
+                t,
+              ));
+          }
+        }
+        if (t >= stored) {
+          const pocket: ReturnType<ISelectiveSetDownGripMeasure["retained"]> = actual.retained(keeper.shape, secondary, pocketAxis.unit);
+          if (observed(pocket, t) === false)
+            findings.push(displayFinding(
+              "retained.grip",
+              "keep the displayed palm and ring finger on the stored item",
+              t,
+            ));
+        }
+        if (t >= selectedClosed && t <= settled) {
+          const pinch: ReturnType<ISelectiveSetDownGripMeasure["selected"]> = actual.selected(chosen.shape, primary, keys.selectedAxis.unit);
+          if (observed(pinch, t) === false)
+            findings.push(displayFinding(
+              "selected.grip",
+              "keep opposed displayed thumb and index contacts until settlement",
+              t,
+            ));
+        }
         if (
           chosenGap(primary) < -SELECTIVE_SET_DOWN_CONTACT ||
           keeperGap(secondary) < -SELECTIVE_SET_DOWN_CONTACT ||
@@ -1860,6 +1876,13 @@ export function planSelectiveSetDown(
           ));
       }
       return findings;
+
+      function observed<T>(result: IAutoMovieResult<T, IAutoMovieGeometryError, null>, time: number): T | undefined {
+        findings.push(...(result.warnings ?? []).map((source) => geometry(source, start + time)));
+        if (result.success) return result.value;
+        findings.push(...result.errors.map((source) => geometry(source, start + time)));
+        return undefined;
+      }
     },
   });
   const plan: IAutoMovieMotionHumanActionPlan = preparePlan(
@@ -1926,7 +1949,7 @@ export function planSelectiveSetDown(
     ],
     after: "angles",
   });
-  return holding?.warnings === undefined ? { success: true, value } : { success: true, value, warnings: holding.warnings };
+  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
 }
 
 interface ILoose {

@@ -4,12 +4,16 @@ import {
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrip,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareSelectiveSetDownPinch } from "../grasp/prepareSelectiveSetDownPinch";
+import { mapHumanGripGeometryFinding } from "../grasp/mapHumanGripGeometryFinding";
 import type { IGrasp } from "./IGrasp";
 import { acquiredGrip } from "./acquiredGrip";
 import { prepareHandBackTurn } from "./prepareHandBackTurn";
@@ -23,7 +27,7 @@ export function prepareBoxAcquisitions<Instant extends string>(
   subject: string,
   grasp: IGrasp,
   closed: number,
-): IGrasp[] {
+): IAutoMovieResult<readonly IGrasp[], IAutoMovieMotionError, null> {
   const [collider, extra] = grasp.colliders ?? [];
   if (
     grasp.kind !== "precision" ||
@@ -33,21 +37,27 @@ export function prepareBoxAcquisitions<Instant extends string>(
     Math.abs(2 * collider.shape.halfExtents.x - grasp.aperture) >
       AutoMovieEngineFilmTolerance.REFINEMENT
   )
-    return [];
+    return { success: true, value: [] };
   const shape = collider.shape;
-  let pinch: ReturnType<typeof prepareSelectiveSetDownPinch>;
+  let fitted: ReturnType<typeof prepareSelectiveSetDownPinch>;
   try {
-    pinch = prepareSelectiveSetDownPinch(context.body, props.side, shape);
+    fitted = prepareSelectiveSetDownPinch(context.body, props.side, shape);
   } catch (error) {
     if (
       isHumanMotionAbort(error) &&
       error.kind === "affordance" &&
       error.axis === "item"
     )
-      return [];
+      return { success: true, value: [] };
     throw error;
   }
-  if (pinch?.item === undefined) return [];
+  const warnings: readonly IAutoMovieMotionError[] | undefined = fitted.warnings?.map((source) => mapHumanGripGeometryFinding(source, context.offset + closed, context.subject));
+  const findings: Pick<IAutoMovieResult.ISuccess<readonly IGrasp[], IAutoMovieMotionError>, "warnings"> =
+    warnings === undefined ? {} : { warnings };
+  if (!fitted.success)
+    return { success: false, value: null, errors: fitted.errors.map((source) => mapHumanGripGeometryFinding(source, context.offset + closed, context.subject)), ...findings };
+  const pinch: typeof fitted.value = fitted.value;
+  if (pinch?.item === undefined) return { success: true, value: [], ...findings };
   const wristAt = AutoMovieEngineRigidTransform.prepareParent(pinch.item);
   const local = AutoMovieEngineRigidTransform.prepareRelative(
     AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(
@@ -73,8 +83,8 @@ export function prepareBoxAcquisitions<Instant extends string>(
       }),
     );
   }
-  return frames.map((frame) => {
-    const wrist = wristAt(frame);
+  const value: readonly IGrasp[] = frames.map((frame: IAutoMovieRigidTransform): IGrasp => {
+    const wrist: IAutoMovieRigidTransform = wristAt(frame);
     return acquiredGrip(
       { ...grasp, opposedPads: true },
       props.target,
@@ -84,4 +94,5 @@ export function prepareBoxAcquisitions<Instant extends string>(
       pinch.joints,
     );
   });
+  return { success: true, value, ...findings };
 }

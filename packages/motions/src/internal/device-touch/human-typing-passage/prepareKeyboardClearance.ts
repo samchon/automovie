@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
+import { readHumanObjectArticulation } from "../../object-articulation/readHumanObjectArticulation";
 import { HOVER as HUMAN_TYPING_PASSAGE_HOVER } from "./HOVER";
 import type { IKeyboardStroke } from "./IKeyboardStroke";
 import { TRAVEL as HUMAN_TYPING_PASSAGE_TRAVEL } from "./TRAVEL";
@@ -51,7 +52,9 @@ export function prepareKeyboardClearance(
       const state: NonNullable<
         ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["state"]>>
       > = read.state?.(t) ?? {};
-      return prop.poseAt?.(t, state) ?? prop.articulate?.(state) ?? prop;
+      return prop.poseAt?.(t, state) ?? (prop.articulate === undefined
+        ? prop
+        : readHumanObjectArticulation(prop, state).value);
     }
     const shapes: readonly IAutoMoviePhysicalShape[] =
       (snapshot?.posed ?? articulated()).shapes ?? [];
