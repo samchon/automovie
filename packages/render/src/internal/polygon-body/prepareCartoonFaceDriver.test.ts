@@ -14,13 +14,15 @@ test("projects visible head-local targets with signed limits and centers a rear 
     [1, 2, 0], [1, 0, 2], [1, 0, -2],
     [-1, 0, 1e-6], [-1, 0, -1e-6], [1, -2, 0], [0, 0, 0],
   ];
-  const read: AutoMovieRenderHumanCartoon.FaceDriver = AutoMovieRenderHumanCartoon.prepareDriver({
+  const prepared: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> = AutoMovieRenderHumanCartoon.prepareDriver({
     seed: "actor",
     gazeAt: (second: number) => {
       const [x, y, z] = offsets[second]!;
       return { x: HEAD.position.x + x, y: HEAD.position.y + y, z: HEAD.position.z + z };
     },
   });
+  assert(prepared.success);
+  const read: AutoMovieRenderHumanCartoon.FaceDriver = prepared.value;
   assert.equal(read(0, HEAD).head.eyes?.left?.vertical, 20);
   assert.equal(read(1, HEAD).head.eyes?.left?.horizontal, 30);
   assert.equal(read(2, HEAD).head.eyes?.right?.horizontal, -30);
@@ -36,10 +38,12 @@ test("projects visible head-local targets with signed limits and centers a rear 
 test("holds timed expressions and gives focused, resting and conversing actors distinct blink counts", (): void => {
   const counts: number[] = [];
   for (const blink of ["focused", "rest", "conversing"] as const) {
-    const read: AutoMovieRenderHumanCartoon.FaceDriver = AutoMovieRenderHumanCartoon.prepareDriver({
+    const prepared: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> = AutoMovieRenderHumanCartoon.prepareDriver({
       seed: "performer", blink,
       cues: [{ at: 1, ease: 2, units: [{ unit: "lipCornerPuller", side: "both", intensity: 1 }] }],
     });
+    assert(prepared.success);
+    const read: AutoMovieRenderHumanCartoon.FaceDriver = prepared.value;
     const value = (time: number, unit: AutoMovieRenderHumanCartoon.ActionUnit): number =>
       read(time, HEAD).expression.units.find((row) => row.unit === unit)?.intensity ?? 0;
     assert.equal(value(1, "lipCornerPuller"), 0);
@@ -61,9 +65,11 @@ test("holds timed expressions and gives focused, resting and conversing actors d
 });
 
 test("closes a seeded blink in 80 ms and reopens it over 160 ms", (): void => {
-  const read: AutoMovieRenderHumanCartoon.FaceDriver = AutoMovieRenderHumanCartoon.prepareDriver({
+  const prepared: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> = AutoMovieRenderHumanCartoon.prepareDriver({
     seed: "performer", blink: "rest",
   });
+  assert(prepared.success);
+  const read: AutoMovieRenderHumanCartoon.FaceDriver = prepared.value;
   const closed = (millisecond: number): number =>
     read(millisecond / 1_000, HEAD).expression.units.find(
       (row) => row.unit === "eyesClosed" && row.side === "left",
@@ -87,13 +93,15 @@ test("closes a seeded blink in 80 ms and reopens it over 160 ms", (): void => {
  * @evidence contracts/development/testing.md#independent-expectations Smoothstep at zero, one quarter and one half is zero, 5/32 and one half. Each channel has an independently calculated value at those samples.
  */
 test("blends sided expression and signed jaw displacement across two cues", (): void => {
-  const read: AutoMovieRenderHumanCartoon.FaceDriver = AutoMovieRenderHumanCartoon.prepareDriver({
+  const prepared: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> = AutoMovieRenderHumanCartoon.prepareDriver({
     seed: "actor",
     cues: [
       { at: 1, ease: 2, hold: 1, lips: { lipCornerPuller: { left: 1, right: 0 } }, jaw: { lateralExcursion: -8 } },
       { at: 4, ease: 2, lips: { lipCornerPuller: { left: 0, right: 1 } }, jaw: { lateralExcursion: 8 } },
     ],
   });
+  assert(prepared.success);
+  const read: AutoMovieRenderHumanCartoon.FaceDriver = prepared.value;
   const rows: readonly (readonly [number, number, number, number])[] = [
     [6, 0, 1, 8], [1, 0, 0, 0], [1.5, 5 / 32, 0, -1.25],
     [3.5, 1, 0, -8], [4, 1, 0, -8], [4.5, 27 / 32, 5 / 32, -5.5], [5, 0.5, 0.5, 0],
@@ -106,4 +114,36 @@ test("blends sided expression and signed jaw displacement across two cues", (): 
     ]);
     assert.deepEqual(sample.head.jaw, { opening: 0, protrusion: 0, lateralExcursion });
   }
+});
+
+test("retains the admitted cue prefix and reports each unrealized channel at its source", (): void => {
+  const prepared: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> = AutoMovieRenderHumanCartoon.prepareDriver({
+    seed: "actor",
+    cues: [
+      { at: 1, ease: 1, hold: 1, units: [{ unit: "lipCornerPuller", side: "left", intensity: 1 }] },
+      { at: 2, units: [
+        { unit: "browLowerer", side: "both", intensity: 0.5 },
+        { unit: "browLowerer", side: "left", intensity: 1 },
+        { unit: "jawDrop", side: "both", intensity: 1.5 },
+      ] },
+      { at: 4, units: [{ unit: "eyesClosed", side: "both", intensity: 1 }] },
+    ],
+  });
+  assert.equal(prepared.success, false);
+  assert.deepEqual(prepared.errors.map(({ kind, path, location }) => ({ kind, path, filmTime: location?.filmTime })), [
+    { kind: "cut", path: "$input.cues[1].at", filmTime: 2 },
+    { kind: "channel", path: "$input.cues[1].units[1].intensity", filmTime: 2 },
+    { kind: "parameter", path: "$input.cues[1].units[2].intensity", filmTime: 2 },
+  ]);
+  assert.ok(prepared.value !== null);
+  assert.deepEqual(prepared.value(5, HEAD).expression.units, [
+    { unit: "lipCornerPuller", side: "left", intensity: 1 },
+  ]);
+
+  const refused: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> = AutoMovieRenderHumanCartoon.prepareDriver({
+    seed: "actor", cues: [{ at: -1 }],
+  });
+  assert.equal(refused.success, false);
+  assert.equal(refused.value, null);
+  assert.equal(refused.errors[0]?.path, "$input.cues[0].at");
 });

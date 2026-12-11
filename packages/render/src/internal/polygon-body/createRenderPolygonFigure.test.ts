@@ -88,10 +88,12 @@ describe("createRenderPolygonFigure", (): void => {
         position: attachment.getWorldPosition(new THREE.Vector3()),
         rotation: attachment.getWorldQuaternion(new THREE.Quaternion()),
       };
-      const driver: AutoMovieRenderHumanCartoon.FaceDriver = AutoMovieRenderHumanCartoon.prepareDriver({
+      const prepared: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> = AutoMovieRenderHumanCartoon.prepareDriver({
         seed: "performer", blink: "conversing",
         cues: [{ at: 0.25, ease: 0.5, jaw: { opening: 16 }, units: [{ unit: "lipCornerPuller", side: "both", intensity: 0.65 }] }],
       });
+      assert(prepared.success);
+      const driver: AutoMovieRenderHumanCartoon.FaceDriver = prepared.value;
       function closure(second: number): number {
         return driver(second, head).expression.units.find(({ unit }) => unit === "eyesClosed")?.intensity ?? 0;
       }
@@ -300,10 +302,12 @@ describe("createRenderPolygonFigure", (): void => {
       const geometry: THREE.BufferGeometry = pupil.geometry;
       const eyebrow: THREE.BufferGeometry = brow.geometry;
       const start: number = pupil.geometry.boundingBox!.getCenter(new THREE.Vector3()).z;
-      const drive: AutoMovieRenderHumanCartoon.FaceDriver = AutoMovieRenderHumanCartoon.prepareDriver({
+      const prepared: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> = AutoMovieRenderHumanCartoon.prepareDriver({
         seed: "gaze",
         gazeAt: (degrees: number) => ({ x: 1, y: 0, z: Math.tan(THREE.MathUtils.degToRad(degrees)) }),
       });
+      assert(prepared.success);
+      const drive: AutoMovieRenderHumanCartoon.FaceDriver = prepared.value;
       for (const horizontal of [10, 20, 30, 0]) {
         const sample: AutoMovieRenderHumanCartoon.IFaceSample = drive(horizontal, {
           position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },

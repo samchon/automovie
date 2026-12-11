@@ -2,6 +2,9 @@ import type { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHum
 
 /** Both sides of every cue action and the three jaw displacements. */
 export interface ICartoonFaceChannels {
-  readonly units: ReadonlyMap<AutoMovieRenderHumanCartoon.ActionUnit, readonly [number, number]>;
+  readonly units: ReadonlyMap<
+    AutoMovieRenderHumanCartoon.ActionUnit,
+    AutoMovieRenderHumanCartoon.IBilateralMouthIntensity
+  >;
   readonly jaw: Required<AutoMovieRenderHumanCartoon.IHeadPoseJaw>;
 }

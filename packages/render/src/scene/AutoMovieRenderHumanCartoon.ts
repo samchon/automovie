@@ -1,4 +1,9 @@
-import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type * as THREE from "three";
 
 import { CARTOON_ACTION_UNITS } from "../internal/polygon-body/CARTOON_ACTION_UNITS";
@@ -100,9 +105,11 @@ export namespace AutoMovieRenderHumanCartoon {
   /**
    * Prepare time-based eye, jaw and face action channels.
    *
-   * @throws On invalid cue intervals, intensities or repeated action channels.
+   * A refusal keeps the admitted cue prefix and independent gaze or blink.
    */
-  export function prepareDriver(props: IFaceDriverProps): FaceDriver {
+  export function prepareDriver(
+    props: IFaceDriverProps,
+  ): IAutoMovieResult<FaceDriver, IAutoMovieMotionError, FaceDriver | null> {
     return prepareCartoonFaceDriver(props);
   }
 
