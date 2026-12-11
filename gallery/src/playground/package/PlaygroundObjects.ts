@@ -100,11 +100,14 @@ export namespace PlaygroundObjects {
           travel?.tracks,
           travel?.model,
         );
-        if (fitting !== undefined) return { ...prop, worn: fitting.worn };
-        return object.worn === undefined
+        const initiallyPlaced: IAutoMovieMotionHumanProp = object.mounted === undefined
           ? prop
+          : { ...prop, mounted: object.mounted };
+        if (fitting !== undefined) return { ...initiallyPlaced, worn: fitting.worn };
+        return object.worn === undefined
+          ? initiallyPlaced
           : {
-              ...prop,
+              ...initiallyPlaced,
               worn: wear(
                 object.worn as IPlaygroundComposition.IWornPlaced,
                 performers,

@@ -530,6 +530,15 @@ export namespace PlaygroundAddress {
               typeof (value.sheath as Record<string, unknown>)[k] === "string",
           ) &&
           typeof value.sheath.clearance === "number")) &&
+      (value.mounted === undefined ||
+        (record(value.mounted) &&
+          value.sheath === undefined &&
+          value.worn === undefined &&
+          typeof value.mounted.prop === "string" &&
+          typeof value.mounted.point === "string" &&
+          record(value.mounted.offset) &&
+          vector(value.mounted.offset.position) &&
+          quaternion(value.mounted.offset.rotation))) &&
       typeof value.yaw === "number"
     );
   }

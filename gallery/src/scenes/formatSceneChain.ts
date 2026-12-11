@@ -242,11 +242,15 @@ ${parts.map(({ subject, act }) =>
     articulation, start: 0, travel: (seconds) => Reflect.get(${state}, articulation) ?? 0,
   }))`;
         const made: string = `AutoMovieMotionHumanObject.prop(${JSON.stringify(o.subject)}, ${name}, ${name}At${travel})`;
-        if (o.worn === undefined) return `  ${made},`;
+        const mount: string = o.mounted === undefined
+          ? ""
+          : `, mounted: ${indent(literal(o.mounted, imports), "  ")}`;
+        if (o.worn === undefined)
+          return mount === "" ? `  ${made},` : `  { ...${made}${mount} },`;
         // A fitted piece is worn where its wearer's fitting binds it.
         return SceneArchetype.fits(o)
-          ? `  { ...${made}, worn: ${identifier(o.worn.subject)}Costume.find((piece) => piece.model === ${name})!.worn },`
-          : `  { ...${made}, worn: ${indent(literal(o.worn, imports), "  ")} },`;
+          ? `  { ...${made}${mount}, worn: ${identifier(o.worn.subject)}Costume.find((piece) => piece.model === ${name})!.worn },`
+          : `  { ...${made}${mount}, worn: ${indent(literal(o.worn, imports), "  ")} },`;
       }),
       "];",
     );

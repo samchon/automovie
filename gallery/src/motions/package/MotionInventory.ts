@@ -794,6 +794,9 @@ export namespace MotionInventory {
       openBottle: "openBottle",
       wrenchTurn: "wrenchTurn",
       drill: "utensilTasksDrill",
+      turnFastener: "turnFastener",
+      crankJack: "crankJack",
+      reseatWheel: "reseatWheel",
     },
     AutoMovieMotionHumanVehicleCabin: {
       drive: "drive",

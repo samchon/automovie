@@ -6,6 +6,7 @@ import type {
   IAutoMovieIntent,
   IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanImpulse,
+  IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { IPlaygroundEntityGroupLaw } from "./IPlaygroundEntityGroupLaw";
@@ -202,6 +203,9 @@ export namespace IPlaygroundComposition {
      * object takes no `worn`.
      */
     sheath?: IPlaygroundComposition.ISheath;
+
+    /** The initial rigid mount on another prop's posed affordance. */
+    mounted?: IAutoMovieMotionHumanProp.IMounted;
   }
 
   /** The walker of a floor aid. */

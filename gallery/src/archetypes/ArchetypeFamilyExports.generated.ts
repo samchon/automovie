@@ -251,6 +251,7 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeTowedCartDriver",
     "AutoMovieArchetypeTransitBus",
     "AutoMovieArchetypeWagon",
+    "AutoMovieArchetypeWheelService",
     "AutoMovieArchetypeWheelbarrow",
     "AutoMovieArchetypeWheelchair",
   ],

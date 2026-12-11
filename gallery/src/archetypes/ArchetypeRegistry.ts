@@ -433,6 +433,13 @@ const STABLE_MEMBER_IDS: Readonly<
     createViolinBow: "createViolinBow",
   },
   AutoMovieArchetypeRailCarriage: { createPlatform: "createRailPlatform" },
+  AutoMovieArchetypeWheelService: {
+    createHub: "createWheelHub",
+    createWheel: "createServiceWheel",
+    createFastener: "createWheelFastener",
+    createWrench: "createLugWrench",
+    createJack: "createServiceJack",
+  },
 };
 
 /** The website's local resolver for the installed archetype package. */

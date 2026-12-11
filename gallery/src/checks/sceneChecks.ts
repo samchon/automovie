@@ -12,6 +12,7 @@ import { checkSportImpacts } from "./checkSportImpacts";
 import { checkTourists } from "./checkTourists";
 import { checkVehicleScenes } from "./checkVehicleScenes";
 import { checkVictoryLap } from "./checkVictoryLap";
+import { checkWheelService } from "./checkWheelService";
 
 /**
  * The named scene checks: which scenes play every take, what each check reads
@@ -80,6 +81,7 @@ export namespace sceneChecks {
       probe: null,
     },
     { name: "Golf and baseball impacts", readers: checkSportImpacts.READERS, probe: null },
+    { name: "Wheel service", readers: [checkWheelService], probe: null },
     {
       name: "vehicles",
       readers: checkVehicleScenes.READERS,

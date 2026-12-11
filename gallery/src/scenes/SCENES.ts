@@ -27,6 +27,7 @@ import { SCENES_VEHICLES } from "./data/SCENES_VEHICLES";
 import { SCENES_WARDROBE } from "./data/SCENES_WARDROBE";
 import { SCENES_WORKOUT } from "./data/SCENES_WORKOUT";
 import { SCENE_VICTORY_LOW_FIVE } from "./data/SCENE_VICTORY_LOW_FIVE";
+import { SCENE_WHEEL_SERVICE } from "./data/SCENE_WHEEL_SERVICE";
 import type { IScene } from "./structures/IScene";
 
 /**
@@ -62,6 +63,7 @@ export const SCENES: readonly IScene[] = [
   ...SCENES_PARTNER,
   ...SCENES_VEHICLES,
   ...SCENES_LABOUR,
+  SCENE_WHEEL_SERVICE,
   ...GALLERY_MOTION_EXAMPLES,
   ...SCENES_ENTITY,
   ...SCENES_PLANNED,

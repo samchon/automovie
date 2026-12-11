@@ -42,6 +42,7 @@ import ts from "typescript";
 import {
   ArchetypeRegistry,
   PlaygroundAddress,
+  SCENES,
   SCENES_BLADES,
   SCENES_PARTNER,
   formatSceneChain,
@@ -114,14 +115,29 @@ export function checkArchetypeAliases(): void {
   );
   assert.equal(
     listed.length,
-    369,
+    374,
     "the gallery preserves its visible root IDs",
   );
   const aliases: readonly NonNullable<typeof catalogue.aliases>[number][] =
     catalogue.aliases ?? [];
   assert.equal(aliases.length, 34, "the gallery preserves dispatcher aliases");
-  assert.equal(listed.length + aliases.length, 403);
+  assert.equal(listed.length + aliases.length, 408);
   assert.equal(listed.filter((id) => id === "createGolfTee").length, 1);
+  for (const id of ["createWheelHub", "createServiceWheel", "createWheelFastener", "createLugWrench", "createServiceJack"])
+    assert.equal(listed.filter((subject) => subject === id).length, 1, id);
+  const wheelService = SCENES.find(({ id }) => id === "wheel-service")?.composition;
+  assert(wheelService, "the public scene includes the stock service rig");
+  const sharedWheel = PlaygroundAddress.decode(PlaygroundAddress.encode(wheelService));
+  assert(sharedWheel);
+  const installedWheel = PlaygroundObjects.props(sharedWheel.objects!, sharedWheel.performers)
+    ?.find(({ subject }) => subject === "wheel");
+  assert(installedWheel?.mounted);
+  assert.equal(installedWheel.mounted.prop, "hub");
+  assert.equal(installedWheel.mounted.point, "mount");
+  assert.match(
+    formatSceneChain(sharedWheel, SceneChainNames.read(sharedWheel)),
+    /mounted: \{\s*prop: "hub",\s*point: "mount",/,
+  );
   assert.equal(listed.filter((id) => id === "createCar").length, 1);
   assert.equal(listed.filter((id) => id === "createBicycle").length, 1);
   assert.equal(listed.filter((id) => id === "createMotorcycle").length, 1);
@@ -166,11 +182,11 @@ export function checkArchetypeAliases(): void {
   assert(vehicleSubjects.includes("createBicycle"));
   assert(vehicleSubjects.includes("createMotorcycle"));
   const factories: string[] = ArchetypeRegistry.factoryIds();
-  assert.equal(factories.length, 597);
-  assert.equal(new Set(factories).size, 597);
+  assert.equal(factories.length, 602);
+  assert.equal(new Set(factories).size, 602);
   const roots: string[] = ArchetypeRegistry.rootIds();
-  assert.equal(roots.length, 403);
-  assert.equal(new Set(roots).size, 403);
+  assert.equal(roots.length, 408);
+  assert.equal(new Set(roots).size, 408);
   assert.equal(Object.hasOwn(archetypes, "createCar"), false);
   assert.equal(Object.hasOwn(archetypes, "createBicycle"), false);
   assert.equal(Object.hasOwn(archetypes, "createMotorcycle"), false);
