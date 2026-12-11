@@ -32,7 +32,7 @@ export function deriveHumanVisemeJaws(
   jaw: Pick<IHumanJawRig, "pivot" | "incisor">,
   fit: (name: string) => IHumanRigidMotion | null,
 ): IHumanJawRig.IMotion[] {
-  const p: readonly number[] = jaw.pivot;
+  const p: AutoMovieVector3Tuple = jaw.pivot;
   const motions: IHumanJawRig.IMotion[] = [];
   for (const viseme of VISEMES) {
     const channel: string = `viseme_${viseme}`;
@@ -46,14 +46,14 @@ export function deriveHumanVisemeJaws(
     ) as AutoMovieQuaternionTuple;
     const turned: AutoMovieVector3Tuple = humanSkeletonMathRotate(rotation, p);
     const residual: AutoMovieVector3Tuple = [
-      motion.translation[0] - (p[0]! - turned[0]),
-      motion.translation[1] - (p[1]! - turned[1]),
-      motion.translation[2] - (p[2]! - turned[2]),
+      motion.translation[0] - (p[0] - turned[0]),
+      motion.translation[1] - (p[1] - turned[1]),
+      motion.translation[2] - (p[2] - turned[2]),
     ];
     const arm: AutoMovieVector3Tuple = humanSkeletonMathRotate(rotation, [
-      jaw.incisor[0] - p[0]!,
-      jaw.incisor[1] - p[1]!,
-      jaw.incisor[2] - p[2]!,
+      jaw.incisor[0] - p[0],
+      jaw.incisor[1] - p[1],
+      jaw.incisor[2] - p[2],
     ]);
     const [flexion, abduction, twist] = humanJawAngles(rotation);
     motions.push({
@@ -64,9 +64,9 @@ export function deriveHumanVisemeJaws(
       rotation,
       residual,
       incisorShift: [
-        arm[0] + p[0]! + residual[0] - jaw.incisor[0],
-        arm[1] + p[1]! + residual[1] - jaw.incisor[1],
-        arm[2] + p[2]! + residual[2] - jaw.incisor[2],
+        arm[0] + p[0] + residual[0] - jaw.incisor[0],
+        arm[1] + p[1] + residual[1] - jaw.incisor[1],
+        arm[2] + p[2] + residual[2] - jaw.incisor[2],
       ],
     });
   }

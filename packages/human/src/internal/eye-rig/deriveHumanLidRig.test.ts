@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineKinematics, AutoMovieEngineSkinning } from "@automovie/engine";
 import type {
+  AutoMovieQuaternionTuple,
   AutoMovieSkinHelperBone,
   IAutoMovieBone,
   IAutoMovieHelperPose,
@@ -13,6 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
 import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "../skin-rig/deriveHumanSkinSkeleton";
@@ -214,7 +216,7 @@ describe("deriveHumanLidRig", (): void => {
 
 describe("blendHumanSkinMotions", (): void => {
   test("solve undoes the blend's linear part", (): void => {
-    const motions = [
+    const motions: IHumanRigidMotion[] = [
       { rotation: normalize([0.1, -0.3, 0.2, 0.9]), translation: [0.01, -0.02, 0.005] },
       { rotation: normalize([-0.2, 0.05, 0.4, 0.8]), translation: [-0.004, 0.003, 0.02] },
     ];
@@ -282,7 +284,7 @@ function conjugate(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
   return { x: -q.x, y: -q.y, z: -q.z, w: q.w };
 }
 
-function normalize(q: number[]): number[] {
+function normalize(q: AutoMovieQuaternionTuple): AutoMovieQuaternionTuple {
   const length: number = Math.hypot(...q);
-  return q.map((c: number): number => c / length);
+  return [q[0] / length, q[1] / length, q[2] / length, q[3] / length];
 }

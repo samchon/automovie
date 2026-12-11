@@ -158,7 +158,7 @@ export function deriveHumanLidRig(input: {
     const at = (field: Float64Array, dz: number, outside: number | null): number => {
       const t: number = (dz - zMin) / width - 0.5;
       if (t < -0.5 || t > columns - 0.5)
-        return outside ?? field[t < 0 ? 0 : columns - 1]!;
+        return outside === null ? field[t < 0 ? 0 : columns - 1]! : outside;
       const c: number = Math.max(0, Math.min(columns - 1, Math.floor(t)));
       const d: number = Math.min(columns - 1, c + 1);
       const f: number = Math.max(0, Math.min(1, t - c));
