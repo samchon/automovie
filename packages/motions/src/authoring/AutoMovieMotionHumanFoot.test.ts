@@ -48,6 +48,7 @@ import {
   prepareHumanFootOffset,
 } from "../internal/jump/prepareHumanFootOffset";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -799,7 +800,7 @@ describe("foot bounce slide", () => {
     });
     const released: IAutoMovieMotionHumanFoot.ISocket[] = sockets();
     const [heel, ball] = released;
-    const piano = AutoMovieArchetypeUprightPiano.create();
+    const piano = requireArchetypeFixture(AutoMovieArchetypeUprightPiano.create());
     const plate = piano.affordances.find(({ id }) => id === "damperPedal")!;
     const hinge = piano.affordances.find(({ id }) => id === "damperPedalHinge")!;
     const rotation = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(

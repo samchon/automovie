@@ -34,6 +34,7 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -132,7 +133,7 @@ describe("percussion full stroke plan", () => {
       {
         axis: "drum",
         site: "head",
-        model: AutoMovieArchetypeSideDrum.create(),
+        model: requireArchetypeFixture(AutoMovieArchetypeSideDrum.create()),
         prepare: (context, hand) =>
           AutoMovieMotionHumanPercussion.sideDrumStrike({
             ...context,

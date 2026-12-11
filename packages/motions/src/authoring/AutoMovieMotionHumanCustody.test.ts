@@ -4072,10 +4072,10 @@ describe("custody toss", () => {
       yaw: 0,
       proficiency: { type: "level", level: "trained" },
     };
-    const model = AutoMovieArchetypeSphericalBall.create({
+    const model = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({
       id: "ball",
       kind: "tennis",
-    });
+    }));
     const ball: IAutoMovieMotionHumanProp = {
       subject: "ball",
       frame: {

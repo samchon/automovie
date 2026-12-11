@@ -92,6 +92,7 @@ import {
   typingWitness,
 } from "../internal/test/motions/authoring/typingWitness";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -551,7 +552,7 @@ describe("hand closed hook bar", () => {
   test("A hook grip wraps a thin round bar: the hoop's rim, the canonical hang", () => {
     const hoop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "hoop",
-      AutoMovieArchetypeBasketballHoop.create(),
+      requireArchetypeFixture(AutoMovieArchetypeBasketballHoop.create()),
       { at: { x: 0, y: 0, z: 0.9 }, yaw: 180 },
     );
     const bodies: (readonly [string, IAutoMovieMotionHumanBody])[] = [
@@ -3800,7 +3801,7 @@ describe("instrument guitar contact", () => {
 
   test("Play the stock guitar at its named fret and soundboard contacts", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const guitar: ReturnType<typeof AutoMovieArchetypeGuitar.create> = AutoMovieArchetypeGuitar.create();
+    const guitar = requireArchetypeFixture(AutoMovieArchetypeGuitar.create());
     const string: IAutoMovieAffordance = guitar.affordances.find(
       ({ id }) => id === "string3",
     )!;
@@ -4303,7 +4304,7 @@ describe("instrument piano contact", () => {
 
   test("Voice MIDI pitches on the stock upright piano's ordinal keys", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const piano: ReturnType<typeof AutoMovieArchetypeUprightPiano.create> = AutoMovieArchetypeUprightPiano.create();
+    const piano = requireArchetypeFixture(AutoMovieArchetypeUprightPiano.create());
     const key: IAutoMovieAffordance = piano.affordances.find(
       ({ id }) => id === "key40",
     )!;
@@ -4413,7 +4414,7 @@ describe("instrument voice timing guitar", () => {
 
   test("Cross two stock guitar strings at exact seconds in reverse declaration order", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const guitar: ReturnType<typeof AutoMovieArchetypeGuitar.create> = AutoMovieArchetypeGuitar.create();
+    const guitar = requireArchetypeFixture(AutoMovieArchetypeGuitar.create());
     const board: IAutoMovieAffordance = guitar.affordances.find(
       ({ id }) => id === "body",
     )!;
@@ -4576,7 +4577,7 @@ describe("instrument voice timing piano", () => {
 
   test("Play a piano key with independent contact, depression, hold and release boundaries", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const piano: ReturnType<typeof AutoMovieArchetypeUprightPiano.create> = AutoMovieArchetypeUprightPiano.create();
+    const piano = requireArchetypeFixture(AutoMovieArchetypeUprightPiano.create());
     const key: IAutoMovieAffordance = piano.affordances.find(
       ({ id }) => id === "key40",
     )!;

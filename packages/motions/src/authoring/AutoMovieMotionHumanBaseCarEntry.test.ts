@@ -21,7 +21,7 @@ import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixtur
 
 /** The stock sedan's driver seat and opening at the origin. */
 function driver(): IAutoMovieMotionHumanTravelCar.IParams {
-  const model: Extract<ReturnType<typeof AutoMovieArchetypeCar.create>, { success: true }>["data"] =
+  const model: Extract<ReturnType<typeof AutoMovieArchetypeCar.create>, { success: true }>["value"] =
     requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "sedan" }));
   const placement: IAutoMovieMotionHumanObject.IPlacement = {
     at: { x: 0, y: 0, z: 0 },

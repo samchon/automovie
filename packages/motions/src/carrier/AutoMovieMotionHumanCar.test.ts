@@ -25,7 +25,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
-const model: Extract<ReturnType<typeof AutoMovieArchetypeCar.create>, { success: true }>["data"] =
+const model: Extract<ReturnType<typeof AutoMovieArchetypeCar.create>, { success: true }>["value"] =
   requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "sedan" }));
 const placement: IAutoMovieMotionHumanObject.IPlacement = {
   at: { x: 0, y: 0, z: 0 },

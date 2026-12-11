@@ -25,6 +25,7 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -273,7 +274,7 @@ describe("motionHumanGripChoice", () => {
           props: [
             AutoMovieMotionHumanObject.prop(
               "helmet",
-              AutoMovieArchetypeCyclingHelmet.create({ id: "helmet" }),
+              requireArchetypeFixture(AutoMovieArchetypeCyclingHelmet.create({ id: "helmet" })),
               { at: { x, y: 0.9, z: 0.0458 }, yaw },
             ),
           ],

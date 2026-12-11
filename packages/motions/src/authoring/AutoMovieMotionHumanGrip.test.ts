@@ -83,6 +83,7 @@ import {
 import {
   captureRefusal,
 } from "../internal/test/motions/captureRefusal";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import {
   testAffordance,
 } from "../internal/test/motions/testAffordance";
@@ -150,7 +151,7 @@ describe("cycling helmet grip", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "helmet",
-      AutoMovieArchetypeCyclingHelmet.create({ id: "helmet" }),
+      requireArchetypeFixture(AutoMovieArchetypeCyclingHelmet.create({ id: "helmet" })),
       { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
     );
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(
