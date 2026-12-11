@@ -132,6 +132,8 @@ export function prepareHumanArmTrajectoryEvaluate(
     witness: IHumanArmTrajectorySweepSwept,
     short: number,
     material: boolean,
+    coordinates?: readonly number[],
+    endpoint?: IAutoMovieMotionHumanArmGeometry.IPlaced,
   ): string {
     const name: string = namePair(arm, frame, witness.probe, witness.shape);
     const after: string = time.toFixed(3);
@@ -140,7 +142,15 @@ export function prepareHumanArmTrajectoryEvaluate(
     const shape: string = c.frames[arm]![frame]!.shapes[witness.shape]?.shape.kind ?? "unknown";
     const { lower, clear, start, to, near }: IHumanArmTrajectorySweepSwept = witness;
     const witnessKind: string = material ? "material" : shape;
-    return `${name} has a nonfinite ${witnessKind} sweep after ${after} s (limit ${lower} m, clearance ${clear} m, shape distance ${near.distance} m, chord [${start.x}, ${start.y}, ${start.z}] to [${to.x}, ${to.y}, ${to.z}])`;
+    const raw: IAutoMovieVector3 | undefined = endpoint?.probes[witness.probe]?.[0];
+    const pose: IAutoMovieMotionHumanArmGeometry.IShape["pose"] | undefined =
+      material ? undefined : c.frames[arm]![witness.other]?.shapes[witness.shape]?.pose;
+    const input: string = material ? "" :
+      `, terminal second ${times[witness.other]!.toFixed(6)}, coordinates [${coordinates?.join(", ") ?? ""}], probe ${point(raw)}, obstacle origin ${point(pose?.position)}, obstacle rotation ${pose === undefined ? "unavailable" : Object.values(pose.rotation).join(", ")}`;
+    return `${name} has a nonfinite ${witnessKind} sweep after ${after} s (limit ${lower} m, clearance ${clear} m, shape distance ${near.distance} m, chord ${point(start)} to ${point(to)}${input})`;
+    function point(value: IAutoMovieVector3 | undefined): string {
+      return value === undefined ? "unavailable" : `[${value.x}, ${value.y}, ${value.z}]`;
+    }
   }
   const arms: readonly IArm[] = c.setups.map(
     (setup: IAutoMovieMotionHumanArmGeometry.ISetup, a: number): IArm => {
@@ -492,7 +502,10 @@ export function prepareHumanArmTrajectoryEvaluate(
               sweep.from,
               sweep.other,
               0,
-              (): string => sweepReason(a, k, times[sweep.from]!, sweep, short, false),
+              (): string => sweepReason(
+                a, k, times[sweep.from]!, sweep, short, false,
+                x[a]![sweep.other], placed[a]![sweep.other],
+              ),
             );
         }
         swept[a]![k] = sweeps;

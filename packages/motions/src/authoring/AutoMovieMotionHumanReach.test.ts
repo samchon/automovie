@@ -2503,7 +2503,7 @@ describe("reach over head", () => {
         site: side === "left" ? "brace" : "hold",
         start: "contact" as const,
       })),
-      path: [{ time: "start", pose: helmet.frame }],
+      path: [{ time: "contact", pose: helmet.frame }],
     });
     const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
       context,
