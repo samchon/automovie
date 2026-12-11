@@ -59,6 +59,7 @@ const TABLE = {
   shift: [],
   bend: [],
   handshake: [],
+  armWrestle: [],
   pickUp: [],
   putDown: [],
   handOver: [],

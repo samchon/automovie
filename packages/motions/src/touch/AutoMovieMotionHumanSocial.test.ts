@@ -33,6 +33,15 @@ describe("AutoMovieMotionHumanSocial", () => {
       acts: Record<string, IAutoMovieMotionHumanMutual.IAct>;
     }
     const window = { from: 1, to: 1.5 };
+    const table = {
+      table: { x: 0, y: 0.75, z: 0 },
+      surface: { prop: "table", point: "top" },
+      sway: 6,
+      pin: 45,
+      timing: { approach: 1, ready: 0.3, struggle: 2, press: 0.6, hold: 0.5, recover: 1 },
+    };
+    const leftPad = { prop: "table", point: "leftPad" };
+    const rightPad = { prop: "table", point: "rightPad" };
     const rows: IRow[] = [
       {
         record: AutoMovieMotionHumanSocial.hug,
@@ -131,15 +140,15 @@ describe("AutoMovieMotionHumanSocial", () => {
       {
         record: AutoMovieMotionHumanSocial.armWrestle,
         name: "armWrestle",
-        params: { table: { x: 0, y: 0.75, z: 0 }, winner: "other", duration: 2 },
+        params: { ...table, winner: "other", pads: { one: leftPad, other: rightPad } },
         acts: {
           one: {
             name: "armWrestle",
-            params: { partner: "b", table: { x: 0, y: 0.75, z: 0 }, wins: false, duration: 2 },
+            params: { ...table, partner: "b", role: "loser", pad: leftPad, partnerPad: rightPad },
           },
           other: {
             name: "armWrestle",
-            params: { partner: "a", table: { x: 0, y: 0.75, z: 0 }, wins: true, duration: 2 },
+            params: { ...table, partner: "a", role: "winner", pad: rightPad, partnerPad: leftPad },
           },
         },
       },

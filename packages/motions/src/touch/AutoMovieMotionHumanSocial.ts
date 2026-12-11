@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmWrestle,
   IAutoMovieMotionHumanCoupled,
   IAutoMovieMotionHumanLexiconParams,
   IAutoMovieMotionHumanPrepared,
@@ -28,6 +29,7 @@ import { humanSocialThumbWrestle } from "../internal/coupled-choreography/humanS
 import { humanSocialToast } from "../internal/coupled-choreography/humanSocialToast";
 import { humanSocialToastOfFour } from "../internal/coupled-choreography/humanSocialToastOfFour";
 import { humanSocialWhisper } from "../internal/coupled-choreography/humanSocialWhisper";
+import { prepareArmWrestleRole } from "../internal/coupled-choreography/prepareArmWrestleRole";
 import { shoulderClasp as humanShoulderClasp } from "../internal/coupled-choreography/shoulderClasp";
 
 /**
@@ -274,13 +276,28 @@ export namespace AutoMovieMotionHumanSocial {
     humanSocialRockPaperScissors;
 
   /**
-   * Arm wrestling across a table: roles `one` and `other` perform
-   * `armWrestle` on one point of the table's top, `table` in world metres,
-   * each on its own `pads` point when given, and `winner` pins the other
-   * after `duration` seconds of struggle (3 when absent), the forearms ending
-   * `pin` degrees from upright.
+   * Cast both seated roles of a tabletop bout. Register {@link armWrestleRole}
+   * as `armWrestle` in the action inventory and this record in the mutual
+   * inventory. Both actors share the authored clock, support faces and pin.
    */
   export const armWrestle: typeof humanSocialArmWrestle = humanSocialArmWrestle;
+
+  /**
+   * Play one seated arm-wrestling role. Both elbows bear on the authored faces
+   * while the clasp turns on their shared axis. The clock emits `set`, `go`,
+   * `turn`, `pin` and `relax` before returning the hand to its seated entry.
+   *
+   * @param context The seated role, partner, support faces and contest clock.
+   * @returns The prepared tabletop bout with the hand and elbow contacts.
+   * @throws {AutoMovieMotionHumanRefusal} If the entry, face, posed joint
+   * reach, contact or authored clock cannot be admitted.
+   * @mechanics local tabletop contact fit
+   */
+  export function armWrestleRole(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanArmWrestle.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareArmWrestleRole(context);
+  }
 
   /**
    * Thumb wrestling, first pass: roles `one` and `other` hold a handshake's
