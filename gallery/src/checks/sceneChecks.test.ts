@@ -77,6 +77,27 @@ test("a saved route previews a moving prefix with its blocking witness", (): voi
   ), "the blocked destination did not produce an arrival cue");
 });
 
+test("preview sampling retains the admitted prop track after an unrelated model refusal", (): void => {
+  const { act, object, person } = SceneBuild;
+  const composition: IPlaygroundComposition = {
+    version: 3,
+    seed: "refused-model-preview",
+    performers: [person("actor", "m1", 0, 0, 0, [act("stand", { hold: 1 })])],
+    mutuals: [],
+    objects: [
+      object("unknown-seat", "createSeat", "unpublished-seat-form", 0, 2),
+      object("chair", "createSeat", "dining", 2, 0),
+    ],
+  };
+  const { response } = TakeCompute.answer({ kind: "take", id: 45, composition, fps: 12, preview: true });
+  assert(response.kind === "refusal" && response.value !== null);
+  assert.deepEqual(response.value.props, ["chair"]);
+  assert.equal(response.value.track.orders.length, 2);
+  assert.equal(response.value.duration, 1);
+  assert(response.refusal.errors?.some((error) =>
+    error.domain === "archetype" && error.location?.subject === "unknown-seat"));
+});
+
 test("an admitted take keeps its warning witness through baking", (): void => {
   const { act, person } = SceneBuild;
   const composition: IPlaygroundComposition = {

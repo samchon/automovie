@@ -98,7 +98,7 @@ export namespace PlaygroundObjects {
       models.set(object.subject, built.value);
       staged.push({ object, fitting, rest: built.value });
     }
-    if (errors.length > 0) return { success: false, value: null, errors, warnings };
+    if (staged.length === 0) return { success: false, value: null, errors, warnings };
     const indexed = new Map(staged.map((entry) => [entry.object.subject, entry]));
     const trajectories = new Map<string, playgroundVehicleTrajectory.ITrajectory | undefined>();
     const visiting = new Set<string>();
@@ -225,14 +225,14 @@ export namespace PlaygroundObjects {
 
     // A blade seated in a carrier object is staged with it by `HumanSheath`,
     // which adds the carrier's seat and entry and mounts the blade.
-    objects.forEach(
-      (object: IPlaygroundComposition.IObject, index: number): void => {
+    const bySubject: ReadonlyMap<string, number> = new Map(
+      staged.map(({ object }, index) => [object.subject, index]),
+    );
+    staged.forEach(
+      ({ object }: IStaged, index: number): void => {
         if (object.sheath === undefined) return;
-        const carrier: number = objects.findIndex(
-          (o: IPlaygroundComposition.IObject): boolean =>
-            o.subject === object.sheath!.carrier,
-        );
-        if (carrier < 0) {
+        const carrier: number | undefined = bySubject.get(object.sheath.carrier);
+        if (carrier === undefined) {
           errors.push(PlaygroundConstraintRefusal.finding(
             object.subject, "sheath.carrier", object.sheath.carrier,
             `The composition does not place the carrier ${object.sheath.carrier}.`,

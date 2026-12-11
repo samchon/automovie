@@ -19,6 +19,21 @@ import { PlaygroundBodies } from "./PlaygroundBodies";
 import { PlaygroundObjects } from "./PlaygroundObjects";
 
 describe("PlaygroundObjects", (): void => {
+  test("a refused model leaves the other admitted prop available", (): void => {
+    const { object } = SceneBuild;
+    const result = PlaygroundObjects.props([
+      object("unknown-seat", "createSeat", "unpublished-seat-form", 0, 0),
+      object("chair", "createSeat", "dining", 2, 0),
+    ], []);
+    assert(!result.success && result.value !== null);
+    assert.deepEqual(result.value.props?.map(({ subject }) => subject), ["chair"]);
+    assert(result.value.models.has("chair"));
+    assert(!result.value.models.has("unknown-seat"));
+    const [finding] = result.errors;
+    assert(finding?.domain === "archetype");
+    assert.equal(finding.location?.subject, "unknown-seat");
+    assert.equal(finding.value, "unpublished-seat-form");
+  });
   /**
    * A costume piece fitted to its wearer is built to that wearer's body and
    * worn on the part it covers.

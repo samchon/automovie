@@ -87,7 +87,7 @@ export namespace TakeCompute {
       if (request.kind === "verdicts") {
         const report = verdicts(request.composition);
         return {
-          response: report.value === null
+          response: !report.success && report.value === null
             ? { kind: "refusal", id: request.id, value: null, refusal: admissionRefusals(report.errors, report.warnings) }
             : { kind: "verdicts", id: request.id, verdicts: report.value },
           transfer: [],
@@ -197,10 +197,6 @@ export namespace TakeCompute {
       }
     }
     const frames: SceneTrack.IPlacement[][][] = [];
-    const objects: IPlaygroundComposition.IObject[] = composition.objects ?? [];
-    const props: string[] = objects.map(
-      (o: IPlaygroundComposition.IObject): string => o.subject,
-    );
 
     // A law may refuse while a frame is posed as well as while the chain is
     // planned; both are the composition's refusal.
@@ -239,6 +235,9 @@ export namespace TakeCompute {
       const built = result.value;
       if (observe !== undefined) prepared = performance.now();
       const duration: number = built.performance.end;
+      const objects: IPlaygroundComposition.IObject[] = (composition.objects ?? []).filter(
+        (object: IPlaygroundComposition.IObject): boolean => built.models.has(object.subject),
+      );
       const textiles = built.textiles === undefined
         ? undefined
         : prepareTakeTextiles(built, objects);
@@ -334,7 +333,7 @@ export namespace TakeCompute {
         track: { fps, frames: frames.length, duration, orders, values },
         reflection: [...AutoMovieHumanCanonicalBody.REFLECTION],
         figures,
-        props,
+        props: objects.map((object: IPlaygroundComposition.IObject): string => object.subject),
         ...(water.length === 0 ? {} : { water }),
         ...(textiles === undefined ? {} : { textiles: textiles.tracks }),
         timeline: timeline(built.performance, composition),
