@@ -123,6 +123,55 @@ describe("downsampleDrawCanvas", (): void => {
     assert.equal(downsampler.packs.length, 2);
     assert.equal(pack.created(), 2);
   });
+
+  /**
+   * Verify that a failed transfer leaves the next renderer call usable.
+   *
+   * @evidence contracts/development/testing.md#behavioral-verification Exercises the downsampler with a refused fence, a failed destination copy and a successful retry.
+   * @evidence contracts/development/testing.md#independent-expectations A refused submission returns no buffer to the pool. Both error paths clear the binding, and the retry reads the fixture's bytes.
+   */
+  test("retires a refused submission and clears the pack binding on a failed copy", async (): Promise<void> => {
+    const events: string[] = [];
+    const pack: ReturnType<typeof packContext> = packContext(events);
+    const fence: IDrawPixelPackContext["fenceSync"] = pack.context.fenceSync;
+    let rejectFence: boolean = true;
+    let rejectCopy: boolean = true;
+    let bound: WebGLBuffer | null = null;
+    pack.context.fenceSync = (condition: number, flags: number): WebGLSync | null =>
+      rejectFence ? null : fence(condition, flags);
+    pack.context.bindBuffer = (_target: number, buffer: WebGLBuffer | null): void => {
+      bound = buffer;
+    };
+    pack.context.getBufferSubData = (_target: number, _offset: number, out: ArrayBufferView): void => {
+      if (rejectCopy) throw new Error("destination copy failed");
+      assert.ok(bound !== null && out instanceof Uint8Array);
+      out.fill(42);
+    };
+    const state: ReturnType<typeof rendererState> = rendererState(events, pack.context);
+    const downsampler: IDrawDownsampler = createDrawDownsampler(state.renderer);
+    try {
+      assert.throws(
+        (): unknown => downsampleDrawCanvas(downsampler, state.renderer, 4, 4, 1),
+        /refused a fence/u,
+      );
+      assert.equal(bound, null);
+      assert.equal(pack.deleted(), 1);
+      assert.equal(downsampler.packs.length, 0);
+      rejectFence = false;
+      pack.signal();
+      await assert.rejects(
+        downsampleDrawCanvas(downsampler, state.renderer, 4, 4, 1)!,
+        /destination copy failed/u,
+      );
+      assert.equal(bound, null);
+      rejectCopy = false;
+      const retry: Uint8Array = await downsampleDrawCanvas(downsampler, state.renderer, 4, 4, 1)!;
+      assert.equal(retry[0], 42);
+      assert.equal(bound, null);
+    } finally {
+      disposeDrawDownsampler(downsampler);
+    }
+  });
 });
 
 function packContext(events: string[]): {

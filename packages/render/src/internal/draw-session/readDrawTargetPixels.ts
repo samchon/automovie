@@ -9,10 +9,11 @@ import { waitDrawFence } from "./waitDrawFence";
  * The `readPixels` copy and its fence are queued before this returns, so the
  * caller may change the framebuffer binding and keep working while the GPU
  * finishes. A pack buffer is taken from the downsampler's pool, or allocated
- * when every one is lent, and returned once its bytes are copied out; three's
- * `readRenderTargetPixelsAsync` allocates and frees one every call.
+ * when every one is lent, and returned once its bytes are copied out. A
+ * refused submission retires its buffer instead of returning it to the pool.
  *
  * @returns The bytes, once the GPU has written them.
+ * @see https://registry.khronos.org/webgl/specs/latest/2.0/#SYNC_OBJECTS
  */
 export function readDrawTargetPixels(
   downsampler: IDrawDownsampler,
@@ -26,14 +27,13 @@ export function readDrawTargetPixels(
     for (const pack of downsampler.packs.splice(0)) context.deleteBuffer(pack);
     downsampler.packBytes = bytes;
   }
-  let pack: WebGLBuffer | undefined = downsampler.packs.pop();
-  if (pack === undefined) {
-    pack = context.createBuffer();
-    context.bindBuffer(context.PIXEL_PACK_BUFFER, pack);
-    context.bufferData(context.PIXEL_PACK_BUFFER, bytes, context.STREAM_READ);
-  } else context.bindBuffer(context.PIXEL_PACK_BUFFER, pack);
+  const reused: WebGLBuffer | undefined = downsampler.packs.pop();
+  const pack: WebGLBuffer = reused ?? context.createBuffer();
   let sync: WebGLSync | null = null;
   try {
+    context.bindBuffer(context.PIXEL_PACK_BUFFER, pack);
+    if (reused === undefined)
+      context.bufferData(context.PIXEL_PACK_BUFFER, bytes, context.STREAM_READ);
     context.readPixels(
       0,
       0,
@@ -48,24 +48,26 @@ export function readDrawTargetPixels(
       throw new Error("The GPU refused a fence for a draw readback");
     context.flush();
   } catch (error) {
-    context.bindBuffer(context.PIXEL_PACK_BUFFER, null);
     if (sync !== null) context.deleteSync(sync);
-    release(downsampler, context, pack, bytes);
+    context.deleteBuffer(pack);
     throw error;
+  } finally {
+    context.bindBuffer(context.PIXEL_PACK_BUFFER, null);
   }
-  context.bindBuffer(context.PIXEL_PACK_BUFFER, null);
   const fence: WebGLSync = sync;
-  const lent: WebGLBuffer = pack;
   return waitDrawFence(context, fence)
     .then((): Uint8Array => {
-      context.bindBuffer(context.PIXEL_PACK_BUFFER, lent);
-      context.getBufferSubData(context.PIXEL_PACK_BUFFER, 0, out);
-      context.bindBuffer(context.PIXEL_PACK_BUFFER, null);
-      return out;
+      try {
+        context.bindBuffer(context.PIXEL_PACK_BUFFER, pack);
+        context.getBufferSubData(context.PIXEL_PACK_BUFFER, 0, out);
+        return out;
+      } finally {
+        context.bindBuffer(context.PIXEL_PACK_BUFFER, null);
+      }
     })
     .finally((): void => {
       context.deleteSync(fence);
-      release(downsampler, context, lent, bytes);
+      release(downsampler, context, pack, bytes);
     });
 }
 
