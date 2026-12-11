@@ -758,7 +758,7 @@ export namespace AutoMovieRecoveryCameraMap {
     maxResidentEntries: number,
     maxLinearEntries: number,
     charge: AutoMovieRecoveryBudgetCallback.Charge,
-  ): IAutoMovieResult<IAutoMovieRecoveryCurvatureAdmission, IAutoMovieRecoveryError.ISceneBudget, null> {
+  ): IAutoMovieResult<IAutoMovieRecoveryCurvatureAdmission, IAutoMovieRecoveryError.ISceneBudget | IAutoMovieRecoveryError.IAdmission, null> {
     return admitRecoveryMapCurvature(
       cameraWidth,
       points,

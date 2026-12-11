@@ -581,7 +581,7 @@ export namespace AutoMovieRecoveryObservation {
    */
   export function observeAtlasChart(
     context: IAutoMovieRecoveryAtlasObservationChart.IContext,
-  ): void {
+  ): ReturnType<typeof observeRecoveryAtlasChart> {
     return observeRecoveryAtlasChart(context);
   }
 
@@ -620,7 +620,7 @@ export namespace AutoMovieRecoveryObservation {
    */
   export function prepareAnnularChart(
     input: IAutoMovieRecoveryAnnularChartPreparation.IInput,
-  ): IAutoMovieRecoveryAnnularChartPreparation.IResult {
+  ): ReturnType<typeof prepareRecoveryAnnularChart> {
     return prepareRecoveryAnnularChart(input);
   }
 

@@ -22,6 +22,9 @@ describe("admitRecoveryMapCurvature", (): void => {
   });
 
   test("refuses a zero base", (): void => {
-    assert.throws(() => admitRecoveryMapCurvature(6, 2, 4, 0, 100000, 100000, (): undefined => undefined));
+    const refused = admitRecoveryMapCurvature(6, 2, 4, 0, 100000, 100000, (): undefined => undefined);
+    assert.equal(refused.success, false);
+    assert.match(refused.errors[0]!.reason, /bounded requested metadata/u);
+    assert.equal(refused.value, null);
   });
 });
