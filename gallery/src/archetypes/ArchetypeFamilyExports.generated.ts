@@ -416,6 +416,7 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeGlove",
     "AutoMovieArchetypeGoal",
     "AutoMovieArchetypeGolfClub",
+    "AutoMovieArchetypeGolfTee",
     "AutoMovieArchetypeHammerThrow",
     "AutoMovieArchetypeHighJump",
     "AutoMovieArchetypeHurdle",

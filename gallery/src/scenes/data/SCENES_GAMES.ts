@@ -577,6 +577,10 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       // Each club stands on its sole beside its golfer's right foot.
       object("driver", "createGolfClub", "driver", -1.35, 0.25),
+      {
+        ...object("tee", "createGolfTee", undefined, DRIVE_BALL.x, DRIVE_BALL.z, 0, 0, { height: DRIVE_BALL.y }),
+        fixed: true,
+      },
       object("golfBall", "createBall", "golf", DRIVE_BALL.x, DRIVE_BALL.z, 0, DRIVE_BALL.y),
       { ...object("green", "createPuttingGreen", undefined, 3.4, 1.5, 0, GREEN_TOP), fixed: true },
       object("putter", "createGolfClub", "putter", 2.05, 1.2, 0, GREEN_TOP),

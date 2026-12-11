@@ -14,6 +14,7 @@ export * from "./AutoMovieArchetypeFootballFlag";
 export * from "./AutoMovieArchetypeGlove";
 export * from "./AutoMovieArchetypeGoal";
 export * from "./AutoMovieArchetypeGolfClub";
+export * from "./AutoMovieArchetypeGolfTee";
 export * from "./AutoMovieArchetypeHammerThrow";
 export * from "./AutoMovieArchetypeHighJump";
 export * from "./AutoMovieArchetypeHurdle";

@@ -73,6 +73,7 @@ const STABLE_PRODUCER_IDS: Readonly<Record<string, string>> = {
   AutoMovieArchetypeMattress: "createMattress",
   AutoMovieArchetypePlatformBed: "createPlatformBed",
   AutoMovieArchetypeGolfClub: "createGolfClub",
+  AutoMovieArchetypeGolfTee: "createGolfTee",
   AutoMovieArchetypePoloMallet: "createPoloMallet",
 
   AutoMovieArchetypeMicrowave: "createMicrowave",

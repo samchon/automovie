@@ -42,6 +42,9 @@ function golf(played: checkSceneTakes.IPlayed): void {
   assert.equal(putt.source.subject, "g2");
   contact(played, drive, "driver", "face");
   contact(played, putt, "putter", "face");
+  const tee = site(played, "tee", "seat", drive.launch).pose.translation;
+  const ballBase = played.performance.prop("golfBall")(drive.launch).position;
+  assert(AutoMovieEngineVector3.distance(tee, ballBase) <= CONTACT_POINT, "the driver starts with the ball resting on its tee");
   assert(drive.published.velocity.y > 0, "the drive lifts off the tee");
   assert.equal(putt.published.velocity.y, 0, "the putt leaves level with the green");
 
