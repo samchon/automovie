@@ -100,7 +100,7 @@ export const SCENES_GYM: readonly IScene[] = [
         act("stretch", { kind: "warriorOne", hold: 0.8 }),
         act("stretch", { kind: "warriorTwo", hold: 0.8 }),
         act("stretch", { kind: "triangle", hold: 0.8 }),
-        act("drillDrill", { kind: "treePose", hold: 1 }),
+        act("stretch", { kind: "tree", hold: 1 }),
       ]),
       ...[-1.5, -0.5, 0.5, 1.5].map(
         (x: number, i: number): SceneBuild.Performer =>
@@ -115,7 +115,7 @@ export const SCENES_GYM: readonly IScene[] = [
               act("stretch", { kind: "warriorOne", hold: 0.8 }),
               act("stretch", { kind: "warriorTwo", hold: 0.8 }),
               act("stretch", { kind: "triangle", hold: 0.8 }),
-              act("drillDrill", { kind: "treePose", hold: 1 }),
+              act("stretch", { kind: "tree", hold: 1 }),
             ],
             i % 2 === 0 ? "amateur" : "novice",
           ),
@@ -165,26 +165,26 @@ export const SCENES_GYM: readonly IScene[] = [
     "stretch",
     [
       person("ka", "f1", 0, 0, 0, [
-        act("drillDrill", { kind: "quadStretch", side: "left", hold: 1.2 }),
-        act("drillDrill", { kind: "quadStretch", side: "right", hold: 1.2 }),
+        act("stretch", { kind: "quadriceps", side: "left", hold: 1.2 }),
+        act("stretch", { kind: "quadriceps", side: "right", hold: 1.2 }),
         act("stretch", { kind: "calf", hold: 1 }),
         act("workout", { kind: "legSwings", count: 2, hold: 0 }),
       ]),
       person("lo", "m1", 1.4, 1.4, 270, [
         act("workout", { kind: "legSwings", count: 2, hold: 0 }),
         act("workout", { kind: "chestStretch", count: 1, hold: 1 }),
-        act("drillDrill", { kind: "sideStretch", side: "right", hold: 1.2 }),
+        act("stretch", { kind: "overheadSide", side: "right", hold: 1.2 }),
         act("workout", { kind: "tricepsStretch", count: 1, hold: 1 }),
       ]),
       person("mi", "f2", 0, 2.8, 180, [
-        act("drillDrill", { kind: "shoulderStretch", side: "right", hold: 1.2 }),
-        act("drillDrill", { kind: "shoulderStretch", side: "left", hold: 1.2 }),
+        act("stretch", { kind: "crossBody", side: "right", hold: 1.2 }),
+        act("stretch", { kind: "crossBody", side: "left", hold: 1.2 }),
         act("workout", { kind: "armCircles", count: 2, hold: 0 }),
-        act("drillDrill", { kind: "neckStretch", hold: 0.6 }),
+        act("stretch", { kind: "neckSide", hold: 0.6 }),
       ]),
       person("no", "m2", -1.4, 1.4, 90, [
-        act("drillDrill", { kind: "sideStretch", side: "right", hold: 1.2 }),
-        act("drillDrill", { kind: "sideStretch", side: "left", hold: 1.2 }),
+        act("stretch", { kind: "overheadSide", side: "right", hold: 1.2 }),
+        act("stretch", { kind: "overheadSide", side: "left", hold: 1.2 }),
         act("stretch", { kind: "calf", hold: 0.6 }),
         act("workout", { kind: "armCircles", count: 2, hold: 0 }),
       ]),

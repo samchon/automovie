@@ -24,8 +24,6 @@ export const MISSING_COMMANDS = {
   pnfHamstring: 4929,
   sledPush: 4944,
 
-  // Sport.
-
   // Fight and combat.
   armWrestle: 4945,
   sabre: 4946,

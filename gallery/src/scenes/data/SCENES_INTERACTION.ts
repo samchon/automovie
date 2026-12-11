@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
-const { act, counter, object, person, scene }: typeof SceneBuild = SceneBuild;
+const { act, counter, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
 /**
  * A world point a look goes to.
@@ -127,17 +127,18 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           load: "light",
           moves: false,
           duration: 2,
-        }),
+        }, { anchor: "push-light" }),
         act("selfAction", { kind: "neckRoll", count: 1 }),
         act("pushPull", {
           prop: "sled",
           way: "push",
           left: "left",
           right: "right",
-          load: "heavy",
+          // 400.5 N exceeds the other published body's 0.6-body-weight traction.
+          load: "moderate",
           moves: false,
           duration: 2,
-        }),
+        }, { anchor: "push-firm" }),
         act("gesture", { kind: "shakeHead" }),
         act("pushPull", {
           prop: "sled",
@@ -147,13 +148,39 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           load: "moderate",
           moves: false,
           duration: 2,
-        }),
+        }, { anchor: "pull-firm" }),
         act("rest", { left: "hip", right: "hip", hold: 1.6 }),
         act("look", { target: point(0, 0.5, 0.35), duration: 1.6 }),
         act("gesture", { kind: "shrug" }),
       ]),
     ],
     [{ ...object("sled", "createSled", undefined, 0, 0.35), fixed: true }],
+  ),
+  scene(
+    {
+      id: "trailing-sled",
+      title: "Dragging a sled",
+      summary: "An athlete takes the poles behind her, pulls the sled along the floor and lets go.",
+      setting: "gym",
+      roles: { ath: "athlete" },
+      needs: [],
+      view: "side",
+    },
+    "trailing-sled",
+    [
+      person("ath", "f1", 0, 0, 0, [
+        act("pushPull", {
+          prop: "sled",
+          way: "drag",
+          left: "right",
+          right: "left",
+          load: "light",
+          to: to(0, 1.3),
+        }, { anchor: "drag" }),
+        act("stand", { hold: 0.6 }),
+      ]),
+    ],
+    [object("sled", "createSled", undefined, 0, -0.08, 180, 0, { model: "Slice", spacing: 0.45 })],
   ),
   scene(
     {

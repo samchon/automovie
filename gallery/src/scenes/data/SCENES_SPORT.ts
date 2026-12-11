@@ -92,12 +92,12 @@ const WARM_UP: SceneBuild.Composition = scene("warm-up", [
   ]),
   person("mo", "f2", 2.4, 1.5, 180, [
     {
-      name: "drillDrill",
-      params: { kind: "quadStretch", side: "left", hold: 1.5 },
+      name: "stretch",
+      params: { kind: "quadriceps", side: "left", hold: 1.5 },
     },
     {
-      name: "drillDrill",
-      params: { kind: "sideStretch", side: "right", hold: 1.5 },
+      name: "stretch",
+      params: { kind: "overheadSide", side: "right", hold: 1.5 },
     },
     highKnees(4),
   ]),

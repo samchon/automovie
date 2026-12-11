@@ -10,6 +10,7 @@ import { checkMartialForms } from "./checkMartialForms";
 import { checkPlaygroundCues } from "./checkPlaygroundCues";
 import { checkPlaygroundScheduleCuts } from "./checkPlaygroundScheduleCuts";
 import type { checkSceneTakes } from "./checkSceneTakes";
+import { checkSledEffort } from "./checkSledEffort";
 import { checkSportImpacts } from "./checkSportImpacts";
 import { checkTourists } from "./checkTourists";
 import { checkVehicleScenes } from "./checkVehicleScenes";
@@ -84,6 +85,7 @@ export namespace sceneChecks {
     },
     { name: "Golf, baseball and hammer releases", readers: checkSportImpacts.READERS, probe: null },
     { name: "Wheel service", readers: [checkWheelService], probe: null },
+    { name: "Planted sled pressure and trailing sled custody", readers: checkSledEffort, probe: null },
     { name: "Braced floor aids", readers: checkBracedAidWalk, probe: null },
     { name: "Animal lead and draft", readers: [checkAnimalDraft], probe: null },
     {

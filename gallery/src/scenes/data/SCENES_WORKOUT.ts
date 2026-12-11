@@ -128,7 +128,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           hold: 1.5,
           on: { kind: "prop", subject: "wall", point: "face" },
         }),
-        act("drillDrill", { kind: "quadStretch", hold: 0.5 }),
+        act("stretch", { kind: "quadriceps", hold: 0.5 }),
       ]),
       person("ike", "f2", -0.8, 0, 0, [
         act("workout", { kind: "calfRaise", count: 3 }),
@@ -223,7 +223,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           variant: "decline",
           on: { kind: "prop", subject: "backBench", point: "surface" },
         }),
-        act("drillDrill", { kind: "shoulderStretch", hold: 0.3 }),
+        act("stretch", { kind: "crossBody", hold: 0.3 }),
       ]),
       person("nat", "f2", 0.8, 0, 0, [
         act("pushUp", { count: 1, variant: "pike" }),
@@ -507,8 +507,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("stretch", { kind: "triangle", hold: 1.5 }),
       ]),
       person("cas", "f2", 1.2, 0, 0, [
-        act("drillDrill", { kind: "quadStretch", hold: 0.5 }),
-        act("drillDrill", { kind: "neckStretch", hold: 0.5 }),
+        act("stretch", { kind: "quadriceps", hold: 0.5 }),
+        act("stretch", { kind: "neckSide", hold: 0.5 }),
         act("workout", { kind: "chestStretch", hold: 0.3 }),
         act("exercise", { kind: "lungeTwist", count: 2 }),
       ]),
