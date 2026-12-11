@@ -121,7 +121,9 @@ test("realizes a shot camera after its prerequisites are available", (): void =>
     input?: Partial<IShotCameraOutcomeInput>,
     time?: number,
   ): ICameraOutcome {
-    return gradeResult(subjects, input, time).value;
+    const result = gradeResult(subjects, input, time);
+    assert.ok(result.success);
+    return result.value;
   }
 
   const still: ICameraOutcome = grade(["crate"]);
@@ -176,20 +178,21 @@ test("realizes a shot camera after its prerequisites are available", (): void =>
 
   assert.deepEqual(
     [
-      grade(["canopy"]),
-      grade(["ghost"]),
-      grade(["crate"], { camera: "missing" }),
-      grade(["crate"], { frameFormat: undefined }),
-    ].map((outcome: ICameraOutcome) => [
-      outcome.resolvedSubjects,
-      outcome.readableSubjects,
-      outcome.passed,
+      gradeResult(["canopy"]),
+      gradeResult(["ghost"]),
+      gradeResult(["crate"], { camera: "missing" }),
+      gradeResult(["crate"], { frameFormat: undefined }),
+    ].map((outcome) => [
+      outcome.success,
+      outcome.value.resolvedSubjects,
+      outcome.value.readableSubjects,
+      outcome.value.passed,
     ]),
     [
-      [1, 0, false],
-      [0, 0, false],
-      [0, 0, false],
-      [0, 0, false],
+      [true, 1, 0, false],
+      [false, 0, 0, false],
+      [false, 0, 0, false],
+      [false, 0, 0, false],
     ],
     "unheld, unresolved and ungraded subjects fail",
   );
@@ -251,7 +254,7 @@ test("realizes a shot camera after its prerequisites are available", (): void =>
       return { left: 0, right: 0.5, top: 0, bottom: 1 };
     },
   };
-  grade(["ghost", "unboxed"], { frameFormat });
+  assert.ok(!gradeResult(["ghost", "unboxed"], { frameFormat }).success);
   assert.deepEqual(
     cropReads,
     0,

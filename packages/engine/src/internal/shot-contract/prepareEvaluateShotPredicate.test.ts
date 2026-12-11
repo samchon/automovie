@@ -36,17 +36,28 @@ function predicate(operator: IAutoMovieShotPredicate["operator"], value: number,
   };
 }
 
+function passes(
+  evaluate: ReturnType<typeof prepareEvaluateShotPredicate>,
+  times: readonly number[],
+): boolean[] {
+  return times.map((time) => {
+    const result = evaluate(time);
+    assert.ok(result.success);
+    return result.value.passed;
+  });
+}
+
 describe("prepareEvaluateShotPredicate", (): void => {
   test("== passes within the tolerance, inclusive", (): void => {
     const evaluate = prepareEvaluateShotPredicate(readerOf((t) => t), predicate("==", 1, 0.5));
-    assert.deepEqual([0.5, 1.5, 1.6].map((t) => evaluate(t).value.passed), [true, true, false]);
+    assert.deepEqual(passes(evaluate, [0.5, 1.5, 1.6]), [true, true, false]);
   });
 
   test("<= and >= widen their bound by the tolerance", (): void => {
     const atMost = prepareEvaluateShotPredicate(readerOf((t) => t), predicate("<=", 1, 0.25));
     const atLeast = prepareEvaluateShotPredicate(readerOf((t) => t), predicate(">=", 1, 0.25));
-    assert.deepEqual([1.25, 1.5].map((t) => atMost(t).value.passed), [true, false]);
-    assert.deepEqual([0.75, 0.5].map((t) => atLeast(t).value.passed), [true, false]);
+    assert.deepEqual(passes(atMost, [1.25, 1.5]), [true, false]);
+    assert.deepEqual(passes(atLeast, [0.75, 0.5]), [true, false]);
   });
 
   test("reports the measured value with the predicate", (): void => {
