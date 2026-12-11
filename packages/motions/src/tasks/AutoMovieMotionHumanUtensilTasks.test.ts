@@ -658,6 +658,16 @@ describe("tasks utensil template plan", () => {
       if (row.steady) assertGrip(row.plan, left.subject, "left");
     }
     assertRepeat(rows[0]!.plan, "cutWithKnifeAndFork");
+    const unsupported = AutoMovieMotionHumanUtensilTasks.cutWithKnifeAndFork({
+      ...entered,
+      params: { ...cutlery, forkSide: "right" },
+    });
+    const missingFork = readMotionFinding(unsupported);
+    assert.deepEqual([missingFork.kind, missingFork.path], ["affordance", "prop"]);
+    assert.ok(unsupported.value !== null);
+    assertGrip(unsupported.value, right.subject, "right");
+    assert.ok(!unsupported.value.inputs.some(({ name }) => name === "trace.right"));
+    assert.ok(!unsupported.value.events.some(({ name }) => name === "cutEnd"));
     assertResultRefusal(
       () =>
         AutoMovieMotionHumanUtensilTasks.openBottle({

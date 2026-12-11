@@ -58,11 +58,14 @@ export function prepareHumanKnitStitch(
         })
       : support);
   }
-  if (carried.some(({ success }) => !success))
+  const resting = carried[1];
+  if (!working.success || resting?.success === false)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
       base,
-      parts: carried,
+      parts: !working.success && resting?.success === true
+        ? [resting, working]
+        : carried,
     });
   const ratio: (time: number) => number = phases.linear("start", "end");
   const trace: ReturnType<typeof AutoMovieMotionHumanTrace.along> =

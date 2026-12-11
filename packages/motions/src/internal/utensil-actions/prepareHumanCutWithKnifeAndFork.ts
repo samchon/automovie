@@ -51,7 +51,7 @@ export function prepareHumanCutWithKnifeAndFork(
     return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
       base,
-      parts: [steady, held],
+      parts: !steady.success && held.success ? [held, steady] : [steady, held],
     });
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
