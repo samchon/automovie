@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
@@ -22,9 +23,10 @@ type IEpisode = IAutoMovieMotionHumanSharedCarry.IPreparedEpisode;
 type IPropState = IAutoMovieMotionHumanPerformanceState.IPropState;
 
 /** The props as placement indexes them, each subject at its slot. */
-function placed(props: IPropState[]): Pick<IHumanPerformanceState, "props" | "index"> {
+function placed(props: IPropState[]): Required<Pick<IHumanPerformanceState, "props" | "index" | "diagnostics">> {
   return {
     props,
+    diagnostics: [],
     index: {
       people: new Map(),
       props: new Map(props.map(({ prop }, slot: number): [string, number] => [prop.subject, slot])),
@@ -56,29 +58,43 @@ describe("indexSharedCarry", () => {
     assert.deepEqual(reads, [2, 1.5, 1]);
   });
 
-  test("rejects a fixed prop and a pair of roles that do not name distinct handles", () => {
-    const episode = carry(0);
-    assert.throws(() => indexSharedCarry(input([episode]), placed([propState(true)])), {
-      axis: "sharedCarry.carton", kind: "parameter",
-    });
-    const [first, second] = episode.roles;
-    assert.throws(() => indexSharedCarry(input([{
-      ...episode, roles: [first, { ...second, handle: first.handle }],
-    }]), placed([propState()])), {
-      axis: "sharedCarry.carton", kind: "parameter",
-    });
+  test("locates a malformed moving sample without changing the settled frame", (): void => {
+    const state: IPropState = propState();
+    const self: ReturnType<typeof placed> = placed([state]);
+    indexSharedCarry(input([{
+      ...carry(0),
+      frame: (t: number): IAutoMovieRigidTransform =>
+        t === 1 ? { ...frame(t), rotation: { x: 0, y: 0, z: 0, w: 2 } } : frame(t),
+    }]), self);
+    const episode: IEpisode = state.sharedCarry[0]!;
+    assert.deepEqual(episode.frame(1), state.prop.frame);
+    assert.deepEqual(episode.frame(1), state.prop.frame);
+    assert.deepEqual(episode.frame(2.5), frame(2));
+    assert.equal(self.diagnostics.length, 1);
+    assert.equal(self.diagnostics[0]!.location?.filmTime, 1);
+    assert.deepEqual(self.diagnostics[0]!.location?.point, frame(1).position);
   });
 
-  test("rejects a grip that releases before settling and consecutive episodes sharing an endpoint", () => {
-    const episode = carry(0);
-    const [first, second] = episode.roles;
-    assert.throws(() => indexSharedCarry(input([{
-      ...episode, roles: [first, { ...second, end: 1.5 }],
-    }]), placed([propState()])), { axis: "sharedCarry.carton", kind: "parameter" });
-
-    assert.throws(() => indexSharedCarry(input([episode, carry(3)]), placed([propState()])), {
-      axis: "sharedCarry.carton", kind: "parameter",
-    });
+  test("keeps independent episodes and records only the rejected material or timing", (): void => {
+    const episode: IEpisode = carry(0);
+    const [first, second]: IEpisode["roles"] = episode.roles;
+    function declined(episodes: IEpisode[], state: IPropState, time: number): void {
+      const self: ReturnType<typeof placed> = placed([state]);
+      indexSharedCarry(input(episodes), self);
+      const findings: readonly IAutoMovieMotionError[] = self.diagnostics;
+      assert.equal(findings.length, 1);
+      assert.equal(findings[0]!.axis, "sharedCarry.carton");
+      assert.equal(findings[0]!.kind, "parameter");
+      assert.equal(findings[0]!.location?.filmTime, time);
+      assert.deepEqual(state.sharedCarry.map(({ start }: IEpisode): number => start), episodes.length === 1 ? [] : [0, 6]);
+    }
+    declined([episode], propState(true), 0);
+    declined([{ ...episode, roles: [first, { ...second, handle: first.handle }] }], propState(), 0);
+    declined([{ ...episode, roles: [first, { ...second, end: 1.5 }] }], propState(), 0);
+    declined([episode, carry(3), carry(6)], propState(), 3);
+    declined([{ ...episode, frame: (t: number): IAutoMovieRigidTransform => ({
+      ...frame(t), rotation: { x: 0, y: 0, z: 0, w: 2 },
+    }) }], propState(), episode.settled);
   });
 });
 

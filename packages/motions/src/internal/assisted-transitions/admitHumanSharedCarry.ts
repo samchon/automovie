@@ -19,7 +19,7 @@ import { requireHumanValidation } from "../human-refusal-diagnostics/requireHuma
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { SHARED_CLOCK } from "./admit-human-shared-carry/SHARED_CLOCK";
 import { admitRole } from "./admit-human-shared-carry/admitRole";
-import { sharedCarryFailure } from "./refuseHumanSharedCarry";
+import { sharedCarryFailure } from "./sharedCarryFailure";
 
 /**
  * Admit every declared shared carry against the realized segments and their

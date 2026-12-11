@@ -10,7 +10,7 @@ import type {
 
 import { readHumanPerformancePerson } from "../../human-performance-reading/readHumanPerformancePerson";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
-import { sharedCarryFailure } from "../refuseHumanSharedCarry";
+import { sharedCarryFailure } from "../sharedCarryFailure";
 import type { ICue } from "./ICue";
 import { SHARED_CLOCK } from "./SHARED_CLOCK";
 import { sameSharedSecond } from "./sameSharedSecond";

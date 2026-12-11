@@ -43,11 +43,11 @@ export function prepareHumanShuffle<Instant extends string>(
   props: IAutoMovieMotionHumanStep.IShuffle<Instant>,
   clearance: number,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const planned: IAutoMovieResult<IHumanShuffle, IAutoMovieMotionError, null> = readHumanValidation(context, () => planHumanShuffle(context, props, clearance));
+  const planned: IAutoMovieResult<IHumanShuffle, IAutoMovieMotionError, null> = planHumanShuffle(context, props, clearance);
   if (!planned.success) return planned;
   const shuffle: IHumanShuffle = planned.value;
   const errors: IAutoMovieMotionError[] = [];
-  const warnings: IAutoMovieMotionError[] = [];
+  const warnings: IAutoMovieMotionError[] = [...(planned.warnings ?? [])];
   const feet: IHumanShuffleFeet[] = [
     { left: shuffle.entry.left, right: shuffle.entry.right },
   ];
