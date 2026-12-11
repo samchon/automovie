@@ -1,6 +1,5 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IQuadrupedForeAttachment } from "./IQuadrupedForeAttachment";
 
 /**
@@ -17,14 +16,16 @@ import type { IQuadrupedForeAttachment } from "./IQuadrupedForeAttachment";
  *
  * @param input The geometry at the current selected height and fold.
  * @param bound The positive scapula turn limit in radians.
+ * @param limits Humeral flexion boundaries, in radians.
  * @returns Candidate turns, in radians.
  * @see {@link https://www.maths.ox.ac.uk/system/files/attachments/integration_0.pdf Oxford Mathematics, Integration, section 8} The tangent half-angle substitution.
  */
 export function turnsQuadrupedForeFlexion(
   input: IQuadrupedForeAttachment,
   bound: number,
+  limits: readonly number[],
 ): number[] {
-  const { joint, target, height, upper, lowerLength, flexion } = input;
+  const { joint, target, height, upper, lowerLength } = input;
   const half: number = Math.tan(bound / 2);
   const h2: number = half * half;
   // t = h(2s - 1), for the engine's unit-interval root solver.
@@ -51,8 +52,7 @@ export function turnsQuadrupedForeFlexion(
   const k: readonly number[] = combine(constant, -2 * dot, -2 * cross);
   const k2: readonly number[] = multiply(multiply(k, k), q2);
   const roots: number[] = AutoMovieEngineMath.polynomialUnitRoots(y);
-  for (const limit of [flexion.min, flexion.max]) {
-    const angle: number = limit * AutoMovieArchetypeUnits.DEGREE;
+  for (const angle of limits) {
     const c: number = Math.cos(angle);
     const s: number = Math.sin(angle);
     const u: number = upper.y * c - upper.z * s;
