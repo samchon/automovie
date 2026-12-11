@@ -20,5 +20,6 @@ export interface IShell {
     shoe: IAutoMovieRigidTransform,
     support: IAutoMovieMotionHumanPosture,
     wrist: IAutoMovieMotionHumanHand.IWrist,
+    groundY: number,
   ) => IAutoMovieMotionHumanHand.IWrist;
 }

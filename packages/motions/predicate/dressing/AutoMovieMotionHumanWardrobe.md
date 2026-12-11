@@ -68,6 +68,20 @@ The custody owner ends the grip at the same instant the wearable's attachment be
 
 A single reach action prepares the accessory's socket placement and the body's support.
 
+# src/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.thread
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Footwear uses the authored shoe and seat, the grounded companion foot, and the carrying or reaching hand. Footwear clearance is measured from the world floor when the exchange rises.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The existing attached-body placement and ranked presentation fallback adapt MoveIt2 and MoveIt Task Constructor. The material reader applies MoveIt2's `touch_links` rule to the grasping hand and digits during the attachment, with all other pairs still checked against the staged chair and garment. The axial roll uses Drake's shortest quaternion representative before extracting the signed twist. The heel-wall contact uses a bounded orientation region coupled with the elbow swivel. [MoveIt2 attached body](https://github.com/moveit/moveit2/blob/7c7fcaefc/moveit_core/robot_state/src/attached_body.cpp) · [MoveIt2 touch links](https://github.com/moveit/moveit2/blob/7c7fcaefc/moveit_core/collision_detection_fcl/src/collision_common.cpp#L121-L145) · [Drake closest quaternion](https://github.com/RobotLocomotion/drake/blob/3111d8cc63b787f492f34824265f7a665bd7948f/math/quaternion.h) · [Berenson et al. pose regions](https://doi.org/10.1177/0278364910396389)
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The existing footwear passage separates geometric presentation search from swept arm certification. Leg range and material feasibility now bound the raised search before wrist admission. The held-arm validity check rejects failed floor and raised keys before the expensive trajectory. [MoveIt2 IK validity callback](https://github.com/moveit/moveit2/blob/7c7fcaefc/moveit_core/robot_state/src/robot_state.cpp#L1612-L1628) · [MoveIt Task Constructor fallbacks](https://github.com/moveit/moveit_task_constructor/blob/8762faeab116/core/src/container.cpp#L835-L844)
+
 # src/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.presentHand
 
 ## @evidence contracts/development/common.md#meaningful-documentation
