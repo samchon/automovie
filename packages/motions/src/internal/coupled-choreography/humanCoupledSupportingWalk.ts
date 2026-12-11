@@ -26,7 +26,7 @@ export function humanCoupledSupportingWalk(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { of: helped, beside, side } = context.params;
   const near: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const support = prepareSupportWalk(
+  const support: ReturnType<typeof prepareSupportWalk> = prepareSupportWalk(
     context,
     side === "left" ? "helper" : "second",
     [
@@ -36,7 +36,7 @@ export function humanCoupledSupportingWalk(
     0,
   );
   if (!support.success && support.value === null) return { ...support, value: null };
-  const { phases, walk } = support.value!;
+  const { phases, walk }: NonNullable<typeof support.value> = support.value!;
   if (!support.success) return {
     ...support,
     value: AutoMovieMotionHumanAuthoring.prepare(context, {
@@ -82,18 +82,20 @@ export function humanCoupledSupportingWalk(
     side === "left"
       ? { left: approach(side, far), right: approach(near, close) }
       : { left: approach(near, close), right: approach(side, far) };
-  const reached = AutoMovieMotionHumanReach.both(context, arms);
-  const linked = AutoMovieMotionHumanMeeting.link(
-    AutoMovieMotionHumanAuthoring.over(context, [walk]),
-    { phases, partner: helped, holds: [far, close], role: "lead", start: "walk" },
-  );
-  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases: linked.success ? phases : { ...phases, events: () => [] },
+  const reached: ReturnType<typeof AutoMovieMotionHumanReach.both> = AutoMovieMotionHumanReach.both(context, arms);
+  const linked: ReturnType<typeof AutoMovieMotionHumanMeeting.link> | undefined = reached.success
+    ? AutoMovieMotionHumanMeeting.link(
+        AutoMovieMotionHumanAuthoring.over(context, [walk]),
+        { phases, partner: helped, holds: [far, close], role: "lead", start: "walk" },
+      )
+    : undefined;
+  const composed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    phases,
     base: walk,
-    parts: linked.value === null ? [reached] : [reached, linked.value],
+    parts: linked === undefined ? [reached] : [reached, linked],
     interrupts: {},
   });
-  const warnings = [...(support.warnings ?? []), ...(linked.warnings ?? [])];
-  const notes = warnings.length === 0 ? {} : { warnings };
-  return linked.success ? { success: true, value, ...notes } : { ...linked, value, ...notes };
+  return support.warnings === undefined
+    ? composed
+    : { ...composed, warnings: [...support.warnings, ...(composed.warnings ?? [])] };
 }

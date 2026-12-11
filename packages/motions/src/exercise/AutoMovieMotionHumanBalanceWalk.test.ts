@@ -108,7 +108,7 @@ describe("exercise balance walk plan", () => {
           on.frame.position,
           step.target.position,
         );
-        assert.ok(nclose(take.time({ of: "crossing", event: `footfall${i + 1}` }), time) &&
+        assert.ok(nclose(requireMotionValue(take.time({ of: "crossing", event: `footfall${i + 1}` })), time) &&
             vclose(ball(body, pose(1.75), step.side), mark, AutoMovieEngineFilmTolerance.SITE) &&
             vclose(ball(body, pose(time), step.side), mark, AutoMovieEngineFilmTolerance.SITE), `${support} footprint ${i + 1} lands and holds`);
       }

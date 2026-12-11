@@ -34,7 +34,7 @@ import { prepareHumanLegGoalAt } from "../leg-placement/prepareHumanLegGoalAt";
 import { HUMAN_LIMB_ORDER_OWNERS } from "../limb-chain-placement/HUMAN_LIMB_ORDER_OWNERS";
 import { humanLimbOrderOwner } from "../limb-chain-placement/humanLimbOrderOwner";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
-import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
+import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import { DOWN as INWARD } from "../reference-frames/DOWN";
 import { UP } from "../reference-frames/UP";
 import { ZERO } from "../reference-frames/ZERO";
@@ -553,6 +553,23 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   const planted: IAutoMovieMotionHumanPreparedTrack[] = [];
   const hands: IAutoMovieMotionHumanPreparedTrack[] = [];
   const relativeTracks: IAutoMovieMotionHumanPreparedTrack[] = [];
+  const warnings: IAutoMovieMotionError[] = [];
+  function fittedKey(error: IAutoMovieMotionError, keys: readonly IKey[]): IKey | undefined {
+    const field: RegExpExecArray | null = /^keys\[(\d+)\]/.exec(error.axis);
+    return field === null ? undefined : keys[Number(field[1])];
+  }
+  function locateTrackFinding(error: IAutoMovieMotionError, time: number): IAutoMovieMotionError {
+    const performer: string = error.performer || context.subject;
+    return {
+      ...error,
+      performer,
+      location: {
+        ...error.location,
+        subject: error.location?.subject ?? performer,
+        filmTime: error.location?.filmTime ?? context.offset + time,
+      },
+    };
+  }
   for (const contact of contacts) {
     if (!contact.fixed) continue;
     if ((contact.window.kind === "plant" || contact.window.kind === "pivot") &&
@@ -560,13 +577,14 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       const side: AutoMovieHumanSide = contact.window.part === "leftFoot" ? "left" : "right";
       const goalAt: ReturnType<typeof prepareHumanLegGoalAt> = legGoals[side];
       const within: readonly IKey[] = bearingKeys(contact);
-      const plantedTrack: IAutoMovieResult<IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionError, null> = readHumanValidation(context, (): IAutoMovieMotionHumanPreparedTrack => {
-        if (contact.window.kind === "pivot")
-          return prepareHumanKeyedSupportPivot(context, contact, within, (key) => resolve(key.posture).pose, frames);
+      const plantedTrack: ReturnType<typeof prepareHumanLimbTrackResult> = contact.window.kind === "pivot"
+        ? prepareHumanKeyedSupportPivot(context, contact, within, (key: IKey) => resolve(key.posture).pose, frames)
+        : plantFoot();
+      function plantFoot(): ReturnType<typeof prepareHumanLimbTrackResult> {
         const foot: IAutoMovieResolvedBone = frames(
           resolve(within[0]!.posture).pose,
         )[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-        return prepareHumanLimbTrack({
+        return prepareHumanLimbTrackResult({
           body,
           limb: `${side}Leg`,
           start: contact.start,
@@ -583,14 +601,15 @@ export function prepareHumanKeyedSupport<Instant extends string>(
             pose: resolve(posture).pose,
           })),
         });
-      }, contact.start);
+      }
+      warnings.push(...(plantedTrack.warnings ?? []));
       if (plantedTrack.success) planted.push(plantedTrack.value);
       else for (const error of plantedTrack.errors) {
         // A leg that cannot bend to a bottom cannot absorb its flight.
-        const field: RegExpExecArray | null = /^keys\[(\d+)\]/.exec(error.axis);
-        const bottom: IKey | undefined = field === null ? undefined : within[Number(field[1])];
+        const bottom: IKey | undefined = fittedKey(error, within);
         const flight: IFlight | undefined = bottom === undefined ? undefined : beside.get(bottom);
-        if (bottom === undefined || flight === undefined) errors.push(error);
+        if (bottom === undefined || flight === undefined)
+          errors.push(locateTrackFinding(error, bottom?.time ?? contact.start));
         else
           errors.push(...humanValidationFailure(context, [{
             ...error,
@@ -604,32 +623,36 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       (contact.window.kind === "bear" || contact.window.kind === "grip") &&
       (contact.window.part === "leftHand" || contact.window.part === "rightHand")
     ) {
-      const heldTrack: IAutoMovieResult<ReturnType<typeof prepareHumanKeyedSupportHand>, IAutoMovieMotionError, null> = readHumanValidation(context, () =>
-        prepareHumanKeyedSupportHand(context, contact, bearingKeys(contact), (key) => resolve(key.posture).pose, frames),
-        contact.start,
+      const within: readonly IKey[] = bearingKeys(contact);
+      const heldTrack: ReturnType<typeof prepareHumanKeyedSupportHand> = prepareHumanKeyedSupportHand(
+        context, contact, within, (key: IKey) => resolve(key.posture).pose, frames,
       );
+      warnings.push(...(heldTrack.warnings ?? []));
       if (heldTrack.success) hands.push(heldTrack.value);
-      else errors.push(...heldTrack.errors);
+      else errors.push(...heldTrack.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError =>
+        locateTrackFinding(error, fittedKey(error, within)?.time ?? contact.start)));
     }
   }
   for (const contact of selfContacts) {
     if (contact.start === contact.end) continue;
-    const relativeTrack: IAutoMovieResult<ReturnType<typeof prepareHumanKeyedSelfSupportTrack>, IAutoMovieMotionError, null> = readHumanValidation(context, () =>
-      prepareHumanKeyedSelfSupportTrack(
-        context, contact, bearingKeys(contact), (key) => resolve(key.posture).pose, frames,
-      ), contact.start,
+    const within: readonly IKey[] = bearingKeys(contact);
+    const relativeTrack: ReturnType<typeof prepareHumanKeyedSelfSupportTrack> = prepareHumanKeyedSelfSupportTrack(
+      context, contact, within, (key: IKey) => resolve(key.posture).pose, frames,
     );
+    warnings.push(...(relativeTrack.warnings ?? []));
     if (relativeTrack.success) relativeTracks.push(relativeTrack.value);
     else {
       const axis: string = `selfContacts[${contact.index}].on`;
       errors.push(...relativeTrack.errors.map((error): IAutoMovieMotionError => ({
-        ...error, axis, path: axis,
+        ...locateTrackFinding(error, fittedKey(error, within)?.time ?? contact.start), axis, path: axis,
       })));
     }
   }
-  if (errors.length !== 0) return { success: false, value: null, errors };
+  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  if (errors.length !== 0) return { success: false, value: null, errors, ...notes };
   return {
     success: true,
+    ...notes,
     value: prepareHumanPart({
       tracks: [...keyedTracks.value, ...planted, ...hands, ...relativeTracks],
       contacts: [

@@ -67,8 +67,8 @@ export namespace AutoMovieMotionHumanCarrier {
    * Cuts to standing or walking open at the decisive `trailContact`.
    *
    * @param context The entered stance, named rectangular surfaces and film offset.
-   * @returns The prepared transfer, contact cues and live carrier inputs.
-   * @throws {Error} `base` on `from`, `to` or `landing`
+   * @returns The prepared transfer, contact cues and live carrier inputs,
+   *   or `base` findings on `from`, `to` or `landing`
    *   for missing or ineligible surface geometry, a displaced dock, an
    *   unsupported entry or a landing outside the short-step reach.
    *   `base` on `seconds` for duration outside 1.2 to 3 seconds, or on
@@ -77,7 +77,7 @@ export namespace AutoMovieMotionHumanCarrier {
    */
   export function supportTransfer(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupportTransfer>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof carrierSupportTransfer> {
     return carrierSupportTransfer(context);
   }
 

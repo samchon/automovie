@@ -57,7 +57,7 @@ describe("prepareCrowdPlacement", (): void => {
     const m1: IAutoMovieMotionHumanEnsemble.IMember = member(body, 1, "bob", 0.1, 0);
     const finding: IAutoMovieMotionError = readMotionFinding(prepareCrowdPlacement([m0, m1], 1.2));
     assert.deepEqual([finding.kind, finding.performer, finding.axis, finding.value], ["participant", "bob", "crowd", "alice"]);
-    assert.equal(finding.location.filmTime, 1.2);
-    assert.deepEqual(finding.location.point, { x: 0.1, y: 0, z: 0 });
+    assert.equal(finding.location?.filmTime, 1.2);
+    assert.deepEqual(finding.location?.point, { x: 0.1, y: 0, z: 0 });
   });
 });

@@ -69,7 +69,7 @@ export function humanCoupledSupportedWalk(
     distance: Math.max(left.travel, right.travel),
     target: 0,
   }).duration;
-  const support = prepareSupportWalk(
+  const support: ReturnType<typeof prepareSupportWalk> = prepareSupportWalk(
     context,
     "helped",
     [
@@ -79,7 +79,7 @@ export function humanCoupledSupportedWalk(
     need,
   );
   if (!support.success && support.value === null) return { ...support, value: null };
-  const { phases, walk } = support.value!;
+  const { phases, walk }: NonNullable<typeof support.value> = support.value!;
   if (!support.success) return {
     ...support,
     value: AutoMovieMotionHumanAuthoring.prepare(context, {
@@ -96,7 +96,7 @@ export function humanCoupledSupportedWalk(
     beneath: walk,
     recourse: [],
   });
-  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
+  const composed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: walk,
     parts: [
@@ -107,5 +107,7 @@ export function humanCoupledSupportedWalk(
     ],
     interrupts: {},
   });
-  return { ...support, value };
+  return support.warnings === undefined
+    ? composed
+    : { ...composed, warnings: [...support.warnings, ...(composed.warnings ?? [])] };
 }

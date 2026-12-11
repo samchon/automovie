@@ -82,7 +82,6 @@ import { humanFixture } from "../internal/test/human/fixtures/humanFixture";
 import {
   stepLocomoteGroundChecks,
 } from "../internal/test/motions/authoring/stepLocomoteGroundChecks";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
@@ -90,7 +89,7 @@ import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixtur
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Called steps close on the first heel strike after the station arrives.
@@ -4522,7 +4521,7 @@ describe("carrier prepared dock transfer", () => {
         supports,
       });
     const template: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanCarrier.supportTransfer(context);
+      requireMotionValue(AutoMovieMotionHumanCarrier.supportTransfer(context));
     assert.deepEqual({
         cues: template.events.map(({ name }) => name),
         decisive: template.decisive,
@@ -4546,10 +4545,10 @@ describe("carrier prepared dock transfer", () => {
     const otherLead: IAutoMovieMotionHumanStep.IDock<
       (typeof cues)[keyof typeof cues]
     > = { ...params, lead: "right", cues };
-    const { phases, base } = AutoMovieMotionHumanStep.dock(
+    const { phases, base }: IAutoMovieMotionHumanStep.IPreparedDock<(typeof cues)[keyof typeof cues]> = requireMotionValue(AutoMovieMotionHumanStep.dock(
       withFrameReads(false),
       otherLead,
-    );
+    ));
     const motion: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanAuthoring.prepare(context, {
         phases,
@@ -4632,11 +4631,11 @@ describe("carrier prepared dock transfer", () => {
         }), "each ankle midpoint lifts 65 mm along the deck's normal");
 
     for (const samples of Object.values(reads)) samples.length = 0;
-    const stationary = AutoMovieMotionHumanStep.dock(withFrameReads(true), {
+    const stationary: IAutoMovieMotionHumanStep.IPreparedDock<(typeof cues)[keyof typeof cues]> = requireMotionValue(AutoMovieMotionHumanStep.dock(withFrameReads(true), {
       ...params,
       docking: "stationary",
       cues,
-    });
+    }));
     assert.ok(nclose(stationary.base.contacts[0]!.end, 0.18, 1e-9) &&
         nclose(stationary.base.contacts[2]!.end, 0.55, 1e-9) &&
         Object.values(reads).every((samples) => samples.length === 1 && nclose(samples[0]!, offset, 1e-9)), "the left lead uses the early window and stationary carriers are read once");
@@ -4731,15 +4730,13 @@ describe("carrier prepared dock transfer", () => {
         AutoMovieEngineFilmTolerance.SLIP,
       ) && qclose(settled.rotation, arriving.rotation, 1e-12), "the root follows the deck after trailing touchdown");
 
-    const missing: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanStep.dock(context, {
+    const missing: IAutoMovieMotionError = readMotionFinding(
+      AutoMovieMotionHumanStep.dock(context, {
           ...otherLead,
           to: { ...params.to, surface: "missing" },
         }),
     );
-    assert.deepEqual([missing?.kind, missing?.axis], ["base", "to"], "missing rigid geometry produces a typed refusal");
+    assert.deepEqual([missing.kind, missing.axis], ["base", "to"], "missing rigid geometry produces a typed refusal");
 
     /** Record the preparation reads of each independently named carrier. */
     function withFrameReads(rests: boolean): IAutoMovieMotionHumanActionContext {

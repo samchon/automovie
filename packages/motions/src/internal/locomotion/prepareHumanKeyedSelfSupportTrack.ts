@@ -8,14 +8,13 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedLimb,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
+import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import { ZERO } from "../reference-frames/ZERO";
 import type { IHumanKeyedSelfSupport } from "./IHumanKeyedSelfSupport";
 import type { IPrepareHumanKeyedSupportKey as IKey } from "./IPrepareHumanKeyedSupportKey";
@@ -27,14 +26,13 @@ export function prepareHumanKeyedSelfSupportTrack(
   keys: readonly IKey[],
   pose: (key: IKey) => IAutoMoviePose,
   frames: (pose: IAutoMoviePose) => IAutoMovieResolvedBones,
-): IAutoMovieMotionHumanPreparedLimb {
+): ReturnType<typeof prepareHumanLimbTrackResult> {
   const { limb, on, target, start, end } = contact;
   const hand = limb.endsWith("Arm");
   const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
   const joint = AutoMovieEngineBoneIndex[`${side}${hand ? "LowerArm" : "LowerLeg"}`];
   const pivot = target.point ?? ZERO;
-  return {
-    ...prepareHumanLimbTrack({
+  const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
       body: context.body,
       limb,
       start,
@@ -84,8 +82,6 @@ export function prepareHumanKeyedSelfSupportTrack(
           },
         };
       }),
-    }),
-    on,
-    pivot,
-  };
+  });
+  return track.success ? { ...track, value: { ...track.value, on, pivot } } : track;
 }

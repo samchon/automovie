@@ -780,8 +780,8 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param context The displayed entry and the prop readers on the film clock.
    * @param props The named surfaces, docking mode, landing, lead side, duration and cues.
-   * @returns The fixed action clock and base with both live carrier inputs.
-   * @throws {Error} `base` on `from`, `to`, or `landing`
+   * @returns The fixed action clock and base with both live carrier inputs,
+   *   or `base` findings on `from`, `to`, or `landing`
    *   for ineligible geometry, dock alignment, entry plants, or landing reach;
    *   on `seconds` outside 1.2 to 3 seconds, or on `docking` for an unsupported
    *   mode. `parameter` for a cue name rejected by `Phases.sequence`.
@@ -789,7 +789,7 @@ export namespace AutoMovieMotionHumanStep {
   export function dock<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IDock<Instant>,
-  ): IAutoMovieMotionHumanStep.IPreparedDock<Instant> {
+  ): ReturnType<typeof prepareStepDock<Instant>> {
     return prepareStepDock(context, props);
   }
 }

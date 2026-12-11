@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedLimb,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -14,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
-import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
+import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 import type { IPrepareHumanKeyedSupportKey as IKey } from "./IPrepareHumanKeyedSupportKey";
 
@@ -25,7 +24,7 @@ export function prepareHumanKeyedSupportHand(
   keys: readonly IKey[],
   pose: (key: IKey) => IAutoMoviePose,
   bones: (pose: IAutoMoviePose) => IAutoMovieResolvedBones,
-): IAutoMovieMotionHumanPreparedLimb {
+): ReturnType<typeof prepareHumanLimbTrackResult> {
   const side: AutoMovieHumanSide = contact.window.part === "leftHand" ? "left" : "right";
   const fitted = keys.map((key) => {
     const posed: IAutoMoviePose = pose(key);
@@ -38,7 +37,7 @@ export function prepareHumanKeyedSupportHand(
     contact.at(contact.start).position,
     AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, local),
   );
-  return prepareHumanLimbTrack({
+  return prepareHumanLimbTrackResult({
     body: context.body,
     limb: `${side}Arm`,
     start: contact.start,

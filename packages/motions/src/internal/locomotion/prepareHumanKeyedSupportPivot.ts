@@ -2,7 +2,6 @@ import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVec
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedLimb,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
@@ -10,7 +9,7 @@ import type {
 import { prepareHumanLegGoalAt } from "../leg-placement/prepareHumanLegGoalAt";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
+import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 import type { IPrepareHumanKeyedSupportKey as IKey } from "./IPrepareHumanKeyedSupportKey";
 
@@ -21,14 +20,13 @@ export function prepareHumanKeyedSupportPivot(
   keys: readonly IKey[],
   pose: (key: IKey) => IAutoMoviePose,
   bones: (pose: IAutoMoviePose) => IAutoMovieResolvedBones,
-): IAutoMovieMotionHumanPreparedLimb {
+): ReturnType<typeof prepareHumanLimbTrackResult> {
   const side: AutoMovieHumanSide = contact.window.part === "leftFoot" ? "left" : "right";
   const index: number = AutoMovieEngineBoneIndex[`${side}Foot`];
   const socket = contact.frame.point;
   const fixed = contact.at(contact.start).position;
   const goal = prepareHumanLegGoalAt(context.body, side);
-  return {
-    ...prepareHumanLimbTrack({
+  const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
       body: context.body,
       limb: `${side}Leg`,
       start: contact.start,
@@ -49,7 +47,6 @@ export function prepareHumanKeyedSupportPivot(
           goal: { ...goal(key.posture, ankle, rotation, true), rotation },
         };
       }),
-    }),
-    pivot: socket,
-  };
+  });
+  return track.success ? { ...track, value: { ...track.value, pivot: socket } } : track;
 }
