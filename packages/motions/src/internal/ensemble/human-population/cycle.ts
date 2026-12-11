@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { WALK_LANDING_EVENT } from "../../walk-step-schedule/WALK_LANDING_EVENT";
 import type { ICycleNextS } from "./ICycleNextS";
 import type { ICycleStrikesB } from "./ICycleStrikesB";
 import type { IPerformance as IHumanPopulationPerformance } from "./IPerformance";
@@ -57,7 +58,7 @@ export function cycle(
     );
   const strikes: ICycleNextS[] = (segment?.motion.events ?? [])
     .filter((e: IAutoMovieMotionEvent): boolean =>
-      /^(left|right)HeelStrike\d+$/.test(e.name),
+      WALK_LANDING_EVENT.test(e.name),
     )
     .map(
       (e: IAutoMovieMotionEvent): ICycleNextS => ({

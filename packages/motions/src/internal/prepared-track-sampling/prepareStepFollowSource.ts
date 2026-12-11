@@ -26,6 +26,7 @@ import { admitStepGround } from "../prepared-tracks/prepare-step-footwork/admitS
 import type { IFollowSource } from "../secondary-follow/IFollowSource";
 import type { IFollowWindow } from "../secondary-follow/IFollowWindow";
 import type { IPreparedStepFollow } from "../secondary-follow/IPreparedStepFollow";
+import { WALK_FOOT_EVENT } from "../walk-step-schedule/WALK_FOOT_EVENT";
 import { prepareReadPreparedRotation } from "./prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 
@@ -139,7 +140,7 @@ export function prepareStepFollowSource(
     return refuse("walking needs the same prepared body and the complete uncut gait");
 
   const swings: readonly IAutoMovieMotionEvent[] = motion.events
-    .filter(({ name, time }): boolean => /^(left|right)(ToeOff|HeelStrike)\d+$/.test(name) &&
+    .filter(({ name, time }): boolean => WALK_FOOT_EVENT.test(name) &&
       time >= root.start && time <= motion.end)
     .sort((a, b): number => a.time - b.time);
   if (swings.length < 4 || swings.length % 2 !== 0 || swings[0]!.time !== root.start)
@@ -170,7 +171,7 @@ export function prepareStepFollowSource(
   for (let i: number = 0; i < swings.length; i += 2) {
     const lift: IAutoMovieMotionEvent = swings[i]!;
     const land: IAutoMovieMotionEvent = swings[i + 1]!;
-    if (!lift.name.includes("ToeOff") || lift.name.replace("ToeOff", "HeelStrike") !== land.name ||
+    if (!lift.name.includes("ToeOff") || land.name.replace(/(?:Heel|Forefoot)Strike/, "ToeOff") !== lift.name ||
         lift.time >= land.time || (i > 0 && swings[i - 2]!.name.startsWith(lift.name.slice(0, lift.name.indexOf("ToeOff")))))
       return refuse("the foot events do not alternate through a complete walking step");
     const displaced: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(

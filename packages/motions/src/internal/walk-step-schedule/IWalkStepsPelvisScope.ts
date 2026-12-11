@@ -64,6 +64,9 @@ export interface IWalkStepsPelvisScope {
    */
   raised: number;
 
+  /** Whether this gait keeps the forefoot through turns and arrival. */
+  forefoot: boolean;
+
   /**
    * The footfalls.
    */

@@ -6,7 +6,7 @@ import type {
 
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { preparePlanHumanRoute } from "../locomotion/preparePlanHumanRoute";
-import { HEEL_STRIKE } from "./HEEL_STRIKE";
+import { WALK_LANDING_EVENT } from "../walk-step-schedule/WALK_LANDING_EVENT";
 
 /**
  * Measure a route before the act's phases are laid out: how long the body
@@ -41,7 +41,7 @@ export function baseRoute(
         walk.events.filter(
           (
             event: IAutoMovieMotionEvent,
-          ): boolean => HEEL_STRIKE.test(event.name),
+          ): boolean => WALK_LANDING_EVENT.test(event.name),
         ).length,
       0,
     ),

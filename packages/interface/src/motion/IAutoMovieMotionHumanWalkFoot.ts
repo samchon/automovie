@@ -58,5 +58,8 @@ export namespace IAutoMovieMotionHumanWalkFoot {
 
     /** The toes' flexion from the foot, degrees, positive lifting them. */
     toes: number;
+
+    /** The walking gait holds its metatarsophalangeal pivot throughout stance. */
+    forefoot?: true;
   }
 }

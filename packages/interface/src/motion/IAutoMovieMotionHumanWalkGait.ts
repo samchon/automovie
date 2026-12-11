@@ -75,9 +75,10 @@ export interface IAutoMovieMotionHumanWalkGait {
   called?: boolean;
 
   /**
-   * How far the heels are held off the floor through every stance, degrees
-   * about the toes' joint: a walk on the balls of the feet, with no heel
-   * strike. Flat, heel first, when absent.
+   * Heel elevation in degrees about the toes' joint. A walking gait with a
+   * positive elevation bears on the forefoot while travelling, turning and
+   * at arrival. A gait with flight returns to a flat stance at its stop.
+   * With no elevation a walk uses its ordinary heel and toe rockers.
    */
   heels?: number;
 

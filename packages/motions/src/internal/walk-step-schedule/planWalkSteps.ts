@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
@@ -86,21 +87,31 @@ export function planWalkSteps(
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const l: number = m.hipHeight;
   const yaw0: number = input.entry.posture.yaw;
-  function flatten({
-    ankle,
-    rotation,
-  }: IAutoMovieMotionHumanFoot.IPlacement): IAutoMovieMotionHumanFoot.IPlacement {
-    return {
+  const raised: number = input.gait?.heels ?? 0;
+  const forefoot: boolean = raised > 0 && (input.swing ?? 0.8) <= 1;
+  function flatten(side: AutoMovieHumanSide): IAutoMovieMotionHumanFoot.IPlacement {
+    const entered: IAutoMovieMotionHumanFoot.IPlacement = input.entry.feet[side];
+    const { ankle, rotation } = entered;
+    const flat: IAutoMovieMotionHumanFoot.IPlacement = {
       ankle: { ...ankle, y: m.ankleHeight },
       rotation: HumanFootRotation(humanFootHeading(rotation), 0),
+    };
+    if (!forefoot || !input.entry.feet[side].planted) return flat;
+    // Keep the existing forefoot station when the entry is already raised.
+    const ball = prepareHumanFootPoint(body, side, "mtp")();
+    const from = ball(entered);
+    const level = ball(flat);
+    return {
+      ankle: { x: ankle.x + from.x - level.x, y: m.ankleHeight, z: ankle.z + from.z - level.z },
+      rotation: flat.rotation,
     };
   }
   const start: Record<
     AutoMovieHumanSide,
     IAutoMovieMotionHumanFoot.IPlacement
   > = {
-    left: flatten(input.entry.feet.left),
-    right: flatten(input.entry.feet.right),
+    left: flatten("left"),
+    right: flatten("right"),
   };
   const S: IAutoMovieVector3 = {
     x: (start.left.ankle.x + start.right.ankle.x) / 2,
@@ -158,7 +169,6 @@ export function planWalkSteps(
   // A flight gait's contact rolls from the heel to the ball, or stays on
   // the ball of a foot whose heel is held up; the middle of that way lies
   // ahead of the ankle.
-  const raised: number = input.gait?.heels ?? 0;
   const ball: number = prepareHumanFootOffset(body, "left", "mtp")().z;
   const rolled: number =
     raised > 0
@@ -352,7 +362,7 @@ export function planWalkSteps(
     last +
     Math.max(
       WALK_ROOT_LOADING * 2 * T,
-      raised > 0 ? WALK_FOOT_STANCE_HEEL_SHARE * walkFootStanceLanding(T) : 0,
+      raised > 0 && !forefoot ? WALK_FOOT_STANCE_HEEL_SHARE * walkFootStanceLanding(T) : 0,
     );
   const progress: (t: number, film?: number) => number =
     filmTravel === undefined
@@ -452,7 +462,7 @@ export function planWalkSteps(
     knots.push({ time: duration, yaw: ending });
   const yawAt: (t: number) => number = prepareWalkTurn(knots);
   const { events, stances }: ReturnType<typeof walkStepFootWindows> =
-    walkStepFootWindows(steps, last, duration);
+    walkStepFootWindows(steps, last, duration, forefoot);
 
   const {
     firstLeft,
@@ -471,6 +481,7 @@ export function planWalkSteps(
     facing,
     inPlace,
     raised,
+    forefoot,
     steps,
     doubleFlight: inherited !== undefined,
     extra,

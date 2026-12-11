@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanApproach,
+  IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanLexiconPursuitParams,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRun,
@@ -25,6 +26,7 @@ import { prepareHumanRunAction } from "../internal/gait-actions/prepareHumanRunA
 import { prepareHumanSprint } from "../internal/gait-actions/prepareHumanSprint";
 import { prepareHumanStroll } from "../internal/gait-actions/prepareHumanStroll";
 import { prepareHumanSwagger } from "../internal/gait-actions/prepareHumanSwagger";
+import { prepareHumanTiptoe } from "../internal/gait-actions/prepareHumanTiptoe";
 import { prepareHumanTrudge } from "../internal/gait-actions/prepareHumanTrudge";
 import {
   prepareHumanWalkAction,
@@ -49,6 +51,29 @@ export namespace AutoMovieMotionHumanGait {
 
   /** The route and style left open by a running pace row. */
   export type IRunRow = Omit<IAutoMovieMotionHumanRun.IParams, "pace">;
+
+  /**
+   * Travel in short, slow steps with the heels raised over the forefeet.
+   *
+   * The toes articulate as the planted foot rocks over its forefoot. The
+   * last footfall also lands on the forefoot, and the feet retain their
+   * raised stance at `arrive`. The gait emits numbered `ForefootStrike` and
+   * `ToeOff` events. Rise from the displayed entry and maintain the route and
+   * the walk's ordinary cut and overlay windows.
+   *
+   * @param context The route, facing and remaining styled-gait options.
+   * @returns The forefoot gait prepared on its own footfall clock.
+   * @throws {AutoMovieMotionHumanRefusal} For route, cadence and stance limits
+   *   enforced by the gait command.
+   * @see https://doi.org/10.3389/fbioe.2022.810560
+   * @see https://pubmed.ncbi.nlm.nih.gov/30326414/
+   * @mechanics delegated
+   */
+  export function tiptoe(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareHumanTiptoe(context);
+  }
 
   /**
    * Walk at the slow pace with slightly shortened steps and reduced arm swing.

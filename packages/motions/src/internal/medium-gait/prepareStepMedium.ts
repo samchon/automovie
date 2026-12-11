@@ -20,6 +20,7 @@ import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionInter
 import { FORWARD } from "../reference-frames/FORWARD";
 import { ZERO } from "../reference-frames/ZERO";
 import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPosePivot";
+import { WALK_LANDING_EVENT } from "../walk-step-schedule/WALK_LANDING_EVENT";
 import type { IStepMedium } from "./IStepMedium";
 import { CLEARANCE as HUMAN_MEDIUM_WALK_DATA_CLEARANCE } from "./human-medium-walk-data/CLEARANCE";
 import { humanMediumTerrainPace } from "./humanMediumTerrainPace";
@@ -141,7 +142,7 @@ export function prepareStepMedium(
       },
       apply(plan): IAutoMovieMotionHumanActionPlan {
         if (horizontal === 0 || plan.end === 0) return plan;
-        const first: number = plan.events.find((event) => /HeelStrike\d+$/.test(event.name))?.time ?? plan.end / 2;
+        const first: number = plan.events.find((event) => WALK_LANDING_EVENT.test(event.name))?.time ?? plan.end / 2;
         const ramp: number = Math.min(first > 0 ? first : plan.end / 2, plan.end / 2);
         const entering: (t: number) => number = prepareMotionIntervalProgress(0, ramp);
         const leaving: (t: number) => number = prepareMotionIntervalProgress(plan.end - ramp, plan.end);
