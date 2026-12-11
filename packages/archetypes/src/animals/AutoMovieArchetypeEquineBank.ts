@@ -215,11 +215,7 @@ export namespace AutoMovieArchetypeEquineBank {
     neutral: IAutoMovieVector3,
     attachment: IAutoMovieVector3,
     footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
-  ): (
-    t: number,
-    goal: IQuadrupedRidePoseGoal,
-    placement: IAutoMovieTransform,
-  ) => IQuadrupedRidePoseGoal {
+  ): ReturnType<typeof prepareGoalEquineBankArchetype> {
     return prepareGoalEquineBankArchetype(
       windows,
       neutral,

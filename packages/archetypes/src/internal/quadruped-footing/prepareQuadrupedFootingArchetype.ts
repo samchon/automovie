@@ -109,6 +109,7 @@ export function prepareQuadrupedFootingArchetype(
   const value: AutoMovieArchetypeQuadrupedFooting.IPlan = {
     swingLift: swingLift + deepest,
     poles,
+    surfaceAt,
     landing,
     verify: (animal, placement) => {
       if (placement.scale.x !== 1 || placement.scale.y !== 1 || placement.scale.z !== 1)
@@ -286,7 +287,28 @@ export function prepareQuadrupedFootingArchetype(
     point: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
   ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadrupedFooting.ILanding> {
-    let result: AutoMovieArchetypeQuadrupedFooting.ILanding | undefined;
+    const result: ReturnType<typeof surfaceAt> = surfaceAt(point);
+    return result === undefined
+      ? refusedArchetypeConstruction([{
+          ...refusal("No authored surface covers this hoof landing.", point),
+          location: { point },
+        }])
+      : {
+          success: true,
+          value: {
+            ...result,
+            rotation: AutoMovieEngineQuaternion.multiply(
+              rotateBetweenUnitDirections(AutoMovieEngineQuaternion.rotateVector(rotation, UP), result.normal),
+              rotation,
+            ),
+          },
+        };
+  }
+
+  function surfaceAt(
+    point: IAutoMovieVector3,
+  ): Omit<AutoMovieArchetypeQuadrupedFooting.ILanding, "rotation"> | undefined {
+    let result: ReturnType<typeof surfaceAt>;
     for (const { plane, normal } of surfaces) {
       if (!coversQuadrupedFootingPlane(plane, point)) continue;
       const y: number = heightQuadrupedFootingPlane(plane, point.x, point.z);
@@ -297,15 +319,9 @@ export function prepareQuadrupedFootingArchetype(
         depth,
         point: { ...point, y: y - depth },
         normal: { ...normal },
-        rotation: AutoMovieEngineQuaternion.multiply(
-          rotateBetweenUnitDirections(AutoMovieEngineQuaternion.rotateVector(rotation, UP), normal),
-          rotation,
-        ),
       };
     }
-    return result === undefined
-      ? refusedArchetypeConstruction([refusal("No authored surface covers this hoof landing.", point)])
-      : { success: true, value: result };
+    return result;
   }
 
   /**

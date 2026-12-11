@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
   IAutoMovieFurnishingClearance,
   IAutoMovieModel,
@@ -41,7 +40,7 @@ export function createKitchenKit(
 ): IAutoMovieEnvironmentModule {
   return (
     context: IAutoMovieEnvironmentModule.IContext,
-  ): IAutoMovieEnvironmentContribution => {
+  ): IAutoMovieEnvironmentModule.IResult => {
     const cooks: number = params.cooks ?? 1;
     if (cooks !== 1 && cooks !== 2)
       throw new Error(`${context.id} cooks must be 1 or 2: ${cooks}`);

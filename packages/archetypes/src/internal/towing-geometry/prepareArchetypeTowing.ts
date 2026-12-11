@@ -3,6 +3,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieArchetypeError,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -202,15 +203,21 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
     hitch: IAutoMovieVector3,
     theta: number,
     datum: number,
-  ): number {
-    if (terrain === undefined) return datum;
+  ): AutoMovieArchetype.IAdmission<number> {
+    if (terrain === undefined) return { success: true, value: datum };
     const sin: number = Math.sin(theta);
     const cos: number = Math.cos(theta);
     let reach: number = Math.abs(qz);
-    let plane: IArchetypeTowingPlane = terrain(
-      hitch.x - sin * reach,
-      hitch.z - cos * reach,
-    );
+    const warnings: IAutoMovieArchetypeError[] = [];
+    function planeAt(reach: number): AutoMovieArchetype.IAdmission<IArchetypeTowingPlane> {
+      const read = terrain!(hitch.x - sin * reach, hitch.z - cos * reach);
+      const result = "success" in read ? read : { success: true as const, value: read };
+      warnings.push(...(result.warnings ?? []));
+      return result;
+    }
+    const first = planeAt(reach);
+    if (!first.success) return first;
+    let plane: IArchetypeTowingPlane = first.value;
     for (let attempt: number = 0; attempt < 4; attempt++) {
       const { point, normal } = plane;
       if (normal.y <= 0)
@@ -242,10 +249,9 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
           "The actual lever has no forward reach over this ground",
         );
       const solved: number = base - slope * reach + centre - pivot.y;
-      const next: IArchetypeTowingPlane = terrain(
-        hitch.x - sin * reach,
-        hitch.z - cos * reach,
-      );
+      const read = planeAt(reach);
+      if (!read.success) return { ...read, warnings };
+      const next: IArchetypeTowingPlane = read.value;
       if (
         next.normal.x === normal.x &&
         next.normal.y === normal.y &&
@@ -259,7 +265,7 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
             Number.EPSILON *
             Math.max(1, Math.abs(point.y), Math.abs(next.point.y))
       )
-        return solved;
+        return { success: true, value: solved, warnings };
       plane = next;
     }
     return refuse(

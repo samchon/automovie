@@ -119,7 +119,9 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
      * crosses them.
      */
     poles: readonly IPole[];
-    /** Read the authored surface at the horizontal footprint. */
+    /** Find optional clearance geometry below the horizontal footprint. */
+    surfaceAt: (point: IAutoMovieVector3) => ISurface | undefined;
+    /** Require an authored surface for a committed hoof landing. */
     landing: (
       point: IAutoMovieVector3,
       rotation: IAutoMovieQuaternion,
@@ -132,8 +134,8 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
   }
 
   /**
-   * Snapshot the route's requested terrain and make its two independent
-   * queries. A source model enables repeated verification of its own poses,
+   * Snapshot the route's requested terrain for clearance, landings and pose
+   * verification. A source model enables repeated verification of its own poses,
    * whose parts keep their order and have fixed geometry except for spans.
    */
   export function prepare(

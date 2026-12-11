@@ -127,4 +127,15 @@ export namespace AutoMovieArchetypeEquineDraftPlan {
     /** The take at a film second. */
     at: (seconds: number) => ISample<HorseId, HorseD, CartId, CartD>;
   }
+
+  /** The completed portion of a draft, with only the stage boundaries it reached. */
+  export interface IPrefix<
+    HorseId extends string,
+    HorseD extends string,
+    CartId extends string,
+    CartD extends string,
+  > extends Omit<ITake<HorseId, HorseD, CartId, CartD>, "events"> {
+    /** Stage boundaries reached within the solved prefix. */
+    events: Partial<IEvents>;
+  }
 }

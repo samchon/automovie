@@ -73,8 +73,7 @@ export function prepareCarryQuadrupedTail<Id extends string, D extends string>(
       bars.map((bar: IQuadrupedTailBar): number => bar.radius),
       axis,
       rearward,
-      (point: IAutoMovieVector3): AutoMovieArchetypeQuadrupedFooting.ISurface =>
-        footing.landing(point, placement.rotation),
+      footing.surfaceAt,
     );
     if (turns.every((turn: number): boolean => turn === 0)) return model;
 

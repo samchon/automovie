@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModel,
   IAutoMovieEnvironmentModule,
   IAutoMovieModel,
@@ -24,14 +23,14 @@ export function environmentModel(
   return ({
     id,
     frame,
-  }: IAutoMovieEnvironmentModule.IContext): IAutoMovieEnvironmentContribution => {
+  }: IAutoMovieEnvironmentModule.IContext): IAutoMovieEnvironmentModule.IResult => {
     const model: IAutoMovieModel = { ...input.model, id };
     const anchors: Array<readonly [string, IAutoMovieTransform]> = [];
     for (const [name, local] of Object.entries(input.anchors ?? {})) {
       requireEnvironmentFrame(local, `${id}.anchors[${JSON.stringify(name)}]`);
       anchors.push([name, AutoMovieArchetypeFrame.compose(frame, local)]);
     }
-    return {
+    const value = {
       models: [model],
       set: [
         {
@@ -49,5 +48,6 @@ export function environmentModel(
         ? { props: [{ ...input.prop, node: id, model }] }
         : {}),
     };
+    return { success: true, value };
   };
 }

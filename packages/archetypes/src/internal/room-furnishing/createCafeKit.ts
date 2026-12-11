@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
   IAutoMovieModel,
   IAutoMoviePropBox,
@@ -36,7 +35,7 @@ export function createCafeKit(
 ): IAutoMovieEnvironmentModule {
   return (
     context: IAutoMovieEnvironmentModule.IContext,
-  ): IAutoMovieEnvironmentContribution => {
+  ): IAutoMovieEnvironmentModule.IResult => {
     const seed: number | undefined = context.seed;
     const counter: IAutoMovieModel = requireStockArchetype(createTableArchetype(
       { kind: "serviceCounter" },

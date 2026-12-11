@@ -2,7 +2,6 @@ import { AutoMovieEngineBuiltEnvironmentWorkflow } from "@automovie/engine";
 import type {
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
-  IAutoMovieSubjectContribution,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
@@ -41,19 +40,17 @@ export function createLift(
   const windows: Map<string, ILiftInterval[]> = prepareLiftSchedule(props);
   const use: IAutoMovieEnvironmentModule = (
     context: IAutoMovieEnvironmentModule.IContext,
-  ): IAutoMovieEnvironmentContribution => {
+  ): IAutoMovieEnvironmentModule.IResult => {
     const admitted = createElevatorArchetype(props.car, context.seed);
-    if (!admitted.success)
-      throw new AggregateError(
-        admitted.errors,
-        admitted.errors.map((error) => `car.${error.axis}: ${error.reason}`).join("\n"),
-      );
+    if (!admitted.success) return admitted;
     const car = admitted.value;
-    const stops: ILiftStopHeightsStop[] = liftStopHeights(
+    const placed = liftStopHeights(
       context,
       props.stops,
       car.affordance("entrance").height!,
     );
+    if (!placed.success) return { ...placed, warnings: [...(admitted.warnings ?? []), ...(placed.warnings ?? [])] };
+    const stops: ILiftStopHeightsStop[] = placed.value;
     const built: IBuildLiftEnvironmentResult = buildLiftEnvironment({
       context,
       car,
@@ -62,12 +59,14 @@ export function createLift(
       landingDepth: props.landingDepth,
       first: props.schedule[0]!,
     });
-    const lowered: IAutoMovieSubjectContribution =
+    const lowered =
       AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(
         built.environment,
       );
-    return {
-      ...lowered,
+    const warnings = [...(admitted.warnings ?? []), ...(placed.warnings ?? []), ...(lowered.warnings ?? [])];
+    if (!lowered.success) return { ...lowered, warnings };
+    const value: IAutoMovieEnvironmentContribution = {
+      ...lowered.value,
       anchors: built.anchors,
       props: built.props,
       objectMotions: [
@@ -80,6 +79,7 @@ export function createLift(
         ),
       ],
     };
+    return { success: true, value, warnings };
   };
   function transfer(
     crossing: AutoMovieArchetypeEnvironment.ILiftCrossing,

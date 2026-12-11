@@ -5,6 +5,8 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieArchetypeError,
+  IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -23,6 +25,15 @@ import type { AutoMovieArchetypeEquineDraftPlan } from "./AutoMovieArchetypeEqui
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import { readArchetypeOperation } from "../internal/seeded-parameters/readArchetypeOperation";
+
+type Take = AutoMovieArchetypeEquineDraftPlan.ITake<
+  AutoMovieArchetypeEquine.Affordance, AutoMovieArchetypeEquine.Dimension,
+  AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension
+>;
+type Prefix = AutoMovieArchetypeEquineDraftPlan.IPrefix<
+  AutoMovieArchetypeEquine.Affordance, AutoMovieArchetypeEquine.Dimension,
+  AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension
+>;
 
 /** Operations for putting a harnessed horse to a fitted cart. */
 export namespace AutoMovieArchetypeEquineDraft {
@@ -44,13 +55,9 @@ export namespace AutoMovieArchetypeEquineDraft {
       AutoMovieArchetypeCart.Dimension
     >,
     params: AutoMovieArchetypeEquineDraftPlan.IParams,
-  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeEquineDraftPlan.ITake<
-    AutoMovieArchetypeEquine.Affordance,
-    AutoMovieArchetypeEquine.Dimension,
-    AutoMovieArchetypeCart.Affordance,
-    AutoMovieArchetypeCart.Dimension
-  >> {
-    return prepareArchetypeOperation(() => equineDraft(horse, cart, params));
+  ): IAutoMovieResult<Take, IAutoMovieArchetypeError, Prefix | null> {
+    const prepared = prepareArchetypeOperation(() => equineDraft(horse, cart, params));
+    return prepared.success ? prepared.value : prepared;
   }
 }
 
@@ -108,12 +115,7 @@ function equineDraft(
     AutoMovieArchetypeCart.Dimension
   >,
   params: AutoMovieArchetypeEquineDraftPlan.IParams,
-): AutoMovieArchetypeEquineDraftPlan.ITake<
-  AutoMovieArchetypeEquine.Affordance,
-  AutoMovieArchetypeEquine.Dimension,
-  AutoMovieArchetypeCart.Affordance,
-  AutoMovieArchetypeCart.Dimension
-> {
+): IAutoMovieResult<Take, IAutoMovieArchetypeError, Prefix | null> {
   type HorseSample = AutoMovieArchetypeRide.ISample<
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
@@ -250,31 +252,33 @@ function equineDraft(
       seconds: number,
     ): IAutoMovieTransform => ride.frame(id, events.connect + hold(seconds)),
   };
-  const traces: AutoMovieArchetypeRide.ILine[] =
-    readArchetypeOperation(AutoMovieArchetypeCart.lines(cart));
-  const footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
-    params.footing === undefined
-      ? undefined
-      : AutoMovieArchetypeQuadrupedFooting.prepare(
-          horse.archetype,
-          params.footing,
-          false,
-        );
+  const lines = AutoMovieArchetypeCart.lines(cart);
+  if (!lines.success) return lines;
+  const terrain = AutoMovieArchetypeQuadrupedFooting.prepare(
+      horse.archetype,
+      params.footing,
+      false,
+    );
+  if (!terrain.success) return terrain;
+  const footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined = terrain.value;
   const ground: ArchetypeTowingGround =
     footing === undefined
       ? (): IArchetypeTowingPlane => ({
           point: { x: 0, y: 0, z: 0 },
           normal: { x: 0, y: 1, z: 0 },
         })
-      : (x: number, z: number): IArchetypeTowingPlane => {
-          const landing: AutoMovieArchetypeQuadrupedFooting.ILanding =
-            footing.landing(
+      : (x: number, z: number): AutoMovieArchetype.IAdmission<IArchetypeTowingPlane> => {
+          const landing = footing.landing(
               { x, y: 0, z },
               AutoMovieEngineQuaternion.identity(),
             );
-          return { point: landing.point, normal: landing.normal };
+          if (!landing.success) return landing;
+          const { point, normal } = landing.value;
+          return { ...landing, value: { point, normal } };
         };
-  const towed = readArchetypeOperation(AutoMovieArchetypeRide.towed(
+  const towing = AutoMovieArchetypeCart.towing(cart);
+  if (!towing.success) return towing;
+  const tow = AutoMovieArchetypeRide.towed(
     leader,
     "hitch",
     cart,
@@ -284,18 +288,26 @@ function equineDraft(
       support: requireSingleAxleArchetypeTowing(
         cart,
         "coupling",
-        readArchetypeOperation(AutoMovieArchetypeCart.towing(cart)),
+        towing.value,
       ),
-      lines: traces,
+      lines: lines.value,
       ground,
     },
-  ));
+  );
+  const warnings = [...(lines.warnings ?? []), ...(terrain.warnings ?? []), ...(towing.warnings ?? []), ...(tow.warnings ?? [])];
+  const errors = tow.success ? [] : tow.errors.map((error) => ({
+    ...error,
+    location: { ...error.location, filmTime: events.connect + (error.location?.filmTime ?? 0) },
+  }));
+  const towed = tow.value;
+  if (towed === null) return { success: false, value: null, errors, warnings };
+  const duration = tow.success ? ride.duration : events.connect + towed.duration;
   // Each trace's fixed length is its taut chord, measured once while the horse
   // pulls; a slack trace keeps that length on its catenary.
   type Lay = (from: IAutoMovieVector3, to: IAutoMovieVector3) => IAutoMovieVector3[];
   const lays = new Map<string, Lay>();
-  for (const line of towed.readTow(hold(events.pull - events.connect)).trailer
-    .lines ?? [])
+  for (const line of (events.pull <= duration ? towed.readTow(hold(events.pull - events.connect)).trailer
+    .lines ?? [] : []))
     if (line.id.startsWith("trace"))
       lays.set(
         line.id,
@@ -306,19 +318,31 @@ function equineDraft(
         ),
       );
 
-  return { duration: ride.duration, events, ride, at };
+  if (tow.success) return { success: true, value: { duration, events, ride, at }, warnings };
+  return {
+    success: false,
+    value: {
+      duration,
+      events: Object.fromEntries(Object.entries(events).filter(([, time]) => time <= duration)),
+      ride,
+      at,
+    },
+    errors,
+    warnings,
+  };
 
   /*
    * One displayed second.
    */
   function at(
-    seconds: number,
+    requested: number,
   ): AutoMovieArchetypeEquineDraftPlan.ISample<
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension,
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
   > {
+    const seconds = Math.min(requested, duration);
     const stage: AutoMovieArchetypeEquineDraftPlan.Stage =
       seconds < events.connect
         ? "approach"
@@ -338,8 +362,8 @@ function equineDraft(
           ? "slack"
           : "detached";
     const towTime: number = hold(seconds - events.connect);
-    const tow = towed.readTow(towTime);
-    const sample: CartSample = tow.trailer;
+    const sampleAt = towed!.readTow(towTime);
+    const sample: CartSample = sampleAt.trailer;
     const laid: readonly AutoMovieArchetypeRide.ILineState[] =
       sample.lines ?? [];
     const standing: boolean =
@@ -348,7 +372,7 @@ function equineDraft(
       stage,
       tension,
       breeching: stage === "brake",
-      horse: seconds === events.connect + towTime ? tow.leader : ride.at(seconds),
+      horse: seconds === events.connect + towTime ? sampleAt.leader : ride.at(seconds),
       cart: sample.archetype,
       placement: sample.placement,
       traces:

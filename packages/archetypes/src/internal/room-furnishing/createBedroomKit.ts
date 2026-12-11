@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
   IAutoMovieFurnishingClearance,
   IAutoMovieModel,
@@ -43,7 +42,7 @@ export function createBedroomKit(
 ): IAutoMovieEnvironmentModule {
   return (
     context: IAutoMovieEnvironmentModule.IContext,
-  ): IAutoMovieEnvironmentContribution => {
+  ): IAutoMovieEnvironmentModule.IResult => {
     const seed: number | undefined = context.seed;
     function draw(role: string): number | undefined {
       return seed === undefined ? undefined : deriveArchetypeSeed(seed, role);

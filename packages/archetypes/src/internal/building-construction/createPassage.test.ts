@@ -1,4 +1,5 @@
 import { nclose } from "@automovie/config";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineTransform, AutoMovieEngineVector3 } from "@automovie/engine";
@@ -22,10 +23,10 @@ function context(anchors: Record<string, IAutoMovieTransform>): IAutoMovieEnviro
     id: "site/span",
     seed: undefined,
     frame: AutoMovieEngineTransform.identity(),
-    anchor: (name: string): IAutoMovieTransform => {
+    anchor: (name: string) => {
       const anchor: IAutoMovieTransform | undefined = anchors[name];
       if (anchor === undefined) throw new Error(`no anchor ${name}`);
-      return anchor;
+      return { success: true, value: anchor };
     },
   };
 }
@@ -45,7 +46,7 @@ describe("stairs", (): void => {
   const LANDINGS = { low: at(0, 0, 0), high: at(0, 1, 2) };
 
   test("cuts the rise and run into equal flat treads, top tread at the upper landing", (): void => {
-    const span = createPassage({ kind: "stairs", from: "low", to: "high", width: 1, steps: 4 })(context(LANDINGS));
+    const span = requireArchetypeFixture(createPassage({ kind: "stairs", from: "low", to: "high", width: 1, steps: 4 })(context(LANDINGS)));
     assert.deepEqual(
       span.models?.map((model): string => model.id),
       ["site/span/step1", "site/span/step2", "site/span/step3", "site/span/step4"],
@@ -65,7 +66,7 @@ describe("stairs", (): void => {
   });
 
   test("climbs from the lower landing when declared top-down", (): void => {
-    const span = createPassage({ kind: "stairs", from: "high", to: "low", width: 1, steps: 2 })(context(LANDINGS));
+    const span = requireArchetypeFixture(createPassage({ kind: "stairs", from: "high", to: "low", width: 1, steps: 2 })(context(LANDINGS)));
     const treads: IAutoMovieSurface[] = surfaces(span);
     near(treads[0]?.polygon[0], -0.5, 0.5, 0);
     near(treads[1]?.polygon[2], 0.5, 1, 2);
@@ -73,7 +74,7 @@ describe("stairs", (): void => {
   });
 
   test("routes between the declared landings with the deck width", (): void => {
-    const span = createPassage({ kind: "stairs", from: "low", to: "high", width: 1.2, steps: 3 })(context(LANDINGS));
+    const span = requireArchetypeFixture(createPassage({ kind: "stairs", from: "low", to: "high", width: 1.2, steps: 3 })(context(LANDINGS)));
     assert.deepEqual(span.routes, [
       { id: "site/span", waypoints: [{ x: 0, z: 0 }, { x: 0, z: 2 }], allowedFormationWidth: 1.2 },
     ]);
@@ -92,7 +93,7 @@ describe("stairs", (): void => {
 
 describe("bridge and ramp", (): void => {
   test("turns a bridge deck toward its far landing", (): void => {
-    const span = createPassage({ kind: "bridge", from: "a", to: "b", width: 1 })(context({ a: at(0, 1, 0), b: at(3, 1, 0) }));
+    const span = requireArchetypeFixture(createPassage({ kind: "bridge", from: "a", to: "b", width: 1 })(context({ a: at(0, 1, 0), b: at(3, 1, 0) })));
     const [deck] = surfaces(span);
     assert.equal(deck?.kind, "platform");
     near(deck?.polygon[0], 0, 1, 0.5);
@@ -108,9 +109,9 @@ describe("bridge and ramp", (): void => {
   });
 
   test("slopes a ramp deck from the lower to the upper landing", (): void => {
-    const span = createPassage({ kind: "ramp", from: "a", to: "b", width: 1, maximumSlope: 1 / 8 })(
+    const span = requireArchetypeFixture(createPassage({ kind: "ramp", from: "a", to: "b", width: 1, maximumSlope: 1 / 8 })(
       context({ a: at(0, 0, 0), b: at(0, 0.5, 4) }),
-    );
+    ));
     const [deck] = surfaces(span);
     assert.equal(deck?.kind, "ramp");
     near(deck?.anchor, -0.5, 0, 0);
@@ -148,7 +149,7 @@ describe("admission", (): void => {
       ahead: at(0, 0, 3),
       aside: at(3, 0, 3),
     };
-    const ahead = createPassage({ kind: "bridge", from: { opening: "hall/door" }, to: "ahead", width: 0.9 })(context(anchors));
+    const ahead = requireArchetypeFixture(createPassage({ kind: "bridge", from: { opening: "hall/door" }, to: "ahead", width: 0.9 })(context(anchors)));
     near(surfaces(ahead)[0]?.anchor, -0.45, 0, 0);
     assert.throws(
       () => createPassage({ kind: "bridge", from: { opening: "hall/door" }, to: "aside", width: 0.9 })(context(anchors)),

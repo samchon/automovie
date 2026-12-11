@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
   IAutoMovieFurnishingPiece,
 } from "@automovie/interface";
@@ -34,7 +33,7 @@ export function createFurnishedRoom(
 ): IAutoMovieEnvironmentModule {
   return (
     context: IAutoMovieEnvironmentModule.IContext,
-  ): IAutoMovieEnvironmentContribution =>
+  ): IAutoMovieEnvironmentModule.IResult =>
     furnishRoom(context, {
       layout: params,
       pieces: Object.fromEntries(

@@ -7,7 +7,6 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { leanEquineDraggedLoadArchetype } from "../internal/equine-body-placement/leanEquineDraggedLoadArchetype";
 import { createEquineDraggedLoadArchetype } from "../internal/equine-equipment/createEquineDraggedLoadArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 import type { AutoMovieArchetypeDragged } from "../vehicles/AutoMovieArchetypeDragged";
 import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
@@ -65,7 +64,7 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
     >,
     params: AutoMovieArchetypeEquineDraggedLoad.IParams,
   ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeEquineDraggedLoad.IRide> {
-    return prepareArchetypeOperation(() => createEquineDraggedLoadArchetype(ride, horse, load, params));
+    return createEquineDraggedLoadArchetype(ride, horse, load, params);
   }
 
   /** A side of the horse and the load. */
@@ -150,7 +149,7 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
     /** The horse ride's duration. */
     duration: number;
     /** The load at a film second, held at the ride's ends outside it. */
-    at: (t: number) => ISample;
+    at: (t: number) => AutoMovieArchetype.IAdmission<ISample>;
     /**
      * The horse's driving lines at a film second, from its bit rings to the
      * world point a walking driver holds them at, such as a ploughman's
@@ -159,6 +158,6 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
     lines: (
       t: number,
       held: IAutoMovieVector3,
-    ) => readonly AutoMovieArchetypeRide.ILineState[];
+    ) => AutoMovieArchetype.IAdmission<readonly AutoMovieArchetypeRide.ILineState[]>;
   }
 }

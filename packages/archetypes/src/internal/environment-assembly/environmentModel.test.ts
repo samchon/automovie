@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { test } from "vitest";
 import type { IAutoMovieEnvironmentModule, IAutoMovieModel, IAutoMovieTransform } from "@automovie/interface";
 
@@ -35,7 +36,7 @@ const DOOR: IAutoMovieTransform = {
 };
 
 test("stages the model under the occurrence id at the occurrence frame", (): void => {
-  const result = environmentModel({ model: MODEL })(CONTEXT);
+  const result = requireArchetypeFixture(environmentModel({ model: MODEL })(CONTEXT));
   assert.deepEqual(result.models, [{ ...MODEL, id: "yard/shed" }]);
   assert.equal(MODEL.id, "shed");
   assert.deepEqual(result.set, [{ node: "yard/shed", model: "yard/shed", position: CONTEXT.frame.translation, rotation: CONTEXT.frame.rotation }]);
@@ -43,7 +44,7 @@ test("stages the model under the occurrence id at the occurrence frame", (): voi
 });
 
 test("composes each local anchor with the occurrence frame", (): void => {
-  const result = environmentModel({ model: MODEL, anchors: { door: DOOR } })(CONTEXT);
+  const result = requireArchetypeFixture(environmentModel({ model: MODEL, anchors: { door: DOOR } })(CONTEXT));
   assert.deepEqual(result.anchors?.door, AutoMovieArchetypeFrame.compose(CONTEXT.frame, DOOR));
   // A quarter turn about +Y carries local (0, 0, 1.5) to (1.5, 0, 0).
   const at = result.anchors?.door?.translation;
@@ -58,7 +59,7 @@ test("refuses an anchor that is not a rigid frame, naming it", (): void => {
 });
 
 test("binds a prop record to the staged node and model", (): void => {
-  const [prop] = environmentModel({ model: MODEL, prop: { articulation: null } })(CONTEXT).props ?? [];
+  const [prop] = requireArchetypeFixture(environmentModel({ model: MODEL, prop: { articulation: null } })(CONTEXT)).props ?? [];
   assert.ok(prop);
   assert.equal(prop.node, "yard/shed");
   assert.equal(prop.model.id, "yard/shed");

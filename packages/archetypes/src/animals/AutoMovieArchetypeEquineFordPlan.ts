@@ -1,4 +1,4 @@
-import type { IAutoMovieTransform } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieResult, IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
@@ -131,9 +131,10 @@ export namespace AutoMovieArchetypeEquineFordPlan {
     instants: readonly IInstant[];
     /**
      * The crossing at a film second; before 0 the wading's start and after the
-     * end the climbing's end.
+     * end the climbing's end. A refused contact or clearance can carry the
+     * displayed pose together with its findings.
      */
-    sample: (seconds: number) => AutoMovieArchetype.IAdmission<ISample<Id, D>>;
+    sample: (seconds: number) => IAutoMovieResult<ISample<Id, D>, IAutoMovieArchetypeError>;
   }
 
   /**

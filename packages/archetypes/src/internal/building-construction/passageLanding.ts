@@ -1,6 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieEnvironmentModule,
+  IAutoMovieError,
+  IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -16,18 +18,27 @@ export function passageLanding(
   endpoint: PassageEndpoint,
   width: number,
   height: number | undefined,
-): IAutoMovieTransform {
+): IAutoMovieResult<IAutoMovieTransform, IAutoMovieError, null> {
   if (typeof endpoint === "string") return context.anchor(endpoint);
   const id: string = endpoint.opening;
-  const left: IAutoMovieTransform = context.anchor(`${id}/clear/left`);
-  const right: IAutoMovieTransform = context.anchor(`${id}/clear/right`);
-  const head: IAutoMovieTransform = context.anchor(`${id}/clear/head`);
+  const left = context.anchor(`${id}/clear/left`);
+  const right = context.anchor(`${id}/clear/right`);
+  const head = context.anchor(`${id}/clear/head`);
+  const results = [left, right, head];
+  const warnings = [...new Set(results.flatMap((result) => result.warnings ?? []))];
+  if (!left.success || !right.success || !head.success)
+    return {
+      success: false,
+      value: null,
+      errors: [...new Set(results.flatMap((result) => result.success ? [] : result.errors))],
+      warnings,
+    };
   const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    right.translation,
-    left.translation,
+    right.value.translation,
+    left.value.translation,
   );
   const widthAtOpening: number = Math.hypot(span.x, span.z);
-  const heightAtOpening: number = head.translation.y - left.translation.y;
+  const heightAtOpening: number = head.value.translation.y - left.value.translation.y;
   if (
     width > widthAtOpening + 1e-9 ||
     (height !== undefined && height > heightAtOpening + 1e-9)
@@ -35,11 +46,12 @@ export function passageLanding(
     throw new Error(
       `passage "${context.id}" does not fit the clear section of opening "${id}"`,
     );
-  return {
-    ...left,
+  const value: IAutoMovieTransform = {
+    ...left.value,
     translation: AutoMovieEngineVector3.add(
-      left.translation,
+      left.value.translation,
       AutoMovieEngineVector3.scale(span, 0.5),
     ),
   };
+  return { success: true, value, warnings };
 }

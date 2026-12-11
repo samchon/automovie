@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieArchetypeError,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -46,7 +47,7 @@ import type { IQuadrupedStridePlanPreparedStride } from "../quadruped-gait/IQuad
 import type { IQuadrupedStridePlanStride } from "../quadruped-gait/IQuadrupedStridePlanStride";
 import type { IQuadrupedTimedCuesCued } from "../quadruped-gait/IQuadrupedTimedCuesCued";
 import type { IQuadrupedTimedRouteRoute } from "../quadruped-gait/IQuadrupedTimedRouteRoute";
-import type { QuadrupedSwingGoalRead } from "../quadruped-gait/QuadrupedSwingGoalRead";
+import type { IQuadrupedSwingGoalRead } from "../quadruped-gait/IQuadrupedSwingGoalRead";
 import { admitQuadrupedLocomotionArchetype } from "../quadruped-gait/admitQuadrupedLocomotionArchetype";
 import { buildQuadrupedStridePlan } from "../quadruped-gait/buildQuadrupedStridePlan";
 import { calledQuadrupedChange } from "../quadruped-gait/calledQuadrupedChange";
@@ -214,7 +215,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
      */
     aims: Readonly<
       Record<AutoMovieArchetypeQuadrupedBody.Limb, IQuadrupedRidePoseGoal>
-    >;
+    > | null;
     /**
      * The neck's nod, degrees.
      */
@@ -293,7 +294,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     dimensions,
   );
   const terrain: IEquineRideTerrainTerrain<Affordance, Dimension> =
-    prepareEquineRideTerrain(
+    readArchetypeOperation(prepareEquineRideTerrain(
       animal,
       species,
       trajectory,
@@ -301,7 +302,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       gait,
       rig,
       route.kind !== "plan" && route.kind !== "cued",
-    );
+    ));
   const footwork: IEquineFootworkPlan = terrain.footwork;
   const sit: (t: number) => number = prepareSitEquineFootwork(footwork);
   const tuckWeight: ReturnType<typeof prepareWeightEquineTuck> =
@@ -534,7 +535,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       trial
         ? undefined
         : prepareCrossingsQuadrupedPoleSwing(ground, animal.parts, shown);
-    function prepareGoal(limb: AutoMovieArchetypeQuadrupedBody.Limb): QuadrupedSwingGoalRead {
+    function prepareGoal(limb: AutoMovieArchetypeQuadrupedBody.Limb): IQuadrupedSwingGoalRead {
       const rest: readonly IAutoMovieVector3[] = rig.limbs[limb];
       return quadrupedSwingGoalPrepare(
         {
@@ -563,10 +564,10 @@ export function rideQuadruped<Affordance extends string, D extends string>(
         },
       );
     }
-    const leftFore: QuadrupedSwingGoalRead = prepareGoal("leftFore");
-    const rightFore: QuadrupedSwingGoalRead = prepareGoal("rightFore");
-    const leftHind: QuadrupedSwingGoalRead = prepareGoal("leftHind");
-    const rightHind: QuadrupedSwingGoalRead = prepareGoal("rightHind");
+    const leftFore: IQuadrupedSwingGoalRead = prepareGoal("leftFore");
+    const rightFore: IQuadrupedSwingGoalRead = prepareGoal("rightFore");
+    const leftHind: IQuadrupedSwingGoalRead = prepareGoal("leftHind");
+    const rightHind: IQuadrupedSwingGoalRead = prepareGoal("rightHind");
 
     /**
      * The hindquarters' displayed world frame at a second: the displayed
@@ -574,7 +575,8 @@ export function rideQuadruped<Affordance extends string, D extends string>(
      * follows the same admitted root and pelvis turn as the displayed body.
      */
     function quarters(seconds: number): IAutoMovieTransform {
-      const asked: IDemand = demand(plan.at(seconds), seconds);
+      const asked: IDemand = demand(plan.at(seconds), seconds, () => undefined);
+      if (asked.aims === null) throw new Error("Tail preparation requires covered footholds");
       let motion: AutoMovieArchetypeFrame.IMotion;
       try {
         motion = pose(asked.aims, asked.nod, -asked.sink).quarters();
@@ -595,8 +597,9 @@ export function rideQuadruped<Affordance extends string, D extends string>(
         scale: { ...AutoMovieArchetypeFrame.UNIT },
       });
     }
-    const tailFollow: boolean = trajectory.tailFollow === true && !trial;
-    let tail: { follow: QuadrupedTailFollow<Affordance, Dimension> | undefined } | undefined;
+    const tailFollow: boolean = trajectory.tailFollow === true && !trial &&
+      leftFore.complete && rightFore.complete && leftHind.complete && rightHind.complete;
+    let tail: QuadrupedTailFollow<Affordance, Dimension> | null | undefined;
 
     /**
      * Read the trajectory and derive the four current footprint demands before any
@@ -605,11 +608,12 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     function demand(
       state: AutoMovieArchetypeTrajectory.IState,
       seconds: number,
+      notice: (finding: IAutoMovieArchetypeError) => void,
     ): IDemand {
       const carried: ICarriage = carriage(state, seconds);
       return {
         placement: carried.placement,
-        aims: aims(carried, seconds),
+        aims: aims(carried, seconds, notice),
         nod: carried.nod,
         sink: carried.sink,
       };
@@ -653,16 +657,18 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     function aims(
       carrying: ICarriage,
       seconds: number,
+      notice: (finding: IAutoMovieArchetypeError) => void,
     ): Readonly<
       Record<AutoMovieArchetypeQuadrupedBody.Limb, IQuadrupedRidePoseGoal>
-    > {
+    > | null {
       const { phase, current }: ICarriage = carrying;
-      return {
-        leftFore: leftFore(current, phase, seconds),
-        rightFore: rightFore(current, phase, seconds),
-        leftHind: leftHind(current, phase, seconds),
-        rightHind: rightHind(current, phase, seconds),
-      };
+      const leftForeGoal: IQuadrupedRidePoseGoal | null = leftFore.at(current, phase, seconds, notice);
+      const rightForeGoal: IQuadrupedRidePoseGoal | null = rightFore.at(current, phase, seconds, notice);
+      const leftHindGoal: IQuadrupedRidePoseGoal | null = leftHind.at(current, phase, seconds, notice);
+      const rightHindGoal: IQuadrupedRidePoseGoal | null = rightHind.at(current, phase, seconds, notice);
+      return leftForeGoal === null || rightForeGoal === null || leftHindGoal === null || rightHindGoal === null
+        ? null
+        : { leftFore: leftForeGoal, rightFore: rightForeGoal, leftHind: leftHindGoal, rightHind: rightHindGoal };
     }
 
     /**
@@ -675,43 +681,83 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     ): AutoMovieArchetypeRide.IPose<Affordance, Dimension> => {
       const carrying: ICarriage = carriage(state, seconds);
       const { placement, nod, sink }: ICarriage = carrying;
-      let supported: ReturnType<typeof pose> | undefined;
-      function placed(): ReturnType<typeof pose> {
-        return (supported ??= pose(aims(carrying, seconds), nod, -sink));
+      const errors: IAutoMovieArchetypeError[] = [];
+      const warnings: IAutoMovieArchetypeError[] = [];
+      let supported: ReturnType<typeof pose> | null | undefined;
+      let result: AutoMovieArchetypeRide.IPose<Affordance, Dimension>["articulation"];
+      function notice(finding: IAutoMovieArchetypeError): void {
+        const located: IAutoMovieArchetypeError = {
+          ...finding,
+          location: { filmTime: seconds, ...finding.location },
+        };
+        (finding.severity === "warning" ? warnings : errors).push(located);
+      }
+      function placed(): ReturnType<typeof pose> | null {
+        if (supported === undefined) {
+          const goals: IDemand["aims"] = aims(carrying, seconds, notice);
+          supported = goals === null ? null : pose(goals, nod, -sink);
+        }
+        return supported;
       }
       return {
         // The whole model is posed only when read. Rigid contacts reuse its
         // admitted root without emitting a model.
         get archetype(): AutoMovieArchetype<Affordance, Dimension> {
-          let archetype: AutoMovieArchetype<Affordance, Dimension>;
-          try {
-            archetype = placed().sample();
-          } catch (error) {
-            throw refuseQuadrupedReach(species.archetype, seconds, error);
-          }
-          if (tailFollow) {
-            tail ??= { follow: quadrupedTailFollow(animal, species, quarters, plan.end) };
-            if (tail.follow !== undefined)
-              archetype = tail.follow(
-                archetype,
-                placement,
-                seconds,
-                worldQuarters(placement, placed().quarters()),
-              );
-          }
-          archetype = terrain.tail(archetype, placement);
-          if (!trial) ground?.verify(archetype, placement);
-          return archetype;
+          return prepared().value ?? animal;
+        },
+        get articulation(): NonNullable<AutoMovieArchetypeRide.IPose<Affordance, Dimension>["articulation"]> {
+          return prepared();
         },
         placement: AutoMovieArchetypeFrame.copy(placement),
         frame: (id: Affordance): IAutoMovieTransform | undefined => {
           try {
-            return placed().frame(id);
+            return placed()?.frame(id);
           } catch (error) {
             throw refuseQuadrupedReach(species.archetype, seconds, error);
           }
         },
       };
+
+      function prepared(): NonNullable<AutoMovieArchetypeRide.IPose<Affordance, Dimension>["articulation"]> {
+          if (result !== undefined) return result;
+          let supportedPose: ReturnType<typeof pose> | null = null;
+          let archetype: AutoMovieArchetype<Affordance, Dimension> | undefined;
+          try {
+            supportedPose = placed();
+            archetype = supportedPose?.sample();
+          } catch (error) {
+            notice(refuseQuadrupedReach(species.archetype, seconds, error));
+          }
+          if (supportedPose == null || archetype === undefined) {
+            result = {
+              success: false,
+              value: null,
+              errors,
+              ...(warnings.length === 0 ? {} : { warnings }),
+            };
+            return result;
+          }
+          if (tailFollow) {
+            if (tail === undefined)
+              tail = quadrupedTailFollow(animal, species, quarters, plan.end) ?? null;
+            if (tail !== null)
+              archetype = tail(
+                archetype,
+                placement,
+                seconds,
+                worldQuarters(placement, supportedPose.quarters()),
+              );
+          }
+          archetype = terrain.tail(archetype, placement);
+          const verified = trial ? undefined : ground?.verify(archetype, placement);
+          for (const warning of verified?.warnings ?? []) notice(warning);
+          if (verified?.success === false) for (const error of verified.errors) notice(error);
+          const advisory = warnings.length === 0 ? {} : { warnings };
+          result = errors.length === 0
+            ? { success: true, value: archetype, ...advisory }
+            : { success: false, value: archetype, errors, ...advisory };
+          return result;
+      }
     };
     return { clock, strides, posed, instants };
   }

@@ -57,7 +57,7 @@ function prepare() {
       ],
     }),
   };
-  const environment: IAutoMovieEnvironment = AutoMovieArchetypeEnvironment.create({
+  const environment: IAutoMovieEnvironment = requireArchetypeFixture(AutoMovieArchetypeEnvironment.create({
     id: "set",
     seed: 5,
     items: {
@@ -65,7 +65,7 @@ function prepare() {
       house,
       wardrobe: { at: corner, use: AutoMovieArchetypeEnvironmentFurnishing.prop({ model: wardrobe }) },
     },
-  });
+  }));
   const building: IAutoMovieBuiltEnvironment = environment.builtEnvironments[0]!;
   const box: IAutoMovieSubjectBox = {
     min: { x: corner.x + rest.min.x, y: corner.y + rest.min.y, z: corner.z + rest.min.z },

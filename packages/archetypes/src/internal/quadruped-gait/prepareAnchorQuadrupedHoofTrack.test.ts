@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IQuadrupedHoofTrackStance } from "./IQuadrupedHoofTrackStance";
 import { prepareAnchorQuadrupedHoofTrack } from "./prepareAnchorQuadrupedHoofTrack";
@@ -20,7 +19,7 @@ const STANCE: IQuadrupedHoofTrackStance = {
 const REST: IAutoMovieVector3 = { x: 0.3, y: 0, z: 0.5 };
 
 function footing(landing: AutoMovieArchetypeQuadrupedFooting.IPlan["landing"]): AutoMovieArchetypeQuadrupedFooting.IPlan {
-  return { swingLift: 0, poles: [], landing, verify: (): void => {} };
+  return { swingLift: 0, poles: [], surfaceAt: () => undefined, landing, verify: () => ({ success: true, value: null }) };
 }
 
 /** Moves a footprint a metre along +X, as a clearance push might. */
@@ -57,9 +56,9 @@ describe("prepareAnchorQuadrupedHoofTrack", (): void => {
       STANCE,
       0.5,
       false,
-      footing((point: IAutoMovieVector3): AutoMovieArchetypeQuadrupedFooting.ILanding => {
+      footing((point: IAutoMovieVector3): ReturnType<AutoMovieArchetypeQuadrupedFooting.IPlan["landing"]> => {
         read.push(point);
-        return { point: { ...point, y: 0.25 }, normal: { x: 0, y: 1, z: 0 }, surface: "step", rotation: turned, depth: 0 };
+        return { success: true, value: { point: { ...point, y: 0.25 }, normal: { x: 0, y: 1, z: 0 }, surface: "step", rotation: turned, depth: 0 } };
       }),
       aside,
     );
@@ -81,8 +80,8 @@ describe("prepareAnchorQuadrupedHoofTrack", (): void => {
       fix: "author a plane there",
     });
     assert.deepEqual(
-      prepareAnchorQuadrupedHoofTrack(REST, STANCE, 0.5, true, footing((): never => { throw refusal; }), aside),
-      { kind: "uncovered", refusal },
+      prepareAnchorQuadrupedHoofTrack(REST, STANCE, 0.5, true, footing(() => ({ success: false, value: null, errors: [refusal] })), aside),
+      { kind: "uncovered", errors: [refusal] },
     );
   });
 });

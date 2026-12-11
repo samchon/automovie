@@ -126,7 +126,7 @@ export function createTrackedRide(
   );
   return (
     context: IAutoMovieEnvironmentModule.IContext,
-  ): IAutoMovieEnvironmentContribution => {
+  ): IAutoMovieEnvironmentModule.IResult => {
     const scopedCar: IAutoMovieModel = {
       ...structuredClone(car),
       id: `${context.id}/carrier`,
@@ -203,7 +203,7 @@ export function createTrackedRide(
         );
     }
     const surfaces: IAutoMovieSurface[] = [...platforms.values()];
-    return {
+    const value: IAutoMovieEnvironmentContribution = {
       anchors,
       models: [rails, scopedCar],
       set: [
@@ -232,5 +232,6 @@ export function createTrackedRide(
       ],
       objectMotions: [clip],
     };
+    return { success: true, value };
   };
 }

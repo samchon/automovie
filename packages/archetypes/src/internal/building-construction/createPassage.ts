@@ -70,19 +70,29 @@ export function createPassage(
 
   return (
     context: IAutoMovieEnvironmentModule.IContext,
-  ): IAutoMovieEnvironmentContribution => {
-    const from: IAutoMovieTransform = passageLanding(
+  ): IAutoMovieEnvironmentModule.IResult => {
+    const origin = passageLanding(
       context,
       fromEndpoint,
       recipe.width,
       recipe.clearHeight,
     );
-    const to: IAutoMovieTransform = passageLanding(
+    const destination = passageLanding(
       context,
       toEndpoint,
       recipe.width,
       recipe.clearHeight,
     );
+    const warnings = [...new Set([...(origin.warnings ?? []), ...(destination.warnings ?? [])])];
+    if (!origin.success || !destination.success)
+      return {
+        success: false,
+        value: null,
+        errors: [...new Set([...(origin.success ? [] : origin.errors), ...(destination.success ? [] : destination.errors)])],
+        warnings,
+      };
+    const from: IAutoMovieTransform = origin.value;
+    const to: IAutoMovieTransform = destination.value;
     const reversed: boolean =
       recipe.kind === "stairs" && from.translation.y > to.translation.y;
     const begin: IAutoMovieVector3 = (reversed ? to : from).translation;
@@ -197,7 +207,7 @@ export function createPassage(
         ...(leg.fromHeight === leg.toHeight ? {} : { rampTo: polygon[1]! }),
       });
     }
-    return {
+    const value: IAutoMovieEnvironmentContribution = {
       anchors: { from, to },
       models,
       set,
@@ -220,5 +230,6 @@ export function createPassage(
         },
       ],
     };
+    return { success: true, value, warnings };
   };
 }

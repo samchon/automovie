@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { test } from "vitest";
 import type { IAutoMovieEnvironmentContribution, IAutoMovieEnvironmentModule, IAutoMovieModel } from "@automovie/interface";
 
@@ -34,7 +35,7 @@ const close = (a: number, b: number): void => assert.ok(Math.abs(a - b) <= 1e-12
 
 test("centres the bed's head on the -z wall and runs the wardrobe then the chest along the +z wall", (): void => {
   for (const seed of [undefined, 3]) {
-    const result = createBedroomKit({ room: { width: 4.5, depth: 5 } }, 0.25)(context(seed));
+    const result = requireArchetypeFixture(createBedroomKit({ room: { width: 4.5, depth: 5 } }, 0.25)(context(seed)));
     const bed = span(result, "bed", false);
     close(bed.minX + bed.maxX, 0);
     close(bed.minZ, -2.5);
@@ -49,7 +50,7 @@ test("centres the bed's head on the -z wall and runs the wardrobe then the chest
 });
 
 test("takes a given chest gap over the default", (): void => {
-  const result = createBedroomKit({ room: { width: 4.5, depth: 5 }, chestGap: 0.6 }, 0.25)(context(undefined));
+  const result = requireArchetypeFixture(createBedroomKit({ room: { width: 4.5, depth: 5 }, chestGap: 0.6 }, 0.25)(context(undefined)));
   close(span(result, "wardrobe", true).minX - span(result, "chest", true).maxX, 0.6);
 });
 

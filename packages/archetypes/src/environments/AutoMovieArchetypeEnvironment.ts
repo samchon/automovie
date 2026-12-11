@@ -3,7 +3,9 @@ import type {
   IAutoMovieEnvironmentModel,
   IAutoMovieEnvironmentModule,
   IAutoMovieEnvironmentRecipe,
+  IAutoMovieError,
   IAutoMovieMotionHumanSupportTransfer,
+  IAutoMovieResult,
   IAutoMovieTerrainRecipe,
 } from "@automovie/interface";
 
@@ -476,7 +478,7 @@ export namespace AutoMovieArchetypeEnvironment {
    */
   export function create(
     recipe: IAutoMovieEnvironmentRecipe,
-  ): IAutoMovieEnvironment {
+  ): IAutoMovieResult<IAutoMovieEnvironment, IAutoMovieError, IAutoMovieEnvironment | null> {
     return createEnvironment(recipe);
   }
 

@@ -136,7 +136,7 @@ export namespace AutoMovieArchetypeRide {
     archetype: AutoMovieArchetype<Id, Dimension>;
 
     /** The sampled expression of a requested articulation, with its playable model. */
-    readonly articulation?: IAutoMovieResult<AutoMovieArchetype<Id, Dimension>, IAutoMovieArchetypeError> | undefined;
+    readonly articulation?: IAutoMovieResult<AutoMovieArchetype<Id, Dimension>, IAutoMovieArchetypeError, AutoMovieArchetype<Id, Dimension> | null> | undefined;
 
     /**
      * The placement of the archetype's root in the world, which may differ from
@@ -340,14 +340,15 @@ export namespace AutoMovieArchetypeRide {
     trailer: AutoMovieArchetype<Id, Dimension>,
     coupling: Id,
     options: ITowedOptions<Id, Dimension> | undefined = undefined,
-  ): AutoMovieArchetype.IAdmission<ITowedWithLeader<LeaderId, LeaderDimension, Id, Dimension>> {
-    return prepareArchetypeOperation(() => towedRideArchetype<LeaderId, LeaderDimension, Id, Dimension>(
+  ): IAutoMovieResult<ITowedWithLeader<LeaderId, LeaderDimension, Id, Dimension>, IAutoMovieArchetypeError, ITowedWithLeader<LeaderId, LeaderDimension, Id, Dimension> | null> {
+    const prepared = prepareArchetypeOperation(() => towedRideArchetype<LeaderId, LeaderDimension, Id, Dimension>(
       leader,
       hitch,
       trailer,
       coupling,
       options,
     ));
+    return prepared.success ? prepared.value : prepared;
   }
 
   /** One element of `instants` of `IRide`. */

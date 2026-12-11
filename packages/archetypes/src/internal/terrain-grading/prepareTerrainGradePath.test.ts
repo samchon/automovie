@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { test } from "vitest";
 import type { IAutoMovieEnvironmentModule, IAutoMovieTransform } from "@automovie/interface";
 
@@ -13,8 +14,8 @@ const CONTEXT: IAutoMovieEnvironmentModule.IContext = {
   id: "terrain",
   seed: 1,
   frame: frame(0, 0, 0),
-  anchor: (id: string): IAutoMovieTransform => {
-    if (id === "gate") return frame(20, 3, 0);
+  anchor: (id: string) => {
+    if (id === "gate") return { success: true, value: frame(20, 3, 0) };
     throw new Error(`No anchor ${id}`);
   },
 };
@@ -23,7 +24,7 @@ const BASE = ({ x }: { x: number; z: number }): number => 0.1 * x;
 const NO_PAD = (): ITerrainGradePad | undefined => undefined;
 
 test("takes free waypoints from the ground and anchored ones from their frames, landing at each anchor", (): void => {
-  const path = prepareTerrainGradePath(CONTEXT, "lane", { points: [{ x: 0, z: 0 }, { x: 10, z: 0 }, { anchor: "gate" }], width: 2 }, BASE, NO_PAD);
+  const path = requireArchetypeFixture(prepareTerrainGradePath(CONTEXT, "lane", { points: [{ x: 0, z: 0 }, { x: 10, z: 0 }, { anchor: "gate" }], width: 2 }, BASE, NO_PAD));
   assert.equal(path.id, "terrain/paths/lane");
   assert.deepEqual(path.points, [
     { x: 0, y: 0, z: 0 },
@@ -44,7 +45,7 @@ test("takes free waypoints from the ground and anchored ones from their frames, 
 
 test("levels a waypoint on a pad's apron at the pad's height", (): void => {
   const pad: ITerrainGradePad = { id: "terrain/pads/yard", outline: [], height: 2, shoulder: 1, cut: false };
-  const path = prepareTerrainGradePath(CONTEXT, "lane", { points: [{ x: 0, z: 0 }, { x: 10, z: 0 }], width: 2 }, BASE, ({ x }) => (x === 0 ? pad : undefined));
+  const path = requireArchetypeFixture(prepareTerrainGradePath(CONTEXT, "lane", { points: [{ x: 0, z: 0 }, { x: 10, z: 0 }], width: 2 }, BASE, ({ x }) => (x === 0 ? pad : undefined)));
   assert.equal(path.points[0]?.y, 2);
   assert.deepEqual(path.fixed, [true, false]);
 });

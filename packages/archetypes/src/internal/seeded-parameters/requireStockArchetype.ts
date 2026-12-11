@@ -1,8 +1,8 @@
-import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 
 /** Resolve a stock recipe whose fixed inputs belong to the package. */
-export function requireStockArchetype<Value, Fallback>(
-  result: IAutoMovieResult<Value, IAutoMovieArchetypeError, Fallback>,
+export function requireStockArchetype<Value, Finding extends IAutoMovieError, Fallback>(
+  result: IAutoMovieResult<Value, Finding, Fallback>,
 ): Value {
   if (!result.success)
     throw new AggregateError(

@@ -12,10 +12,13 @@ import type {
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentItem,
+  IAutoMovieEnvironmentModule,
   IAutoMovieEnvironmentRecipe,
   IAutoMovieEnvironmentSupportReport,
+  IAutoMovieError,
   IAutoMovieModel,
   IAutoMoviePropSpec,
+  IAutoMovieResult,
   IAutoMovieSpace,
   IAutoMovieStageSetPiece,
   IAutoMovieSubjectContribution,
@@ -51,7 +54,8 @@ import { requireValidEnvironment as requireValid } from "./requireValidEnvironme
  */
 export function createEnvironment(
   recipe: IAutoMovieEnvironmentRecipe,
-): IAutoMovieEnvironment {
+): IAutoMovieResult<IAutoMovieEnvironment, IAutoMovieError, IAutoMovieEnvironment | null> {
+  type Frame = IAutoMovieResult<IAutoMovieTransform, IAutoMovieError, null>;
   requirePath(recipe.id, "$input.id");
   const root: IAutoMovieTransform =
     recipe.frame ?? AutoMovieEngineTransform.identity();
@@ -68,28 +72,27 @@ export function createEnvironment(
     requirePath(key, itemPath(key));
   }
 
-  const frames: Map<string, IAutoMovieTransform> = new Map();
-  const resolved: Map<string, IAutoMovieEnvironmentContribution> = new Map();
+  const frames: Map<string, Frame> = new Map();
+  const resolved: Map<string, IAutoMovieEnvironmentModule.IResult> = new Map();
   const stack: Set<string> = new Set();
 
   /**
    * Read a referenced item's origin or named anchor with the caller's
    * diagnostic path.
    */
-  function anchor(reference: string, caller: string): IAutoMovieTransform {
+  function anchor(reference: string, caller: string): Frame {
     requirePath(reference, caller);
     const separator: number = reference.indexOf("/");
     const key: string =
       separator === -1 ? reference : reference.slice(0, separator);
     if (separator === -1) return place(key, caller);
     const name: string = reference.slice(separator + 1);
-    const entries: IAutoMovieEnvironmentContribution["anchors"] = resolve(
-      key,
-      caller,
-    ).anchors;
+    const item = resolve(key, caller);
+    if (!item.success) return item;
+    const entries: IAutoMovieEnvironmentContribution["anchors"] = item.value.anchors;
     if (entries === undefined || !Object.hasOwn(entries, name))
       throw new Error(`${caller}: unknown environment anchor "${reference}"`);
-    return entries[name]!;
+    return { success: true, value: entries[name]!, warnings: item.warnings };
   }
 
   /**
@@ -125,22 +128,26 @@ export function createEnvironment(
   /**
    * Resolve an item's world pose independently of geometry built at that pose.
    */
-  function place(key: string, caller: string): IAutoMovieTransform {
-    const existing: IAutoMovieTransform | undefined = frames.get(key);
+  function place(key: string, caller: string): Frame {
+    const existing: Frame | undefined = frames.get(key);
     if (existing !== undefined) return existing;
     const task: string = `${key}/placement`;
     const item: IAutoMovieEnvironmentItem = requireItem(key, caller);
-    return withTask(task, caller, (): IAutoMovieTransform => {
+    const located = withTask(task, caller, (): Frame => {
       const path: string = itemPath(key);
       const at: IAutoMovieEnvironmentItem["at"] = item.at;
       const localOrigin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       let offset: IAutoMovieVector3 = localOrigin;
       let parent: IAutoMovieTransform = root;
+      let warnings: readonly IAutoMovieError[] | undefined;
       if (at !== undefined) {
         // Tagged and saved untagged anchor placements both name an anchor, which an absolute point never has.
         if (at.anchor !== undefined) {
           offset = at.offset ?? localOrigin;
-          parent = anchor(at.anchor, `${path}.at`);
+          const reference = anchor(at.anchor, `${path}.at`);
+          if (!reference.success) return reference;
+          parent = reference.value;
+          warnings = reference.warnings;
         } else offset = { x: at.x, y: at.y, z: at.z };
       }
       const local: IAutoMovieTransform = AutoMovieEngineTransform.of(
@@ -153,9 +160,10 @@ export function createEnvironment(
         local,
       );
       requireEnvironmentFrame(frame, `${path}.frame`);
-      frames.set(key, frame);
-      return frame;
+      return { success: true, value: frame, warnings };
     });
+    frames.set(key, located);
+    return located;
   }
 
   /**
@@ -164,34 +172,36 @@ export function createEnvironment(
   function resolve(
     key: string,
     caller: string,
-  ): IAutoMovieEnvironmentContribution {
-    const existing: IAutoMovieEnvironmentContribution | undefined =
+  ): IAutoMovieEnvironmentModule.IResult {
+    const existing: IAutoMovieEnvironmentModule.IResult | undefined =
       resolved.get(key);
     if (existing !== undefined) return existing;
     const item: IAutoMovieEnvironmentItem = requireItem(key, caller);
-    const frame: IAutoMovieTransform = place(key, caller);
+    const located = place(key, caller);
     const task: string = `${key}/use`;
     const path: string = itemPath(key);
-    return withTask(task, caller, (): IAutoMovieEnvironmentContribution => {
+    const result = withTask(task, caller, (): IAutoMovieEnvironmentModule.IResult => {
+      if (!located.success) return located;
       const id: string = `${recipe.id}/${key}`;
-      const contribution: IAutoMovieEnvironmentContribution = item.use({
+      const contribution = item.use({
         id,
-        frame,
+        frame: located.value,
         seed:
           recipe.seed === undefined
             ? undefined
             : deriveArchetypeSeed(recipe.seed, id),
-        anchor: (reference: string): IAutoMovieTransform =>
-          anchor(reference, `${path}.use`),
+        anchor: (reference: string): Frame => anchor(reference, `${path}.use`),
       });
-      for (const [name, value] of Object.entries(contribution.anchors ?? {})) {
+      if (!contribution.success) return contribution;
+      for (const [name, value] of Object.entries(contribution.value.anchors ?? {})) {
         const anchorPath: string = `${path}.anchors[${JSON.stringify(name)}]`;
         requirePath(name, anchorPath);
         requireEnvironmentFrame(value, anchorPath);
       }
-      resolved.set(key, contribution);
       return contribution;
     });
+    resolved.set(key, result);
+    return result;
   }
 
   const anchors: Array<readonly [string, IAutoMovieTransform]> = [];
@@ -199,9 +209,19 @@ export function createEnvironment(
   const objectMotions: IAutoMovieClip[] = [];
   const mounts: IAutoMovieWallMount[] = [];
   const buildings: IAutoMovieEnvironmentSupportReport.IBuilding[] = [];
+  const errors: Set<IAutoMovieError> = new Set();
+  const warnings: Set<IAutoMovieError> = new Set();
   for (const key of items.keys()) {
-    const item: IAutoMovieEnvironmentContribution = resolve(key, itemPath(key));
-    const frame: IAutoMovieTransform = place(key, itemPath(key));
+    const contribution = resolve(key, itemPath(key));
+    for (const warning of contribution.warnings ?? []) warnings.add(warning);
+    if (!contribution.success) {
+      for (const error of contribution.errors) errors.add(error);
+      continue;
+    }
+    const placed = frames.get(key)!;
+    if (!placed.success) throw new Error(`Missing placement for ${key}`);
+    const frame: IAutoMovieTransform = placed.value;
+    const item: IAutoMovieEnvironmentContribution = contribution.value;
     anchors.push([key, frame]);
     for (const [name, value] of Object.entries(item.anchors ?? {}))
       anchors.push([`${key}/${name}`, value]);
@@ -213,6 +233,8 @@ export function createEnvironment(
     for (const environment of item.builtEnvironments ?? [])
       buildings.push({ environment, groundY: frame.translation.y });
   }
+  if (errors.size !== 0 && contributions.length === 0)
+    return { success: false, value: null, errors: [...errors], warnings: [...warnings] };
 
   const merged: IAutoMovieSubjectContribution =
     AutoMovieEngineSubjects.mergeContributions(contributions);
@@ -295,7 +317,7 @@ export function createEnvironment(
       `world.${label}`,
     );
 
-  return {
+  const value: IAutoMovieEnvironment = {
     stage: {
       set: [...set],
       ...(space !== undefined ? { space } : {}),
@@ -332,4 +354,7 @@ export function createEnvironment(
         buildings: builtEnvironments,
       }),
   };
+  return errors.size === 0
+    ? { success: true, value, warnings: [...warnings] }
+    : { success: false, value, errors: [...errors], warnings: [...warnings] };
 }

@@ -1,6 +1,8 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
 
 import { ofQuadrupedGaitArchetype } from "../internal/quadruped-gait/ofQuadrupedGaitArchetype";
+import { QUADRUPED_GAIT_LIMBS } from "../internal/quadruped-gait/QUADRUPED_GAIT_LIMBS";
+import { QUADRUPED_LEADED_GAITS } from "../internal/quadruped-gait/QUADRUPED_LEADED_GAITS";
 import { phaseQuadrupedGaitArchetype } from "../internal/quadruped-gait/phaseQuadrupedGaitArchetype";
 import { prepareTimingQuadrupedGaitArchetype } from "../internal/quadruped-gait/prepareTimingQuadrupedGaitArchetype";
 import { rangeQuadrupedGaitArchetype } from "../internal/quadruped-gait/rangeQuadrupedGaitArchetype";
@@ -37,7 +39,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     | "reinBack";
 
   /** Gaits with separate mirrored leads, `canter` and `gallop`. */
-  export const LEADED: readonly Gait[] = ["canter", "gallop"];
+  export const LEADED: readonly Gait[] = QUADRUPED_LEADED_GAITS;
 
   /**
    * Trunk oscillation cycles per stride. Canter and gallop use one cycle. Every
@@ -92,13 +94,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
    * The four limbs every quadruped table declares, left fore first as the
    * stride's reference foot, each with its pair and side.
    */
-  export const LIMBS: readonly IAutoMovieGaitTable.ILimb<AutoMovieArchetypeQuadrupedBody.Limb>[] =
-    [
-      { effector: "leftFore", pair: "fore", side: "left" },
-      { effector: "rightFore", pair: "fore", side: "right" },
-      { effector: "leftHind", pair: "hind", side: "left" },
-      { effector: "rightHind", pair: "hind", side: "right" },
-    ];
+  export const LIMBS: readonly IAutoMovieGaitTable.ILimb<AutoMovieArchetypeQuadrupedBody.Limb>[] = QUADRUPED_GAIT_LIMBS;
 
   /**
    * Species identity for refusals and the gait table for clock and phase

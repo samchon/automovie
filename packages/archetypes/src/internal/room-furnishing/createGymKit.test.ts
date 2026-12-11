@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { test } from "vitest";
 import type { IAutoMovieEnvironmentModule, IAutoMovieModel } from "@automovie/interface";
 
@@ -20,7 +21,7 @@ const context = (seed: number | undefined): IAutoMovieEnvironmentModule.IContext
 
 test("sets a dumbbell against each side of the bench, left on +X, all on the floor", (): void => {
   for (const seed of [undefined, 7]) {
-    const result = createGymKit({ room: { width: 8, depth: 6 }, stations: 1 })(context(seed));
+    const result = requireArchetypeFixture(createGymKit({ room: { width: 8, depth: 6 }, stations: 1 })(context(seed)));
     const models = new Map<string, IAutoMovieModel>((result.models ?? []).map((model) => [model.id, model]));
     const side = (role: string) => {
       const model = models.get(`gym/${role}`);

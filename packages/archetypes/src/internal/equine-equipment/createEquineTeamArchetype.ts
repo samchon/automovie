@@ -1,5 +1,7 @@
 import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieResult,
   IAutoMovieAffordance,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -28,6 +30,12 @@ import { partEquineTeamArchetype } from "./partEquineTeamArchetype";
 import { prepareEquineDraftLink } from "./prepareEquineDraftLink";
 import { prepareSlackEquineHarness } from "./prepareSlackEquineHarness";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+
+type IEquineTeam = AutoMovieArchetypeEquineTeamPlan.ITeam<
+  AutoMovieArchetypeCart.Affordance,
+  AutoMovieArchetypeCart.Dimension
+>;
 
 /**
  * A team of harnessed horses put to one pole vehicle: a pair, a tandem, a
@@ -44,17 +52,14 @@ export function createEquineTeamArchetype(
     AutoMovieArchetypeCart.Dimension
   >,
   params: AutoMovieArchetypeEquineTeamPlan.IParams,
-): AutoMovieArchetypeEquineTeamPlan.ITeam<
-  AutoMovieArchetypeCart.Affordance,
-  AutoMovieArchetypeCart.Dimension
-> {
+): IAutoMovieResult<IEquineTeam, IAutoMovieArchetypeError, IEquineTeam | null> {
   function refuse(
     axis: string,
     value: unknown,
     reason: string,
     minimum: number | null = null,
-  ): never {
-    throw createArchetypeError({
+  ): IAutoMovieArchetypeError {
+    return createArchetypeError({
       kind: "parameter",
       archetype: "horse",
       axis,
@@ -67,6 +72,7 @@ export function createEquineTeamArchetype(
       fix: "Put harnessed horses to a pole vehicle in a hitch whose turns their gait can follow.",
     });
   }
+  const errors: IAutoMovieArchetypeError[] = [];
   for (const key of [
     "spacing",
     "length",
@@ -74,14 +80,14 @@ export function createEquineTeamArchetype(
     "rate",
     "trace",
   ] as const)
-    if (params[key] <= 0) refuse(key, params[key], "must be positive");
+    if (params[key] <= 0) errors.push(refuse(key, params[key], "must be positive"));
   const layout: readonly AutoMovieArchetypeEquineTeamPlan.IPlace[] = places();
   if (horses.length !== layout.length)
-    refuse(
+    errors.push(refuse(
       "horses",
       horses.length,
       `a ${params.hitch} needs ${layout.length} horses`,
-    );
+    ));
   const rigs: AutoMovieArchetypeEquine.IRig[] = horses.map(
     (
       horse: AutoMovieArchetype<
@@ -95,14 +101,15 @@ export function createEquineTeamArchetype(
           (a: IAutoMovieAffordance): boolean => a.id === "hitch",
         )
       )
-        refuse(
+        errors.push(refuse(
           `horses[${k}]`,
           horse.name,
           "the horse wears no driving harness",
-        );
+        ));
       return rigEquineArchetype(horse.dimensions);
     },
   );
+  if (errors.length !== 0) return refusedArchetypeConstruction(errors);
   const widest: number = Math.max(
     ...rigs.map(
       (rig: AutoMovieArchetypeEquine.IRig): number =>
@@ -110,12 +117,12 @@ export function createEquineTeamArchetype(
     ),
   );
   if (params.spacing <= widest)
-    refuse(
+    errors.push(refuse(
       "spacing",
       params.spacing,
       "horses abreast would touch barrels",
       widest,
-    );
+    ));
   const longest: number = Math.max(
     ...rigs.map(
       (rig: AutoMovieArchetypeEquine.IRig): number =>
@@ -129,12 +136,12 @@ export function createEquineTeamArchetype(
     ) &&
     params.length <= longest
   )
-    refuse(
+    errors.push(refuse(
       "length",
       params.length,
       "a leader would stand on its wheeler",
       longest,
-    );
+    ));
 
   // Each place's distance ahead of the pole head: the chest's front at the pole head, ranks `length` apart.
   const placed: AutoMovieArchetypeEquineTeamPlan.IPlace[] = layout.map(
@@ -159,12 +166,13 @@ export function createEquineTeamArchetype(
     first.length <= reach ||
     final.length <= reach
   )
-    refuse(
+    errors.push(refuse(
       "legs",
       params.legs.length,
       `the first and last legs must be straights longer than ${reach} m`,
-    );
+    ));
   turns(placed);
+  if (errors.length !== 0) return refusedArchetypeConstruction(errors);
 
   const rides: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeEquine.Affordance,
@@ -219,15 +227,16 @@ export function createEquineTeamArchetype(
         .build(1),
       EquineTeamTrajectory(params, { role: "wheeler", lateral: 0, ahead: 0 }),
     ));
-  const towed: AutoMovieArchetypeRide.ITowedRide<
-    AutoMovieArchetypeCart.Affordance,
-    AutoMovieArchetypeCart.Dimension
-  > = readArchetypeOperation(AutoMovieArchetypeRide.towed(head, "hitch", vehicle, "coupling", {
-    support: readArchetypeOperation(AutoMovieArchetypeCart.towing(vehicle)),
-  }));
+  const support = AutoMovieArchetypeCart.towing(vehicle);
+  if (!support.success) return support;
+  const tow = AutoMovieArchetypeRide.towed(head, "hitch", vehicle, "coupling", { support: support.value });
+  const warnings: readonly IAutoMovieArchetypeError[] = [...(support.warnings ?? []), ...(tow.warnings ?? [])];
+  if (tow.value === null) return { ...tow, value: null, warnings };
+  const towed = tow.value;
+  const duration: number = towed.duration;
   const brake: number = params.stop
     ? head.duration - params.cruise / params.rate
-    : head.duration;
+    : duration;
   const reined: boolean = vehicle.affordances.some(
     (a: IAutoMovieAffordance): boolean => a.id === "leftLineGrip",
   );
@@ -242,7 +251,7 @@ export function createEquineTeamArchetype(
   const guides: Map<number, IEquineTraceGuideSpan> = new Map();
   const bars = placed.map((place, k) => {
     const horse = rides[k]!.at(0);
-    return EQUINE_HARNESS_SIDES.map(([side, sign]) => {
+    return EQUINE_HARNESS_SIDES.flatMap(([side, sign]) => {
       const local: IAutoMovieVector3 = {
         x: place.lateral + sign * rigs[k]!.draft.x,
         y: 0,
@@ -251,7 +260,10 @@ export function createEquineTeamArchetype(
       const draft: IAutoMovieVector3 = partEquineTeamArchetype(horse, EQUINE_HARNESS_ENDS.draft[side]);
       const rest: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(firstCoupling, local);
       const length: number = AutoMovieEngineVector3.distance(draft, rest);
-      if (length <= 0) refuse("trace", length, "the fitted trace has no length");
+      if (length <= 0) {
+        errors.push(refuse("trace", length, "the fitted trace has no length"));
+        return [];
+      }
       const lay: Lay = prepareSlackEquineHarness(
         length,
         EQUINE_TEAM_SAG_POINTS,
@@ -269,33 +281,37 @@ export function createEquineTeamArchetype(
         row.minimum = Math.min(row.minimum, base.x);
         row.maximum = Math.max(row.maximum, base.x);
       }
-      return { side, local, base, lay, eye: prepareEquineDraftLink(length, guideTravel) };
+      return [{ side, local, base, lay, eye: prepareEquineDraftLink(length, guideTravel) }];
     });
   });
+  if (errors.length !== 0)
+    return { ...refusedArchetypeConstruction([...(!tow.success ? tow.errors : []), ...errors]), warnings };
   const crossmembers = [...guides].flatMap(([z, { minimum, maximum }]) =>
     minimum === maximum
       ? []
       : [[{ x: maximum, y: 0, z }, { x: minimum, y: 0, z }]],
   );
 
-  return {
-    duration: head.duration,
+  const value: IEquineTeam = {
+    duration,
     brake,
     places: placed,
     rides,
     vehicle: towed,
     at,
   };
+  return { ...tow, value, warnings };
 
   /**
    * One displayed second.
    */
   function at(
-    seconds: number,
+    time: number,
   ): AutoMovieArchetypeEquineTeamPlan.ISample<
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
   > {
+    const seconds: number = Math.min(time, duration);
     const stage: AutoMovieArchetypeEquineTeamPlan.Stage =
       params.stop && seconds >= brake ? "brake" : "pull";
     const samples: AutoMovieArchetypeRide.ISample<
@@ -483,12 +499,12 @@ export function createEquineTeamArchetype(
     params.legs.forEach(
       (leg: (typeof params.legs)[number], k: number): void => {
         if (leg.kind === "turn" && leg.radius < least)
-          refuse(
+          errors.push(refuse(
             `legs[${k}].radius`,
             leg.radius,
             "a team horse would leave its gait's speeds in this turn",
             least,
-          );
+          ));
       },
     );
   }

@@ -33,27 +33,29 @@ export function drapeQuadrupedTail(
   radii: readonly number[],
   axis: IAutoMovieVector3,
   rearward: IAutoMovieVector3,
-  ground: (point: IAutoMovieVector3) => AutoMovieArchetypeQuadrupedFooting.ISurface,
+  ground: (point: IAutoMovieVector3) => AutoMovieArchetypeQuadrupedFooting.ISurface | undefined,
 ): number[] {
   const about: (angleDeg: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle(axis);
   return radii.map((barRadius: number, k: number): number => {
     const dock: IAutoMovieVector3 = points[k]!;
     const tip: IAutoMovieVector3 = points[k + 1]!;
-    const surface: AutoMovieArchetypeQuadrupedFooting.ISurface = ground(tip);
+    const surface: AutoMovieArchetypeQuadrupedFooting.ISurface | undefined = ground(tip);
+    if (surface === undefined) return 0;
+    const { normal, point: origin }: AutoMovieArchetypeQuadrupedFooting.ISurface = surface;
     const radius: number = barRadius + QUADRUPED_TAIL_REST;
     function gap(point: IAutoMovieVector3): number {
       return AutoMovieEngineVector3.dot(
-        surface.normal,
-        AutoMovieEngineVector3.subtract(point, surface.point),
+        normal,
+        AutoMovieEngineVector3.subtract(point, origin),
       );
     }
     if (gap(tip) >= radius) return 0;
     // The far end turns about the body's lateral axis through the bar's joint: its gap is A cos a + B sin a + gap(joint).
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(tip, dock);
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(axis, along);
-    const a: number = AutoMovieEngineVector3.dot(surface.normal, along);
-    const b: number = AutoMovieEngineVector3.dot(surface.normal, across);
+    const a: number = AutoMovieEngineVector3.dot(normal, along);
+    const b: number = AutoMovieEngineVector3.dot(normal, across);
     const c: number = radius - gap(dock);
     const reach: number = Math.hypot(a, b);
     const phase: number = Math.atan2(b, a);

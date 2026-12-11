@@ -18,6 +18,7 @@ import type { ArchetypeTowingSupport } from "../internal/towing-geometry/Archety
 import { towedCartArchetype } from "../internal/towing-geometry/towedCartArchetype";
 import { towingCartArchetype } from "../internal/towing-geometry/towingCartArchetype";
 import type { ICartCarriage } from "../internal/wheeled-carriages/ICartCarriage";
+import type { ICartDimensionRange } from "../internal/wheeled-carriages/ICartDimensionRange";
 import type { ICartLimber } from "../internal/wheeled-carriages/ICartLimber";
 import type { ICartModels } from "../internal/wheeled-carriages/ICartModels";
 import type { ICartRest } from "../internal/wheeled-carriages/ICartRest";
@@ -754,6 +755,9 @@ export namespace AutoMovieArchetypeCart {
       "the wrist centre's height above the floor, ANSUR II stylion height less 1.5 mm: women's mean 793 mm, men's 846 mm (packages/human/docs/anatomy/skeleton.md, after the ANSUR II working databases)",
   };
 
+  const chariotRail: ICartDimensionRange = spreadCartFigures(MODELS.figures.chariot, "railHeight");
+  const carriageWheelbase: ICartDimensionRange = spreadCartFigures(MODELS.figures.carriage, "wheelbase");
+
   /**
    * The band of each free dimension of a cart, by kind, with the source it was
    * read at, a read model's own figures being `MODELS`'s and not bands. A
@@ -820,7 +824,7 @@ export namespace AutoMovieArchetypeCart {
     cart: {
       track: AutoMovieArchetypeBand.metres(
         1.37,
-        spreadCartFigures("cart", "track")[1],
+        spreadCartFigures(MODELS.figures.cart, "track").maximum,
         `${SOURCES.intro}; ${SOURCES.multi}: the read tracks, borrowed by the gig, whose page gives none and whose track no law gives from its wheels (searched: the Carriage Foundation's record)`,
         true,
       ),
@@ -847,7 +851,7 @@ export namespace AutoMovieArchetypeCart {
     rickshaw: {
       wheelDiameter: AutoMovieArchetypeBand.metres(
         42 * AutoMovieArchetypeUnits.INCH,
-        spreadCartFigures("rickshaw", "wheelDiameter")[1],
+        spreadCartFigures(MODELS.figures.rickshaw, "wheelDiameter").maximum,
         `${SOURCES.rickshaw}: the 1882 rule's and the Edo rickshaw's wheels, borrowed by the records that give none`,
         true,
       ),
@@ -866,7 +870,8 @@ export namespace AutoMovieArchetypeCart {
       floorWidth: AutoMovieArchetypeBand.metres(0.92, 1.11, SOURCES.chariot),
       floorDepth: AutoMovieArchetypeBand.metres(0.39, 0.54, SOURCES.chariot),
       railHeight: AutoMovieArchetypeBand.metres(
-        ...spreadCartFigures("chariot", "railHeight"),
+        chariotRail.minimum,
+        chariotRail.maximum,
         `${SOURCES.chariot}: Carter's greatest heights of the body, taken from the floor, borrowed by the chariots whose rows give none`,
         true,
       ),
@@ -957,7 +962,8 @@ export namespace AutoMovieArchetypeCart {
     },
     carriage: {
       wheelbase: AutoMovieArchetypeBand.metres(
-        ...spreadCartFigures("carriage", "wheelbase"),
+        carriageWheelbase.minimum,
+        carriageWheelbase.maximum,
         `${SOURCES.brougham}: the two read wheelbases, borrowed by the Peters brougham, whose record gives none`,
         true,
       ),

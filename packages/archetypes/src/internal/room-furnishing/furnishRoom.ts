@@ -4,8 +4,8 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieFurnishingWall,
-  IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
+  IAutoMovieError,
   IAutoMovieFurnishingLayout,
   IAutoMovieFurnishingRectangle,
   IAutoMovieModel,
@@ -63,7 +63,7 @@ import { withinFurnishingRect } from "./withinFurnishingRect";
 export function furnishRoom(
   context: IAutoMovieEnvironmentModule.IContext,
   params: IFurnishRoomParams,
-): IAutoMovieEnvironmentContribution {
+): IAutoMovieEnvironmentModule.IResult {
   const layout: IAutoMovieFurnishingLayout = params.layout;
   const { width, depth } = layout.room;
   const aisle: number = layout.aisle ?? FURNISH_ROOM_DEFAULT_AISLE;
@@ -182,6 +182,8 @@ export function furnishRoom(
   const set: IAutoMovieStageSetPiece[] = [];
   const props: IAutoMoviePropSpec[] = [];
   const mounts: IAutoMovieWallMount[] = [];
+  const errors: IAutoMovieError[] = [];
+  const warnings: IAutoMovieError[] = [];
   const uses: Map<IAutoMovieModel, IAutoMovieEnvironmentModule> = new Map();
   for (const role of [...related.placed.keys(), ...gridRoles.keys()]) {
     const p: IFurnishingRectPlacement = (related.placed.get(role) ??
@@ -199,11 +201,17 @@ export function furnishRoom(
       use = createEnvironmentProp({ model: p.model });
       uses.set(p.model, use);
     }
-    const built: IAutoMovieEnvironmentContribution = use({
+    const contribution = use({
       ...context,
       id: `${context.id}/${role}`,
       frame,
     });
+    warnings.push(...(contribution.warnings ?? []));
+    if (!contribution.success) {
+      errors.push(...contribution.errors);
+      continue;
+    }
+    const built = contribution.value;
     models.push(...(built.models ?? []));
     set.push(...(built.set ?? []));
     props.push(...(built.props ?? []));
@@ -224,11 +232,12 @@ export function furnishRoom(
       });
     }
   }
-  return {
+  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+  return { success: true, warnings, value: {
     anchors,
     models,
     set,
     props,
     ...(mounts.length !== 0 ? { mounts } : {}),
-  };
+  } };
 }

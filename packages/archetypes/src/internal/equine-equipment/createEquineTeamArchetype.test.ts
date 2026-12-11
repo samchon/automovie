@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { createEquineTeamArchetype } from "./createEquineTeamArchetype";
@@ -35,7 +34,7 @@ describe("createEquineTeamArchetype", (): void => {
   const carriage = requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "carriage" }, 33));
 
   test("arranges a pair on opposite sides of the pole and shifts from pull to brake when stopping", (): void => {
-    const team = createEquineTeamArchetype([left, right], carriage, {
+    const team = requireArchetypeFixture(createEquineTeamArchetype([left, right], carriage, {
       hitch: "pair",
       spacing: 1.2,
       length: 3.0,
@@ -46,7 +45,7 @@ describe("createEquineTeamArchetype", (): void => {
       gait: "walk",
       trace: 1.8,
       stop: true,
-    });
+    }));
     assert.equal(team.places.length, 2);
     assert.ok(team.places[0]!.lateral > 0 && team.places[1]!.lateral < 0);
     assert.ok(team.brake < team.duration);
@@ -144,9 +143,7 @@ describe("createEquineTeamArchetype", (): void => {
   });
 
   test("refuses mismatched horse count or an unharnessed horse", (): void => {
-    assert.throws(
-      (): unknown =>
-        createEquineTeamArchetype([left], carriage, {
+    const missingHorse = createEquineTeamArchetype([left], carriage, {
           hitch: "pair",
           spacing: 1.2,
           length: 3.0,
@@ -157,13 +154,12 @@ describe("createEquineTeamArchetype", (): void => {
           gait: "walk",
           trace: 1.8,
           stop: false,
-        }),
-      isArchetypeError,
-    );
+    });
+    assert.equal(missingHorse.success, false);
+    assert.equal(missingHorse.value, null);
+    assert.equal(missingHorse.errors[0]?.axis, "horses");
     const bare = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 34));
-    assert.throws(
-      (): unknown =>
-        createEquineTeamArchetype([left, bare], carriage, {
+    const unharnessed = createEquineTeamArchetype([left, bare], carriage, {
           hitch: "pair",
           spacing: 1.2,
           length: 3.0,
@@ -174,8 +170,9 @@ describe("createEquineTeamArchetype", (): void => {
           gait: "walk",
           trace: 1.8,
           stop: false,
-        }),
-      isArchetypeError,
-    );
+    });
+    assert.equal(unharnessed.success, false);
+    assert.equal(unharnessed.value, null);
+    assert.equal(unharnessed.errors[0]?.axis, "horses[1]");
   });
 });

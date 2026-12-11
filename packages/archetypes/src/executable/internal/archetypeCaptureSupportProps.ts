@@ -41,7 +41,7 @@ export function archetypeCaptureSupportProps(): Readonly<
       const trailer: AutoMovieArchetypeRide.IRide<
         AutoMovieArchetypeCart.Affordance,
         AutoMovieArchetypeCart.Dimension
-      > = readArchetypeOperation(AutoMovieArchetypeRide.towed(leader, "pintle", trailing, "coupling", {
+      > = requireArchetypeFixture(AutoMovieArchetypeRide.towed(leader, "pintle", trailing, "coupling", {
         support: readArchetypeOperation(AutoMovieArchetypeCart.towing(trailing)),
         pose: (
           state: AutoMovieArchetypeTrajectory.IState,
@@ -139,7 +139,7 @@ function limberedGun(
   const follower: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeCannon.Affordance,
     AutoMovieArchetypeCannon.Dimension
-  > = readArchetypeOperation(AutoMovieArchetypeRide.towed(leader, "pintle", gun, "limber", {
+  > = requireArchetypeFixture(AutoMovieArchetypeRide.towed(leader, "pintle", gun, "limber", {
     support: readArchetypeOperation(AutoMovieArchetypeCannon.towing(gun)),
     pose: (
       state: AutoMovieArchetypeTrajectory.IState,
@@ -203,7 +203,7 @@ function limberedWagon(
   const follower: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
-  > = readArchetypeOperation(AutoMovieArchetypeRide.towed(leader, "pintle", wagon, "coupling", {
+  > = requireArchetypeFixture(AutoMovieArchetypeRide.towed(leader, "pintle", wagon, "coupling", {
     support: readArchetypeOperation(AutoMovieArchetypeCart.towing(wagon)),
     pose: (
       state: AutoMovieArchetypeTrajectory.IState,

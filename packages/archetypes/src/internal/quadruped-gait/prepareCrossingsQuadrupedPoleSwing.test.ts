@@ -33,14 +33,21 @@ function footing(poles: readonly AutoMovieArchetypeQuadrupedFooting.IPole[]): Au
   return {
     swingLift: 0,
     poles,
-    landing: (point: IAutoMovieVector3): AutoMovieArchetypeQuadrupedFooting.ILanding => ({
+    surfaceAt: (point: IAutoMovieVector3): AutoMovieArchetypeQuadrupedFooting.ISurface => ({
       point,
       normal: { x: 0, y: 1, z: 0 },
-      surface: "floor",
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      depth: 0,
     }),
-    verify: (): void => {},
+    landing: (point: IAutoMovieVector3): ReturnType<AutoMovieArchetypeQuadrupedFooting.IPlan["landing"]> => ({
+      success: true,
+      value: {
+        point,
+        normal: { x: 0, y: 1, z: 0 },
+        surface: "floor",
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        depth: 0,
+      },
+    }),
+    verify: () => ({ success: true, value: null }),
   };
 }
 

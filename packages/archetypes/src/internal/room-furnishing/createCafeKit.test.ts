@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { test } from "vitest";
 import type { IAutoMovieEnvironmentContribution, IAutoMovieEnvironmentModule } from "@automovie/interface";
 
@@ -36,7 +37,7 @@ const close = (a: number, b: number): void => assert.ok(Math.abs(a - b) <= 1e-12
 
 test("centres the counter on the -z wall and sets each chair's front against its table's edge", (): void => {
   for (const seed of [undefined, 5]) {
-    const result = createCafeKit({ room: { width: 9, depth: 8 }, tables: 2 })(context(seed));
+    const result = requireArchetypeFixture(createCafeKit({ room: { width: 9, depth: 8 }, tables: 2 })(context(seed)));
     const counter = rect(result, "counter");
     close(counter.minX + counter.maxX, 0);
     close(counter.minZ, -4);
@@ -51,7 +52,7 @@ test("centres the counter on the -z wall and sets each chair's front against its
 
 test("keeps every dining group out of the counter's approach, an aisle deep", (): void => {
   const aisle = 1.2;
-  const result = createCafeKit({ room: { width: 9, depth: 8 }, aisle, tables: 4 })(context(undefined));
+  const result = requireArchetypeFixture(createCafeKit({ room: { width: 9, depth: 8 }, aisle, tables: 4 })(context(undefined)));
   const counter = rect(result, "counter");
   const width: number = Math.max(counter.maxX - counter.minX, aisle);
   const approach: IFurnishingRectRect = { minX: -width / 2, maxX: width / 2, minZ: counter.maxZ, maxZ: counter.maxZ + aisle };
@@ -69,7 +70,7 @@ test("refuses more tables than the room holds", (): void => {
 });
 
 test("gives the table count that fits, which furnishes", (): void => {
-  const cafe = (tables: number): IAutoMovieEnvironmentContribution => createCafeKit({ room: { width: 8, depth: 7 }, tables })(context(undefined));
+  const cafe = (tables: number): IAutoMovieEnvironmentContribution => requireArchetypeFixture(createCafeKit({ room: { width: 8, depth: 7 }, tables })(context(undefined)));
   let fits: number = 0;
   assert.throws(
     () => cafe(50),

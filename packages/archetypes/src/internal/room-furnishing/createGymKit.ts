@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
   IAutoMovieModel,
   IAutoMoviePropBox,
@@ -31,7 +30,7 @@ export function createGymKit(
 ): IAutoMovieEnvironmentModule {
   return (
     context: IAutoMovieEnvironmentModule.IContext,
-  ): IAutoMovieEnvironmentContribution => {
+  ): IAutoMovieEnvironmentModule.IResult => {
     const seed: number | undefined = context.seed;
     const benchResult = createBenchArchetype(
       { kind: "flat" },

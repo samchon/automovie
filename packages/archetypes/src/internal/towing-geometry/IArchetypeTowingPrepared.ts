@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { IArchetypeTowingFront } from "./IArchetypeTowingFront";
 import type { IArchetypeTowingPreparedHeightResult } from "./IArchetypeTowingPreparedHeightResult";
 import type { IArchetypeTowingPreparedPoseResult } from "./IArchetypeTowingPreparedPoseResult";
@@ -26,7 +27,7 @@ export interface IArchetypeTowingPrepared<Id extends string> {
    * datum without declared terrain, else the height that puts the wheel on
    * the authored plane under the axle.
    */
-  ground: (hitch: IAutoMovieVector3, theta: number, datum: number) => number;
+  ground: (hitch: IAutoMovieVector3, theta: number, datum: number) => AutoMovieArchetype.IAdmission<number>;
   /**
    * Place the supported vehicle and return front/drawbar travels.
    */

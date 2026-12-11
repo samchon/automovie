@@ -1,7 +1,8 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import { QUADRUPED_GAIT_LIMBS } from "./QUADRUPED_GAIT_LIMBS";
 import { admitQuadrupedGaitRows } from "./admitQuadrupedGaitRows";
 import { collectedQuadrupedGaitAdmission } from "./collectedQuadrupedGaitAdmission";
 import { elevationQuadrupedGaitAdmission } from "./elevationQuadrupedGaitAdmission";
@@ -23,8 +24,8 @@ export function admitQuadrupedLocomotionArchetype(
   unitQuadrupedLocomotion(table.follow.hind, "table.follow.hind");
   // The ride plants exactly the four limbs, left fore first as the stride's reference foot.
   if (
-    table.limbs.length !== AutoMovieArchetypeQuadrupedGait.LIMBS.length ||
-    AutoMovieArchetypeQuadrupedGait.LIMBS.some(
+    table.limbs.length !== QUADRUPED_GAIT_LIMBS.length ||
+    QUADRUPED_GAIT_LIMBS.some(
       (
         limb: IAutoMovieGaitTable.ILimb<AutoMovieArchetypeQuadrupedBody.Limb>,
         index: number,
@@ -141,7 +142,7 @@ export function admitQuadrupedLocomotionArchetype(
       "name an explicit-only gait as the backward gait",
     );
   return {
-    limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
+    limbs: QUADRUPED_GAIT_LIMBS,
     order,
     ...(explicit.length === 0 ? {} : { explicit }),
     ...(table.backward === undefined ? {} : { backward: table.backward }),

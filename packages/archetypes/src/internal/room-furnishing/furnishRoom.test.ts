@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { test } from "vitest";
 import type {
   IAutoMovieEnvironmentContribution,
@@ -57,12 +58,12 @@ function anchor(result: IAutoMovieEnvironmentContribution, role: string): IAutoM
   return frame.translation;
 }
 const at = (layout: IAutoMovieFurnishingLayout, count: number, role: string): [number, number] => {
-  const { x, z } = anchor(furnishRoom(CONTEXT, { layout, grid: grid(count) }), role);
+  const { x, z } = anchor(requireArchetypeFixture(furnishRoom(CONTEXT, { layout, grid: grid(count) })), role);
   return [x, z];
 };
 
 test("lays groups slot by slot, an aisle from the walls and between groups", (): void => {
-  const result = furnishRoom(CONTEXT, { layout: LAYOUT, grid: grid(5) });
+  const result = requireArchetypeFixture(furnishRoom(CONTEXT, { layout: LAYOUT, grid: grid(5) }));
   const slots = [1, 2, 3, 4, 5].map((i) => anchor(result, `seat-${i}`));
   assert.deepEqual(
     slots.map(({ x, z }) => [x, z]),
@@ -82,7 +83,7 @@ test("lays groups slot by slot, an aisle from the walls and between groups", ():
 });
 
 test("refuses one group past the grid's capacity with the count that fits", (): void => {
-  assert.doesNotThrow(() => furnishRoom(CONTEXT, { layout: LAYOUT, grid: grid(8) }));
+  assert.doesNotThrow(() => requireArchetypeFixture(furnishRoom(CONTEXT, { layout: LAYOUT, grid: grid(8) })));
   assert.throws(() => furnishRoom(CONTEXT, { layout: LAYOUT, grid: grid(9) }), {
     domain: "archetype",
     axis: "stools",
@@ -154,7 +155,7 @@ test("refuses a room or aisle without positive size", (): void => {
 test("composes each anchor with the host frame after fitting in the host's own frame", (): void => {
   const s: number = Math.SQRT1_2;
   const turned = { ...CONTEXT, frame: { ...CONTEXT.frame, translation: { x: 10, y: 0, z: 0 }, rotation: { x: 0, y: s, z: 0, w: s } } };
-  const translation = anchor(furnishRoom(turned, { layout: LAYOUT, grid: grid(1) }), "seat-1");
+  const translation = anchor(requireArchetypeFixture(furnishRoom(turned, { layout: LAYOUT, grid: grid(1) })), "seat-1");
   // A quarter turn about +Y carries local (-3.5, 0, -1.5) to (-1.5, 0, 3.5).
   assert.ok(Math.abs(translation.x - 8.5) <= 1e-12 && Math.abs(translation.z - 3.5) <= 1e-12, JSON.stringify(translation));
 });

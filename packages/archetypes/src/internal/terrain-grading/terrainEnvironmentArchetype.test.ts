@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { test } from "vitest";
 import type {
   IAutoMovieColor,
@@ -15,7 +16,7 @@ import { terrainEnvironmentArchetype } from "./terrainEnvironmentArchetype";
 
 const FRAME: IAutoMovieTransform = { translation: { x: 100, y: 1, z: 200 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
 function context(frame: IAutoMovieTransform): IAutoMovieEnvironmentModule.IContext {
-  return { id: "terrain", seed: 1, frame, anchor: (): IAutoMovieTransform => frame };
+  return { id: "terrain", seed: 1, frame, anchor: () => ({ success: true, value: frame }) };
 }
 const GRASS: IAutoMovieColor = { r: 0.2, g: 0.5, b: 0.2, a: null, hex: null };
 function square(x: number, z: number, side: number): IAutoMovieTerrainRecipe.IXzPoint[] {
@@ -34,7 +35,7 @@ const RECIPE: IAutoMovieTerrainRecipe = {
   paths: { lane: { points: [{ x: 5, z: 15 }, { x: 35, z: 15 }], width: 2 } },
   amenities: { bench: { x: 20, z: 5 } },
 };
-const BUILT: IAutoMovieEnvironmentContribution = terrainEnvironmentArchetype(RECIPE)(context(FRAME));
+const BUILT: IAutoMovieEnvironmentContribution = requireArchetypeFixture(terrainEnvironmentArchetype(RECIPE)(context(FRAME)));
 
 function near(actual: IAutoMovieVector3 | undefined, expected: IAutoMovieVector3): void {
   assert.ok(
@@ -104,7 +105,7 @@ test("plants a wood on noise relief clear of a path's corridor, every tree on th
   };
   const trail: IAutoMovieTerrainRecipe = { ...relief, paths: { trail: { points: [{ x: 2, z: 15 }, { x: 38, z: 15 }], width: 2 } } };
   const plant = (recipe: IAutoMovieTerrainRecipe, seed: number = 1) => {
-    const built: IAutoMovieEnvironmentContribution = terrainEnvironmentArchetype(recipe)({ ...context(FRAME), seed });
+    const built: IAutoMovieEnvironmentContribution = requireArchetypeFixture(terrainEnvironmentArchetype(recipe)({ ...context(FRAME), seed }));
     const set = built.instanceSets?.find(({ id }) => id === "terrain/woods/stand");
     assert.ok(set !== undefined && set.layout.kind === "explicit");
     return { built, set, trees: set.layout.transforms };

@@ -15,7 +15,7 @@ import type { IQuadrupedStridePlanPlan } from "./IQuadrupedStridePlanPlan";
 import type { IQuadrupedStridePlanPreparedStride } from "./IQuadrupedStridePlanPreparedStride";
 import type { IQuadrupedSwingGoalTrack } from "./IQuadrupedSwingGoalTrack";
 import { prepareQuadrupedSwingGoal } from "./prepareQuadrupedSwingGoal";
-import type { QuadrupedSwingGoalRead } from "./QuadrupedSwingGoalRead";
+import type { IQuadrupedSwingGoalRead } from "./IQuadrupedSwingGoalRead";
 import { stancesQuadrupedHoofTrack } from "./stancesQuadrupedHoofTrack";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
@@ -85,17 +85,21 @@ const TRACK: IQuadrupedSwingGoalTrack = {
 /** A straight limb whose hoof rests half a metre ahead of the body origin. */
 const REST: readonly IAutoMovieVector3[] = [1.2, 0.9, 0.5, 0.2, 0].map((y: number): IAutoMovieVector3 => ({ x: 0.3, y, z: 0.5 }));
 
-const READ: QuadrupedSwingGoalRead = prepareQuadrupedSwingGoal(TRACK, {
+const READ: IQuadrupedSwingGoalRead = prepareQuadrupedSwingGoal(TRACK, {
   limb: "leftFore",
   rest: REST,
   clear: (point: IAutoMovieVector3): IAutoMovieVector3 => point,
   crossings: undefined,
-  goal: (_t: number, goal: IQuadrupedRidePoseGoal): IQuadrupedRidePoseGoal => goal,
+  goal: (_t, value) => ({ success: true, value }),
   tuck: (goal: IQuadrupedRidePoseGoal): IQuadrupedRidePoseGoal => goal,
 });
 
 function read(phase: number): IQuadrupedRidePoseGoal {
-  return READ(PLAN.at(phase), phase, phase);
+  const goal: IQuadrupedRidePoseGoal | null = READ.at(PLAN.at(phase), phase, phase, (finding) => {
+    assert.fail(finding.reason);
+  });
+  assert(goal !== null);
+  return goal;
 }
 
 function near(actual: number, expected: number, label: string): void {
@@ -181,7 +185,7 @@ describe("prepareQuadrupedSwingGoal from a standing start", (): void => {
     landing: (_limb, index: number): number => phase + index,
     latest: (_limb, at: number): number => Math.floor(at - phase),
   };
-  const goal: QuadrupedSwingGoalRead = prepareQuadrupedSwingGoal(
+  const goal: IQuadrupedSwingGoalRead = prepareQuadrupedSwingGoal(
     {
       species,
       withers: stock.table.reference,
@@ -203,11 +207,17 @@ describe("prepareQuadrupedSwingGoal from a standing start", (): void => {
       rest,
       clear: (point: IAutoMovieVector3): IAutoMovieVector3 => point,
       crossings: undefined,
-      goal: (_t, demand) => demand,
+      goal: (_t, value) => ({ success: true, value }),
       tuck: prepareEquineTuck(rest),
     },
   );
-  const read = (t: number): ReturnType<QuadrupedSwingGoalRead> => goal(plan.at(t), t, t);
+  function read(t: number): IQuadrupedRidePoseGoal {
+    const value: IQuadrupedRidePoseGoal | null = goal.at(plan.at(t), t, t, (finding) => {
+      assert.fail(finding.reason);
+    });
+    assert(value !== null);
+    return value;
+  }
 
   test("holds the standing frame with zero rolling travel for the touchdown before the start", (): void => {
     const first = read(0);

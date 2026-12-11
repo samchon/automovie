@@ -10,8 +10,6 @@ import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
-import { readArchetypeOperation } from "../internal/seeded-parameters/readArchetypeOperation";
 
 /** Types of {@link AutoMovieArchetypeQuadrupedDatumRide}. */
 export namespace AutoMovieArchetypeQuadrupedDatumRide {
@@ -36,7 +34,7 @@ export namespace AutoMovieArchetypeQuadrupedDatumRide {
     Affordance,
     D | AutoMovieArchetypeQuadrupedBody.Dimension
   >> {
-    return prepareArchetypeOperation(() => quadrupedDatumRide(animal, trajectory, gait));
+    return quadrupedDatumRide(animal, trajectory, gait);
   }
 
   /** A quadruped's trajectory with its authored footing required. */
@@ -72,21 +70,24 @@ function quadrupedDatumRide<Affordance extends string, D extends string>(
   >,
   trajectory: AutoMovieArchetypeQuadrupedDatumRide.ITrajectory,
   gait?: AutoMovieArchetypeQuadrupedGait.Gait,
-): AutoMovieArchetypeRide.IRide<
+): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.IRide<
   Affordance,
   D | AutoMovieArchetypeQuadrupedBody.Dimension
-> {
+>> {
   type Dimension = D | AutoMovieArchetypeQuadrupedBody.Dimension;
-  const datum: number = AutoMovieArchetypeQuadrupedFooting.prepare(
+  const footing = AutoMovieArchetypeQuadrupedFooting.prepare(
     animal.archetype,
     trajectory.footing,
     false,
-  )!.landing(
+  );
+  if (!footing.success) return footing;
+  const start = footing.value!.landing(
     { x: trajectory.start.x, y: 0, z: trajectory.start.z },
     AutoMovieEngineQuaternion.identity(),
-  ).point.y;
-  const ride: AutoMovieArchetypeRide.IRide<Affordance, Dimension> =
-    readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(
+  );
+  if (!start.success) return start;
+  const datum: number = start.value.point.y;
+  const prepared = AutoMovieArchetypeQuadruped.ride(
       animal,
       {
         ...trajectory,
@@ -103,7 +104,9 @@ function quadrupedDatumRide<Affordance extends string, D extends string>(
         },
       },
       gait,
-    ));
+  );
+  if (!prepared.success) return prepared;
+  const ride: AutoMovieArchetypeRide.IRide<Affordance, Dimension> = prepared.value;
   function raise(placement: IAutoMovieTransform): IAutoMovieTransform {
     return {
       ...placement,
@@ -114,7 +117,7 @@ function quadrupedDatumRide<Affordance extends string, D extends string>(
       }),
     };
   }
-  return {
+  const value: AutoMovieArchetypeRide.IRide<Affordance, Dimension> = {
     ...ride,
     at: (
       seconds: number,
@@ -125,5 +128,21 @@ function quadrupedDatumRide<Affordance extends string, D extends string>(
     },
     frame: (id: Affordance, seconds: number): IAutoMovieTransform =>
       raise(ride.frame(id, seconds)),
+    ...(ride.read === undefined ? {} : { read: readWorld }),
   };
+  const warnings = [...(footing.warnings ?? []), ...(start.warnings ?? []), ...(prepared.warnings ?? [])];
+  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
+
+  function readWorld(seconds: number): AutoMovieArchetypeRide.IReading<Affordance, Dimension> {
+    const reading: AutoMovieArchetypeRide.IReading<Affordance, Dimension> = ride.read!(seconds);
+    return {
+      sample: {
+        get archetype(): AutoMovieArchetype<Affordance, Dimension> { return reading.sample.archetype; },
+        get articulation(): AutoMovieArchetypeRide.ISample<Affordance, Dimension>["articulation"] { return reading.sample.articulation; },
+        trajectory: reading.sample.trajectory,
+        placement: raise(reading.sample.placement),
+      },
+      frame: (id: Affordance): IAutoMovieTransform => raise(reading.frame(id)),
+    };
+  }
 }

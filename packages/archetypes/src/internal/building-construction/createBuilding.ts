@@ -3,7 +3,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -32,7 +31,7 @@ export function createBuilding(
   const plan: IBuildingPlansPlan = buildingPlans(props);
   return (
     context: Parameters<IAutoMovieEnvironmentModule>[0],
-  ): IAutoMovieEnvironmentContribution => {
+  ): IAutoMovieEnvironmentModule.IResult => {
     const vertical: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       context.frame.rotation,
       AutoMovieEngineVector3.create(0, 1, 0),

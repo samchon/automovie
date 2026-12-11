@@ -1,6 +1,5 @@
 import { AutoMovieEngineBuiltEnvironmentWorkflow } from "@automovie/engine";
 import type {
-  IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
   IAutoMovieModel,
 } from "@automovie/interface";
@@ -29,7 +28,7 @@ import { planBuildingWallJoints } from "./planBuildingWallJoints";
 export function assembleBuilding(
   plan: IBuildingPlansPlan,
   context: IAutoMovieEnvironmentModule.IContext,
-): IAutoMovieEnvironmentContribution {
+): IAutoMovieEnvironmentModule.IResult {
   const assembly: IBuildingAssembly = {
     environment: {
       id: context.id,
@@ -126,12 +125,12 @@ export function assembleBuilding(
         );
     }
   }
-  return {
-    ...AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(
-      assembly.environment,
-    ),
+  const lowered = AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(assembly.environment);
+  if (!lowered.success) return lowered;
+  return { ...lowered, value: {
+    ...lowered.value,
     anchors: assembly.anchors,
     ...(assembly.props.length === 0 ? {} : { props: assembly.props }),
     ...(assembly.clips.length === 0 ? {} : { objectMotions: assembly.clips }),
-  };
+  } };
 }

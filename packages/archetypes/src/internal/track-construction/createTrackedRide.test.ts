@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { test } from "vitest";
 import type {
   IAutoMovieEnvironmentModule,
@@ -20,7 +21,7 @@ function context(frame: IAutoMovieTransform): IAutoMovieEnvironmentModule.IConte
     id: "ride",
     seed: undefined,
     frame,
-    anchor: (name: string): IAutoMovieTransform => {
+    anchor: (name: string) => {
       throw new Error(`no anchor ${name}`);
     },
   };
@@ -47,7 +48,7 @@ function near(actual: IAutoMovieVector3 | undefined, expected: IAutoMovieVector3
 }
 
 test("scopes the car and track under the occurrence and starts the car at the first mark", (): void => {
-  const contribution = createTrackedRide(ride())(context({ ...IDENTITY, translation: { x: 3, y: 0, z: 0 } }));
+  const contribution = requireArchetypeFixture(createTrackedRide(ride())(context({ ...IDENTITY, translation: { x: 3, y: 0, z: 0 } })));
   assert.deepEqual(contribution.models?.map(({ id }) => id), ["ride/track", "ride/carrier"]);
   near(contribution.set?.find(({ node }) => node === "ride/carrier")?.position, { x: 3, y: 0, z: 0 });
   assert.deepEqual(contribution.props?.map(({ node }) => node), ["ride/carrier"]);
@@ -58,7 +59,7 @@ test("anchors each stop at its boarding threshold and walks one platform beside 
   const car: IAutoMovieModel = coasterCarEnvironmentRideArchetype("car");
   const boarding = car.affordances?.find(({ id }) => id === "boarding");
   assert.ok(boarding !== undefined);
-  const contribution = createTrackedRide(ride())(context(IDENTITY));
+  const contribution = requireArchetypeFixture(createTrackedRide(ride())(context(IDENTITY)));
   near(contribution.anchors?.["stops/start"]?.translation, boarding.frame.translation);
   near(contribution.anchors?.["carrier/boarding"]?.translation, boarding.frame.translation);
   const space = contribution.spaces?.[0];
@@ -69,7 +70,7 @@ test("anchors each stop at its boarding threshold and walks one platform beside 
 
 test("shares one platform between a closed loop's start and end stops", (): void => {
   const loop = createTrackedPath({ points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 10 }, { x: 10, y: 0, z: 10 }, { x: 10, y: 0, z: 0 }], closed: true });
-  const contribution = createTrackedRide(
+  const contribution = requireArchetypeFixture(createTrackedRide(
     ride({
       path: loop,
       schedule: [
@@ -80,7 +81,7 @@ test("shares one platform between a closed loop's start and end stops", (): void
       ],
       stops: { start: 0, finish: loop.length },
     }),
-  )(context(IDENTITY));
+  )(context(IDENTITY)));
   assert.deepEqual(contribution.spaces?.[0]?.walkable, ["ride/stops/start"]);
   assert.deepEqual(contribution.anchors?.["stops/finish"], contribution.anchors?.["stops/start"]);
 });

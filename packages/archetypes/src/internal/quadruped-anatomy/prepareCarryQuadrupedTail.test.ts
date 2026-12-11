@@ -25,11 +25,11 @@ describe("prepareCarryQuadrupedTail", (): void => {
   };
   /** A level floor at a height under the whole horse. */
   function floor(height: number): AutoMovieArchetypeQuadrupedFooting.IPlan {
-    const plan = prepareQuadrupedFootingArchetype(
+    const plan = requireArchetypeFixture(prepareQuadrupedFootingArchetype(
       "horse",
       { planes: [{ id: "floor", origin: { x: 0, y: height, z: 0 }, x: [-10, 10], z: [-10, 10], slope: { x: 0, z: 0 } }] },
       false,
-    );
+    ));
     assert.ok(plan !== undefined);
     return plan;
   }

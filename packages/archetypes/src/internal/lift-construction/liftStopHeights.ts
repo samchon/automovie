@@ -4,6 +4,8 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieEnvironmentModule,
+  IAutoMovieError,
+  IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -23,7 +25,7 @@ export function liftStopHeights(
   context: IAutoMovieEnvironmentModule.IContext,
   stops: AutoMovieArchetypeEnvironment.ILiftProps["stops"],
   doorHeight: number,
-): ILiftStopHeightsStop[] {
+): IAutoMovieResult<ILiftStopHeightsStop[], IAutoMovieError, null> {
   const up: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 1, 0);
   if (
     AutoMovieEngineVector3.distance(
@@ -37,20 +39,24 @@ export function liftStopHeights(
     context.frame,
     "z",
   );
-  const result: ILiftStopHeightsStop[] = Object.entries(stops).map(
-    ([id, value]: [
-      string,
-      AutoMovieArchetypeEnvironment.ILiftStop,
-    ]): ILiftStopHeightsStop => {
+  const result: ILiftStopHeightsStop[] = [];
+  const errors: IAutoMovieError[] = [];
+  const warnings: IAutoMovieError[] = [];
+  for (const [id, value] of Object.entries(stops)) {
       const label: string = `Lift ${context.id} stop ${id}`;
       if (id.trim() !== id || id.length === 0 || id.includes("/"))
         throw new Error(`Lift ${context.id} has an invalid stop name: ${id}.`);
-      const local: IAutoMovieVector3 = (() => {
-        if (typeof value === "number")
-          return AutoMovieEngineVector3.create(0, value, 0);
-        if (value.type === "height")
-          return AutoMovieEngineVector3.create(0, value.height, 0);
-        const anchor: IAutoMovieTransform = context.anchor(value.anchor);
+      let local: IAutoMovieVector3;
+      if (typeof value === "number" || value.type === "height")
+        local = AutoMovieEngineVector3.create(0, typeof value === "number" ? value : value.height, 0);
+      else {
+        const resolved = context.anchor(value.anchor);
+        warnings.push(...(resolved.warnings ?? []));
+        if (!resolved.success) {
+          errors.push(...resolved.errors);
+          continue;
+        }
+        const anchor: IAutoMovieTransform = resolved.value;
         if (
           AutoMovieEngineVector3.distance(
             AutoMovieArchetypeFrame.axis(anchor, "y"),
@@ -64,19 +70,19 @@ export function liftStopHeights(
           throw new Error(
             `${label} sill must face the same upright landing as the shaft.`,
           );
-        return AutoMovieEngineQuaternion.rotateVector(
+        local = AutoMovieEngineQuaternion.rotateVector(
           inverse,
           AutoMovieEngineVector3.subtract(
             anchor.translation,
             context.frame.translation,
           ),
         );
-      })();
+      }
       if (Math.hypot(local.x, local.z) > ALIGNMENT)
         throw new Error(`${label} sill must lie on the shaft's vertical axis.`);
-      return { id, height: local.y };
-    },
-  );
+      result.push({ id, height: local.y });
+  }
+  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
   if (result.length < 2)
     throw new Error(`Lift ${context.id} requires at least two stops.`);
   result.sort(
@@ -92,5 +98,5 @@ export function liftStopHeights(
         `Lift ${context.id} stops ${before.id} and ${next.id} need more than ${doorHeight} metres between sills for distinct openings.`,
       );
   }
-  return result;
+  return { success: true, value: result, warnings };
 }

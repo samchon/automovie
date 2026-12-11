@@ -41,7 +41,7 @@ export function terrainEnvironmentArchetype(
 ): IAutoMovieEnvironmentModule {
   return (
     context: IAutoMovieEnvironmentModule.IContext,
-  ): IAutoMovieEnvironmentContribution => {
+  ): IAutoMovieEnvironmentModule.IResult => {
     const origin: IAutoMovieVector3 = context.frame.translation;
     const { x, y, z, w }: IAutoMovieTransform["rotation"] =
       context.frame.rotation;
@@ -59,11 +59,13 @@ export function terrainEnvironmentArchetype(
       );
 
     const base: ITerrainBase = prepareTerrainBase(context, recipe);
-    const grades: ITerrainGrades = prepareTerrainGrades(
+    const prepared = prepareTerrainGrades(
       context,
       recipe,
       base.sample,
     );
+    if (!prepared.success) return prepared;
+    const grades: ITerrainGrades = prepared.value;
     const rule: IAutoMovieHeightRule = selectTerrainHeight(
       context,
       recipe,
@@ -224,7 +226,7 @@ export function terrainEnvironmentArchetype(
       rule,
       grades.protectedArea,
     );
-    return {
+    const value: IAutoMovieEnvironmentContribution = {
       anchors,
       spaces: [space],
       routes,
@@ -238,5 +240,6 @@ export function terrainEnvironmentArchetype(
       instanceSets: [...trees.instanceSets, ...woods.instanceSets],
       models: [...trees.models, ...woods.models],
     };
+    return { success: true, value, warnings: prepared.warnings };
   };
 }

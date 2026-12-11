@@ -6,7 +6,7 @@ import { prepareTerrainNoiseBase } from "./prepareTerrainNoiseBase";
 
 function context(seed: number): IAutoMovieEnvironmentModule.IContext {
   const frame: IAutoMovieTransform = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
-  return { id: "terrain", seed, frame, anchor: (): IAutoMovieTransform => frame };
+  return { id: "terrain", seed, frame, anchor: () => ({ success: true, value: frame }) };
 }
 
 test("stays within the amplitude about its mean and reproduces from the same seed", (): void => {

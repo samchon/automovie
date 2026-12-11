@@ -7,7 +7,7 @@ import type { ITerrainGrades } from "./ITerrainGrades";
 import { selectTerrainHeight } from "./selectTerrainHeight";
 
 const IDENTITY: IAutoMovieTransform = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
-const CONTEXT: IAutoMovieEnvironmentModule.IContext = { id: "terrain", seed: 1, frame: IDENTITY, anchor: (): IAutoMovieTransform => IDENTITY };
+const CONTEXT: IAutoMovieEnvironmentModule.IContext = { id: "terrain", seed: 1, frame: IDENTITY, anchor: () => ({ success: true, value: IDENTITY }) };
 const RECIPE: IAutoMovieTerrainRecipe = { size: { width: 8, depth: 8 } };
 const LEVEL: IAutoMovieHeightRule = { kind: "constant", value: 0 };
 const ANALYTIC: ITerrainBase = { rule: LEVEL, pitch: Infinity, sample: (): number => 0 };

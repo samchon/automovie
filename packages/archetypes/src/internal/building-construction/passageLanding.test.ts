@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineTransform, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieEnvironmentModule, IAutoMovieTransform } from "@automovie/interface";
@@ -22,19 +23,19 @@ const CONTEXT: IAutoMovieEnvironmentModule.IContext = {
   id: "street/bridge",
   seed: undefined,
   frame: AutoMovieEngineTransform.identity(),
-  anchor: (name: string): IAutoMovieTransform => {
+  anchor: (name: string) => {
     const anchor: IAutoMovieTransform | undefined = ANCHORS[name];
     if (anchor === undefined) throw new Error(`no anchor ${name}`);
-    return anchor;
+    return { success: true, value: anchor };
   },
 };
 
 test("lands a bare endpoint on its anchor", (): void => {
-  assert.deepEqual(passageLanding(CONTEXT, "plaza/east", 1, undefined), ANCHORS["plaza/east"]);
+  assert.deepEqual(requireArchetypeFixture(passageLanding(CONTEXT, "plaza/east", 1, undefined)), ANCHORS["plaza/east"]);
 });
 
 test("lands an opening endpoint at its clear section's sill midpoint, keeping the left frame's rotation", (): void => {
-  const landing: IAutoMovieTransform = passageLanding(CONTEXT, { opening: "hall/door" }, 2, 2.1);
+  const landing: IAutoMovieTransform = requireArchetypeFixture(passageLanding(CONTEXT, { opening: "hall/door" }, 2, 2.1));
   assert.deepEqual(landing.translation, { x: 2, y: 0.5, z: 0 });
   assert.deepEqual(landing.rotation, TURN);
 });

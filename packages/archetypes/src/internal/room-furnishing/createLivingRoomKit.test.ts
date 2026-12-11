@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { test } from "vitest";
 import type { IAutoMovieEnvironmentContribution, IAutoMovieEnvironmentModule } from "@automovie/interface";
 
@@ -35,7 +36,7 @@ const close = (a: number, b: number): void => assert.ok(Math.abs(a - b) <= 1e-9,
 
 test("spaces the coffee table and both armchairs `tableGap` apart, centred on the sofa", (): void => {
   for (const [seed, tableGap] of [[undefined, 0.45], [9, 0.6]] satisfies [number | undefined, number][]) {
-    const result = createLivingRoomKit({ room: { width: 6, depth: 6 }, tableGap }, 0.4)(context(seed));
+    const result = requireArchetypeFixture(createLivingRoomKit({ room: { width: 6, depth: 6 }, tableGap }, 0.4)(context(seed)));
     const sofa = rect(result, "sofa", 0);
     const coffee = rect(result, "coffee", 180);
     const left = rect(result, "armchair-left", 180);
@@ -52,14 +53,14 @@ test("spaces the coffee table and both armchairs `tableGap` apart, centred on th
 });
 
 test("centres the bookcase along the -x wall, its back on the wall", (): void => {
-  const result = createLivingRoomKit({ room: { width: 6, depth: 6 } }, 0.4)(context(undefined));
+  const result = requireArchetypeFixture(createLivingRoomKit({ room: { width: 6, depth: 6 } }, 0.4)(context(undefined)));
   const bookcase = rect(result, "bookcase", 90);
   close(bookcase.minX, -3);
   close(bookcase.minZ + bookcase.maxZ, 0);
 });
 
 test("takes the default gap when none is given and refuses a negative one", (): void => {
-  const result = createLivingRoomKit({ room: { width: 6, depth: 6 } }, 0.4)(context(undefined));
+  const result = requireArchetypeFixture(createLivingRoomKit({ room: { width: 6, depth: 6 } }, 0.4)(context(undefined)));
   close(rect(result, "coffee", 180).minZ - rect(result, "sofa", 0).maxZ, 0.4);
   assert.throws(
     () => createLivingRoomKit({ room: { width: 6, depth: 6 }, tableGap: -0.2 }, 0.4)(context(undefined)),

@@ -1,7 +1,9 @@
 import { AutoMovieEnginePlanarGeometry } from "@automovie/engine";
 import type {
   IAutoMovieEnvironmentModule,
+  IAutoMovieError,
   IAutoMoviePlanarPoint,
+  IAutoMovieResult,
   IAutoMovieTerrainRecipe,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -36,20 +38,22 @@ export function prepareTerrainGrades(
   context: IAutoMovieEnvironmentModule.IContext,
   recipe: IAutoMovieTerrainRecipe,
   base: (point: ITerrainGradePoint) => number,
-): ITerrainGrades {
+): IAutoMovieResult<ITerrainGrades, IAutoMovieError, null> {
   const origin: IAutoMovieVector3 = context.frame.translation;
-  const pads: ITerrainGradePad[] = Object.entries(recipe.pads ?? {}).map(
-    ([name, pad]: [string, IAutoMovieTerrainRecipe.IPad]): ITerrainGradePad =>
-      prepareTerrainGradePad(context, recipe.size, "pads", name, pad),
-  );
-  const waters: ITerrainGradePad[] = Object.entries(recipe.water ?? {}).map(
-    ([name, water]: [
-      string,
-      IAutoMovieTerrainRecipe.IWater,
-    ]): ITerrainGradePad =>
-      prepareTerrainGradePad(context, recipe.size, "water", name, water),
-  );
-  const grades: ITerrainGradePad[] = [...pads, ...waters];
+  const warnings: Set<IAutoMovieError> = new Set();
+  const errors: Set<IAutoMovieError> = new Set();
+  function collect<T>(prepared: IAutoMovieResult<T, IAutoMovieError, null>, values: T[]): void {
+    for (const warning of prepared.warnings ?? []) warnings.add(warning);
+    if (prepared.success) values.push(prepared.value);
+    else for (const error of prepared.errors) errors.add(error);
+  }
+  const pads: ITerrainGradePad[] = [];
+  for (const [name, pad] of Object.entries(recipe.pads ?? {}))
+    collect(prepareTerrainGradePad(context, recipe.size, "pads", name, pad), pads);
+  const grades: ITerrainGradePad[] = [...pads];
+  for (const [name, water] of Object.entries(recipe.water ?? {}))
+    collect(prepareTerrainGradePad(context, recipe.size, "water", name, water), grades);
+  if (errors.size !== 0) return { success: false, value: null, errors: [...errors], warnings: [...warnings] };
   grades.forEach((a: ITerrainGradePad, first: number): void => {
     for (const b of grades.slice(first + 1))
       if (
@@ -75,10 +79,10 @@ export function prepareTerrainGrades(
     return chosen;
   }
 
-  const paths: ITerrainGradePath[] = Object.entries(recipe.paths ?? {}).map(
-    ([name, path]: [string, IAutoMovieTerrainRecipe.IPath]): ITerrainGradePath =>
-      prepareTerrainGradePath(context, name, path, base, padAt),
-  );
+  const paths: ITerrainGradePath[] = [];
+  for (const [name, path] of Object.entries(recipe.paths ?? {}))
+    collect(prepareTerrainGradePath(context, name, path, base, padAt), paths);
+  if (errors.size !== 0) return { success: false, value: null, errors: [...errors], warnings: [...warnings] };
   const holes: IAutoMoviePlanarPoint[][] = (recipe.holes ?? []).map(
     (
       ring: readonly IAutoMovieTerrainRecipe.IXzPoint[],
@@ -109,7 +113,7 @@ export function prepareTerrainGrades(
     }
     for (const point of path.points) levels.push(point.y);
   }
-  return {
+  const value: ITerrainGrades = {
     featureSize,
     commonLevel: levels.every((level: number): boolean => level === levels[0])
       ? levels[0]
@@ -176,4 +180,5 @@ export function prepareTerrainGrades(
       return hole === -1 ? null : `${context.id}/holes/${hole}`;
     },
   };
+  return { success: true, value, warnings: [...warnings] };
 }

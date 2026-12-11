@@ -1,3 +1,5 @@
+import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createEquineTeamArchetype } from "../internal/equine-equipment/createEquineTeamArchetype";
 import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
@@ -64,10 +66,8 @@ export namespace AutoMovieArchetypeEquineTeam {
       AutoMovieArchetypeCart.Dimension
     >,
     params: AutoMovieArchetypeEquineTeamPlan.IParams,
-  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeEquineTeamPlan.ITeam<
-    AutoMovieArchetypeCart.Affordance,
-    AutoMovieArchetypeCart.Dimension
-  >> {
-    return prepareArchetypeOperation(() => createEquineTeamArchetype(horses, vehicle, params));
+  ): IAutoMovieResult<AutoMovieArchetypeEquineTeamPlan.ITeam<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension>, IAutoMovieArchetypeError, AutoMovieArchetypeEquineTeamPlan.ITeam<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension> | null> {
+    const result = prepareArchetypeOperation(() => createEquineTeamArchetype(horses, vehicle, params));
+    return result.success ? result.value : result;
   }
 }
