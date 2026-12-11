@@ -92,11 +92,11 @@ export const SCENE_TUG_OF_WAR: IScene = scene(
   [
     person("ari", "m1", -MARK, 0.12, 90, [
       act("stand", { hold: READY, sway: 0 }),
-      act("pullRope", pull(29, 27), { sync: { of: "rehearsal", event: "ready" } }),
+      act("pullRope", pull(30, 28), { sync: { of: "rehearsal", event: "ready" } }),
     ]),
     person("bez", "m2", MARK, 0, -90, [
       act("stand", { hold: READY, sway: 0 }),
-      act("pullRope", pull(1, 3), { sync: { of: "rehearsal", event: "ready" } }),
+      act("pullRope", pull(0, 2), { sync: { of: "rehearsal", event: "ready" } }),
     ]),
   ],
   [

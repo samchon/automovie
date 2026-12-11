@@ -48,7 +48,7 @@ export const checkTugOfWar: checkSceneTakes.IReader = {
       const bones = performance.bones(subject);
       const feetAtGrasp = bones(grasped);
       const held = bones(heldTime);
-      for (const [side, particle] of [["Left", i === 0 ? 29 : 1], ["Right", i === 0 ? 27 : 3]] as const) {
+      for (const [side, particle] of [["Left", i === 0 ? 30 : 0], ["Right", i === 0 ? 28 : 2]] as const) {
         const lower = side === "Left" ? "left" : "right";
         const grip = action.motion.contacts.find(({ part, kind }) => part === `${lower}Hand` && kind === "grip");
         assert(grip?.support.kind === "prop" && grip.support.subject === "tug-rope");
