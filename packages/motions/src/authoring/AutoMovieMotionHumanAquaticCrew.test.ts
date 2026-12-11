@@ -253,6 +253,7 @@ describe("aquatic crew", () => {
     });
     if (!result.success)
       throw new Error(result.errors.map(({ reason }): string => reason).join("\n"));
+    assert.ok(result.value);
     return { hull: result.value, crew };
   }
 

@@ -204,19 +204,22 @@ export function retargetingRetargetHumanoidMotion(
     });
   appendNested(collector, targetValidation, (path: string): string => path);
   const result: IAutoMovieConstraintValidation = collector.toValidation();
-  if (!result.success) return result;
+  const useContacts: boolean = targetValidation.success && contactsEnabled;
+  if (!targetValidation.success &&
+    (motion === scaled || !AutoMovieEngineMotionValidation.validateMotion({ motion: scaled, skeleton: props.target }).success))
+    return { ...result, value: null };
 
   return {
     ...result,
     value: {
-      motion,
+      motion: useContacts ? motion : scaled,
       characterization: {
         source,
         target,
         rootScale,
         facing: "preserve-authored",
         romPolicy: "target-override-then-default-humanoid",
-        contactPolicy: contactsEnabled
+        contactPolicy: useContacts
           ? "pin-source-contacts"
           : "carry-joint-angles",
         requiredBones,

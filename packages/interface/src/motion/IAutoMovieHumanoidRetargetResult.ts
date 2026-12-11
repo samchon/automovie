@@ -6,8 +6,9 @@ import type { IAutoMovieMotion } from "./IAutoMovieMotion";
 /**
  * Result of retargeting. The clip and its characterization are available
  * after structural, scale, and target-ROM admission. Contact residual warnings
- * retain the admitted clip. The output clip borrows unchanged pose and expression data
- * from the source, so consumers treat it as immutable.
+ * retain the admitted clip. If pinning makes that clip invalid, its diagnostics
+ * accompany the target-valid clip with the authored joint angles. The output
+ * borrows unchanged pose and expression data from the source.
  */
 export type IAutoMovieHumanoidRetargetResult = IAutoMovieResult<
   IAutoMovieHumanoidRetargetResult.IValue | null,

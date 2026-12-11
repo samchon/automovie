@@ -48,8 +48,9 @@ export function prepareHumanObjectSettlement(
           const value: number = writer.travel(time);
           const admitted: IAutoMovieAffordanceArticulation.IInput = check(writer.articulation, value);
           if (!admitted.success) {
-            recordHumanRefusal(self, range(prop, writer, time, value, admitted.errors[0]!.reason),
-              time, prop.frame.position);
+            for (const error of admitted.errors)
+              recordHumanRefusal(self, range(prop, writer, time, value, error.reason),
+                time, prop.frame.position);
             valid = false;
             break;
           }

@@ -437,6 +437,7 @@ describe("sport aquatic triathlon closeout", () => {
         vehicle,
       });
       assert.ok(result.success, !result.success ? result.errors.map(({ reason }) => reason).join("; ") : undefined);
+      assert.ok(result.value);
       const bike = result.value;
       const reader = AutoMovieEngineEntity.prepareReader(bike);
       const prop: IAutoMovieMotionHumanPropReader = {

@@ -140,6 +140,8 @@ export function prepareHumanFlightMatArrival(
     });
   if (!response.success)
     throw flightMatArrivalRefusal("mat response", response.errors.map(({ cause }) => cause), "the declared mat cannot support this arrival within its material travel");
+  if (response.value === null)
+    throw new Error("An admitted mat response must provide its compression curve.");
   const { at }: AutoMovieEngineMotionOscillator.ISupportResponse = response.value;
 
   // Both actors use the same cubic Hermite fit of the oscillator's position
