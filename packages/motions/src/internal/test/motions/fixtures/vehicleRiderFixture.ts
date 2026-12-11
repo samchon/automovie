@@ -25,6 +25,7 @@ import {
 } from "../../../../index";
 
 import { motionActionContext } from "../motionActionContext";
+import { requireMotionValue } from "../requireMotionValue";
 import { requireArchetypeFixture } from "../../requireArchetypeFixture";
 
 /** A translated carrier and material sites for isolated riding actions. */
@@ -64,10 +65,12 @@ export namespace vehicleRiderFixture {
       z: (standing.entry.feet.left.ankle.z + standing.entry.feet.right.ankle.z - body.measure.thigh) / 2,
     };
     const seating = seated
-      ? AutoMovieMotionHumanBase.prepareSeating(
-          standing,
-          { seat: { at: seatEdge, yaw: 0, depth: 0.22 } },
-          { contact: 3.2, seated: 5.7, end: 6.7 },
+      ? requireMotionValue(
+          AutoMovieMotionHumanBase.prepareSeating(
+            standing,
+            { seat: { at: seatEdge, yaw: 0, depth: 0.22 } },
+            { contact: 3.2, seated: 5.7, end: 6.7 },
+          ),
         )
       : undefined;
     const posture: IAutoMovieMotionHumanPosture =
