@@ -6,8 +6,9 @@ import type {
 /**
  * Prepare the locating of material coordinates on a skin's triangles.
  *
- * Each surface owner's chart lays its vertices out by station and phase; a
- * triangle whose corners all belong to one owner is a triangle of that chart.
+ * Each surface owner's chart lays its vertices out by station and phase.
+ * A triangle across a port contributes only its edge or corner in that chart.
+ * A sorted index of incident corners locates a vertex in logarithmic time.
  * A coordinate lies in the triangle whose chart holds it, at its barycentric
  * weights there, or, outside every triangle, at the chart's nearest point of
  * the nearest triangle (Ericson 2005, "Real-Time Collision Detection" 5.1.5,
@@ -27,37 +28,78 @@ export function prepareLocateHumanSkinPoint(mesh: {
 }): (coord: IAutoMovieHumanMaterialCoordinate) => IAutoMovieHumanSkinPoint {
   const { coordinates, indices } = mesh;
   const triangles: number[][] = mesh.owners.map((): number[] => []);
-  for (let t: number = 0; t < indices.length / 3; ++t) {
-    const owner: number = coordinates[3 * indices[3 * t]!]!;
-    if (
-      coordinates[3 * indices[3 * t + 1]!] === owner &&
-      coordinates[3 * indices[3 * t + 2]!] === owner
-    )
-      triangles[owner]!.push(t);
+  const incident: Int32Array = new Int32Array(coordinates.length / 3).fill(-1);
+  for (let i: number = 0; i < indices.length; i += 3) {
+    const a: number = coordinates[3 * indices[i]!]!;
+    const b: number = coordinates[3 * indices[i + 1]!]!;
+    const c: number = coordinates[3 * indices[i + 2]!]!;
+    // Each owner's corners are consecutive in cyclic order. Index the
+    // first one of each run, retaining the original winding.
+    if (a === b && b === c) triangles[a]!.push(i);
+    else {
+      if (a !== c) triangles[a]!.push(i);
+      if (b !== a) triangles[b]!.push(i + 1);
+      if (c !== b) triangles[c]!.push(i + 2);
+    }
+    for (let k: number = i; k < i + 3; ++k) {
+      const v: number = indices[k]!;
+      if (incident[v] === -1) incident[v] = k;
+    }
   }
+  // Keep one incident corner per referenced vertex. The stable sort
+  // breaks ties between identical material coordinates by vertex index.
+  let count: number = 0;
+  for (const corner of incident)
+    if (corner !== -1) incident[count++] = corner;
+  const corners: Int32Array = incident.subarray(0, count);
+  function compare(corner: number, owner: number, station: number, phase: number): number {
+    const at: number = 3 * indices[corner]!;
+    return coordinates[at]! - owner || coordinates[at + 1]! - station || coordinates[at + 2]! - phase;
+  }
+  corners.sort((a: number, b: number): number => {
+    const at: number = 3 * indices[b]!;
+    return compare(a, coordinates[at]!, coordinates[at + 1]!, coordinates[at + 2]!);
+  });
   const ownerIndex: Map<string, number> = new Map(
     mesh.owners.map((name: string, index: number): [string, number] => [name, index]),
   );
   const weights: [number, number, number] = [0, 0, 0];
   return (coord: IAutoMovieHumanMaterialCoordinate): IAutoMovieHumanSkinPoint => {
     const owner: number | undefined = ownerIndex.get(coord.owner);
-    const own: number[] | undefined = owner === undefined ? undefined : triangles[owner];
-    if (own === undefined || own.length === 0)
+    if (owner === undefined || triangles[owner]!.length === 0)
       throw new Error(
         `IAutoMovieHumanPreparedSkin.locate: no triangle of surface owner "${coord.owner}"`,
       );
+    let lo: number = 0;
+    let hi: number = count;
+    while (lo < hi) {
+      const mid: number = (lo + hi) >>> 1;
+      if (compare(corners[mid]!, owner, coord.station, coord.phase) < 0) lo = mid + 1;
+      else hi = mid;
+    }
+    if (lo < count && compare(corners[lo]!, owner, coord.station, coord.phase) === 0) {
+      const k: number = corners[lo]!;
+      const i: number = k - (k % 3);
+      const unit: [number, number, number] = [0, 0, 0];
+      unit[k - i] = 1;
+      return { vertices: [indices[i]!, indices[i + 1]!, indices[i + 2]!], weights: unit };
+    }
     let best: IAutoMovieHumanSkinPoint | null = null;
     let nearest: number = Infinity;
-    for (const t of own) {
-      const a: number = indices[3 * t]!;
-      const b: number = indices[3 * t + 1]!;
-      const c: number = indices[3 * t + 2]!;
+    for (const i of triangles[owner]!) {
+      const a: number = indices[i]!;
+      const b: number = indices[i % 3 === 2 ? i - 2 : i + 1]!;
+      const c: number = indices[i % 3 === 0 ? i + 2 : i - 1]!;
+      // Collapse the foreign corners onto the last point in this chart.
+      // The closest-point edge tests then give them zero weight.
+      const second: number = coordinates[3 * b] === owner ? b : a;
+      const third: number = coordinates[3 * c] === owner ? c : second;
       const phase: number = coordinates[3 * a + 2]!;
       const ax: number = coordinates[3 * a + 1]!;
-      const bx: number = coordinates[3 * b + 1]!;
-      const cx: number = coordinates[3 * c + 1]!;
-      const by: number = phase + wrap(coordinates[3 * b + 2]! - phase);
-      const cy: number = phase + wrap(coordinates[3 * c + 2]! - phase);
+      const bx: number = coordinates[3 * second + 1]!;
+      const cx: number = coordinates[3 * third + 1]!;
+      const by: number = phase + wrap(coordinates[3 * second + 2]! - phase);
+      const cy: number = phase + wrap(coordinates[3 * third + 2]! - phase);
       const px: number = coord.station;
       const py: number = phase + wrap(coord.phase - phase);
       closest(ax, phase, bx, by, cx, cy, px, py, weights);
