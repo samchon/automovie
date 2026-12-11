@@ -1,10 +1,10 @@
+import type { IAutoMovieScheduleError } from "../errors/IAutoMovieScheduleError";
 import type { IAutoMovieIntent } from "./IAutoMovieIntent";
 import type { IAutoMovieIntentTiming } from "./IAutoMovieIntentTiming";
 import type { IAutoMovieScheduleAlignment } from "./IAutoMovieScheduleAlignment";
 import type { IAutoMovieScheduleContext } from "./IAutoMovieScheduleContext";
 import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
 import type { IAutoMovieScheduleEntry } from "./IAutoMovieScheduleEntry";
-import type { IAutoMovieScheduleError } from "../errors/IAutoMovieScheduleError";
 import type { IAutoMovieScheduleSite } from "./IAutoMovieScheduleSite";
 
 /** The production's pure laws. */
@@ -60,11 +60,12 @@ export interface IAutoMovieScheduleLaws {
   ): IAutoMovieIntentTiming;
 
   /**
-   * Observe an unresolved alignment or duplicate anchor before its part is
-   * placed. Return true to omit that part and keep walking its siblings.
+   * Observe an unresolved alignment or duplicate anchor before placement.
+   *
+   * Return true to omit that part and continue placing its siblings.
    */
   skipUnplaced?(
-    error: IAutoMovieScheduleLaws.IUnplaced,
+    error: IAutoMovieScheduleError.IDiagnostic,
     site: IAutoMovieScheduleSite,
   ): boolean;
 
@@ -101,11 +102,6 @@ export interface IAutoMovieScheduleLaws {
 
 /** Named shapes of `IAutoMovieScheduleLaws`. */
 export namespace IAutoMovieScheduleLaws {
-  /** A resolver diagnostic known before the affected part places anything. */
-  export interface IUnplaced extends Error, IAutoMovieScheduleError.IProps {
-    alternatives: readonly string[];
-  }
-
   /** The `placed` argument of `IAutoMovieScheduleLaws.until`. */
   export interface IUntilPlaced {
     /** Proposed start in film seconds. */

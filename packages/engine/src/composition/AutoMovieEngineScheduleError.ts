@@ -1,17 +1,10 @@
-import type { IAutoMovieScheduleError } from "@automovie/interface";
+import type {
+  IAutoMovieScheduleError,
+  IAutoMovieScheduleSite,
+} from "@automovie/interface";
 
-/**
- * A composition the schedule resolver cannot place, with what it could not
- * place as fields: which reference failed, on which intent, and what the
- * composition offers in its stead.
- *
- * The resolver knows only intents, anchors, events and cue tracks, so the
- * fields name those. A content package that owns the composition's meaning (who
- * performs what) turns the fields into its own author-facing refusal without
- * parsing the message, which stays the sentence it was before this type
- * existed.
- */
-export class AutoMovieEngineScheduleError extends Error {
+/** Unwind an unfinished placement to the nearest schedule boundary. */
+export class AutoMovieEngineScheduleError {
   /** Which check failed. */
   public readonly code: IAutoMovieScheduleError.Code;
 
@@ -42,17 +35,46 @@ export class AutoMovieEngineScheduleError extends Error {
   /**
    * A schedule error.
    *
-   * @param message The sentence for a reader.
+   * @param reason The sentence for a reader.
    * @param props The same facts as fields.
    */
-  public constructor(message: string, props: IAutoMovieScheduleError.IProps) {
-    super(message);
-    this.name = "AutoMovieScheduleError";
+  public constructor(
+    private readonly reason: string,
+    props: IAutoMovieScheduleError.IProps,
+  ) {
     this.code = props.code;
     this.subject = props.subject;
     this.capability = props.capability;
     this.of = props.of;
     this.value = props.value;
     this.alternatives = props.alternatives ?? [];
+  }
+
+  /** Describe the placement after its authored site is known. */
+  public describe(site: IAutoMovieScheduleSite): IAutoMovieScheduleError.IDiagnostic {
+    const choices: string = this.alternatives.join(", ");
+    return {
+      domain: "constraint",
+      kind: this.code === "index" ? "range" : "temporal",
+      severity: "error",
+      cause: "schedule",
+      path: `placements[${site.slot}].${this.code}`,
+      code: this.code,
+      value: this.value,
+      expected: choices === "" ? "an admissible reference or placement value" : choices,
+      reason: this.reason,
+      fix: choices === ""
+        ? "Correct the named placement input."
+        : `Choose an available value from ${choices}.`,
+      location: {
+        filmTime: site.start,
+        ...(this.subject === undefined ? {} : { subject: this.subject }),
+      },
+      ...(this.subject === undefined ? {} : { subject: this.subject }),
+      ...(this.capability === undefined ? {} : { capability: this.capability }),
+      ...(this.of === undefined ? {} : { of: this.of }),
+      alternatives: this.alternatives,
+      site,
+    };
   }
 }

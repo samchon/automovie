@@ -1,4 +1,7 @@
-/** Data and callback contracts shared by the ScheduleError operations. */
+import type { IAutoMovieScheduleSite } from "../motion/IAutoMovieScheduleSite";
+import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
+
+/** Diagnostic data shared by schedule operations. */
 export namespace IAutoMovieScheduleError {
   /**
    * The checks:
@@ -43,5 +46,17 @@ export namespace IAutoMovieScheduleError {
 
     /** What would have been accepted; none when absent. */
     alternatives?: readonly string[];
+  }
+
+  /** A placement missed a schedule constraint at an authored site. */
+  export interface IDiagnostic extends IAutoMovieConstraintError {
+    readonly cause: "schedule";
+    readonly code: Code;
+    readonly subject?: string;
+    readonly capability?: string;
+    readonly of?: string;
+    readonly value: string | number;
+    readonly alternatives: readonly string[];
+    readonly site: IAutoMovieScheduleSite;
   }
 }

@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
+import type { IAutoMovieScheduleError } from "../errors/IAutoMovieScheduleError";
 import type { IAutoMovieIntentTiming } from "./IAutoMovieIntentTiming";
 import type { IAutoMovieScheduleEntry } from "./IAutoMovieScheduleEntry";
 
@@ -16,11 +18,13 @@ export interface IAutoMovieScheduleContext {
   entries: readonly IAutoMovieScheduleEntry[];
 
   /**
-   * Admit the chosen timing's static cut before a production publishes
-   * its placement and return its realized duration in seconds. Absent for
-   * actions without a cut or with a proximity cut, which reads the placed action.
+   * Admit a static cut before its placement is published.
+   *
+   * The admitted duration is in seconds. Proximity cuts use the placed action.
    */
-  checkCut?: (timing: IAutoMovieIntentTiming) => number;
+  checkCut?: (
+    timing: IAutoMovieIntentTiming,
+  ) => IAutoMovieResult<number, IAutoMovieScheduleError.IDiagnostic, null>;
 
   /**
    * Place a subject's actions that a parallel group declares but has not placed

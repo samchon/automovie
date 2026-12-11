@@ -4,11 +4,13 @@ import type {
   IAutoMovieIntent,
   IAutoMovieIntentTiming,
   IAutoMovieMotionEvent,
+  IAutoMovieResult,
   IAutoMovieScheduleContext,
   IAutoMovieScheduleCue,
   IAutoMovieScheduleCut,
   IAutoMovieScheduleEntry,
   IAutoMovieScheduleError,
+  IAutoMovieScheduleSite,
   IAutoMovieScheduleWalk,
 } from "@automovie/interface";
 
@@ -41,6 +43,14 @@ export namespace AutoMovieEngineSchedulePlace {
     walk: IAutoMovieScheduleWalk.IWalk,
     intent: IAutoMovieIntent,
     reserveIndex: () => number = (): number => walk.entries.length,
+    site: (start: number) => IAutoMovieScheduleSite = (start) => ({
+      placement: { type: "intent", intent },
+      slot: walk.entries.length,
+      start,
+      ...(intent.until?.type === "anchor-event"
+        ? { ordinal: intent.until.index ?? 0 }
+        : {}),
+    }),
   ): (start: number) => number {
     const who: Pick<IAutoMovieScheduleError.IProps, "subject" | "capability"> =
       {
@@ -80,9 +90,17 @@ export namespace AutoMovieEngineSchedulePlace {
         ...(intent.until === undefined || intent.until.type === "proximity"
           ? {}
           : {
-              checkCut: (timing: IAutoMovieIntentTiming): number => {
-                checked = cutOf(timing, start, context);
-                return checked?.time ?? timing.duration;
+              checkCut: (
+                timing: IAutoMovieIntentTiming,
+              ): IAutoMovieResult<number, IAutoMovieScheduleError.IDiagnostic, null> => {
+                checked = undefined;
+                try {
+                  checked = cutOf(timing, start, context);
+                  return { success: true, value: checked?.time ?? timing.duration };
+                } catch (error) {
+                  if (!(error instanceof AutoMovieEngineScheduleError)) throw error;
+                  return { success: false, value: null, errors: [error.describe(site(start))] };
+                }
               },
             }),
         ...(walk.demand === undefined ? {} : { demand: walk.demand }),

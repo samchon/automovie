@@ -9,6 +9,7 @@ import type {
   IAutoMovieSchedule,
   IAutoMovieScheduleContext,
   IAutoMovieScheduleEntry,
+  IAutoMovieScheduleError,
   IAutoMovieScheduleLaws,
   IAutoMovieScheduleSite,
   IAutoMovieScheduleWalk,
@@ -253,53 +254,18 @@ export namespace AutoMovieEngineSchedule {
   }
 
   /**
-   * Place a composition on the film clock with the production's pure laws.
+   * Place a composition on the film clock.
    *
    * The walk is depth first in declaration order. A sequence starts each part
    * at the previous part's end; a parallel group starts every part at its own
-   * start and ends at the latest end; `at` starts its part at the named
-   * anchor's contact instant (its start when the timing gives no contact) plus
-   * the offset, and the walk continues after the later of the cursor and that
-   * part's end. An `at` that names an `event` reads that instant of the anchor,
-   * which may then be a cue track of the laws, and one that names `align` asks
-   * the laws' `align` when its part must start for that instant of the part's
-   * first intent to fall there. An intent with `until` ends at its cut (a share
-   * of its duration, the local second of a named event, or the
-   * share at which the `until` law finds a proximity) and drops a contact after
-   * the cut; a proximity the law reports as never met leaves the intent uncut,
-   * so it runs to its end, while laws with no `until` at all cannot place a
-   * proximity cut and throw; the entry records the cut, and the entry the next
-   * part of a sequence places there records it as `interruptedBy`. For each
-   * intent the production's `timing` gives its duration and optional contact
-   * offset, then `outcome` and `state` read the entries placed so far, so an
-   * outcome may depend on earlier state. Intents are retained by reference;
-   * cuts are read as their tagged variants. Callers keep shared intent and
-   * state records stable. Pure laws and unchanged inputs give the same
-   * schedule.
+   * start and ends at the latest end. An alignment reads a placed event or cue
+   * and applies the authored offset. A cut drops events past its realized end
+   * and records the next sequence entry that interrupts it. Outcome and state
+   * callbacks read entries already placed. Callers keep the referenced intents
+   * and state records stable.
    *
-   * @param composition The composition.
-   * @param laws The production's pure timing, outcome and state functions.
-   * @returns The placed entries ordered by start time and the total duration.
-   */
-  export function resolve(
-    composition: IAutoMovieComposition,
-    laws: IAutoMovieScheduleLaws,
-  ): IAutoMovieSchedule {
-    const result = resolveResult(composition, laws);
-    if (result.success) return result.value;
-    const failure: PlacementError = result.errors[0]!;
-    throw failure.cause === "callback" ? failure.value : failure.diagnostic;
-  }
-
-  /**
-   * Place a composition and retain the unrecoverable placement finding through
-   * nested demands.
-   *
-   * @param composition The authored placement tree, in declaration order.
-   * @param laws The production's callbacks and cue tracks.
-   * @returns The same schedule as `resolve` on success. Each failure exposes a
-   *   typed finding with the authored site and its diagnosis or thrown value.
-   *   Its value keeps every completed placement, or is null when none played.
+   * A failed placement retains the authored site even through nested demands.
+   * Its value keeps every completed placement, or is null when none played.
    */
   export function resolveResult(
     composition: IAutoMovieComposition,
@@ -318,14 +284,9 @@ export namespace AutoMovieEngineSchedule {
   }
 
   /** A placement's own constraint or its authored callback failure. */
-  export type PlacementError = IPlacementDiagnosis | IPlacementCallbackError;
-
-  /** A constraint the schedule rejected at a known authored placement. */
-  export interface IPlacementDiagnosis extends IAutoMovieConstraintError {
-    cause: "schedule";
-    diagnostic: AutoMovieEngineScheduleError;
-    site: IAutoMovieScheduleSite;
-  }
+  export type PlacementError =
+    | IAutoMovieScheduleError.IDiagnostic
+    | IPlacementCallbackError;
 
   /** A production operation failed while placing the indicated node. */
   export interface IPlacementCallbackError extends IAutoMovieConstraintError {
@@ -721,7 +682,12 @@ export namespace AutoMovieEngineSchedule {
     if (node.type === "intent")
       return located(
         walk, node, walk.slot++,
-        AutoMovieEngineSchedulePlace.prepareIntent(walk, node.intent, walk.reserveIndex),
+        AutoMovieEngineSchedulePlace.prepareIntent(
+          walk,
+          node.intent,
+          walk.reserveIndex,
+          () => walk.site!(),
+        ),
       );
     if (node.type === "sequence") {
       const advance: IAdvance = prepareAdvance(walk, node.parts);
@@ -801,29 +767,16 @@ export namespace AutoMovieEngineSchedule {
       } catch (error) {
         if (error instanceof AutoMovieEngineScheduleError) {
           const site: IAutoMovieScheduleSite = walk.site();
+          const finding: IAutoMovieScheduleError.IDiagnostic = error.describe(site);
           if (
             ((error.code === "duplicate" && node.type === "intent" &&
               !walk.entries.some((entry: IAutoMovieScheduleEntry): boolean => entry.intent === node.intent)) ||
               (node.type === "at" &&
                 (error.code === "anchor" || error.code === "event" || error.code === "index"))) &&
-            walk.laws.skipUnplaced?.(error, site) === true
+            walk.laws.skipUnplaced?.(finding, site) === true
           )
             return start;
-          const choices: string = error.alternatives.join(", ");
-          throw new Failure({
-            domain: "constraint",
-            kind: error.code === "index" ? "range" : "temporal",
-            severity: "error",
-            cause: "schedule",
-            path: `placements[${site.slot}].${error.code}`,
-            value: error.value,
-            expected: choices === "" ? "an admissible reference or placement value" : choices,
-            reason: error.message,
-            fix: choices === "" ? "Correct the named placement input." : `Choose an available value from ${choices}.`,
-            location: { filmTime: site.start, ...(error.subject === undefined ? {} : { subject: error.subject }) },
-            diagnostic: error,
-            site,
-          });
+          throw new Failure(finding);
         }
         throw error;
       } finally {

@@ -4,7 +4,6 @@ import type { IAutoMovieCheckLegality, IAutoMovieEvaluateSchedule, IAutoMovieInt
 import { describe, test } from "vitest";
 import { AutoMovieEngineComposition } from "./AutoMovieEngineComposition";
 import { AutoMovieEngineSchedule } from "./AutoMovieEngineSchedule";
-import { AutoMovieEngineScheduleError } from "./AutoMovieEngineScheduleError";
 
 describe("AutoMovieEngineSchedule.prepareAdvanceGrid", (): void => {
   /**
@@ -337,8 +336,8 @@ describe("AutoMovieEngineSchedule played cues", (): void => {
       anchor: string,
       index: number,
       until?: IAutoMovieIntent["until"],
-    ): IAutoMovieSchedule {
-      return AutoMovieEngineSchedule.resolve(
+    ): AutoMovieEngineSchedule.PlacementResult {
+      return AutoMovieEngineSchedule.resolveResult(
         AutoMovieEngineComposition.sequence(
           { ...source, ...(until === undefined ? {} : { until }) },
           AutoMovieEngineComposition.at(anchor, response, 0, {
@@ -362,37 +361,37 @@ describe("AutoMovieEngineSchedule played cues", (): void => {
       );
     }
 
-    const full: IAutoMovieSchedule = resolve("seat", 1);
-    assert.deepEqual(full.entries[1]!.start, 1.5, "second played contact");
-    const exact: IAutoMovieSchedule = resolve("seat", 0, {
+    const full = resolve("seat", 1);
+    assert.ok(full.success);
+    assert.deepEqual(full.value.entries[1]!.start, 1.5, "second played contact");
+    const exact = resolve("seat", 0, {
       type: "event",
       event: "contact",
     });
-    assert.deepEqual(exact.entries[1]!.start, 0.5, "contact at the exact cut");
-    assert.deepEqual(exact.entries[0]!.events, [
+    assert.ok(exact.success);
+    assert.deepEqual(exact.value.entries[1]!.start, 0.5, "contact at the exact cut");
+    assert.deepEqual(exact.value.entries[0]!.events, [
         { name: "contact", time: 0.5 },
         { name: "contact", time: 1.5 },
       ], "stored timing stays planned");
 
-    let absent: boolean = false;
-    try {
-      resolve("seat", 0, { type: "share", ratio: 0.125 });
-    } catch (error: unknown) {
-      absent =
-        error instanceof AutoMovieEngineScheduleError &&
-        error.code === "event" &&
-        error.of === "seat" &&
-        !error.alternatives.includes("contact");
-    }
-    assert.ok(absent, "cut abandons the planned contact");
+    const absent = resolve("seat", 0, { type: "share", ratio: 0.125 });
+    assert.ok(!absent.success, "cut abandons the planned contact");
+    const error = absent.errors[0]!;
+    assert.equal(Object.getPrototypeOf(error), Object.prototype);
+    assert.ok(error.cause === "schedule" &&
+      error.code === "event" &&
+      error.of === "seat" &&
+      !error.alternatives.includes("contact"));
 
-    assert.throws(() =>
-      resolve("seat", 1, { type: "event", event: "contact" }), "abandoned later occurrence has no index");
-    const authored: IAutoMovieSchedule = resolve("intended-seat", 0, {
+    const later = resolve("seat", 1, { type: "event", event: "contact" });
+    assert.ok(!later.success, "abandoned later occurrence has no index");
+    const authored = resolve("intended-seat", 0, {
       type: "share",
       ratio: 0.125,
     });
-    assert.deepEqual(authored.entries[1]!.start, 0.5, "authored cue track is still usable");
+    assert.ok(authored.success);
+    assert.deepEqual(authored.value.entries[1]!.start, 0.5, "authored cue track is still usable");
   });
 });
 
@@ -404,8 +403,8 @@ describe("AutoMovieEngineSchedule.resolveResult index events", (): void => {
    *
    * Scenarios:
    *
-   * 1. A part aligned to a 2 s kick anchored "k" with `index` 1 and no event throws
-   *    an `AutoMovieEngineScheduleError` of code `index` whose value is 1 and
+   * 1. A part aligned to a 2 s kick anchored "k" with `index` 1 and no event
+   *    returns a diagnostic of code `index` whose value is 1 and
    *    whose `of` is "k".
    * 2. The same part aligned with the event `impact` and `index` 0 starts at the
    *    kick's impact, 1.0 s.
@@ -435,25 +434,22 @@ describe("AutoMovieEngineSchedule.resolveResult index events", (): void => {
     const step: IAutoMovieIntent = { subject: "b", capability: "step" };
 
     // 1. An index with no event.
-    let caught: unknown = undefined;
-    try {
-      AutoMovieEngineSchedule.resolve(
-        AutoMovieEngineComposition.sequence(
-          kick,
-          AutoMovieEngineComposition.at("k", step, 0, { index: 1 }),
-        ),
-        laws,
-      );
-    } catch (error) {
-      caught = error;
-    }
-    assert.ok(caught instanceof AutoMovieEngineScheduleError &&
-        caught.code === "index" &&
-        caught.value === 1 &&
-        caught.of === "k", `an index with no event is refused on code index (${String(caught)})`);
+    const refused = AutoMovieEngineSchedule.resolveResult(
+      AutoMovieEngineComposition.sequence(
+        kick,
+        AutoMovieEngineComposition.at("k", step, 0, { index: 1 }),
+      ),
+      laws,
+    );
+    assert.ok(!refused.success);
+    const finding = refused.errors[0]!;
+    assert.ok(finding.cause === "schedule" &&
+        finding.code === "index" &&
+        finding.value === 1 &&
+        finding.of === "k", "an index with no event is refused on code index");
 
     // 2. The same alignment naming its event.
-    const placed: IAutoMovieSchedule = AutoMovieEngineSchedule.resolve(
+    const placed = AutoMovieEngineSchedule.resolveResult(
       AutoMovieEngineComposition.parallel(
         kick,
         AutoMovieEngineComposition.at("k", step, 0, {
@@ -463,7 +459,8 @@ describe("AutoMovieEngineSchedule.resolveResult index events", (): void => {
       ),
       laws,
     );
-    const start: number | undefined = placed.entries.find(
+    assert.ok(placed.success);
+    const start: number | undefined = placed.value.entries.find(
       (e: IAutoMovieScheduleEntry): boolean => e.intent.subject === "b",
     )?.start;
     assert.ok(start !== undefined && Math.abs(start - 1) < 1e-12, `aligned to the impact the step starts at 1.0 s (${start})`);
@@ -488,7 +485,7 @@ describe("AutoMovieEngineSchedule.resolveResult index events", (): void => {
     assert.equal(diagnosis.value?.end, 2);
     assert.deepEqual(diagnosis.value?.entries.map(({ intent }) => intent), [kick]);
     const placement = diagnosis.errors[0]!;
-    assert.ok(placement.cause === "schedule" && placement.diagnostic.code === "index" &&
+    assert.ok(placement.cause === "schedule" && placement.code === "index" &&
       placement.site.placement === alignment && placement.site.slot === 2 &&
       placement.site.start === 2 && placement.site.ordinal === 3, "demand retains the failing alignment");
     const payload = new Error("track unavailable");
@@ -548,7 +545,7 @@ describe("AutoMovieEngineSchedule realized anchors", (): void => {
           : { duration: 2 },
       realizedEnd: (entry) => (entry.intent === lead ? 1.25 : undefined),
     };
-    const schedule = AutoMovieEngineSchedule.resolve(
+    const placed = AutoMovieEngineSchedule.resolveResult(
       AutoMovieEngineComposition.parallel(
         lead,
         AutoMovieEngineComposition.at("carrier", follower, 0),
@@ -562,6 +559,8 @@ describe("AutoMovieEngineSchedule realized anchors", (): void => {
       ),
       laws,
     );
+    assert.ok(placed.success);
+    const schedule = placed.value;
     assert.equal(
       schedule.entries.find((entry) => entry.intent === follower)?.start,
       0,
@@ -591,7 +590,7 @@ describe("AutoMovieEngineSchedule realized anchors", (): void => {
     assert.deepEqual(missing.value?.entries.map(({ intent }) => intent), [lead]);
     const placement = missing.errors[0]!;
     assert.ok(placement.cause === "schedule");
-    assert.equal(placement.diagnostic.code, "index");
+    assert.equal(placement.code, "index");
     assert.equal(placement.site.ordinal, 1);
     assert.equal(placement.site.placement, alignment);
 
@@ -612,6 +611,5 @@ describe("AutoMovieEngineSchedule realized anchors", (): void => {
     assert.equal(callback.site.slot, 1);
     assert.equal(callback.site.start, 0);
     assert.equal(callback.site.ordinal, 1);
-    assert.throws(() => AutoMovieEngineSchedule.resolve(composition, throwing), (caught) => caught === payload);
   });
 });
