@@ -376,18 +376,6 @@ export namespace AutoMovieEngineCurve {
    * @returns Finite finer length and observed difference in millimetres, or the
    * findings from a refused original derivative, chart or quadrature step.
    */
-  export function measureCurveLengthResult64<ErrorT extends IAutoMovieError = never>(
-    pieces: readonly (IAutoMovieMeasureCurveLength64.IPiece | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>)[],
-    subdivisions: number = 1,
-  ): IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null> {
-    return implementation.measureCurveLength64(pieces, subdivisions);
-  }
-
-  /**
-   * Measure curve length using the original direct and checked signatures.
-   *
-   * @deprecated Use {@link measureCurveLengthResult64} for new calls.
-   */
   export function measureCurveLength64<ErrorT extends IAutoMovieError>(
     pieces: readonly IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>[],
     subdivisions: number,
@@ -402,7 +390,7 @@ export namespace AutoMovieEngineCurve {
     subdivisions: number = 1,
     checked?: true,
   ): IAutoMovieCurveLengthMeasurement64 | IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null> {
-    const result = measureCurveLengthResult64(pieces, subdivisions);
+    const result = implementation.measureCurveLength64(pieces, subdivisions);
     if (checked === true) return result;
     if (!result.success)
       throw new Error(result.errors.map(({ reason }) => reason).join("\n"));

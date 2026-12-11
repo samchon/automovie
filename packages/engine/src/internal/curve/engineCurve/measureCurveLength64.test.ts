@@ -63,7 +63,7 @@ describe("measureCurveLength64", () => {
           : { success: true, value: [3, 4, 0] };
       },
     };
-    const result = AutoMovieEngineCurve.measureCurveLengthResult64([piece], 4);
+    const result = AutoMovieEngineCurve.measureCurveLength64([piece], 4, true);
     assert.strictEqual(result, refusal);
     assert.deepEqual(sampled.slice(0, 2), [0, 1]);
     assert.equal(sampled.length, 3);
@@ -72,12 +72,12 @@ describe("measureCurveLength64", () => {
   test("keeps the ordinary quadrature values for admitted original derivatives", () => {
     const piece = constant(0, 2, [3, 4, 0]);
     const expected = AutoMovieEngineCurve.measureCurveLength64([piece], 4);
-    const actual = AutoMovieEngineCurve.measureCurveLengthResult64([
+    const actual = AutoMovieEngineCurve.measureCurveLength64([
       {
         domain: piece.domain,
         derivative: (parameter) => ({ success: true, value: piece.derivative(parameter) }),
       },
-    ], 4);
+    ], 4, true);
     assert.deepEqual(actual, { success: true, value: expected });
   });
 
@@ -92,7 +92,7 @@ describe("measureCurveLength64", () => {
         ? { success: true, value: [3, 4, 0], warnings: [warning] }
         : { success: true, value: [3, 4, 0] },
     };
-    const result = AutoMovieEngineCurve.measureCurveLengthResult64([piece]);
+    const result = measureCurveLength64([piece]);
     const measured = requireGeometryValue(result);
     assert.ok(Math.abs(measured.lengthMm - 10) < 1e-12);
     assert.deepEqual(result.warnings, [warning]);

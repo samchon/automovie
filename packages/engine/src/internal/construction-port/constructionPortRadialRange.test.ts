@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
+import { constructionPortRadialRange } from "./constructionPortRadialRange";
 
 const loop: IAutoMovieConstructionPortLoop = {
   centre: { station: 0, phase: 0 },
@@ -11,10 +12,10 @@ const loop: IAutoMovieConstructionPortLoop = {
   sense: 1,
 };
 
-describe("constructionPortRadialRangeResult", () => {
+describe("constructionPortRadialRange", () => {
   test("retains the conservative finite station bound along the positive radial axis", () => {
     const maximum = requireGeometryValue(
-      AutoMovieEngineConstruction.constructionPortRadialRangeResult(
+      constructionPortRadialRange(
         loop, 0, [-2000, 2000], [-1, 1], 1,
       ),
     );
@@ -26,7 +27,7 @@ describe("constructionPortRadialRangeResult", () => {
   });
 
   test("reports an original control beyond the station bound", () => {
-    const result = AutoMovieEngineConstruction.constructionPortRadialRangeResult(
+    const result = constructionPortRadialRange(
       loop, 0, [-2000, 2000], [-1, 1], 3,
     );
     assert.ok(!result.success);

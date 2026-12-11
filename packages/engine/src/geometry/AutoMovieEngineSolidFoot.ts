@@ -1,7 +1,5 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieSolidFoot,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
@@ -40,22 +38,8 @@ export namespace AutoMovieEngineSolidFoot {
    * @param guess Chart point to start from, `[u, v]`, in the landmark's region.
    * @param tolerance Largest tangential residual `|r . S_u| / |S_u|` and `|r .
    *   S_v| / |S_v|` accepted, mm.
-   * @returns The foot, or a successful null when Newton does not converge within
+   * @returns The foot, or null when Newton does not converge within
    *   {@link STEPS} or the chart degenerates (a vanishing derivative).
-   */
-  export function ofResult(
-    surface: IAutoMovieSolidSurface,
-    q: Readonly<AutoMovieVector3Tuple>,
-    guess: readonly [number, number],
-    tolerance: number,
-  ): IAutoMovieResult<IAutoMovieSolidFoot.IFoot | null, IAutoMovieGeometryError, null> {
-    return solidFootOf(surface, q, guess, tolerance);
-  }
-
-  /**
-   * Read the foot with the original nullable signature.
-   *
-   * @deprecated Use {@link ofResult} to receive original surface findings.
    */
   export function of(
     surface: IAutoMovieSolidSurface,
@@ -63,6 +47,6 @@ export namespace AutoMovieEngineSolidFoot {
     guess: readonly [number, number],
     tolerance: number,
   ): IAutoMovieSolidFoot.IFoot | null {
-    return ofResult(surface, q, guess, tolerance).value;
+    return solidFootOf(surface, q, guess, tolerance).value;
   }
 }

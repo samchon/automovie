@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { solidDomainJet } from "../solid-trace/solidDomainJet";
-import { AutoMovieEngineSolidFoot } from "../../geometry/AutoMovieEngineSolidFoot";
+import { solidFootOf } from "../solid-join/solidFootOf";
 import { createConstructionSeedsMeet } from "./createConstructionSeedsMeet";
 import { createConstructionSeedsNearest } from "./createConstructionSeedsNearest";
 import { emitConstructionSeedTrace } from "./emitConstructionSeedTrace";
@@ -64,7 +64,7 @@ export function createConstructionSeedsAlong(
     let initialMode: "warm-foot" | "cold-foot" | "coarse" =
       guess === null ? "cold-foot" : "warm-foot";
     let initial: [number, number] = start;
-    let sampledFoot = AutoMovieEngineSolidFoot.ofResult(
+    let sampledFoot = solidFootOf(
       host,
       p,
       start,
@@ -78,7 +78,7 @@ export function createConstructionSeedsAlong(
         initial = cold.value;
         initialMode = "cold-foot";
         if (initial[0] !== start[0] || initial[1] !== start[1]) {
-          sampledFoot = AutoMovieEngineSolidFoot.ofResult(host, p, initial, tolerance);
+          sampledFoot = solidFootOf(host, p, initial, tolerance);
           observe(sampledFoot);
         }
       }

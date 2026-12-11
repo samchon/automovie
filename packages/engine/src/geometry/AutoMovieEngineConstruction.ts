@@ -314,27 +314,6 @@ export namespace AutoMovieEngineConstruction {
    * level root only at the omitted boundary need not remain bracketed; no claim
    * of complete finite-input support or root-branch uniqueness is made.
    */
-  export function constructionPortRadialRangeResult(
-    loop: IAutoMovieConstructionPortLoop,
-    clock: number,
-    station: readonly [number, number],
-    phase: readonly [number, number],
-    originalShare: number,
-  ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
-    return constructionPortRadialRangeImplementation(
-      loop,
-      clock,
-      station,
-      phase,
-      originalShare,
-    );
-  }
-
-  /**
-   * Read the radial range with the original numeric signature.
-   *
-   * @deprecated Use {@link constructionPortRadialRangeResult} to receive geometry findings.
-   */
   export function constructionPortRadialRange(
     loop: IAutoMovieConstructionPortLoop,
     clock: number,
@@ -342,7 +321,13 @@ export namespace AutoMovieEngineConstruction {
     phase: readonly [number, number],
     originalShare: number,
   ): number {
-    const result = constructionPortRadialRangeResult(loop, clock, station, phase, originalShare);
+    const result = constructionPortRadialRangeImplementation(
+      loop,
+      clock,
+      station,
+      phase,
+      originalShare,
+    );
     if (!result.success) throw new Error(readGeometryFailureReason(result));
     return result.value;
   }
