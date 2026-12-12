@@ -14,8 +14,9 @@ import {
 import * as THREE from "three";
 
 /**
- * Compare GPU and scene queries on a translated and rotated three-vertex
- * patch. The scale acts around a rotated pivot after a live relative morph.
+ * Compare GPU and scene queries on a translated and rotated patch and a
+ * shoulder-height strip. The scale acts around a rotated pivot after a live
+ * relative morph. A near half turn makes errors in pivot cancellation visible.
  */
 export function checkSkinReadback(): number[] {
   const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer();
@@ -31,7 +32,7 @@ export function checkSkinReadback(): number[] {
   try {
     for (const method of ["linear", "dual-quaternion"] as const) {
       const mesh: IAutoMovieMesh = {
-        positions: [0.5, 1.25, 0, 0.25, 1, 0.25, 0.5, 1, 0.25],
+        positions: [0.5, 1.75, 0, 0.25, 1.5, 0.25, 0.5, 1.5, 0.25],
         indices: [0, 1, 2],
         normals: null,
         uvs: null,
@@ -47,6 +48,20 @@ export function checkSkinReadback(): number[] {
           weights: [1, 0, 0, 0, 1, 0, 0, 0, 0.25, 0.75, 0, 0],
         },
       };
+      // Sweep the second influence across both choices of DQ pivot. Each
+      // section is a triangle so every sample reaches the indexed draw.
+      for (let section: number = 0; section <= 128; ++section) {
+        const weight: number = section / 128;
+        for (let corner: number = 0; corner < 3; ++corner) {
+          mesh.indices!.push(mesh.positions.length / 3);
+          mesh.positions.push(0.125 + section / 512, 1.5 + (corner === 0 ? 0.125 : 0), corner / 16);
+          // A live target on every triangle keeps the patch in a single
+          // morph region and preserves the analytic first vertex.
+          mesh.targets![0]!.positions.push(0, 1 / 32, 0);
+          mesh.skin!.boneIndices.push(1, 0, 0, 0);
+          mesh.skin!.weights.push(1 - weight, weight, 0, 0);
+        }
+      }
       const model: IAutoMovieModel = {
         id: "patch",
         name: null,
@@ -70,7 +85,7 @@ export function checkSkinReadback(): number[] {
             parent: "hips",
             rest: {
               ...rest,
-              translation: { x: 0.25, y: 1, z: 0 },
+              translation: { x: 0.25, y: 1.5, z: 0 },
               rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
             },
             constraint: { flexion: null, abduction: null, twist: null },
@@ -97,7 +112,14 @@ export function checkSkinReadback(): number[] {
             scale: { x: 1.5, y: 0.5, z: 1.25 },
           }],
         };
-        for (const pose of [neutral, scaled, neutral, scaled]) {
+        const turns: IAutoMoviePose[] = Array.from(
+          { length: 55 },
+          (_, step: number): IAutoMoviePose => ({
+            ...neutral,
+            helpers: [{ bone: "leftUpperArmBack", twist: 125 + step, abduction: 15, flexion: 10 }],
+          }),
+        );
+        for (const pose of [neutral, scaled, ...turns, neutral, scaled]) {
           instance.applyPose(pose);
           const part: THREE.SkinnedMesh = instance.model.parts.get("skin") as THREE.SkinnedMesh;
           part.morphTargetInfluences![0] = 0.5;
@@ -106,12 +128,12 @@ export function checkSkinReadback(): number[] {
               const gpu: THREE.Vector3 = new THREE.Vector3().fromArray(xyz, 3 * i);
               const cpu: THREE.Vector3 = piece.getVertexPosition(i, new THREE.Vector3());
               errors.push(gpu.distanceTo(cpu));
-              if (i === 0) {
-                // The morphed point (0.5, 1.375, 0) has displacement
+              if (i === 0 && (pose === neutral || pose === scaled)) {
+                // The morphed point (0.5, 1.875, 0) has displacement
                 // (0.25, 0.375, 0) from the pivot. Rest X points along +Y.
                 const expected: THREE.Vector3 = pose === neutral
-                  ? new THREE.Vector3(0.5, 1.375, 0)
-                  : new THREE.Vector3(0.375, 1.5625, 0);
+                  ? new THREE.Vector3(0.5, 1.875, 0)
+                  : new THREE.Vector3(0.375, 2.0625, 0);
                 errors.push(gpu.distanceTo(expected));
               }
             }
