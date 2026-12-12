@@ -27,9 +27,11 @@ const canonical = AutoMovieHumanCanonicalBody.prepare(person.params, {
   mass: person.mass,
 });
 const body = AutoMovieMotionHumanBody.create(canonical.skeleton, canonical.profile, canonical.anthropometry);
-const cartonModel = AutoMovieArchetypeBox.create({
+const box = AutoMovieArchetypeBox.create({
   id: "carton", width: 0.43, height: 0.33, depth: 0.36, sideHandles: true,
 });
+if (!box.success) throw new Error("Cannot build the exchange carton", { cause: box.errors });
+const cartonModel = box.value;
 const carton = AutoMovieMotionHumanObject.prop("carton", cartonModel, {
   at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0,
 });
