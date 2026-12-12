@@ -27,7 +27,10 @@ export function prepareHumanMandibularClearance(
   lining: Uint8Array,
   jawWeights: Float64Array,
   free: Int32Array,
-): ((v: number, rigid: readonly number[], carried: readonly number[], soft: Float64Array) => void) | null {
+): ((
+  v: number, point: readonly number[], carried: readonly number[], soft: Float64Array,
+  place: (point: readonly number[], out: number[]) => void,
+) => void) | null {
   const bound: Uint8Array = lining.slice();
   for (const v of free) bound[v] = 0;
   const remap: Map<number, number> = new Map();
@@ -67,10 +70,16 @@ export function prepareHumanMandibularClearance(
   const depths: Map<number, IDepth> = new Map();
   const line: number = mouth.stomion / 1000;
   const height: number = mouth.lower / 1000;
-  return (v: number, rigid: readonly number[], carried: readonly number[], soft: Float64Array): void => {
+  const moved: number[] = [0, 0, 0];
+  return (
+    v: number, point: readonly number[], carried: readonly number[], soft: Float64Array,
+    place: (point: readonly number[], out: number[]) => void,
+  ): void => {
     const i: number = 3 * v;
     const y: number = positions[i + 1]!;
     if (y >= line) return;
+    const rigid: readonly number[] = jawWeights[v] === 1 ? carried : moved;
+    if (rigid === moved) place(point, moved);
     const dx: number = carried[0]! - rigid[0]! + soft[i]!;
     const dy: number = carried[1]! - rigid[1]! + soft[i + 1]!;
     const dz: number = carried[2]! - rigid[2]! + soft[i + 2]!;
@@ -91,7 +100,7 @@ export function prepareHumanMandibularClearance(
     }
     // Blend back to the requested shift where at most half the gap
     // is consumed. The full bound applies before the shift reaches it.
-    const { gap, support } = depth;
+    const { gap, support }: IDepth = depth;
     if (gap >= reach) return;
     const relief: number = support * smoothstep5(2 - gap / travel) *
       (1 - gap / Math.hypot(gap, travel));
