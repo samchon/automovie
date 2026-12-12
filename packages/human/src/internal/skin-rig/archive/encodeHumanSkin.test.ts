@@ -20,8 +20,10 @@ import { createHumanSkinTubeMesh } from "../../test/skin-rig/createHumanSkinTube
 describe("prepared skin archive", (): void => {
   const mesh: IAutoMovieConstructionRealization.IMesh = createHumanSkinTubeMesh();
   const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
+  const face: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
+  const { tip, tipTop, molars, dorsum } = face.mouth.tongue;
   const options: Skin.IPrepareOptions = {
-    ...createHumanSkinTubeFace(),
+    ...face,
     // A meridian of each globe, from the pupil to the posterior pole.
     eyePieces: [
       {
@@ -35,11 +37,22 @@ describe("prepared skin archive", (): void => {
         indices: [0, 1, 2],
       },
     ],
-    mouthPieces: [{
-      name: "mouth.teeth.lower",
-      positions: [0.09, 1.52, 0.01, 0.1, 1.52, 0, 0.09, 1.53, -0.01],
-      indices: [0, 1, 2],
-    }],
+    mouthPieces: [
+      {
+        name: "mouth.teeth.lower",
+        positions: [0.09, 1.52, 0.01, 0.1, 1.52, 0, 0.09, 1.53, -0.01],
+        indices: [0, 1, 2],
+      },
+      {
+        name: "mouth.tongue",
+        positions: [
+          tip / 1000, tipTop / 1000, 0,
+          molars / 1000, dorsum / 1000, -0.002,
+          molars / 1000, dorsum / 1000, 0.002,
+        ],
+        indices: [0, 1, 2],
+      },
+    ],
   };
   const maximumBytes: number = 64 * 1024 ** 2;
   const identity: string = Skin.identity(mesh, frames, options);
@@ -95,6 +108,7 @@ describe("prepared skin archive", (): void => {
     assert.deepEqual(b.partPositions("eye.globe"), a.partPositions("eye.globe"));
     assert.deepEqual(b.partPositions("eye.globe.mirror"), a.partPositions("eye.globe.mirror"));
     assert.deepEqual(b.partPositions("mouth.teeth.lower"), a.partPositions("mouth.teeth.lower"));
+    assert.deepEqual(b.partPositions("mouth.tongue"), a.partPositions("mouth.tongue"));
     assert.deepEqual(b.skinPoint(point), a.skinPoint(point));
     assert.deepEqual(b.skinPoint(offset), a.skinPoint(offset));
     assert.equal(b.stats.bindPreparations, 0);
@@ -170,6 +184,7 @@ describe("prepared skin archive", (): void => {
       eyePieces: options.eyePieces,
       mouth: options.mouth,
       onStage: (): void => assert.fail("Hashing must not prepare the skin"),
+      onContactProgress: (): void => assert.fail("Hashing must not bake contact"),
     }), identity);
     for (const key of ["positions", "coordinates", "indices"] as const) {
       const values: number[] = mesh[key].slice();
@@ -193,7 +208,12 @@ describe("prepared skin archive", (): void => {
       { faceLandmarks: createHumanSkinTubeFace(2).faceLandmarks },
       { mouthPieces: [] },
       { eyePieces: [] },
-      { mouthPieces: [{ ...options.mouthPieces![0]!, indices: [1, 2, 0] }] },
+      {
+        mouthPieces: [
+          { ...options.mouthPieces![0]!, indices: [1, 2, 0] },
+          options.mouthPieces![1]!,
+        ],
+      },
     ]) assert.notEqual(Skin.identity(mesh, frames, { ...options, ...change }), identity);
   });
 
@@ -205,7 +225,7 @@ describe("prepared skin archive", (): void => {
   test("changes the archive version with prepared output", (): void => {
     assert.deepEqual(
       [Skin.version, createHash("sha256").update(bytes).digest("hex")],
-      [4, "acbba06845228b99a43f03a22238023e4cb5ebb206116bc0b1e7975bed12ec5b"],
+      [5, "32b818a8ac60275031988cbf1151b6ed5041292703232ca40f0ecdbdc3d5d368"],
     );
   });
 });

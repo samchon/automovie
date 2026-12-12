@@ -16,7 +16,7 @@ The alias exposes the preparer's own options. The figure builder supplies the mo
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-Preparation uses the revision for the model id and the skeleton id to resolve poses. The capture matrices vary the blend, correctives and contact while retaining the same anatomy. The mouth locates the jaw and tongue even without separate tooth meshes. The face landmarks register the expression targets. A capture can observe stage timings through `onStage`. This callback only observes preparation, so serialization omits it from both the key and the stored result.
+Preparation uses the revision for the model id and the skeleton id to resolve poses. The capture matrices vary the blend, correctives and contact while retaining the same anatomy. The mouth locates the jaw and tongue even without separate tooth meshes. The face landmarks register the expression targets. A capture can observe stage timings through `onStage` and follow the contact bake through `onContactProgress`. Neither observer affects the skin. Serialization omits both from the key and the stored result.
 
 # src/skeleton/AutoMovieHumanPreparedSkin.ts#AutoMovieHumanPreparedSkin.version
 
