@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieTrack } from "@automovie/interface";
@@ -28,6 +29,28 @@ function counted(values: number[]): { values: number[]; slices: () => number } {
 }
 
 describe("prepareTrack", () => {
+  test("reads the stored linear key when the preceding difference loses it", () => {
+    const times: number[] = [0, 1, 2];
+    // Subtracting 2^55 from 1 rounds to -2^55 in binary64.
+    const read: ReturnType<typeof prepareTrack> = prepareTrack(
+      track("linear", times, [2 ** 55, 0, 0, 1, 0, 0, 3, 0, 0]),
+      prepareTrackClock(times),
+    );
+    assert.ok(nclose(read(1, 0)[0]!, 1, 1e-15));
+    assert.ok(nclose(read(1.5, 1)[0]!, 2, 1e-15));
+  });
+
+  test("preserves the authored quaternion sign at an exact interior key", () => {
+    const times: number[] = [0, 1, 2];
+    const read: ReturnType<typeof prepareTrack> = prepareTrack(
+      track("linear", times, [0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0, 1], "rotation"),
+      prepareTrackClock(times),
+    );
+    // The shortest arc holds the first direction until the stored key.
+    assert.ok(nclose(read(0.5, 0)[3]!, 1, 1e-15));
+    assert.ok(nclose(read(1, 0)[3]!, -1, 1e-15));
+  });
+
   test("lerps a vector between keys and holds the ends", () => {
     const times: number[] = [0, 1, 3];
     const read = prepareTrack(

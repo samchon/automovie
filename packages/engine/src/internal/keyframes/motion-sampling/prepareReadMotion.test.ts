@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieKeyframe, IAutoMovieMotion } from "@automovie/interface";
 
+import type { ISegmentCursor } from "./ISegmentCursor";
 import { prepareReadMotion } from "./prepareReadMotion";
 
 function key(time: number): IAutoMovieKeyframe {
@@ -21,6 +22,25 @@ const interior = (lo: IAutoMovieKeyframe, hi: IAutoMovieKeyframe, index: number)
 });
 
 describe("prepareReadMotion", () => {
+  test("skips interpolation only at exact keys, including after a seek", () => {
+    let interpolations: number = 0;
+    const read: ReturnType<typeof prepareReadMotion<number>> = prepareReadMotion(
+      motion("none"),
+      (_frame: IAutoMovieKeyframe, index: number): number => index,
+      (_lo: IAutoMovieKeyframe, _hi: IAutoMovieKeyframe, index: number) =>
+        (): number => {
+          ++interpolations;
+          return index;
+        },
+    );
+    const cursor: ISegmentCursor = { segment: 0 };
+    for (const t of [1, 4, 0, 1, 1]) read(t, cursor);
+    assert.equal(interpolations, 0);
+    assert.equal(read(1 - Number.EPSILON / 2, cursor), 0);
+    assert.equal(read(1 + Number.EPSILON, cursor), 1);
+    assert.equal(interpolations, 2);
+  });
+
   test("holds the first and last keys outside the clip", () => {
     const read = prepareReadMotion(motion("none"), endpoint, interior);
     assert.deepEqual(read(-1), { index: 0, time: 0 });

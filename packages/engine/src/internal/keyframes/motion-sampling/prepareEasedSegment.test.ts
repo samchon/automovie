@@ -21,6 +21,16 @@ function key(
 describe("prepareEasedSegment", () => {
   const interior = (u: number): number => 10 * u;
 
+  test("steps at the closing second even when a prior ratio rounds to one", () => {
+    const step: (t: number) => number = prepareEasedSegment(
+      key(2 ** -54, "step"),
+      key(1 - 2 ** -53, "linear"),
+      interior,
+    );
+    assert.equal(step(1 - 2 ** -52), 0);
+    assert.equal(step(1 - 2 ** -53), 10);
+  });
+
   test("reads the interior at the near key's eased share of the span", () => {
     // 2 s is halfway through [1, 3]; ease-in squares it.
     assert.equal(prepareEasedSegment(key(1, "easeIn"), key(3, "linear"), interior)(2), 2.5);

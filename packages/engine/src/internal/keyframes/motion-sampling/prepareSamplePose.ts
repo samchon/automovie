@@ -7,7 +7,7 @@ import { prepareReadMotion } from "./prepareReadMotion";
 /**
  * Prepare the clinical pose of admitted motion by clip-local seconds. This
  * uses the full sample's skeleton, joint order, easing and neutral values.
- * Endpoint pose wrappers borrow their key's joints and root.
+ * Samples at keys borrow the key's joints and root.
  */
 export function prepareSamplePose(
   motion: IAutoMovieMotion,

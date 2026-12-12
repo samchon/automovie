@@ -1,6 +1,7 @@
-import {
+import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
+  IAutoMovieKeyframe,
   IAutoMovieMotion,
 } from "@automovie/interface";
 
@@ -13,8 +14,10 @@ export function prepareSampleJointAngle(
   bone: AutoMovieHumanoidBone,
   axis: "flexion" | "abduction" | "twist",
 ): (t: number) => number {
-  const angles = motion.keyframes.map((key) => {
-    // The original pose exposes the first duplicate at endpoints and the last
+  const atKey: number[] = [];
+  const interior: (number | null)[] = [];
+  for (const key of motion.keyframes) {
+    // The original pose exposes the first duplicate at keys and the last
     // duplicate when interpolating a segment.
     let first: IAutoMovieJointPose | undefined;
     let last: IAutoMovieJointPose | undefined;
@@ -23,20 +26,19 @@ export function prepareSampleJointAngle(
       if (first === undefined) first = joint;
       last = joint;
     }
-    return {
-      endpoint: first?.[axis] ?? 0,
-      interior: last?.[axis] ?? null,
-    };
-  });
+    const value: number | null = last?.[axis] ?? null;
+    atKey.push((first === last ? value : first?.[axis]) ?? 0);
+    interior.push(value);
+  }
   return prepareReadMotion(
     motion,
-    (_key, index) => angles[index]!.endpoint,
-    (_lo, _hi, index) => {
-      const angle = prepareLerpAxis(
-        angles[index]!.interior,
-        angles[index + 1]!.interior,
+    (_key: IAutoMovieKeyframe, index: number): number => atKey[index]!,
+    (_lo: IAutoMovieKeyframe, _hi: IAutoMovieKeyframe, index: number) => {
+      const angle: (u: number) => number | null = prepareLerpAxis(
+        interior[index],
+        interior[index + 1],
       );
-      return (u): number => angle(u) ?? 0;
+      return (u: number): number => angle(u) ?? 0;
     },
   );
 }

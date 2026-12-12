@@ -11,8 +11,12 @@ export function prepareEasedSegment<T>(
   hi: IAutoMovieKeyframe,
   interior: (u: number) => T,
 ): (t: number) => T {
+  const end: number = hi.time;
+  // A rounded ratio can reach one before the key.
+  if (lo.easing === "step")
+    return (t: number): T => interior(t < end ? 0 : 1);
   const start: number = lo.time;
-  const span: number = hi.time - lo.time;
+  const span: number = end - start;
   const ease: (ratio: number) => number =
     lo.easing === "cubicBezier" && lo.bezier !== null
       ? prepareCubicBezierEasing(lo.bezier)

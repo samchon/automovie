@@ -9,14 +9,17 @@ import { prepareEasedSegment } from "./prepareEasedSegment";
 import { prepareNativePlaybackTime } from "./prepareNativePlaybackTime";
 
 /**
- * Prepare the clamped or wrapped key or eased segment for the requested
- * projection. An interior read starts its segment search at an optional
- * caller-owned cursor and writes the segment it lands in back to it; endpoint
- * reads leave the cursor as it was.
+ * Read an authored key directly and ease only between keys.
+ *
+ * An interior key advances the cursor to its outgoing segment. Interpolating
+ * that segment at zero would add absent channels from the next key.
+ * Clamped endpoints leave the cursor unchanged.
+ *
+ * @see https://github.com/KhronosGroup/glTF/blob/f6925ecaa292418b810369de31949e898e81a467/specification/2.0/Specification.adoc#animations-interpolations
  */
 export function prepareReadMotion<T>(
   motion: IAutoMovieMotion,
-  endpoint: (key: IAutoMovieKeyframe, index: number) => T,
+  atKey: (key: IAutoMovieKeyframe, index: number) => T,
   interior: (
     lo: IAutoMovieKeyframe,
     hi: IAutoMovieKeyframe,
@@ -51,14 +54,15 @@ export function prepareReadMotion<T>(
   );
   return (t: number, cursor?: ISegmentCursor): T => {
     const local: number = clipTime(t);
-    if (local <= first.time) return endpoint(first, 0);
-    if (local >= last.time) return endpoint(last, frames.length - 1);
+    if (local <= first.time) return atKey(first, 0);
+    if (local >= last.time) return atKey(last, frames.length - 1);
     const hasCursor: boolean = typeof cursor === "object" && cursor !== null;
     const index: number = segmentOf(
       local,
       hasCursor ? cursor!.segment : undefined,
     );
     if (hasCursor) cursor!.segment = index;
-    return segments[index]!(local);
+    const key: IAutoMovieKeyframe = frames[index]!;
+    return local === key.time ? atKey(key, index) : segments[index]!(local);
   };
 }

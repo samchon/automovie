@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieKeyframe, IAutoMovieMotion, IAutoMovieTransform } from "@automovie/interface";
@@ -13,6 +14,19 @@ function at(x: number): IAutoMovieTransform {
 }
 
 describe("prepareSampleRoot", () => {
+  test("preserves an unset interior root between two translations", () => {
+    const root: ReturnType<typeof prepareSampleRoot> = prepareSampleRoot({
+      id: "return",
+      skeleton: "human",
+      duration: 3,
+      loop: "none",
+      keyframes: [key(0, at(-2)), key(1, null), key(3, at(6))],
+    });
+    assert.ok(nclose(root(2)!.translation.x, 3, 1e-15));
+    assert.equal(root(1), null);
+    assert.ok(nclose(root(0.5)!.translation.x, -1, 1e-15));
+  });
+
   test("lerps the root between keys and holds a key's own root at it", () => {
     const motion: IAutoMovieMotion = {
       id: "walk",

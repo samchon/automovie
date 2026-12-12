@@ -330,8 +330,8 @@ export namespace AutoMovieEngineMotionSampling {
   /**
    * Prepare caller-admitted clinical motion by seconds, using clamped or looping
    * clip time and the outgoing segment's easing. Ordered keyframes and valid
-   * pose/easing data are validateMotion's premise. End samples shallowly share
-   * frame data; interior samples interpolate joints, roots and expressions,
+   * pose/easing data are validateMotion's premise. Samples at keys shallowly share
+   * frame data. Between keys, interpolate joints, roots, compression and expressions,
    * treating unauthored values as neutral.
    *
    * The optional cursor carries one clip's read position between calls: an
@@ -350,7 +350,7 @@ export namespace AutoMovieEngineMotionSampling {
   /**
    * Prepare the clinical pose of admitted motion by clip-local seconds. This
    * uses the full sample's skeleton, joint order, easing and neutral values.
-   * Endpoint pose wrappers borrow their key's joints and root.
+   * Samples at keys borrow the key's joints and root.
    */
   export function prepareSamplePose(
     motion: IAutoMovieMotion,
@@ -369,7 +369,7 @@ export namespace AutoMovieEngineMotionSampling {
 
   /**
    * Prepare the root of an admitted motion by clip-local seconds, borrowing
-   * endpoint transforms.
+   * transforms at exact keys and clamped endpoints.
    */
   export function prepareSampleRoot(
     motion: IAutoMovieMotion,
