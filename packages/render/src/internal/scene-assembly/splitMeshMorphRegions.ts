@@ -27,10 +27,12 @@ import type { IMorphRegion } from "./IMorphRegion";
  * indices or without either morphs or contact, or whose triangles form one
  * piece, returns itself alone.
  *
- * V vertices, F triangles, T dense targets and N sparse entries cost
- * O(F + T V + N) plus ordering the vertices of each moving piece. The
- * deltas of a sparse target are shared if all its vertices belong to that
- * piece. Only the GPU attribute gets a dense allocation.
+ * For V vertices, F triangles, M targets of which T are dense, N sparse
+ * entries and P contact pairs, the scans cost O(V + F + M + T V + N + P)
+ * plus disjoint-set operations and sorting each moving piece's vertices.
+ * Each region feeds at most two pieces. A dense target copies each piece's
+ * kept vertices. A sparse target shares its delta arrays when fully retained
+ * and copies only surviving entries otherwise. GPU expansion happens later.
  */
 export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
   const targets: readonly IAutoMovieMeshMorphTarget[] = mesh.targets ?? [];
@@ -79,15 +81,22 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
 
   // Piece 0 is static; region r is piece r + 1, numbered by its first target.
   const regionOfRoot: Int32Array = new Int32Array(targets.length).fill(-1);
-  let regionCount: number = 0;
+  // Group by final representative once, as in NetworkX UnionFind.to_sets.
+  // Preserve source order within each group for the render weight indices.
+  // https://github.com/networkx/networkx/blob/4fa222d2fb157e1b7f8c753c9f92e5907d1ddeb4/networkx/utils/union_find.py#L66-L82
+  const regions: IAutoMovieMeshMorphTarget[][] = [];
   for (let t: number = 0; t < targets.length; ++t) {
     const root: number = find(t);
-    if (regionOfRoot[root] === -1) regionOfRoot[root] = regionCount++;
+    if (regionOfRoot[root] === -1) {
+      regionOfRoot[root] = regions.length;
+      regions.push([]);
+    }
+    regions[regionOfRoot[root]!]!.push(targets[t]!);
   }
   // Treat contact as a second support bit. It must never connect otherwise
   // disjoint regions into a single texture covering every expression.
   const active: Set<number> = new Set(mesh.contact?.pairs.flat());
-  const offset: number = regionCount + 1;
+  const offset: number = regions.length + 1;
   const pieceCount: number = active.size === 0 ? offset : 2 * offset;
   const pieceOfTriangle: Int32Array = new Int32Array(triangleCount);
   const start: Int32Array = new Int32Array(pieceCount + 1);
@@ -153,10 +162,8 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
     }
     const pieceTargets: IAutoMovieMeshMorphTarget[] = [];
     if (piece % offset !== 0)
-      targets.forEach((target: IAutoMovieMeshMorphTarget, t: number): void => {
-        if (regionOfRoot[find(t)] === (piece % offset) - 1)
-          pieceTargets.push(restrictTarget(target, local, kept));
-      });
+      for (const target of regions[(piece % offset) - 1]!)
+        pieceTargets.push(restrictTarget(target, local, kept));
     pieces.push(gatherPiece(mesh, normals, kept, pieceIndices, pieceTargets));
     for (const v of kept) local[v] = -1;
   }

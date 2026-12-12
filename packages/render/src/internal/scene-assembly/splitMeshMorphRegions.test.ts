@@ -78,6 +78,47 @@ function drawn(
 
 describe("splitMeshMorphRegions", (): void => {
   /**
+   * @evidence contracts/development/common.md#meaningful-documentation Disjoint sparse targets split into independent draw pieces.
+   * @evidence contracts/development/testing.md#behavioral-verification Count reads of the first target while increasing the number of unrelated triangles. Inspect each piece's drawn displacement.
+   * @evidence contracts/development/testing.md#independent-expectations No triangle shares a corner. The first target belongs to the first triangle alone, so adding independent targets cannot require rereading it.
+   */
+  test("adding sparse regions does not rescan unrelated targets", (): void => {
+    function reads(count: number): number {
+      const first: IAutoMovieMeshMorphTarget = {
+        name: "0", indices: [0], positions: [0, 0, 1], normals: null,
+      };
+      let visits: number = 0;
+      class Targets extends Array<IAutoMovieMeshMorphTarget> {
+        get 0(): IAutoMovieMeshMorphTarget {
+          ++visits;
+          return first;
+        }
+      }
+      const targets: Targets = new Targets(count);
+      const positions: number[] = [];
+      const indices: number[] = [];
+      for (let i: number = 0; i < count; ++i) {
+        positions.push(2 * i, 0, 0, 2 * i + 1, 0, 0, 2 * i, 1, 0);
+        indices.push(3 * i, 3 * i + 1, 3 * i + 2);
+        if (i !== 0)
+          targets[i] = {
+            name: String(i), indices: [3 * i], positions: [0, 0, i + 1], normals: null,
+          };
+      }
+      const pieces: IAutoMovieMesh[] = splitMeshMorphRegions({
+        positions, indices, targets, normals: null, uvs: null, skin: null,
+      });
+      assert.equal(pieces.length, count);
+      for (const [i, piece] of pieces.entries()) {
+        assert.equal(piece.targets!.length, 1);
+        assert.deepEqual(drawn(piece, "position", 0), [0, 0, i + 1, 0, 0, 0, 0, 0, 0]);
+      }
+      return visits;
+    }
+    assert.equal(reads(32), reads(4));
+  });
+
+  /**
    * @evidence contracts/development/common.md#meaningful-documentation A sparse face shape should acquire its dense buffer only once at upload.
    * @evidence contracts/development/testing.md#behavioral-verification Two targets share a region through a common triangle. Splitting remaps each sparse vertex without allocating regional copies of its deltas.
    * @evidence contracts/development/testing.md#independent-expectations The two source indices must stay ordered even when the strip visits vertex seven before vertex two. The renderer borrows both triples until upload.
