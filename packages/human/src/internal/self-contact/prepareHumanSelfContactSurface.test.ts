@@ -9,6 +9,71 @@ import { prepareHumanSelfContactSurface } from "./prepareHumanSelfContactSurface
 
 describe("prepareHumanSelfContactSurface", (): void => {
   /**
+   * @evidence contracts/development/common.md#meaningful-documentation Lateral overhang beyond an open region is not penetration depth.
+   * @evidence contracts/development/testing.md#behavioral-verification Cross a finite square with a sloping triangle whose low edge extends beyond the square.
+   * @evidence contracts/development/testing.md#independent-expectations The low edge is two millimetres below the sheet. Its near endpoint projects inside the square. The far endpoint lies 25 mm beyond the rim. One picometre covers rounding in closest point projection.
+   */
+  it("does not flood a crossing pocket beyond the opposing rim", (): void => {
+    const surface: IHumanSelfContactSurface = join([
+      { region: 0, ...sheet(4, 0.01, 0, false) },
+      {
+        region: 1,
+        positions: [
+          0.002, 0.003, -0.002,
+          0.002, 0.009, 0.004,
+          0.045, 0.003, -0.002,
+        ],
+        indices: [0, 1, 2],
+      },
+    ]);
+    const [pair] = prepareHumanSelfContactSurface(surface).measure(
+      surface.positions,
+    ).pairs;
+    assert.ok(pair!.crossings > 0);
+    assert.ok(Math.abs(pair!.depth - 0.002) < 1e-12, String(pair!.depth));
+  });
+
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation A projection onto a rim vertex is independent of the order of its incident faces.
+   * @evidence contracts/development/testing.md#behavioral-verification Repeat the two-millimetre crossing at a three-face fan, alternating between an interior and a boundary face first.
+   * @evidence contracts/development/testing.md#independent-expectations The vertex on the rim is 25 mm sideways from the low tip. The other end of its horizontal edge remains two millimetres inside the sheet, to a picometre of rounding.
+   */
+  it("recognizes an open fan even through an interior incident face", (): void => {
+    for (const order of [
+      [0, 2, 3, 0, 1, 2, 0, 3, 4],
+      [0, 3, 4, 0, 1, 2, 0, 2, 3],
+    ]) {
+      const surface: IHumanSelfContactSurface = join([
+        {
+          region: 0,
+          positions: [
+            0.02, 0.003, 0,
+            0.02, 0.02, 0,
+            -0.02, 0.02, 0,
+            -0.02, -0.02, 0,
+            0.02, -0.02, 0,
+          ],
+          indices: order,
+        },
+        {
+          region: 1,
+          positions: [
+            0.002, 0.003, -0.002,
+            0.002, 0.009, 0.004,
+            0.045, 0.003, -0.002,
+          ],
+          indices: [0, 1, 2],
+        },
+      ]);
+      const [pair] = prepareHumanSelfContactSurface(surface).measure(
+        surface.positions,
+      ).pairs;
+      assert.ok(pair!.crossings > 0);
+      assert.ok(Math.abs(pair!.depth - 0.002) < 1e-12, String(pair!.depth));
+    }
+  });
+
+  /**
    * @evidence contracts/development/common.md#meaningful-documentation The cone pierces a flat sheet at a known depth.
    * @evidence contracts/development/testing.md#behavioral-verification Bind and measure two named pieces as one surface.
    * @evidence contracts/development/testing.md#independent-expectations The tip projects inside the sheet. Its six-millimetre drop gives the depth to within a picometre of rounding.

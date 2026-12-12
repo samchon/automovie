@@ -77,21 +77,21 @@ export function prepareHumanSelfContactSurface(
   for (let t: number = 0; t < triangleCount; ++t)
     for (let corner: number = 0; corner < 3; ++corner) {
       const slot: number = representatives[indices[3 * t + corner]!]! + 1;
-      degrees[slot] = degrees[slot]! + 2;
+      degrees[slot] = degrees[slot]! + 1;
     }
   for (let v: number = 0; v < vertexCount; ++v)
     degrees[v + 1] = degrees[v + 1]! + degrees[v]!;
-  const offsets: Int32Array = degrees.slice();
-  const neighbours: Int32Array = new Int32Array(offsets[vertexCount]!);
+  // A corner identifies both neighbours and its incident region. The same
+  // fan serves the pocket walk and the closest feature's boundary test.
+  const offsets: Int32Array = degrees;
+  const corners: Int32Array = new Int32Array(offsets[vertexCount]!);
   const filled: Int32Array = offsets.slice(0, vertexCount);
   for (let t: number = 0; t < triangleCount; ++t)
     for (let corner: number = 0; corner < 3; ++corner) {
       const v: number = representatives[indices[3 * t + corner]!]!;
       const at: number = filled[v]!;
-      neighbours[at] = representatives[indices[3 * t + ((corner + 1) % 3)]!]!;
-      neighbours[at + 1] =
-        representatives[indices[3 * t + ((corner + 2) % 3)]!]!;
-      filled[v] = at + 2;
+      corners[at] = 3 * t + corner;
+      filled[v] = at + 1;
     }
 
   const contact: (
@@ -115,7 +115,7 @@ export function prepareHumanSelfContactSurface(
     vertexRegions: surface.vertexRegions,
     representatives,
     offsets,
-    neighbours,
+    corners,
     regionTriangles,
   });
 

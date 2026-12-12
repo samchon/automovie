@@ -1,6 +1,7 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 
 import { closestHumanTrianglePoint } from "./closestHumanTrianglePoint";
+import type { IHumanSelfContactTopology } from "./IHumanSelfContactTopology";
 
 /**
  * Prepare the depth reading of self-contact: how deep the deepest vertex of
@@ -10,7 +11,8 @@ import { closestHumanTrianglePoint } from "./closestHumanTrianglePoint";
  * triangles enclose. The pocket is flooded from the corners of the region's
  * crossing triangles that lie behind the triangle they cross, along the
  * region's edges, while a vertex's closest point on the other region faces
- * it from behind; its depth is that closest distance. Within one region the
+ * it from behind. A closest point on the other region's open rim cannot
+ * establish an interior. Its lateral gap is not a depth. Within one region the
  * pocket cannot be told from the sheet that encloses it, so a region's
  * crossing of itself reads, for each crossing, the corners of either triangle
  * behind the other by their distance to it, takes the shallower triangle's,
@@ -20,15 +22,9 @@ import { closestHumanTrianglePoint } from "./closestHumanTrianglePoint";
  * Own: the pocket stays within `REACH` of the crossing triangles' bounds, so
  * a depth beyond it reads as at least `REACH`.
  */
-export function prepareHumanSelfContactDepth(input: {
-  indices: Int32Array;
-  triangleRegions: Int32Array;
-  vertexRegions: Int32Array;
-  representatives: Int32Array;
-  offsets: Int32Array;
-  neighbours: Int32Array;
-  regionTriangles: readonly Int32Array[];
-}): (
+export function prepareHumanSelfContactDepth(
+  input: IHumanSelfContactTopology,
+): (
   positions: ArrayLike<number>,
   low: number,
   high: number,
@@ -36,17 +32,73 @@ export function prepareHumanSelfContactDepth(input: {
 ) => number {
   const {
     indices,
+    triangleRegions,
     vertexRegions,
     representatives,
     offsets,
-    neighbours,
+    corners,
     regionTriangles,
   } = input;
   const vertexCount: number = representatives.length;
   const seen: Int32Array = new Int32Array(vertexCount);
   let stamp: number = 0;
   const normal: Float64Array = new Float64Array(3);
-  const closest: Float64Array = new Float64Array(3);
+  const closest: Float64Array = new Float64Array(6);
+
+  function neighbour(corner: number, step: number): number {
+    const slot: number = corner % 3;
+    return representatives[indices[corner - slot + (slot + step) % 3]!]!;
+  }
+
+  // At a vertex, every incident face ties. The first triangle can have
+  // two shared edges even on a rim. In a closed fan every spoke has two
+  // incident faces from the same region.
+  const spokes: Map<number, number> = new Map();
+  function openFan(vertex: number, region: number): boolean {
+    spokes.clear();
+    for (let at: number = offsets[vertex]!; at < offsets[vertex + 1]!; ++at) {
+      const corner: number = corners[at]!;
+      if (triangleRegions[Math.floor(corner / 3)] !== region) continue;
+      for (let step: number = 1; step <= 2; ++step) {
+        const next: number = neighbour(corner, step);
+        spokes.set(next, (spokes.get(next) ?? 0) + 1);
+      }
+    }
+    for (const count of spokes.values()) if (count !== 2) return true;
+    return false;
+  }
+
+  // VCGLib AlignPair rejects projections onto border edges by their
+  // opposite barycentric coordinate. Ericson's edge regions give exact
+  // zero weights. Test incidence on the physical seam representatives.
+  // https://github.com/cnr-isti-vclab/vcglib/blob/c3410d88322d43a84b312620bf372f14afaebf86/vcg/complex/algorithms/align_pair.h#L701-L706
+  function onRim(t: number, mask: number): boolean {
+    if (mask === 0) return false;
+    const region: number = triangleRegions[t]!;
+    // Two zero barycentric weights locate the remaining vertex.
+    if ((mask & (mask - 1)) !== 0) {
+      let slot: number = 0;
+      while ((mask & (1 << slot)) !== 0) ++slot;
+      return openFan(representatives[indices[3 * t + slot]!]!, region);
+    }
+    for (let edge: number = 0; edge < 3; ++edge) {
+      if ((mask & (1 << edge)) === 0) continue;
+      const a: number = neighbour(3 * t + edge, 1);
+      const b: number = neighbour(3 * t + edge, 2);
+      let shared: boolean = false;
+      for (let at: number = offsets[a]!; at < offsets[a + 1]!; ++at) {
+        const corner: number = corners[at]!;
+        const other: number = Math.floor(corner / 3);
+        if (other === t || triangleRegions[other] !== region) continue;
+        if (neighbour(corner, 1) === b || neighbour(corner, 2) === b) {
+          shared = true;
+          break;
+        }
+      }
+      if (!shared) return true;
+    }
+    return false;
+  }
 
   /** Unit normal of triangle `t` under `positions`, written to `normal`. */
   const triangleNormal = (positions: ArrayLike<number>, t: number): void => {
@@ -193,6 +245,7 @@ export function prepareHumanSelfContactDepth(input: {
       ++query;
       let best2: number = Infinity;
       let bestTriangle: number = -1;
+      let mask: number = 0;
       let bx: number = 0;
       let by: number = 0;
       let bz: number = 0;
@@ -234,6 +287,10 @@ export function prepareHumanSelfContactDepth(input: {
                 if (distance2 < best2) {
                   best2 = distance2;
                   bestTriangle = t;
+                  mask =
+                    (closest[3] === 0 ? 1 : 0) |
+                    (closest[4] === 0 ? 2 : 0) |
+                    (closest[5] === 0 ? 4 : 0);
                   bx = closest[0]!;
                   by = closest[1]!;
                   bz = closest[2]!;
@@ -243,7 +300,7 @@ export function prepareHumanSelfContactDepth(input: {
         // A cell beyond this ring lies at least `ring` cells away.
         if (best2 <= (ring * CELL) ** 2) break;
       }
-      if (bestTriangle === -1) return Infinity;
+      if (bestTriangle === -1 || onRim(bestTriangle, mask)) return Infinity;
       triangleNormal(positions, bestTriangle);
       const side: number =
         (px - bx) * normal[0]! + (py - by) * normal[1]! + (pz - bz) * normal[2]!;
@@ -264,24 +321,25 @@ export function prepareHumanSelfContactDepth(input: {
       const signed: number = reach(v);
       if (!(signed < 0)) continue;
       depth = Math.max(depth, -signed);
-      for (let at: number = offsets[v]!; at < offsets[v + 1]!; ++at) {
-        const next: number = neighbours[at]!;
-        if (seen[next] === stamp || vertexRegions[next] !== inner) continue;
-        seen[next] = stamp;
-        const x: number = positions[3 * next]!;
-        const y: number = positions[3 * next + 1]!;
-        const z: number = positions[3 * next + 2]!;
-        if (
-          x < zone[0]! ||
-          y < zone[1]! ||
-          z < zone[2]! ||
-          x > zone[3]! ||
-          y > zone[4]! ||
-          z > zone[5]!
-        )
-          continue;
-        pending.push(next);
-      }
+      for (let at: number = offsets[v]!; at < offsets[v + 1]!; ++at)
+        for (let step: number = 1; step <= 2; ++step) {
+          const next: number = neighbour(corners[at]!, step);
+          if (seen[next] === stamp || vertexRegions[next] !== inner) continue;
+          seen[next] = stamp;
+          const x: number = positions[3 * next]!;
+          const y: number = positions[3 * next + 1]!;
+          const z: number = positions[3 * next + 2]!;
+          if (
+            x < zone[0]! ||
+            y < zone[1]! ||
+            z < zone[2]! ||
+            x > zone[3]! ||
+            y > zone[4]! ||
+            z > zone[5]!
+          )
+            continue;
+          pending.push(next);
+        }
     }
     return depth;
   };

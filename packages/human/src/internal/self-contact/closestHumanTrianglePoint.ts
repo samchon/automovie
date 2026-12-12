@@ -1,6 +1,7 @@
 /**
  * The point of triangle `a b c` closest to `p`, written to `out`, and its
- * squared distance.
+ * squared distance. The final three slots of `out` hold its barycentric
+ * weights so the depth query can distinguish a rim hit from a face hit.
  *
  * Derived: Ericson, Real-Time Collision Detection (2005), section 5.1.5,
  * `ClosestPtPointTriangle`, which classifies `p` by the triangle's Voronoi
@@ -75,5 +76,8 @@ export function closestHumanTrianglePoint(
   out[0] = ax + abx * u + acx * w;
   out[1] = ay + aby * u + acy * w;
   out[2] = az + abz * u + acz * w;
+  out[3] = 1 - (u + w);
+  out[4] = u;
+  out[5] = w;
   return (px - out[0]) ** 2 + (py - out[1]) ** 2 + (pz - out[2]) ** 2;
 }
