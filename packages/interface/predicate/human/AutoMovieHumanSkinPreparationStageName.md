@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Each name labels one timed operation in a cold skin preparation. The declaration lists them in execution order. The body stage distributes smoothed weights only for the driven body rig. The prepared globes also supply the lid binding. Contact is absent when preparing a comparison baseline with contact disabled.
+Each name labels one timed operation in a cold skin preparation. The declaration lists them in execution order. The rest normals serve both the registered weight transfer and the drawn mesh. Only the driven rig transfers body weights and then distributes them among helpers. The prepared globes also supply the lid binding. Contact is absent when preparing a comparison baseline with contact disabled.
 
 ## @evidence contracts/development/design.md#principled-representation
 
@@ -10,4 +10,4 @@ A closed union restricts each stage record to a named operation. The builder app
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-The prepared skin and capture reports exchange this list of names through the shared preparation stage record. A separate body stage distinguishes the cost of distributing weights from mesh smoothing. The timings belong to the records, while the weight tables and helper laws stay in the Human builder.
+The prepared skin and capture reports exchange this list of names through the shared preparation stage record. The body transfer stage separates the cost of registration, transfer and inpainting from mesh smoothing and the subsequent helper split. The timings belong to the records, while the weight tables and helper laws stay in the Human builder.

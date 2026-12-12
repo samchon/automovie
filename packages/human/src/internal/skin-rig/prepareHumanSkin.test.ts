@@ -855,7 +855,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
 
   /**
    * @evidence contracts/development/common.md#meaningful-documentation The driven body rig rejects an unenclosed joint on open tubes and replaces roll slots on a closed box.
-   * @evidence contracts/development/testing.md#behavioral-verification Pose an arm, resolve each packed joint index and compare the restored solver records with their cold inputs.
+   * @evidence contracts/development/testing.md#behavioral-verification Check that rest normals precede the body transfer and helper split. Pose an arm, resolve every packed joint index and compare the restored solver records with their cold inputs.
    * @evidence contracts/development/testing.md#independent-expectations A normalized binding stays inside its final palette and the body rig needs no roll helpers or bump targets.
    */
   test("the body palette contains every shared influence after removing roll slots", (): void => {
@@ -868,14 +868,18 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       () => AutoMovieHumanPreparedSkin.prepare(createHumanSkinTubeMesh(), frames, options),
       /joint lies outside the skin|meets no skin/u,
     );
-    // The box encloses the complete skeleton. One vertex on each lateral
-    // face belongs to the arm so the pose exercises a moving family.
+    // Enclose the skeleton with a lateral face just beyond each hand.
+    // Project the middle finger onto it so the transfer has a nearby source
+    // with an outward normal. The remote corners still require inpainting.
+    const finger: IAutoMovieHumanSegmentFrame = frames.get("middle.middle")!;
+    const x: number = finger.origin[0] / 1000;
+    const y: number = finger.origin[1] / 1000;
     const mesh: IAutoMovieConstructionRealization.IMesh = {
-      owners: ["trunk", "arm", "arm.mirror"],
+      owners: ["trunk", "hand", "hand.mirror"],
       positions: [
-        -0.5, -2, -1, 0.5, -2, -1, 0.5, 2, -1, -0.5, 2, -1,
-        -0.5, -2, 1, 0.5, -2, 1, 0.5, 2, 1, -0.5, 2, 1,
-        0.1, 1.2, -1, 0.1, 1.2, 1,
+        -0.5, -2, -0.5, 0.5, -2, -0.5, 0.5, 2, -0.5, -0.5, 2, -0.5,
+        -0.5, -2, 0.5, 0.5, -2, 0.5, 0.5, 2, 0.5, -0.5, 2, 0.5,
+        x, y, -0.5, x, y, 0.5,
       ],
       indices: [
         0, 3, 8, 3, 2, 8, 2, 1, 8, 1, 0, 8,
@@ -905,9 +909,15 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       maximumBytes,
     );
     assert.deepEqual(restored.skeleton.drivers, prepared.skeleton.drivers);
-    assert.ok(prepared.stages.some(
-      (entry: IAutoMovieHumanSkinPreparationStage): boolean => entry.stage === "bodyWeights",
-    ));
+    const stages: string[] = prepared.stages.map(
+      (entry: IAutoMovieHumanSkinPreparationStage): string => entry.stage,
+    );
+    const start: number = stages.indexOf("normals");
+    assert.deepEqual(stages.slice(start, start + 3), [
+      "normals",
+      "bodyTransfer",
+      "bodyWeights",
+    ]);
     assert.ok(!prepared.bodyMesh.targets?.some(
       (target: IAutoMovieMeshMorphTarget): boolean =>
         target.name === "right_shoulder_overhead_axilla_corrective",
@@ -926,10 +936,12 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     }).success);
     const positions: Float64Array = instance.positions();
     assert.ok(positions.every(Number.isFinite));
-    assert.ok(positions.some(
-      (x: number, i: number): boolean =>
-        Math.abs(x - prepared.bodyMesh.positions[i]!) > 1e-6,
-    ));
+    // The left arm carries its hand sample at vertex 8.
+    assert.ok(Math.hypot(
+      positions[24]! - x,
+      positions[25]! - y,
+      positions[26]! + 0.5,
+    ) > 1e-6);
     instance.dispose();
   });
 

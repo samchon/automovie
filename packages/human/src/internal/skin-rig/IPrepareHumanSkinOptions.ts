@@ -19,8 +19,9 @@ export interface IPrepareHumanSkinOptions {
   correctives?: boolean;
 
   /**
-   * Replace the roll joints and bump shapes with the driven body rig.
-   * The skin must enclose the joints to measure helper depths. Default false.
+   * Transfer MPFB2 body weights from HM08 and distribute them among driven
+   * helpers in place of roll joints and bump shapes. The skin must enclose
+   * the joints and supply trusted matches for inpainting. Default false.
    */
   bodyRig?: boolean;
 

@@ -6,13 +6,15 @@
  * - `weights`: evaluate the shape-invariant weights at every vertex.
  * - `weld`: share weights across seam copies.
  * - `smoothing`: diffuse weights over the mesh graph.
- * - `bodyWeights`: share smoothed joint weights among the body helpers.
+ * - `normals`: area-weighted vertex normals of the rest skin.
+ * - `bodyTransfer`: register HM08 and transfer the body weights, filling
+ *   unmatched regions from their trusted boundaries.
+ * - `bodyWeights`: share transferred joint weights among the body helpers.
  * - `eyes`: eye globe parts.
  * - `faceBinding`: bind MakeHuman's HM08 face to the skin and carry its
  *   `head` and `jaw` weights onto the face.
  * - `lining`: fill the mouth's lining between the fornices harmonically.
  * - `physical`: physical vertex sources of the seam groups.
- * - `normals`: area-weighted vertex normals of the rest skin.
  * - `correctives`: joint-driven corrective targets.
  * - `faceUnits`: MakeHuman's face targets carried from HM08, and the jaw
  *   channels' joint motions and targets.
@@ -28,12 +30,13 @@ export type AutoMovieHumanSkinPreparationStageName =
   | "weights"
   | "weld"
   | "smoothing"
+  | "normals"
+  | "bodyTransfer"
   | "bodyWeights"
   | "eyes"
   | "faceBinding"
   | "lining"
   | "physical"
-  | "normals"
   | "correctives"
   | "faceUnits"
   | "mouth"

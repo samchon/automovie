@@ -28,6 +28,8 @@ import type {
 import type { IHumanBodyRig } from "../body-rig/IHumanBodyRig";
 import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
 import { shareHumanBodySkinWeights } from "../body-rig/shareHumanBodySkinWeights";
+import type { IHumanBodyWeightBinding } from "../body-weights/IHumanBodyWeightBinding";
+import { transferHumanBodyWeights } from "../body-weights/transferHumanBodyWeights";
 import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
 import type { IHumanLidRig } from "../eye-rig/IHumanLidRig";
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
@@ -322,16 +324,27 @@ export function prepareHumanSkin(
   });
   lap("smoothing");
 
+  // The registered surface uses the same rest normals as the drawn skin.
+  const positions: number[] = Array.from(mesh.positions);
+  const indices: number[] = Array.from(mesh.indices);
+  const normals: number[] = computeSmoothNormals(positions, indices);
+  lap("normals");
+
   if (body !== undefined) {
-    shareHumanBodySkinWeights({
-      positions: mesh.positions,
+    const binding: IHumanBodyWeightBinding = {
+      positions,
+      normals,
+      indices,
+      jointPositions: rig.jointPositions,
       coincident: micro,
       palette,
       paletteIndex,
       boneIndices,
       weights,
-      share: body.share,
-    });
+    };
+    transferHumanBodyWeights(binding);
+    lap("bodyTransfer");
+    shareHumanBodySkinWeights({ ...binding, share: body.share });
     palette.length = sharedPalette;
     lap("bodyWeights");
   }
@@ -464,10 +477,6 @@ export function prepareHumanSkin(
   }
   lap("physical");
 
-  const positions: number[] = Array.from(mesh.positions);
-  const indices: number[] = Array.from(mesh.indices);
-  const normals: number[] = computeSmoothNormals(positions, indices);
-  lap("normals");
   const targets: IAutoMovieMeshMorphTarget[] = includeCorrectives
     ? buildHumanSkinCorrectives(positions, rig, {
         joints: palette,
