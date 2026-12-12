@@ -42,6 +42,7 @@ import { listHumanCaptureBodyFrames } from "../capture/listHumanCaptureBodyFrame
 import { listHumanCaptureExpressionFrames } from "../capture/listHumanCaptureExpressionFrames";
 import { loadHumanCaptureSkin } from "../capture/loadHumanCaptureSkin";
 import { poseFromCaptureMatrix } from "../capture/poseFromCaptureMatrix";
+import { requireHumanCaptureJoint } from "../capture/requireHumanCaptureJoint";
 import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
 import { AutoMovieHumanTonguePose } from "../skeleton/AutoMovieHumanTonguePose";
 
@@ -267,12 +268,12 @@ async function buildPoseMatrix(
         });
         rootGroup.updateMatrixWorld(true);
         const distance: number = frame.region?.distance ?? fullDistance;
-        framed.copy(centre);
-        if (frame.region !== null) {
-          instance.model.bones
-            .get(frame.region.centre)
-            ?.getWorldPosition(framed);
-        }
+        if (frame.region === null) framed.copy(centre);
+        else
+          requireHumanCaptureJoint(
+            instance.model.bones,
+            frame.region.centre,
+          ).getWorldPosition(framed);
         const [dx, dy, dz] = frame.view.direction;
         camera.up.set(...frame.view.up);
         camera.position.set(
@@ -390,7 +391,9 @@ async function buildPoseMatrix(
         );
         for (const setShape of setShapes) setShape(frame.target);
         rootGroup.updateMatrixWorld(true);
-        instance.model.bones.get("head")?.getWorldPosition(head);
+        requireHumanCaptureJoint(instance.model.bones, "head").getWorldPosition(
+          head,
+        );
         const [dx, dy, dz] = frame.view.direction;
         camera.up.set(...frame.view.up);
         camera.position.set(
@@ -456,10 +459,10 @@ async function buildPoseMatrix(
           sample.expression,
         );
         rootGroup.updateMatrixWorld(true);
-        (
-          instance.model.helpers?.get("tongueBlade") ??
-          instance.model.bones.get("jaw")
-        )?.getWorldPosition(aim);
+        requireHumanCaptureJoint(
+          instance.model.helpers,
+          "tongueBlade",
+        ).getWorldPosition(aim);
         const [dx, dy, dz] = view.direction;
         camera.up.set(...view.up);
         camera.position.set(

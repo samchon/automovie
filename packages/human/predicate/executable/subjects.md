@@ -10,7 +10,7 @@ The catalog and the resolver read the same ordered person and pose declarations.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
-Whole-body framing uses the neutral box centre in skeleton space. The pose sweep can extend the bounding radius beyond half the box diagonal. At a distance of 3.6 times this radius, the sphere subtends a half angle of 16.13 degrees, inside the square camera's 17.5 degree half field. All views share the resulting distance. Regional closeups use their declared bone and distance. Both framing paths leave the posed model unchanged.
+Whole-body framing uses the neutral box centre in skeleton space. The pose sweep can extend the bounding radius beyond half the box diagonal. At a distance of 3.6 times this radius, the sphere subtends a half angle of 16.13 degrees, inside the square camera's 17.5 degree half field. All views share the resulting distance. Regional closeups use their declared bone and distance. The expression view follows the head and the tongue view follows the tongue blade. Each seek reads its anchor from the posed instance and reports its name if absent so an unrelated point cannot substitute for it. Both framing paths leave the posed model unchanged.
 
 The input builder returns only a pending skin and the oral anatomy used for speech. The temporary construction, its chains and its surface records leave scope before the draw scene awaits the skin and allocates render geometry. Both cache paths use the same inputs and retain the same scene data.
 
