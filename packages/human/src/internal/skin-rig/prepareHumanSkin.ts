@@ -60,6 +60,7 @@ import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVertices";
 import { humanVisemeJoints } from "./humanVisemeJoints";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
+import { prepareHumanLipContact } from "./prepareHumanLipContact";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 import { prepareHumanSkinWeightEvaluator } from "./prepareHumanSkinWeightEvaluator";
 import { prepareHumanTongueContacts } from "./prepareHumanTongueContacts";
@@ -360,6 +361,11 @@ export function prepareHumanSkin(
     mesh.coordinates,
     mesh.owners,
   );
+  const lipContact: (z: number) => number = prepareHumanLipContact(
+    mesh.positions,
+    rimSides,
+    mouth,
+  );
   const region: IHumanFaceUnitsRegion = prepareHumanFaceUnitRegion({
     positions: mesh.positions,
     coordinates: mesh.coordinates,
@@ -367,8 +373,8 @@ export function prepareHumanSkin(
     palette,
     boneIndices,
     weights,
-    mouth,
     rimSides,
+    lipContact,
     landmarks: faceLandmarks,
   });
   splitHumanFaceUnitJaw(region, palette, micro, boneIndices, weights);
@@ -570,6 +576,7 @@ export function prepareHumanSkin(
       motions,
       lining: region.lining,
       rimSides,
+      lipContact,
       mouth,
       followers,
       shape,
