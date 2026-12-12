@@ -80,9 +80,13 @@ export async function loadHumanCaptureSkin(
   if (writable) {
     try {
       phase("encode");
-      const archive: Uint8Array<ArrayBuffer> =
-        AutoMovieHumanPreparedSkin.encode(prepared, identity, maximumBytes);
-      bytes = archive.byteLength;
+      // Chromium 148.0.7778.96, inspector_network_agent.cc, FormDataToString
+      // copies raw bytes into both text and binary DevTools messages. A Blob
+      // keeps the archive out of those messages while preserving its length.
+      const archive: Blob = new Blob([
+        AutoMovieHumanPreparedSkin.encode(prepared, identity, maximumBytes),
+      ]);
+      bytes = archive.size;
       phase("upload");
       const saved: Response = await fetch(url, { method: "PUT", body: archive });
       if (!saved.ok) throw new Error(`HTTP ${saved.status}`);

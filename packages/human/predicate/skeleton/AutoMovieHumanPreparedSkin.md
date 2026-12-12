@@ -36,7 +36,9 @@ Anny's [cache builder](https://github.com/naver/anny/blob/8f35dc2df1c4062fd2fae8
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
-Every mesh field and source table contributing to a key must be read to detect a change in any element. Hashing flat arrays separately bounds the binary workspace by the largest field. The host computes the key once before lookup and reuses it through decoding or publication. No pose or camera enters the key.
+The tongue helpers use the resting section tables even without a separate tongue mesh. The oral lining uses its own contact sampling and clearance. Only a tongue inside a sac uses the closed-lip clearance for speech contact. The key includes the lid law when a globe is supplied, the contact refinement when contact is enabled and the driven body tables when the body rig is enabled.
+
+Hashing flat arrays separately bounds the binary workspace by the largest field. The host computes the key once before lookup and reuses it through decoding or publication. No pose or camera enters the key.
 
 # src/skeleton/AutoMovieHumanPreparedSkin.ts#AutoMovieHumanPreparedSkin.encode
 

@@ -1,4 +1,7 @@
-import { AutoMovieEngineText } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineText,
+} from "@automovie/engine";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHumanSegmentFrame,
@@ -10,6 +13,11 @@ import { HUMAN_BODY_WEIGHTS_METAHUMAN } from "../../body-rig/HUMAN_BODY_WEIGHTS_
 import { HUMAN_EYE_TURN } from "../../eye-rig/HUMAN_EYE_TURN";
 import { HUMAN_LID_LAW } from "../../eye-rig/HUMAN_LID_LAW";
 import { HUMAN_FACE_UNITS_HM08 } from "../../face-units/HUMAN_FACE_UNITS_HM08";
+import { HUMAN_MOUTH_ROUNDED_END } from "../../head/mouth-construction/HUMAN_MOUTH_ROUNDED_END";
+import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
+import { HUMAN_MOUTH_PRIOR_TONGUE } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_TONGUE";
+import { HUMAN_MOUTH_CLOSED } from "../../head/mouth/HUMAN_MOUTH_CLOSED";
+import { HUMAN_MOUTH_SAMPLES } from "../../head/mouth/HUMAN_MOUTH_SAMPLES";
 import { HUMAN_JAW_METAHUMAN } from "../HUMAN_JAW_METAHUMAN";
 import { HUMAN_MOUTH_LINING_OWNERS } from "../HUMAN_MOUTH_LINING_OWNERS";
 import { HUMAN_SPOKEN_VISEMES } from "../HUMAN_SPOKEN_VISEMES";
@@ -31,6 +39,15 @@ export function digestHumanSkin(
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   options: IPrepareHumanSkinOptions,
 ): string {
+  const lining: boolean = mesh.owners.some((owner: string): boolean =>
+    HUMAN_MOUTH_LINING_OWNERS.has(owner),
+  );
+  const tongueContact: boolean =
+    mesh.owners.includes("mouth.sac") &&
+    options.mouthPieces?.some(
+      (piece: NonNullable<IPrepareHumanSkinOptions["mouthPieces"]>[number]): boolean =>
+        piece.name === "mouth.tongue",
+    ) === true;
   return digestSkinArgument({
     builder: "AutoMovieHumanPreparedSkin.prepare",
     version: PREPARED_SKIN_VERSION,
@@ -44,6 +61,14 @@ export function digestHumanSkin(
       HUMAN_FACE_UNITS_HM08,
       HUMAN_JAW_METAHUMAN,
       HUMAN_TONGUE_METAHUMAN,
+      // deriveHumanTongueRig reads the resting sections even without a tongue mesh.
+      HUMAN_MOUTH_PRIOR_TONGUE,
+      HUMAN_MOUTH_ROUNDED_END,
+      ...(lining ? [HUMAN_MOUTH_PRIOR_MUCOSA, HUMAN_MOUTH_SAMPLES] : []),
+      ...(tongueContact ? [HUMAN_MOUTH_CLOSED] : []),
+      ...(options.contact === false
+        ? []
+        : [AutoMovieEngineFilmTolerance.REFINEMENT]),
       HUMAN_SPOKEN_VISEMES,
       HUMAN_VISEME_TONGUE_CONTACTS,
       [...HUMAN_MOUTH_LINING_OWNERS].sort(AutoMovieEngineText.compareCodeUnits),
