@@ -17,8 +17,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareSettling } from "../../body-kinematics/ease-human-arms/prepareSettling";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareArms as seatedHandsPrepareArms } from "../../body-kinematics/seated-hands/prepareArms";
+import { prepareTowardThighs } from "../../body-kinematics/seated-hands/prepareTowardThighs";
 import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
 import { floor as humanSupportFrameFloor } from "../../carrier-support/human-support-frame/floor";
 import type { ISeat as IPrepareSeatedMaterialSeat } from "../../material-contact/geometry/prepare-seated-material/ISeat";
@@ -26,7 +28,10 @@ import { refusal as prepareSeatedMaterialRefusal } from "../../material-contact/
 import { prepareSeatedMaterial } from "../../material-contact/geometry/prepareSeatedMaterial";
 import { prepareHumanSampledTrajectory } from "../../posture-curves/sampling/prepareHumanSampledTrajectory";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
+import { SIDES } from "../../reference-frames/SIDES";
+import type { Slides } from "../../seated-placement/seated-hands-thighs/Slides";
 import { offset as seatedOffset } from "../../seated-placement/seated/offset";
+import { prepareEntered } from "../../seated-placement/seated/prepareEntered";
 import { preparePerched as seatedPreparePerched } from "../../seated-placement/seated/preparePerched";
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 import { HUMAN_FOOT_BEARING } from "../HUMAN_FOOT_BEARING";
@@ -110,8 +115,6 @@ export function plan(
     prepareStandingLegs(body)(entry.yaw);
   const lift: number = SHIFT_UNWEIGHT * slide;
   const set: number = (1 - SHIFT_UNWEIGHT) * slide;
-  const free: ReturnType<typeof seatedHandsPrepareArms> =
-    seatedHandsPrepareArms(body);
   const entered: IAutoMovieMotionHumanEntryState.ISupport | undefined =
     context.entry.supports.find(
       (contact: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
@@ -178,6 +181,22 @@ export function plan(
       "seat",
       support.kind === "prop" ? support.point : undefined,
     ), context.offset + slide, terminal?.root), { warnings });
+  // Sitting can leave one or both arms hanging when no thigh rest is
+  // reachable. Only a palm already resting there follows the moving thigh.
+  const slideOf: ReturnType<typeof prepareEntered> = prepareEntered(body, context.entry.pose);
+  const slides: Slides = {
+    left: Math.max(0, slideOf("left")),
+    right: Math.max(0, slideOf("right")),
+  };
+  const { sides }: ReturnType<ReturnType<typeof prepareSettling>> = prepareSettling(body)(
+    seatedHandsPrepareArms(body)(placed(0), 1, slides),
+    context.entry.pose,
+  );
+  const resting: AutoMovieHumanSide[] = SIDES.filter(
+    (side: AutoMovieHumanSide): boolean => sides[side] === undefined,
+  );
+  const follow: ReturnType<typeof prepareTowardThighs> | undefined =
+    resting.length === 0 ? undefined : prepareTowardThighs(body, resting);
   const value: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     // A shift slides along the seat it was entered on and stays seated on
@@ -225,7 +244,7 @@ export function plan(
             },
           ]),
     ],
-    posture: (t: number): IAutoMovieMotionHumanPosture => read(free, t),
+    posture: read,
   };
   return withContactWarnings({ success: true, value }, { warnings });
 
@@ -259,11 +278,9 @@ export function plan(
   /**
    * Follow the authored socket and observe the current legs at their plants.
    */
-  function read(
-    arms: ReturnType<typeof seatedHandsPrepareArms>,
-    t: number,
-  ): IAutoMovieMotionHumanPosture {
+  function read(t: number): IAutoMovieMotionHumanPosture {
     const clamped: number = Math.min(duration, Math.max(0, t));
-    return arms(placed(clamped), 1);
+    const posture: IAutoMovieMotionHumanPosture = placed(clamped);
+    return follow === undefined ? posture : follow(posture, 1, undefined, slides);
   }
 }

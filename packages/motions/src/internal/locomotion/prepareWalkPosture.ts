@@ -123,7 +123,7 @@ export function prepareWalkPosture(
           chest: [
             inclined.joints.chest?.[0] ?? 0,
             0,
-            -WALK_POSTURE_PELVIS * swing,
+            -hips[2],
           ],
         };
         if (swinging) {

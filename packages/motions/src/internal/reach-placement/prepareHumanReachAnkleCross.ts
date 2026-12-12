@@ -16,12 +16,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { crossAnkleEntry } from "../seated-ankle-cross/crossAnkleEntry";
 import { fitSeatedAnkleCross } from "../seated-ankle-cross/fitSeatedAnkleCross";
 import { prepareSeatedAnkleCrossInterpolation } from "../seated-ankle-cross/prepareSeatedAnkleCrossInterpolation";
+import { prepareSeatedAnkleCrossRoll } from "../seated-ankle-cross/prepareSeatedAnkleCrossRoll";
+import type { ISeatedAnkleCrossFit } from "../seated-ankle-cross/ISeatedAnkleCrossFit";
+import type { ISeatedAnkleCrossLegPose } from "../seated-ankle-cross/ISeatedAnkleCrossLegPose";
+import type { ISeatedAnkleCrossRoll } from "../seated-ankle-cross/ISeatedAnkleCrossRoll";
 import { readSeatedAnkleCrossChair } from "../seated-ankle-cross/readSeatedAnkleCrossChair";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
@@ -87,19 +91,21 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
     ),
     { x: side === "left" ? 1 : -1, y: 0, z: 0 },
   );
-  let failure = "";
-  const path = fitSeatedAnkleCross(
-    context.body,
-    context.entry,
-    side,
-    outward,
-    {
-      station: station.position,
-      floor: plant.support.kind === "ground" ? plant.support : { kind: "ground" },
-      ...(chair.value === null ? {} : { chair: chair.value }),
-      report: (detail) => { failure = detail; },
-    },
-  );
+  let failure: string = "";
+  const fit: ISeatedAnkleCrossFit = {
+    station: station.position,
+    floor: plant.support.kind === "ground" ? plant.support : { kind: "ground" },
+    ...(chair.value === null ? {} : { chair: chair.value }),
+    report: (detail: string): void => { failure = detail; },
+  };
+  const direct: ReturnType<typeof fitSeatedAnkleCross> =
+    fitSeatedAnkleCross(context.body, context.entry, side, outward, fit);
+  const roll: ISeatedAnkleCrossRoll | undefined = direct === undefined
+    ? prepareSeatedAnkleCrossRoll(context.body, context.entry) : undefined;
+  const entry: IAutoMovieMotionHumanEntryState = roll?.settled ?? context.entry;
+  // Certify the same named station against the rolled thigh and chair.
+  const path: ReturnType<typeof fitSeatedAnkleCross> = roll === undefined ? direct
+    : fitSeatedAnkleCross(context.body, entry, side, outward, fit);
   if (path === undefined)
     return withContactWarnings(refuseHumanMotion({
       kind: "reach",
@@ -128,63 +134,67 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
   ];
   if (start === 0) contacts.unshift({ ...plant, start: 0, end: 0 });
   if (back === duration) contacts.push({ ...plant, start: 1, end: 1 });
+  // A rolled pelvis also owns the supporting leg throughout the approach.
+  // Its explicit track replaces the entered base's plant for that window.
+  if (roll !== undefined)
+    contacts.push({
+      ...ground.value.find(({ part }): boolean => part === `${other}Foot`)!,
+      start: start / duration,
+      end: back / duration,
+    });
 
-  const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const posture: IAutoMovieMotionHumanPosture = entry.posture;
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
   delete limbs[channel];
   const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
-  for (const joint of context.entry.pose.joints)
+  for (const joint of entry.pose.joints)
     if (joint.bone === lifted || joint.bone === `${side}Toes`)
       joints[joint.bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
-  const segments = path.slice(0, -1).map(
-    (from, i): ReturnType<typeof prepareSeatedAnkleCrossInterpolation> =>
+  const segments: ReturnType<typeof prepareSeatedAnkleCrossInterpolation>[] = path.slice(0, -1).map(
+    (from: ISeatedAnkleCrossLegPose, i: number): ReturnType<typeof prepareSeatedAnkleCrossInterpolation> =>
       prepareSeatedAnkleCrossInterpolation(from, path[i + 1]!),
   );
   const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const value = prepareHumanPart({
-    tracks: [
-      {
-        type: "posture",
-        name: `reach.ankleCross.${side}.${start}`,
-        slot: 0,
-        start,
-        end: back,
-        over: true,
-        channels: [channel],
-        driven: [channel],
-        read(time: number): IAutoMovieMotionHumanPosture {
-          const ratio: number = time < contact
-            ? Math.max(0, (time - start) / (contact - start))
-            : time <= release
-              ? 1
-              : Math.max(0, (back - time) / (back - release));
-          if (ratio === 0) return posture;
-          const key: number = ratio * segments.length;
-          const index: number = Math.min(segments.length - 1, Math.floor(key));
-          const { hip, knee } = segments[index]!(share(key - index));
-          return {
-            ...posture,
-            limbs,
-            joints: {
-              ...joints,
-              [hip.bone]: [hip.flexion ?? 0, hip.abduction ?? 0, hip.twist ?? 0],
-              [knee.bone]: [
-                knee.flexion ?? 0,
-                knee.abduction ?? 0,
-                knee.twist ?? 0,
-              ],
-            },
-          };
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan({
+    end: duration,
+    posture(time: number): IAutoMovieMotionHumanPosture {
+      const ratio: number = time < contact
+        ? Math.max(0, (time - start) / (contact - start))
+        : time <= release
+          ? 1
+          : Math.max(0, (back - time) / (back - release));
+      if (ratio === 0) return context.entry.posture;
+      const key: number = roll === undefined
+        ? ratio * segments.length : ratio * (segments.length + 1) - 1;
+      if (roll !== undefined && key < 0) return roll.read(share(key + 1));
+      const index: number = Math.min(segments.length - 1, Math.floor(key));
+      const { hip, knee } = segments[index]!(share(key - index));
+      return {
+        ...posture,
+        limbs,
+        joints: {
+          ...joints,
+          [hip.bone]: [hip.flexion ?? 0, hip.abduction ?? 0, hip.twist ?? 0],
+          [knee.bone]: [
+            knee.flexion ?? 0,
+            knee.abduction ?? 0,
+            knee.twist ?? 0,
+          ],
         },
-      },
-    ],
+      };
+    },
     events: [
       { name: "ankleContact", time: contact },
       { name: "ankleRelease", time: release },
       { name: "footDown", time: back },
     ],
     contacts,
-    ends: context.entry.base,
+    base: context.entry.base,
+  }, {
+    name: `reach.ankleCross.${side}.${start}`,
+    start,
+    end: back,
+    channels: roll === undefined ? [channel] : ["root", "leftLeg", "rightLeg"],
   });
   return withContactWarnings({ success: true, value }, ground, chair, placed);
 }

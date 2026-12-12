@@ -2739,7 +2739,8 @@ describe("step locomote turn", () => {
     });
     assert.ok(
       report.findings.every(
-        ({ check }): boolean => check !== "jump" && check !== "slip" && check !== "skate",
+        ({ check }): boolean =>
+          check !== "jump" && check !== "slip" && check !== "skate" && check !== "turn",
       ),
       AutoMovieMotionHumanVerdicts.describe(report),
     );

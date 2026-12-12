@@ -44,6 +44,7 @@ import { prepend as prepareSitWorkingFeetPrepend } from "../../foot-support/prep
 import { prepareSitWorkingFeet } from "../../foot-support/prepareSitWorkingFeet";
 import { prepareStandFeet } from "../../foot-support/prepareStandFeet";
 import { prepareStandingLegs } from "../../foot-support/prepareStandingLegs";
+import { prepareWriteStandFeet } from "../../foot-support/prepareWriteStandFeet";
 import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
 import type { ISeat as IPrepareSeatedMaterialSeat } from "../../material-contact/geometry/prepare-seated-material/ISeat";
 import { refusal as prepareSeatedMaterialRefusal } from "../../material-contact/geometry/prepare-seated-material/refusal";
@@ -198,8 +199,9 @@ export function prepare(
   if (seatedHigh(body, seat, under) || seat.astride === true)
     return planMountOn(context, seat, SIT_PLACE_BACKS[back], turn, under, timing);
   // The feet stand on that floor.
-  const entered: Record<AutoMovieHumanSide, IAutoMovieVector3> =
-    prepareStandFeet(body)(context.entry, context.entry.posture.yaw).flat;
+  const stance: ReturnType<ReturnType<typeof prepareStandFeet>> =
+    prepareStandFeet(body)(context.entry, context.entry.posture.yaw);
+  const entered: Record<AutoMovieHumanSide, IAutoMovieVector3> = stance.flat;
   const nominal: IAutoMovieVector3 = seatedPoint(body, seat);
   let goal: IAutoMovieVector3 = nominal;
   let final: (typeof SIT_PLACE_BACKS)[typeof back] = SIT_PLACE_BACKS[back];
@@ -280,25 +282,32 @@ export function prepare(
   };
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const standing: ReturnType<typeof prepareStandingLegs> =
-    prepareStandingLegs(body);
+  // Roll the entered soles flat about their displayed bearings before the
+  // pelvis lowers. A working step already replaced those bearings.
+  const down: number = HUMAN_SEATING_DOWN * descent;
+  const write: ReturnType<ReturnType<typeof prepareWriteStandFeet>> | undefined =
+    adjusted === undefined ? prepareWriteStandFeet(body)(stance) : undefined;
+  const standing: ReturnType<typeof prepareStandingLegs> | undefined =
+    adjusted === undefined ? undefined : prepareStandingLegs(body);
   function legsAt(
-    root: IAutoMovieVector3,
-    yaw: number,
+    posture: IAutoMovieMotionHumanPosture,
     t: number,
-  ): IAutoMovieMotionHumanPosture["limbs"] {
+  ): IAutoMovieMotionHumanPosture {
+    const supported: IAutoMovieMotionHumanPosture = write === undefined
+      ? { ...posture, limbs: standing!(posture.yaw)(posture.root, feet) }
+      : write(posture, share(t / down));
     const u: number = crossed ? share((t - descent) / HUMAN_SEATING_CROSS) : 0;
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = standing(yaw)(root, {
-      left: {
+    if (u === 0) return supported;
+    supported.limbs.leftLeg = {
+      ...supported.limbs.leftLeg!,
+      planted: u === 1,
+      point: {
         x: feet.left.x + (crossing.x - feet.left.x) * u,
         y: feet.left.y + HUMAN_SEATING_CROSSED.lift * apart * Math.sin(Math.PI * u),
         z: feet.left.z + (crossing.z - feet.left.z) * u,
       },
-      right: feet.right,
-    });
-    return u > 0 && u < 1
-      ? { ...limbs, leftLeg: { ...limbs.leftLeg!, planted: false } }
-      : limbs;
+    };
+    return supported;
   }
   const lower: ReturnType<typeof prepareSitLowering> = prepareSitLowering({
     body,
@@ -307,7 +316,7 @@ export function prepare(
     descent,
     contact,
     across,
-    down: HUMAN_SEATING_DOWN * descent,
+    down,
     flexed: HUMAN_SEATING_FLEXED * descent,
     peak,
     start,
@@ -473,6 +482,8 @@ export function prepare(
       kind: "plant",
       start: 0,
       end: crossed ? descent / duration : 1,
+      ...(write !== undefined && stance.left.type === "planted"
+        ? { socket: stance.left.pivot.socket } : {}),
       support: humanSupportFrameContact(context, "leftFoot"),
     },
     ...(crossed
@@ -491,6 +502,8 @@ export function prepare(
       kind: "plant",
       start: 0,
       end: 1,
+      ...(write !== undefined && stance.right.type === "planted"
+        ? { socket: stance.right.pivot.socket } : {}),
       support: humanSupportFrameContact(context, "rightFoot"),
     },
     {

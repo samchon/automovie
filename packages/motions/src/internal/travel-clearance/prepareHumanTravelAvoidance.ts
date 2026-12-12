@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineBuiltRoute,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionCrowd,
@@ -17,6 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { half as shoulderRadius } from "../gait-admission/human-crowd/half";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
@@ -50,9 +52,11 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
   const positiveRadius: IAutoMovieErrorRange = { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m" } as const;
   const personal: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange("avoid.clearance", radius, positiveRadius);
   if (!personal.success) return personal;
-  // The prepared pelvis oscillates to either side of the footstep centreline.
-  // Reserve its maximum sway in a route proposed to clear an obstacle.
-  const steeringRadius: number = radius + WALK_ROOT_SWAY * body.measure.hipHeight / WALK_ROOT_REFERENCE_HIP;
+  // The pelvis sways about the path and turns about the rig origin.
+  // Reserve both excursions when steering, then measure the actual hips.
+  const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const steeringRadius: number = radius + Math.hypot(hips.x, hips.z) +
+    WALK_ROOT_SWAY * body.measure.hipHeight / WALK_ROOT_REFERENCE_HIP;
   const obstacles: IHumanTravelObstacle[] = [];
   for (const [i, obstacle] of (avoid.obstacles ?? []).entries()) {
     const size: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange(`avoid.obstacles[${i}].radius`, obstacle.radius, positiveRadius);
@@ -66,7 +70,12 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
       obstacles.push(prepareHumanTravelDisc(
         peer.subject,
         shoulderRadius(peer) + margin,
-        (t: number): IAutoMovieVector3 => peer.root(t).position,
+        (t: number): IAutoMovieVector3 => {
+          const { position, yaw } = peer.root(t);
+          return prepareHumanFramePoint({ origin: position, yaw })(
+            peer.body.rest[AutoMovieEngineBoneIndex.hips]!,
+          );
+        },
         peer.knots ?? [],
       ));
   for (const obstacle of context.obstacles())
@@ -134,22 +143,48 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
     const travel: number = path.nearest(witness.point);
     const room: number = steeringRadius + obstacle.radius;
     const heading: number = path.prepareHeading(room)(travel) * Math.PI / 180;
-    const asideX: number = Math.cos(heading) * room;
-    const asideZ: number = -Math.sin(heading) * room;
+    const forwardX: number = Math.sin(heading);
+    const forwardZ: number = Math.cos(heading);
+    let width: number = room;
+    if (obstacle.knots !== undefined) {
+      // As in RVO2's Agent::computeNewVelocity, the closest approach
+      // is normal to relative velocity. At a crossing only the projection
+      // of our sideways detour on that normal separates the two walkers.
+      const before: IAutoMovieVector3 = obstacle.center(witness.time - step);
+      const after: IAutoMovieVector3 = obstacle.center(witness.time + step);
+      const dx: number = 2 * step * speed * forwardX - (after.x - before.x);
+      const dz: number = 2 * step * speed * forwardZ - (after.z - before.z);
+      const projected: number = Math.abs(dx * forwardX + dz * forwardZ);
+      if (projected > 0)
+        width = Math.max(room, Math.min(path.length, room * Math.hypot(dx, dz) / projected));
+    }
+    const asideX: number = forwardZ * width;
+    const asideZ: number = -forwardX * width;
     // Use each authored occurrence's arc length. A prior visit to the same
     // coordinates can belong to an earlier section of the route.
     const after: number = path.knots.findIndex((length, index): boolean => index > 0 && length >= travel);
     const slot: number = after === -1 ? goals.length - 1 : after - 1;
-    const finish: number = start + (path.length + 2 * room) / speed + AutoMovieEngineMotionCrowd.HORIZON;
+    const finish: number = start + (path.length + 2 * width) / speed + AutoMovieEngineMotionCrowd.HORIZON;
     const count: number = Math.ceil((finish - start) / step);
     if (!Number.isSafeInteger(count)) return [];
     const steering: readonly IAutoMovieCrowdAgent.IObstacle[] =
       obstacles.map((known): IAutoMovieCrowdAgent.IObstacle => known.obstacle);
     const candidates: ITravelDetour[] = [];
+    const passes: IAutoMovieVector3[][] = [];
     for (const side of [-1, 1] as const) {
       const guide: IAutoMovieVector3 = {
         x: center.x + side * asideX, y: 0, z: center.z + side * asideZ,
       };
+      // A prescribed peer cannot share the avoidance manoeuvre. Keep a
+      // straight passing segment across its full diameter as an alternative
+      // when retiming the steered curve moves the encounter into a turn.
+      if (obstacle.knots !== undefined && travel > room && travel + room < path.length)
+        passes.push([
+          ...goals.slice(0, slot),
+          { x: guide.x - forwardX * room, y: 0, z: guide.z - forwardZ * room },
+          { x: guide.x + forwardX * room, y: 0, z: guide.z + forwardZ * room },
+          ...goals.slice(slot, -1),
+        ]);
       const agent: IAutoMovieCrowdAgent = {
         at: from,
         goal: [...goals.slice(0, slot), guide, ...goals.slice(slot)],
@@ -179,7 +214,7 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
       }
     }
     return candidates.sort((a, b): number => b.gap - a.gap)
-      .map(({ via }): IAutoMovieVector3[] => via);
+      .map(({ via }): IAutoMovieVector3[] => via).concat(passes);
   }
 
   function measure({ read, end, knots }: IHumanTravelDisplay): ReturnType<typeof measureHumanTravelClearance> {

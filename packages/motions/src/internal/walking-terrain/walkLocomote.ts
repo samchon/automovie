@@ -44,6 +44,7 @@ import { walkStationResolve } from "../locomotion/walkStationResolve";
 import { finishWalkStation } from "../locomotion/finishWalkStation";
 import { walkWindows } from "../locomotion/walkWindows";
 import { readMotionManner } from "../phase-clock/readMotionManner";
+import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareHumanTravelAvoidance } from "../travel-clearance/prepareHumanTravelAvoidance";
 import type { IWalkFootEnd } from "../walk-foot-contacts/IWalkFootEnd";
 import { walkSwing } from "../walk-foot-contacts/walkSwing";
@@ -59,6 +60,7 @@ import { prepareWalkLocomoteSolve } from "./prepareWalkLocomoteSolve";
 import { prepareWalkSupportHeight } from "./prepareWalkSupportHeight";
 import { prepareClosing } from "./walk-locomote/prepareClosing";
 import { prepareEntryTilt } from "./walk-locomote/prepareEntryTilt";
+import { prepareEntryProgress } from "./walk-locomote/prepareEntryProgress";
 import { preparePelvis } from "./walk-locomote/preparePelvis";
 import { preparePeriod } from "./walk-locomote/preparePeriod";
 import { preparePosture } from "./walk-locomote/preparePosture";
@@ -109,11 +111,17 @@ export function walkLocomote(
     planWalk(context, gait, lead, manner, speed, station, drill);
   return finishWalkStation(stationed, span, withContactWarnings(avoidance?.value === undefined
     ? prepare(resolved)
-    : avoidance.value.select(prepare, (plan) => ({
-        read: plan.horizontalRoot ?? ((t: number) => plan.posture(t).root),
-        end: plan.end,
-        knots: plan.events.map(({ time }): number => time),
-      })), avoidance));
+    : avoidance.value.select(prepare, (plan) => {
+        const read: IAutoMovieMotionHumanActionPlan["posture"] =
+          plan.preparePosture?.(["root"]) ?? plan.posture;
+        const hips: ReturnType<typeof preparePlacePreparedBone> =
+          preparePlacePreparedBone(body, "hips");
+        return {
+          read: (t: number): IAutoMovieVector3 => hips(read(t)).position,
+          end: plan.end,
+          knots: plan.events.map(({ time }): number => time),
+        };
+      }), avoidance));
 }
 
 function planWalk(
@@ -189,12 +197,18 @@ function planWalk(
   const claim: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number =
     prepareWalkReachShort(body);
 
-  const pelvis: ReturnType<typeof preparePelvis> = preparePelvis(steps);
+  const entered: IAutoMovieMotionHumanPosture["joints"]["hips"] =
+    context.entry.posture.joints.hips;
+  const progress: ReturnType<typeof prepareEntryProgress> | undefined =
+    entered?.some((angle: number): boolean => angle !== 0)
+    ? prepareEntryProgress(steps) : undefined;
+  const pelvis: ReturnType<typeof preparePelvis> = preparePelvis(steps, entered, progress);
   const { events, contacts }: ReturnType<typeof walkWindows> =
     walkWindows(steps);
   const tilt: ReturnType<typeof prepareEntryTilt> = prepareEntryTilt(
     context.entry.posture,
     steps,
+    progress,
   );
   // Every swing of the schedule, so each swing's constants are prepared as
   // the walk is planned rather than on the first second that reads them.

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineGravity,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -22,6 +23,25 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 describe("planHumanWalk", async () => {
   const body = await humanFixtureBody("m-average");
+  test("a turn within the standing site keeps the in-place cadence and covers no stride", (): void => {
+    const context: ReturnType<typeof motionActionContext<object>> = motionActionContext(body, {});
+    const { left, right } = context.entry.feet;
+    const at: IAutoMovieVector3 = {
+      x: (left.ankle.x + right.ankle.x) / 2,
+      y: 0,
+      z: (left.ankle.z + right.ankle.z) / 2,
+    };
+    const turning: IAutoMovieMotionHumanStep.IMeasureLocomote = { mode: "walk", face: 90 };
+    const still: IHumanWalkPlan = requireMotionValue(planHumanWalk(context, turning));
+    const near: IHumanWalkPlan = requireMotionValue(planHumanWalk(context, {
+      ...turning,
+      path: [{ ...at, x: at.x + AutoMovieEngineFilmTolerance.SITE / 2 }],
+    }));
+    assert.ok(Math.abs(near.stride) < 1e-12, `turn travelled ${near.stride} m`);
+    assert.ok(Math.abs(near.period - still.period) < 1e-12);
+    assert.equal(near.steps.length, still.steps.length);
+  });
+
   // A long straight walk gives enough steps to read the timing spread.
   const props: IAutoMovieMotionHumanStep.IMeasureLocomote = {
     mode: "walk",

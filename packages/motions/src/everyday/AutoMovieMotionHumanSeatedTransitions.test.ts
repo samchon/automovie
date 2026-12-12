@@ -3,12 +3,13 @@ import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPerformer,
@@ -221,11 +222,24 @@ describe("everyday seated transitions plan", () => {
       assert.equal(last.context.entry.base.kind, "seated");
       const result = take.frame({ people: [{ subject, contacts: true }] });
       if (!result.success) assert.fail(JSON.stringify(result.errors));
-      for (const time of [cutAt, (cutAt + last.end) / 2, last.end]) {
+      // IDisplayedContacts has half-open windows. The last active instant
+      // and the exact end event must both display all three bearings.
+      const before: number = AutoMovieEngineMath.adjacentFloat64(last.end, false);
+      for (const time of [cutAt, (cutAt + last.end) / 2, before]) {
         const contacts = result.value(time).people[0]!.contacts!.active;
         for (const part of ["seat", "leftFoot", "rightFoot"] as const)
           assert.ok(contacts.some(({ window }) => window.contact.part === part),
             `${anchor} at ${time} s after cut ${cutAt} lost ${part}`);
+      }
+      const terminal: IAutoMovieMotionHumanPerformance.IDisplayedContacts =
+        result.value(last.end).people[0]!.contacts!;
+      for (const part of ["seat", "leftFoot", "rightFoot"] as const) {
+        assert.ok(terminal.events.some(({ event, time }): boolean =>
+          event.type === "end" && time === last.end &&
+          event.contact.window.contact.part === part &&
+          event.contact.window.start <= cutAt,
+        ), `${anchor} at ${last.end} s lost the final ${part} bearing`);
+        assert.ok(!terminal.active.some(({ window }): boolean => window.contact.part === part));
       }
       const verdicts = AutoMovieMotionHumanVerdicts.read(take).findings;
       assert.deepEqual(verdicts.filter(({ check }) =>

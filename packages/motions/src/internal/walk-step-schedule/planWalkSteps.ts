@@ -516,6 +516,10 @@ export function planWalkSteps(
     // `sin(2 pi phase)` peaks: the arms are swung furthest, opposite the
     // legs, as the left leg lands ahead.
     phase: preparePhase(firstLeft, 2 * T),
+    ...(facing === undefined || inPlace ? {} : {
+      forward: (t: number): number =>
+        Math.cos(((along$(progress(t)) - yawAt(t)) * Math.PI) / 180),
+    }),
     amount,
     foot,
     inPlace,

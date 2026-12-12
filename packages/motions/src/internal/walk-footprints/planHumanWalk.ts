@@ -106,34 +106,32 @@ export function planHumanWalk(
     ? undefined
     : { entry: ground.height(floor), height: ground.height };
   const path: IWalkPath = prepareWalkPath([floor, ...(props.path ?? [floor])]);
+  const center: IAutoMovieVector3 | undefined = turnCenter(context, props, path);
+  const inPlace: boolean = path.length === 0 || center !== undefined;
+  // A destination at the standing ankles can differ from the rig origin.
+  // That offset is part of the stance and contributes no travel time.
   const count: number =
-    path.length === 0
+    inPlace
       ? 2 * (props.cycles ?? 1)
       : Math.max(
           1,
           Math.round(path.length / full),
           Math.ceil(path.length / longest),
         );
-  const stride: number = path.length / count;
+  const stride: number = inPlace ? 0 : path.length / count;
   // The pace's speed holds over the rounded steps: a shorter step comes
   // quicker, a longer one slower.
-  const period: number = (path.length === 0 ? full : stride) / speed;
+  const period: number = (inPlace ? full : stride) / speed;
   const entrained: ReturnType<typeof entrainedTiming> | undefined = props.entrain === undefined
     ? undefined : entrainedTiming(located, props.entrain, count + 1);
   if (entrained?.success === false) return entrained;
   const timing: IHumanWalkTiming = entrained?.value ?? ownTiming(context, period, count + 1);
-  const center: IAutoMovieVector3 | undefined = turnCenter(
-    context,
-    props,
-    path,
-  );
   const way: (along: number) => number = prepareWay(
     context,
     props.facing,
     path,
     full,
   );
-  const inPlace: boolean = path.length === 0 || center !== undefined;
   const facing: (along: number, footfall: number) => number = prepareFacing(
     way,
     props.face,
@@ -173,7 +171,7 @@ export function planHumanWalk(
   for (let i = 0; i <= count; ++i) {
     const closes: boolean = i >= count - 1;
     const last: boolean = i === count;
-    const along: number = closes ? path.length : (i + 1) * stride;
+    const along: number = closes && !inPlace ? path.length : (i + 1) * stride;
     const middle: number = last ? along : (i * stride + along) / 2;
     const heading: number = facing(middle, last ? i : i - 0.5);
     const yaw: number = facing(along, i);

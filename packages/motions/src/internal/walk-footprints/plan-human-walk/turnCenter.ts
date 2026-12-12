@@ -12,7 +12,7 @@ import { ankleMiddle } from "./ankleMiddle";
 /**
  * A direct turn at the entered site keeps its feet centered where they stood.
  * The rig's root and the standing ankles can have different floor origins.
- * Either can identify the site, and the path still owns root place and timing.
+ * Either can identify the site for the in-place footfalls and their cadence.
  */
 export function turnCenter(
   context: IAutoMovieMotionHumanActionContext,

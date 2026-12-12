@@ -77,10 +77,17 @@ export function prepareHumanArmSwingClearance(
   return (sides: readonly AutoMovieHumanSide[]): ReturnType<ReturnType<typeof prepareHumanArmSwingClearance>> => {
     const prepared: Partial<Record<AutoMovieHumanSide, ISwungArm>> = {};
     if (sides.length !== 0) {
-      const bones: IAutoMovieResolvedBones = posing(resolve(
+      // A narrowed rig shares the source audit, but its own joint limits
+      // can change the quiet pose. Refit only for that rig or a partial model.
+      const quiet: IAutoMoviePose | undefined =
+        body.source === undefined ? body.tangle.stancePose : undefined;
+      const bones: IAutoMovieResolvedBones = posing(quiet ?? resolve(
         prepareStandStance(body)({ x: 0, y: 0, z: 0 }, 0, body.relaxed),
       ).pose);
-      const standing: IPrepareHumanArmRoomRead = { bones, placed: placement(bones) };
+      const standing: IPrepareHumanArmRoomRead = {
+        bones,
+        placed: quiet === undefined ? placement(bones) : body.tangle.stance,
+      };
       for (const side of new Set(sides))
         prepared[side] = prepareSwungArm(body, standing, side);
     }

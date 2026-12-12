@@ -14,6 +14,7 @@ import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanSt
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { walkWalking } from "../locomotion/walkWalking";
+import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareHumanTravelAvoidance } from "../travel-clearance/prepareHumanTravelAvoidance";
 import { admitUnsteadyWalk } from "./admitUnsteadyWalk";
 
@@ -65,9 +66,11 @@ export function stepPrepareWalk(
           AutoMovieMotionHumanEvaluator.prepareRead(context.body, {
             ...base, end: phases.end, interrupts: {},
           });
+        const hips: ReturnType<typeof preparePlacePreparedBone> =
+          preparePlacePreparedBone(context.body, "hips");
         return {
           read: (t: number): IAutoMovieVector3 =>
-            read(t, [], ["root"], context.entry.posture).root,
+            hips(read(t, [], ["root"], context.entry.posture)).position,
           end: phases.end,
           knots: [
             ...base.events.map(({ time }): number => time),
