@@ -216,6 +216,7 @@ export function motionMeetingMet(
     ...(tabletop?.success === true ? { tabletop: tabletop.value } : {}),
     contacts,
     instants,
+    starts: agreement.value.starts,
     roles: ordered.map(
       (
         r: IAutoMovieMotionMeetingRole,

@@ -144,6 +144,7 @@ export function prepareHumanContext(
       origin,
       name,
       props.meetings,
+      intent.anchor,
     );
   const rawTiming: ReturnType<typeof humanPerformanceJointReader> =
     humanPerformanceJointReader(self, intent.subject, origin);

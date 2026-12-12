@@ -34,7 +34,8 @@ import { sdkBody } from "./internal/sdkBody";
  *    then play the offer and refusal of a handshake at the same time
  *    (`together`). `a` breathes through the whole film (`layers`). The cut
  *    lasts half a second, `b` starts on the beat, the gesture rides `a`'s last
- *    stand, and the final handshake roles share a start and `ready` cue.
+ *    stand, and the final handshake roles share a start and a dwell from
+ *    `ready` to `relax` without either performer gripping the other.
  * 3. Every pose read at 30 fps is the same in forward, reverse and shuffled
  *    order, the shipped verdict report is clean, and the real-time ratio is
  *    printed.
@@ -173,33 +174,48 @@ export function test_sdk_motion_compose(): void {
   const offer: IAutoMovieMotionHumanSegment | undefined = left.at(-1);
   const refusal: IAutoMovieMotionHumanSegment | undefined = right.at(-1);
   const tolerance: number = 1e-6;
-  TestValidator.predicate(
-    "each performer ends on a handshake role starting when both chains finish",
-    offer?.name === "handshake" &&
-      refusal?.name === "handshake" &&
-      ready?.id === "ready" &&
-      listen?.id === "listen" &&
-      gesture?.id === "palms" &&
-      Math.abs(offer.entryTime - refusal.entryTime) < tolerance &&
-      Math.abs(offer.entryTime - Math.max(ready.end, listen.end, gesture.end)) <
-        tolerance,
+  assert.equal(ready?.id, "ready", "a's last stand");
+  assert.equal(listen?.id, "listen", "b's synced stand");
+  assert.equal(gesture?.id, "palms", "a's gesture overlay");
+  assert.equal(offer?.id, "offer", "a ends on the offer");
+  assert.equal(refusal?.id, "refuse", "b ends on the refusal");
+
+  // OpenTimelineIO 363d71e8, Stack::available_range and TimeRange::contains.
+  // The parallel tracks share film origin zero, including b's initial delay.
+  const join: number = Math.max(ready.end, listen.end, gesture.end);
+  for (const role of [offer, refusal]) {
+    assert.equal(role.name, "handshake", role.id);
+    assert.ok(
+      Math.abs(role.entryTime - join) < tolerance,
+      `${role.id} starts at ${role.entryTime} s, expected ${join} s`,
+    );
+    assert.ok(
+      role.motion.contacts.every(({ kind }) => kind !== "grip"),
+      `${role.id} cannot grip in a declined handshake`,
+    );
+  }
+  assert.ok(
+    Math.abs(offer.entryTime - refusal.entryTime) < tolerance,
+    `offer starts at ${offer.entryTime} s, refusal at ${refusal.entryTime} s`,
   );
-  const offeredCue: ReturnType<typeof take.time> = take.time({
-    of: "offer",
-    event: "ready",
-  });
-  if (!offeredCue.success) assert.fail(JSON.stringify(offeredCue));
-  const offered: number = offeredCue.value;
-  const declinedCue: ReturnType<typeof take.time> = take.time({
-    of: "refuse",
-    event: "ready",
-  });
-  if (!declinedCue.success) assert.fail(JSON.stringify(declinedCue));
-  const declined: number = declinedCue.value;
-  TestValidator.predicate(
-    "the handshake roles share their ready cue",
-    Math.abs(offered - declined) < tolerance,
-  );
+  let previous: number = Math.max(offer.entryTime, refusal.entryTime);
+  const end: number = Math.min(offer.end, refusal.end);
+  for (const event of ["ready", "relax"]) {
+    const offered: ReturnType<typeof take.time> = take.time({ of: "offer", event });
+    const declined: ReturnType<typeof take.time> = take.time({ of: "refuse", event });
+    if (!offered.success) assert.fail(JSON.stringify(offered));
+    if (!declined.success) assert.fail(JSON.stringify(declined));
+    assert.ok(
+      Math.abs(offered.value - declined.value) < tolerance,
+      `${event} at ${offered.value} s for offer, ${declined.value} s for refusal`,
+    );
+    for (const time of [offered.value, declined.value])
+      assert.ok(
+        previous < time && time < end,
+        `${event} at ${time} s must follow ${previous} s and precede ${end} s`,
+      );
+    previous = Math.max(offered.value, declined.value);
+  }
   TestValidator.predicate(
     "the cut ends the first stand after half a second",
     wait?.id === "wait" &&

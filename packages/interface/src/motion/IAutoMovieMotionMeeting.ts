@@ -43,6 +43,9 @@ export interface IAutoMovieMotionMeeting {
   /** The shared instants, film seconds. */
   instants: IAutoMovieMotionMeetingTiming;
 
+  /** Each subject's approach start on the film clock, when the roles agreed it. */
+  starts?: Readonly<Record<string, number>>;
+
   /** The roles present, in the meeting's order. */
   roles: readonly Pick<IAutoMovieMotionMeetingRole, "name" | "subject">[];
 

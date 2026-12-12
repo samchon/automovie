@@ -23,6 +23,9 @@ export class HumanMeetingIndex {
   /** The trie node each record is keyed at, by its place in `records`. */
   private readonly nodes: INode[] = [];
 
+  /** Anchored meetings by action id, in the same order as the records. */
+  private readonly anchored: Map<string, IMeetingRecord[]> = new Map();
+
   /** The trie's root, keyed by act. */
   private readonly root: INode = { next: new Map(), records: [] };
 
@@ -39,6 +42,12 @@ export class HumanMeetingIndex {
     )!;
     node.records.push(record);
     this.nodes.push(node);
+    const anchor: string | undefined = record.anchor;
+    if (anchor !== undefined) {
+      const kept: IMeetingRecord[] | undefined = this.anchored.get(anchor);
+      if (kept === undefined) this.anchored.set(anchor, [record]);
+      else kept.push(record);
+    }
     this.records.push(record);
   }
 
@@ -48,9 +57,22 @@ export class HumanMeetingIndex {
    */
   public truncate(length: number): void {
     while (this.records.length > length) {
-      this.records.pop();
+      const anchor: string | undefined = this.records.pop()!.anchor;
       this.nodes.pop()!.records.pop();
+      if (anchor !== undefined) {
+        const kept: IMeetingRecord[] = this.anchored.get(anchor)!;
+        kept.pop();
+        if (kept.length === 0) this.anchored.delete(anchor);
+      }
     }
+  }
+
+  /** The partner's planned departure for an anchored meeting, in film seconds. */
+  public departure(anchor: string, subject: string): number | undefined {
+    const record: IMeetingRecord | undefined = this.anchored.get(anchor)?.at(-1);
+    if (record === undefined || record.subject === subject) return undefined;
+    const start: number | undefined = record.meeting.starts?.[subject];
+    return typeof start === "number" ? start : undefined;
   }
 
   /**

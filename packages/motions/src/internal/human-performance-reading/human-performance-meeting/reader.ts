@@ -52,6 +52,7 @@ import { prepareSetsOut as humanPerformanceMeetingPrepareSetsOut } from "./prepa
  * Parameter start: The film second of the action's time zero.
  * Parameter family: The action's family, whose skill each role reads.
  * Parameter meetings: The performance's meeting records, indexed.
+ * Parameter anchor: The action whose events another role can align to.
  * Returns: The reader.
  */
 export function reader(
@@ -62,6 +63,7 @@ export function reader(
   start: number,
   family: AutoMovieMotionHumanActionKey,
   meetings: HumanMeetingIndex,
+  anchor?: string,
 ): IAutoMovieMotionHumanActionContext["meeting"] {
   // Each role's skill for this family, so a kind's timing reads every
   // role's approach at its own performer's skill whichever role plans.
@@ -170,7 +172,7 @@ export function reader(
       window,
     );
     if (meeting.success)
-      meetings.push({ act: kind.name, cast, window, subject, meeting: meeting.value });
+      meetings.push({ act: kind.name, cast, window, subject, meeting: meeting.value, anchor });
     return withContactWarnings(meeting, placed);
   };
 }

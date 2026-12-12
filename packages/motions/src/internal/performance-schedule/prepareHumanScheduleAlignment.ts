@@ -10,6 +10,7 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
+import { findHumanAnchor } from "../action-placement/findHumanAnchor";
 import type { IHumanPlacedPrefix } from "../frame-composition/IHumanPlacedPrefix";
 import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
 import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
@@ -60,7 +61,14 @@ export function prepareHumanScheduleAlignment(
       if (context.entries.length === before) leads.set(start, lead);
       return lead;
     }
-    let start: number = target;
+    // A shared contact already has a departure for each role. Starting a
+    // lead trial at the contact itself would erase the partner's approach.
+    const departure: number | undefined =
+      context.anchor.event === instant &&
+      findHumanAnchor(self, context.anchor.of)?.name === intent.capability
+        ? meetings.departure(context.anchor.of, intent.subject)
+        : undefined;
+    let start: number = departure ?? target;
     let planned: number = target;
     let lead: number = 0;
     let early: number | undefined;
