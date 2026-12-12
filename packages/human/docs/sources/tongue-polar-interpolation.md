@@ -1,0 +1,15 @@
+# Tongue binding at the root and tip
+
+## Sources
+
+SciPy 1.15.3, [FITPACK spgrid](https://github.com/scipy/scipy/blob/v1.15.3/scipy/interpolate/fitpack/spgrid.f#L3-L33), [BSD 3-Clause](https://github.com/scipy/scipy/blob/v1.15.3/LICENSE.txt). Conditions 1 and 3 give each pole one value independent of longitude. Condition 5 gives the angular coordinate a periodic seam. The same boundary conditions apply to a closed tongue with one point at each end. The tongue uses the given marginal means and does not fit FITPACK's spherical spline.
+
+GLM 1.0.1, [detail::fade](https://github.com/g-truc/glm/blob/1.0.1/glm/detail/_noise.hpp#L56-L71), [MIT option](https://github.com/g-truc/glm/blob/1.0.1/copying.txt). The quintic Hermite interpolant from zero to one has zero first and second derivatives at both ends. Human already provides this polynomial in `smoothstep5`.
+
+## Application
+
+Each section's angular bins describe variation around its station mean. The section collapses to one point at the tip and another at the root. Distinct angular limits at either pole pull nearly coincident points apart when helpers move.
+
+Derived. Interpolate the station mean linearly and multiply by one plus the angular deviation from that mean. The two adjacent phase bins carry deviations of their phase means divided by the joint's overall mean, less one. Interpolate these deviations periodically with the quintic. Reflection reverses the bins around the vertical axis. A symmetric turn then gives the same tangent on either side of the dorsum through the [four-slot projection](sparsemax.md).
+
+ESTIMATE. Use the station mean alone at each pole because the measurements supply no direction there. Increase the angular contribution from zero to one with the quintic over the distance to the nearest interior bin centre. The donor's station axis can extend past the recipient's root, so only centres strictly inside the tongue bound these intervals. The product of marginal means approximates the unknown joint distribution.

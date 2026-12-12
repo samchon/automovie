@@ -20,8 +20,7 @@ import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkelet
 import { HUMAN_TONGUE_METAHUMAN } from "./HUMAN_TONGUE_METAHUMAN";
 import type { IHumanTongueMetaHuman } from "./IHumanTongueMetaHuman";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
-import { projectHumanSkinWeights } from "./projectHumanSkinWeights";
-import { smoothstep5 } from "./smoothstep5";
+import { prepareHumanTongueWeights } from "./prepareHumanTongueWeights";
 
 /**
  * Derive a Human's tongue helpers from MetaHuman's tongue joints: where they
@@ -41,19 +40,8 @@ import { smoothstep5 } from "./smoothstep5";
  * the sum over the fields of each field's farthest reach either way, so the
  * clamp keeps every field's full motion and only stops a sum past them all.
  *
- * A tongue point's weight on each joint is MetaHuman's separable law
- * (`IHumanTongueMetaHuman.IWeight`) at the point's station and phase. The
- * right side reads the left's laws mirrored. Interpolate linearly along
- * the tongue and by quintic smoothstep around each section. Its zero
- * first and second derivatives at the dorsum preserve the rest section's
- * tangent and curvature under a symmetric slide. A linear phase made a
- * crease where the two sides met.
- * Derived from sparsemax (Martins and Astudillo 2016, section 2.2,
- * docs/sources/sparsemax.md). Normalize by the positive excess over
- * the fifth weight. Its normalized value is then the simplex projection
- * threshold. Both contenders vanish when exchanging fourth place. With
- * five equal maxima no positive excess exists, so the regular mirror-aware
- * four-slot selection chooses between equally weighted helpers.
+ * The binding uses the station and phase means at each section, with
+ * a common limit across the closing sections (`prepareHumanTongueWeights`).
  *
  * @param tongue The tongue at rest, millimetres.
  * @param headTurn The head's turn from MetaHuman's about +Z, degrees.
@@ -280,63 +268,11 @@ export function deriveHumanTongueRig(
     });
   }
 
-  // Each bin's mean lies at its centre.
-  const station = (bins: readonly number[], s: number): number => {
-    const t: number = Math.min(
-      bins.length - 1,
-      Math.max(0, s * bins.length - 0.5),
-    );
-    const k: number = Math.min(bins.length - 2, Math.floor(t));
-    return bins[k]! + (t - k) * (bins[k + 1]! - bins[k]!);
-  };
-  const phase = (bins: readonly number[], degrees: number): number => {
-    const t: number = ((degrees / 45) % 8 + 8) % 8;
-    const k: number = Math.floor(t);
-    return bins[k % 8]! + smoothstep5(t - k) * (bins[(k + 1) % 8]! - bins[k % 8]!);
-  };
-  const largest: Float64Array = new Float64Array(5);
   return {
     helpers,
     motions,
     expressionJoints,
-    weigh(point: readonly number[]): Map<AutoMovieSkinJoint, number> {
-      const share: number = (point[0]! * 1000 - tongue.back) / length;
-      const section: IHumanTongueSection = readHumanTongueSection(
-        sections,
-        share,
-      );
-      const s: number = ((1 - share) * law.length) / law.axis;
-      // The phase atan2(2 v - 1, l) with v = (y - bottom) / (top - bottom)
-      // and l = z / half, cleared of both divisions, which vanish at the ends.
-      const y: number = point[1]! * 1000;
-      const deep: number = section.up + section.down;
-      const rise: number =
-        (2 * (y - section.centre) + section.down - section.up) * section.half;
-      const across: number = point[2]! * 1000 * deep;
-      // An end's point has no section to take a phase in; it stands on the
-      // midline, read as the dorsum's phase, which both sides share.
-      const angle: number =
-        rise === 0 && across === 0
-          ? 90
-          : (Math.atan2(rise, across) * 180) / Math.PI;
-      const weights: Map<AutoMovieSkinJoint, number> = new Map();
-      const add = (joint: AutoMovieSkinJoint, w: number): void => {
-        if (w > 0) weights.set(joint, (weights.get(joint) ?? 0) + w);
-      };
-      for (const weight of law.weights) {
-        const along: number = station(weight.station, s) / weight.mean;
-        add(weight.joint, along * phase(weight.phase, angle));
-        if (weight.left)
-          add(
-            weight.joint.startsWith("left")
-              ? right(weight.joint as AutoMovieSkinHelperBone)
-              : weight.joint,
-            along * phase(weight.phase, 180 - angle),
-          );
-      }
-      projectHumanSkinWeights(weights, largest);
-      return weights;
-    },
+    weigh: prepareHumanTongueWeights(tongue.back, length, sections, law),
   };
 }
 

@@ -12,6 +12,8 @@ import type {
   IAutoMovieHumanTongueRest,
 } from "@automovie/interface";
 
+import { humanTongueSections } from "../head/mouth-construction/humanTongueSections";
+import { readHumanTongueSection } from "../head/mouth-construction/readHumanTongueSection";
 import { humanTonguePosePrepare } from "../head/tongue-pose/humanTonguePosePrepare";
 import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathMultiply } from "../kinematics/skeleton-math/humanSkeletonMathMultiply";
@@ -94,6 +96,37 @@ function tipAt(
 
 describe("deriveHumanTongueRig", (): void => {
   const rig: IHumanTongueRig = deriveHumanTongueRig(rest(), 0, JAW);
+
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification At either end a tongue section collapses to one point. The same helper slide must move all approaches to this point together.
+   * @evidence contracts/development/testing.md#independent-expectations Sample the upper and lower centre lines one micrometre short of the end and again a tenth as far away. For a continuous field with a finite derivative their weight difference decreases at least linearly near the end. Allow twice that leading-order change for curvature and packing.
+   */
+  test("the two sides of a closing section share one limiting motion", (): void => {
+    const tongue: IAutoMovieHumanTongueRest = rest();
+    const sections: ReturnType<typeof humanTongueSections> = humanTongueSections(tongue);
+    for (const end of [0, 1]) {
+      function difference(distance: number): number {
+        const x: number = end ? tongue.tip - distance : tongue.back + distance;
+        const section: ReturnType<typeof readHumanTongueSection> = readHumanTongueSection(
+          sections, (x - tongue.back) / (tongue.tip - tongue.back),
+        );
+        const scores: Map<AutoMovieSkinJoint, number> = new Map();
+        for (const sign of [-1, 1]) {
+          const y: number = section.centre + (sign === 1 ? section.up : -section.down);
+          const binding: ReturnType<typeof truncateAndNormalizeWeights> = truncateAndNormalizeWeights(
+            rig.weigh([x / 1000, y / 1000, 0]), "jaw", swapSkinJointSide,
+          );
+          binding.joints.forEach((joint: AutoMovieSkinJoint, i: number): void => {
+            scores.set(joint, (scores.get(joint) ?? 0) + sign * binding.weights[i]!);
+          });
+        }
+        return Math.max(...Array.from(scores.values(), Math.abs));
+      }
+      const far: number = difference(0.001);
+      const near: number = difference(0.0001);
+      assert.ok(near <= far / 5 + 1e-12, `end ${end} helper difference ${near} vs ${far}`);
+    }
+  });
 
   /**
    * @evidence contracts/development/testing.md#independent-expectations Five identical nonzero shares projected onto four slots must split equally among the retained helpers. No jaw weight was supplied.
