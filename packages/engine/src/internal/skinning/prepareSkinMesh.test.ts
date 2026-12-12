@@ -32,6 +32,25 @@ function mesh(method: "linear" | "dual-quaternion"): IAutoMovieMesh {
 }
 
 describe("prepareSkinMesh", () => {
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation A projection requests the outer vertices in reverse order.
+   * @evidence contracts/development/testing.md#behavioral-verification Apply a sparse morph and a translation with each skin method.
+   * @evidence contracts/development/testing.md#independent-expectations The selected corners move one metre up and the last moves a further metre right. The intervening buffer entries must retain their sentinel.
+   */
+  for (const method of ["linear", "dual-quaternion"] as const)
+    test(`writes only the requested original offsets for ${method}`, (): void => {
+      const source: IAutoMovieMesh = mesh(method);
+      source.positions = [0, 0, 0, 1, 0, 0, 0, 0, 1];
+      source.skin!.boneIndices = Array<number>(12).fill(0);
+      source.skin!.weights = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
+      source.targets![0]!.indices = [2];
+      const out: Float64Array = new Float64Array(9).fill(-1);
+      prepareSkinMeshInto(source, [resolved(0, 0, 0, false)])(
+        [resolved(0, 1, 0, false)], out, [1], undefined, Int32Array.of(2, 0),
+      );
+      assert.deepEqual([...out], [0, 1, 0, -1, -1, -1, 1, 1, 1]);
+    });
+
   for (const method of ["linear", "dual-quaternion"] as const)
     test(`carries each vertex with its bone by ${method} blending`, () => {
       const skin = prepareSkinMesh(mesh(method), [resolved(0, 1, 0, false)]);

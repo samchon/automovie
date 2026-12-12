@@ -13,11 +13,14 @@ import type {
 import type { AutoMovieEngineImplicitSkinning } from "../../skinning/AutoMovieEngineImplicitSkinning";
 import { prepareSkinMeshInto } from "../skinning/prepareSkinMeshInto";
 import { prepareSkinJacobians } from "../skinning/prepareSkinJacobians";
+import { prepareSkinStrain } from "../skinning/prepareSkinStrain";
+import type { IImplicitProjector } from "./IImplicitProjector";
+import type { IPreparedImplicitContact } from "./IPreparedImplicitContact";
 import { prepareImplicitRegions } from "./prepareImplicitRegions";
 
 /**
- * Prepare a skinned mesh's contact (`IAutoMovieMesh.contact`): per pose, the
- * crease projection of its posed positions, and each moved vertex's rest
+ * Reconstruct a skinned surface and resolve contact when requested.
+ * Return the sparse posed shifts and each moved vertex's rest
  * displacement, the posed shift carried back by the inverse of skinning's
  * linear part there.
  *
@@ -25,8 +28,8 @@ import { prepareImplicitRegions } from "./prepareImplicitRegions";
  * rest positions plus the displacement lands each moved vertex exactly on its
  * projection.
  *
- * @returns Model data shared by instances. Each instance first carries the
- *   fields by their bones, then skins only regions in overlapping pairs.
+ * @returns Shared model data. Contact alone skins overlapping regions.
+ *   Strain correction uses the driven surface before contact.
  */
 export function prepareMeshContact(
   mesh: IAutoMovieMesh,
@@ -41,9 +44,11 @@ export function prepareMeshContact(
     shifts: new Float64Array(0),
   };
   const contact: IAutoMovieMeshContact | undefined = mesh.contact;
-  if (contact === undefined)
-    throw new Error("Mesh contact needs a mesh with contact.");
-  const carriers: number[] = contact.carriers.map(
+  const strain: ReturnType<typeof prepareSkinStrain> | undefined =
+    mesh.skin?.strain === undefined ? undefined : prepareSkinStrain(mesh);
+  if (contact === undefined && strain === undefined)
+    throw new Error("Mesh contact needs a mesh with contact or strain.");
+  const carriers: number[] = (contact?.carriers ?? []).map(
     (bone: AutoMovieHumanoidBone): number => {
       const index: number = rest.findIndex(
         (b: IAutoMovieResolvedBone): boolean => b.bone === bone,
@@ -53,22 +58,24 @@ export function prepareMeshContact(
       return index;
     },
   );
-  const prepared: ReturnType<typeof prepareImplicitRegions> =
-    prepareImplicitRegions({
-      regions: contact.regions,
-      carriers,
-      restBones: rest,
-      restPositions: mesh.positions,
-      vertexRegions: contact.vertexRegions,
-      pairs: contact.pairs,
-      clearance: contact.clearance,
-    });
-  const pieces: (IAutoMovieMesh | null)[] = restrictRegions(
-    mesh,
-    contact,
-    prepared.members,
-  );
-  const size: number = prepared.members.reduce(
+  const prepared: IPreparedImplicitContact | undefined =
+    contact === undefined
+      ? undefined
+      : prepareImplicitRegions({
+          regions: contact.regions,
+          carriers,
+          restBones: rest,
+          restPositions: mesh.positions,
+          vertexRegions: contact.vertexRegions,
+          pairs: contact.pairs,
+          clearance: contact.clearance,
+        });
+  const membersByRegion: readonly Int32Array[] = prepared?.members ?? [];
+  const pieces: (IAutoMovieMesh | null)[] =
+    strain === undefined && contact !== undefined
+      ? restrictRegions(mesh, contact, membersByRegion)
+      : [];
+  const size: number = membersByRegion.reduce(
     (max: number, list: Int32Array): number => Math.max(max, list.length),
     0,
   );
@@ -79,8 +86,13 @@ export function prepareMeshContact(
       | Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>
       | undefined = jointAxes,
   ): AutoMovieEngineImplicitSkinning.IProjectMeshContact {
-    const projector: ReturnType<typeof prepared.instantiate> =
-      prepared.instantiate();
+    const projector: IImplicitProjector | undefined = prepared?.instantiate();
+    const reconstruct: ReturnType<NonNullable<typeof strain>> | undefined =
+      strain?.();
+    const patch: ReturnType<typeof prepareSkinMeshInto> | undefined =
+      strain === undefined
+        ? undefined
+        : prepareSkinMeshInto(mesh, rest, helpers, axes);
     const skins: (ReturnType<typeof prepareSkinMeshInto> | null)[] = pieces.map(
       (
         piece: IAutoMovieMesh | null,
@@ -89,21 +101,82 @@ export function prepareMeshContact(
     );
     const jacobians: ReturnType<typeof prepareSkinJacobians> =
       prepareSkinJacobians(mesh, rest, helpers, axes);
-    const local: Float64Array = new Float64Array(3 * size);
+    const local: Float64Array = new Float64Array(
+      patch === undefined ? 3 * size : mesh.positions.length,
+    );
+    const union: Int32Array | undefined =
+      patch === undefined || !projector
+        ? undefined
+        : new Int32Array(mesh.positions.length / 3);
     const positions: Float64Array = new Float64Array(mesh.positions.length);
     let matrices: Float64Array = new Float64Array(0);
+    let derivatives: Float64Array | undefined;
+    let slots: Int32Array | undefined;
     return (
       posed: readonly IAutoMovieResolvedBone[],
       driven?: readonly (number | undefined)[],
       helperPoses?: readonly IAutoMovieHelperPose[],
     ): AutoMovieEngineImplicitSkinning.IDisplacement => {
-      if (!projector.place(posed)) return empty;
+      const touching: boolean = projector?.place(posed) ?? false;
+      const regions: number = touching ? projector!.needed.length : 0;
+      if (patch !== undefined && reconstruct !== undefined) {
+        reconstruct(
+          positions,
+          (
+            vertices: Int32Array,
+            out: Float64Array,
+            offsets: Int32Array,
+          ): void => {
+            let selected: Int32Array = vertices;
+            if (touching && union !== undefined) {
+              union.set(vertices);
+              let count: number = vertices.length;
+              for (const r of projector!.needed)
+                for (const v of membersByRegion[r]!)
+                  if (offsets[v] === -1) union[count++] = v;
+              selected = union.subarray(0, count);
+            }
+            local.fill(0);
+            patch(posed, local, driven, helperPoses, selected);
+            positions.set(local);
+            jacobians(posed, vertices, out, helperPoses);
+            derivatives = out;
+            slots = offsets;
+          },
+        );
+        if (touching) {
+          const contactShift: AutoMovieEngineImplicitSkinning.IProjection =
+            projector!.project(positions);
+          for (let i: number = 0; i < contactShift.vertices.length; ++i)
+            for (let d: number = 0; d < 3; ++d) {
+              const k: number = 3 * contactShift.vertices[i]! + d;
+              positions[k] = positions[k]! + contactShift.shifts[3 * i + d]!;
+            }
+        }
+        // A vertex may have moved in both projections. Invert its total once.
+        const moved: number[] = [];
+        for (let i: number = 0; i < positions.length; i += 3)
+          if (
+            positions[i] !== local[i] ||
+            positions[i + 1] !== local[i + 1] ||
+            positions[i + 2] !== local[i + 2]
+          )
+            moved.push(i / 3);
+        const shifts: Float64Array = new Float64Array(3 * moved.length);
+        for (let i: number = 0; i < moved.length; ++i)
+          for (let d: number = 0; d < 3; ++d) {
+            const k: number = 3 * moved[i]! + d;
+            shifts[3 * i + d] = positions[k]! - local[k]!;
+          }
+        return invert(Int32Array.from(moved), shifts);
+      }
+      if (!touching || projector === undefined) return empty;
       for (const r of projector.needed) {
         const skin: ReturnType<typeof prepareSkinMeshInto> | null =
           skins[r] ?? null;
         if (skin === null) continue;
         skin(posed, local, driven, helperPoses);
-        const members: Int32Array = prepared.members[r]!;
+        const members: Int32Array = membersByRegion[r]!;
         for (let i: number = 0; i < members.length; ++i) {
           const at: number = 3 * members[i]!;
           positions[at] = local[3 * i]!;
@@ -112,15 +185,32 @@ export function prepareMeshContact(
         }
       }
       const { vertices, shifts } = projector.project(positions);
-      const regions: number = projector.needed.length;
-      if (vertices.length === 0) return { ...empty, regions };
-      if (matrices.length < 9 * vertices.length)
-        matrices = new Float64Array(9 * vertices.length);
-      jacobians(posed, vertices, matrices, helperPoses);
-      const displacements: Float64Array = new Float64Array(shifts.length);
-      for (let at: number = 0; at < vertices.length; ++at)
-        solve(matrices, 9 * at, shifts, 3 * at, displacements);
-      return { regions, vertices, positions: displacements, shifts };
+      return invert(vertices, shifts);
+
+      function invert(
+        vertices: Int32Array,
+        shifts: Float64Array,
+      ): AutoMovieEngineImplicitSkinning.IDisplacement {
+        if (vertices.length === 0) return { ...empty, regions };
+        const missing: Int32Array =
+          slots === undefined
+            ? vertices
+            : vertices.filter(
+                (vertex: number): boolean => slots![vertex] === -1,
+              );
+        if (matrices.length < 9 * missing.length)
+          matrices = new Float64Array(9 * missing.length);
+        if (missing.length) jacobians(posed, missing, matrices, helperPoses);
+        const displacements: Float64Array = new Float64Array(shifts.length);
+        let next: number = 0;
+        for (let at: number = 0; at < vertices.length; ++at) {
+          const slot: number = slots?.[vertices[at]!] ?? -1;
+          if (slot === -1)
+            solve(matrices, 9 * next++, shifts, 3 * at, displacements);
+          else solve(derivatives!, slot, shifts, 3 * at, displacements);
+        }
+        return { regions, vertices, positions: displacements, shifts };
+      }
     };
   }
 

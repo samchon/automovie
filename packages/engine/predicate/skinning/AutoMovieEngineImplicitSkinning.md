@@ -24,21 +24,21 @@ The paired fields move with their carriers. Newton steps reduce the difference b
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
-Preparation computes membership and rest excess once. The reader owns its transforms, boxes and gradients. Each pose tests the boxes and visits vertices of overlapping pairs. Field evaluation runs inside the partner bounds and stops on convergence or the iteration limit.
+Preparation computes membership and rest excess once. Each participating field and its gradient are sampled on a 32 × 32 × 32 grid (Vaillant et al. 2013, section 6). All instances read the same trilinear samples in carrier coordinates, with zero value and gradient outside the support box. The reader owns its transforms, boxes and gradients. Each pose tests the boxes and visits vertices of overlapping pairs. Field evaluation runs inside the partner bounds and stops on convergence or the iteration limit.
 
 # src/skinning/AutoMovieEngineImplicitSkinning.ts#AutoMovieEngineImplicitSkinning.prepareMeshContact
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The mesh needs a skin and contact fields whose carriers exist in the rest list. The result creates independent workspaces. Call each with posed bones, the mesh’s driven weights and the current helper articulation.
+The mesh needs a skin and either a strain policy or contact fields whose carriers exist in the rest list. The result creates independent workspaces. Call each with posed bones, the mesh’s driven weights and the current helper articulation.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The same skinning evaluator places the participating regions before expression morphs. For fixed weights and rotations the vertex transform is affine. Solving the three by three linear system maps each posed shift back to a rest displacement. A singular transform has no unique inverse and throws.
+The same skinning evaluator places the participating regions before expression morphs. Strain correction fits the driven surface to the local skinning Jacobians and limits principal stretch before contact. For fixed weights and rotations the vertex transform is affine. Solving the three by three linear system maps each posed shift back to a rest displacement. A singular transform has no unique inverse and throws.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
-The model partitions driven deltas by source vertex and shares field membership and rest excess. Instances retain a mesh-sized scatter buffer, a largest-region buffer and Jacobian storage sized to the largest selection so far. Disjoint boxes skip skinning and a projection moving no vertex skips Jacobians.
+The model shares field membership, rest excess and the rest surface operator. Contact alone partitions driven deltas by source vertex and skips skinning for disjoint boxes. Strain correction needs the driven surface before contact. It stores a sparse cotangent stencil and uses linear storage in corners and vertices. Each instance owns its solver buffers.
 
 # src/skinning/AutoMovieEngineImplicitSkinning.ts#AutoMovieEngineImplicitSkinning.bakeInBetweens
 

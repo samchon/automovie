@@ -4,6 +4,7 @@ import type {
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
   IAutoMovieHumanSegmentFrame,
+  IAutoMovieMeshSkin,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -21,7 +22,9 @@ import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFac
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import type { IHumanBodyHelperLaw } from "./IHumanBodyHelperLaw";
 import type { IHumanBodyRig } from "./IHumanBodyRig";
+import type { IHumanBodySegment } from "./IHumanBodySegment";
 import { deriveHumanBodyRig } from "./deriveHumanBodyRig";
+import { deriveHumanBodyStrain } from "./deriveHumanBodyStrain";
 import { isInsideHumanSkin } from "./isInsideHumanSkin";
 import { shareHumanBodySkinWeights } from "./shareHumanBodySkinWeights";
 
@@ -66,6 +69,34 @@ function build(scale: number, width: number = 0.5, law?: IHumanBodyHelperLaw): I
     }),
   };
 }
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation Two rings share one arm family through different helpers.
+ * @evidence contracts/development/testing.md#behavioral-verification Measure the palette on two geometrically similar limbs.
+ * @evidence contracts/development/testing.md#independent-expectations Every rim point lies exactly one radius from the bone axis. Head influences must remain anchored.
+ */
+test("uses one measured cross section for a family's helpers", (): void => {
+  for (const scale of [1, 2]) {
+    const { rig, body }: IBody = build(scale);
+    const { origin, along, anterior, outward }: IHumanBodySegment =
+      body.segments.left.upperArm;
+    const radius: number = 0.05 * scale;
+    const positions: number[] = [];
+    for (const station of [0, scale])
+      for (const direction of [anterior, outward])
+        for (let d: number = 0; d < 3; ++d)
+          positions.push(origin[d]! + station * along[d]! + radius * direction[d]!);
+    const { maximum, radii }: IAutoMovieMeshSkin.IStrain = deriveHumanBodyStrain(rig, body, {
+      joints: ["leftUpperArm", "leftUpperArmBack", "head"],
+      boneIndices: [0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0],
+      weights: [0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0],
+    }, positions, [0, 1, 2, 2, 1, 3]);
+    assert.equal(maximum, 2);
+    assert.equal(radii[2], 0);
+    assert.equal(radii[0], radii[1]);
+    assert.ok(Math.abs(radii[0]! - radius) < 1e-12);
+  }
+});
 
 test("a skin ray through a shared edge or corner crosses the box once", (): void => {
   const positions: number[] = box(1, 2, 2);

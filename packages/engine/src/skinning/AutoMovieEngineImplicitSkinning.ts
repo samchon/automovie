@@ -105,8 +105,10 @@ export namespace AutoMovieEngineImplicitSkinning {
   }
 
   /**
-   * Prepare a skinned mesh's contact (`IAutoMovieMesh.contact`): per pose,
-   * the crease projection of its skinned positions and each moved vertex's
+   * Prepare the driven surface's strain or contact projection.
+   *
+   * When both are present, reconstruct the skin before projecting it onto
+   * the contact creases. Return each moved vertex's
    * rest displacement, the posed shift carried back by the inverse of
    * skinning's linear part there. Skinning the rest positions plus the
    * displacement, as a sparse target at weight 1, lands each moved vertex
@@ -130,7 +132,7 @@ export namespace AutoMovieEngineImplicitSkinning {
     ): IProjectMeshContact;
   }
 
-  /** Project the driven skin, before expressions, only where posed regions meet. */
+  /** Reconstruct the driven skin and project contacts before expressions. */
   export interface IProjectMeshContact {
     (
       posed: readonly IAutoMovieResolvedBone[],

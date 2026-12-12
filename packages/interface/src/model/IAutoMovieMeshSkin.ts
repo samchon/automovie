@@ -37,6 +37,12 @@ export interface IAutoMovieMeshSkin {
   weights: number[];
 
   /**
+   * Reconstruct the driven surface before contact and expression deltas.
+   * Omit to use the uncorrected joint blend.
+   */
+  strain?: IAutoMovieMeshSkin.IStrain;
+
+  /**
    * How a vertex blends its joints' transforms; omission means `"linear"`.
    *
    * `"linear"` sums weighted joint matrices including each helper's stretch.
@@ -54,4 +60,22 @@ export interface IAutoMovieMeshSkin {
    * uniform part scale; admission refuses a non-uniform one.
    */
   method?: "linear" | "dual-quaternion";
+}
+
+export namespace IAutoMovieMeshSkin {
+  /** Material parameters for the posed surface's strain projection. */
+  export interface IStrain {
+    /**
+     * Target upper bound on the principal stretch ratio, at least one.
+     * Fixed anchors can prevent the surface from reaching the target.
+     */
+    maximum: number;
+
+    /**
+     * Screening lengths in metres, one per palette joint. The skin weights
+     * blend squared lengths. Unblended vertices and vertices with a zero
+     * blended length stay fixed.
+     */
+    radii: number[];
+  }
 }

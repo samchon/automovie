@@ -115,7 +115,8 @@ export function prepareSceneModel(
           skin !== null &&
           model.skeleton !== null &&
           part.geometry.type === "mesh" &&
-          part.geometry.mesh.contact !== undefined
+          (part.geometry.mesh.contact !== undefined ||
+            part.geometry.mesh.skin?.strain !== undefined)
             ? prepareRenderContact(part.geometry.mesh, model.skeleton, [
                 geo,
                 ...regions.map(

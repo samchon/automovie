@@ -263,7 +263,8 @@ export function buildSceneModel(
           geo = own(worn.geometry);
           if (
             part.geometry.type === "mesh" &&
-            part.geometry.mesh.contact !== undefined &&
+            (part.geometry.mesh.contact !== undefined ||
+              part.geometry.mesh.skin?.strain !== undefined) &&
             part.geometry.mesh.indices !== null
           )
             geo.userData.automovieSourceVertices = Int32Array.from(
@@ -397,7 +398,8 @@ export function buildSceneModel(
           ];
           if (
             part.geometry.type === "mesh" &&
-            part.geometry.mesh.contact !== undefined &&
+            (part.geometry.mesh.contact !== undefined ||
+              part.geometry.mesh.skin?.strain !== undefined) &&
             model.skeleton !== null
           )
             prepareRenderContact(

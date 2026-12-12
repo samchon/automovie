@@ -38,6 +38,19 @@ export function validateMeshSkin(
   skeletonHelperNames: ReadonlySet<string> = new Set<string>(),
 ): void {
   const expectedInfluences: number = vertexCount * 4;
+  if (skin.strain !== undefined) {
+    const { maximum, radii }: IAutoMovieMeshSkin.IStrain = skin.strain;
+    collector.range(`${path}.strain.maximum`, maximum, 1, Number.MAX_VALUE, "stretch ratio");
+    validateBufferLength(
+      radii,
+      skin.joints.length,
+      `${path}.strain.radii`,
+      "strain needs one radius per joint",
+      collector,
+    );
+    for (let i: number = 0; i < radii.length; ++i)
+      collector.range(`${path}.strain.radii[${i}]`, radii[i]!, 0, Number.MAX_VALUE, "radius");
+  }
   validateBufferLength(
     skin.boneIndices,
     expectedInfluences,

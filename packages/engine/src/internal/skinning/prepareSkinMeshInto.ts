@@ -28,6 +28,8 @@ import { prepareMorphedPositionsBuffer } from "./prepareMorphedPositionsBuffer";
  * the scaled points linearly, then applies the blended dual quaternion, Kavan
  * et al. 2008's two-phase skinning. A vertex no scaled joint influences skins
  * exactly as without scale.
+ * An optional fifth evaluation argument restricts writes to the listed
+ * source vertices at their original offsets.
  *
  * @param mesh The skinned mesh.
  * @param rest The skeleton's rest bones.
@@ -45,6 +47,7 @@ export function prepareSkinMeshInto(
   out: Float64Array,
   morphWeights?: readonly (number | undefined)[],
   helperPoses?: readonly IAutoMovieHelperPose[],
+  subset?: Int32Array,
 ) => Float64Array {
   const skin: IAutoMovieMeshSkin | null = mesh.skin;
   if (skin === null)
@@ -98,6 +101,7 @@ export function prepareSkinMeshInto(
     out: Float64Array,
     morphWeights?: readonly (number | undefined)[],
     helperPoses?: readonly IAutoMovieHelperPose[],
+    subset?: Int32Array,
   ): Float64Array => {
     if (out.length < vertexCount * 3)
       throw new RangeError(
@@ -109,8 +113,10 @@ export function prepareSkinMeshInto(
       locals(helperPose, posed),
     );
     const positions: Float64Array = morphed(morphWeights);
+    const count: number = subset?.length ?? vertexCount;
     if (!dualQuaternion) {
-      for (let v: number = 0; v < vertexCount; ++v) {
+      for (let i: number = 0; i < count; ++i) {
+        const v: number = subset?.[i] ?? i;
         const pOff: number = v * 3;
         const px: number = positions[pOff]!;
         const py: number = positions[pOff + 1]!;
@@ -156,7 +162,8 @@ export function prepareSkinMeshInto(
 
     let scaling: boolean = false;
     for (const joint of joints) scaling ||= joint.scaled;
-    for (let v: number = 0; v < vertexCount; ++v) {
+    for (let i: number = 0; i < count; ++i) {
+      const v: number = subset?.[i] ?? i;
       const pOff: number = v * 3;
       let px: number = positions[pOff]!;
       let py: number = positions[pOff + 1]!;

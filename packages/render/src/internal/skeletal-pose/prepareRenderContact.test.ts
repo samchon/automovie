@@ -26,6 +26,39 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { prepareApplyPose } from "./prepareApplyPose";
 
 /**
+ * @evidence contracts/development/common.md#meaningful-documentation An articulated tube requests strain correction without a contact pair.
+ * @evidence contracts/development/testing.md#behavioral-verification Apply a deep bend and return one prepared instance to rest.
+ * @evidence contracts/development/testing.md#independent-expectations The moving middle rings have mixed support. The rigid end rings cannot move under projection and rest requires no corrections.
+ */
+test("a template reconstructs a driven skin even without contact regions", (): void => {
+  const model: IAutoMovieModel = createMorphRegionTubeModel();
+  const geometry: IAutoMovieGeometry = model.parts[0]!.geometry;
+  assert.equal(geometry.type, "mesh");
+  geometry.mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
+  const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+  const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+  const neutral: IAutoMoviePose = { skeleton: model.skeleton!.id, root: null, joints: [] };
+  const moved: number[] = [];
+  function observe(_ms: number, regions: number, vertices: number): void {
+    assert.equal(regions, 0);
+    moved.push(vertices);
+  }
+  try {
+    instance.applyPose({
+      ...neutral,
+      joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
+    }, observe);
+    instance.applyPose(neutral, observe);
+    assert.equal(moved.length, 2);
+    assert.ok(moved[0]! > 0 && moved[0]! <= 3 * 16);
+    assert.equal(moved[1], 0);
+  } finally {
+    instance.dispose();
+    prepared.dispose(true);
+  }
+});
+
+/**
  * @evidence contracts/development/common.md#meaningful-documentation A folded polygon skin moves only the projected pieces of the instance that bends.
  * @evidence contracts/development/testing.md#behavioral-verification The direct model and two template instances each draw a tube with two driven targets. The test follows a fold, return to rest and disposal of a sibling.
  * @evidence contracts/development/testing.md#independent-expectations A full skinning pass followed by direct field evaluation gives independent reference points for every drawn vertex, including duplicates at seams. The one-micrometre bound covers the float32 geometry buffers.
