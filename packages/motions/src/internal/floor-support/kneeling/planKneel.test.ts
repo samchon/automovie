@@ -1,7 +1,16 @@
+import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanKneel,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanKneel } from "@automovie/interface";
 
+import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
+import { preparePose } from "../../collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
@@ -9,6 +18,28 @@ import { placeHumanActionResult } from "../../action-preparation/placeHumanActio
 import { planKneel } from "./planKneel";
 
 describe("planKneel", () => {
+  for (const name of ["m-average", "m-tall"] as const)
+    test(`the opening hand clears the raised thigh during a half kneel, ${name}`, async () => {
+      const body: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
+      const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams> = motionActionContext<IAutoMovieMotionHumanKneel.IParams>(
+        body,
+        { kind: "one", hold: 0.5, rise: false },
+      );
+      const plan: IAutoMovieMotionHumanActionPlan = requireMotionValue(planKneel(context));
+      const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
+        AutoMovieMotionHumanPosture.prepareDisplay(body);
+      const overlap: ReturnType<typeof preparePose> = preparePose(body);
+      const end: number = plan.events.find((event) => event.name === "kneeContact")!.time;
+      // Include the half-frame offsets between 24 Hz samples and both contact boundaries.
+      for (let i: number = 0; i <= Math.ceil(end * 48); ++i) {
+        const t: number = Math.min(end, i / 48);
+        const bones: IAutoMovieResolvedBones =
+          body.poseResolution.resolveMap(display(plan.posture(t)));
+        for (const { a, b, depth } of overlap(bones))
+          assert.ok(depth <= AutoMovieEngineFilmTolerance.SELF, `${a} and ${b} overlap by ${depth} m at ${t} s`);
+      }
+    });
+
   async function seconds(params: IAutoMovieMotionHumanKneel.IParams): Promise<number> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context = motionActionContext(body, params, { seed: "plan-kneel" });

@@ -30,16 +30,19 @@ export function kneelHands(scope: IKneelHandScope): IKneelHands {
     scope;
   // A half kneel can reach the raised thigh as the first knee lands. With
   // neither thigh raised, the upright trunk cannot reach the distal site.
-  // Land half a hand length below the hip instead, after both thighs settle.
+  // Rest on the outside of the upright thigh, half a hand below the hip.
+  // Reach for a raised knee from the step back so the thumb opens before
+  // the thigh rises across its path.
   const firstUp: IKneelPhase | undefined = next;
   const half: boolean = (context.params.kind ?? "one") === "one";
+  const reach: string = half ? "stepBack" : "lowering";
   const contact: string = half ? phases[2]!.name : "settled";
   const segmentShare: number | undefined = half
     ? undefined
     : Math.min(1, body.measure.hand / (2 * body.measure.thigh));
   const handDown: ReturnType<typeof prepareMotionClock> = prepareMotionClock(
     clock,
-    "lowering",
+    reach,
     contact,
   );
   const handUp: ReturnType<typeof prepareMotionClock> | undefined =
@@ -50,7 +53,7 @@ export function kneelHands(scope: IKneelHandScope): IKneelHands {
     ? clock.time("settled")
     : duration;
   const armSpan: IAutoMovieMotionHumanArmPlanned.ISpan = {
-    start: clock.time("lowering"),
+    start: clock.time(reach),
     ready: clock.time(contact),
     relax: firstUp === undefined ? armEnd : clock.time(firstUp.name),
     end: armEnd,
@@ -90,7 +93,10 @@ export function kneelHands(scope: IKneelHandScope): IKneelHands {
       context.entry.posture,
       side,
       duration,
-      lowered,
+      // The planned arm already blends its entry fingers into the shaped
+      // hand by the reach weight. Only the release needs a weighted shape.
+      (t: number): number =>
+        t >= armSpan.start && t < armSpan.ready ? 1 : lowered(t),
     );
   }
 

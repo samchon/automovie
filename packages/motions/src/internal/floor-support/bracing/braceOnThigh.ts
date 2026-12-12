@@ -35,7 +35,7 @@ import { preparePalm as braceOnThighPreparePalm } from "./brace-on-thigh/prepare
  * Parameter normal: `up` presses the palm straight down (the place's +Y world
  * up), `surface` lays it on the skin.
  * Parameter segmentShare: Position from hip to knee for a different contact
- * on the front of the thigh. Absent uses the usual `aboveKnee` site.
+ * on the outside of the thigh. Absent uses the usual `aboveKnee` site.
  * Returns: The primitive, on the arm's channel.
  */
 export function braceOnThigh(

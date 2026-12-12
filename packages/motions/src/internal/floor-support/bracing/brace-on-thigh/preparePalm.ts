@@ -68,7 +68,8 @@ export function preparePalm(
           type: "segment",
           link: `${side}UpperLeg`,
           share: segmentShare,
-          face: "front",
+          // Keep the hand lateral while the second knee passes the arm.
+          face: side,
         };
   const frame: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame(
     context,
