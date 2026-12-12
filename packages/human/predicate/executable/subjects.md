@@ -6,7 +6,7 @@ Each key from the Human capture catalog selects an asynchronous scene factory. T
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The catalog and the resolver read the same ordered person and pose declarations. A factory resolves the key it was registered with. The reference uses the figure builder. Each matrix uses the same realized F1 mesh, construction and skeleton for the whole sequence. The contact baseline keeps the same poses and cameras with contact disabled. Speech goes through both the model's joint bindings and the renderer's expression weights, including the silence channel. Only shapes outside speech and ARKit get a direct weight.
+The catalog and the resolver read the same ordered person and pose declarations. A factory resolves the key it was registered with. The reference uses the figure builder. Each matrix uses the same realized F1 mesh, construction and skeleton for the whole sequence. The contact baseline keeps the same poses and cameras with contact disabled. Both contact views receive the centre and distance from the subject’s neutral bounding box so the full figure can be framed without another geometry traversal. Speech goes through both the model's joint bindings and the renderer's expression weights, including the silence channel. Only shapes outside speech and ARKit get a direct weight.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 

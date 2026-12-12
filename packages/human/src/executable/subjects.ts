@@ -229,7 +229,10 @@ async function buildPoseMatrix(
     pose === "contact-matrix-before" ||
     pose === "viseme-matrix"
   ) {
-    const input: Parameters<typeof buildHumanCaptureContactMatrix>[0] = {
+    const input: Omit<
+      Parameters<typeof buildHumanCaptureContactMatrix>[0],
+      "centre" | "neutralDistance"
+    > = {
       person,
       prepared,
       instance,
@@ -242,7 +245,7 @@ async function buildPoseMatrix(
     try {
       return pose === "viseme-matrix"
         ? buildHumanCaptureVisemeMatrix({ ...input, mouth })
-        : buildHumanCaptureContactMatrix(input);
+        : buildHumanCaptureContactMatrix({ ...input, centre, neutralDistance });
     } catch (error) {
       dispose();
       throw error;
