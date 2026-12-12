@@ -63,9 +63,10 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
     const hit: IAutoMovieSignedMeshQueryHit = input.query(p);
     return hit.boundary || hit.signedDistance >= clearance;
   }
-  // A horizontal obstruction acts on the whole blade. Shortening the
-  // advance separately at each vertex would stack the sections on the wall.
+  // The first surface contact limits the gesture. Stopping each vertex
+  // independently would flatten a thin blade against the same roof plane.
   let fraction: number = 1;
+  let elevation: number = 1;
   for (let v: number = 0; v < count; ++v) {
     const i: number = 3 * v;
     const along: number = rest[i]! - rest[nearest]!;
@@ -107,22 +108,22 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
         if (admissible(p)) inside = t;
         else outside = t;
       }
-      if (horizontal) {
-        fraction = Math.min(fraction, inside);
-        p[0] = x + dx;
-        p[1] = end;
-      } else {
-        p[1] = start + (end - start) * inside;
-      }
+      if (horizontal) fraction = Math.min(fraction, inside);
+      else elevation = Math.min(elevation, inside);
+      p[0] = x + dx;
+      p[1] = end;
     }
     shift.set(p, i);
   }
+  const heightFraction: number = Math.min(fraction, elevation);
   for (let v: number = 0; v < count; ++v) {
     const i: number = 3 * v;
     const p: AutoMovieVector3Tuple = [shift[i]!, shift[i + 1]!, shift[i + 2]!];
-    if (fraction < 1)
-      for (let k: number = 0; k < 3; ++k)
-        p[k] = carried[i + k]! + fraction * (p[k]! - carried[i + k]!);
+    if (fraction < 1) p[0] = carried[i]! + fraction * (p[0] - carried[i]!);
+    if (heightFraction < 1) {
+      p[1] = carried[i + 1]! + heightFraction * (p[1] - carried[i + 1]!);
+      if (!admissible(p)) throw new Error(`Obstructed tongue gesture for ${input.name} at vertex ${v}`);
+    }
     back(v, [p[0] - posed[i]!, p[1] - posed[i + 1]!, p[2] - posed[i + 2]!], solved);
     for (let k: number = 0; k < 3; ++k) {
       shift[i + k] = solved[k]! + (input.original?.positions[i + k] ?? 0);

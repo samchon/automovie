@@ -145,9 +145,13 @@ export function humanMouthCreate(
   }
   const upperReach: number =
     HUMAN_MOUTH_PRIOR_UPPER[0]!.height + HUMAN_MOUTH_PRIOR_GINGIVA + HUMAN_MOUTH_PRIOR_MUCOSA;
-  const lowerReach: number =
-    HUMAN_MOUTH_PRIOR_LOWER[0]!.height - overlap + HUMAN_MOUTH_PRIOR_GINGIVA + HUMAN_MOUTH_PRIOR_MUCOSA;
   const centre: number = edge[1] + overlap / 2;
+  // The lower cover shares the placed jaw landmark with the teeth as in
+  // VocalTractLab (docs/sources/birkholz-2013-vocal-tract.md). The neck
+  // already includes the crown tilt, occlusal cant and bite clearance.
+  // Turn at the gum cover. humanOralSac adds the floor's mucosa below it.
+  const lowerReach: number =
+    centre - lowerIncisor.neck[1] + HUMAN_MOUTH_PRIOR_GINGIVA + HUMAN_MOUTH_PRIOR_MUCOSA / 2;
   // Fit the vestibule's parabola through the central incisor's clearance.
   // The gum extends outward from each neck by a crown half-depth and
   // half a mucosa (humanGingiva). Read both coordinates there: its labial
