@@ -9,7 +9,7 @@ import { chromium, type Browser, type Page } from "playwright";
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers a live morph, pivoted non-uniform stretch, root placement, release and replay, and state restoration on a thrown visitor.
  * @evidence contracts/development/testing.md#behavioral-verification Draws in Chromium, reads every patch vertex back from a floating-point target and compares the resulting local positions within one micrometre.
- * @evidence contracts/development/testing.md#independent-expectations The first vertex has an analytic morphed and scaled position. At 55 large turns the strip checks 129 blend ratios against independent CPU positions.
+ * @evidence contracts/development/testing.md#independent-expectations The first vertex has an analytic morphed and scaled position. At 55 large turns per clinical axis the strip checks every integer blend percentage against independent CPU positions.
  */
 export async function test_integration_skin_readback(): Promise<void> {
   const script: string = (await build({
@@ -26,9 +26,9 @@ export async function test_integration_skin_readback(): Promise<void> {
     const page: Page = await browser.newPage();
     await page.addScriptTag({ content: script });
     const errors: number[] = await page.evaluate<number[]>("SkinFixture.checkSkinReadback()");
-    assert.equal(errors.length, 2 * (59 * (3 + 129 * 3) + 4));
-    assert.ok(errors.every((error: number): boolean => error <= 1e-6),
-      `GPU discrepancy reached ${Math.max(...errors)} metres`);
+    assert.equal(errors.length, 2 * ((4 + 3 * 55) * (3 + 101 * 3) + 4));
+    const maximum: number = errors.reduce((a: number, b: number): number => Math.max(a, b), 0);
+    assert.ok(maximum <= 1e-6, `GPU discrepancy reached ${maximum} metres`);
   } finally {
     await browser.close();
   }

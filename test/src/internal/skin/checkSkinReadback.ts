@@ -32,7 +32,7 @@ export function checkSkinReadback(): number[] {
   try {
     for (const method of ["linear", "dual-quaternion"] as const) {
       const mesh: IAutoMovieMesh = {
-        positions: [0.5, 1.75, 0, 0.25, 1.5, 0.25, 0.5, 1.5, 0.25],
+        positions: [0.5, 2, 0, 0.25, 1.75, 0.25, 0.5, 1.75, 0.25],
         indices: [0, 1, 2],
         normals: null,
         uvs: null,
@@ -50,11 +50,11 @@ export function checkSkinReadback(): number[] {
       };
       // Sweep the second influence across both choices of DQ pivot. Each
       // section is a triangle so every sample reaches the indexed draw.
-      for (let section: number = 0; section <= 128; ++section) {
-        const weight: number = section / 128;
+      for (let section: number = 0; section <= 100; ++section) {
+        const weight: number = section / 100;
         for (let corner: number = 0; corner < 3; ++corner) {
           mesh.indices!.push(mesh.positions.length / 3);
-          mesh.positions.push(0.125 + section / 512, 1.5 + (corner === 0 ? 0.125 : 0), corner / 16);
+          mesh.positions.push(0.125 + weight / 4, 1.75 + (corner === 0 ? 0.125 : 0), corner / 16);
           // A live target on every triangle keeps the patch in a single
           // morph region and preserves the analytic first vertex.
           mesh.targets![0]!.positions.push(0, 1 / 32, 0);
@@ -85,7 +85,7 @@ export function checkSkinReadback(): number[] {
             parent: "hips",
             rest: {
               ...rest,
-              translation: { x: 0.25, y: 1.5, z: 0 },
+              translation: { x: 0.25, y: 1.75, z: 0 },
               rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
             },
             constraint: { flexion: null, abduction: null, twist: null },
@@ -112,13 +112,19 @@ export function checkSkinReadback(): number[] {
             scale: { x: 1.5, y: 0.5, z: 1.25 },
           }],
         };
-        const turns: IAutoMoviePose[] = Array.from(
-          { length: 55 },
-          (_, step: number): IAutoMoviePose => ({
-            ...neutral,
-            helpers: [{ bone: "leftUpperArmBack", twist: 125 + step, abduction: 15, flexion: 10 }],
-          }),
-        );
+        const turns: IAutoMoviePose[] = [];
+        for (const axis of ["flexion", "abduction", "twist"] as const)
+          for (let angle: number = 125; angle < 180; ++angle)
+            turns.push({
+              ...scaled,
+              helpers: [{
+                bone: "leftUpperArmBack",
+                flexion: 10,
+                abduction: 15,
+                twist: 20,
+                [axis]: angle,
+              }],
+            });
         for (const pose of [neutral, scaled, ...turns, neutral, scaled]) {
           instance.applyPose(pose);
           const part: THREE.SkinnedMesh = instance.model.parts.get("skin") as THREE.SkinnedMesh;
@@ -129,11 +135,11 @@ export function checkSkinReadback(): number[] {
               const cpu: THREE.Vector3 = piece.getVertexPosition(i, new THREE.Vector3());
               errors.push(gpu.distanceTo(cpu));
               if (i === 0 && (pose === neutral || pose === scaled)) {
-                // The morphed point (0.5, 1.875, 0) has displacement
+                // The morphed point (0.5, 2.125, 0) has displacement
                 // (0.25, 0.375, 0) from the pivot. Rest X points along +Y.
                 const expected: THREE.Vector3 = pose === neutral
-                  ? new THREE.Vector3(0.5, 1.875, 0)
-                  : new THREE.Vector3(0.375, 2.0625, 0);
+                  ? new THREE.Vector3(0.5, 2.125, 0)
+                  : new THREE.Vector3(0.375, 2.3125, 0);
                 errors.push(gpu.distanceTo(expected));
               }
             }
