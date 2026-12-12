@@ -1,17 +1,16 @@
 import {
   AutoMovieEngineArkitChannels,
   AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
   AutoMovieArkitChannel,
   AutoMovieViseme,
+  IAutoMovieBlendshapeChannel,
   IAutoMovieCaptureInstant,
   IAutoMovieHumanSkinInstanceUpdateResult,
   IAutoMovieHumanSkinPreparationStage,
   IAutoMovieHumanVisemeWeights,
   IAutoMovieMeshMorphTarget,
-  IAutoMovieJointPose,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
   IAutoMovieInspectionDiagnostics,
@@ -38,6 +37,9 @@ import { prepareHumanContactParity } from "../internal/self-contact/prepareHuman
 import { prepareHumanSelfContact } from "../internal/self-contact/prepareHumanSelfContact";
 import { HUMAN_CAPTURE_BODY_VIEWS } from "./HUMAN_CAPTURE_BODY_VIEWS";
 import { humanCaptureSphereDistance } from "./humanCaptureSphereDistance";
+import type { IHumanCaptureAction } from "./IHumanCaptureAction";
+import type { IHumanCaptureActionScene } from "./IHumanCaptureActionScene";
+import { prepareHumanCaptureSamples } from "./prepareHumanCaptureSamples";
 import type { IHumanCaptureBodyView } from "./IHumanCaptureBodyView";
 import type { IHumanCaptureContactPose } from "./IHumanCaptureContactPose";
 import { listHumanCaptureContactPoses } from "./listHumanCaptureContactPoses";
@@ -48,7 +50,8 @@ import { HUMAN_CAPTURE_VISEMES } from "./viseme/HUMAN_CAPTURE_VISEMES";
  * Build `<person>@contact-matrix` (#5093): seek across the poses
  * `listHumanCaptureContactPoses` lists, each from its views, one frame per
  * second. Neutral uses the subject's full-figure bounds. Close views follow
- * their posed joint. Adjacent views of a pose share one measured surface.
+ * their posed joint. The remaining whole-figure cameras follow the original
+ * selection. Adjacent views of a pose share one measured surface.
  *
  * The skin is measured on a separate pose instance of the same prepared skin,
  * posed and expressed as the drawn model is. Each region pair's crossing
@@ -57,7 +60,7 @@ import { HUMAN_CAPTURE_VISEMES } from "./viseme/HUMAN_CAPTURE_VISEMES";
  * shown pose with its verdict and measurements under `human.self-contact`.
  * For distinct regions the first and second depths follow the finding key's
  * order. A positive depth includes its vertex in the combined skin buffer.
- * The subject records the placement cost of each frame under
+ * The subject records the cost of each new placement under
  * `human.self-contact.cost` and the skin’s GPU error under
  * `human.self-contact.gpu` during capture, both before and after contact
  * correction.
@@ -75,7 +78,7 @@ export function buildHumanCaptureContactMatrix(input: {
   neutralDistance: number;
   raster: number;
   dispose: () => void;
-}): IAutoMovieRenderDrawScene {
+}): IHumanCaptureActionScene {
   const { person, prepared, instance, root, scene, camera } = input;
   const targets: Set<string> = new Set(
     (prepared.bodyMesh.targets ?? [])
@@ -92,9 +95,34 @@ export function buildHumanCaptureContactMatrix(input: {
     prepared,
     visemes,
   );
+  const actions: IHumanCaptureAction[] = poses.map(
+    (pose: IHumanCaptureContactPose): IHumanCaptureAction => {
+      const channels: IAutoMovieBlendshapeChannel[] = [];
+      let visemes: IAutoMovieHumanVisemeWeights | undefined;
+      for (const [name, weight] of Object.entries(pose.expression))
+        if (AutoMovieEngineArkitChannels.has(name as AutoMovieArkitChannel))
+          channels.push({ channel: name as AutoMovieArkitChannel, weight });
+        else if (name.startsWith("viseme_"))
+          (visemes ??= {})[name.slice("viseme_".length) as AutoMovieViseme] = weight;
+      return {
+        name: pose.name,
+        sample: {
+          pose: { skeleton: prepared.skeleton.id, root: null, joints: [...pose.joints] },
+          expression: channels.length === 0
+            ? null
+            : { preset: "neutral", intensity: 1, blendshapes: channels },
+        },
+        visemes,
+      };
+    },
+  );
+  const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> =
+    prepareHumanCaptureSamples(prepared, actions);
   interface IFrame {
+    action: IHumanCaptureAction;
     pose: number;
     view: IHumanCaptureBodyView;
+    whole: boolean;
   }
   const frames: IFrame[] = poses.flatMap(
     (pose: IHumanCaptureContactPose, index: number): IFrame[] =>
@@ -106,27 +134,13 @@ export function buildHumanCaptureContactMatrix(input: {
           );
         if (view === undefined)
           throw new Error(`Contact pose ${pose.name} names no view "${name}"`);
-        return { pose: index, view };
+        return { pose: index, action: actions[index]!, view, whole: false };
       }),
   );
-  const names: string[] = [
-    ...new Set(
-      poses.flatMap((pose: IHumanCaptureContactPose): string[] =>
-        Object.keys(pose.expression),
-      ),
-    ),
-  ];
-  function isChannel(name: string): boolean {
-    return AutoMovieEngineArkitChannels.has(name as AutoMovieArkitChannel);
-  }
-  const express: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveExpressionJoints
-  > = AutoMovieEngineKinematics.prepareResolveExpressionJoints(
-    prepared.skeleton,
-    prepared.model.expressionJoints ?? [],
-    prepared.model.visemeJoints ?? [],
-  );
-
+  for (const [index, pose] of poses.entries())
+    for (const view of HUMAN_CAPTURE_BODY_VIEWS)
+      if (pose.closeup !== null || !pose.views.includes(view.name))
+        frames.push({ pose: index, action: actions[index]!, view, whole: true });
   const preparing: number = performance.now();
   const contact: IHumanSelfContact = prepareHumanSelfContact(prepared);
   const preparation: number = performance.now() - preparing;
@@ -144,30 +158,22 @@ export function buildHumanCaptureContactMatrix(input: {
   let regions: number = 0;
   let moved: number = 0;
   let shown: number = 0;
+  let placed: number = -1;
+  let placementTime: number = 0;
 
   function measure(index: number): IMeasured {
     if (measured !== undefined) return measured;
     const start: number = performance.now();
     const pose: IHumanCaptureContactPose = poses[index]!;
-    const posed: IAutoMovieHumanSkinInstanceUpdateResult = probe.applyPose({
-      skeleton: prepared.skeleton.id,
-      root: null,
-      joints: pose.joints.map(
-        (joint: IAutoMovieJointPose): IAutoMovieJointPose => ({ ...joint }),
-      ),
+    // The probe resolves the original channels itself. Replace both
+    // halves together so a previous expression cannot enter this pose.
+    const update: IAutoMovieHumanSkinInstanceUpdateResult = probe.restore({
+      revision: probe.poseRevision,
+      pose: actions[index]!.sample.pose,
+      expressionWeights: pose.expression,
     });
-    if (!posed.success)
-      throw new Error(`Contact pose ${pose.name}: ${posed.reason}`);
-    const expressed: IAutoMovieHumanSkinInstanceUpdateResult = probe.patch({
-      expressionWeights: Object.fromEntries(
-        names.map((name: string): [string, number] => [
-          name,
-          pose.expression[name] ?? 0,
-        ]),
-      ),
-    });
-    if (!expressed.success)
-      throw new Error(`Contact pose ${pose.name}: ${expressed.reason}`);
+    if (!update.success)
+      throw new Error(`Contact pose ${pose.name}: ${update.reason}`);
     const positions: Float64Array = contact.place(probe);
     const placement: number = performance.now() - start;
     const measurement: IHumanSelfContactMeasurement =
@@ -231,13 +237,15 @@ export function buildHumanCaptureContactMatrix(input: {
 
   const focus: THREE.Vector3 = new THREE.Vector3();
   return {
+    frames,
+    samples,
     scene,
     camera,
     durationSeconds: frames.length,
     instants: frames.map(
       (frame: IFrame, seconds: number): IAutoMovieCaptureInstant => ({
         seconds,
-        label: `${poses[frame.pose]!.name} | ${frame.view.name}`,
+        label: `${poses[frame.pose]!.name} | ${frame.whole ? "body | " : ""}${frame.view.name}`,
       }),
     ),
     fps: 1,
@@ -334,8 +342,8 @@ export function buildHumanCaptureContactMatrix(input: {
       );
       findings.push({
         check: COST,
-        // Preserve every placement cost when the audit reduces adjacent views.
-        key: `${pose.name}@${sample.time.filmTime}`,
+        // All views of this placement share one cost key for audit reduction.
+        key: `${pose.name}@${placementTime}`,
         code: "cost",
         paths: [],
         category: "warning",
@@ -382,64 +390,35 @@ export function buildHumanCaptureContactMatrix(input: {
     seek: async (seconds: number): Promise<void> => {
       const frame: IFrame =
         frames[Math.max(0, Math.min(frames.length - 1, Math.floor(seconds)))]!;
-      if (shown !== frame.pose) measured = undefined;
-      shown = frame.pose;
-      const start: number = performance.now();
       const pose: IHumanCaptureContactPose = poses[frame.pose]!;
-      const channels: [string, number][] = Object.entries(
-        pose.expression,
-      ).filter(([name]): boolean => isChannel(name));
-      const speech: IAutoMovieHumanVisemeWeights = {};
-      for (const [name, weight] of Object.entries(pose.expression))
-        if (name.startsWith("viseme_"))
-          speech[name.slice("viseme_".length) as AutoMovieViseme] = weight;
-      // The drawn model is placed as the render player resolves a sample: the
-      // joints the channels move, then the targets of their names.
-      const placed: IAutoMovieMotionSample = express(
-        {
-          pose: {
-            skeleton: prepared.skeleton.id,
-            root: null,
-            joints: pose.joints.map(
-              (joint: IAutoMovieJointPose): IAutoMovieJointPose => ({
-                ...joint,
-              }),
-            ),
+      if (placed !== frame.pose) {
+        measured = undefined;
+        const start: number = performance.now();
+        const sample: IAutoMovieMotionSample = samples.get(frame.action)!;
+        projection = 0;
+        regions = 0;
+        moved = 0;
+        AutoMovieRenderSceneMotion.applyExpression(
+          instance.model,
+          sample.expression,
+          frame.action.visemes,
+        );
+        instance.applyPose(
+          sample.pose,
+          (elapsed: number, selected: number, vertices: number): void => {
+            projection += elapsed;
+            regions += selected;
+            moved += vertices;
           },
-          expression:
-            channels.length === 0
-              ? null
-              : {
-                  preset: "neutral",
-                  intensity: 1,
-                  blendshapes: channels.map(([channel, weight]) => ({
-                    channel: channel as AutoMovieArkitChannel,
-                    weight,
-                  })),
-                },
-        },
-        speech,
-      );
-      projection = 0;
-      regions = 0;
-      moved = 0;
-      instance.applyPose(
-        placed.pose,
-        (elapsed: number, selected: number, vertices: number): void => {
-          projection += elapsed;
-          regions += selected;
-          moved += vertices;
-        },
-      );
-      AutoMovieRenderSceneMotion.applyExpression(
-        instance.model,
-        placed.expression,
-        speech,
-      );
-      root.updateMatrixWorld(true);
-      drawing = performance.now() - start;
+        );
+        root.updateMatrixWorld(true);
+        drawing = performance.now() - start;
+        placed = frame.pose;
+        shown = frame.pose;
+        placementTime = seconds;
+      }
       let distance: number = input.neutralDistance;
-      if (pose.closeup === null) focus.copy(input.centre);
+      if (frame.whole || pose.closeup === null) focus.copy(input.centre);
       else {
         const [primary, minimum, ...landmarks] = pose.closeup;
         requireHumanCaptureJoint(instance.model.bones, primary).getWorldPosition(focus);

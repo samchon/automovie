@@ -28,10 +28,11 @@ export function humanCaptureBodyDistance(
     IAutoMovieHumanPreparedSkin,
     "skeleton" | "jointAxes" | "restFrames"
   >,
-  frames: readonly IHumanCaptureBodyFrame[],
+  frames: readonly Pick<IHumanCaptureBodyFrame, "entryIndex" | "entry">[],
   centre: IAutoMovieVector3,
   size: number,
 ): number {
+  if (frames.length === 0) return humanCaptureSphereDistance(size / 2);
   const resolve: (pose: IAutoMoviePose) => readonly IAutoMovieResolvedBone[] =
     AutoMovieEngineKinematics.prepareResolvePose(
       prepared.skeleton,

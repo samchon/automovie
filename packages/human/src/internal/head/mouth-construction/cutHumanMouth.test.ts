@@ -38,6 +38,8 @@ import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import { buildHumanCaptureVisemeMatrix } from "../../../capture/buildHumanCaptureVisemeMatrix";
+import { humanCaptureSphereDistance } from "../../../capture/humanCaptureSphereDistance";
+import { listHumanCaptureTongueActions } from "../../../capture/listHumanCaptureTongueActions";
 import { HUMAN_CAPTURE_TONGUE_POSES } from "../../../capture/HUMAN_CAPTURE_TONGUE_POSES";
 import { HUMAN_CAPTURE_VISEMES } from "../../../capture/viseme/HUMAN_CAPTURE_VISEMES";
 import { prepareHumanVisemeInspection } from "../../../capture/viseme/prepareHumanVisemeInspection";
@@ -664,8 +666,9 @@ describe("cutHumanMouth", (): void => {
   });
 
   /**
-   * @evidence contracts/development/testing.md#behavioral-verification Follow the actual lower lip through the largest opening and project it in each production camera.
-   * @evidence contracts/development/testing.md#independent-expectations The central lower vermilion border must be inside the image square, in normalized device coordinates.
+   * @evidence contracts/development/common.md#meaningful-documentation Every camera shares one jaw placement. A reverse seek from tongue protrusion must restore silence.
+   * @evidence contracts/development/testing.md#behavioral-verification Track the hinge through a reverse seek. Follow the lower lip through the largest opening and project it in each production camera.
+   * @evidence contracts/development/testing.md#independent-expectations The central lower vermilion border must be inside the image square, in normalized device coordinates. One microradian permits rounding in the rest rotation.
    */
   test("all four speech cameras include the lower lip at maximum opening", async (): Promise<void> => {
     const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
@@ -695,6 +698,8 @@ describe("cutHumanMouth", (): void => {
       root.rotation.y = -Math.PI / 2;
       root.add(instance.model.object);
       const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(35, 1, 0.05, 20);
+      root.updateMatrixWorld(true);
+      const box: THREE.Box3 = new THREE.Box3().setFromObject(root);
       const matrix: IAutoMovieRenderDrawScene = buildHumanCaptureVisemeMatrix({
         person: "face", prepared: skin, mouth: made.mouth.mouth, instance,
         root, camera, scene: new THREE.Scene().add(root), raster: 128,
@@ -702,8 +707,25 @@ describe("cutHumanMouth", (): void => {
           instance.dispose();
           template.dispose();
         },
-      });
+      }, {
+        centre: box.getCenter(new THREE.Vector3()),
+        distance: humanCaptureSphereDistance(box.getSize(new THREE.Vector3()).length() / 2),
+      }, listHumanCaptureTongueActions(skin));
       try {
+        // The same rest hinge must return after an inserted tongue pose,
+        // even on a backwards seek from a different camera.
+        const jaw: THREE.Quaternion = instance.model.bones.get("jaw")!.quaternion;
+        await matrix.seek(0);
+        const rest: THREE.Quaternion = jaw.clone();
+        const tongueView: IAutoMovieCaptureInstant | undefined = matrix.instants!.find(
+          (instant: IAutoMovieCaptureInstant): boolean =>
+            instant.label === "body | tongue protrusion+1 | back",
+        );
+        assert.ok(tongueView);
+        await matrix.seek(tongueView.seconds);
+        assert.ok(jaw.angleTo(rest) > 1e-6);
+        await matrix.seek(0);
+        assert.ok(jaw.angleTo(rest) < 1e-6);
         const views: IAutoMovieCaptureInstant[] = matrix.instants!.filter(
           (frame: IAutoMovieCaptureInstant): boolean => frame.label.startsWith("maximum opening"),
         );

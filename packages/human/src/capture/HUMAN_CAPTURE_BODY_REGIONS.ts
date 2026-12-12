@@ -1,13 +1,14 @@
+import { includeHumanCaptureLeftRegions } from "./includeHumanCaptureLeftRegions";
 import type { IHumanCaptureBodyRegion } from "./IHumanCaptureBodyRegion";
 
 /**
- * The regions `f1@body-closeups` frames, the regions by which #5120 and
- * #5121 report the comparison with MetaHuman: the neck, shoulder, axilla,
+ * Regional views for the comparison with Luna in #5120 and #5121.
+ * Inspect the neck, shoulder, axilla,
  * elbow, wrist, hand, spine, hip, groin, knee, ankle and foot, and the face.
- * One-sided poses move the right side, so a limb region frames the right
- * limb.
+ * Each limb has a camera group centred on its own joint. The
+ * original names stay with the right side.
  */
-export const HUMAN_CAPTURE_BODY_REGIONS: readonly IHumanCaptureBodyRegion[] = [
+export const HUMAN_CAPTURE_BODY_REGIONS: readonly IHumanCaptureBodyRegion[] = includeHumanCaptureLeftRegions([
   {
     name: "neck",
     centre: "neck",
@@ -19,7 +20,7 @@ export const HUMAN_CAPTURE_BODY_REGIONS: readonly IHumanCaptureBodyRegion[] = [
     name: "shoulder",
     centre: "rightUpperArm",
     distance: 0.7,
-    bones: ["rightShoulder", "leftShoulder", "rightUpperArm", "leftUpperArm"],
+    bones: ["rightShoulder", "rightUpperArm"],
     views: ["front", "back", "right", "above"],
   },
   {
@@ -77,14 +78,14 @@ export const HUMAN_CAPTURE_BODY_REGIONS: readonly IHumanCaptureBodyRegion[] = [
     name: "hip",
     centre: "rightUpperLeg",
     distance: 0.8,
-    bones: ["rightUpperLeg", "leftUpperLeg"],
+    bones: ["rightUpperLeg"],
     views: ["front", "back", "right", "back-right"],
   },
   {
     name: "groin",
     centre: "hips",
     distance: 0.65,
-    bones: ["rightUpperLeg", "leftUpperLeg"],
+    bones: ["hips", "rightUpperLeg", "leftUpperLeg"],
     views: ["front", "below", "front-right", "back"],
   },
   {
@@ -115,4 +116,4 @@ export const HUMAN_CAPTURE_BODY_REGIONS: readonly IHumanCaptureBodyRegion[] = [
     bones: ["jaw", "rightEye", "leftEye", "head"],
     views: ["front", "right", "front-right", "front-left"],
   },
-];
+]);

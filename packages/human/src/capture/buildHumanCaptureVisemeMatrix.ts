@@ -1,9 +1,7 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieViseme,
   IAutoMovieBone,
   IAutoMovieCaptureInstant,
-  IAutoMovieHumanVisemeWeights,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMark,
   IAutoMovieMotionSample,
@@ -12,14 +10,18 @@ import {
   AutoMovieRenderSceneMotion,
   type IAutoMovieRenderDrawScene,
 } from "@automovie/render";
-import * as THREE from "three";
 
 import { HUMAN_CAPTURE_VISEMES } from "./viseme/HUMAN_CAPTURE_VISEMES";
 import type { IHumanVisemeScene } from "./viseme/IHumanVisemeScene";
-import type { IHumanVisemeStill } from "./viseme/IHumanVisemeStill";
+import type { IHumanVisemeFrame } from "./viseme/IHumanVisemeFrame";
 import { HUMAN_CAPTURE_BODY_VIEWS } from "./HUMAN_CAPTURE_BODY_VIEWS";
 import { HUMAN_CAPTURE_EXPRESSION_VIEWS } from "./HUMAN_CAPTURE_EXPRESSION_VIEWS";
 import type { IHumanCaptureBodyView } from "./IHumanCaptureBodyView";
+import type { IHumanCaptureFraming } from "./IHumanCaptureFraming";
+import type { IHumanCaptureAction } from "./IHumanCaptureAction";
+import type { IHumanCaptureActionScene } from "./IHumanCaptureActionScene";
+import { prepareHumanCaptureSamples } from "./prepareHumanCaptureSamples";
+import { humanMouthFraming } from "./humanMouthFraming";
 import { prepareHumanCapturePhrase } from "./viseme/prepareHumanCapturePhrase";
 import { prepareHumanVisemeInspection } from "./viseme/prepareHumanVisemeInspection";
 
@@ -28,70 +30,102 @@ import { prepareHumanVisemeInspection } from "./viseme/prepareHumanVisemeInspect
  *
  * Each isolated pose has front, three-quarter, side and low views. The
  * next two seconds show the coarticulated phrase from the front at 24 fps.
- * Four final views show the jaw at its anatomical opening limit.
- * All cameras share a fixed centre midway through the opening range.
+ * Four more views show the jaw at its anatomical opening limit.
+ * A body framing adds the phrase from the other three oral cameras and
+ * all ten full-body views of every action after the original sequence.
  * The front still of each pose records the posed tongue and lip distances.
+ * Callers comparing other oral actions can append them in the same cameras
+ * so one player owns all placements, including reverse seeks to silence.
  */
 export function buildHumanCaptureVisemeMatrix(
   input: IHumanVisemeScene,
-): IAutoMovieRenderDrawScene {
+  body?: IHumanCaptureFraming,
+  additional: readonly IHumanCaptureAction[] = [],
+): IHumanCaptureActionScene {
   const { person, prepared, instance, root, scene, camera, mouth }: IHumanVisemeScene = input;
   const views: IHumanCaptureBodyView[] = [
     ...HUMAN_CAPTURE_BODY_VIEWS.filter((view: IHumanCaptureBodyView): boolean => view.name === "front" || view.name === "front-right"),
     ...HUMAN_CAPTURE_EXPRESSION_VIEWS.filter((view: IHumanCaptureBodyView): boolean => view.name === "right" || view.name === "below"),
   ];
-  const stills: IHumanVisemeStill[] = HUMAN_CAPTURE_VISEMES.flatMap((viseme: AutoMovieViseme): IHumanVisemeStill[] =>
-    views.map((view: IHumanCaptureBodyView): IHumanVisemeStill => ({ viseme, view })),
-  );
   const phrase: ReturnType<typeof prepareHumanCapturePhrase> = prepareHumanCapturePhrase(person);
-  const opening: number = stills.length + phrase.frames;
-  const duration: number = opening + views.length;
   const limit: number = prepared.skeleton.bones.find(
     (bone: IAutoMovieBone): boolean => bone.bone === "jaw",
   )!.constraint!.flexion!.max;
-  const resolve: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveExpressionJoints> = AutoMovieEngineKinematics.prepareResolveExpressionJoints(
-    prepared.skeleton,
-    prepared.model.expressionJoints ?? [],
-    prepared.model.visemeJoints ?? [],
-  );
-  const look: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveLookAt> = AutoMovieEngineKinematics.prepareResolveLookAt(prepared.model.lookAt);
+  const framing: IHumanCaptureFraming = humanMouthFraming(input, limit);
   const neutral: IAutoMovieMotionSample = {
     pose: { skeleton: prepared.skeleton.id, root: null, joints: [] },
     expression: null,
   };
-  const inspection: ReturnType<typeof prepareHumanVisemeInspection> = prepareHumanVisemeInspection(prepared, mouth);
-  // Derived: the lower incisor travels a chord 2 r sin(angle / 2).
-  // Centre the vertical field halfway down that excursion in millimetres.
-  const half: number = prepared.jaw.reach * Math.sin(limit * Math.PI / 360);
-  const centre: THREE.Vector3 = root.localToWorld(
-    new THREE.Vector3(mouth.front / 1000, (mouth.stomion - half) / 1000, 0),
-  );
-  // A square field four half-widths across leaves a half-width on either side.
-  const distance: number = (2 * mouth.width) / (1000 * Math.tan(camera.fov * Math.PI / 360));
+  const actions: IHumanCaptureAction[] = [];
+  const frames: IHumanVisemeFrame[] = [];
+  for (const viseme of HUMAN_CAPTURE_VISEMES) {
+    const action: IHumanCaptureAction = { name: viseme, sample: neutral, visemes: { [viseme]: 1 } };
+    actions.push(action);
+    for (const view of views)
+      frames.push({
+        action, view, framing, label: `${viseme} ${view.name}`,
+        ...(view.name === "front" ? { inspect: viseme } : {}),
+      });
+  }
+  const line: IHumanCaptureAction[] = [];
+  for (let frame: number = 0; frame < phrase.frames; ++frame) {
+    const action: IHumanCaptureAction = {
+      name: `phrase ${frame}`, sample: neutral, visemes: phrase.at(frame),
+    };
+    line.push(action);
+    frames.push({ action, view: views[0]!, framing, label: action.name });
+  }
+  const opening: IHumanCaptureAction = {
+    name: "maximum opening",
+    sample: {
+      pose: {
+        ...neutral.pose,
+        joints: [{ bone: "jaw", flexion: limit, abduction: 0, twist: 0 }],
+      },
+      expression: null,
+    },
+  };
+  actions.push(...line, opening);
+  for (const view of views)
+    frames.push({ action: opening, view, framing, label: `${opening.name} ${view.name}` });
+  for (const action of additional) {
+    actions.push(action);
+    for (const view of views)
+      frames.push({ action, view, framing, label: `${action.name} | mouth | ${view.name}` });
+  }
+  if (body !== undefined) {
+    for (const view of views.slice(1))
+      for (const action of line)
+        frames.push({ action, view, framing, label: `${action.name} | mouth | ${view.name}` });
+    for (const view of HUMAN_CAPTURE_BODY_VIEWS)
+      for (const action of actions)
+        frames.push({ action, view, framing: body, label: `body | ${action.name} | ${view.name}` });
+  }
+  const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> =
+    prepareHumanCaptureSamples(prepared, actions);
+  let inspection: ReturnType<typeof prepareHumanVisemeInspection> | undefined;
   let shown: number = 0;
+  let placed: IHumanCaptureAction | undefined;
   return {
+    frames,
+    samples,
     scene,
     camera,
-    durationSeconds: duration / phrase.fps,
+    durationSeconds: frames.length / phrase.fps,
     fps: phrase.fps,
     width: input.raster,
     height: input.raster,
-    instants: Array.from({ length: duration }, (_: unknown, frame: number): IAutoMovieCaptureInstant => {
-      const still: IHumanVisemeStill | undefined = stills[frame];
-      return {
-        seconds: frame / phrase.fps,
-        label: still !== undefined
-          ? `${still.viseme} ${still.view.name}`
-          : frame < opening
-            ? `phrase ${frame - stills.length}`
-            : `maximum opening ${views[frame - opening]!.name}`,
-      };
-    }),
+    instants: frames.map(({ label }: IHumanVisemeFrame, frame: number): IAutoMovieCaptureInstant => ({
+      seconds: frame / phrase.fps, label,
+    })),
     marks: (): readonly IAutoMovieMark[] => [],
     inspectPlaced: (sample: IAutoMovieRenderDrawScene.IPlacedSample): IAutoMovieInspectionDiagnostics => {
-      const still: IHumanVisemeStill | undefined = stills[shown];
-      const findings: IAutoMovieInspectionDiagnostics.IFinding[] =
-        still?.view.name === "front" ? inspection.measure(still.viseme) : [];
+      const viseme: AutoMovieViseme | undefined = frames[shown]!.inspect;
+      let findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
+      if (viseme !== undefined) {
+        inspection ??= prepareHumanVisemeInspection(prepared, mouth);
+        findings = inspection.measure(viseme);
+      }
       return {
         scope: `${person}@viseme-matrix`,
         time: sample.time,
@@ -102,26 +136,15 @@ export function buildHumanCaptureVisemeMatrix(
       };
     },
     seek: async (seconds: number): Promise<void> => {
-      shown = Math.max(0, Math.min(duration - 1, Math.round(seconds * phrase.fps)));
-      const still: IHumanVisemeStill | undefined = stills[shown];
-      const weights: IAutoMovieHumanVisemeWeights = still !== undefined
-        ? { [still.viseme]: 1 }
-        : shown < opening ? phrase.at(shown - stills.length) : {};
-      const sample: IAutoMovieMotionSample = shown < opening
-        ? look(resolve(neutral, weights))
-        : {
-            pose: {
-              ...neutral.pose,
-              joints: [{ bone: "jaw", flexion: limit, abduction: 0, twist: 0 }],
-            },
-            expression: null,
-          };
-      instance.applyPose(sample.pose);
-      AutoMovieRenderSceneMotion.applyExpression(instance.model, sample.expression, weights);
-      root.updateMatrixWorld(true);
-      const view: IHumanCaptureBodyView = still === undefined
-        ? views[Math.max(0, shown - opening)]!
-        : still.view;
+      shown = Math.max(0, Math.min(frames.length - 1, Math.round(seconds * phrase.fps)));
+      const { action, view, framing: { centre, distance } }: IHumanVisemeFrame = frames[shown]!;
+      if (placed !== action) {
+        const sample: IAutoMovieMotionSample = samples.get(action)!;
+        AutoMovieRenderSceneMotion.applyExpression(instance.model, sample.expression, action.visemes);
+        instance.applyPose(sample.pose);
+        root.updateMatrixWorld(true);
+        placed = action;
+      }
       const [x, y, z]: IHumanCaptureBodyView["direction"] = view.direction;
       camera.up.set(...view.up);
       camera.position.set(centre.x + distance * x, centre.y + distance * y, centre.z + distance * z);
@@ -129,7 +152,7 @@ export function buildHumanCaptureVisemeMatrix(
       camera.updateMatrixWorld(true);
     },
     dispose: (): void => {
-      inspection.dispose();
+      inspection?.dispose();
       input.dispose();
     },
   };

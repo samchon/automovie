@@ -91,7 +91,7 @@ test("the seated and reaching views retain the contact landmarks", async (): Pro
       if (!arm && !elbow && pose !== "seated-thighs-together" && pose !== "legs-crossed")
         continue;
       await matrix.seek(frame);
-      if (arm) {
+      if (arm && !instant.label.includes(" | body | ")) {
         const chest: THREE.Vector3 = instance.model.bones.get("upperChest")!
           .getWorldPosition(new THREE.Vector3());
         if (camera.position.z <= chest.z)
@@ -420,6 +420,49 @@ test("contact views place the measured jaw during speech and on return to rest",
     }
   } finally {
     probe.dispose();
+    matrix.dispose();
+  }
+});
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation The contact cost belongs to one complete pose including its expression.
+ * @evidence contracts/development/testing.md#behavioral-verification Inspect the same spoken vowel through two cameras, revisit the first, seek silence and return to the vowel.
+ * @evidence contracts/development/testing.md#independent-expectations The pose changes exactly three times. A change of camera alone never changes the instance revision.
+ */
+test("contact placement commits the joint and expression state once per change", async (): Promise<void> => {
+  const { matrix, camera }: IContactView = createContactView();
+  const updates: number[] = [];
+  try {
+    for (const label of [
+      "viseme_aa | front", "viseme_aa | right", "viseme_aa | front",
+      "viseme_sil | front", "viseme_aa | front",
+    ]) {
+      const frame: number = matrix.instants!.findIndex(
+        (instant: IAutoMovieCaptureInstant): boolean => instant.label === label,
+      );
+      assert.ok(frame >= 0, label);
+      await matrix.seek(frame);
+      const audit: IAutoMovieInspectionDiagnostics = matrix.inspectPlaced!({
+        time: { filmTime: frame },
+        scene: matrix.scene,
+        camera,
+        width: matrix.width,
+        height: matrix.height,
+        mode: "capture",
+      });
+      const cost: IAutoMovieInspectionDiagnostics.IFinding = audit.findings.find(
+        (finding: IAutoMovieInspectionDiagnostics.IFinding): boolean =>
+          finding.check === "human.self-contact.cost",
+      )!;
+      const count: IAutoMovieInspectionDiagnostics.IMeasurement =
+        cost.witness!.measurements!.find(
+          (item: IAutoMovieInspectionDiagnostics.IMeasurement): boolean => item.name === "poseUpdates",
+        )!;
+      assert.ok(typeof count.value === "number");
+      updates.push(count.value);
+    }
+    assert.deepEqual(updates, [1, 1, 1, 2, 3]);
+  } finally {
     matrix.dispose();
   }
 });

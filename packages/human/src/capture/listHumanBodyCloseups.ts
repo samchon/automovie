@@ -20,6 +20,7 @@ export function listHumanBodyCloseups(
   regions: readonly IHumanCaptureBodyRegion[],
 ): IHumanCaptureBodyFrame[] {
   const neutral: IHumanCaptureBodyFrame[] = [];
+  const appended: IHumanCaptureBodyFrame[] = [];
   const oblique: IHumanCaptureBodyFrame[] = [];
   const frames: IHumanCaptureBodyFrame[] = regions.flatMap((region: IHumanCaptureBodyRegion): IHumanCaptureBodyFrame[] => {
     function resolve(name: string): IHumanCaptureBodyView {
@@ -34,13 +35,20 @@ export function listHumanBodyCloseups(
     const views: IHumanCaptureBodyView[] = region.views.map(resolve);
     // The torso hides an elbow across the chest and a knee drawn to it
     // from behind. Vertical views can run down the torso or up the shin.
+    const left: boolean = region.centre.startsWith("left");
+    const side: string = left ? "left" : "right";
+    const name: string = left ? region.name.slice("left-".length) : region.name;
     const extra: IHumanCaptureBodyView | undefined =
-      region.name === "elbow" || region.name === "knee"
-        ? resolve("back-right")
-        : region.name === "axilla" || region.name === "foot"
+      name === "elbow" || name === "knee"
+        ? resolve(`back-${side}`)
+        : name === "axilla" || name === "foot"
           ? {
-              name: region.name === "axilla" ? "below-right" : "above-right",
-              direction: [-Math.SQRT1_2, region.name === "axilla" ? -Math.SQRT1_2 : Math.SQRT1_2, 0],
+              name: `${name === "axilla" ? "below" : "above"}-${side}`,
+              direction: [
+                left ? Math.SQRT1_2 : -Math.SQRT1_2,
+                name === "axilla" ? -Math.SQRT1_2 : Math.SQRT1_2,
+                0,
+              ],
               up: [0, 1, 0],
             }
           : undefined;
@@ -48,12 +56,13 @@ export function listHumanBodyCloseups(
     for (const [entryIndex, entry] of entries.entries()) {
       const rest: boolean = entry.joints.length === 0;
       if (!rest && !entry.joints.some((joint: IAutoMovieJointPose): boolean => region.bones.includes(joint.bone))) continue;
-      for (const view of views)
-        (rest ? neutral : sweep).push({ entry, entryIndex, view, region });
+      const later: boolean = left || entry.supplemental === true;
+      const group: IHumanCaptureBodyFrame[] = later ? appended : rest ? neutral : sweep;
+      for (const view of views) group.push({ entry, entryIndex, view, region });
       if (extra !== undefined)
-        oblique.push({ entry, entryIndex, view: extra, region });
+        (later ? appended : oblique).push({ entry, entryIndex, view: extra, region });
     }
     return sweep;
   });
-  return [...frames, ...neutral, ...oblique];
+  return [...frames, ...neutral, ...oblique, ...appended];
 }

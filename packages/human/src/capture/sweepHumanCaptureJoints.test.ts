@@ -5,8 +5,12 @@ import { test } from "vitest";
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
 import { sweepHumanCaptureJoints } from "./sweepHumanCaptureJoints";
 
-/** A paired limb, an unpaired left bone and a root exercise both one-sided and zero-based ranges. */
-test("the sweep keeps only distinct nonzero angles and skips the root and mirrored side", (): void => {
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation The original one-sided sweep keeps its seek order as the pelvis and opposite arm join it.
+ * @evidence contracts/development/testing.md#behavioral-verification Exercise a paired limb, an unpaired left bone and the root in one skeleton.
+ * @evidence contracts/development/testing.md#independent-expectations Zero to forty gives twenty and forty. A strictly negative range contributes its two bounds and their midpoint.
+ */
+test("the sweep keeps only distinct nonzero angles and covers the root and mirrored side", (): void => {
   const rest: IAutoMovieTransform = {
     translation: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -38,11 +42,21 @@ test("the sweep keeps only distinct nonzero angles and skips the root and mirror
     "leftUpperLeg.twist-20",
     "leftUpperLeg.twist-15",
     "leftUpperLeg.twist-10",
+    "hips.flexion20",
+    "hips.flexion40",
+    "hips.twist-20",
+    "hips.twist-15",
+    "hips.twist-10",
+    "leftUpperArm.flexion20",
+    "leftUpperArm.flexion40",
+    "leftUpperArm.twist-20",
+    "leftUpperArm.twist-15",
+    "leftUpperArm.twist-10",
   ]);
   const turn: IHumanCapturePoseEntry = entries[3]!;
   assert.equal(turn.joints.length, 1);
   assert.equal(turn.joints[0]!.bone, "rightUpperArm");
   assert.equal(turn.joints[0]!.flexion, null);
   assert.equal(turn.joints[0]!.abduction, null);
-  assert.equal(turn.joints[0]!.twist, -15);
+  assert.ok(Math.abs(turn.joints[0]!.twist! + 15) < 1e-12);
 });

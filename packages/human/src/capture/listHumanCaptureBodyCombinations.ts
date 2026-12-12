@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { captureJointPose } from "./captureJointPose";
+import { humanCaptureDialoguePoses } from "./humanCaptureDialoguePoses";
 import { curlHumanCaptureFinger } from "./curlHumanCaptureFinger";
 import { HUMAN_CAPTURE_RIGHT_FINGERS } from "./HUMAN_CAPTURE_RIGHT_FINGERS";
 import { HUMAN_CAPTURE_RIGHT_THUMB_CURL } from "./HUMAN_CAPTURE_RIGHT_THUMB_CURL";
@@ -14,9 +15,10 @@ import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
  * The multi-joint poses of the whole-body comparison with Luna (#5118)
  * that stress skin beyond what one joint's sweep does, in clinical degrees.
  *
- * A one-sided pose moves the right side, the side the sweep moves. The list
+ * A one-sided pose moves the right side, as in the original comparisons. The list
  * follows #5118's required behavior: the arm raised overhead, forward,
- * backward and across the chest with the clavicle; the elbow at full
+ * backward and forward with adduction at the clavicle. The contact and
+ * dialogue subjects fit the hand across the chest. Include the elbow at full
  * flexion, the forearm pronated and supinated and the wrist in four
  * directions; the fist, the spread hand, each finger and the thumb; the spine
  * and neck in every direction; the hips flexed to the limit on one leg and on
@@ -31,20 +33,11 @@ export function listHumanCaptureBodyCombinations(
 ): IHumanCapturePoseEntry[] {
   const limit: ReturnType<typeof prepareHumanCaptureLimit> =
     prepareHumanCaptureLimit(skeleton);
+  const dialogue: ReturnType<typeof humanCaptureDialoguePoses> =
+    humanCaptureDialoguePoses(limit);
   return [
     { name: "neutral", joints: [] },
-    {
-      name: "arm-overhead-abduction",
-      joints: [
-        captureJointPose("rightShoulder", 0, 30, 0),
-        captureJointPose(
-          "rightUpperArm",
-          0,
-          limit("rightUpperArm", "abduction", "max"),
-          0,
-        ),
-      ],
-    },
+    dialogue.overhead,
     {
       name: "arm-overhead-flexion",
       joints: [
@@ -71,8 +64,11 @@ export function listHumanCaptureBodyCombinations(
         captureJointPose("rightUpperArm", -60, 10, 0),
       ],
     },
+    // Keep the historical adduction control at its original index. Its
+    // hand stays on the right. The contact and dialogue subjects fit the
+    // palm to the opposite chest on the actual prepared surface.
     {
-      name: "arm-across-chest",
+      name: "arm-forward-adducted",
       joints: [
         captureJointPose("rightShoulder", 20, 5, 0),
         captureJointPose("rightUpperArm", 90, -40, 0),
@@ -242,13 +238,7 @@ export function listHumanCaptureBodyCombinations(
       name: "neck-extension",
       joints: [captureJointPose("neck", -40), captureJointPose("head", -25)],
     },
-    {
-      name: "neck-side-bend",
-      joints: [
-        captureJointPose("neck", 0, 30, 0),
-        captureJointPose("head", 0, 15, 0),
-      ],
-    },
+    dialogue.tilt,
     {
       name: "neck-rotation",
       joints: [
@@ -312,27 +302,7 @@ export function listHumanCaptureBodyCombinations(
         captureJointPose("rightLowerLeg", 90),
       ],
     },
-    {
-      name: "deep-squat",
-      joints: [
-        captureJointPose("spine", 20),
-        captureJointPose("chest", 10),
-        captureJointPose("leftUpperLeg", 125, 20, 15),
-        captureJointPose("rightUpperLeg", 125, 20, 15),
-        captureJointPose(
-          "leftLowerLeg",
-          limit("leftLowerLeg", "flexion", "max"),
-        ),
-        captureJointPose(
-          "rightLowerLeg",
-          limit("rightLowerLeg", "flexion", "max"),
-        ),
-        captureJointPose("leftFoot", 30, 0, 0),
-        captureJointPose("rightFoot", 30, 0, 0),
-        captureJointPose("leftUpperArm", 80, 10, 0),
-        captureJointPose("rightUpperArm", 80, 10, 0),
-      ],
-    },
+    dialogue.squat,
     {
       name: "legs-crossed",
       joints: [
@@ -353,14 +323,14 @@ export function listHumanCaptureBodyCombinations(
       ],
     },
     {
-      name: "ankle-dorsiflexion-toes-up",
+      name: "ankle-dorsiflexion-toes-curled",
       joints: [
         captureJointPose("rightFoot", 30, 0, 0),
         captureJointPose("rightToes", -45, 0, 0),
       ],
     },
     {
-      name: "ankle-plantarflexion-toes-curled",
+      name: "ankle-plantarflexion-toes-up",
       joints: [
         captureJointPose("rightFoot", -50, 0, 0),
         captureJointPose("rightToes", 60, 0, 0),

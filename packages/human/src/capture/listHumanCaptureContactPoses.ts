@@ -5,6 +5,7 @@ import type {
 
 import type { IHumanSelfContactDeclaration } from "../internal/self-contact/IHumanSelfContactDeclaration";
 import { captureJointPose } from "./captureJointPose";
+import { humanCaptureChinToChest } from "./humanCaptureChinToChest";
 import { humanCaptureSeatedKnees } from "./humanCaptureSeatedKnees";
 import type { IHumanCaptureContactPose } from "./IHumanCaptureContactPose";
 import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
@@ -252,10 +253,7 @@ export function listHumanCaptureContactPoses(
     },
     {
       name: "chin-to-chest",
-      joints: [
-        captureJointPose("neck", limit("neck", "flexion", "max")),
-        captureJointPose("head", limit("head", "flexion", "max")),
-      ],
+      joints: humanCaptureChinToChest(limit),
       expression: {},
       declarations: [...rest, ...chin],
       closeup: ["neck", 0.5],
