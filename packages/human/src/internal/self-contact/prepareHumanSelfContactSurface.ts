@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanContactAccumulator } from "./IHumanContactAccumulator";
+import type { IHumanContactFace } from "./IHumanContactFace";
 import type { IHumanSelfContactMeasurement } from "./IHumanSelfContactMeasurement";
 import type { IHumanSelfContactPair } from "./IHumanSelfContactPair";
 import type { IHumanSelfContactSurface } from "./IHumanSelfContactSurface";
@@ -133,7 +134,10 @@ export function prepareHumanSelfContactSurface(
       regionTriangles,
     });
 
-  function area(positions: ArrayLike<number>, t: number): number {
+  function measureFace(
+    positions: ArrayLike<number>,
+    t: number,
+  ): IHumanContactFace {
     const a: number = 3 * indices[3 * t]!;
     const b: number = 3 * indices[3 * t + 1]!;
     const c: number = 3 * indices[3 * t + 2]!;
@@ -143,9 +147,10 @@ export function prepareHumanSelfContactSurface(
     const vx: number = positions[c]! - positions[a]!;
     const vy: number = positions[c + 1]! - positions[a + 1]!;
     const vz: number = positions[c + 2]! - positions[a + 2]!;
-    return (
-      Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2
-    );
+    const x: number = uy * vz - uz * vy;
+    const y: number = uz * vx - ux * vz;
+    const z: number = ux * vy - uy * vx;
+    return { x, y, z, twiceArea: Math.hypot(x, y, z) };
   }
 
   return {
@@ -193,12 +198,23 @@ export function prepareHumanSelfContactSurface(
         pair.crossing.add(crossing.triangle).add(crossing.other);
         pair.touching.add(crossing.triangle).add(crossing.other);
       }
+      // The areas, crossing planes and nearest features use the same posed
+      // triangles. Only faces these measurements reach need a cross product.
+      const faces: Map<number, IHumanContactFace> = new Map();
+      function face(t: number): IHumanContactFace {
+        let value: IHumanContactFace | undefined = faces.get(t);
+        if (value === undefined) {
+          value = measureFace(positions, t);
+          faces.set(t, value);
+        }
+        return value;
+      }
       function sum(triangles: Iterable<number>): number {
         let total: number = 0;
-        for (const t of triangles) total += area(positions, t);
-        return total;
+        for (const t of triangles) total += face(t).twiceArea;
+        return total / 2;
       }
-      const depthOf: ReturnType<typeof bindDepth> = bindDepth(positions);
+      const depthOf: ReturnType<typeof bindDepth> = bindDepth(positions, face);
       const measured: IHumanSelfContactPair[] = [...pairs.values()]
         .sort(
           (x: IHumanContactAccumulator, y: IHumanContactAccumulator): number =>

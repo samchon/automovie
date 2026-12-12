@@ -11,6 +11,49 @@ import { prepareHumanSelfContactSurface } from "./prepareHumanSelfContactSurface
 
 describe("prepareHumanSelfContactSurface", (): void => {
   /**
+   * @evidence contracts/development/common.md#meaningful-documentation The closest edge or vertex of a closed solid has one side regardless of which incident face is visited first.
+   * @evidence contracts/development/testing.md#behavioral-verification Cut a tetrahedron through both faces of its 45-degree wedge. Reverse their storage order with the probe tip opposite the edge and beyond its lower end.
+   * @evidence contracts/development/testing.md#independent-expectations Inside requires 0 <= y <= x. The tip has negative x and the far edge has negative y. Both cuts are strict, yet no probe vertex is inside.
+   */
+  it("keeps an exterior tip out of a closed edge and vertex in either face order", (): void => {
+    const unit: number = 1 / 256;
+    const readings: (IHumanSelfContactPocket | null)[] = [];
+    for (const height of [0, -5])
+      for (const order of [
+        [0, 2, 1, 0, 1, 3],
+        [0, 1, 3, 0, 2, 1],
+      ]) {
+        const surface: IHumanSelfContactSurface = join([
+          {
+            region: 0,
+            positions: [
+              0, 0, -4,
+              0, 0, 4,
+              6, 0, 0,
+              6, 6, 0,
+            ].map((value: number): number => unit * value),
+            indices: [...order, 0, 3, 2, 1, 2, 3],
+          },
+          {
+            region: 1,
+            positions: [
+              -2, 1, height,
+              4, -1, 0,
+              4, -1, 0.5,
+            ].map((value: number): number => unit * value),
+            indices: [0, 1, 2],
+          },
+        ]);
+        const [pair]: IHumanSelfContactMeasurement["pairs"] = prepareHumanSelfContactSurface(surface).measure(
+          surface.positions,
+        ).pairs;
+        assert.equal(pair!.crossings, 2);
+        readings.push(pair!.pockets![1]);
+      }
+    assert.deepEqual(readings, [null, null, null, null]);
+  });
+
+  /**
    * @evidence contracts/development/common.md#meaningful-documentation Deepening a vertical dent should not make a distant sheet corner a nearest-feature candidate.
    * @evidence contracts/development/testing.md#behavioral-verification Count the first corner's X reads while moving the centre of a cup below a flat sheet. Keep its rim and all crossings fixed.
    * @evidence contracts/development/testing.md#independent-expectations The projection stays inside a sheet cell at (4, 6) mm. The opposite corner at (-20, -20) mm is farther away at every depth and needs only the same preparation work.
@@ -35,7 +78,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
           return surface.positions[0]!;
         },
       };
-      const [pair] = query.measure(posed).pairs;
+      const [pair]: IHumanSelfContactMeasurement["pairs"] = query.measure(posed).pairs;
       assert.ok(Math.abs(pair!.depth - depth) < 1e-12);
       return count;
     }
@@ -60,7 +103,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
         indices: [0, 1, 2],
       },
     ]);
-    const [pair] = prepareHumanSelfContactSurface(surface).measure(
+    const [pair]: IHumanSelfContactMeasurement["pairs"] = prepareHumanSelfContactSurface(surface).measure(
       surface.positions,
     ).pairs;
     assert.ok(pair!.crossings > 0);
@@ -99,7 +142,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
           indices: [0, 1, 2],
         },
       ]);
-      const [pair] = prepareHumanSelfContactSurface(surface).measure(
+      const [pair]: IHumanSelfContactMeasurement["pairs"] = prepareHumanSelfContactSurface(surface).measure(
         surface.positions,
       ).pairs;
       assert.ok(pair!.crossings > 0);
@@ -118,12 +161,12 @@ describe("prepareHumanSelfContactSurface", (): void => {
       { region: 0, ...sheet(4, 0.01, 0, false) },
       { region: 1, ...cone(0.004, 0.006, -depth, [0.004, 0.006]) },
     ]);
-    const query = prepareHumanSelfContactSurface(surface);
+    const query: IHumanSelfContactSurfaceQuery = prepareHumanSelfContactSurface(surface);
     const measured: IHumanSelfContactMeasurement = query.measure(
       surface.positions,
     );
     assert.equal(measured.pairs.length, 1);
-    const [pair] = measured.pairs;
+    const [pair]: IHumanSelfContactMeasurement["pairs"] = measured.pairs;
     assert.deepEqual(pair!.regions, ["sheet", "cone"]);
     assert.ok(pair!.crossings > 0);
     assert.ok(pair!.crossingArea > 0);
@@ -247,7 +290,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
       { region: 0, ...sheet(4, 0.01, 0, false) },
       { region: 1, ...cup(0.003, 0.001, 0.06, 0.004) },
     ]);
-    const [pair] = prepareHumanSelfContactSurface(surface).measure(
+    const [pair]: IHumanSelfContactMeasurement["pairs"] = prepareHumanSelfContactSurface(surface).measure(
       surface.positions,
     ).pairs;
     assert.ok(Math.abs(pair!.depth - 0.06) < 1e-12, String(pair!.depth));
@@ -267,7 +310,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
       surface,
     ).measure(surface.positions);
     assert.equal(measured.pairs.length, 1);
-    const [pair] = measured.pairs;
+    const [pair]: IHumanSelfContactMeasurement["pairs"] = measured.pairs;
     assert.equal(pair!.crossings, 0);
     assert.equal(pair!.depth, 0);
     assert.equal(pair!.crossingArea, 0);
@@ -301,13 +344,13 @@ describe("prepareHumanSelfContactSurface", (): void => {
       { region: 0, ...sheet(4, 0.01, 0, false) },
       { region: 1, ...cone(0.004, 0.009, 0.002, [0.004, 0.006]) },
     ]);
-    const query = prepareHumanSelfContactSurface(rest);
+    const query: IHumanSelfContactSurfaceQuery = prepareHumanSelfContactSurface(rest);
     assert.deepEqual(query.measure(rest.positions).pairs, []);
     // The cone lowered by eight millimetres presses its tip six below.
     const posed: number[] = Array.from(rest.positions);
     for (let v: number = 25; v < posed.length / 3; ++v)
       posed[3 * v + 2] = posed[3 * v + 2]! - 0.008;
-    const [pair] = query.measure(posed).pairs;
+    const [pair]: IHumanSelfContactMeasurement["pairs"] = query.measure(posed).pairs;
     assert.ok(Math.abs(pair!.depth - 0.006) < 1e-12);
   });
 
@@ -322,7 +365,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
       { region: 0, ...sheet(4, 0.01, 0, false) },
       { region: 0, ...cone(0.004, 0.006, -0.003, [0.003, 0.007]) },
     ]);
-    const [pair] = prepareHumanSelfContactSurface(surface).measure(
+    const [pair]: IHumanSelfContactMeasurement["pairs"] = prepareHumanSelfContactSurface(surface).measure(
       surface.positions,
     ).pairs;
     assert.deepEqual(pair!.regions, ["sheet", "sheet"]);
@@ -339,7 +382,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
     const surface: IHumanSelfContactSurface = join([
       { region: 0, ...sheet(2, 0.01, 0, false) },
     ]);
-    const query = prepareHumanSelfContactSurface(surface);
+    const query: IHumanSelfContactSurfaceQuery = prepareHumanSelfContactSurface(surface);
     assert.ok(throwsError(() => query.measure([0, 0, 0]), "vertex count"));
     assert.ok(
       throwsError(

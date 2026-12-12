@@ -1,9 +1,13 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
-import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
+import type {
+  IAutoMovieMeshQueryHierarchy,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { buildHumanContactBuckets } from "./buildHumanContactBuckets";
 import { closestHumanTrianglePoint } from "./closestHumanTrianglePoint";
 import type { IHumanContactBucket } from "./IHumanContactBucket";
+import type { IHumanContactFace } from "./IHumanContactFace";
 import type { IHumanSelfContactDepth } from "./IHumanSelfContactDepth";
 import type { IHumanSelfContactDepthQuery } from "./IHumanSelfContactDepthQuery";
 import type { IHumanSelfContactPocket } from "./IHumanSelfContactPocket";
@@ -39,7 +43,10 @@ import type { IHumanSelfContactTopology } from "./IHumanSelfContactTopology";
  */
 export function prepareHumanSelfContactDepth(
   input: IHumanSelfContactTopology,
-): (positions: ArrayLike<number>) => IHumanSelfContactDepthQuery {
+): (
+  positions: ArrayLike<number>,
+  face: (t: number) => IHumanContactFace,
+) => IHumanSelfContactDepthQuery {
   const {
     indices,
     triangleRegions,
@@ -53,7 +60,6 @@ export function prepareHumanSelfContactDepth(
   const vertexCount: number = representatives.length;
   const seen: Int32Array = new Int32Array(vertexCount);
   let stamp: number = 0;
-  const normal: Float64Array = new Float64Array(3);
   const closest: Float64Array = new Float64Array(6);
 
   function adjacentVertex(corner: number, step: number): number {
@@ -65,93 +71,152 @@ export function prepareHumanSelfContactDepth(
     return representatives[adjacentVertex(corner, step)]!;
   }
 
-  // At a vertex, every incident face ties. The first triangle can have
-  // two shared edges even on a rim. In a closed fan every spoke has two
-  // incident faces from the same region.
-  const spokes: Map<number, number> = new Map();
-  function openFan(vertex: number, region: number): boolean {
-    spokes.clear();
-    for (let at: number = offsets[vertex]!; at < offsets[vertex + 1]!; ++at) {
-      const corner: number = corners[at]!;
-      if (triangleRegions[Math.floor(corner / 3)] !== region) continue;
-      for (let step: number = 1; step <= 2; ++step) {
-        const next: number = neighbour(corner, step);
-        spokes.set(next, (spokes.get(next) ?? 0) + 1);
-      }
-    }
-    for (const count of spokes.values()) if (count !== 2) return true;
-    return false;
-  }
-
-  // VCGLib AlignPair rejects projections onto border edges by their
-  // opposite barycentric coordinate. Ericson's edge regions give exact
-  // zero weights. Test incidence on the physical seam representatives.
-  // https://github.com/cnr-isti-vclab/vcglib/blob/c3410d88322d43a84b312620bf372f14afaebf86/vcg/complex/algorithms/align_pair.h#L701-L706
-  function onRim(t: number, mask: number): boolean {
-    if (mask === 0) return false;
-    const region: number = triangleRegions[t]!;
-    // Two zero barycentric weights locate the remaining vertex.
-    if ((mask & (mask - 1)) !== 0) {
-      let slot: number = 0;
-      while ((mask & (1 << slot)) !== 0) ++slot;
-      return openFan(representatives[indices[3 * t + slot]!]!, region);
-    }
-    for (let edge: number = 0; edge < 3; ++edge) {
-      if ((mask & (1 << edge)) === 0) continue;
-      const a: number = neighbour(3 * t + edge, 1);
-      const b: number = neighbour(3 * t + edge, 2);
-      let shared: boolean = false;
-      for (let at: number = offsets[a]!; at < offsets[a + 1]!; ++at) {
-        const corner: number = corners[at]!;
-        const other: number = Math.floor(corner / 3);
-        if (other === t || triangleRegions[other] !== region) continue;
-        if (neighbour(corner, 1) === b || neighbour(corner, 2) === b) {
-          shared = true;
-          break;
-        }
-      }
-      if (!shared) return true;
-    }
-    return false;
-  }
-
-  /** Unit normal of triangle `t` under `positions`, written to `normal`. */
-  function triangleNormal(positions: ArrayLike<number>, t: number): void {
-    const a: number = 3 * indices[3 * t]!;
-    const b: number = 3 * indices[3 * t + 1]!;
-    const c: number = 3 * indices[3 * t + 2]!;
+  /** Angle at an incident corner of a posed triangle. */
+  function angleAt(
+    positions: ArrayLike<number>,
+    corner: number,
+    twiceArea: number,
+  ): number {
+    const a: number = 3 * indices[corner]!;
+    const b: number = 3 * adjacentVertex(corner, 1);
+    const c: number = 3 * adjacentVertex(corner, 2);
     const ux: number = positions[b]! - positions[a]!;
     const uy: number = positions[b + 1]! - positions[a + 1]!;
     const uz: number = positions[b + 2]! - positions[a + 2]!;
     const vx: number = positions[c]! - positions[a]!;
     const vy: number = positions[c + 1]! - positions[a + 1]!;
     const vz: number = positions[c + 2]! - positions[a + 2]!;
-    const nx: number = uy * vz - uz * vy;
-    const ny: number = uz * vx - ux * vz;
-    const nz: number = ux * vy - uy * vx;
-    const length: number = Math.hypot(nx, ny, nz);
-    normal[0] = length === 0 ? 0 : nx / length;
-    normal[1] = length === 0 ? 0 : ny / length;
-    normal[2] = length === 0 ? 0 : nz / length;
+    return Math.atan2(twiceArea, ux * vx + uy * vy + uz * vz);
   }
 
-  /** Signed distance of vertex `v` from triangle `t`'s plane. */
-  function behind(positions: ArrayLike<number>, v: number, t: number): number {
-    triangleNormal(positions, t);
+  /** Add an incident unit normal weighted by its contribution to the sign. */
+  function addNormal(
+    sum: IAutoMovieVector3,
+    plane: IHumanContactFace,
+    weight: number,
+  ): void {
+    const scale: number = weight / plane.twiceArea;
+    sum.x += plane.x * scale;
+    sum.y += plane.y * scale;
+    sum.z += plane.z * scale;
+  }
+
+  // Bærentzen and Aanæs (2005), equations 4–5. Both faces at an edge
+  // contribute equally. At a vertex each contributes its own angle.
+  // The sign uses the unnormalized sum, as in Engine's signed mesh query.
+  // https://backend.orbit.dtu.dk/ws/files/3977815/B%C3%A6rentzen.pdf#page=4
+  // Only the opposing region participates. Its link at a physical vertex
+  // must be one oriented cycle. An open edge or fan gives no interior.
+  const link: Map<number, number> = new Map();
+  function prepareNormals(
+    positions: ArrayLike<number>,
+    face: (t: number) => IHumanContactFace,
+  ): (t: number, mask: number) => IAutoMovieVector3 | null {
+    // Adjacent pockets can reach a shared feature repeatedly. Cache both
+    // its posed pseudonormal and an absent sign at an open regional rim.
+    let cache: Map<string, IAutoMovieVector3 | null> | undefined;
+    return (t: number, mask: number): IAutoMovieVector3 | null => {
+      const plane: IHumanContactFace = face(t);
+      if (plane.twiceArea === 0) return null;
+      if (mask === 0) return plane;
+      const region: number = triangleRegions[t]!;
+      const edge: boolean = (mask & (mask - 1)) === 0;
+      const corner: number = 3 * t + Math.log2(edge ? mask : 7 ^ mask);
+      const a: number = edge ? neighbour(corner, 1) : representatives[indices[corner]!]!;
+      const b: number = edge ? neighbour(corner, 2) : -1;
+      const key: string = `${region}/${Math.min(a, b)}/${Math.max(a, b)}`;
+      const cached: IAutoMovieVector3 | null | undefined = cache?.get(key);
+      if (cached !== undefined) return cached;
+      const sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      const valid: boolean = edge
+        ? edgeNormal(sum, region, t, a, b, plane)
+        : vertexNormal(sum, region, corner, a);
+      const result: IAutoMovieVector3 | null = valid ? sum : null;
+      (cache ??= new Map()).set(key, result);
+      return result;
+    };
+
+    function edgeNormal(
+      sum: IAutoMovieVector3,
+      region: number,
+      t: number,
+      a: number,
+      b: number,
+      plane: IHumanContactFace,
+    ): boolean {
+      let twin: number = -1;
+      for (let at: number = offsets[a]!; at < offsets[a + 1]!; ++at) {
+        const corner: number = corners[at]!;
+        const other: number = Math.floor(corner / 3);
+        if (other === t || triangleRegions[other] !== region) continue;
+        if (neighbour(corner, 1) === b) return false;
+        if (neighbour(corner, 2) !== b) continue;
+        if (twin !== -1) return false;
+        twin = other;
+      }
+      if (twin === -1) return false;
+      const other: IHumanContactFace = face(twin);
+      if (other.twiceArea === 0) return false;
+      addNormal(sum, plane, 1);
+      addNormal(sum, other, 1);
+      return true;
+    }
+
+    function vertexNormal(
+      sum: IAutoMovieVector3,
+      region: number,
+      cornerOfHit: number,
+      vertex: number,
+    ): boolean {
+      link.clear();
+      for (let at: number = offsets[vertex]!; at < offsets[vertex + 1]!; ++at) {
+        const corner: number = corners[at]!;
+        const other: number = Math.floor(corner / 3);
+        if (triangleRegions[other] !== region) continue;
+        const from: number = neighbour(corner, 1);
+        const incident: IHumanContactFace = face(other);
+        if (link.has(from) || incident.twiceArea === 0) return false;
+        addNormal(sum, incident, angleAt(positions, corner, incident.twiceArea));
+        link.set(from, neighbour(corner, 2));
+      }
+      const start: number = neighbour(cornerOfHit, 1);
+      let current: number = start;
+      do {
+        const next: number | undefined = link.get(current);
+        if (next === undefined) return false;
+        link.delete(current);
+        current = next;
+      } while (current !== start);
+      return link.size === 0;
+    }
+  }
+
+  /** Does a vertex lie strictly behind a crossing plane? */
+  function behind(
+    positions: ArrayLike<number>,
+    v: number,
+    t: number,
+    plane: IHumanContactFace,
+  ): boolean {
     const a: number = 3 * indices[3 * t]!;
     return (
-      (positions[3 * v]! - positions[a]!) * normal[0]! +
-      (positions[3 * v + 1]! - positions[a + 1]!) * normal[1]! +
-      (positions[3 * v + 2]! - positions[a + 2]!) * normal[2]!
+      (positions[3 * v]! - positions[a]!) * plane.x +
+      (positions[3 * v + 1]! - positions[a + 1]!) * plane.y +
+      (positions[3 * v + 2]! - positions[a + 2]!) * plane.z < 0
     );
   }
 
   /** Distance to triangle `o` of `t`'s deepest corner behind its plane. */
-  function sunk(positions: ArrayLike<number>, t: number, o: number): number {
+  function sunk(
+    positions: ArrayLike<number>,
+    t: number,
+    o: number,
+    plane: IHumanContactFace,
+  ): number {
     let deepest: number = 0;
     for (let corner: number = 0; corner < 3; ++corner) {
       const v: number = indices[3 * t + corner]!;
-      if (!(behind(positions, v, o) < 0)) continue;
+      if (!behind(positions, v, o, plane)) continue;
       deepest = Math.max(
         deepest,
         Math.sqrt(
@@ -174,6 +239,7 @@ export function prepareHumanSelfContactDepth(
   /** Deepest crossing, each read by the shallower of its two triangles. */
   function cornerDepth(
     positions: ArrayLike<number>,
+    face: (t: number) => IHumanContactFace,
     crossings: readonly number[],
   ): number {
     let depth: number = 0;
@@ -182,7 +248,7 @@ export function prepareHumanSelfContactDepth(
       const o: number = crossings[at + 1]!;
       depth = Math.max(
         depth,
-        Math.min(sunk(positions, t, o), sunk(positions, o, t)),
+        Math.min(sunk(positions, t, o, face(o)), sunk(positions, o, t, face(t))),
       );
     }
     return depth;
@@ -191,6 +257,7 @@ export function prepareHumanSelfContactDepth(
   /** Depth of region `inner`'s pocket behind region `outer`. */
   function pocketDepth(
     positions: ArrayLike<number>,
+    normalAt: ReturnType<typeof prepareNormals>,
     regions: Map<number, IAutoMovieMeshQueryHierarchy<IHumanContactBucket>>,
     inner: number,
     outer: number,
@@ -262,7 +329,7 @@ export function prepareHumanSelfContactDepth(
       }
     }
 
-    /** Closest distance from `v` to the other region, its sign by the face. */
+    /** Closest distance signed at the feature shared by the tied faces. */
     function reach(v: number): number {
       const px: number = positions[3 * v]!;
       const py: number = positions[3 * v + 1]!;
@@ -273,10 +340,11 @@ export function prepareHumanSelfContactDepth(
       best2 = Infinity;
       bestTriangle = -1;
       visit(root);
-      if (bestTriangle === -1 || onRim(bestTriangle, mask)) return Infinity;
-      triangleNormal(positions, bestTriangle);
+      if (bestTriangle === -1) return Infinity;
+      const normal: IAutoMovieVector3 | null = normalAt(bestTriangle, mask);
+      if (!normal) return Infinity;
       const side: number =
-        (px - bx) * normal[0]! + (py - by) * normal[1]! + (pz - bz) * normal[2]!;
+        (px - bx) * normal.x + (py - by) * normal.y + (pz - bz) * normal.z;
       return side < 0 ? -Math.sqrt(best2) : Math.sqrt(best2);
     }
 
@@ -313,34 +381,44 @@ export function prepareHumanSelfContactDepth(
     return vertex === -1 ? null : { vertex, depth };
   }
 
-  return (positions: ArrayLike<number>): IHumanSelfContactDepthQuery => {
+  return (
+    positions: ArrayLike<number>,
+    face: (t: number) => IHumanContactFace,
+  ): IHumanSelfContactDepthQuery => {
     const regions: Map<number, IAutoMovieMeshQueryHierarchy<IHumanContactBucket>> = new Map();
+    let normals: ReturnType<typeof prepareNormals> | undefined;
     return (
       low: number,
       high: number,
       crossings: readonly number[],
     ): IHumanSelfContactDepth => {
       if (low === high)
-        return { depth: cornerDepth(positions, crossings), pockets: null };
+        return { depth: cornerDepth(positions, face, crossings), pockets: null };
       if (crossings.length === 0) return { depth: 0, pockets: [null, null] };
       const lowSeeds: number[] = [];
       const highSeeds: number[] = [];
       for (let at: number = 0; at < crossings.length; at += 2) {
         const t: number = crossings[at]!;
         const o: number = crossings[at + 1]!;
+        const firstPlane: IHumanContactFace = face(t);
+        const secondPlane: IHumanContactFace = face(o);
         for (let corner: number = 0; corner < 3; ++corner) {
           const tv: number = indices[3 * t + corner]!;
-          if (vertexRegions[tv] === low && behind(positions, tv, o) < 0)
+          if (vertexRegions[tv] === low && behind(positions, tv, o, secondPlane))
             lowSeeds.push(tv);
           const ov: number = indices[3 * o + corner]!;
-          if (vertexRegions[ov] === high && behind(positions, ov, t) < 0)
+          if (vertexRegions[ov] === high && behind(positions, ov, t, firstPlane))
             highSeeds.push(ov);
         }
       }
+      if (lowSeeds.length === 0 && highSeeds.length === 0)
+        return { depth: 0, pockets: [null, null] };
+      const normalAt: ReturnType<typeof prepareNormals> =
+        normals ??= prepareNormals(positions, face);
       const first: IHumanSelfContactPocket | null =
-        pocketDepth(positions, regions, low, high, lowSeeds);
+        pocketDepth(positions, normalAt, regions, low, high, lowSeeds);
       const second: IHumanSelfContactPocket | null =
-        pocketDepth(positions, regions, high, low, highSeeds);
+        pocketDepth(positions, normalAt, regions, high, low, highSeeds);
       return {
         depth: Math.max(first?.depth ?? 0, second?.depth ?? 0),
         pockets: [first, second],
