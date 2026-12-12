@@ -39,6 +39,9 @@ const {
   to,
 }: typeof SceneBuild = SceneBuild;
 
+/** The stock ox's one measured walking speed in m/s (Catavitello et al., 2018, Table 1). */
+const OX_WALK: number = 0.71;
+
 /** The film second the shot rings out in the square. */
 const SHOT: number = 4;
 
@@ -804,7 +807,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
           } },
         }),
         trajectory: {
-          cruise: 0.78, startSpeed: 0.78, endSpeed: 0.78,
+          cruise: OX_WALK, startSpeed: OX_WALK, endSpeed: OX_WALK,
           legs: [{ kind: "straight", length: 2.7 }],
         },
       },

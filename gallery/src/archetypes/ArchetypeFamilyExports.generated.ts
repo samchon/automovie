@@ -782,6 +782,18 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeElevator: [
     "create",
   ],
+  AutoMovieArchetypeEquineDraft: [
+    "create",
+  ],
+  AutoMovieArchetypeEquineDraggedLoad: [
+    "create",
+  ],
+  AutoMovieArchetypeEquineFord: [
+    "create",
+  ],
+  AutoMovieArchetypeEquineTeam: [
+    "create",
+  ],
   AutoMovieArchetypeEscalator: [
     "create",
   ],

@@ -643,7 +643,7 @@ export namespace MotionInventory {
       seatedHeelBounce: "seatedHeelBounce",
     },
     AutoMovieMotionHumanSocial: {
-      armWrestleRole: "armWrestle",
+      armWrestleRole: "armWrestleRole",
       whisper: "whisper",
       cheekKiss: "cheekKiss",
       foreheadKiss: "foreheadKiss",
@@ -933,6 +933,8 @@ export namespace MotionInventory {
 
   // Bind authored variants and playing forms after their public templates.
   const hand = [
+    // The mutual record casts each participant under the contest name.
+    action("social", "armWrestle", AutoMovieMotionHumanSocial.armWrestleRole, "AutoMovieMotionHumanSocial.armWrestleRole"),
     action("stance", "thinking", AutoMovieMotionHumanRest.rest, "AutoMovieMotionHumanRest.rest", { left: "elbowSupport", right: "chinRest" }),
     action("actions", "putDown", AutoMovieMotionHumanHandling.putDown, "AutoMovieMotionHumanHandling.putDown", undefined, AutoMovieMotionHumanHandling.putDownPlaying, "AutoMovieMotionHumanHandling.putDownPlaying"),
     action("martialArt", "karatePunches", AutoMovieMotionHumanMartialArt.martialArt, "AutoMovieMotionHumanMartialArt.martialArt", { kind: "chokuZuki" }),

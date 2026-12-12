@@ -47,9 +47,7 @@ export function checkPlaygroundCues(): void {
     ],
     cues: { stage: [{ name: "charge", seconds: 6 }] },
   };
-  const prepared = PlaygroundPerformance.prepare(composition);
-  assert.ok(prepared.success);
-  const built = prepared.value;
+  const built = requireSceneResult(PlaygroundPerformance.prepare(composition));
   assert.equal(
     requireSceneResult(built.performance.time({ of: "stage", event: "charge" })),
     6,

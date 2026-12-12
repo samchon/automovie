@@ -459,23 +459,25 @@ const RIDE_BUILDERS: Readonly<
     playgroundLeggedMove(model as archetypes.AutoMovieArchetype<string, string>, trajectory, subject),
   createOx: (model, trajectory, subject) =>
     playgroundLeggedMove(model as archetypes.AutoMovieArchetype<string, string>, trajectory, subject),
-  createCart: (model, trajectory, subject) =>
-    archetypeRide(
-      archetypes.AutoMovieArchetypeRide.along(
-        model as Parameters<typeof archetypes.AutoMovieArchetypeRide.along>[0],
-        trajectory,
-      ),
-      subject,
-    ),
-  createCarriage: (model, trajectory, subject) =>
-    archetypeRide(
-      archetypes.AutoMovieArchetypeRide.along(
-        model as Parameters<typeof archetypes.AutoMovieArchetypeRide.along>[0],
-        trajectory,
-      ),
-      subject,
-    ),
+  createTransitBus: rigidRide,
+  createCart: rigidRide,
+  createCarriage: rigidRide,
 };
+
+/** Carry the unchanged model and its passenger contacts along the planned route. */
+function rigidRide(
+  model: object,
+  trajectory: archetypes.AutoMovieArchetypeTrajectory.ITrajectory,
+  subject: string,
+): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
+  return archetypeRide(
+    archetypes.AutoMovieArchetypeRide.along(
+      model as Parameters<typeof archetypes.AutoMovieArchetypeRide.along>[0],
+      trajectory,
+    ),
+    subject,
+  );
+}
 
 /** Resolve and run the live trajectory builder for a producer. */
 function buildRide(

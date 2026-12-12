@@ -5,6 +5,21 @@ import type { IPlaygroundComposition } from "../playground/structures/IPlaygroun
 import { SceneBuild } from "./data/SceneBuild";
 import { formatSceneChain } from "./formatSceneChain";
 
+test("scene code unwraps a factory's named result before placing its model", (): void => {
+  const composition: IPlaygroundComposition = {
+    version: 3,
+    seed: "racket-source",
+    performers: [],
+    mutuals: [],
+    objects: [SceneBuild.object("racket", "createRacket", "tennis", 0, 0, 0)],
+  };
+  const code: string = formatSceneChain(composition, {
+    rows: {}, mutuals: [], frames: [], formats: [],
+  });
+  assert.match(code, /const racket = readResult\(archetypes\.AutoMovieArchetypeRacket\.create\(/);
+  assert.match(code, /if \(racket === null\) return unavailable\(\);/);
+});
+
 test("the generated composition admits each fitted piece independently", (): void => {
   const composition: IPlaygroundComposition = {
     version: 3,

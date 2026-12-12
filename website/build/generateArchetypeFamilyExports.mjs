@@ -148,12 +148,22 @@ function exportedNames(entryPath, visiting = new Set()) {
 
 function recordValidatingFactories(source, owner) {
   if (owner.body === undefined || !ts.isModuleBlock(owner.body)) return;
+  // A namespace can name its construction result before or after the factory.
+  const aliases = new Map();
+  for (const declaration of owner.body.statements)
+    if (ts.isTypeAliasDeclaration(declaration) && ts.isTypeReferenceNode(declaration.type))
+      aliases.set(declaration.name.text, declaration.type.typeName.getText(source));
   for (const declaration of owner.body.statements) {
     if (!ts.isFunctionDeclaration(declaration) || declaration.name === undefined ||
         !declaration.name.text.startsWith("create") ||
         !declaration.modifiers?.some((item) => item.kind === ts.SyntaxKind.ExportKeyword) ||
         declaration.type === undefined || !ts.isTypeReferenceNode(declaration.type)) continue;
-    const result = declaration.type.typeName.getText(source);
+    let result = declaration.type.typeName.getText(source);
+    for (let depth = 0; aliases.has(result); depth++) {
+      if (depth === aliases.size)
+        throw new Error(`Circular result alias in ${owner.name.text}.${declaration.name.text}`);
+      result = aliases.get(result);
+    }
     if (result !== "AutoMovieArchetype.IConstruction" && result !== "AutoMovieArchetype.IAdmission" && result !== "IAutoMovieResult") continue;
     const methods = validatingFactories.get(owner.name.text) ?? new Set();
     methods.add(declaration.name.text);
