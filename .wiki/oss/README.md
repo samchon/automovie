@@ -2,6 +2,8 @@
 
 Choose a case from the [regression groups](../issues/dependencies.md#regression-groups). Each project name links to the inspected revision and line. The middle column describes that source. The last column proposes an AutoMovie check. No upstream suite ran for this guide. These observations establish neither a pass nor a speedup.
 
+For work beyond the local corpus, see [motion and surface diagnostics](motion-and-surface-diagnostics.md). It pairs papers and pinned implementations with synthetic checks for sliding, contact drift, rotation error, mesh defects and vertex remapping. The [source and data terms](motion-and-surface-diagnostics.md#source-and-data-terms) distinguish code, models and motion archives.
+
 ## Cases to reproduce first
 
 | Question | Fixture and independent check | Cost to compare |
