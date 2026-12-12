@@ -40,6 +40,7 @@ export function prepareLeggedArticulationClosure(
   const bent: number = n - 2;
   const first: number = n - 4;
   const offset: IAutoMovieVector3 = chain[n - 1]!.rest.position;
+  const length: number = AutoMovieEngineVector3.length(offset);
   const project: ReturnType<typeof prepareLeggedArticulationProjection> =
     prepareLeggedArticulationProjection(chain);
   const restTip: IAutoMovieQuaternion = chain[n - 1]!.rest.rotation;
@@ -96,7 +97,7 @@ export function prepareLeggedArticulationClosure(
         root,
         tip,
         target,
-        AutoMovieEngineVector3.length(offset),
+        length,
         distance > far ? far : near,
       );
       if (moved !== null) {
@@ -138,13 +139,23 @@ export function prepareLeggedArticulationClosure(
         target = relocated;
       }
     }
-    const pair: readonly IAutoMovieQuaternion[] | null = bending(
-      [rotations[first]!, rotations[first + 1]!],
-      base,
-      root,
-      target,
-      guide?.bend,
-    );
+    // A fitted pair already names its bend plane. Use its middle joint as
+    // the pole (ozz IKTwoBoneJob, 744eb9d9) so solving an admitted key
+    // again does not rotate it onto the rest plane and into a joint limit.
+    // An authored bend selects the initial branch before the distal fit.
+    const turns: [IAutoMovieQuaternion, IAutoMovieQuaternion] = [
+      rotations[first]!,
+      rotations[first + 1]!,
+    ];
+    const authored: IAutoMovieVector3 | undefined =
+      guide?.distal === undefined ? guide?.bend : undefined;
+    const pole: IAutoMovieVector3 = authored ??
+      AutoMovieEngineVector3.subtract(frames[first + 1]!.position, root);
+    const pair: readonly IAutoMovieQuaternion[] | null =
+      bending(turns, base, root, target, pole) ??
+      (authored === undefined
+        ? bending(turns, base, root, target, guide?.bend)
+        : null);
     if (pair !== null) {
       rotations[first] = pair[0]!;
       rotations[first + 1] = pair[1]!;
@@ -165,10 +176,12 @@ export function prepareLeggedArticulationClosure(
     );
     const bentAllowed: IAutoMovieQuaternion = project[bent]!(bentAsked);
     rotations[bent] = bentAllowed;
-    rotations[n - 1] = project[n - 1]!(terminal(
-      bentAllowed === bentAsked ? attitude : AutoMovieEngineQuaternion.multiply(bentRest, bentAllowed),
-      rotation,
-    ));
+    rotations[n - 1] = bentAllowed === bentAsked
+      ? allowed
+      : project[n - 1]!(terminal(
+          AutoMovieEngineQuaternion.multiply(bentRest, bentAllowed),
+          rotation,
+        ));
     return rotations;
   };
 
