@@ -14,7 +14,7 @@ const REVISION: string = "d9648f3257a0b9712281d466245f30d656250154";
 const ROOT: string = `https://raw.githubusercontent.com/makehumancommunity/mpfb2/${REVISION}/src/mpfb/data/`;
 
 interface IRigJoint {
-  head: { default_position: AutoMovieVector3Tuple };
+  head: { strategy: string; cube_name?: string };
 }
 
 interface IWeights {
@@ -42,19 +42,32 @@ async function main(): Promise<void> {
   if (source.license !== "CC0") throw new Error("MPFB2 weights must be CC0.");
   const positions: number[] = [];
   const indices: number[] = [];
-  let body: boolean = false;
+  const cubes: Map<string, Set<number>> = new Map();
+  let group: string = "";
+  let cube: Set<number> | undefined;
   let count: number = 0;
   for (const line of obj.split(/\r?\n/)) {
-    if (line.startsWith("g ")) body = line.trim() === "g body";
+    if (line.startsWith("g ")) {
+      group = line.slice(2).trim();
+      cube = undefined;
+      if (group.startsWith("joint-")) {
+        cube = cubes.get(group) ?? new Set<number>();
+        cubes.set(group, cube);
+      }
+    }
     if (line.startsWith("v ")) {
       // HM08 decimetres, +X left, +Y up, +Z forward.
       const [x, y, z] = line.trim().split(/\s+/).slice(1).map(Number);
       positions.push(z! / 10, y! / 10, -x! / 10);
     }
-    if (body && line.startsWith("f ")) {
+    if ((group === "body" || cube !== undefined) && line.startsWith("f ")) {
       const ids: number[] = line.trim().split(/\s+/).slice(1).map(
         (token: string): number => Number(token.split("/")[0]) - 1,
       );
+      if (cube !== undefined) {
+        for (const vertex of ids) cube.add(vertex);
+        continue;
+      }
       count = Math.max(count, Math.max(...ids) + 1);
       for (let i: number = 2; i < ids.length; ++i) indices.push(ids[0]!, ids[i-1]!, ids[i]!);
     }
@@ -64,19 +77,24 @@ async function main(): Promise<void> {
   function mark(bone: AutoMovieHumanoidBone, ...sources: string[]): void {
     const point: AutoMovieVector3Tuple = [0, 0, 0];
     for (const name of sources) {
-      // MPFB2 rest rig in Blender metres, +X left, +Y back, +Z up.
-      const [x, y, z] = rig[name]!.head.default_position;
-      point[0] -= y / sources.length;
-      point[1] += z / sources.length;
-      point[2] -= x / sources.length;
+      // MPFB2 d9648f3, entities/rig.py get_best_location_from_strategy.
+      // The CUBE strategy locates the joint on this very OBJ. The default
+      // Blender position belongs to a different body shape.
+      const head: IRigJoint["head"] = rig[name]!.head;
+      const corners: Set<number> | undefined = cubes.get(head.cube_name ?? "");
+      if (head.strategy !== "CUBE" || corners?.size !== 8)
+        throw new Error(`Missing eight-corner HM08 anchor for ${name}.`);
+      for (const vertex of corners)
+        for (let d: number = 0; d < 3; ++d)
+          point[d] += positions[3 * vertex + d]! / (corners.size * sources.length);
       names.set(name, bone);
     }
     landmarks[bone] = point;
   }
   mark("hips", "spine05");
   mark("spine", "spine04");
-  // Spine02 begins at (0.277 - 0.056) / (0.596 - 0.056) = 0.409
-  // of the pelvis-to-neck span, the Human chest station.
+  // The spine02 cube begins at 40.1% of the pelvis-to-neck span,
+  // nearest to the Human chest station at 41%.
   mark("chest", "spine02");
   mark("upperChest", "spine01");
   mark("neck", "neck01");

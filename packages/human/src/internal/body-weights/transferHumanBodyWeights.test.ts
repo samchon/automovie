@@ -44,6 +44,38 @@ test("registering HM08 onto itself reproduces every untruncated MPFB2 weight row
   }
 });
 
+/** Independent joint cube centres should register the source without displacing the fingers. */
+test("HM08 registered to its mesh landmarks keeps the ring finger on its own phalanx", (): void => {
+  // Centroids of joint-pelvis, joint-neck, joint-r-ankle and
+  // joint-r-finger-4-2 in base.obj at MPFB2 d9648f3257. These four
+  // noncoplanar points determine the identity affine transformation.
+  const anchors: Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> = new Map([
+    ["hips", [0.01445, 0.072685, 0]],
+    ["neck", [0.006805, 0.589025, 0]],
+    ["rightFoot", [-0.00091, -0.744785, 0.21962]],
+    ["rightRingIntermediate", [0.2461175, 0.16174, 0.481135]],
+  ]);
+  const data: typeof HUMAN_BODY_WEIGHTS_HM08 = HUMAN_BODY_WEIGHTS_HM08;
+  const query: ReturnType<typeof prepareHumanBodyWeightQuery> =
+    prepareHumanBodyWeightQuery(data, anchors, 2);
+  // Raw row 2326 belongs exclusively to finger4-2.R.
+  const positions: Float32Array = new Float32Array(
+    Uint8Array.from(Buffer.from(data.positions, "base64")).buffer,
+  );
+  const start: number = 2326 * 3;
+  const point: AutoMovieVector3Tuple = [positions[start]!, positions[start + 1]!, positions[start + 2]!];
+  const nearest: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
+    AutoMovieEngineGeometry.createSignedMeshQuery({
+      positions: Array.from(positions),
+      indices: Array.from(new Uint16Array(Uint8Array.from(Buffer.from(data.indices, "base64")).buffer)),
+      normals: null, uvs: null, skin: null,
+    }, { boundary: "open" });
+  const normal: number[] = nearest(point).normal;
+  const row: Map<AutoMovieSkinJoint, number> = new Map();
+  assert.ok(query(point, [normal[0]!, normal[1]!, normal[2]!], row));
+  assert.ok(Math.abs((row.get("rightRingIntermediate") ?? 0) - 1) < 1e-6);
+});
+
 test("the transferred knee rows reflect across the body and reach every seam copy", (): void => {
   const data: typeof HUMAN_BODY_WEIGHTS_HM08 = HUMAN_BODY_WEIGHTS_HM08;
   const vertices: Float32Array = new Float32Array(
