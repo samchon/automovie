@@ -111,3 +111,32 @@ test("inpainting an untrusted centre respects reflection, fixed rows and partiti
   for (const weight of weights.slice(16, 18)) assert.ok(Math.abs(weight-0.5)<1e-8);
   assert.deepEqual(weights.slice(18), [0, 0]);
 });
+
+/** Reflection in the centre of a thin interior edge exchanges the two boundary influences. */
+test("inpainting a thin symmetric patch preserves the two distinct centre rows", (): void => {
+  const half: number = 0.01;
+  const gap: number = 1e-7;
+  const weights: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
+  const boneIndices: number[] = [0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  inpaintHumanBodyWeights({
+    positions: [
+      -half, -half, 0, half, -half, 0, half, half, 0, -half, half, 0,
+      -gap, 0, 0, gap, 0, 0,
+    ],
+    indices: [0, 1, 4, 1, 5, 4, 1, 2, 5, 2, 3, 5, 3, 4, 5, 3, 0, 4],
+    normals: [],
+    jointPositions: new Map(),
+    coincident: Int32Array.of(0, 1, 2, 3, 4, 5),
+    palette: ["leftUpperLeg", "rightUpperLeg"],
+    paletteIndex: new Map([["leftUpperLeg", 0], ["rightUpperLeg", 1]]),
+    boneIndices,
+    weights,
+  }, [4, 5]);
+  assert.equal(boneIndices[16], 0);
+  assert.equal(boneIndices[20], 1);
+  // A rotation of half a turn leaves the triangulation unchanged. Compare
+  // like influences to the precision of a stored float skin weight.
+  for (const k of [0, 1])
+    assert.ok(Math.abs(weights[16 + k]! - weights[20 + k]!) < 2 ** -24);
+  assert.ok(weights[16]! > 0.5 && weights[16]! < 1);
+});

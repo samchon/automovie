@@ -1,5 +1,9 @@
-import { AutoMovieEngineSparseQuadratic } from "@automovie/engine";
-import type { AutoMovieSkinJoint, IAutoMovieHumanSkinWeightBinding } from "@automovie/interface";
+import { AutoMovieEngineMath } from "@automovie/engine";
+import type {
+  AutoMovieSkinJoint,
+  IAutoMovieCreateQuadraticFactor,
+  IAutoMovieHumanSkinWeightBinding,
+} from "@automovie/interface";
 
 import { swapSkinJointSide } from "../skin-rig/swapSkinJointSide";
 import { truncateAndNormalizeWeights } from "../skin-rig/truncateAndNormalizeWeights";
@@ -12,8 +16,11 @@ import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
  * With positive cotangent stiffness K = -L, Q = K + K M^-1 K. Only the
  * missing vertices' columns of Q are needed. Their two-ring support needs
  * stiffness rows and mixed Voronoi areas only on the missing set and its
- * immediate neighbours. Seam copies share one unknown. The sparse quadratic
- * owner reuses the pattern and factor for all nonzero boundary columns.
+ * immediate neighbours. Seam copies share one unknown. Eliminating the fixed
+ * rows gives Q_uu W_u = -Q_ub W_b. Factor the unscaled symmetric matrix once
+ * for every joint. The right side changes, but no constraint or diagonal
+ * update remains. This also avoids rescaling the objective per joint, which
+ * can stall an interior solver on a short edge between two unknowns.
  */
 export function inpaintHumanBodyWeights(
   input: IHumanBodyWeightBinding,
@@ -78,10 +85,11 @@ export function inpaintHumanBodyWeights(
     corner(b, c, a, bc, ab, db, dc, da, area2);
     corner(c, a, b, ac, bc, dc, da, db, area2);
   }
-  const start: number[] = [0];
-  const index: number[] = [];
-  const value: number[] = [];
-  const linear: Map<number, number[]> = new Map();
+  const diagonal: Float64Array = new Float64Array(n);
+  const edges: NonNullable<
+    Parameters<typeof AutoMovieEngineMath.createQuadraticFactor>[0]["edges"]
+  >[number][] = [];
+  const boundary: Map<number, Float64Array> = new Map();
   for (const [i, v] of missing.entries()) {
     const row: Map<number, number> = stiffness.get(v)!;
     const column: Map<number, number> = new Map(row);
@@ -93,36 +101,42 @@ export function inpaintHumanBodyWeights(
     for (const [j, q] of column) {
       const position: number | undefined = unknown.get(j);
       if (position !== undefined) {
-        if (position <= i) {
-          index.push(position);
-          value.push(q);
-        }
+        if (position === i) diagonal[i] = q;
+        else if (position < i && q !== 0)
+          edges.push({ row: position, column: i, value: q });
         continue;
       }
       for (let k: number = 4 * j; k < 4 * j + 4; ++k) {
         if (weights[k] === 0) continue;
         const slot: number = boneIndices[k]!;
-        let vector: number[] | undefined = linear.get(slot);
+        let vector: Float64Array | undefined = boundary.get(slot);
         if (vector === undefined) {
-          vector = new Array<number>(n).fill(0);
-          linear.set(slot, vector);
+          vector = new Float64Array(n);
+          boundary.set(slot, vector);
         }
-        vector[i] = vector[i]! + q*weights[k]!;
+        vector[i] -= q * weights[k]!;
       }
     }
-    start.push(index.length);
   }
-  const hessian: AutoMovieEngineSparseQuadratic.IMatrix = { rows:n, columns:n, start, index, value };
-  const constraints: AutoMovieEngineSparseQuadratic.IMatrix = {
-    rows:0, columns:n, start:new Array<number>(n + 1).fill(0), index:[], value:[],
-  };
-  const solver: AutoMovieEngineSparseQuadratic.IPrepared = AutoMovieEngineSparseQuadratic.prepare({ hessian, constraints });
-  const columns: Map<AutoMovieSkinJoint, number[]> = new Map();
-  for (const [slot, cost] of linear) {
-    const result: AutoMovieEngineSparseQuadratic.ISolved | AutoMovieEngineSparseQuadratic.IRefused =
-      solver.solve({ hessian, constraints, linear:cost, lower:[], upper:[] });
-    if (!result.success) throw new Error(`Body weight inpainting failed for ${palette[slot]} (${result.type}).`);
-    columns.set(palette[slot]!, result.x);
+  stiffness.clear();
+  unknown.clear();
+  const empty: Float64Array = new Float64Array(0);
+  const factor: IAutoMovieCreateQuadraticFactor.IResult =
+    AutoMovieEngineMath.createQuadraticFactor({
+      n, m: 0, equalities: 0, p: diagonal, edges, q: new Float64Array(n),
+      columns: new Int32Array(n + 1), rows: new Int32Array(0), values: empty,
+      b: empty, originalRows: new Int32Array(0), signs: empty,
+      d: new Float64Array(n).fill(1), e: empty, c: 1, normq: 0, normb: 0,
+    });
+  const solve: ReturnType<typeof factor.update> = factor.update(empty);
+  if (solve === null) throw new Error("Cannot factor the missing body weight rows.");
+  const columns: Map<AutoMovieSkinJoint, Float64Array> = new Map();
+  for (const [slot, rhs] of boundary) {
+    const result: Float64Array | undefined = solve(rhs);
+    if (result === undefined)
+      throw new Error(`Body weight inpainting failed for ${palette[slot]}.`);
+    columns.set(palette[slot]!, result);
+    boundary.delete(slot);
   }
   const row: Map<AutoMovieSkinJoint, number> = new Map();
   for (const [i, v] of missing.entries()) {
