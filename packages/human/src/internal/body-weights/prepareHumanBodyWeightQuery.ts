@@ -9,10 +9,13 @@ import type {
 import type { IHumanThinPlateSpline } from "../thin-plate-spline/IHumanThinPlateSpline";
 import { prepareHumanThinPlateSpline } from "../thin-plate-spline/prepareHumanThinPlateSpline";
 import type { IHumanBodyWeightSource } from "./IHumanBodyWeightSource";
+import { prepareHumanBodyWeightSamples } from "./prepareHumanBodyWeightSamples";
 
 /**
  * Register the CC0 surface by homologous rest joints, then interpolate its
- * sparse weight rows at a closest point, as for a MakeHuman proxy.
+ * sparse weight rows by modified Shepard interpolation. The nearest
+ * triangle determines trust only. Using its three corners for the weights
+ * would jump between nearby sheets when the closest triangle changes.
  *
  * Abdrashitov et al. 2023 section 3.1 accepts a match within 5 percent of
  * the target diagonal and 35 degrees of the target normal. The caller fills
@@ -68,6 +71,8 @@ export function prepareHumanBodyWeightQuery(
       row.set(bone, (row.get(bone) ?? 0) + share * weights[k]!);
     }
   }
+  const sample: ReturnType<typeof prepareHumanBodyWeightSamples> =
+    prepareHumanBodyWeightSamples(positions, add);
   return (
     point: AutoMovieVector3Tuple,
     normal: AutoMovieVector3Tuple,
@@ -78,28 +83,7 @@ export function prepareHumanBodyWeightQuery(
     if (hit.distance > limit ||
         hit.normal[0]! * normal[0] + hit.normal[1]! * normal[1] + hit.normal[2]! * normal[2] < cosine)
       return false;
-    const a: number = indices[3 * hit.triangle]!;
-    const b: number = indices[3 * hit.triangle + 1]!;
-    const c: number = indices[3 * hit.triangle + 2]!;
-    // Gram system for the two edge coefficients of the projected point.
-    let uu: number = 0, uv: number = 0, vv: number = 0, up: number = 0, vp: number = 0;
-    for (let d: number = 0; d < 3; ++d) {
-      const x: number = positions[3 * a + d]!;
-      const u: number = positions[3 * b + d]! - x;
-      const v: number = positions[3 * c + d]! - x;
-      const p: number = hit.point[d]! - x;
-      uu += u*u;
-      uv += u*v;
-      vv += v*v;
-      up += u*p;
-      vp += v*p;
-    }
-    const det: number = uu*vv - uv*uv;
-    const s: number = (vv*up - uv*vp)/det;
-    const t: number = (uu*vp - uv*up)/det;
-    add(row, a, 1-s-t);
-    add(row, b, s);
-    add(row, c, t);
+    sample(point, row);
     return true;
   };
 }

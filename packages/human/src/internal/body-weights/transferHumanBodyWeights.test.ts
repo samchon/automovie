@@ -126,6 +126,38 @@ test("the transferred knee rows reflect across the body and reach every seam cop
   }
 });
 
+/** Source face leakage cannot veto a body match or overwrite an independently bound face. */
+test("the destination owns the face mask at the shoulder boundary", (): void => {
+  const data: typeof HUMAN_BODY_WEIGHTS_HM08 = HUMAN_BODY_WEIGHTS_HM08;
+  const positions: number[] = Array.from(new Float32Array(
+    Uint8Array.from(Buffer.from(data.positions, "base64")).buffer,
+  ));
+  const indices: number[] = Array.from(new Uint16Array(
+    Uint8Array.from(Buffer.from(data.indices, "base64")).buffer,
+  ));
+  const landmarks: Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> = new Map();
+  for (const joint of data.palette) landmarks.set(joint, data.landmarks[joint]!);
+  // The source row at 1540 has 71.35% on upperChest and 0.07% on head.
+  const point: number[] = positions.slice(3 * 1540, 3 * 1541);
+  const normal: number[] = AutoMovieEngineGeometry.createSignedMeshQuery({
+    positions, indices, uvs: null, normals: null, skin: null,
+  }, { boundary: "open" })(point).normal;
+  const boneIndices: number[] = [data.palette.indexOf("hips"), 0, 0, 0, data.palette.indexOf("head"), 0, 0, 0];
+  const weights: number[] = [1, 0, 0, 0, 1, 0, 0, 0];
+  transferHumanBodyWeights({
+    positions: [...point, 0, 0, 0], normals: [...normal, 0, 0, 1],
+    indices: [], coincident: Int32Array.of(0, 1), jointPositions: landmarks,
+    palette: data.palette,
+    paletteIndex: new Map(data.palette.map(
+      (bone: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [bone, i],
+    )),
+    boneIndices, weights,
+  });
+  assert.equal(data.palette[boneIndices[0]!], "upperChest");
+  assert.equal(data.palette[boneIndices[4]!], "head");
+  assert.equal(weights[4], 1);
+});
+
 test("inpainting an untrusted centre respects reflection, fixed rows and partition of unity", (): void => {
   const positions: number[] = [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0, 0, 0, 0];
   const weights: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];

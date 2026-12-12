@@ -13,8 +13,13 @@ import type { IHumanBodyWeightSource } from "../internal/body-weights/IHumanBody
 const REVISION: string = "d9648f3257a0b9712281d466245f30d656250154";
 const ROOT: string = `https://raw.githubusercontent.com/makehumancommunity/mpfb2/${REVISION}/src/mpfb/data/`;
 
+interface IRigJointHead {
+  strategy: string;
+  cube_name?: string;
+}
+
 interface IRigJoint {
-  head: { strategy: string; cube_name?: string };
+  head: IRigJointHead;
 }
 
 interface IWeights {
@@ -80,7 +85,7 @@ async function main(): Promise<void> {
       // MPFB2 d9648f3, entities/rig.py get_best_location_from_strategy.
       // The CUBE strategy locates the joint on this very OBJ. The default
       // Blender position belongs to a different body shape.
-      const head: IRigJoint["head"] = rig[name]!.head;
+      const head: IRigJointHead = rig[name]!.head;
       const corners: Set<number> | undefined = cubes.get(head.cube_name ?? "");
       if (head.strategy !== "CUBE" || corners?.size !== 8)
         throw new Error(`Missing eight-corner HM08 anchor for ${name}.`);

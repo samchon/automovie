@@ -3,6 +3,7 @@ import type {
   IAutoMovieHumanSkinWeightBinding,
 } from "@automovie/interface";
 
+import { projectHumanSkinWeights } from "../skin-rig/projectHumanSkinWeights";
 import { swapSkinJointSide } from "../skin-rig/swapSkinJointSide";
 import { truncateAndNormalizeWeights } from "../skin-rig/truncateAndNormalizeWeights";
 import type { IHumanBodyRig } from "./IHumanBodyRig";
@@ -10,7 +11,7 @@ import type { IHumanBodyRig } from "./IHumanBodyRig";
 /**
  * Share each vertex's weight on the body's segment families among their
  * helpers by the body rig's laws (`IHumanBodyRig.share`), in place, and keep
- * the four largest influences.
+ * up to four influences. Fade the fourth to zero at a change of support.
  *
  * A vertex's share depends on its rest place alone, and each seam copy takes
  * its group's first vertex's binding, so copies move together.
@@ -31,6 +32,7 @@ export function shareHumanBodySkinWeights(props: {
     props;
   const count: number = positions.length / 3;
   const accumulated: Map<AutoMovieSkinJoint, number> = new Map();
+  const largest: Float64Array = new Float64Array(5);
   for (let v: number = 0; v < count; ++v) {
     const off: number = 4 * v;
     const first: number = coincident[v]!;
@@ -53,6 +55,7 @@ export function shareHumanBodySkinWeights(props: {
       [positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!],
       accumulated,
     );
+    projectHumanSkinWeights(accumulated, largest);
     const binding: IAutoMovieHumanSkinWeightBinding =
       truncateAndNormalizeWeights(accumulated, "hips", swapSkinJointSide);
     for (let k: number = 0; k < 4; ++k) {

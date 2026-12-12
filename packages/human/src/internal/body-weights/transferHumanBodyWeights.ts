@@ -60,7 +60,13 @@ export function transferHumanBodyWeights(input: IHumanBodyWeightBinding): void {
       missing.push(v);
       continue;
     }
-    if (row.has("head")) continue;
+    // The destination mask above owns the independent face. A trace of
+    // source head weight near the collar cannot veto a matched body row.
+    row.delete("head");
+    if (row.size === 0) {
+      missing.push(v);
+      continue;
+    }
     mapped.clear();
     for (const [joint, w] of row) {
       const reflected: AutoMovieSkinJoint = swapSkinJointSide(joint);

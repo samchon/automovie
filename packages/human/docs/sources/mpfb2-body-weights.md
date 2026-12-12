@@ -20,6 +20,16 @@ The Human spine, chest and upper chest lie at 15%, 41% and 68% of the pelvis-to-
 
 ## Registration and interpolation
 
-The [3D thin-plate spline](../../src/internal/thin-plate-spline/prepareHumanThinPlateSpline.ts) maps each source joint head to the Human's resolved rest joint. The closest point on the warped triangulation supplies barycentric coefficients to interpolate the sparse rows before normalization. A template bound to itself preserves the original packed values including their rounding error.
+The [3D thin-plate spline](../../src/internal/thin-plate-spline/prepareHumanThinPlateSpline.ts) maps each source joint head to the Human's resolved rest joint. The closest point on the warped triangulation supplies distance and normal agreement. Two nearby sheets can both pass those checks. Choosing only the winning triangle's weights caused jumps between the trunk and arm and between adjacent fingers.
+
+The [body sampler](../../src/internal/body-weights/prepareHumanBodyWeightSamples.ts) uses the compact [modified Shepard weights of Renka 1988](renka-1988-qshep3d.md), following the Human face transfer. A median k-d tree finds the 33 nearest registered vertices. The distance to the last supplies a continuous support radius at the query. Each of the first 32 contributes its own sparse row with weight proportional to the squared difference of inverse distance and inverse radius. Constant nodal values keep the result a convex combination. A point at a sample receives that sample's original packed row. Across equally close sheets the interpolant changes continuously even when the nearest triangle changes.
+
+The destination's head and face influences protect the independently prepared face. A body sample sheds any source head weight before normalization. A source with no remaining body support joins the untrusted set.
 
 [Abdrashitov et al. 2023](abdrashitov-2023-skin-weight-transfer.md), sections 3.1 to 3.3, give the trust mask and inpainting solve. For positive stiffness K and mixed Voronoi mass M, the quadratic matrix is K + K M⁻¹ K. Each unknown row couples only to the two-ring neighbourhood. Eliminating the boundary leaves one symmetric matrix for every joint. The engine factors the matrix in physical units once and solves a separate right-hand side for each joint with nonzero boundary weight. Negative influences are removed before keeping and normalizing the largest four. [Meyer et al. 2003](https://cs-people.bu.edu/edchien/gpcourse24/papers/meyer-2003.pdf), sections 3.3 and 3.4, give the mixed area for acute and obtuse triangles.
+
+SciPy 1.16.2 illustrates the [longest-axis median split](https://github.com/scipy/scipy/blob/v1.16.2/scipy/spatial/ckdtree/src/build.cxx#L50-L122) and [near and far branch search](https://github.com/scipy/scipy/blob/v1.16.2/scipy/spatial/ckdtree/src/query.cxx#L320-L440). The body tree keeps a single sample at each split and checks the distance to the splitting plane before visiting the far child. Its sorted distance buffer also supplies the support radius.
+
+## Helper influence limit
+
+After splitting a joint among its helpers, [project the weights onto the simplex](sparsemax.md) so the fourth influence tends to zero before it exchanges rank with the fifth. This bounds the number of influences. Surface stretch still needs a separate measurement.
