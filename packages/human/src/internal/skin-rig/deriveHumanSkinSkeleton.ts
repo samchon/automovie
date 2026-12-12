@@ -559,7 +559,13 @@ export function deriveHumanSkinSkeleton(
         bone: upperLegBone,
         parent: "hips",
         frame: oriented(femurRight),
-        axes: limbDistalAxes(latSign),
+        // ISB hip JCS (https://www.isbweb.org/standards/hip.pdf, p. 3).
+        // Flexion stays on the pelvis. The abduction axis moves with
+        // flexion so a seated thigh can still swing toward the midline.
+        axes: {
+          ...limbDistalAxes(latSign),
+          rotationOrder: "flexion-abduction-twist",
+        },
         constraint: {
           flexion: range(-35, 135),
           abduction: range(-35, 70),
