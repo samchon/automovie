@@ -12,8 +12,9 @@ import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
  * one clinical axis at a time, as #5118's whole-body comparison with
  * MetaHuman requires.
  *
- * Each constrained axis of each bone yields poses at its minimum, half its
- * minimum, half its maximum and its maximum, skipping zero and repeats. The
+ * Sample each constrained axis at both limits and halfway from neutral to
+ * each limit. If zero lies outside the interval, use the midpoint of the
+ * interval instead. Omit zero and repeated angles. The
  * ranges are the skeleton's own, so the sweep follows the rig. A bone with a
  * right counterpart is swept on the right only, since the rig is mirrored,
  * and the root bone `hips`, which turns the whole figure, is skipped.
@@ -43,12 +44,11 @@ export function sweepHumanCaptureJoints(
     ] satisfies AutoMovieClinicalAxis[]) {
       const range: IAutoMovieAngleRange | null = bone.constraint[axis];
       if (range === null) continue;
-      const angles: number[] = [
-        range.min,
-        range.min / 2,
-        range.max / 2,
-        range.max,
-      ].filter(
+      const samples: number[] =
+        range.min > 0 || range.max < 0
+          ? [range.min, (range.min + range.max) / 2, range.max]
+          : [range.min, range.min / 2, range.max / 2, range.max];
+      const angles: number[] = samples.filter(
         (angle: number, index: number, all: number[]): boolean =>
           angle !== 0 && all.indexOf(angle) === index,
       );

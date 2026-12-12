@@ -10,4 +10,4 @@ Whole-body frames take every listed entry through all ten views. Regional frames
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
-The function prepares one pose sequence per call. It resolves each region's named cameras once and filters the sequence by joint membership. In addition to the returned frame records, the neutral and oblique lists hold references until concatenation. All allocations belong to the call and the returned list keeps the shared pose and view records.
+The function prepares one pose sequence per call. It passes that sequence and the configured regions to `listHumanBodyCloseups`, which resolves each region's named cameras once and checks membership before emitting a frame. Multiple moving bones in the same region produce one frame per camera. The neutral and oblique lists hold references until concatenation. The returned frames share the original pose and camera records.
