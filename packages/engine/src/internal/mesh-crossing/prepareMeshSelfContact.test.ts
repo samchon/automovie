@@ -70,6 +70,65 @@ function area(positions: readonly number[], indices: readonly number[], triangle
 }
 
 describe("prepareMeshSelfContact", () => {
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation Dense parallel layers bring every pair inside the contact margin.
+   * @evidence contracts/development/testing.md#behavioral-verification Read through the prepared query twice with the order of the layers reversed.
+   * @evidence contracts/development/testing.md#independent-expectations Parallel triangles of equal winding cannot cross or face each other. Refitting each triangle box and reading each normal require at most two reads of each coordinate per pose.
+   */
+  it("bounds coordinate reads for equally oriented layers inside the margin", (): void => {
+    const layers: number = 32;
+    const positions: number[] = [];
+    for (let i: number = 0; i < layers; ++i) {
+      const z: number = i * 0.00001;
+      positions.push(0, 0, z, 1, 0, z, 0, 1, z);
+    }
+    const measure: ReturnType<typeof prepareMeshSelfContact> =
+      prepareMeshSelfContact({ positions, indices: null, normals: null, uvs: null, skin: null });
+    for (const direction of [1, -1]) {
+      let reads: number = 0;
+      const posed: number[] = new Array<number>(positions.length);
+      positions.forEach((value: number, index: number): void => {
+        Object.defineProperty(posed, index, {
+          get(): number {
+            ++reads;
+            return index % 3 === 2 ? direction * value : value;
+          },
+        });
+      });
+      assert.deepEqual(measure(posed, { margin: 0.001 }), {
+        crossings: [],
+        facing: [],
+      });
+      assert.ok(reads <= 2 * positions.length, `${reads} coordinate reads`);
+    }
+  });
+
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation A tiny plane gap must keep the strict query's coplanar classification.
+   * @evidence contracts/development/testing.md#behavioral-verification A parallel inner triangle moves from below to above the coplanar threshold on one prepared query.
+   * @evidence contracts/development/testing.md#independent-expectations The projected triangle lies entirely inside the larger one. Half a nanometre is within the predicate's one-nanometre allowance and two nanometres is outside it.
+   */
+  it("keeps coplanar overlap inside the facing search margin", (): void => {
+    function layers(z: number): number[] {
+      return [
+        0, 0, 0, 1, 0, 0, 0, 1, 0,
+        0.1, 0.1, z, 0.3, 0.1, z, 0.1, 0.3, z,
+      ];
+    }
+    const measure: ReturnType<typeof prepareMeshSelfContact> =
+      prepareMeshSelfContact({
+        positions: layers(1),
+        indices: null,
+        normals: null,
+        uvs: null,
+        skin: null,
+      });
+    assert.deepEqual(measure(layers(0.5e-9), { margin: 0.001 }).crossings, [
+      { triangle: 0, other: 1, coplanar: true },
+    ]);
+    assert.deepEqual(measure(layers(2e-9), { margin: 0.001 }).crossings, []);
+  });
+
   it("finds a known crossing pair, whose triangles hold the known area", () => {
     // A unit right triangle pierced through its interior by a vertical blade.
     const mesh: IAutoMovieMesh = {

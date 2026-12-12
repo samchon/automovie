@@ -12,6 +12,7 @@ import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartit
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
+import { COPLANAR_DISTANCE } from "./COPLANAR_DISTANCE";
 import { coplanarTrianglesOverlap } from "./coplanarTrianglesOverlap";
 import { trianglesPierce } from "./trianglesPierce";
 import { visitMeshSelfPairs } from "./visitMeshSelfPairs";
@@ -67,7 +68,28 @@ export function prepareMeshSelfContact(
     const margin: number = options?.margin ?? 0;
     if (margin < 0)
       throw new Error("Mesh self contact needs a nonnegative margin.");
-    const box: Float64Array = refitRayHierarchyBoxes(tree, positions, indices);
+    const bounds: Float64Array = new Float64Array(2 * indices.length);
+    const box: Float64Array = refitRayHierarchyBoxes(tree, positions, indices, bounds);
+    // A contact margin admits disjoint boxes. Those pairs can only face
+    // each other, so read the two winding normals before loading corners.
+    const normals: Float64Array = new Float64Array(margin > 0 ? indices.length : 0);
+    for (let i: number = 0; i < normals.length; i += 3) {
+      const a: number = 3 * indices[i]!;
+      const b: number = 3 * indices[i + 1]!;
+      const c: number = 3 * indices[i + 2]!;
+      const x: number = positions[a]!;
+      const y: number = positions[a + 1]!;
+      const z: number = positions[a + 2]!;
+      const ux: number = positions[b]! - x;
+      const uy: number = positions[b + 1]! - y;
+      const uz: number = positions[b + 2]! - z;
+      const vx: number = positions[c]! - x;
+      const vy: number = positions[c + 1]! - y;
+      const vz: number = positions[c + 2]! - z;
+      normals[i] = uy * vz - uz * vy;
+      normals[i + 1] = uz * vx - ux * vz;
+      normals[i + 2] = ux * vy - uy * vx;
+    }
     const here: number[][] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
     const there: number[][] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
     const flatHere: Float64Array = new Float64Array(9);
@@ -80,27 +102,9 @@ export function prepareMeshSelfContact(
         const corner: number[] = corners[k]!;
         for (let axis: number = 0; axis < 3; ++axis) {
           corner[axis] = positions[v + axis]!;
-          flat[3 * k + axis] = positions[v + axis]!;
+          flat[3 * k + axis] = corner[axis]!;
         }
       }
-    }
-    function apart(s: number, t: number): boolean {
-      for (let axis: number = 0; axis < 3; ++axis) {
-        let sLow: number = Infinity;
-        let sHigh: number = -Infinity;
-        let tLow: number = Infinity;
-        let tHigh: number = -Infinity;
-        for (let k: number = 0; k < 3; ++k) {
-          const a: number = positions[3 * indices[3 * s + k]! + axis]!;
-          const b: number = positions[3 * indices[3 * t + k]! + axis]!;
-          if (a < sLow) sLow = a;
-          if (a > sHigh) sHigh = a;
-          if (b < tLow) tLow = b;
-          if (b > tHigh) tHigh = b;
-        }
-        if (sLow - margin > tHigh || tLow - margin > sHigh) return true;
-      }
-      return false;
     }
     function adjacent(s: number, t: number): boolean {
       for (let i: number = 0; i < 3; ++i) {
@@ -110,41 +114,38 @@ export function prepareMeshSelfContact(
       }
       return false;
     }
-    function facesAgainst(): boolean {
-      const ux: number = flatHere[3]! - flatHere[0]!;
-      const uy: number = flatHere[4]! - flatHere[1]!;
-      const uz: number = flatHere[5]! - flatHere[2]!;
-      const vx: number = flatHere[6]! - flatHere[0]!;
-      const vy: number = flatHere[7]! - flatHere[1]!;
-      const vz: number = flatHere[8]! - flatHere[2]!;
-      const px: number = flatThere[3]! - flatThere[0]!;
-      const py: number = flatThere[4]! - flatThere[1]!;
-      const pz: number = flatThere[5]! - flatThere[2]!;
-      const qx: number = flatThere[6]! - flatThere[0]!;
-      const qy: number = flatThere[7]! - flatThere[1]!;
-      const qz: number = flatThere[8]! - flatThere[2]!;
-      return (
-        (uy * vz - uz * vy) * (py * qz - pz * qy) +
-          (uz * vx - ux * vz) * (pz * qx - px * qz) +
-          (ux * vy - uy * vx) * (px * qy - py * qx) <
-        0
-      );
-    }
+    // Coplanar overlap projects away the dominant normal axis. Its unit
+    // component is at least 1/sqrt(3), so the tolerated plane separation
+    // spans at most sqrt(3) times that distance along the dropped axis.
+    const planeGap: number = Math.sqrt(3) * COPLANAR_DISTANCE;
     visitMeshSelfPairs(tree, box, margin, (s: number, t: number): void => {
-      if (adjacent(s, t) || apart(s, t)) return;
+      let overlap: boolean = true;
+      for (let axis: number = 0; axis < 3; ++axis) {
+        const a: number = 6 * s + axis;
+        const b: number = 6 * t + axis;
+        if (bounds[a]! - margin > bounds[b + 3]! || bounds[b]! - margin > bounds[a + 3]!)
+          return;
+        if (bounds[a]! - planeGap > bounds[b + 3]! || bounds[b]! - planeGap > bounds[a + 3]!)
+          overlap = false;
+      }
+      const opposed: boolean = margin > 0 &&
+        normals[3 * s]! * normals[3 * t]! +
+          normals[3 * s + 1]! * normals[3 * t + 1]! +
+          normals[3 * s + 2]! * normals[3 * t + 2]! < 0;
+      if ((!overlap && !opposed) || adjacent(s, t)) return;
       const triangle: number = Math.min(s, t);
       const other: number = Math.max(s, t);
       load(triangle, here, flatHere);
       load(other, there, flatThere);
-      if (trianglesPierce(here, there, tolerance)) {
+      if (overlap && trianglesPierce(here, there, tolerance)) {
         crossings.push({ triangle, other, coplanar: false });
         return;
       }
-      if (coplanarTrianglesOverlap(here, there)) {
+      if (overlap && coplanarTrianglesOverlap(here, there)) {
         crossings.push({ triangle, other, coplanar: true });
         return;
       }
-      if (margin === 0 || !facesAgainst()) return;
+      if (!opposed) return;
       const distance2: number = triangleDistance2(flatHere, flatThere);
       if (distance2 <= margin * margin)
         facing.push({ triangle, other, distance: Math.sqrt(distance2) });
