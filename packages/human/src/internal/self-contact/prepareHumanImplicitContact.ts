@@ -42,6 +42,8 @@ import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
  *
  * @param input.mesh The body mesh, skinned, with its rest normals and the
  *   targets preparation gave it so far.
+ * @param input.onProgress Reports entry to region selection, field fitting,
+ *   each joint's binding and baking, then selection of dynamic pairs.
  * @returns The contact to store on the mesh, null when no pair has fields,
  *   and the baked targets to append to the mesh's.
  */
@@ -54,6 +56,7 @@ export function prepareHumanImplicitContact(input: {
   coordinates: ArrayLike<number>;
   owners: readonly string[];
   lining: ReadonlySet<string>;
+  onProgress?: (part: string) => void;
 }): {
   contact: IAutoMovieMeshContact | null;
   targets: IAutoMovieMeshMorphTarget[];
@@ -62,6 +65,7 @@ export function prepareHumanImplicitContact(input: {
   const skin: IAutoMovieMeshSkin | null = mesh.skin;
   if (skin === null || mesh.normals === null)
     throw new Error("Implicit contact needs a skinned mesh with normals.");
+  input.onProgress?.("regions");
   // A mesh without indices lists its triangles as consecutive vertex triples.
   const triangles: ArrayLike<number> =
     mesh.indices ??
@@ -133,6 +137,7 @@ export function prepareHumanImplicitContact(input: {
   }
 
   // Each region's field.
+  input.onProgress?.("fields");
   const members: number[][] = names.map((): number[] => []);
   vertexRegions.forEach((r: number, v: number): void => {
     if (r >= 0) members[r]!.push(v);
@@ -207,6 +212,7 @@ export function prepareHumanImplicitContact(input: {
     const limit: number | undefined = bones.get(baked.bone)?.constraint?.flexion
       ?.max;
     if (pairs.length === 0 || limit === undefined || !(limit > 0)) continue;
+    input.onProgress?.(`bind.${baked.bone}`);
     const project: AutoMovieEngineImplicitSkinning.IProjectMeshContact =
       AutoMovieEngineImplicitSkinning.prepareMeshContact(
         { ...mesh, contact: { ...base, pairs } },
@@ -214,6 +220,7 @@ export function prepareHumanImplicitContact(input: {
         helpers,
         input.jointAxes,
       ).instantiate();
+    input.onProgress?.(`bake.${baked.bone}`);
     const kept = AutoMovieEngineImplicitSkinning.bakeInBetweens({
       from: 0,
       to: limit,
@@ -268,6 +275,7 @@ export function prepareHumanImplicitContact(input: {
     });
   }
 
+  input.onProgress?.("pairs");
   const resolved: [number, number][] = declared.resolved
     .filter(fitted)
     .map(indexPair);
