@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
   AutoMovieClinicalAxis,
   AutoMovieHumanoidBone,
@@ -177,6 +178,34 @@ test("the two seated poses distinguish adjacent and crossed knees", async (): Pr
         assert.ok(knees.y > 0);
       }
     }
+  } finally {
+    matrix.dispose();
+  }
+});
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation A palm on the cheek should aim up the face, avoiding a backward reach through the ear.
+ * @evidence contracts/development/testing.md#behavioral-verification Seek the cheek pose, then measure the axis from the wrist to the middle knuckle in the viewer.
+ * @evidence contracts/development/testing.md#independent-expectations The knuckle above a vertical wrist must share its horizontal position to the film contact resolution.
+ */
+test("the cheek reach points the palm up toward the temple", async (): Promise<void> => {
+  const { matrix, instance }: IContactView = createContactView();
+  try {
+    const frame: number = matrix.instants!.findIndex(
+      (instant: IAutoMovieCaptureInstant): boolean =>
+        instant.label === "hand-on-cheek | front",
+    );
+    assert.ok(frame >= 0);
+    await matrix.seek(frame);
+    const wrist: THREE.Vector3 = instance.model.bones.get("rightHand")!
+      .getWorldPosition(new THREE.Vector3());
+    const axis: THREE.Vector3 = instance.model.bones.get("rightMiddleProximal")!
+      .getWorldPosition(new THREE.Vector3()).sub(wrist);
+    assert.ok(axis.y > 0);
+    assert.ok(
+      Math.hypot(axis.x, axis.z) <= AutoMovieEngineFilmTolerance.REFINEMENT,
+      String(axis.toArray()),
+    );
   } finally {
     matrix.dispose();
   }
