@@ -568,6 +568,7 @@ export function prepareHumanSkin(
       motions,
       lining: region.lining,
       rimSides,
+      mouth,
       followers,
       shape,
     }),
