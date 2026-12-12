@@ -6,9 +6,13 @@ Peter Birkholz, [Modeling Consonant-Vowel Coarticulation for Articulatory Speech
 
 Figure 7 places the tongue body and tip in a midsagittal plane. Tangents from the blade control point to the two circles supply the endpoints of a quadratic Bézier curve. `humanTongueOutline` extends the body to an ellipse by solving its tangency in unit-circle coordinates. The tip stays circular in millimetres. `humanTongueSections` fits the transverse extent to the lower dental arch. The fitted heights, widths, root point and end closures are Human's own approximations.
 
+The recipient's incisor edge determines the tip height. Carry each section of the blade from the first molar to the tip by the difference between that height and the fitted profile's endpoint. The unique quintic with zero slope and curvature at both ends keeps the body fixed and preserves the tip tangent. The floor limits the available underside depth. This registration is our own. The [MakeHuman tongue proxy](makehuman-oral-proxies.md) also fits an entire closed tongue to a recipient.
+
 The model turns the lower jaw about an effective transverse axis and lets it translate. The fulcrum depends on the speaker. `HUMAN_MOUTH_PRIOR_JAW_CENTRE` describes the construction landmark. `deriveHumanJawRig` fits the animation pivot and the residual slides separately.
 
 ## Lining, teeth and gums
+
+The individual closed crown lofts are sources. The [arch fit and cervical seams](makehuman-oral-proxies.md) determine the exposed enamel. The final tooth and gingival meshes for each jaw meet along the same edge.
 
 Figure 6 separates the upper cover, lower cover, teeth, lips and tongue. The upper cover includes the palate and velum. The lower includes the mandible. `humanOralSac` joins the two covers at the cheeks in a single loft. `humanOralSacRoof` uses a conic arch from the palatal gum to a horizontal midline tangent. The sections, clearance around the dental arch and interpolated vault are Human's geometric choices. The paper used scans of dental casts for the rigid surfaces and supplies no crown or gum dimensions for other people.
 

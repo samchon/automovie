@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineConstruction,
+  AutoMovieEngineMeshCrossingQuery as Crossing,
   AutoMovieEngineSolidVector as Vector,
   AutoMovieEngineViewAxis,
   AutoMovieEngineViewLoft,
@@ -8,12 +9,15 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBone,
+  IAutoMovieCaptureInstant,
   IAutoMovieConstructionRealization,
   IAutoMovieHumanMouthConstruction,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstanceUpdateResult,
+  IAutoMovieMesh,
   IAutoMovieResolvedBone,
   IAutoMovieSignedMeshQueryHit,
   IAutoMovieSolidSurface,
@@ -42,10 +46,12 @@ import { humanMouthVestibuleWall } from "../mouth/humanMouthVestibuleWall";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import type { IHumanMouthConstructionParams } from "./IHumanMouthConstructionParams";
 import type { IHumanMouthPlacement } from "./IHumanMouthPlacement";
+import type { IHumanMouthPiece } from "./IHumanMouthPiece";
 import { cutHumanMouth } from "./cutHumanMouth";
 import { humanMouthLingualCurve } from "./humanMouthLingualCurve";
 import { humanMouthParts } from "./humanMouthParts";
 import { humanToothCrownSections } from "./humanToothCrownSections";
+import { realizeHumanMouthParts } from "./realizeHumanMouthParts";
 
 /**
  * A synthetic adult head, millimetres, +X forward, +Y up, +Z right: an elliptic wall about a vertical axis from the
@@ -156,12 +162,6 @@ const PARAMS: IHumanMouthConstructionParams = {
   partChordMm: 0.2,
 };
 
-/** An indexed group of crowns or a single tongue or gum, in metres. */
-interface IMouthPiece {
-  name: string;
-  positions: number[];
-  indices: number[];
-}
 
 interface ICut {
   mouth: IAutoMovieHumanMouthConstruction.IOutput;
@@ -394,7 +394,7 @@ describe("cutHumanMouth", (): void => {
         }
     }
     // A ray from a crown crosses the band and the sac an odd number of times.
-    // The opening test below also checks every vertex of the stub in its gum.
+    // The opening test below checks every exposed vertex after root merging.
     for (const tooth of made.mouth.mouth.teeth) {
       const crown = humanToothCrownSections(tooth);
       const r: number = (1 + crown.shoulder) / 2;
@@ -417,26 +417,11 @@ describe("cutHumanMouth", (): void => {
     const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
     const offset: AutoMovieVector3Tuple = Vector.sub(PLACEMENT.point("globe"), frames.get("eye")!.origin);
     for (const frame of frames.values()) frame.origin = Vector.add(frame.origin, offset);
-    const pieces: Map<string, IMouthPiece> = new Map();
-    for (const part of parts) {
-      const { mesh, diagnostics }: IAutoMovieConstructionRealization.IRealization =
-        AutoMovieEngineConstruction.realize(
-          { name: part.name, root: { type: "source", name: part.name, source: part.name } },
-          { chord: PARAMS.partChordMm / 1000, sources: new Map([[part.name, part]]) },
-        );
-      assert.deepEqual(diagnostics, [], part.name);
-      const name: string = part.name.startsWith("mouth.tooth.")
-        ? `mouth.teeth.${part.name.split(".")[2]}`
-        : part.name;
-      const piece: IMouthPiece = pieces.get(name) ?? { name, positions: [], indices: [] };
-      const start: number = piece.positions.length / 3;
-      for (const index of mesh.indices) piece.indices.push(index + start);
-      for (const position of mesh.positions) piece.positions.push(position);
-      pieces.set(name, piece);
-    }
+    const pieces: IHumanMouthPiece[] = realizeHumanMouthParts(made.mouth.mouth, parts, PARAMS.partChordMm / 1000);
+    for (const piece of pieces) assert.deepEqual(piece.diagnostics, [], piece.name);
     prepared = prepareHumanSkin(made.real.mesh, frames, {
       mouth: made.mouth.mouth,
-      mouthPieces: [...pieces.values()],
+      mouthPieces: pieces,
       faceLandmarks: {
         nasion: [85, 80, 0],
         pronasale: [105, 37, 0],
@@ -456,6 +441,36 @@ describe("cutHumanMouth", (): void => {
     });
     return prepared;
   }
+
+  /**
+   * Intersect the prepared surfaces in their common rest frame. A root inside
+   * a solid gum used to cross its surface twice. A shared cervical edge is
+   * allowed, but a strict crossing on either side is not.
+   *
+   * @evidence contracts/development/testing.md#independent-expectations Two solid interiors cannot share volume. The strict triangle query is independent of crown placement, loft sections and root merging.
+   * @evidence contracts/development/testing.md#behavioral-verification Check both complete arches, the opposing row, gum and tongue after tessellation and binding.
+   */
+  test("crowns meet their gum and clear the other oral surfaces", (): void => {
+    const surfaces: readonly IAutoMovieHumanPreparedSkinMouthPart[] = prepareMouth().mouthMeshes;
+    function read(name: string): IAutoMovieMesh {
+      const mesh: IAutoMovieMesh = surfaces.find(
+        (part: IAutoMovieHumanPreparedSkinMouthPart): boolean => part.name === name,
+      )!.mesh;
+      assert.ok(mesh.indices && mesh.indices.length > 0, name);
+      return mesh;
+    }
+    const counts: Record<string, number> = {};
+    for (const jaw of ["upper", "lower"]) {
+      const teeth: IAutoMovieMesh = read(`mouth.teeth.${jaw}`);
+      const query: Crossing = Crossing.prepare(teeth);
+      counts[jaw] = Crossing.prepareSelf(teeth)(teeth.positions).crossings.length;
+      for (const name of [`mouth.gum.${jaw}`, "mouth.tongue"])
+        counts[`${jaw} vs ${name}`] = query.measure(read(name), { allPairs: true }).length;
+      if (jaw === "upper")
+        counts.opposing = query.measure(read("mouth.teeth.lower"), { allPairs: true }).length;
+    }
+    assert.deepEqual(Object.entries(counts).filter(([, count]: [string, number]): boolean => count > 0), []);
+  });
 
   function openingLimit(skin: IAutoMovieHumanPreparedSkin): number {
     return skin.skeleton.bones.find(
@@ -589,7 +604,9 @@ describe("cutHumanMouth", (): void => {
         },
       });
       try {
-        const views = matrix.instants!.filter((frame) => frame.label.startsWith("maximum opening"));
+        const views: IAutoMovieCaptureInstant[] = matrix.instants!.filter(
+          (frame: IAutoMovieCaptureInstant): boolean => frame.label.startsWith("maximum opening"),
+        );
         assert.equal(views.length, 4);
         for (const frame of views) {
           await matrix.seek(frame.seconds);

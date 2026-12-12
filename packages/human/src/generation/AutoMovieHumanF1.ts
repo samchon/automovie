@@ -27,6 +27,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { realizeHumanMouthParts } from "../internal/head/mouth-construction/realizeHumanMouthParts";
 import { applyHumanDigitTipDome } from "../internal/limbs/tip-dome/applyHumanDigitTipDome";
 import type { IHumanBodyConstructionParams } from "../internal/native-body/construction-params/IHumanBodyConstructionParams";
 import { HUMAN_F1_CONSTRUCTION_PARAMS } from "../internal/native-body/f1/HUMAN_F1_CONSTRUCTION_PARAMS";
@@ -1881,9 +1882,8 @@ export namespace AutoMovieHumanF1 {
   }
 
   /**
-   * Generate the mouth's separate parts behind its lining, each realized
-   * alone: the upper and lower teeth's crowns, the upper and lower gums and
-   * the tongue, one piece each.
+   * Generate both dental arches with shared cervical seams, then separate
+   * each material for skinning alongside the tongue.
    *
    * @param declared The skin's construction, whose mouth the parts follow.
    * @returns The pieces `mouth.teeth.upper`, `mouth.teeth.lower`,
@@ -1894,39 +1894,11 @@ export namespace AutoMovieHumanF1 {
     declared: IAutoMovieHumanF1.IConstruction,
   ): IAutoMovieHumanF1.IPiece[] {
     if (declared.mouth === undefined) return [];
-    const chord: number = AutoMovieHumanF1MouthConstruction.chord();
-    const groups: Map<string, IAutoMovieHumanF1.IPiece> = new Map();
-    for (const part of AutoMovieHumanF1MouthConstruction.parts(
+    return realizeHumanMouthParts(
       declared.mouth.mouth,
-    )) {
-      const real: IAutoMovieConstructionRealization.IRealization =
-        AutoMovieEngineConstruction.realize(
-          {
-            name: part.name,
-            root: { type: "source", name: part.name, source: part.name },
-          },
-          { chord, sources: new Map([[part.name, part]]) },
-        );
-      // A crown joins its jaw's teeth; a gum and the tongue stand alone.
-      const name: string = part.name.startsWith("mouth.tooth.upper.")
-        ? "mouth.teeth.upper"
-        : part.name.startsWith("mouth.tooth.lower.")
-          ? "mouth.teeth.lower"
-          : part.name;
-      const piece: IAutoMovieHumanF1.IPiece = groups.get(name) ?? {
-        name,
-        positions: [],
-        indices: [],
-        diagnostics: [],
-      };
-      const base: number = piece.positions.length / 3;
-      for (const x of real.mesh.positions) piece.positions.push(x);
-      for (const i of real.mesh.indices) piece.indices.push(base + i);
-      for (const { node, contract, detail } of real.diagnostics)
-        piece.diagnostics.push(`${node} (${contract}): ${detail}`);
-      groups.set(name, piece);
-    }
-    return [...groups.values()];
+      AutoMovieHumanF1MouthConstruction.parts(declared.mouth.mouth),
+      AutoMovieHumanF1MouthConstruction.chord(),
+    );
   }
 
   /**

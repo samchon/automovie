@@ -10,6 +10,7 @@ import type {
 
 import { humanMouthArch } from "../mouth-arch/humanMouthArch";
 import { humanMouthArchPlace } from "../mouth-arch/humanMouthArchPlace";
+import { humanBiteClearance } from "../mouth-construction/humanBiteClearance";
 import { humanMouthLingualCurve } from "../mouth-construction/humanMouthLingualCurve";
 import { humanToothLabialProfile } from "../mouth-construction/humanToothLabialProfile";
 import { HUMAN_MOUTH_PRIOR_CAVITY } from "../mouth-prior/HUMAN_MOUTH_PRIOR_CAVITY";
@@ -107,6 +108,11 @@ export function humanMouthCreate(
     ),
   ];
 
+  const drop: number = humanBiteClearance(teeth);
+  for (const tooth of teeth)
+    if (tooth.jaw === "lower") tooth.neck[1] -= drop;
+  const overlap: number = HUMAN_MOUTH_PRIOR_OVERBITE - drop;
+
   // The wall wraps the canines, the central crowns and the attached gum.
   function at(
     jaw: string,
@@ -140,8 +146,8 @@ export function humanMouthCreate(
   const upperReach: number =
     HUMAN_MOUTH_PRIOR_UPPER[0]!.height + HUMAN_MOUTH_PRIOR_GINGIVA + HUMAN_MOUTH_PRIOR_MUCOSA;
   const lowerReach: number =
-    HUMAN_MOUTH_PRIOR_LOWER[0]!.height - HUMAN_MOUTH_PRIOR_OVERBITE + HUMAN_MOUTH_PRIOR_GINGIVA + HUMAN_MOUTH_PRIOR_MUCOSA;
-  const centre: number = edge[1] + HUMAN_MOUTH_PRIOR_OVERBITE / 2;
+    HUMAN_MOUTH_PRIOR_LOWER[0]!.height - overlap + HUMAN_MOUTH_PRIOR_GINGIVA + HUMAN_MOUTH_PRIOR_MUCOSA;
+  const centre: number = edge[1] + overlap / 2;
   // Fit the vestibule's parabola through the central incisor's clearance.
   // The gum extends outward from each neck by a crown half-depth and
   // half a mucosa (humanGingiva). Read both coordinates there: its labial
@@ -206,7 +212,7 @@ export function humanMouthCreate(
   // where MetaHuman's stand within about a millimetre of them, and its tip a
   // mucosa behind the central incisors' (MetaHuman's 1 to 1.5 mm).
   const margin: [number, number][] = humanMouthLingualCurve(teeth);
-  const lowerEdge: number = lowerIncisor.neck[1] + lowerIncisor.crown.height;
+  const lowerEdge: number = lowerIncisor.neck[1] + lowerIncisor.axis[1] * lowerIncisor.crown.height;
   const tongue: IAutoMovieHumanTongueRest = {
     tip: margin.at(-1)![0] - HUMAN_MOUTH_PRIOR_MUCOSA,
     back: inputs.gonion + HUMAN_MOUTH_PRIOR_MUCOSA,

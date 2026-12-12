@@ -18,8 +18,8 @@ import { HUMAN_MOUTH_ROUNDED_END } from "./HUMAN_MOUTH_ROUNDED_END";
  * behind one last molar to behind the other.
  *
  * Gray 1918, XI.2a, describes the gum surrounding the necks of the teeth
- * (docs/sources/birkholz-2013-vocal-tract.md). One shell per arch sweeps
- * through the necks of the separate crowns (`humanToothCrown`).
+ * (docs/sources/birkholz-2013-vocal-tract.md). One shell per arch receives
+ * the cervical edges as in MakeHuman (docs/sources/makehuman-oral-proxies.md).
  *
  * Its axis is the spline through the necks moved half the gingiva's height
  * (`HUMAN_MOUTH_PRIOR_GINGIVA`) toward the jaw, its chart `u` upward and `v`
@@ -30,26 +30,16 @@ import { HUMAN_MOUTH_ROUNDED_END } from "./HUMAN_MOUTH_ROUNDED_END";
  * crown leaves it. Each end closes over half its last molar's width as a
  * rounded end (`HUMAN_MOUTH_ROUNDED_END`).
  *
- * @param teeth One jaw's teeth.
+ * @param arch One jaw's teeth from one last molar to the other.
  * @param step Largest station step of the loft, mm.
  * @returns The gum's view part, named `mouth.gum.<jaw>`.
  */
 export function humanGingiva(
-  teeth: readonly IAutoMovieHumanToothPlacement[],
+  arch: readonly IAutoMovieHumanToothPlacement[],
   step: number,
 ): IAutoMovieViewPart {
-  const jaw: "upper" | "lower" = teeth[0]!.jaw;
+  const jaw: "upper" | "lower" = arch[0]!.jaw;
   const up: number = jaw === "upper" ? 1 : -1;
-  const right: IAutoMovieHumanToothPlacement[] = teeth.filter(
-    (t: IAutoMovieHumanToothPlacement): boolean => t.neck[2] > 0,
-  );
-  const left: IAutoMovieHumanToothPlacement[] = teeth.filter(
-    (t: IAutoMovieHumanToothPlacement): boolean => t.neck[2] < 0,
-  );
-  const arch: IAutoMovieHumanToothPlacement[] = [
-    ...[...left].reverse(),
-    ...right,
-  ];
   const height: number = HUMAN_MOUTH_PRIOR_GINGIVA;
   const cover: number = HUMAN_MOUTH_PRIOR_MUCOSA / 2;
   function centre(t: IAutoMovieHumanToothPlacement): AutoMovieVector3Tuple {

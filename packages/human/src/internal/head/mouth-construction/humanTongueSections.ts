@@ -1,5 +1,6 @@
 import type { IAutoMovieHumanTongueRest } from "@automovie/interface";
 
+import { smoothstep5 } from "../../skin-rig/smoothstep5";
 import { HUMAN_MOUTH_PRIOR_TONGUE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_TONGUE";
 import type { IHumanMouthTongueLaw } from "../mouth-prior/IHumanMouthTongueLaw";
 import { HUMAN_MOUTH_ROUNDED_END } from "./HUMAN_MOUTH_ROUNDED_END";
@@ -21,6 +22,11 @@ import { humanTongueOutline } from "./humanTongueOutline";
  * root as a rounded end (`HUMAN_MOUTH_ROUNDED_END`), the tip on the dorsum,
  * with half widths and depths below the centre that continue the last two
  * sections' taper (`humanMouthTaperedEnd`).
+ *
+ * Fit the free blade to the tip placed by the lower incisors. The shift
+ * starts at the first molar and ends at the tip, with zero first and second
+ * derivatives there. The floor bounds the underside of the shifted blade
+ * (docs/sources/birkholz-2013-vocal-tract.md).
  *
  * @param tongue The tongue's rest.
  * @param law The tongue's sections as shares.
@@ -114,7 +120,7 @@ export function humanTongueSections(
     shoulderUp: share === 0 ? first.shoulderUp : last.shoulderUp,
     shoulderDown: share === 0 ? first.shoulderDown : last.shoulderDown,
   });
-  return [
+  const sections: IHumanTongueSection[] = [
     point(0, first.centre),
     ...HUMAN_MOUTH_ROUNDED_END.map(
       ([s, reach]): IHumanTongueSection => ({
@@ -143,4 +149,12 @@ export function humanTongueSections(
     ),
     point(1, tip),
   ];
+  const blade: number = tongue.tip - tongue.molars;
+  const rise: number = tongue.tipTop - tip;
+  for (const section of sections) {
+    const x: number = tongue.back + section.share * length;
+    section.centre += rise * smoothstep5((x - tongue.molars) / blade);
+    section.down = Math.min(section.down, section.centre - tongue.floor);
+  }
+  return sections;
 }

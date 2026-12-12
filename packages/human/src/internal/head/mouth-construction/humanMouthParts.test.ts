@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
 import { AutoMovieEngineConstruction, AutoMovieEngineViewLoft } from "@automovie/engine";
 import type {
@@ -141,6 +142,22 @@ describe("humanMouthParts", (): void => {
       previous = slopes;
       [top, half] = [nextTop, nextHalf];
     }
+  });
+
+  /**
+   * The tip is the foremost pole on the tongue. Its height is prescribed by
+   * the lower incisors even if the tongue body has different proportions.
+   *
+   * @evidence contracts/development/testing.md#behavioral-verification Read the closed loft's front pole on the realized triangles.
+   * @evidence contracts/development/testing.md#independent-expectations The placement contract supplies the height independently of the tongue outline and its section law.
+   */
+  test("the tongue tip follows the height placed by the lower incisors", (): void => {
+    const positions: number[] = realize(parts.at(-1)!).mesh.positions;
+    let tip: number = 0;
+    for (let i: number = 3; i < positions.length; i += 3)
+      if (positions[i]! > positions[tip]!) tip = i;
+    assert.ok(nclose(positions[tip + 1]! * 1000, mouth.tongue.tipTop, 1e-6),
+      `tip at ${positions[tip + 1]! * 1000}, expected ${mouth.tongue.tipTop} mm`);
   });
 
   test("rests the tongue between the floor and the dorsum, from its back to its tip", (): void => {

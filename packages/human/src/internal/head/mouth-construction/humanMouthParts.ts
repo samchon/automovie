@@ -4,6 +4,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type { IHumanToothCrownSections } from "./IHumanToothCrownSections";
+import { fitHumanDentalArch } from "./fitHumanDentalArch";
 import { humanGingiva } from "./humanGingiva";
 import { humanTongue } from "./humanTongue";
 import { humanToothCrown } from "./humanToothCrown";
@@ -20,16 +22,25 @@ export function humanMouthParts(
   mouth: IAutoMovieHumanOralAnatomy,
   step: number,
 ): IAutoMovieViewPart[] {
-  const jaw = (which: "upper" | "lower"): IAutoMovieHumanToothPlacement[] =>
-    mouth.teeth.filter(
-      (t: IAutoMovieHumanToothPlacement): boolean => t.jaw === which,
+  const teeth: Map<IAutoMovieHumanToothPlacement, IAutoMovieViewPart> = new Map();
+  const gums: IAutoMovieViewPart[] = [];
+  for (const jaw of ["upper", "lower"]) {
+    const row: IAutoMovieHumanToothPlacement[] = mouth.teeth.filter(
+      (tooth: IAutoMovieHumanToothPlacement): boolean => tooth.jaw === jaw,
     );
+    const arch: IAutoMovieHumanToothPlacement[] = [
+      ...row.filter((tooth: IAutoMovieHumanToothPlacement): boolean => tooth.neck[2] < 0).reverse(),
+      ...row.filter((tooth: IAutoMovieHumanToothPlacement): boolean => tooth.neck[2] > 0),
+    ];
+    const crowns: IHumanToothCrownSections[] = fitHumanDentalArch(arch);
+    arch.forEach((tooth: IAutoMovieHumanToothPlacement, i: number): void => {
+      teeth.set(tooth, humanToothCrown(tooth, crowns[i]!, step));
+    });
+    gums.push(humanGingiva(arch, step));
+  }
   return [
-    ...mouth.teeth.map(
-      (t: IAutoMovieHumanToothPlacement): IAutoMovieViewPart => humanToothCrown(t, step),
-    ),
-    humanGingiva(jaw("upper"), step),
-    humanGingiva(jaw("lower"), step),
+    ...mouth.teeth.map((tooth: IAutoMovieHumanToothPlacement): IAutoMovieViewPart => teeth.get(tooth)!),
+    ...gums,
     humanTongue(mouth.tongue, step),
   ];
 }

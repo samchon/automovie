@@ -9,9 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
+import { HUMAN_CROWN_SAMPLES } from "./HUMAN_CROWN_SAMPLES";
 import { HUMAN_MOUTH_ROUNDED_END } from "./HUMAN_MOUTH_ROUNDED_END";
 import type { IHumanToothCrownSections } from "./IHumanToothCrownSections";
-import { humanToothCrownSections } from "./humanToothCrownSections";
+import { humanToothCrownRows } from "./humanToothCrownRows";
 
 /**
  * One tooth's closed crown: a loft along its axis from a root's stub in the
@@ -19,28 +20,30 @@ import { humanToothCrownSections } from "./humanToothCrownSections";
  *
  * Gray 1918, XI.2a, describes the neck, crown and incisal edge or cusps
  * (docs/sources/birkholz-2013-vocal-tract.md).
- * The held sections are the crown's (`humanToothCrownSections`): its kind's
- * law on the tooth's Wheeler width and depth from the neck. Past the law's
+ * The held sections use the Wheeler dimensions, with widths fitted to
+ * the adjacent teeth and a cervical edge at the gum as in the CC0 MakeHuman
+ * teeth (docs/sources/makehuman-oral-proxies.md). Past the law's
  * last share the edge closes to a point, and below the neck the root's stub
- * closes over the gingiva's height (`HUMAN_MOUTH_PRIOR_GINGIVA`), each as a
+ * closes at the gingiva's centre (`HUMAN_MOUTH_PRIOR_GINGIVA`), each as a
  * rounded end (`HUMAN_MOUTH_ROUNDED_END`).
  *
  * @param tooth The tooth's placement.
+ * @param crown The sections fitted to this tooth's neighbours.
  * @param step Largest station step of the loft, mm.
  * @returns The crown's view part, named `mouth.tooth.<tooth name>`.
  */
 export function humanToothCrown(
   tooth: IAutoMovieHumanToothPlacement,
+  crown: IHumanToothCrownSections,
   step: number,
 ): IAutoMovieViewPart {
-  const crown: IHumanToothCrownSections = humanToothCrownSections(tooth);
-  const stub: number = HUMAN_MOUTH_PRIOR_GINGIVA;
+  const stub: number = HUMAN_MOUTH_PRIOR_GINGIVA / 2;
   const height: number = tooth.crown.height;
 
   // Held sections `(station, half width, labial, lingual)` from the neck to
-  // the law's last share, the station from the stub's end.
-  const held: [number, number, number, number][] = crown.held.map(
-    ([above, half, labial, lingual]): [number, number, number, number] => [
+  // the rounded tip, the station from the stub's end.
+  const held: [number, number, number, number][] = humanToothCrownRows(crown, height).map(
+    ([above, half, labial, lingual]: [number, number, number, number]): [number, number, number, number] => [
       stub + above,
       half,
       labial,
@@ -48,17 +51,13 @@ export function humanToothCrown(
     ],
   );
   const first: [number, number, number, number] = held[0]!;
-  const last: [number, number, number, number] = held.at(-1)!;
   const edge: number = stub + height;
   const rows: [number, number, number, number][] = [
     [0, 0, 0, 0],
-    ...HUMAN_MOUTH_ROUNDED_END.map(([share, reach]): [number, number, number, number] =>
+    ...HUMAN_MOUTH_ROUNDED_END.map(([share, reach]: readonly [number, number]): [number, number, number, number] =>
       scaled(first, share * stub, reach),
     ),
     ...held,
-    ...[...HUMAN_MOUTH_ROUNDED_END].reverse().map(([share, reach]): [number, number, number, number] =>
-      scaled(last, edge - share * (edge - last[0]), reach),
-    ),
     [edge, 0, 0, 0],
   ];
   const name: string = `mouth.tooth.${tooth.name}`;
@@ -99,7 +98,7 @@ export function humanToothCrown(
     fullness: { kind: "shoulder", shoulder: outline(() => crown.shoulder) },
     pole: "both",
     order: 16,
-    samples: 64,
+    samples: HUMAN_CROWN_SAMPLES,
   };
 }
 
