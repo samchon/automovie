@@ -27,6 +27,7 @@ import { solve } from "./solve";
 import { armTrajectoryReading } from "../../test/motions/armTrajectoryReading";
 import { motionHumanBody } from "../../test/human/motionHumanBody";
 import type { ISolved } from "./ISolved";
+import type { IMirrorTold } from "./IMirrorTold";
 
 /** The film's frame rate, frames a second. */
 const FPS: number = 30;
@@ -44,6 +45,8 @@ const REST: IAutoMovieMotionHumanArmClearance.IArm = {
 interface IHeld {
   /** The distance the wrist travels between the two sites, metres. */
   wristTravel: number;
+  /** The distance the middle fingertip travels between the sites, metres. */
+  tipTravel: number;
   /** Whether the slow clock admits the path. */
   slow: boolean;
   /** The laid fast path's refusal. */
@@ -113,13 +116,17 @@ describe("solve", async () => {
   function held(side: AutoMovieHumanSide, arm: IAutoMovieMotionHumanArmClearance.IArm): IHeld {
     const setup = prepareHumanArmSetup(body, side);
     const encode = prepareEncodeHumanArm(setup);
-    const place = prepareResolveHumanArmChain(setup)(prepareHumanArmFrame(setup, true)(base));
+    const frame = prepareHumanArmFrame(setup, true)(base);
+    const place = prepareResolveHumanArmChain(setup)(frame);
     const site = (at: IAutoMovieMotionHumanArmClearance.IArm): ISite => {
       const placed = place(encode(at));
       return { point: placed.wrist, contact: { x: 0, y: 0, z: 0 }, rotation: placed.hand, disc: 0.001 };
     };
     const from: ISite = site(REST);
     const to: ISite = site(arm);
+    const tip = (at: ISite): IAutoMovieVector3 => AutoMovieEngineVector3.add(
+      at.point, AutoMovieEngineQuaternion.rotateVector(at.rotation!, frame.tip),
+    );
     const problem = (times: readonly number[]): IProblem => ({
       body,
       times,
@@ -136,6 +143,7 @@ describe("solve", async () => {
     assert.equal(result.success, false);
     assert.equal(result.value, null);
     return {
+      tipTravel: AutoMovieEngineVector3.distance(tip(from), tip(to)),
       wristTravel: Math.hypot(
         to.point.x - from.point.x,
         to.point.y - from.point.y,
@@ -147,8 +155,8 @@ describe("solve", async () => {
     };
   }
 
-  /** The longer frame-aligned duration a refusal of the fast clock asks for. */
-  function minimum(refusal: IAutoMovieMotionError): number {
+  /** The fingertip traverses its chord in the second half of the action. */
+  function minimum({ refusal, tipTravel }: IHeld): number {
     assert.equal(refusal?.kind, "reach");
     assert.equal(refusal?.axis, "duration");
     assert.equal(refusal?.value, 2 / FPS);
@@ -156,7 +164,7 @@ describe("solve", async () => {
     assert.ok(feasible?.kind === "range" && feasible.unit === "s" && feasible.minimum !== null);
     const seconds: number = feasible.minimum;
     assert.ok(seconds > 2 / FPS);
-    assert.ok(nclose(seconds * FPS, Math.round(seconds * FPS)));
+    assert.ok(nclose(seconds, 2 * tipTravel / PACE, 1e-12));
     return seconds;
   }
 
@@ -165,7 +173,7 @@ describe("solve", async () => {
     assert.ok(strike.slow);
     assert.equal(strike.laid, "speed");
     assert.ok(strike.wristTravel > 0.02);
-    assert.ok(minimum(strike.refusal) >= strike.wristTravel / PACE);
+    assert.ok(minimum(strike) >= strike.wristTravel / PACE);
   });
 
   test("asks a quick turn of the hand about a fixed wrist for more time", () => {
@@ -174,7 +182,7 @@ describe("solve", async () => {
     assert.equal(tip.laid, "speed");
     // The wrist stays put: the fingertip's pace alone refuses the clock.
     assert.ok(nclose(tip.wristTravel, 0, 1e-12));
-    minimum(tip.refusal);
+    minimum(tip);
   });
 
   /*
@@ -423,6 +431,24 @@ describe("solve straight punch", () => {
     if (miss > site.disc + 0.001)
       failures.push(`the repaired punch misses its cue by ${1000 * miss} mm`);
     assert.deepStrictEqual(failures, [], "the repaired punch clears the crossing and meets its cue within its ranges");
+    // Slow the approach before the crossing. Its pace cannot change the
+    // geometry of the detour, which the next clock must receive intact.
+    const rushed: IAdmittedHumanArmTrajectory = prepareAdmittedHumanArmTrajectory(
+      problem(refined),
+      [refined.map(punch)],
+      1,
+      (t: number): number => t < 0.2 ? PACE : 2,
+    );
+    const told: IMirrorTold = { flip: false };
+    const refused: ReturnType<typeof solve> =
+      solve(problem, knots, rushed, undefined, true, told);
+    assert.ok(!refused.success);
+    assert.equal(refused.errors[0]!.axis, "duration");
+    assert.ok(told.state);
+    const repaired: ReturnType<typeof rushed.read.evaluate> =
+      rushed.read.evaluate(told.state.x.map((arm) => [...arm]));
+    assert.equal(repaired.worst.term, "speed");
+    assert.ok(!repaired.placementFailing.some(Boolean));
     const repeated = requireSolved(problem, knots, route).state;
     const state = solved.state;
     const original = state.x[0]!;

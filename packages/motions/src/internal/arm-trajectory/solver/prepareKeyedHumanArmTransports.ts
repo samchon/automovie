@@ -19,6 +19,7 @@ import type { IHumanArmSwivelKeyFrame } from "../kinematics/IHumanArmSwivelKeyFr
 import { prepareHumanArmSwivelKey } from "../kinematics/prepareHumanArmSwivelKey";
 import { prepareHumanArmTrajectoryContactCircle } from "../prepareHumanArmTrajectoryContactCircle";
 import type { IHumanArmLaidTrajectoryRead } from "./IHumanArmLaidTrajectoryRead";
+import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 
 /**
  * Fit a refused trajectory's transports again in closed form, keyed. A
@@ -39,7 +40,8 @@ import type { IHumanArmLaidTrajectoryRead } from "./IHumanArmLaidTrajectoryRead"
  * Parameter prescribed: Whether every arm's site at a frame prescribes the
  *   hand's pose.
  * Returns: The reader of a trajectory whose holds were tracked: its reading
- *   with the transports keyed, admitted; none where a key frame has no clear
+ *   with the transports keyed and placement checked. The caller checks
+ *   pace before playback. No reading where a key frame has no clear
  *   swivel, a key would repeat, or the model refuses frames no transport
  *   holds.
  */
@@ -50,7 +52,7 @@ export function prepareKeyedHumanArmTransports(
   laid: readonly (readonly (readonly number[])[])[],
   read: IHumanArmLaidTrajectoryRead,
   verdict: IHumanArmTrajectoryModelEvaluation,
-) => IHumanArmLaidTrajectoryRead | undefined {
+) => IHumanArmTrajectoryReading | undefined {
   // The transports. The first frame is fixed, and so is the last unless the
   // action is open.
   const runs: IRun[] = [];
@@ -77,7 +79,7 @@ export function prepareKeyedHumanArmTransports(
     laid: readonly (readonly (readonly number[])[])[],
     read: IHumanArmLaidTrajectoryRead,
     verdict: IHumanArmTrajectoryModelEvaluation,
-  ): IHumanArmLaidTrajectoryRead | undefined => {
+  ): IHumanArmTrajectoryReading | undefined => {
     if (c.still) return undefined;
     // A transport's last frame, or the fixed frame after it, whose step from
     // the transport the sweep reads.
@@ -206,8 +208,8 @@ export function prepareKeyedHumanArmTransports(
         reading,
         laid: changed,
       });
-      if (evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
-        return { ...read, x, evaluation };
+      if (evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
+        return { x, evaluation };
       reading = evaluation;
       before = x.map((arm: number[][]): number[][] => [...arm]);
       // A key at the middle of each transport's first failing run.

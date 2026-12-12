@@ -4,28 +4,25 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_
 import { prepareSeed } from "../clearance/human-arm-seed/prepareSeed";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation } from "../human-arm-trajectory-model/IEvaluation";
-import type { ISolved as IHumanArmTrajectorySolved } from "../human-arm-trajectory/ISolved";
 import { windowHumanArmTrajectoryContext } from "../kinematics/windowHumanArmTrajectoryContext";
 import { prepareOptimise } from "../timing/human-arm-optimiser/prepareOptimise";
 import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory";
-import type { prepareHumanArmTrajectorySolved } from "./prepareHumanArmTrajectorySolved";
+import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 
 /**
  * Repair interior obstructions on the laid trajectory's own stations. The ends of
  * each repair keep their original coordinates and their neighbours beyond
- * them. Every frame of a candidate is admitted again on the original grid,
- * including the joins and the law's pace.
+ * them. Check all joins on the original grid. A clear path can still need
+ * retiming outside the repaired window, so return its full pace reading.
  *
  * Parameter fine: The action's geometry on the trajectory's frame grid.
  * Parameter trajectory: The laid trajectory the model refused, with its
  *   reading.
- * Parameter solvedAt: The plan on that grid, at every frame's coordinates.
- * Returns: The plan when the bounded repairs and their joins are admitted.
+ * Returns: The repaired path when all placement constraints hold.
  */
 export function repairHumanArmTrajectory(
   fine: IHumanArmTrajectoryModelContext,
   trajectory: IAdmittedHumanArmTrajectory,
-  solvedAt: ReturnType<typeof prepareHumanArmTrajectorySolved>,
 ): IRepairOutcome {
   const evaluation: IEvaluation | undefined = trajectory.read.evaluation;
   if (evaluation === undefined || fine.still || fine.n < 3) return {};
@@ -108,18 +105,16 @@ export function repairHumanArmTrajectory(
         for (let k: number = from + 1; k < (open ? to + 1 : to); ++k)
           x[a]![k] = answer.x[a]![k - from]!;
     }
-    if (
-      !complete ||
-      trajectory.read.evaluate(x).worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE
-    )
-      continue;
-    return { trajectory: solvedAt(x) };
+    if (!complete) continue;
+    const checked: IEvaluation = trajectory.read.evaluate(x);
+    if (checked.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
+      return { reading: { x, evaluation: checked } };
   }
   return quadratic === undefined ? {} : { quadratic };
 }
 
-/** A certified repair or the original solver finding if a trial stopped. */
+/** A geometrically feasible path or the solver finding if a trial stopped. */
 interface IRepairOutcome {
-  readonly trajectory?: IHumanArmTrajectorySolved;
+  readonly reading?: IHumanArmTrajectoryReading;
   readonly quadratic?: IAutoMovieMotionError.IQuadraticTermination;
 }

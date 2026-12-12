@@ -159,6 +159,9 @@ export function test_sdk_motion_compose(): void {
       },
     });
   const prepared: number = performance.now() - started;
+  // A failed overlay can leave both handshake roles in place. Report the
+  // original placement error before checking the shared timeline.
+  assert.deepEqual(take.errors, []);
   const left: readonly IAutoMovieMotionHumanSegment[] = take.segments("a");
   const right: readonly IAutoMovieMotionHumanSegment[] = take.segments("b");
   const wait: IAutoMovieMotionHumanSegment | undefined = left[0];

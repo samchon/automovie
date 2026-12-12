@@ -172,17 +172,11 @@ export function prepareHumanArmSeedHold(
     // before testing the carried or authored poses (Wampler 1986).
     const predicted: number[][] | undefined =
       given === undefined ? undefined : follow(given);
-    const anchored: IHumanArmTrajectoryModelContext =
-      predicted === undefined ? point : { ...point, anchor: predicted };
-    const read: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
-      predicted === undefined
-        ? evaluate
-        : prepareHumanArmTrajectoryEvaluate(anchored);
-    if (given !== undefined) {
-      // A locally valid hold can lie on the other side of an obstacle from its
-      // predecessor. The analytic swivel follows the preceding branch and reads
-      // its approach sweep before considering a different local IK solution.
-      const continued: (number[] | undefined)[] = given.map(
+    // Follow the preceding swivel branch and check its approach sweep.
+    // After a free interval use the caller's reference for the same search
+    // before choosing the midpoint of a disconnected component.
+    function nearest(reference: readonly (readonly number[])[]): number[][] | undefined {
+      const continued: (number[] | undefined)[] = reference.map(
         (arm: readonly number[], a: number): number[] | undefined => {
           const circle: ContactCircle | undefined = continuing[a];
           return circle === undefined ? [...arm] : circle(arm)[0];
@@ -190,9 +184,20 @@ export function prepareHumanArmSeedHold(
       );
       if (continued.every((arm): boolean => arm !== undefined)) {
         const joined: number[][] = continued.map((arm): number[] => arm!);
-        if (meets(evaluate(frame(joined)))) return { success: true, value: joined };
+        if (meets(evaluate(frame(joined)))) return joined;
       }
+      return undefined;
     }
+    if (given !== undefined) {
+      const joined: number[][] | undefined = nearest(given);
+      if (joined !== undefined) return { success: true, value: joined };
+    }
+    const anchored: IHumanArmTrajectoryModelContext =
+      predicted === undefined ? point : { ...point, anchor: predicted };
+    const read: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
+      predicted === undefined
+        ? evaluate
+        : prepareHumanArmTrajectoryEvaluate(anchored);
     // One deterministic attempt from each seed the caller has, in turn: the
     // configuration it hands, the law's goal arm, the rest. MoveIt's KDL
     // inverse kinematics makes its first attempt from the caller's seed
@@ -318,6 +323,10 @@ export function prepareHumanArmSeedHold(
         return {
           admitted: candidate.map((arm: number[][]): number[] => arm[1]!),
         };
+      if (given === undefined && q === starts[0]) {
+        const joined: number[][] | undefined = nearest(proposed ?? q);
+        if (joined !== undefined) return { admitted: joined };
+      }
       const at: IInstantAt = hard(candidate);
       return meets(at.evaluation) ? { admitted: middles(at) } : { at };
     }

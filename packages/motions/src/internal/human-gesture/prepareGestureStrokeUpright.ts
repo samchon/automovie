@@ -11,6 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { palmExtent } from "../ball-sport/plan-ball-sport/palmExtent";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import { prepareHumanHandDirection } from "../hand-kinematics/prepareHumanHandDirection";
 import { prepareFacing as humanHandPrepareFacing } from "../hand-placement/human-hand/prepareFacing";
@@ -54,6 +56,12 @@ export function prepareGestureStrokeUpright(
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const sign: number = side === "left" ? 1 : -1;
   const L: number = m.upperArm + m.forearm;
+  // Each heel can project past its palm socket. Share the allowed skin
+  // depth across the meeting plane before fitting either arm.
+  const offsetFromPlane: number =
+    kind === "clap" || kind === "rubHands" || kind === "palmsTogether"
+      ? Math.max(0, palmExtent(body, side) - HUMAN_ARM_TRAJECTORY_DEPTH / 2) / L
+      : 0;
   const oscillation: ReturnType<typeof prepareOscillation> =
     prepareOscillation(cycles);
   const curl: ReturnType<typeof prepareGestureCurl> =
@@ -273,7 +281,7 @@ export function prepareGestureStrokeUpright(
           point: put({
             at: { height: "chest", lateral: "centre", distance: "near" },
             nudge: {
-              out: apart,
+              out: offsetFromPlane + apart,
               up: -0.1 + PRAYER.up * slide,
               forward: 0.17 + PRAYER.forward * slide,
             },
