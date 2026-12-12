@@ -333,8 +333,24 @@ describe("deriveHumanLidRig", (): void => {
     }
   });
 
-  test("the skinned lids preserve clearance through the full blink on both eyes", (): void => {
+  test.each([false, true])("both eyes keep blink clearance with a remote canthus %s", (remote: boolean): void => {
     const { rig, restBones, lids, positions } = syntheticLids();
+    if (remote)
+      for (const side of lids.sides) {
+        // The port boundary can include a canthus beyond the conforming
+        // band. Both margin paths still meet there at closure.
+        const [x, y, z] = side.centre;
+        const start: number = positions.length / 3;
+        positions.push(x + RADIUS, y, z - RADIUS, x + RADIUS, y, z + RADIUS);
+        const upper: number = side.vertices.find((v: number): boolean =>
+          lids.upper[v]! > 0.99 && positions[3 * v + 2] === z,
+        )!;
+        const lower: number = side.vertices.find((v: number): boolean =>
+          lids.lower[v]! > 0.99 && positions[3 * v + 2] === z,
+        )!;
+        assert.ok(Number.isInteger(upper) && Number.isInteger(lower));
+        side.margins = [[start, upper, start + 1], [start, lower, start + 1]];
+      }
     const skeleton: IAutoMovieSkeleton = { ...rig.skeleton, helpers: lids.helpers };
     const resolve: ReturnType<typeof AutoMovieEngineKinematics.prepareResolvePose> =
       AutoMovieEngineKinematics.prepareResolvePose(skeleton, rig.jointAxes, rig.restFrames);

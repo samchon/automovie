@@ -192,7 +192,15 @@ export function prepareHumanLidTargets(
         });
       });
 
+      // The stop uses every point on both paths, including a canthus
+      // beyond the radial band and without a surviving helper influence.
+      const closing: number = angle(placed, side.upper) - angle(placed, side.lower);
+      // The joint stop's signed sum can differ by roundoff in degrees.
+      const closed: boolean = closing >= side.contact - 1e-10;
       const candidates: Set<number> = new Set(near.keys());
+      if (closed && side.margins !== undefined)
+        for (const arc of side.margins)
+          for (const v of arc) candidates.add(v);
       if (faceShift !== null)
         for (const v of faceShift.keys()) candidates.add(v);
       const samples: Map<number, IHumanLidSample> = new Map();
@@ -217,11 +225,8 @@ export function prepareHumanLidTargets(
           posed: [posed[0]!, posed[1]!, posed[2]!],
         });
       }
-      const closing: number = angle(placed, side.upper) - angle(placed, side.lower);
-      // The joint stop's signed sum can differ by roundoff in degrees.
       projectHumanLidMargins(
-        side, upperThreshold, lowerThreshold, samples, radius,
-        closing >= side.contact - 1e-10,
+        side, upperThreshold, lowerThreshold, samples, radius, closed,
       );
 
       const moved: number[] = [];
