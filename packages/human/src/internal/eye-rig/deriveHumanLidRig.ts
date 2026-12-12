@@ -40,11 +40,12 @@ import { prepareHumanGlobeRadius } from "./prepareHumanGlobeRadius";
  *
  * @param input The rest skin, the carried lid shares, each eye's bone, rest,
  *   centre and globe, and the head's rest rotation.
- * @returns The lids' rig, or `null` when an eye has no lid vertex near its
- *   globe.
+ * @returns Helpers for each eye with both lids bound near its globe, or
+ *   `null` if no eye has both bindings.
  */
 export function deriveHumanLidRig(input: {
   positions: ArrayLike<number>;
+  margins?: ReadonlyMap<number, [number[], number[]]>;
   upper: Float64Array;
   lower: Float64Array;
   eyes: readonly {
@@ -89,15 +90,16 @@ export function deriveHumanLidRig(input: {
     });
 
     // A zero peak cannot define a margin by a fraction of that peak.
-    if (peakUpper === 0 || peakLower === 0) return null;
+    if (peakUpper === 0 || peakLower === 0) continue;
     // The margins column by column: the lowest upper-lid and the highest
     // lower-lid vertex near the globe, by angle about the flexion axis.
     const width: number = COLUMN * equator;
+    const marginGap: number = NEAR * equator;
     let zMin: number = Infinity;
     let zMax: number = -Infinity;
     const near: number[] = [];
     vertices.forEach((v: number, n: number): void => {
-      if (input.positions[3 * v]! - cx <= 0 || gaps[n]! > NEAR * equator) return;
+      if (input.positions[3 * v]! - cx <= 0 || gaps[n]! > marginGap) return;
       if (
         input.upper[v]! < MARGIN_SHARE * peakUpper &&
         input.lower[v]! < MARGIN_SHARE * peakLower
@@ -110,14 +112,12 @@ export function deriveHumanLidRig(input: {
     });
     // A skin whose lids take no share of the head, such as one without a
     // bound face, has no lids to turn.
-    if (near.length === 0) return null;
+    if (near.length === 0) continue;
     const columns: number = Math.max(1, Math.ceil((zMax - zMin) / width));
     const upperPhi: Float64Array = new Float64Array(columns).fill(Infinity);
     const lowerPhi: Float64Array = new Float64Array(columns).fill(-Infinity);
     const upperAt: Float64Array = new Float64Array(columns);
     const lowerAt: Float64Array = new Float64Array(columns);
-    const upperY: Float64Array = new Float64Array(columns);
-    const lowerY: Float64Array = new Float64Array(columns);
     for (const v of near) {
       const dx: number = input.positions[3 * v]! - cx;
       const dy: number = input.positions[3 * v + 1]! - cy;
@@ -127,12 +127,10 @@ export function deriveHumanLidRig(input: {
       if (input.upper[v]! >= MARGIN_SHARE * peakUpper && phi < upperPhi[c]!) {
         upperPhi[c] = phi;
         upperAt[c] = input.upper[v]!;
-        upperY[c] = dy;
       }
       if (input.lower[v]! >= MARGIN_SHARE * peakLower && phi > lowerPhi[c]!) {
         lowerPhi[c] = phi;
         lowerAt[c] = input.lower[v]!;
-        lowerY[c] = dy;
       }
     }
     // Each column's fissure and margin shares, smoothed by [1, 2, 1] / 4;
@@ -169,7 +167,6 @@ export function deriveHumanLidRig(input: {
     const contact: number = at(fissures, 0, 0);
     if (!(contact > 0))
       throw new Error(`deriveHumanLidRig: the ${eye.bone} lids meet over the pupil at rest`);
-    const pupil: number = Math.max(0, Math.min(columns - 1, Math.floor(-zMin / width)));
 
     for (const v of vertices) {
       const dz: number = input.positions[3 * v + 2]! - cz;
@@ -275,13 +272,18 @@ export function deriveHumanLidRig(input: {
       centre: eye.centre,
       radius,
       contact,
-      upperMargin: upperY[pupil]!,
-      lowerMargin: lowerY[pupil]!,
+      equator,
+      columnWidth: width,
+      marginGap,
+      marginShare: MARGIN_SHARE,
+      margins: input.margins?.get(Math.sign(cz)),
       vertices,
       gaps,
     });
   }
-  return { helpers, expressionJoints, sides, upper: upperShare, lower: lowerShare };
+  return sides.length === 0
+    ? null
+    : { helpers, expressionJoints, sides, upper: upperShare, lower: lowerShare };
 }
 
 /** The channel each law row binds, before its side's suffix. */

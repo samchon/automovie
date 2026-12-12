@@ -4,15 +4,15 @@ import type {
   IAutoMovieHelperBone,
 } from "@automovie/interface";
 
-/** Both eyes' lid helpers, their channel rows and their skin shares. */
+/** The bound eyes' lid helpers, their channel rows and their skin shares. */
 export interface IHumanLidRig {
-  /** The four lid helpers, each upper lid before its lower one. */
+  /** Each bound pair of helpers, upper lid before lower lid. */
   helpers: IAutoMovieHelperBone[];
 
   /** The lid channels' rows on the helpers. */
   expressionJoints: IAutoMovieExpressionJoint[];
 
-  /** Each eye's lids, the left eye first. */
+  /** The bound eyes' lids in input order. */
   sides: IHumanLidRig.ISide[];
 
   /**
@@ -42,14 +42,19 @@ export namespace IHumanLidRig {
     /** The globe's radius along a rest-frame direction from its centre. */
     radius: (x: number, y: number, z: number) => number;
 
+    /** Equatorial radius and rest margin sampling dimensions, metres. */
+    equator: number;
+    columnWidth: number;
+    marginGap: number;
+
+    /** Least fraction of a lid's peak share that defines its margin. */
+    marginShare: number;
+
+    /** Posterior shelf edges in increasing lateral order, sharing both canthi. */
+    margins: readonly [readonly number[], readonly number[]] | undefined;
+
     /** The angle between the margins over the pupil, degrees. */
     contact: number;
-
-    /** The upper margin's height over the pupil centre at rest, metres. */
-    upperMargin: number;
-
-    /** The lower margin's height over the pupil centre at rest, metres. */
-    lowerMargin: number;
 
     /** The vertices within reach of the lids, ascending. */
     vertices: number[];
