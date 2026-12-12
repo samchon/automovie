@@ -257,28 +257,39 @@ export function takeEntityMotion(
   });
   const count: number = AutoMovieRenderFrameGrid.last(motion.end, fps) + 1;
   const prepared: number = observe === undefined ? 0 : performance.now();
-  const seconds: number[] = Array.from({ length: count }, (_, index) =>
-    AutoMovieRenderFrameGrid.time(index, motion.end, fps),
-  );
-  const frames: SceneTrack.IPlacement[][][] = seconds.map((time) =>
-    readers.map((read) => read(time)),
-  );
+  // Wakes follow the unquantized hull path. Several wakes can share a hull.
+  const paths: Map<number, IAutoMovieVector3[]> = new Map();
+  for (const { hull } of waterReaders)
+    if (hull !== undefined && !paths.has(hull)) paths.set(hull, []);
+  const times: number[] = [];
+  const time = (frame: number): number => AutoMovieRenderFrameGrid.time(frame, motion.end, fps);
   const props = objects.map(({ subject }) => subject);
-  const orders: string[][] = frames[0]!.map((group) => group.map(({ bone }) => bone));
-  const packStarted = observe === undefined ? 0 : performance.now();
-  const packed = SceneTrack.encode(frames, orders, { subjects: props, time: (frame) => seconds[frame]! });
-  const packedMs = observe === undefined ? 0 : performance.now() - packStarted;
+  const { orders, packed, packedMs } = SceneTrack.record(
+    count,
+    (frame: number): SceneTrack.IPlacement[][] => {
+      const seconds: number = time(frame);
+      if (waterReaders.length !== 0 || cloth !== undefined) times.push(seconds);
+      const groups = readers.map((read) => read(seconds));
+      for (const [hull, path] of paths) path.push(groups[hull]![0]!.position);
+      return groups;
+    },
+    { subjects: props, time },
+    [],
+    observe !== undefined,
+  );
   if (!packed.success) errors.push(...packed.errors);
   if (packed.value === null || (!preview && !packed.success))
     return { success: false, value: null, errors, warnings };
-  const end = seconds[packed.value.frames - 1]!;
-  const visibleTimes = packed.success ? seconds : seconds.slice(0, packed.value.frames);
-  const visibleFrames = packed.success ? frames : frames.slice(0, packed.value.frames);
+  const end = time(packed.value.frames - 1);
+  if (!packed.success) {
+    if (times.length !== 0) times.length = packed.value.frames;
+    for (const path of paths.values()) path.length = packed.value.frames;
+  }
   const water: ITake.IWater[] = [];
   for (const { read, name, hull } of waterReaders) {
     const sampled = read(
-      visibleTimes,
-      hull === undefined ? undefined : visibleFrames.map((frame): IAutoMovieVector3 => frame[hull]![0]!.position),
+      times,
+      hull === undefined ? undefined : paths.get(hull)!,
     );
     warnings.push(...(sampled.warnings ?? []));
     if (sampled.success) addTrack(name, sampled.value.subject, 0, end);
@@ -289,13 +300,13 @@ export function takeEntityMotion(
     return { success: false, value: null, errors, warnings };
   let fabric: ITake.ICloth | undefined;
   if (cloth !== undefined) {
-    const first: IAutoMovieRenderSoftPropFrame = cloth.at(visibleTimes[0]!);
+    const first: IAutoMovieRenderSoftPropFrame = cloth.at(times[0]!);
     const { indices, uvs } = first.surface.mesh;
     fabric = {
       subject: first.subject,
       status: first.status,
       topology: { indices, uvs },
-      frames: visibleTimes.map((time, frame) => {
+      frames: times.map((time, frame) => {
         const { mesh, ...surface } = frame === 0 ? first.surface : cloth.at(time).surface;
         return { ...surface, mesh: { positions: mesh.positions, normals: mesh.normals } };
       }),

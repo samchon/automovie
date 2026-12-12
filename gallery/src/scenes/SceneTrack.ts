@@ -83,6 +83,46 @@ export namespace SceneTrack {
     time: (frame: number) => number;
   }
 
+  /** A recorded track with its group layout and optional packing measurement. */
+  export interface IRecording {
+    orders: string[][];
+    packed: ReturnType<typeof encode>;
+    packedMs: number;
+  }
+
+  /**
+   * Consume each pose before requesting the next, as with the reusable output
+   * of ozz-animation's SamplingJob::Run (744eb9d9, sampling_job.cc).
+   *
+   * The first pose supplies prop orders after the declared figure orders.
+   * A take includes at least its opening pose. Stop at the first unencodable
+   * frame so the caller never samples past the refused prefix.
+   */
+  export function record(
+    count: number,
+    read: (frame: number) => IPlacement[][],
+    address: IFilmAddress,
+    figures: readonly string[][],
+    measure: boolean,
+  ): IRecording {
+    const first: IPlacement[][] = read(0);
+    const orders: string[][] = [
+      ...figures,
+      ...first.slice(figures.length).map((group) => group.map(({ bone }) => bone)),
+    ];
+    const start: number = measure ? performance.now() : 0;
+    let samplingMs: number = 0;
+    const packed = pack(count, (frame) => {
+      if (frame === 0) return first;
+      if (!measure) return read(frame);
+      const before: number = performance.now();
+      const pose: IPlacement[][] = read(frame);
+      samplingMs += performance.now() - before;
+      return pose;
+    }, orders, address);
+    return { orders, packed, packedMs: measure ? performance.now() - start - samplingMs : 0 };
+  }
+
   /**
    * Write placements into a track's values.
    *
@@ -98,14 +138,24 @@ export namespace SceneTrack {
     orders: readonly (readonly string[])[],
     address?: IFilmAddress,
   ): IAutoMovieResult<IEncoded, IAutoMovieConstraintError, IEncoded | null> {
+    return pack(frames.length, (frame) => frames[frame]!, orders, address);
+  }
+
+  function pack(
+    count: number,
+    read: (frame: number) => readonly (readonly IPlacement[])[],
+    orders: readonly (readonly string[])[],
+    address?: IFilmAddress,
+  ): ReturnType<typeof encode> {
     const width: number = orders.reduce(
       (sum: number, order: readonly string[]): number => sum + order.length,
       0,
     );
     const stride: number = width * STRIDE;
-    let values: Values = new Int16Array(frames.length * stride);
+    let values: Values = new Int16Array(count * stride);
     let k: number = 0;
-    for (const [frame, groups] of frames.entries()) {
+    for (let frame: number = 0; frame < count; ++frame) {
+      const groups = read(frame);
       if (groups.length !== orders.length)
         throw new Error(`Frame ${frame} gives other groups than its order`);
       for (const [group, placements] of groups.entries()) {
@@ -157,7 +207,7 @@ export namespace SceneTrack {
         }
       }
     }
-    return { success: true, value: { values, frames: frames.length } };
+    return { success: true, value: { values, frames: count } };
   }
 
   function fitsWide(stored: number): boolean {

@@ -199,8 +199,6 @@ export namespace TakeCompute {
         return { refusal: refusal(error, "preparing or sampling the entity take"), value: null };
       }
     }
-    const frames: SceneTrack.IPlacement[][][] = [];
-
     // A law may refuse while a frame is posed as well as while the chain is
     // planned; both are the composition's refusal.
     const started: number = observe === undefined ? 0 : performance.now();
@@ -271,42 +269,29 @@ export namespace TakeCompute {
         (figure: PlaygroundPerformance.IFigure): ((t: number) => IAutoMoviePose) =>
           built.performance.pose(figure.subject),
       );
-      sampling = true;
-      for (let k: number = 0; k <= lastFrame; k++) {
-        const seconds: number = AutoMovieRenderFrameGrid.time(k, duration, fps);
-        textiles?.sample(seconds);
-        if (oceans.size > 0) waterTimes.push(seconds);
-        frames.push([
-          ...built.figures.map(
-            (
-              _figure: PlaygroundPerformance.IFigure,
-              index: number,
-            ): SceneTrack.IPlacement[] =>
-              displays[index]!.posed(poses[index]!(seconds)),
-          ),
-
-          ...readers.map(
-            (
-              read: (seconds: number) => SceneTrack.IPlacement[],
-            ): SceneTrack.IPlacement[] => read(seconds),
-          ),
-        ]);
-      }
       const props = objects.map(({ subject }) => subject);
-      const orders: string[][] = [
-        ...built.figures.map((figure) => rest(figure).order),
-        ...frames[0]!.slice(built.figures.length).map((group) => group.map(({ bone }) => bone)),
-      ];
-      const packStarted = observe === undefined ? 0 : performance.now();
-      const packed = SceneTrack.encode(frames, orders, {
-        subjects: [...built.figures.map(({ subject }) => subject), ...props],
-        time: (frame) => AutoMovieRenderFrameGrid.time(frame, duration, fps),
-      });
-      const packedMs = observe === undefined ? 0 : performance.now() - packStarted;
+      const subjects = [...built.figures.map(({ subject }) => subject), ...props];
+      const time = (frame: number): number => AutoMovieRenderFrameGrid.time(frame, duration, fps);
+      sampling = true;
+      const { orders, packed, packedMs } = SceneTrack.record(
+        lastFrame + 1,
+        (frame: number): SceneTrack.IPlacement[][] => {
+          const seconds: number = time(frame);
+          textiles?.sample(seconds);
+          if (oceans.size > 0) waterTimes.push(seconds);
+          return [
+            ...displays.map((display, index) => display.posed(poses[index]!(seconds))),
+            ...readers.map((read) => read(seconds)),
+          ];
+        },
+        { subjects, time },
+        built.figures.map((figure) => rest(figure).order),
+        observe !== undefined,
+      );
       if (!packed.success) errors.push(...packed.errors);
       if (packed.value === null || (!preview && !packed.success)) return refuse();
       const { frames: count, values } = packed.value;
-      const end = AutoMovieRenderFrameGrid.time(count - 1, duration, fps);
+      const end = time(count - 1);
       const times = packed.success ? waterTimes : waterTimes.slice(0, count);
       const water: ITake.IWater[] = [];
       for (const { law, object, surface } of oceans.values()) {

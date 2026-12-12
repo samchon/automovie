@@ -180,6 +180,47 @@ describe("SceneTrack.prepare", () => {
   });
 });
 
+describe("SceneTrack.record", () => {
+  test("packs a reusable pose before the next sample and widens without losing earlier groups", () => {
+    const pose: SceneTrack.IPlacement[][] = ["hips", "frame"].map((bone) => [{
+      bone, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+    }]);
+    const reads: number[] = [];
+    const { orders, packed } = SceneTrack.record(3, (frame) => {
+      reads.push(frame);
+      pose[0]![0]!.position.x = frame + 1;
+      pose[1]![0]!.position.z = -20 * frame;
+      return pose;
+    }, { subjects: ["walker", "cart"], time: (frame) => frame / 2 }, [["hips"]], true);
+    assert.deepEqual(reads, [0, 1, 2]);
+    assert.deepEqual(orders, [["hips"], ["frame"]]);
+    assert(packed.success && packed.value.values instanceof Int32Array);
+    assert.deepEqual([...packed.value.values], [
+      1000, 0, 0, 0, 0, 0, 32767, 0, 0, 0, 0, 0, 0, 32767,
+      2000, 0, 0, 0, 0, 0, 32767, 0, 0, -20000, 0, 0, 0, 32767,
+      3000, 0, 0, 0, 0, 0, 32767, 0, 0, -40000, 0, 0, 0, 32767,
+    ]);
+  });
+
+  test("stops sampling at a refused prop and retains only complete frames", () => {
+    const reads: number[] = [];
+    const { packed, packedMs } = SceneTrack.record(5, (frame) => {
+      reads.push(frame);
+      return [[{
+        bone: "frame", position: { x: 0, y: frame * 3_000_000, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      }]];
+    }, { subjects: ["cart"], time: (frame) => frame / 4 }, [], false);
+    assert.deepEqual(reads, [0, 1]);
+    assert.equal(packedMs, 0);
+    assert(!packed.success && packed.value !== null);
+    assert.equal(packed.value.frames, 1);
+    assert.deepEqual([...packed.value.values], [0, 0, 0, 0, 0, 0, 32767]);
+    assert.equal(packed.errors[0]?.location?.subject, "cart");
+    assert.equal(packed.errors[0]?.location?.filmTime, 0.25);
+  });
+});
+
 describe("SceneTrack.encode", () => {
   test("widens to 32-bit values past ±32.767 m and decodes the stored millimetre", () => {
     function track(x: number): SceneTrack.ITrack {

@@ -261,6 +261,19 @@ test("a position beyond the track's storage range trims the displayed take", ():
   assert.deepEqual(transfer, [track.values.buffer]);
 });
 
+/** A wake follows its own hull even when the pool precedes that hull in the packed track. */
+test("a recorded wake follows the same path in either prop order", (): void => {
+  const composition = SCENES_ENTITY.find(({ id }) => id === "entity-sailing-wake")?.composition;
+  assert(composition?.objects && composition.entityMotion);
+  const forward = TakeCompute.take(composition, 4);
+  const reversed = TakeCompute.take({ ...composition, objects: [...composition.objects].reverse() }, 4);
+  assert("track" in forward && "track" in reversed);
+  assert.notEqual(forward.props.indexOf("dinghy"), reversed.props.indexOf("dinghy"));
+  checkEntityTake(composition.entityMotion, forward, BakedTake.decode(BakedTake.encode(forward)));
+  assert.equal(reversed.water?.[0]?.surfaces.length, reversed.track.frames);
+  assert.equal(JSON.stringify(reversed.water), JSON.stringify(forward.water));
+});
+
 /** Each prepared composition can be sampled through the actual take entry point. */
 test("the stock entity studies produce moving prop tracks", (): void => {
   const failures: string[] = [];
