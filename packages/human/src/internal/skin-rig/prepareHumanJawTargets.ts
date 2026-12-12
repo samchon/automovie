@@ -11,6 +11,7 @@ import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IHumanJawTargetShape } from "./IHumanJawTargetShape";
 import { prepareHumanLipCompression } from "./prepareHumanLipCompression";
 import { prepareHumanLipOpening } from "./prepareHumanLipOpening";
+import { prepareHumanMandibularClearance } from "./prepareHumanMandibularClearance";
 import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
 
 /**
@@ -78,6 +79,7 @@ export function prepareHumanJawTargets(input: {
   };
   method: "linear" | "dual-quaternion";
   positions: ArrayLike<number>;
+  indices?: ArrayLike<number>;
   jawWeights: Float64Array;
   carried: readonly IAutoMovieMeshMorphTarget[];
   motions: ReadonlyMap<string, IHumanRigidMotion>;
@@ -124,6 +126,7 @@ export function prepareHumanJawTargets(input: {
   );
   const targets: IAutoMovieMeshMorphTarget[] = [];
   let compression: ReturnType<typeof prepareHumanLipCompression> | undefined;
+  let clearance: ReturnType<typeof prepareHumanMandibularClearance> | undefined;
   const point: number[] = [0, 0, 0];
   const target: number[] = [0, 0, 0];
   const joint: number[] = [0, 0, 0];
@@ -163,6 +166,16 @@ export function prepareHumanJawTargets(input: {
       input.rimSides?.some((side: number): boolean => side !== 0)
         ? prepareHumanLipOpening(input.mouth, channel, input.rimSides, input.lipContact, positions, carried)
         : undefined;
+    const relief: ReturnType<typeof prepareHumanLipCompression> | undefined =
+      input.mouth && channel.channel.startsWith("viseme_")
+        ? (compression ??= prepareHumanLipCompression(input.mouth, positions))
+        : undefined;
+    if (relief && clearance === undefined && input.indices && input.mouth && input.lining.length)
+      clearance = prepareHumanMandibularClearance(
+        input.mouth, positions, input.indices, lining, jawWeights, followers.vertices,
+      );
+    const rigid: ReturnType<typeof blend> | undefined =
+      relief && clearance ? blend(metaHuman, 1, input.method) : undefined;
     // Read the soft component on the skin. Reuse the consumed donor
     // buffer for the jaw's posed positions until the lining has followed.
     for (const v of vertices) {
@@ -173,6 +186,12 @@ export function prepareHumanJawTargets(input: {
         for (let a: number = 0; a < 3; ++a)
           soft[3 * v + a] = carried[3 * v + a]! - (hm[a]! - point[a]!);
         lip?.(v, point, mh, soft);
+        // The free lining must inherit any change to its rim's motion.
+        if (rigid && clearance) {
+          const attached: boolean = jawWeights[v] === 1;
+          if (!attached) rigid.apply(point, hm);
+          clearance(v, attached ? mh : hm, mh, soft);
+        }
       }
       for (let a: number = 0; a < 3; ++a) carried[3 * v + a] = mh[a]!;
     }
@@ -187,10 +206,6 @@ export function prepareHumanJawTargets(input: {
       }
     }
 
-    const relief: ReturnType<typeof prepareHumanLipCompression> | undefined =
-      input.mouth && channel.channel.startsWith("viseme_")
-        ? (compression ??= prepareHumanLipCompression(input.mouth, positions))
-        : undefined;
     const moved: number[] = [];
     for (const v of vertices) {
       const w: number = jawWeights[v]!;

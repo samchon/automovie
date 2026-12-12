@@ -285,6 +285,38 @@ describe("prepareHumanJawTargets", (): void => {
     }
   });
 
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification A moving lower vestibule carries its attached mucosa. The same speech shape pulls the outer skin inward by three tissue thicknesses.
+   * @evidence contracts/development/testing.md#independent-expectations Measure the two layers against the translated triangle. Neither may reach it, reverse their depth order or lose the donor's compression.
+   */
+  test("speech cannot pull the chin through the moving lower lining", (): void => {
+    const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
+    const x: number = mouth.vestibule.x / 1000;
+    const y: number = (mouth.vestibule.y - mouth.vestibule.down) / 1000;
+    const gap: number = HUMAN_MOUTH_PRIOR_MUCOSA / 1000;
+    const positions: number[] = [
+      x, y - gap, -gap, x, y - gap, gap, x, y + gap, 0,
+      x + gap, y, 0, x + 2 * gap, y, 0,
+    ];
+    for (const travel of [-gap, gap]) {
+      const motion: IHumanJawRig.IMotion = {
+        ...JAW.channels[0]!, channel: "viseme_E", flexion: 0,
+        rotation: [0, 0, 0, 1], residual: [travel, 0, 0], incisorShift: [travel, 0, 0],
+      };
+      const target: IAutoMovieMeshMorphTarget = prepareHumanJawTargets({
+        jaw: { ...JAW, channels: [motion] }, method: "dual-quaternion", mouth,
+        positions, indices: [0, 1, 2], jawWeights: Float64Array.of(1, 1, 1, 1, 1),
+        carried: [{ name: motion.channel, indices: [3, 4], positions: [-3 * gap, 0, 0, -3 * gap, 0, 0], normals: null }],
+        motions: new Map(), lining: [0, 1, 2], followers: NO_FOLLOWERS, shape,
+      })[0]!;
+      const wall: number = x + shiftOf(target, 0)[0]!;
+      const inner: number = positions[9]! + shiftOf(target, 3)[0]!;
+      const outer: number = positions[12]! + shiftOf(target, 4)[0]!;
+      assert.ok(wall < inner && inner < outer && outer < wall + 2 * gap,
+        `lining ${wall}, inner ${inner}, outer ${outer}`);
+    }
+  });
+
   test("a viseme reaches its carried shift with the jaw corrective active", (): void => {
     const motion: IHumanJawRig.IMotion = {
       ...JAW.channels[0]!,
