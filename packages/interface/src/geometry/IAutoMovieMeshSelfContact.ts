@@ -17,6 +17,6 @@ export interface IAutoMovieMeshSelfContact {
    */
   crossings: IAutoMovieMeshCrossing[];
 
-  /** Facing pairs within the reach that do not cross. */
+  /** Facing pairs within reach, empty when delivered through `onFacing`. */
   facing: IAutoMovieMeshFacingPair[];
 }

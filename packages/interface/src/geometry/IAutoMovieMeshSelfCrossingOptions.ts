@@ -11,8 +11,15 @@ export interface IAutoMovieMeshSelfCrossingOptions {
 
   /**
    * Nonnegative reach in metres within which two triangles that face each
-   * other and do not cross are reported in `facing`. Omission or zero reports
-   * none.
+   * other and do not cross are reported. Omission or zero reports none.
    */
   margin?: number;
+
+  /**
+   * Consume facing pairs during traversal. Each pair arrives once, with
+   * the smaller triangle ordinal first and the distance in metres. The
+   * traversal order is unspecified. When supplied, the returned facing
+   * list is empty. Crossings are still collected and sorted.
+   */
+  onFacing?: (triangle: number, other: number, distance: number) => void;
 }
