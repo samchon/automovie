@@ -30,6 +30,7 @@ import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
 import type { IHumanLidRig } from "./IHumanLidRig";
 import type { IHumanLidSample } from "./IHumanLidSample";
 import { blendHumanSkinMotions } from "./blendHumanSkinMotions";
+import { closeHumanLidMargins } from "./closeHumanLidMargins";
 import { deriveHumanLidMargins } from "./deriveHumanLidMargins";
 import { deriveHumanLidRig } from "./deriveHumanLidRig";
 import { prepareHumanLidTargets } from "./prepareHumanLidTargets";
@@ -117,6 +118,27 @@ function syntheticLids(): {
 }
 
 describe("deriveHumanLidRig", (): void => {
+  test("an extra sample keeps its arc fraction on an uneven posterior edge", (): void => {
+    const samples: Map<number, IHumanLidSample> = new Map();
+    // Two straight projected edges, the upper split a tenth of the way
+    // from the canthus to the centre. All points lie in one depth plane.
+    for (const [y, z] of [[0, -0.003], [0.0002, -0.0027], [0.002, 0], [0, 0.003], [-0.002, 0]] as const)
+      samples.set(samples.size, {
+        point: [RADIUS, y, z],
+        posed: [RADIUS, y, z],
+        gap: Math.hypot(RADIUS, y, z) - RADIUS,
+        upper: Number(y > 0),
+        lower: Number(y < 0),
+        conform: 1,
+      });
+    const seam: Map<number, [number, number]> = closeHumanLidMargins(
+      [[0, 1, 2, 3], [0, 4, 3]],
+      samples,
+    );
+    assert.ok(nclose(seam.get(1)![1], -0.0027, 1e-12), `moved to ${seam.get(1)![1]}`);
+    assert.deepEqual(seam.get(2), seam.get(4));
+  });
+
   test("the posterior boundary follows both arches of the pocket and excludes the shelf", (): void => {
     const margins: Map<number, [number[], number[]]> = deriveHumanLidMargins({
       owners: ["eye.pocket", "eyelid.eye.pocket"],
