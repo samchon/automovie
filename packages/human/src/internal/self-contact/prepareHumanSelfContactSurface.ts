@@ -145,9 +145,6 @@ export function prepareHumanSelfContactSurface(
       const start: number = performance.now();
       if (positions.length !== 3 * vertexCount)
         throw new Error("Self-contact needs the prepared surface's vertex count.");
-      const found: IAutoMovieMeshSelfContact = contact(positions, {
-        margin: AutoMovieEngineFilmTolerance.REFINEMENT,
-      });
       const pairs: Map<number, IHumanContactAccumulator> = new Map();
       function accumulator(t: number, o: number): IHumanContactAccumulator {
         const a: number = triangleRegions[t]!;
@@ -168,6 +165,14 @@ export function prepareHumanSelfContactSurface(
         }
         return entry;
       }
+      // A triangle contributes its area once per region pair, even when
+      // millions of nearby pairs share the same small patch of skin.
+      const found: IAutoMovieMeshSelfContact = contact(positions, {
+        margin: AutoMovieEngineFilmTolerance.REFINEMENT,
+        onFacing: (triangle: number, other: number): void => {
+          accumulator(triangle, other).touching.add(triangle).add(other);
+        },
+      });
       for (const crossing of found.crossings) {
         const pair: IHumanContactAccumulator = accumulator(crossing.triangle, crossing.other);
         // Crossings of two regions list the lower region's triangle first.
@@ -177,10 +182,6 @@ export function prepareHumanSelfContactSurface(
         pair.crossing.add(crossing.triangle).add(crossing.other);
         pair.touching.add(crossing.triangle).add(crossing.other);
       }
-      for (const facing of found.facing)
-        accumulator(facing.triangle, facing.other)
-          .touching.add(facing.triangle)
-          .add(facing.other);
       function sum(triangles: Iterable<number>): number {
         let total: number = 0;
         for (const t of triangles) total += area(positions, t);

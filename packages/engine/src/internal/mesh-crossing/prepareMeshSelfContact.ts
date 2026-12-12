@@ -67,8 +67,10 @@ export function prepareMeshSelfContact(
     if (tolerance < 0 || tolerance >= 0.5)
       throw new Error("Mesh self contact interior tolerance needs a [0, 0.5) value.");
     const margin: number = options?.margin ?? 0;
+    const onFacing: IAutoMovieMeshSelfCrossingOptions["onFacing"] = options?.onFacing;
     if (margin < 0)
       throw new Error("Mesh self contact needs a nonnegative margin.");
+    const margin2: number = margin * margin;
     const bounds: Float64Array = new Float64Array(2 * indices.length);
     const box: Float64Array = refitRayHierarchyBoxes(tree, positions, indices, bounds);
     // A contact margin admits disjoint boxes. Those pairs can only face
@@ -139,8 +141,14 @@ export function prepareMeshSelfContact(
       }
       if (!opposed) return;
       const distance2: number = triangleDistance2(flatHere, flatThere);
-      if (distance2 <= margin * margin)
-        facing.push({ triangle, other, distance: Math.sqrt(distance2) });
+      if (distance2 <= margin2) {
+        // As in three-mesh-bvh's bvhcast, dispatch a hit while traversing.
+        // Consumers reducing a dense contact avoid a quadratic witness list.
+        // https://github.com/gkjohnson/three-mesh-bvh/blob/6b3a1aaff80b1a84c2f06f7a2ec3cae0160b1425/src/core/MeshBVH.js#L679-L696
+        const distance: number = Math.sqrt(distance2);
+        if (onFacing === undefined) facing.push({ triangle, other, distance });
+        else onFacing(triangle, other, distance);
+      }
     }, normals);
     function byPair(
       a: Pick<IAutoMovieMeshCrossing, "triangle" | "other">,

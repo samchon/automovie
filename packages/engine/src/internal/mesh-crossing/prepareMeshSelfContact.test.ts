@@ -71,6 +71,35 @@ function area(positions: readonly number[], indices: readonly number[], triangle
 
 describe("prepareMeshSelfContact", () => {
   /**
+   * @evidence contracts/development/common.md#meaningful-documentation Dense opposing layers have quadratically many facing pairs even when the consumer needs only a running area.
+   * @evidence contracts/development/testing.md#behavioral-verification Count each callback on alternating parallel layers. Repeat without a callback and inspect the ordinary collected result.
+   * @evidence contracts/development/testing.md#independent-expectations Sixteen layers of each winding within a millimetre give 256 pairs of opposite parity. Distances follow directly from the two layer indices.
+   */
+  it("streams facing pairs once without retaining them", (): void => {
+    const positions: number[] = [];
+    for (let i: number = 0; i < 32; ++i) {
+      const z: number = i * 0.00001;
+      positions.push(0, 0, z, i % 2, (i + 1) % 2, z, (i + 1) % 2, i % 2, z);
+    }
+    const measure: ReturnType<typeof prepareMeshSelfContact> =
+      prepareMeshSelfContact({ positions, indices: null, normals: null, uvs: null, skin: null });
+    const seen: Set<number> = new Set();
+    const streamed: IAutoMovieMeshSelfContact = measure(positions, {
+      margin: 0.001,
+      onFacing: (a: number, b: number, distance: number): void => {
+        assert.ok(a < b && (b - a) % 2 === 1);
+        assert.ok(Math.abs(distance - (b - a) * 0.00001) < 1e-15);
+        const pair: number = 32 * a + b;
+        assert.ok(!seen.has(pair));
+        seen.add(pair);
+      },
+    });
+    assert.equal(seen.size, 256);
+    assert.deepEqual(streamed, { crossings: [], facing: [] });
+    assert.equal(measure(positions, { margin: 0.001 }).facing.length, 256);
+  });
+
+  /**
    * @evidence contracts/development/common.md#meaningful-documentation Dense parallel layers bring every pair inside the contact margin.
    * @evidence contracts/development/testing.md#behavioral-verification Read through the prepared query twice with the order of the layers reversed.
    * @evidence contracts/development/testing.md#independent-expectations Parallel triangles of equal winding cannot cross or face each other. Refitting each triangle box and reading each normal require at most two reads of each coordinate per pose.
