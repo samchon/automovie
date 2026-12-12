@@ -30,6 +30,7 @@ import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
 import { shareHumanBodySkinWeights } from "../body-rig/shareHumanBodySkinWeights";
 import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
 import type { IHumanLidRig } from "../eye-rig/IHumanLidRig";
+import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import { deriveHumanLidRig } from "../eye-rig/deriveHumanLidRig";
 import { paintHumanEyeGlobe } from "../eye-rig/paintHumanEyeGlobe";
 import { prepareHumanLidTargets } from "../eye-rig/prepareHumanLidTargets";
@@ -379,6 +380,7 @@ export function prepareHumanSkin(
       ? null
       : deriveHumanLidRig({
           positions: mesh.positions,
+          margins: deriveHumanLidMargins(mesh),
           ...carryHumanFaceUnitLids(region, vertexCount, micro),
           eyes: (["leftEye", "rightEye"] as const).flatMap(
             (bone: "leftEye" | "rightEye"): Parameters<typeof deriveHumanLidRig>[0]["eyes"] => {
@@ -545,7 +547,7 @@ export function prepareHumanSkin(
             rig.jointAxes,
             rig.restFrames,
           ),
-          skeleton: skeletonId,
+          skeleton,
           carried,
           shape,
         });
