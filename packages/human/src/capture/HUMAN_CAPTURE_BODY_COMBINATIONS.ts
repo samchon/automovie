@@ -105,7 +105,8 @@ export const HUMAN_CAPTURE_BODY_COMBINATIONS: readonly IHumanCapturePoseEntry[] 
       name: "hand-spread",
       joints: [
         captureJointPose("rightLowerArm", 90),
-        captureJointPose("rightThumbMetacarpal", -10, 35, -10),
+        // The thumb root reaches 30 degrees of abduction in the skin rig.
+        captureJointPose("rightThumbMetacarpal", -10, 30, -10),
         captureJointPose("rightIndexProximal", -15, 20, 0),
         captureJointPose("rightMiddleProximal", -15, 3, 0),
         captureJointPose("rightRingProximal", -15, -15, 0),
