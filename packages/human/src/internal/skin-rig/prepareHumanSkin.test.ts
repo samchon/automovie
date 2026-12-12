@@ -958,6 +958,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     // use the lower incisors after bite clearance (#5122), including the
     // resulting jaw, speech and single-joint head contact deltas. Speech
     // also limits compression against the dental arch on this unlined tube.
+    // Contact targets use the same trilinear field at rest and in each pose.
     // Integer values hash exactly. Round normals and deltas to 1e-9 and weights
     // to 1e-7 before hashing.
     const tube: ReturnType<typeof createHumanSkinTubeMesh> =
@@ -1047,7 +1048,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         physical:
           "678b0d265c8a7bfdb5c30fee45e046289917306f3966c12998dd77fa12cb4632",
         targets:
-          "939ad6fb99aaf52fe0ebd37c7f79287353b93d6c43800fe8f8dd833dbbf36aa6",
+          "23cd2e8d5173a7464b949af4e001d21a9c4edf581c48eb6ee45a151cf88ff79d",
       },
     );
   });
