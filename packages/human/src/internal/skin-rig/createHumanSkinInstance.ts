@@ -12,6 +12,7 @@ import type {
   AutoMovieViseme,
   IAutoMovieBlendshapeChannel,
   IAutoMovieBone,
+  IAutoMovieConstraintViolation,
   IAutoMovieExpression,
   IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
@@ -81,7 +82,7 @@ export function createHumanSkinInstance(
       ],
     ),
   );
-  const resolvePose = AutoMovieEngineKinematics.prepareResolvePose(
+  const resolvePose: ReturnType<typeof AutoMovieEngineKinematics.prepareResolvePose> = AutoMovieEngineKinematics.prepareResolvePose(
     prepared.skeleton,
     prepared.jointAxes,
     prepared.restFrames,
@@ -94,27 +95,31 @@ export function createHumanSkinInstance(
     prepared.model.expressionJoints ?? [];
   const visemeBindings: readonly IAutoMovieVisemeJoint[] =
     prepared.model.visemeJoints ?? [];
-  const resolveJoints = AutoMovieEngineKinematics.prepareResolveExpressionJoints(
+  const resolveJoints: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveExpressionJoints
+  > = AutoMovieEngineKinematics.prepareResolveExpressionJoints(
     prepared.skeleton,
     bindings,
     visemeBindings,
   );
   // Body and mouth parts read the same resolved channels per pose revision.
   const resolvedWeights: Map<string, number> = new Map();
-  const lookAt = AutoMovieEngineKinematics.prepareResolveLookAt(
+  const lookAt: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveLookAt> = AutoMovieEngineKinematics.prepareResolveLookAt(
     prepared.model.lookAt,
   );
   // The drivers read their sources' clinical angles through the same axes
   // and rest frames the pose resolves with, and the twist-swing helpers split
   // their sources' turns from rest about the same twist axes.
-  const follow = AutoMovieEngineKinematics.prepareResolveHelperFollow(
+  const follow: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveHelperFollow
+  > = AutoMovieEngineKinematics.prepareResolveHelperFollow(
     prepared.skeleton,
     prepared.jointAxes,
     prepared.restFrames,
   );
   const targets: readonly IAutoMovieMeshMorphTarget[] =
     prepared.bodyMesh.targets ?? [];
-  const readDrivenMorphs =
+  const readDrivenMorphs: ReturnType<typeof AutoMovieEngineSkinning.prepareMorphTargetWeights> =
     AutoMovieEngineSkinning.prepareMorphTargetWeights(targets);
   const targetIndexByName: Map<string, number> = new Map(
     targets.map(
@@ -126,8 +131,8 @@ export function createHumanSkinInstance(
   );
   const drivenTargetNames: Set<string> = new Set(
     targets
-      .filter((t) => t.driver !== undefined && t.driver !== null)
-      .map((t) => t.name),
+      .filter((t: IAutoMovieMeshMorphTarget): boolean => t.driver !== undefined && t.driver !== null)
+      .map((t: IAutoMovieMeshMorphTarget): string => t.name),
   );
   let disposed: boolean = false;
   let poseRevision: number = 0;
@@ -276,7 +281,7 @@ export function createHumanSkinInstance(
     cachedRevision = poseRevision;
   }
 
-  /** Preserve the driven weights used by projection before expressions. */
+  /** Keep driver-only weights for strain and the full surface for contact. */
   function ensureMorphs(): void {
     ensureEvaluated();
     if (morphRevision === poseRevision) return;
@@ -291,6 +296,10 @@ export function createHumanSkinInstance(
     morphRevision = poseRevision;
   }
 
+  function resolvedBodyWeights(): readonly (number | undefined)[] {
+    return cachedMorphs;
+  }
+
   /** Bones, morph weights and separate parts never read the posed body. */
   function bodyPositions(): Float64Array {
     ensureMorphs();
@@ -301,7 +310,10 @@ export function createHumanSkinInstance(
     positionBuffer ??= new Float64Array(prepared.bodyMesh.positions.length);
     contact ??= body?.instantiate();
     const displacement: AutoMovieEngineImplicitSkinning.IDisplacement | undefined =
-      contact?.(cachedBones, cachedDriven, cachedPlaced.helpers);
+      contact?.(
+        cachedBones, cachedDriven, cachedPlaced.helpers, undefined,
+        cachedMorphs === cachedDriven ? undefined : resolvedBodyWeights,
+      );
     skinInto(cachedBones, positionBuffer, cachedMorphs, cachedPlaced.helpers);
     // Apply the posed shifts from strain and contact. Render skins the
     // corresponding rest displacements through the same joint blend.
@@ -350,8 +362,9 @@ export function createHumanSkinInstance(
     const exprError: string | null = validateExpressions(nextExpressions);
     if (exprError !== null)
       return { success: false, reason: exprError, revision: poseRevision };
-    currentPose = clonePose(nextPose);
-    expressionWeights = { ...nextExpressions };
+    // The patch merge and snapshot reader already own the weight record.
+    if (nextPose !== currentPose) currentPose = clonePose(nextPose);
+    expressionWeights = nextExpressions;
     poseRevision += 1;
     poseUpdates += 1;
     return { success: true, revision: poseRevision };
@@ -371,7 +384,7 @@ export function createHumanSkinInstance(
         prepared.skeleton,
       );
     if (result.success) return null;
-    const first = result.violations[0]!;
+    const first: IAutoMovieConstraintViolation = result.violations[0]!;
     return `${first.path}: expected ${first.expected}`;
   }
 
@@ -412,7 +425,10 @@ export function createHumanSkinInstance(
           reason: "instance has been disposed",
           revision: poseRevision,
         };
-      const nextPose: IAutoMoviePose = clonePose(currentPose);
+      const nextPose: IAutoMoviePose = patch.root === undefined &&
+        patch.compression === undefined && patch.helpers === undefined && patch.joints === undefined
+        ? currentPose
+        : { ...currentPose };
       if (patch.root !== undefined) nextPose.root = patch.root;
       if (patch.compression !== undefined)
         nextPose.compression = patch.compression;
@@ -435,7 +451,7 @@ export function createHumanSkinInstance(
               revision: poseRevision,
             };
           patchSeen.add(h.bone);
-          merged.set(h.bone, cloneHelperPose(h));
+          merged.set(h.bone, h);
         }
         nextPose.helpers = [...merged.values()];
       }
@@ -457,7 +473,7 @@ export function createHumanSkinInstance(
               revision: poseRevision,
             };
           patchSeen.add(j.bone);
-          merged.set(j.bone, { ...j });
+          merged.set(j.bone, j);
         }
         nextPose.joints = [...merged.values()];
       }
@@ -578,9 +594,9 @@ function validatePoseAdmission(
   if (pose.skeleton !== skeletonId)
     return `pose targets skeleton "${pose.skeleton}", expected "${skeletonId}"`;
   if (pose.root !== null) {
-    const t = pose.root.translation;
-    const r = pose.root.rotation;
-    const s = pose.root.scale;
+    const t: IAutoMovieVector3 = pose.root.translation;
+    const r: IAutoMovieQuaternion = pose.root.rotation;
+    const s: IAutoMovieVector3 = pose.root.scale;
     if (
       !Number.isFinite(t.x) ||
       !Number.isFinite(t.y) ||
@@ -610,7 +626,7 @@ function validatePoseAdmission(
       !isFiniteNumber(joint.twist)
     )
       return `pose joint "${joint.bone}" has non-finite angle`;
-    const rom = bone.constraint;
+    const rom: IAutoMovieBone["constraint"] = bone.constraint;
     if (rom !== null) {
       if (
         joint.flexion !== null &&

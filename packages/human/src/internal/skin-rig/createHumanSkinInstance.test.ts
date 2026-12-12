@@ -1,11 +1,16 @@
-import type { AutoMovieEngineImplicitSkinning } from "@automovie/engine";
+import assert from "node:assert/strict";
+import { AutoMovieEngineImplicitSkinning } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieHumanSkinInstance,
+  IAutoMovieHumanSkinInstanceSnapshot,
   IAutoMovieMesh,
+  IAutoMovieMeshContact,
+  IAutoMovieMeshMorphTarget,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
@@ -13,6 +18,7 @@ import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeF
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { prepareHumanSkin } from "./prepareHumanSkin";
+import { restoreHumanSkin } from "./restoreHumanSkin";
 
 /**
  * @evidence contracts/development/common.md#meaningful-documentation The test distinguishes per-part reads from the first request for the posed body in each revision.
@@ -102,9 +108,91 @@ test("binds each independent part only when first read", (): void => {
       assert.ok(Math.abs(rest[i]! - positions[i]!) < 1e-12);
     assert.ok(instance.patch({ expressionWeights: { jawOpen: 1 } }).success);
     assert.equal(instance.partPositions(teeth.name), rest);
-    assert.notEqual(rest[1], positions[1]);
+    assert.ok(Math.abs(rest[1]! - positions[1]!) > 1e-12);
     assert.equal(reads, first);
   } finally {
     instance.dispose();
+  }
+});
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation A morph moves the skin under contact even while the carrier angles stay fixed.
+ * @evidence contracts/development/testing.md#behavioral-verification Adduct both legs on a prepared tube. Move one thigh by an expression and the other by a speech shape, then restore the same fold without the shapes.
+ * @evidence contracts/development/testing.md#independent-expectations Project the actual shaped points directly against the two fields. The two double precision routes must agree to one nanometre at every point.
+ */
+test("contact follows the expressed surface through speech and restore", (): void => {
+  const base: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
+    createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), createHumanSkinTubeFace(),
+  );
+  const fields: IAutoMovieMeshContact = base.bodyMesh.contact!;
+  const left: number = fields.carriers.indexOf("leftUpperLeg");
+  const right: number = fields.carriers.indexOf("rightUpperLeg");
+  const contact: IAutoMovieMeshContact = { ...fields, pairs: [[left, right]] };
+  function shape(name: string, region: number, distance: number): IAutoMovieMeshMorphTarget {
+    const indices: number[] = contact.vertexRegions.flatMap(
+      (r: number, i: number): number[] => r === region ? [i] : [],
+    );
+    assert.ok(indices.length > 0);
+    return { name, indices, positions: indices.flatMap((): number[] => [0, 0, distance]), normals: null };
+  }
+  const bodyMesh: IAutoMovieMesh = {
+    ...base.bodyMesh,
+    contact,
+    targets: [
+      shape("mouthSmileLeft", left, -0.01),
+      shape("viseme_aa", right, 0.01),
+    ],
+  };
+  const skin: IAutoMovieHumanPreparedSkin = restoreHumanSkin({ ...base, bodyMesh });
+  const project: AutoMovieEngineImplicitSkinning.IProjectContact =
+    AutoMovieEngineImplicitSkinning.prepareContact({
+      ...contact,
+      carriers: contact.carriers.map((name: AutoMovieHumanoidBone): number =>
+        skin.restBones.findIndex((bone: IAutoMovieResolvedBone): boolean => bone.bone === name)),
+      restBones: skin.restBones,
+      restPositions: bodyMesh.positions,
+    });
+  const raw: IAutoMovieHumanSkinInstance = createHumanSkinInstance(skin, undefined);
+  const drawn: IAutoMovieHumanSkinInstance = skin.instantiate();
+  try {
+    assert.ok(drawn.patch({ joints: [
+      { bone: "leftUpperLeg", flexion: null, abduction: -15, twist: null },
+      { bone: "rightUpperLeg", flexion: null, abduction: -15, twist: null },
+    ] }).success);
+    const folded: IAutoMovieHumanSkinInstanceSnapshot = drawn.snapshot();
+    check();
+    for (const name of ["mouthSmileLeft", "viseme_aa"]) {
+      const expressionWeights: Record<string, number> = { [name]: 1 };
+      assert.ok(drawn.patch({ expressionWeights }).success);
+      expressionWeights[name] = 0;
+      assert.ok(Math.abs(drawn.snapshot().expressionWeights[name]! - 1) < 1e-12);
+      check();
+    }
+    assert.ok(drawn.restore(folded).success);
+    check();
+  } finally {
+    raw.dispose();
+    drawn.dispose();
+  }
+
+  function check(): void {
+    assert.ok(raw.restore(drawn.snapshot()).success);
+    const expected: Float64Array = raw.positions().slice();
+    const { vertices, shifts }: AutoMovieEngineImplicitSkinning.IProjection =
+      project(raw.resolvedBones(), expected);
+    assert.ok(vertices.length > 0, "the thighs must touch");
+    vertices.forEach((v: number, i: number): void => {
+      for (let k: number = 0; k < 3; ++k)
+        expected[3 * v + k] = expected[3 * v + k]! + shifts[3 * i + k]!;
+    });
+    const actual: Float64Array = drawn.positions();
+    for (let i: number = 0; i < actual.length; i += 3) {
+      const error: number = Math.hypot(
+        expected[i]! - actual[i]!,
+        expected[i + 1]! - actual[i + 1]!,
+        expected[i + 2]! - actual[i + 2]!,
+      );
+      assert.ok(error <= 1e-9, `point ${i / 3}, revision ${drawn.poseRevision}, error ${error} m`);
+    }
   }
 });
