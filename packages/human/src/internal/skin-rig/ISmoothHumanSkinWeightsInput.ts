@@ -14,6 +14,11 @@ export interface ISmoothHumanSkinWeightsInput {
    */
   coincident: Int32Array;
   jointCount: number;
+  /**
+   * Columns replaced by body transfer. Retain every complete smoothed
+   * row that can still contain a joint outside those columns.
+   */
+  transferred?: readonly boolean[];
   boneIndices: number[];
   weights: number[];
   pelvisOriginMetres: AutoMovieVector3Tuple;

@@ -9,6 +9,7 @@ import { swapSkinJointSide } from "../skin-rig/swapSkinJointSide";
 import { truncateAndNormalizeWeights } from "../skin-rig/truncateAndNormalizeWeights";
 import { HUMAN_BODY_WEIGHTS_HM08 } from "./HUMAN_BODY_WEIGHTS_HM08";
 import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
+import { humanBodyTransferColumns } from "./humanBodyTransferColumns";
 import { inpaintHumanBodyWeights } from "./inpaintHumanBodyWeights";
 import { prepareHumanBodyWeightQuery } from "./prepareHumanBodyWeightQuery";
 
@@ -21,7 +22,10 @@ import { prepareHumanBodyWeightQuery } from "./prepareHumanBodyWeightQuery";
  * its names across the sagittal plane, as the ramp evaluator does. Inpaint
  * unmatched points on the welded topology before copying each seam row.
  */
-export function transferHumanBodyWeights(input: IHumanBodyWeightBinding): void {
+export function transferHumanBodyWeights(
+  input: IHumanBodyWeightBinding,
+  enabled: readonly boolean[] = humanBodyTransferColumns(input.palette),
+): void {
   const { positions, normals, coincident, palette, paletteIndex, boneIndices, weights } = input;
   const min: number[] = [Infinity, Infinity, Infinity];
   const max: number[] = [-Infinity, -Infinity, -Infinity];
@@ -35,12 +39,6 @@ export function transferHumanBodyWeights(input: IHumanBodyWeightBinding): void {
     input.jointPositions,
     Math.hypot(max[0]!-min[0]!, max[1]!-min[1]!, max[2]!-min[2]!),
   );
-  const body: Set<AutoMovieSkinJoint> = new Set<AutoMovieSkinJoint>(HUMAN_BODY_WEIGHTS_HM08.palette);
-  body.delete("head");
-  for (const side of ["left", "right"] as const)
-    for (const segment of ["UpperArm", "LowerArm", "UpperLeg"] as const)
-      body.add(`${side}${segment}Twist`);
-  const enabled: boolean[] = palette.map((bone: AutoMovieSkinJoint): boolean => body.has(bone));
   const row: Map<AutoMovieSkinJoint, number> = new Map();
   const mapped: Map<AutoMovieSkinJoint, number> = new Map();
   const point: AutoMovieVector3Tuple = [0, 0, 0];

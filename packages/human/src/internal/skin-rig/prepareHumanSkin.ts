@@ -30,6 +30,7 @@ import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
 import { deriveHumanBodyStrain } from "../body-rig/deriveHumanBodyStrain";
 import { shareHumanBodySkinWeights } from "../body-rig/shareHumanBodySkinWeights";
 import type { IHumanBodyWeightBinding } from "../body-weights/IHumanBodyWeightBinding";
+import { humanBodyTransferColumns } from "../body-weights/humanBodyTransferColumns";
 import { transferHumanBodyWeights } from "../body-weights/transferHumanBodyWeights";
 import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
 import type { IHumanLidRig } from "../eye-rig/IHumanLidRig";
@@ -319,7 +320,11 @@ export function prepareHumanSkin(
   // Geodesic mesh-graph harmonic smoothing across sewn collars (trunk<->root.arm<->arm,
   // trunk<->band.leg<->leg, hand<->finger.*, knee, elbow) with Dirichlet locks on rigid
   // appendages and the lining, which the lining's fill sets.
+  const transferred: boolean[] | undefined = body === undefined
+    ? undefined
+    : humanBodyTransferColumns(palette);
   smoothHumanSkinWeights({
+    transferred,
     vertexCount,
     positions: mesh.positions,
     indices: mesh.indices,
@@ -351,7 +356,7 @@ export function prepareHumanSkin(
       boneIndices,
       weights,
     };
-    transferHumanBodyWeights(binding);
+    transferHumanBodyWeights(binding, transferred);
     lap("bodyTransfer");
     shareHumanBodySkinWeights({ ...binding, share: body.share });
     palette.length = sharedPalette;
