@@ -1,6 +1,6 @@
 # Open source reused by `scaffold-cli`
 
-The local corpus is `D:/github/contributions`: 115 repositories on the first machine and 57 on the 64 GB machine, a different set, both on 2026-12-10. Neither holds a Vite, TypeScript, ttsc or Node checkout, so the CLI sources below were read from the installed copies in this checkout's `node_modules/.pnpm/` and Node's documentation, all MIT or Apache-2.0. `three.js` (MIT) is the corpus's one SDK that publishes its ES build from a bundler config; `OpenTimelineIO` bears on the film timeline of #5042, which render-perf and motion-core own. The Pascal Editor (`editor`) rows of earlier rounds are gone with that repository, which the corpus no longer holds.
+The December 10 study used the installed copies in `node_modules/.pnpm/` and Node's documentation for Vite, TypeScript, ttsc and Node. See the [December 13 inventory](README.md#corpus-and-limits) for the local corpus. It includes Pascal Editor under `editor`.
 
 | Found | Where | Adapted as | Commit, issue |
 | --- | --- | --- | --- |
