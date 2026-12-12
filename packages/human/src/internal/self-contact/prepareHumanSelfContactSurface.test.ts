@@ -5,9 +5,42 @@ import { throwsError } from "@automovie/config";
 
 import type { IHumanSelfContactMeasurement } from "./IHumanSelfContactMeasurement";
 import type { IHumanSelfContactSurface } from "./IHumanSelfContactSurface";
+import type { IHumanSelfContactSurfaceQuery } from "./IHumanSelfContactSurfaceQuery";
 import { prepareHumanSelfContactSurface } from "./prepareHumanSelfContactSurface";
 
 describe("prepareHumanSelfContactSurface", (): void => {
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation Deepening a vertical dent should not make a distant sheet corner a nearest-feature candidate.
+   * @evidence contracts/development/testing.md#behavioral-verification Count the first corner's X reads while moving the centre of a cup below a flat sheet. Keep its rim and all crossings fixed.
+   * @evidence contracts/development/testing.md#independent-expectations The projection stays inside a sheet cell at (4, 6) mm. The opposite corner at (-20, -20) mm is farther away at every depth and needs only the same preparation work.
+   */
+  it("keeps a remote corner out of a deep pocket search", (): void => {
+    const plane: Omit<IPiece, "region"> = sheet(18, 0.04 / 18, 0, false);
+    const surface: IHumanSelfContactSurface = join([
+      { region: 0, ...plane },
+      { region: 1, ...cup(0.003, 0.001, 0.002, 0.004) },
+    ]);
+    const query: IHumanSelfContactSurfaceQuery =
+      prepareHumanSelfContactSurface(surface);
+    const centreZ: number = plane.positions.length + 2;
+    function reads(depth: number): number {
+      let count: number = 0;
+      const posed: ArrayLike<number> = {
+        ...surface.positions,
+        length: surface.positions.length,
+        [centreZ]: -depth,
+        get 0(): number {
+          ++count;
+          return surface.positions[0]!;
+        },
+      };
+      const [pair] = query.measure(posed).pairs;
+      assert.ok(Math.abs(pair!.depth - depth) < 1e-12);
+      return count;
+    }
+    assert.equal(reads(0.024), reads(0.002));
+  });
+
   /**
    * @evidence contracts/development/common.md#meaningful-documentation Lateral overhang beyond an open region is not penetration depth.
    * @evidence contracts/development/testing.md#behavioral-verification Cross a finite square with a sloping triangle whose low edge extends beyond the square.

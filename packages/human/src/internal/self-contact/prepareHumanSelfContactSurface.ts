@@ -7,6 +7,8 @@ import type {
   IAutoMovieMeshSelfCrossingOptions,
 } from "@automovie/interface";
 
+import type { IHumanContactAccumulator } from "./IHumanContactAccumulator";
+import type { IHumanSelfContactMeasurement } from "./IHumanSelfContactMeasurement";
 import type { IHumanSelfContactPair } from "./IHumanSelfContactPair";
 import type { IHumanSelfContactSurface } from "./IHumanSelfContactSurface";
 import type { IHumanSelfContactSurfaceQuery } from "./IHumanSelfContactSurfaceQuery";
@@ -109,17 +111,18 @@ export function prepareHumanSelfContactSurface(
         : { physicalVertices: surface.physicalVertices }),
     },
   );
-  const depthOf = prepareHumanSelfContactDepth({
-    indices,
-    triangleRegions,
-    vertexRegions: surface.vertexRegions,
-    representatives,
-    offsets,
-    corners,
-    regionTriangles,
-  });
+  const bindDepth: ReturnType<typeof prepareHumanSelfContactDepth> =
+    prepareHumanSelfContactDepth({
+      indices,
+      triangleRegions,
+      vertexRegions: surface.vertexRegions,
+      representatives,
+      offsets,
+      corners,
+      regionTriangles,
+    });
 
-  const area = (positions: ArrayLike<number>, t: number): number => {
+  function area(positions: ArrayLike<number>, t: number): number {
     const a: number = 3 * indices[3 * t]!;
     const b: number = 3 * indices[3 * t + 1]!;
     const c: number = 3 * indices[3 * t + 2]!;
@@ -132,27 +135,27 @@ export function prepareHumanSelfContactSurface(
     return (
       Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2
     );
-  };
+  }
 
   return {
     regions: surface.regions,
     indices,
     triangleRegions,
-    measure: (positions: ArrayLike<number>) => {
+    measure: (positions: ArrayLike<number>): IHumanSelfContactMeasurement => {
       const start: number = performance.now();
       if (positions.length !== 3 * vertexCount)
         throw new Error("Self-contact needs the prepared surface's vertex count.");
       const found: IAutoMovieMeshSelfContact = contact(positions, {
         margin: AutoMovieEngineFilmTolerance.REFINEMENT,
       });
-      const pairs: Map<number, IAccumulator> = new Map();
-      const accumulator = (t: number, o: number): IAccumulator => {
+      const pairs: Map<number, IHumanContactAccumulator> = new Map();
+      function accumulator(t: number, o: number): IHumanContactAccumulator {
         const a: number = triangleRegions[t]!;
         const b: number = triangleRegions[o]!;
         const low: number = Math.min(a, b);
         const high: number = Math.max(a, b);
         const key: number = low * regionCount + high;
-        let entry: IAccumulator | undefined = pairs.get(key);
+        let entry: IHumanContactAccumulator | undefined = pairs.get(key);
         if (entry === undefined) {
           entry = {
             low,
@@ -164,9 +167,9 @@ export function prepareHumanSelfContactSurface(
           pairs.set(key, entry);
         }
         return entry;
-      };
+      }
       for (const crossing of found.crossings) {
-        const pair: IAccumulator = accumulator(crossing.triangle, crossing.other);
+        const pair: IHumanContactAccumulator = accumulator(crossing.triangle, crossing.other);
         // Crossings of two regions list the lower region's triangle first.
         if (triangleRegions[crossing.triangle] === pair.low)
           pair.crossings.push(crossing.triangle, crossing.other);
@@ -178,22 +181,23 @@ export function prepareHumanSelfContactSurface(
         accumulator(facing.triangle, facing.other)
           .touching.add(facing.triangle)
           .add(facing.other);
-      const sum = (triangles: Iterable<number>): number => {
+      function sum(triangles: Iterable<number>): number {
         let total: number = 0;
         for (const t of triangles) total += area(positions, t);
         return total;
-      };
+      }
+      const depthOf: ReturnType<typeof bindDepth> = bindDepth(positions);
       const measured: IHumanSelfContactPair[] = [...pairs.values()]
         .sort(
-          (x: IAccumulator, y: IAccumulator): number =>
+          (x: IHumanContactAccumulator, y: IHumanContactAccumulator): number =>
             x.low - y.low || x.high - y.high,
         )
         .map(
-          (pair: IAccumulator): IHumanSelfContactPair => ({
+          (pair: IHumanContactAccumulator): IHumanSelfContactPair => ({
             regions: [surface.regions[pair.low]!, surface.regions[pair.high]!],
             crossings: pair.crossings.length / 2,
             crossingArea: sum(pair.crossing),
-            depth: depthOf(positions, pair.low, pair.high, pair.crossings),
+            depth: depthOf(pair.low, pair.high, pair.crossings),
             contactArea: sum(pair.touching) / 2,
             triangles: [...pair.crossing].sort(
               (x: number, y: number): number => x - y,
@@ -203,22 +207,4 @@ export function prepareHumanSelfContactSurface(
       return { pairs: measured, milliseconds: performance.now() - start };
     },
   };
-}
-
-/** One region pair's crossings and contacts, gathered over a measurement. */
-interface IAccumulator {
-  /** The lower region number. */
-  low: number;
-
-  /** The higher region number. */
-  high: number;
-
-  /** Flat crossing triangle pairs, the lower region's triangle first. */
-  crossings: number[];
-
-  /** The distinct crossing triangles. */
-  crossing: Set<number>;
-
-  /** The distinct crossing or facing triangles. */
-  touching: Set<number>;
 }

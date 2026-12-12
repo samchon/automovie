@@ -1,6 +1,12 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineGeometry,
+} from "@automovie/engine";
+import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 
+import { buildHumanContactBuckets } from "./buildHumanContactBuckets";
 import { closestHumanTrianglePoint } from "./closestHumanTrianglePoint";
+import type { IHumanContactBucket } from "./IHumanContactBucket";
 import type { IHumanSelfContactTopology } from "./IHumanSelfContactTopology";
 
 /**
@@ -19,13 +25,14 @@ import type { IHumanSelfContactTopology } from "./IHumanSelfContactTopology";
  * since a far corner behind a crossed triangle's plane need not lie behind
  * the surface, and keeps the deepest crossing.
  *
- * Own: the pocket stays within `REACH` of the crossing triangles' bounds, so
- * a depth beyond it reads as at least `REACH`.
+ * The search follows vertices within `reachLimit` of the crossing bounds. The
+ * nearest point itself can lie anywhere on the opposing region. A region
+ * builds its posed boxes on the first search and shares them across all
+ * crossing pairs in this measurement. No box survives a subsequent pose.
  */
 export function prepareHumanSelfContactDepth(
   input: IHumanSelfContactTopology,
-): (
-  positions: ArrayLike<number>,
+): (positions: ArrayLike<number>) => (
   low: number,
   high: number,
   crossings: readonly number[],
@@ -39,6 +46,8 @@ export function prepareHumanSelfContactDepth(
     corners,
     regionTriangles,
   } = input;
+  // Follow a pocket up to four times the skin's give beyond the crossings.
+  const reachLimit: number = 4 * AutoMovieEngineFilmTolerance.SELF;
   const vertexCount: number = representatives.length;
   const seen: Int32Array = new Int32Array(vertexCount);
   let stamp: number = 0;
@@ -101,7 +110,7 @@ export function prepareHumanSelfContactDepth(
   }
 
   /** Unit normal of triangle `t` under `positions`, written to `normal`. */
-  const triangleNormal = (positions: ArrayLike<number>, t: number): void => {
+  function triangleNormal(positions: ArrayLike<number>, t: number): void {
     const a: number = 3 * indices[3 * t]!;
     const b: number = 3 * indices[3 * t + 1]!;
     const c: number = 3 * indices[3 * t + 2]!;
@@ -118,10 +127,10 @@ export function prepareHumanSelfContactDepth(
     normal[0] = length === 0 ? 0 : nx / length;
     normal[1] = length === 0 ? 0 : ny / length;
     normal[2] = length === 0 ? 0 : nz / length;
-  };
+  }
 
   /** Signed distance of vertex `v` from triangle `t`'s plane. */
-  const behind = (positions: ArrayLike<number>, v: number, t: number): number => {
+  function behind(positions: ArrayLike<number>, v: number, t: number): number {
     triangleNormal(positions, t);
     const a: number = 3 * indices[3 * t]!;
     return (
@@ -129,10 +138,10 @@ export function prepareHumanSelfContactDepth(
       (positions[3 * v + 1]! - positions[a + 1]!) * normal[1]! +
       (positions[3 * v + 2]! - positions[a + 2]!) * normal[2]!
     );
-  };
+  }
 
   /** Distance to triangle `o` of `t`'s deepest corner behind its plane. */
-  const sunk = (positions: ArrayLike<number>, t: number, o: number): number => {
+  function sunk(positions: ArrayLike<number>, t: number, o: number): number {
     let deepest: number = 0;
     for (let corner: number = 0; corner < 3; ++corner) {
       const v: number = indices[3 * t + corner]!;
@@ -154,13 +163,13 @@ export function prepareHumanSelfContactDepth(
       );
     }
     return deepest;
-  };
+  }
 
   /** Deepest crossing, each read by the shallower of its two triangles. */
-  const cornerDepth = (
+  function cornerDepth(
     positions: ArrayLike<number>,
     crossings: readonly number[],
-  ): number => {
+  ): number {
     let depth: number = 0;
     for (let at: number = 0; at < crossings.length; at += 2) {
       const t: number = crossings[at]!;
@@ -171,141 +180,100 @@ export function prepareHumanSelfContactDepth(
       );
     }
     return depth;
-  };
+  }
 
   /** Depth of region `inner`'s pocket behind region `outer`. */
-  const pocketDepth = (
+  function pocketDepth(
     positions: ArrayLike<number>,
+    regions: Map<number, IAutoMovieMeshQueryHierarchy<IHumanContactBucket>>,
     inner: number,
     outer: number,
     seeds: readonly number[],
     zone: Float64Array,
-  ): number => {
-    // The other region's triangles near the crossings, binned on a grid.
-    const nearby: number[] = [];
-    for (const t of regionTriangles[outer]!) {
-      let inside: boolean = true;
-      for (let axis: number = 0; axis < 3 && inside; ++axis) {
-        let lowest: number = Infinity;
-        let highest: number = -Infinity;
-        for (let corner: number = 0; corner < 3; ++corner) {
-          const value: number = positions[3 * indices[3 * t + corner]! + axis]!;
-          lowest = Math.min(lowest, value);
-          highest = Math.max(highest, value);
-        }
-        inside = highest >= zone[axis]! && lowest <= zone[3 + axis]!;
-      }
-      if (inside) nearby.push(t);
+  ): number {
+    if (seeds.length === 0) return 0;
+    let hierarchy: IAutoMovieMeshQueryHierarchy<IHumanContactBucket> | undefined =
+      regions.get(outer);
+    if (hierarchy === undefined) {
+      hierarchy = buildHumanContactBuckets(positions, indices, regionTriangles[outer]!);
+      regions.set(outer, hierarchy);
     }
-    if (nearby.length === 0) return 0;
-    const counts: number[] = [0, 1, 2].map((axis: number): number =>
-      Math.max(1, Math.ceil((zone[3 + axis]! - zone[axis]!) / CELL)),
-    );
-    const cellOf = (value: number, axis: number): number =>
-      Math.min(
-        counts[axis]! - 1,
-        Math.max(0, Math.floor((value - zone[axis]!) / CELL)),
-      );
-    const cells: Map<number, number[]> = new Map();
-    for (const t of nearby) {
-      const from: number[] = [];
-      const to: number[] = [];
-      for (let axis: number = 0; axis < 3; ++axis) {
-        let lowest: number = Infinity;
-        let highest: number = -Infinity;
-        for (let corner: number = 0; corner < 3; ++corner) {
-          const value: number = positions[3 * indices[3 * t + corner]! + axis]!;
-          lowest = Math.min(lowest, value);
-          highest = Math.max(highest, value);
+    const root: IAutoMovieMeshQueryHierarchy<IHumanContactBucket> = hierarchy;
+    const point: number[] = [0, 0, 0];
+    let best2: number;
+    let bestTriangle: number;
+    let mask: number;
+    let bx: number;
+    let by: number;
+    let bz: number;
+
+    // three-mesh-bvh closestPointToPoint visits the closer box first and
+    // rechecks the other against the improved bound. Keep equal boxes
+    // eligible here so the source triangle breaks ties across buckets.
+    // https://github.com/gkjohnson/three-mesh-bvh/blob/6b3a1aaff80b1a84c2f06f7a2ec3cae0160b1425/src/core/cast/closestPointToPoint.js#L21-L47
+    function visit(node: IAutoMovieMeshQueryHierarchy<IHumanContactBucket>): void {
+      if (node.type === "branch") {
+        const left: number = AutoMovieEngineGeometry.boundMeshQueryPoint(
+          node.left, point, best2,
+        );
+        const right: number = AutoMovieEngineGeometry.boundMeshQueryPoint(
+          node.right, point, best2,
+        );
+        if (left <= right) {
+          if (left <= best2) visit(node.left);
+          if (right <= best2) visit(node.right);
+        } else {
+          if (right <= best2) visit(node.right);
+          if (left <= best2) visit(node.left);
         }
-        from.push(cellOf(lowest, axis));
-        to.push(cellOf(highest, axis));
+        return;
       }
-      for (let x: number = from[0]!; x <= to[0]!; ++x)
-        for (let y: number = from[1]!; y <= to[1]!; ++y)
-          for (let z: number = from[2]!; z <= to[2]!; ++z) {
-            const key: number = x + counts[0]! * (y + counts[1]! * z);
-            const list: number[] | undefined = cells.get(key);
-            if (list === undefined) cells.set(key, [t]);
-            else list.push(t);
+      for (const bucket of node.triangles) {
+        if (AutoMovieEngineGeometry.boundMeshQueryPoint(bucket, point, best2) > best2)
+          continue;
+        for (const t of bucket.faces) {
+          const distance2: number = closestHumanTrianglePoint(
+            positions,
+            indices[3 * t]!,
+            indices[3 * t + 1]!,
+            indices[3 * t + 2]!,
+            point[0]!,
+            point[1]!,
+            point[2]!,
+            closest,
+          );
+          if (distance2 < best2 || (distance2 === best2 && t < bestTriangle)) {
+            best2 = distance2;
+            bestTriangle = t;
+            mask =
+              (closest[3] === 0 ? 1 : 0) |
+              (closest[4] === 0 ? 2 : 0) |
+              (closest[5] === 0 ? 4 : 0);
+            bx = closest[0]!;
+            by = closest[1]!;
+            bz = closest[2]!;
           }
+        }
+      }
     }
-    const visits: Map<number, number> = new Map();
-    let query: number = 0;
-    const span: number = Math.max(...counts);
 
     /** Closest distance from `v` to the other region, its sign by the face. */
-    const reach = (v: number): number => {
+    function reach(v: number): number {
       const px: number = positions[3 * v]!;
       const py: number = positions[3 * v + 1]!;
       const pz: number = positions[3 * v + 2]!;
-      const cx: number = cellOf(px, 0);
-      const cy: number = cellOf(py, 1);
-      const cz: number = cellOf(pz, 2);
-      ++query;
-      let best2: number = Infinity;
-      let bestTriangle: number = -1;
-      let mask: number = 0;
-      let bx: number = 0;
-      let by: number = 0;
-      let bz: number = 0;
-      for (let ring: number = 0; ring <= span; ++ring) {
-        for (let x: number = cx - ring; x <= cx + ring; ++x)
-          for (let y: number = cy - ring; y <= cy + ring; ++y)
-            for (let z: number = cz - ring; z <= cz + ring; ++z) {
-              if (
-                Math.max(
-                  Math.abs(x - cx),
-                  Math.abs(y - cy),
-                  Math.abs(z - cz),
-                ) !== ring ||
-                x < 0 ||
-                y < 0 ||
-                z < 0 ||
-                x >= counts[0]! ||
-                y >= counts[1]! ||
-                z >= counts[2]!
-              )
-                continue;
-              const list: number[] | undefined = cells.get(
-                x + counts[0]! * (y + counts[1]! * z),
-              );
-              if (list === undefined) continue;
-              for (const t of list) {
-                if (visits.get(t) === query) continue;
-                visits.set(t, query);
-                const distance2: number = closestHumanTrianglePoint(
-                  positions,
-                  indices[3 * t]!,
-                  indices[3 * t + 1]!,
-                  indices[3 * t + 2]!,
-                  px,
-                  py,
-                  pz,
-                  closest,
-                );
-                if (distance2 < best2) {
-                  best2 = distance2;
-                  bestTriangle = t;
-                  mask =
-                    (closest[3] === 0 ? 1 : 0) |
-                    (closest[4] === 0 ? 2 : 0) |
-                    (closest[5] === 0 ? 4 : 0);
-                  bx = closest[0]!;
-                  by = closest[1]!;
-                  bz = closest[2]!;
-                }
-              }
-            }
-        // A cell beyond this ring lies at least `ring` cells away.
-        if (best2 <= (ring * CELL) ** 2) break;
-      }
+      point[0] = px;
+      point[1] = py;
+      point[2] = pz;
+      best2 = Infinity;
+      bestTriangle = -1;
+      visit(root);
       if (bestTriangle === -1 || onRim(bestTriangle, mask)) return Infinity;
       triangleNormal(positions, bestTriangle);
       const side: number =
         (px - bx) * normal[0]! + (py - by) * normal[1]! + (pz - bz) * normal[2]!;
       return side < 0 ? -Math.sqrt(best2) : Math.sqrt(best2);
-    };
+    }
 
     ++stamp;
     let depth: number = 0;
@@ -342,60 +310,53 @@ export function prepareHumanSelfContactDepth(
         }
     }
     return depth;
-  };
+  }
 
-  return (
-    positions: ArrayLike<number>,
-    low: number,
-    high: number,
-    crossings: readonly number[],
-  ): number => {
-    if (crossings.length === 0) return 0;
-    if (low === high) return cornerDepth(positions, crossings);
-    const zone: Float64Array = new Float64Array([
-      Infinity,
-      Infinity,
-      Infinity,
-      -Infinity,
-      -Infinity,
-      -Infinity,
-    ]);
-    const lowSeeds: number[] = [];
-    const highSeeds: number[] = [];
-    for (let at: number = 0; at < crossings.length; at += 2) {
-      const t: number = crossings[at]!;
-      const o: number = crossings[at + 1]!;
-      for (const triangle of [t, o])
-        for (let corner: number = 0; corner < 3; ++corner) {
-          const v: number = 3 * indices[3 * triangle + corner]!;
-          for (let axis: number = 0; axis < 3; ++axis) {
-            zone[axis] = Math.min(zone[axis]!, positions[v + axis]!);
-            zone[3 + axis] = Math.max(zone[3 + axis]!, positions[v + axis]!);
+  return (positions: ArrayLike<number>) => {
+    const regions: Map<number, IAutoMovieMeshQueryHierarchy<IHumanContactBucket>> = new Map();
+    return (
+      low: number,
+      high: number,
+      crossings: readonly number[],
+    ): number => {
+      if (crossings.length === 0) return 0;
+      if (low === high) return cornerDepth(positions, crossings);
+      const zone: Float64Array = new Float64Array([
+        Infinity,
+        Infinity,
+        Infinity,
+        -Infinity,
+        -Infinity,
+        -Infinity,
+      ]);
+      const lowSeeds: number[] = [];
+      const highSeeds: number[] = [];
+      for (let at: number = 0; at < crossings.length; at += 2) {
+        const t: number = crossings[at]!;
+        const o: number = crossings[at + 1]!;
+        for (const triangle of [t, o])
+          for (let corner: number = 0; corner < 3; ++corner) {
+            const v: number = 3 * indices[3 * triangle + corner]!;
+            for (let axis: number = 0; axis < 3; ++axis) {
+              zone[axis] = Math.min(zone[axis]!, positions[v + axis]!);
+              zone[3 + axis] = Math.max(zone[3 + axis]!, positions[v + axis]!);
+            }
           }
+        for (let corner: number = 0; corner < 3; ++corner) {
+          const tv: number = indices[3 * t + corner]!;
+          if (behind(positions, tv, o) < 0) lowSeeds.push(tv);
+          const ov: number = indices[3 * o + corner]!;
+          if (behind(positions, ov, t) < 0) highSeeds.push(ov);
         }
-      for (let corner: number = 0; corner < 3; ++corner) {
-        const tv: number = indices[3 * t + corner]!;
-        if (behind(positions, tv, o) < 0) lowSeeds.push(tv);
-        const ov: number = indices[3 * o + corner]!;
-        if (behind(positions, ov, t) < 0) highSeeds.push(ov);
       }
-    }
-    for (let axis: number = 0; axis < 3; ++axis) {
-      zone[axis] = zone[axis]! - REACH;
-      zone[3 + axis] = zone[3 + axis]! + REACH;
-    }
-    return Math.max(
-      pocketDepth(positions, low, high, lowSeeds, zone),
-      pocketDepth(positions, high, low, highSeeds, zone),
-    );
+      for (let axis: number = 0; axis < 3; ++axis) {
+        zone[axis] = zone[axis]! - reachLimit;
+        zone[3 + axis] = zone[3 + axis]! + reachLimit;
+      }
+      return Math.max(
+        pocketDepth(positions, regions, low, high, lowSeeds, zone),
+        pocketDepth(positions, regions, high, low, highSeeds, zone),
+      );
+    };
   };
 }
-
-/**
- * Own: four times the skin's give, so a press past the give stays measured
- * well beyond it.
- */
-const REACH: number = 4 * AutoMovieEngineFilmTolerance.SELF;
-
-/** Own: half the skin's give, a few skin triangles across. */
-const CELL: number = AutoMovieEngineFilmTolerance.SELF / 2;

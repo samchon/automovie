@@ -18,6 +18,8 @@ The first view compares the GPU positions of the corrected skin with the probe w
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
+Within one measurement, each opposing region builds a box hierarchy on its first depth query. Cells group nearby triangles by their box centres. Their full bounds determine which branches can contain a closer point. The search visits the nearer child first as in [libigl's squared distance query](https://github.com/libigl/libigl/blob/40e7900ccbd767f1f360e0eb10f0f1a6432e0993/include/igl/AABB.cpp#L1142-L1228), retaining ties for deterministic triangle selection. A pose change discards these bounds.
+
 A subject prepares its triangle hierarchy and referenced vertex sets once. It retains one posed surface, refitting when the shown pose changes. Different views share the surface and GPU comparison. Each comparison clears the visit flags and reads the drawn vertices once. Disposal releases the readback target, probe and borrowed scene through the caller’s callback.
 
 # src/capture/buildHumanCaptureContactMatrix.ts#IMeasured
