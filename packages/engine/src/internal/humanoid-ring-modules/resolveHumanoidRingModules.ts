@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { ellipsePerimeterRamanujan1 } from "../ellipse-atlas/ellipsePerimeterRamanujan1";
+import { circleDirections } from "../primitive-meshing/circleDirections";
 import {
   add as addVector3,
   cross as crossVector3,
@@ -30,27 +31,22 @@ import { vector } from "./vector";
 export function resolveHumanoidRingModules(
   bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
 ): IAutoMovieResolveHumanoidRingModules.IModule[] {
-  function find(
-    name: string,
-  ): IAutoMovieResolveHumanoidRingModules.IBone | undefined {
-    return [...bones]
-      .reverse()
-      .find(
-        (bone: IAutoMovieResolveHumanoidRingModules.IBone): boolean =>
-          bone.bone === name,
-      );
-  }
-  function childrenOf(
-    parent: IAutoMovieResolveHumanoidRingModules.IBone,
-  ): IAutoMovieResolveHumanoidRingModules.IBone[] {
-    return bones.filter(
-      (bone: IAutoMovieResolveHumanoidRingModules.IBone): boolean =>
-        bone.parent === parent.bone,
-    );
+  // Index before binding, as in three.js 7817146e973c SkeletonUtils.clone.
+  // Display bones also include non-rig joints. Keep the last named record
+  // and preserve declaration order for the first eligible child and toe fan.
+  type Bone = IAutoMovieResolveHumanoidRingModules.IBone;
+  const named: Map<string, Bone> = new Map();
+  const children: Map<string, Bone[]> = new Map();
+  for (const bone of bones) {
+    named.set(bone.bone, bone);
+    const parent: string | null = bone.parent;
+    if (parent === null) continue;
+    const siblings: Bone[] | undefined = children.get(parent);
+    if (siblings === undefined) children.set(parent, [bone]);
+    else siblings.push(bone);
   }
   function boneAt(name: string): IAutoMovieResolveHumanoidRingModules.IBone {
-    const bone: IAutoMovieResolveHumanoidRingModules.IBone | undefined =
-      find(name);
+    const bone: Bone | undefined = named.get(name);
     if (bone === undefined)
       throw new Error(`Missing ring module skeleton bone: ${name}`);
     return bone;
@@ -70,6 +66,9 @@ export function resolveHumanoidRingModules(
     return scale(centre, 1 / list.length);
   }
   const modules: IAutoMovieResolveHumanoidRingModules.IModule[] = [];
+  const emitted: Set<string> = new Set();
+  // A polygon closes by index, so it needs no repeated seam vertex.
+  const directions: (readonly [number, number])[] = circleDirections(SIDES).slice(0, SIDES);
   function add(
     bone: IAutoMovieResolveHumanoidRingModules.IBone,
     sections: ISection[],
@@ -106,6 +105,7 @@ export function resolveHumanoidRingModules(
       return [u, scale(cross, 1 / lengthVector3(cross))];
     }
     const square: [IAutoMovieVector3, IAutoMovieVector3] = frame(axis);
+    emitted.add(bone.bone);
     modules.push({
       bone: bone.bone,
       axis,
@@ -120,24 +120,15 @@ export function resolveHumanoidRingModules(
             normal === undefined ? square : frame(normal);
           return {
             ...ring,
-            points: Array.from(
-              { length: SIDES },
-              (_: unknown, index: number): IAutoMovieVector3 => {
-                const angle: number = (2 * Math.PI * index) / SIDES;
-                return addVector3(
+            points: directions.map(
+              ([cos, sin]: readonly [number, number]): IAutoMovieVector3 =>
+                addVector3(
                   ring.centre,
                   addVector3(
-                    scale(
-                      u,
-                      Math.cos(angle) * ring.depth,
-                    ),
-                    scale(
-                      v,
-                      Math.sin(angle) * ring.breadth,
-                    ),
+                    scale(u, cos * ring.depth),
+                    scale(v, sin * ring.breadth),
                   ),
-                );
-              },
+                ),
             ),
           };
         },
@@ -236,7 +227,7 @@ export function resolveHumanoidRingModules(
     section({ ...headCentre, x: throat - neckTop }, neckTop, neckTop),
   ];
   const jawTip: readonly [number, number, number] | null | undefined =
-    find("jaw")?.tip;
+    named.get("jaw")?.tip;
   const behind: number = neckRings[1]!.centre.x - neckTop;
   let jawRing: ISection = neckRings[1]!;
   if (
@@ -366,13 +357,10 @@ export function resolveHumanoidRingModules(
     const midfoot: IAutoMovieResolveHumanoidRingModules.IBone = boneAt(
       `${side}Midfoot`,
     );
-    const toes: IAutoMovieResolveHumanoidRingModules.IBone[] =
-      childrenOf(midfoot);
+    const toes: Bone[] = children.get(midfoot.bone) ?? [];
     const toeCentre: IAutoMovieVector3 = average(toes);
-    const foot: IAutoMovieResolveHumanoidRingModules.IBone | undefined = find(
-      `${side}Foot`,
-    );
-    const tip: readonly [number, number, number] | null | undefined = find(
+    const foot: Bone | undefined = named.get(`${side}Foot`);
+    const tip: readonly [number, number, number] | null | undefined = named.get(
       `${side}HalluxDistal`,
     )?.tip;
     const heel: IAutoMovieVector3 = at(subtalar);
@@ -454,27 +442,26 @@ export function resolveHumanoidRingModules(
   // driving pivots whose descendants carry the form.
   for (const bone of bones) {
     if (
-      modules.some(
-        (module: IAutoMovieResolveHumanoidRingModules.IModule): boolean =>
-          module.bone === bone.bone,
-      ) ||
+      emitted.has(bone.bone) ||
       /(?:Shoulder|Scapula|Foot|Eye)$/.test(bone.bone) ||
       bone.bone === "jaw" ||
       bone.bone === "atlas"
     )
       continue;
-    const next: IAutoMovieResolveHumanoidRingModules.IBone | undefined =
-      childrenOf(bone).find(
-        (child: IAutoMovieResolveHumanoidRingModules.IBone): boolean =>
-          child.bone !== "jaw" && !child.bone.endsWith("Eye"),
-      );
+    const next: Bone | undefined = bone.tip === null
+      ? children.get(bone.bone)?.find(
+          (child: Bone): boolean =>
+            child.bone !== "jaw" && !child.bone.endsWith("Eye"),
+        )
+      : undefined;
     const end: readonly [number, number, number] | undefined =
       bone.tip ?? next?.position;
     if (end === undefined) continue;
     const start: IAutoMovieVector3 = at(bone);
     const finish: IAutoMovieVector3 = vector(end);
     const axis: IAutoMovieVector3 = subtract(finish, start);
-    if (dot(axis, axis) <= 0) continue;
+    const squaredLength: number = dot(axis, axis);
+    if (squaredLength <= 0) continue;
     const distal: number =
       bone.tip === null
         ? Math.min(bone.radius, next?.radius ?? bone.radius)
@@ -489,7 +476,7 @@ export function resolveHumanoidRingModules(
     // set back from the tip until it does too: the cap's centre lies
     // c = min(r, span) behind the tip, so a ring of radius rho at depth s
     // behind the tip lies on the cap when (c - s)^2 + rho^2 = r^2.
-    const length: number = Math.sqrt(dot(axis, axis));
+    const length: number = Math.sqrt(squaredLength);
     const setBack: number =
       bone.tip !== null && HAND_DIGIT.test(bone.bone)
         ? Math.max(

@@ -14,37 +14,7 @@ type Module = IAutoMovieResolveHumanoidRingModules.IModule;
  * @evidence contracts/development/testing.md#independent-expectations Thigh placement determines crotch breadth. A shallow hip ellipse retains its depth and a deeper hip stops at the thigh radius. Known elbow, wrist, knee and ankle positions locate the widest forearm and calf sections without moving the hinge centres.
  */
 test("rounds the silhouette from neck to hips and keeps the limb pivots", (): void => {
-  const bones: Bone[] = [
-    bone("hips", null, [0, 0.96, 0], 0.13),
-    bone("spine", "hips", [0, 1.08, 0], 0.1),
-    bone("chest", "spine", [0, 1.21, 0], 0.12),
-    bone("neck", "chest", [-0.06, 1.42, 0], 0.05),
-    bone("head", "neck", [0, 1.52, 0], 0.087, [0.02, 1.72, 0]),
-    bone("jaw", "head", [0, 1.5, 0], 0.01, [0.09, 1.47, 0]),
-  ];
-  for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
-    const arm: string = `${side}UpperArm`;
-    const radius: string = `${side}LowerArm`;
-    const hand: string = `${side}Hand`;
-    const thigh: string = `${side}UpperLeg`;
-    const shin: string = `${side}LowerLeg`;
-    const ankle: string = `${side}Subtalar`;
-    const midfoot: string = `${side}Midfoot`;
-    bones.push(
-      bone(arm, "chest", [0, 1.37, sign * 0.19], 0.05),
-      bone(radius, arm, [0, 1.37, sign * 0.46], 0.04),
-      bone(hand, radius, [0, 1.37, sign * 0.69], 0.03),
-      bone(thigh, "hips", [0, 0.93, sign * 0.12], 0.085),
-      bone(shin, thigh, [0, 0.5, sign * 0.12], 0.055),
-      bone(ankle, shin, [0, 0.09, sign * 0.12], 0.035),
-      bone(midfoot, ankle, [0.095, 0.05, sign * 0.12], 0.03),
-      bone(`${side}HalluxProximal`, midfoot, [0.16, 0.05, sign * 0.11], 0.012, [0.19, 0.05, sign * 0.11]),
-      ...["Index", "Middle", "Ring", "Little"].map(
-        (digit: string, index: number): Bone =>
-          bone(`${side}${digit}Proximal`, hand, [0.012 - 0.008 * index, 1.37, sign * 0.75], 0.01, [0.012 - 0.008 * index, 1.37, sign * 0.8]),
-      ),
-    );
-  }
+  const bones: Bone[] = bindBones();
   const modules: readonly IAutoMovieResolveHumanoidRingModules.IModule[] =
     resolveHumanoidRingModules(bones);
   function rings(name: string): Ring[] {
@@ -104,6 +74,66 @@ test("rounds the silhouette from neck to hips and keeps the limb pivots", (): vo
     for (const ring of module.rings)
       assert.equal(ring.points.length, 8, module.bone);
 });
+
+test("reads a new toe's parent once and extends the forefoot to its outer edge", (): void => {
+  const bones: Bone[] = bindBones();
+  let reads: number = 0;
+  function forefoot(): Ring {
+    return resolveHumanoidRingModules(bones).find(
+      (module: Module): boolean => module.bone === "leftMidfoot",
+    )!.rings[1]!;
+  }
+  const first: Ring = forefoot();
+  bones.push({
+    bone: "leftToe2Proximal",
+    position: [0.16, 0.05, 0.18],
+    radius: 0.012,
+    tip: [0.18, 0.05, 0.18],
+    get parent(): string {
+      ++reads;
+      return "leftMidfoot";
+    },
+  });
+  const wider: Ring = forefoot();
+  assert.ok(wider.breadth > first.breadth);
+  near(wider.centre.z + wider.breadth, 0.192);
+  assert.equal(reads, 1);
+});
+
+function bindBones(): Bone[] {
+  const bones: Bone[] = [
+    bone("hips", null, [0, 0.96, 0], 0.13),
+    bone("spine", "hips", [0, 1.08, 0], 0.1),
+    bone("chest", "spine", [0, 1.21, 0], 0.12),
+    bone("neck", "chest", [-0.06, 1.42, 0], 0.05),
+    bone("head", "neck", [0, 1.52, 0], 0.087, [0.02, 1.72, 0]),
+    bone("jaw", "head", [0, 1.5, 0], 0.01, [0.09, 1.47, 0]),
+  ];
+  for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
+    const arm: string = `${side}UpperArm`;
+    const radius: string = `${side}LowerArm`;
+    const hand: string = `${side}Hand`;
+    const thigh: string = `${side}UpperLeg`;
+    const shin: string = `${side}LowerLeg`;
+    const ankle: string = `${side}Subtalar`;
+    const midfoot: string = `${side}Midfoot`;
+    bones.push(
+      bone(arm, "chest", [0, 1.37, sign * 0.19], 0.05),
+      bone(radius, arm, [0, 1.37, sign * 0.46], 0.04),
+      bone(hand, radius, [0, 1.37, sign * 0.69], 0.03),
+      bone(thigh, "hips", [0, 0.93, sign * 0.12], 0.085),
+      bone(shin, thigh, [0, 0.5, sign * 0.12], 0.055),
+      bone(ankle, shin, [0, 0.09, sign * 0.12], 0.035),
+      bone(midfoot, ankle, [0.095, 0.05, sign * 0.12], 0.03),
+      bone(`${side}HalluxProximal`, midfoot, [0.16, 0.05, sign * 0.11], 0.012, [0.19, 0.05, sign * 0.11]),
+      ...["Index", "Middle", "Ring", "Little"].map(
+        (digit: string, index: number): Bone =>
+          bone(`${side}${digit}Proximal`, hand, [0.012 - 0.008 * index, 1.37, sign * 0.75], 0.01, [0.012 - 0.008 * index, 1.37, sign * 0.8]),
+      ),
+    );
+  }
+  return bones;
+}
 
 /** Opposite bevels lie on the same joint sphere beyond its central planes. */
 function checksHinge(distal: Ring, proximal: Ring, joint: Ring, radius: number): void {

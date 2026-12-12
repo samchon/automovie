@@ -133,6 +133,10 @@ export function buildHumanPolygonModule(
   function triangle(a: number, b: number, c: number): void {
     indices.push(a, reverse ? c : b, reverse ? b : c);
   }
+  // Adjacent bands share one boundary. Only the hull path needs normals,
+  // and only its parallel-plane walk needs the edge directions.
+  const normals: [number, number, number][] = [];
+  const walks: IHumanPolygonRingVertex[][] = [];
   // A band whose two rings lie in planes that are not parallel, as a head's
   // jaw ring pitched under its level cranial ring, is drawn as the side faces
   // of the convex hull of its two rings: the collider's surface there, which
@@ -162,8 +166,8 @@ export function buildHumanPolygonModule(
   }
   function hullBand(layer: number): boolean {
     const first: number = layer * sides;
-    const [n0x, n0y, n0z] = ringNormal(first);
-    const [n1x, n1y, n1z] = ringNormal(first + sides);
+    const [n0x, n0y, n0z] = normals[layer] ??= ringNormal(first);
+    const [n1x, n1y, n1z] = normals[layer + 1] ??= ringNormal(first + sides);
     const cx: number = n0y * n1z - n0z * n1y;
     const cy: number = n0z * n1x - n0x * n1z;
     const cz: number = n0x * n1y - n0y * n1x;
@@ -267,8 +271,8 @@ export function buildHumanPolygonModule(
         );
         return [...edges.slice(first), ...edges.slice(0, first)];
       }
-      const lower: IHumanPolygonRingVertex[] = walk(layer);
-      const upper: IHumanPolygonRingVertex[] = walk(layer + 1);
+      const lower: IHumanPolygonRingVertex[] = walks[layer] ??= walk(layer);
+      const upper: IHumanPolygonRingVertex[] = walks[layer + 1] ??= walk(layer + 1);
       let i: number = 0;
       let j: number = 0;
       while (i < sides || j < sides) {

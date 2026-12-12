@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePhysicalHullFaces, AutoMovieEnginePhysics } from "@automovie/engine";
-import type { IAutoMovieHumanCanonicalBody, IAutoMovieHumanCanonicalSolids } from "@automovie/interface";
+import { AutoMovieEngineKinematics, AutoMovieEnginePhysicalHullFaces, AutoMovieEnginePhysics } from "@automovie/engine";
+import type { IAutoMovieHumanCanonicalBody, IAutoMovieHumanCanonicalSolids, IAutoMovieResolveHumanoidRingModules, IAutoMovieVector3 } from "@automovie/interface";
 
 import { M_AVERAGE } from "../../test/people/M_AVERAGE";
 import { humanCanonicalBodyPrepare } from "../canonical-body/humanCanonicalBodyPrepare";
+import { humanCanonicalBodyPrepareDisplay } from "../canonical-body/humanCanonicalBodyPrepareDisplay";
 import { humanCanonicalBodyVector } from "../canonical-body/humanCanonicalBodyVector";
 import { HUMAN_CANONICAL_SOLIDS_DIGIT } from "./HUMAN_CANONICAL_SOLIDS_DIGIT";
 import { humanCanonicalSolidsBuild } from "./humanCanonicalSolidsBuild";
@@ -44,6 +45,51 @@ describe("humanCanonicalSolidsBuild", () => {
     }
     for (const [bone, ids] of pieces)
       assert.deepEqual(ids, ids.length === 1 ? [bone] : ids.map((_: string, index: number): string => `${bone}.${index}`));
+  });
+
+  test("keeps the display silhouette when hulls split or change centroid frames", (): void => {
+    // JoltPhysics 7f019b736a52, ConvexHullShape::HullNoConvex::GetSupport.
+    // With no added margin the extreme projection is a vertex projection.
+    // Read both sides of each axis and two obliques to expose swapped frames.
+    const directions: IAutoMovieVector3[] = [
+      { x: 1, y: 0, z: 0 },
+      { x: 0, y: 1, z: 0 },
+      { x: 0, y: 0, z: 1 },
+      { x: 1, y: 2, z: 3 },
+      { x: -3, y: 1, z: 2 },
+    ];
+    const display: IAutoMovieHumanCanonicalBody.IDisplay = humanCanonicalBodyPrepareDisplay(body);
+    const byBone: Map<string, IAutoMovieVector3[]> = new Map();
+    for (const solid of solids) {
+      const id: string = moduleOf(solid);
+      const vertices: IAutoMovieVector3[] = byBone.get(id) ?? [];
+      for (const p of solid.points)
+        vertices.push({
+          x: p.z + solid.centre.z,
+          y: p.y + solid.centre.y,
+          z: p.x + solid.centre.x,
+        });
+      byBone.set(id, vertices);
+    }
+    for (const module of AutoMovieEngineKinematics.resolveAutoMovieHumanoidRingModules(display.bones)) {
+      if (HUMAN_CANONICAL_SOLIDS_DIGIT.test(module.bone)) continue;
+      const drawn: IAutoMovieVector3[] = module.rings.flatMap(
+        (ring: IAutoMovieResolveHumanoidRingModules.IRing): IAutoMovieVector3[] => ring.points,
+      );
+      if (module.pole !== null) drawn.push(module.pole);
+      const colliding: IAutoMovieVector3[] | undefined = byBone.get(module.bone);
+      assert.ok(colliding, module.bone);
+      for (const d of directions) {
+        function project(p: IAutoMovieVector3): number {
+          return p.x * d.x + p.y * d.y + p.z * d.z;
+        }
+        const expected: number[] = drawn.map(project);
+        const actual: number[] = colliding.map(project);
+        // Binary64 roundoff from restoring metre-scale points and projecting.
+        assert.ok(Math.abs(Math.max(...expected) - Math.max(...actual)) < 1e-12, module.bone);
+        assert.ok(Math.abs(Math.min(...expected) - Math.min(...actual)) < 1e-12, module.bone);
+      }
+    }
   });
 
   test("stores each hull's points about its own centroid with its volume and principal moments", () => {
