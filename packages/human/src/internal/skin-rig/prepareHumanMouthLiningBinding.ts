@@ -3,6 +3,7 @@ import type {
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
+import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { humanMouthContactAt } from "../head/mouth/humanMouthContactAt";
 import { humanMouthVestibuleWall } from "../head/mouth/humanMouthVestibuleWall";
 
@@ -15,8 +16,8 @@ import { humanMouthVestibuleWall } from "../head/mouth/humanMouthVestibuleWall";
  * on the mandible. The mucosa the bone carries is bound to it: past the fornix
  * on the point's side of the plane, the upper fornix's height over the contact
  * line or the lower fornix's depth under it at the midline, and inside the
- * arch on that side, behind the lingual faces of its teeth at the point's
- * depth. Gray's mouth grounds both: the vestibule's lining is reflected from
+ * arch on that side behind its lingual faces, or over the attached gum.
+ * Gray's mouth grounds both: the vestibule's lining is reflected from
  * the lips and cheeks to the gum over each alveolar arch, the gums are "closely
  * connected to the periosteum of the alveolar processes", and the hard
  * palate's periosteum and mucous membrane "are intimately adherent". Bound
@@ -49,6 +50,23 @@ export function prepareHumanMouthLiningBinding(
     mouth.vestibule.y + mouth.vestibule.up - mouth.contact[0]!;
   const fornixDown: number =
     mouth.contact[0]! - (mouth.vestibule.y - mouth.vestibule.down);
+  // The gum spans each neck along the dental arch. The global fornix
+  // height is reached only at the incisors. A molar's own cervical line
+  // sets the local limit, including its buccal face.
+  const teeth: IAutoMovieHumanToothPlacement[] = mouth.teeth.filter(
+    (t: IAutoMovieHumanToothPlacement): boolean => t.neck[2] > 0,
+  );
+  function attached(x: number, y: number, z: number, upperJaw: boolean): boolean {
+    for (const t of teeth) {
+      if ((t.jaw === "upper") !== upperJaw) continue;
+      const dx: number = x - t.neck[0];
+      const dz: number = z - t.neck[2];
+      if (Math.abs(dx * t.along[0] + dz * t.along[2]) > t.crown.width / 2 + HUMAN_MOUTH_PRIOR_MUCOSA) continue;
+      if (Math.abs(dx * t.out[0] + dz * t.out[2]) > t.crown.depth / 2 + HUMAN_MOUTH_PRIOR_MUCOSA) continue;
+      if (upperJaw ? y >= t.neck[1] : y <= t.neck[1]) return true;
+    }
+    return false;
+  }
   return (point: readonly [number, number, number]) => {
     const z: number = Math.abs(point[2]);
     const plane: number =
@@ -56,8 +74,8 @@ export function prepareHumanMouthLiningBinding(
       mouth.cant * Math.max(0, humanMouthVestibuleWall(mouth, z) - point[0]);
     const rise: number = point[1] - plane;
     return rise >= 0
-      ? { share: 0, bound: rise >= fornixUp || inside(upper, point[0], z) }
-      : { share: 1, bound: -rise >= fornixDown || inside(lower, point[0], z) };
+      ? { share: 0, bound: rise >= fornixUp || inside(upper, point[0], z) || attached(point[0], point[1], z, true) }
+      : { share: 1, bound: -rise >= fornixDown || inside(lower, point[0], z) || attached(point[0], point[1], z, false) };
   };
 }
 

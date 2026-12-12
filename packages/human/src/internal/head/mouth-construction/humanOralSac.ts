@@ -44,7 +44,8 @@ import { humanOralSacRoof } from "./humanOralSacRoof";
  * incisors' labial faces with their mucosa (Own, a clearance).
  *
  * In plan the lining also rests on the dental arch: its half width is never
- * less than the crowns' plan hull grown by the mucosa
+ * less than the crowns' plan hull grown by the gum's half-mucosa cover
+ * and the vestibule's full mucosal thickness
  * (`humanMouthArchEnvelope`), which the arch's squarer canine region needs
  * beyond the dome's parabola. From the cavity's sections to the dome's
  * deepest one, where the hull stands, the half width is read off it every
@@ -52,10 +53,9 @@ import { humanOralSacRoof } from "./humanOralSacRoof";
  * neighbouring sections' half widths.
  *
  * In the midsagittal plane the palate falls from its front on to the upper
- * central incisors' palatal gum, at its height middle, as MetaHuman's falls
- * to 9 mm above the stomion 16 mm behind the lips' front, and the roof rises
- * through their gum to the upper fornix's held height by their neck. The
- * floor steps from the cavity's on to the lower fornix's held depth. Each
+ * central incisors' palatal gum. The roof clears the entire attached gum by
+ * half a mucosa before rising to the upper fornix. The floor includes one
+ * mucosa below the lower fornix where the dome curves up at the sides. Each
  * step keeps its sections' shape (`humanMouthOutline`), where a natural cubic
  * would ring past it as a crease.
  *
@@ -94,7 +94,9 @@ export function humanOralSac(
     "lower.right.centralIncisor",
   );
   const upperFornix: number = vestibule.y + vestibule.up;
-  const lowerFornix: number = vestibule.y - vestibule.down;
+  // The lower vestibule curves away on either side of the incisors.
+  // Keep one mucosal thickness under the attached gum across that bend.
+  const lowerFornix: number = vestibule.y - vestibule.down - mucosa;
   const upperEdge: number = upper.neck[1] + upper.axis[1] * upper.crown.height;
   const top: number =
     Math.max(labialAt(upper, upperFornix), labialAt(upper, upperEdge)) +
@@ -106,7 +108,7 @@ export function humanOralSac(
   const middle: number = vestibule.y + (vestibule.up - vestibule.down) / 2;
   const arch: (x: number) => number = humanMouthArchEnvelope(
     mouth.teeth,
-    mucosa,
+    mucosa + mucosa / 2,
   );
   function dome(depth: number): number {
     return Math.max(
@@ -257,8 +259,8 @@ export function humanOralSac(
       i === count ? end : start + ((end - start) * i) / count,
   );
   // The roof in front of the cavity's sections: the palate falls on to the
-  // upper central incisors' palatal gum, at its height middle, and the roof
-  // rises through their gum to the fornix's held height by their neck,
+  // upper central incisors' palatal gum with half a mucosa of clearance, then
+  // rises to the fornix's held height by their neck,
   // holding it over the dome's sections ahead. A natural cubic rings past
   // each step, a crease across the palate; the run keeps their shape.
   function chart(x: number, y: number): [number, number] {
@@ -268,7 +270,7 @@ export function humanOralSac(
   const plan: number = Math.hypot(upper.out[0], upper.out[2]);
   const palatal: [number, number] = chart(
     upper.neck[0] - (upper.out[0] / plan) * (upper.crown.depth / 2 + mucosa / 2),
-    upper.neck[1] + HUMAN_MOUTH_PRIOR_GINGIVA / 2,
+    upper.neck[1] + HUMAN_MOUTH_PRIOR_GINGIVA + mucosa / 2,
   );
   const [neck, centre] = chart(upper.neck[0], middle);
   const fornix: number =

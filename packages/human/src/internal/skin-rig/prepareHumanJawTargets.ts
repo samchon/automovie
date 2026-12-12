@@ -1,5 +1,6 @@
 import type {
   AutoMovieQuaternionTuple,
+  IAutoMovieHumanOralAnatomy,
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
@@ -8,6 +9,7 @@ import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import { closeHumanBilabialRim } from "./closeHumanBilabialRim";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IHumanJawTargetShape } from "./IHumanJawTargetShape";
+import { prepareHumanLipOpening } from "./prepareHumanLipOpening";
 import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
 
 /**
@@ -27,7 +29,10 @@ import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
  * (`faceunits01`, `carryHumanFaceUnits`) and the skin's blend `B` of a motion
  * with the identity: the dual quaternion blend, or the linear one.
  *
- * The lining has no HM08 shift of its own, so `S` is read on the carried skin
+ * For opening, the free edges follow this person's incisor travel
+ * (`prepareHumanLipOpening`). A donor lip's full shift need not fit the
+ * recipient's vestibule. The lining has no HM08 shift of its own, so
+ * the soft component is read on the carried skin
  * only. The free lining follows its lips' rims' soft tissue by the weights
  * it follows their shifts with (`followHumanMouthRims`). The mucosa bound to
  * the bone has none, so it rides the jaw as the lower teeth do: the gums and
@@ -75,6 +80,7 @@ export function prepareHumanJawTargets(input: {
   carried: readonly IAutoMovieMeshMorphTarget[];
   motions: ReadonlyMap<string, IHumanRigidMotion>;
   lining: readonly number[];
+  mouth?: IAutoMovieHumanOralAnatomy;
   rimSides?: Int8Array;
   followers: IHumanFaceUnitsFollowers;
   shape: (
@@ -148,13 +154,23 @@ export function prepareHumanJawTargets(input: {
 
     if (channel.channel === "viseme_PP" && input.rimSides !== undefined)
       closeHumanBilabialRim(positions, input.rimSides, carried, support, vertices);
-    // The soft tissue on the carried skin; the leaders are rim vertices.
+    const lip: ReturnType<typeof prepareHumanLipOpening> | undefined =
+      channel === open && input.mouth !== undefined &&
+      input.rimSides?.some((side: number): boolean => side !== 0)
+        ? prepareHumanLipOpening(input.mouth, channel, input.rimSides)
+        : undefined;
+    // Read the soft component on the skin. Reuse the consumed donor
+    // buffer for the jaw's posed positions until the lining has followed.
     for (const v of vertices) {
-      if (lining[v] === 1) continue;
       read(positions, v, point);
-      blend(makeHuman, jawWeights[v]!, input.method).apply(point, hm);
-      for (let a: number = 0; a < 3; ++a)
-        soft[3 * v + a] = carried[3 * v + a]! - (hm[a]! - point[a]!);
+      blend(metaHuman, jawWeights[v]!, input.method).apply(point, mh);
+      if (lining[v] !== 1) {
+        blend(makeHuman, jawWeights[v]!, input.method).apply(point, hm);
+        for (let a: number = 0; a < 3; ++a)
+          soft[3 * v + a] = carried[3 * v + a]! - (hm[a]! - point[a]!);
+        lip?.(v, point, mh, soft);
+      }
+      for (let a: number = 0; a < 3; ++a) carried[3 * v + a] = mh[a]!;
     }
     for (let n: number = 0; n < followers.vertices.length; ++n) {
       const v: number = followers.vertices[n]!;
@@ -173,9 +189,8 @@ export function prepareHumanJawTargets(input: {
       read(positions, v, point);
       const blendTurn = blend(turn, w, input.method);
       blendTurn.apply(point, joint);
-      blend(metaHuman, w, input.method).apply(point, mh);
       for (let a: number = 0; a < 3; ++a)
-        target[a] = mh[a]! + soft[3 * v + a]! - joint[a]!;
+        target[a] = carried[3 * v + a]! + soft[3 * v + a]! - joint[a]!;
       blendTurn.solve(target, joint);
       if (Math.hypot(joint[0]!, joint[1]!, joint[2]!) <= SIGNIFICANT_SHIFT)
         continue;

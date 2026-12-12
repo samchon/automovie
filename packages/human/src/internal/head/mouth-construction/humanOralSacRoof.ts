@@ -27,11 +27,11 @@ import { HUMAN_MOUTH_PRIOR_SAC } from "../mouth-prior/HUMAN_MOUTH_PRIOR_SAC";
  *
  * So each upper quarter is a chain of three corner conics. The cheek runs
  * from its guide to the gum's buccal extreme A, leaving it inward. A span
- * runs through the gum (`humanGingiva`), which hides it, to the gum's
+ * clears the attached gum (`humanGingiva`) and runs to the gum's
  * palatal extreme B. The vault runs from B to the midline guide by
  * `HUMAN_MOUTH_PRIOR_SAC.vault`, leaving B at its foot's slope. A and B stand
- * at the gum's height middle, half its crown's depth and half a mucosa from
- * its neck, B raised at least a quarter of a mucosa over A so the span rises
+ * over the gum's thickness and half a mucosa beyond the crown. A stands
+ * a quarter of a mucosa over the gum and B at least that much over A
  * (Own). The span turns concave, as the palate meets the gum, so the vault's
  * foot is never shallower than the slope that puts the span's corner halfway
  * across the gum, twice its chord's (Own); the vault law's own is steeper
@@ -55,8 +55,8 @@ import { HUMAN_MOUTH_PRIOR_SAC } from "../mouth-prior/HUMAN_MOUTH_PRIOR_SAC";
  * smoothstep; gathered, the cheek is the section's quarter conic within a
  * hundredth of its height. The span stays concave as it gathers, since a
  * span turning convex would pass through a straight one, which no conic
- * forms. A gum standing as high as the roof's midline keeps the roof at its
- * gathered height there, and shows through it.
+ * forms. The gathered outline bounds the shoulder heights where the
+ * clearance envelope would reach the midline.
  *
  * By the same weight the cheek's and the floor's shoulders round from the
  * sac's own to an ellipse's, `sqrt 2 - 1`: ahead of the canine the sections
@@ -134,7 +134,7 @@ export function humanOralSacRoof(props: {
         const plan: number = Math.hypot(t.out[0], t.out[2]);
         const reach: number = sign * (t.crown.depth / 2 + cover);
         const x: number = t.neck[0] + (t.out[0] / plan) * reach;
-        const y: number = t.neck[1] + HUMAN_MOUTH_PRIOR_GINGIVA / 2;
+        const y: number = t.neck[1] + HUMAN_MOUTH_PRIOR_GINGIVA + rise;
         const s: number = station(x, y);
         const [W, H] = box(s);
         return [
@@ -190,8 +190,7 @@ export function humanOralSacRoof(props: {
       const w: number = weights[i]!;
       const [a0, b0] = buccal(s);
       const [c0, d0] = palatal(s);
-      // A gum standing as high as the roof's midline keeps the roof at its
-      // gathered height there; the gum shows through it.
+      // Limit the shoulder heights to keep the span below the midline.
       const gum: number[] = [
         a0,
         Math.min(b0, GATHERED[1]!),

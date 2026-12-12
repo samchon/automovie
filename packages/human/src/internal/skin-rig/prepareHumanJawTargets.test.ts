@@ -9,6 +9,8 @@ import type {
 import type { IHumanFaceUnitsFollowers } from "../face-units/IHumanFaceUnitsFollowers";
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import type { IHumanJawRig } from "./IHumanJawRig";
+import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
+import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 
 const NO_FOLLOWERS: IHumanFaceUnitsFollowers = {
@@ -128,6 +130,42 @@ const about = (
 };
 
 describe("prepareHumanJawTargets", (): void => {
+  /**
+   * The lower free edge should track its own incisors when the mouth opens.
+   *
+   * @evidence contracts/development/testing.md#independent-expectations A 10 mm soft-tissue pull on a 10 mm lip consumes its full height. The neutral central rim lies over the lower incisors, and their difference in travel should stay within a mucosal thickness.
+   * @evidence contracts/development/testing.md#behavioral-verification The test evaluates the target after the jaw turn, with a donor displacement directed through the lower vestibule.
+   */
+  test("the lower rim follows the incisor without folding through the vestibule", (): void => {
+    const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
+    const rest: number[] = [mouth.front / 1000, mouth.stomion / 1000, 0];
+    const input: Parameters<typeof prepareHumanJawTargets>[0] = {
+      jaw: JAW,
+      method: "dual-quaternion",
+      positions: rest,
+      jawWeights: Float64Array.of(1),
+      carried: [{
+        name: "jawOpen",
+        indices: [0],
+        positions: [0, -mouth.lower / 1000, 0],
+        normals: null,
+      }],
+      motions: new Map<string, IHumanRigidMotion>(),
+      mouth,
+      lining: [],
+      rimSides: Int8Array.of(-1),
+      followers: NO_FOLLOWERS,
+      shape,
+    };
+    const open: IAutoMovieMeshMorphTarget = prepareHumanJawTargets(input)[0]!;
+    const delta: number[] = shiftOf(open, 0);
+    const point: number[] = rest.map((p: number, k: number): number => p + delta[k]!);
+    const posed: number[] = about(OPEN, [0, 0, 0], point);
+    const travel: number = posed[1]! - rest[1]!;
+    const miss: number = 1000 * Math.abs(travel - JAW.channels[0]!.incisorShift[1]);
+    assert.ok(miss < HUMAN_MOUTH_PRIOR_MUCOSA, `lower lip drifted ${miss} mm from the incisor`);
+  });
+
   test("a viseme reaches its carried shift with the jaw corrective active", (): void => {
     const motion: IHumanJawRig.IMotion = {
       ...JAW.channels[0]!,

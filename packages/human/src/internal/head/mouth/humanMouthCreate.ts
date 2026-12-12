@@ -107,9 +107,7 @@ export function humanMouthCreate(
     ),
   ];
 
-  // The front wall stands a mucosa off the upper central incisors' labial
-  // faces at the labrale's height and wraps the canines' outer faces and the
-  // gums over the incisors' necks.
+  // The wall wraps the canines, the central crowns and the attached gum.
   function at(
     jaw: string,
     side: string,
@@ -144,15 +142,27 @@ export function humanMouthCreate(
   const lowerReach: number =
     HUMAN_MOUTH_PRIOR_LOWER[0]!.height - HUMAN_MOUTH_PRIOR_OVERBITE + HUMAN_MOUTH_PRIOR_GINGIVA + HUMAN_MOUTH_PRIOR_MUCOSA;
   const centre: number = edge[1] + HUMAN_MOUTH_PRIOR_OVERBITE / 2;
-  const vestibuleX: number = labial + HUMAN_MOUTH_PRIOR_MUCOSA;
+  // Keep the rail a mucosa ahead of both the central crown and the
+  // attached gum. The crown leans forward below the labrale and the
+  // parabolic rail recedes from the midline to the incisor's centre.
+  const labialGum: number =
+    upperIncisor.neck[0] +
+    upperIncisor.out[0] * (upperIncisor.crown.depth / 2 + HUMAN_MOUTH_PRIOR_MUCOSA / 2);
+  const reach: number = Math.max(
+    labialGum,
+    ...profile.map(([x]: [number, number]): number => start + x),
+  ) + HUMAN_MOUTH_PRIOR_MUCOSA;
   const vestibuleWidth: number = outer(canine) + HUMAN_MOUTH_PRIOR_MUCOSA;
+  const end: number = canine.neck[0] + HUMAN_MOUTH_PRIOR_MUCOSA;
+  const shareSquared: number = (upperIncisor.neck[2] / vestibuleWidth) ** 2;
+  const vestibuleX: number = (reach - end * shareSquared) / (1 - shareSquared);
   const vestibule: IAutoMovieHumanOralCavitySection = {
     x: vestibuleX,
     y: centre,
     width: vestibuleWidth,
     up: upperReach,
     down: lowerReach,
-    sweep: vestibuleX - (canine.neck[0] + HUMAN_MOUTH_PRIOR_MUCOSA),
+    sweep: vestibuleX - end,
   };
   // Behind the vestibule the lining and the tongue stand by MetaHuman's
   // shares of the face below the lips: the lining's sections, each centred
