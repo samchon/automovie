@@ -63,7 +63,11 @@ export function prepareHumanLidExterior(
   ): void => {
     const delta: Map<number, AutoMovieVector3Tuple> = new Map();
     for (const [v, [latitude, elevation, gap]] of boundary) {
-      const start: AutoMovieVector3Tuple = samples.get(v)?.point ?? rest.get(v)!;
+      // The shelf always supplies a sample. An outer vertex uses its
+      // carried sample when present and its prepared rest position otherwise.
+      const sample: IHumanLidSample | undefined = samples.get(v);
+      const start: AutoMovieVector3Tuple =
+        sample === undefined ? rest.get(v)! : sample.point;
       const shift: AutoMovieVector3Tuple | undefined = carried.get(v)?.position;
       const x: number = start[0] + (shift?.[0] ?? 0);
       const y: number = start[1] + (shift?.[1] ?? 0);
