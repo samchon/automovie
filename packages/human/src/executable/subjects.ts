@@ -35,6 +35,7 @@ import { HUMAN_CAPTURE_EXPRESSION_VIEWS } from "../capture/HUMAN_CAPTURE_EXPRESS
 import { HUMAN_CAPTURE_POSE_MATRIX } from "../capture/HUMAN_CAPTURE_POSE_MATRIX";
 import { HUMAN_CAPTURE_TONGUE_POSES } from "../capture/HUMAN_CAPTURE_TONGUE_POSES";
 import { humanCaptureBodyDistance } from "../capture/humanCaptureBodyDistance";
+import { humanCaptureSphereDistance } from "../capture/humanCaptureSphereDistance";
 import type { IHumanCaptureBodyFrame } from "../capture/IHumanCaptureBodyFrame";
 import type { IHumanCaptureCloseupEntry } from "../capture/IHumanCaptureCloseupEntry";
 import type { IHumanCaptureExpressionFrame } from "../capture/IHumanCaptureExpressionFrame";
@@ -211,7 +212,7 @@ async function buildPoseMatrix(
   const box: THREE.Box3 = new THREE.Box3().setFromObject(rootGroup);
   const centre: THREE.Vector3 = box.getCenter(new THREE.Vector3());
   const size: number = box.getSize(new THREE.Vector3()).length();
-  const neutralDistance: number = size * 1.8;
+  const neutralDistance: number = humanCaptureSphereDistance(size / 2);
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
     35,
     1,
@@ -556,7 +557,11 @@ async function build(name: string): Promise<IAutoMovieRenderDrawScene> {
   );
   camera.position
     .copy(centre)
-    .add(new THREE.Vector3(0.6, 0.1, 1).normalize().multiplyScalar(size * 1.8));
+    .add(
+      new THREE.Vector3(0.6, 0.1, 1)
+        .normalize()
+        .multiplyScalar(humanCaptureSphereDistance(size / 2)),
+    );
   camera.lookAt(centre);
   camera.updateMatrixWorld(true);
   return {
