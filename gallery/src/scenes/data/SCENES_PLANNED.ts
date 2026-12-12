@@ -19,6 +19,7 @@ import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_BREAKAWAY } from "./SCENE_BREAKAWAY";
 import { SCENE_CLOTH_AND_ROPE } from "./SCENE_CLOTH_AND_ROPE";
+import { SCENE_COLUMN_TO_SQUARE } from "./SCENE_COLUMN_TO_SQUARE";
 import { SCENE_FINGERS } from "./SCENE_FINGERS";
 import { SCENE_SHOVE_AND_TOPPLE } from "./SCENE_SHOVE_AND_TOPPLE";
 import { SCENE_TUG_OF_WAR } from "./SCENE_TUG_OF_WAR";
@@ -423,21 +424,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         "ensemble, line formation, drum cadence, command track with drawn latency, make ready, present, fire",
     },
   ),
-  planned(
-    {
-      id: "column-to-square",
-      title: "Column deploys, square forms",
-      summary:
-        "A column deploys into line, the farther companies stepping off first; then it forms a square against cavalry with the front rank kneeling.",
-      setting: "troops",
-      needs: [4949],
-    },
-    {
-      cast: "a battalion",
-      pieces:
-        "manoeuvres deploy and square, a kneeling front rank, presenting outward",
-    },
-  ),
+  SCENE_COLUMN_TO_SQUARE,
   scene(
     {
       id: "mob",
