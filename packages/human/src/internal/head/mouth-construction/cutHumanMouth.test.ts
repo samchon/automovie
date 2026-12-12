@@ -53,7 +53,7 @@ import { cutHumanMouth } from "./cutHumanMouth";
 import { humanMouthLingualCurve } from "./humanMouthLingualCurve";
 import { humanMouthParts } from "./humanMouthParts";
 import { humanToothCrownSections } from "./humanToothCrownSections";
-import { realizeHumanMouthParts } from "./realizeHumanMouthParts";
+import { prepareHumanMouthParts } from "./prepareHumanMouthParts";
 
 /**
  * A synthetic adult head, millimetres, +X forward, +Y up, +Z right: an elliptic wall about a vertical axis from the
@@ -411,19 +411,65 @@ describe("cutHumanMouth", (): void => {
     }
   });
 
-  // Assembly and skin binding are distinct operations. Keep both inputs
-  // lazy for focused runs and share the immutable result of each stage.
-  let assembled: IHumanMouthPiece[] | undefined;
-  function mouthPieces(): IHumanMouthPiece[] {
-    return assembled ??= realizeHumanMouthParts(made.mouth.mouth, parts, PARAMS.partChordMm / 1000);
-  }
+  const assembly: ReturnType<typeof prepareHumanMouthParts> = prepareHumanMouthParts(
+    made.mouth.mouth, parts, PARAMS.partChordMm / 1000,
+  );
+
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification Merge each jaw independently. A rejected collar belongs to the gum of the affected jaw.
+   * @evidence contracts/development/testing.md#independent-expectations Opposite windings cancel interior edges within each material. Every remaining enamel edge must meet a reversed gum edge at identical positions.
+   */
+  test.each(["upper", "lower"] as const)("the %s arch joins enamel to gingiva", (jaw: "upper" | "lower"): void => {
+    const [enamel, gum]: [IHumanMouthPiece, IHumanMouthPiece] = assembly.arch(jaw);
+    assert.deepEqual(gum.diagnostics, [], jaw);
+    function boundary(piece: IHumanMouthPiece, reverse: boolean): Set<string> {
+      const { positions, indices }: IHumanMouthPiece = piece;
+      const count: number = positions.length / 3;
+      const open: Set<number> = new Set();
+      for (let t: number = 0; t < indices.length; t += 3)
+        for (let k: number = 0; k < 3; ++k) {
+          const a: number = indices[t + k]!;
+          const b: number = indices[t + ((k + 1) % 3)]!;
+          if (!open.delete(b * count + a)) open.add(a * count + b);
+        }
+      const keys: Map<number, string> = new Map();
+      function point(v: number): string {
+        let key: string | undefined = keys.get(v);
+        if (key === undefined) {
+          key = positions.slice(3 * v, 3 * v + 3).join("/");
+          keys.set(v, key);
+        }
+        return key;
+      }
+      const result: Set<string> = new Set();
+      const sources: Set<number> = new Set();
+      const sinks: Set<number> = new Set();
+      for (const edge of open) {
+        const start: number = Math.floor(edge / count);
+        const end: number = edge % count;
+        sources.add(start);
+        sinks.add(end);
+        const a: string = point(start);
+        const b: string = point(end);
+        result.add(reverse ? `${b}:${a}` : `${a}:${b}`);
+      }
+      assert.equal(sources.size, open.size, piece.name);
+      assert.equal(sinks.size, open.size, piece.name);
+      assert.deepEqual(sources, sinks, piece.name);
+      return result;
+    }
+    const seam: Set<string> = boundary(enamel, false);
+    const sockets: Set<string> = boundary(gum, true);
+    assert.ok(seam.size > 0, jaw);
+    for (const edge of seam) assert.ok(sockets.has(edge), `${jaw} gap at ${edge}`);
+  });
 
   /**
    * @evidence contracts/development/testing.md#behavioral-verification Realize the two complete dental arches and tongue before skin binding. A rejected cervical seam is reported on the gum of its arch.
    * @evidence contracts/development/testing.md#independent-expectations The oral anatomy requires enamel and gum on each jaw and one tongue. None may be missing or empty even if all pairwise crossing counts would be zero.
    */
   test("the oral assembly realizes all five surfaces without rejected seams", (): void => {
-    const pieces: IHumanMouthPiece[] = mouthPieces();
+    const pieces: IHumanMouthPiece[] = assembly.assemble();
     assert.deepEqual(pieces.map((piece: IHumanMouthPiece): string => piece.name), [
       "mouth.teeth.upper", "mouth.teeth.lower", "mouth.gum.upper", "mouth.gum.lower", "mouth.tongue",
     ]);
@@ -443,7 +489,7 @@ describe("cutHumanMouth", (): void => {
     for (const frame of frames.values()) frame.origin = Vector.add(frame.origin, offset);
     prepared = prepareHumanSkin(made.real.mesh, frames, {
       mouth: made.mouth.mouth,
-      mouthPieces: mouthPieces(),
+      mouthPieces: assembly.assemble(),
       faceLandmarks: {
         nasion: [85, 80, 0],
         pronasale: [105, 37, 0],

@@ -27,7 +27,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { realizeHumanMouthParts } from "../internal/head/mouth-construction/realizeHumanMouthParts";
+import { prepareHumanMouthParts } from "../internal/head/mouth-construction/prepareHumanMouthParts";
 import { applyHumanDigitTipDome } from "../internal/limbs/tip-dome/applyHumanDigitTipDome";
 import type { IHumanBodyConstructionParams } from "../internal/native-body/construction-params/IHumanBodyConstructionParams";
 import { HUMAN_F1_CONSTRUCTION_PARAMS } from "../internal/native-body/f1/HUMAN_F1_CONSTRUCTION_PARAMS";
@@ -1898,11 +1898,11 @@ export namespace AutoMovieHumanF1 {
     declared: IAutoMovieHumanF1.IConstruction,
   ): IAutoMovieHumanF1.IPiece[] {
     if (declared.mouth === undefined) return [];
-    return realizeHumanMouthParts(
+    return prepareHumanMouthParts(
       declared.mouth.mouth,
       AutoMovieHumanF1MouthConstruction.parts(declared.mouth.mouth),
       AutoMovieHumanF1MouthConstruction.chord(),
-    );
+    ).assemble();
   }
 
   /**

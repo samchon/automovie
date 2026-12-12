@@ -9,6 +9,7 @@ import type {
 
 import { AutoMovieHumanRootMerge } from "../../../generation/AutoMovieHumanRootMerge";
 import type { IHumanMouthPiece } from "./IHumanMouthPiece";
+import type { IHumanMouthAssembly } from "./IHumanMouthAssembly";
 
 /**
  * Merge the teeth into their arch before separating enamel and gingiva for
@@ -18,13 +19,14 @@ import type { IHumanMouthPiece } from "./IHumanMouthPiece";
  * @param mouth The placed arches.
  * @param parts Their lofts, the two gum sources and the tongue.
  * @param chord Surface chord tolerance in metres.
- * @returns Upper and lower teeth, gums and the tongue as indexed surfaces.
+ * @returns Independent arch builders and the full material assembly. The
+ *   latter reuses any arch already read for seam inspection.
  */
-export function realizeHumanMouthParts(
+export function prepareHumanMouthParts(
   mouth: IAutoMovieHumanOralAnatomy,
   parts: readonly IAutoMovieViewPart[],
   chord: number,
-): IHumanMouthPiece[] {
+): IHumanMouthAssembly {
   const sources: Map<string, IAutoMovieViewPart> = new Map(parts.map(
     (part: IAutoMovieViewPart): [string, IAutoMovieViewPart] => [part.name, part],
   ));
@@ -34,9 +36,9 @@ export function realizeHumanMouthParts(
   function realize(name: string, root: IAutoMovieConstructionNode): IAutoMovieConstructionRealization.IRealization {
     return AutoMovieEngineConstruction.realize({ name, root }, { chord, sources });
   }
-  const teeth: IHumanMouthPiece[] = [];
-  const gums: IHumanMouthPiece[] = [];
-  for (const jaw of ["upper", "lower"]) {
+  const arches: Partial<Record<"upper" | "lower", [IHumanMouthPiece, IHumanMouthPiece]>> = {};
+  function arch(jaw: "upper" | "lower"): [IHumanMouthPiece, IHumanMouthPiece] {
+    if (arches[jaw]) return arches[jaw];
     const hostFace: string = `mouth.gum.${jaw}`;
     let host: IAutoMovieConstructionNode = leaf(hostFace);
     for (const tooth of mouth.teeth) {
@@ -78,18 +80,24 @@ export function realizeHumanMouthParts(
         piece.indices.push(index);
       }
     }
-    teeth.push(enamel);
-    gums.push(gum);
+    return arches[jaw] = [enamel, gum];
   }
-  const name: string = "mouth.tongue";
-  const tongue: IAutoMovieConstructionRealization.IRealization = realize(name, leaf(name));
-  return [...teeth, ...gums, {
-    name,
-    positions: tongue.mesh.positions,
-    indices: tongue.mesh.indices,
-    diagnostics: tongue.diagnostics.map(
-      ({ node, contract, detail }: IAutoMovieConstructionDiagnostic): string =>
-        `${node} (${contract}): ${detail}`,
-    ),
-  }];
+  let pieces: IHumanMouthPiece[] | undefined;
+  function assemble(): IHumanMouthPiece[] {
+    if (pieces) return pieces;
+    const [top, maxilla]: [IHumanMouthPiece, IHumanMouthPiece] = arch("upper");
+    const [bottom, mandible]: [IHumanMouthPiece, IHumanMouthPiece] = arch("lower");
+    const name: string = "mouth.tongue";
+    const tongue: IAutoMovieConstructionRealization.IRealization = realize(name, leaf(name));
+    return pieces = [top, bottom, maxilla, mandible, {
+      name,
+      positions: tongue.mesh.positions,
+      indices: tongue.mesh.indices,
+      diagnostics: tongue.diagnostics.map(
+        ({ node, contract, detail }: IAutoMovieConstructionDiagnostic): string =>
+          `${node} (${contract}): ${detail}`,
+      ),
+    }];
+  }
+  return { arch, assemble };
 }
