@@ -15,6 +15,8 @@ import type {
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { SIDES } from "../../reference-frames/SIDES";
+import type { IMountAdmission } from "./IMountAdmission";
+import type { IMountHandover } from "./IMountHandover";
 import type { IPrepareCoupledMountResult } from "./IPrepareCoupledMountResult";
 import type { IPrepareMountHangResult } from "./IPrepareMountHangResult";
 import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
@@ -25,6 +27,7 @@ import { prepareMountHangSwing } from "./prepareMountHangSwing";
 import { prepareMountLeatherTravel } from "./prepareMountLeatherTravel";
 import { preparePrepareCoupledMountFoothold } from "./preparePrepareCoupledMountFoothold";
 import { readMountHangingAnkle } from "./readMountHangingAnkle";
+import { sameMountInputs } from "./sameMountInputs";
 
 /**
  * Set each leather, hang each iron where its rider's leg puts it, then fit the
@@ -44,19 +47,41 @@ import { readMountHangingAnkle } from "./readMountHangingAnkle";
  * seats the rider in the irons as hung. A seat whose irons do not hang is fitted as it stands.
  * Parameter body: The rider.
  * Parameter support: The mount's material at its present travels.
- * Parameter preferred: The settled posture, with the admitted seat root.
+ * Parameter frame: The settled posture, with the admitted seat root.
  * Parameter rebind: The mount's material re-read with stated travels set.
+ * Parameter handover: The previous placement's settled key for this action.
  * Returns: The seated key and the travels it sets the leathers and hangs the
  * irons at, or why the irons cannot be hung for this rider.
  */
 export function prepareMountHang(
   body: IAutoMovieMotionHumanBody,
   support: IPrepareMountMaterialSeatContext,
-  preferred: IAutoMovieMotionHumanPosture,
+  frame: IMountAdmission["preferred"],
   rebind: (
     state: Readonly<Record<string, number>>,
   ) => IAutoMovieResult<IPrepareMountMaterialSeatContext | undefined, IAutoMovieMotionError, null>,
+  handover?: IMountHandover,
 ): IPrepareMountHangResult {
+  const preferred: IAutoMovieMotionHumanPosture = { ...frame, limbs: {} };
+  const earlier: IMountAdmission | undefined = handover?.mount;
+  if (handover !== undefined) handover.mount = undefined;
+  function fit(material: IPrepareMountMaterialSeatContext): IPrepareCoupledMountResult {
+    if (earlier !== undefined && sameMountInputs(earlier, body, frame, material)) {
+      if (handover !== undefined) handover.mount = earlier;
+      return { success: true, value: earlier.key };
+    }
+    const seated: IPrepareCoupledMountResult = prepareCoupledMount(body, material, preferred);
+    if (handover !== undefined && seated.success && !seated.warnings?.length) {
+      const { subject, shapes, seat, treads, domain, frame: pose } = material;
+      handover.mount = {
+        body,
+        preferred: frame,
+        support: { subject, shapes, seat, treads, domain, frame: pose },
+        key: seated.value,
+      };
+    }
+    return seated;
+  }
   const swings: Record<AutoMovieHumanSide, IAutoMovieAffordance | undefined> = {
     left: prepareMountHangSwing(
       support.affordances,
@@ -68,11 +93,7 @@ export function prepareMountHang(
     ),
   };
   if (swings.left === undefined || swings.right === undefined) {
-    const seated: IPrepareCoupledMountResult = prepareCoupledMount(
-      body,
-      support,
-      preferred,
-    );
+    const seated: IPrepareCoupledMountResult = fit(support);
     return seated.success
       ? {
           ...seated,
@@ -125,7 +146,7 @@ export function prepareMountHang(
       "rightUpperLeg",
       "rightLowerLeg",
       "rightFoot",
-    ])(prepareResolveHumanPosture(body)({ ...preferred, limbs: {} }).pose);
+    ])(prepareResolveHumanPosture(body)(preferred).pose);
     for (const side of SIDES) {
       if (leathers[side] === undefined) continue;
       // The leather as observed with its iron hanging at rest.
@@ -215,11 +236,7 @@ export function prepareMountHang(
       value: null,
       errors: [mountFootrestError(support, "the hung irons have no material seat")], warnings,
     };
-  const seated: IPrepareCoupledMountResult = prepareCoupledMount(
-    body,
-    hung,
-    preferred,
-  );
+  const seated: IPrepareCoupledMountResult = fit(hung);
   warnings.push(...(seated.warnings ?? []));
   return seated.success
     ? {

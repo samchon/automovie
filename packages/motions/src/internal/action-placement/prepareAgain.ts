@@ -27,7 +27,7 @@ export function prepareAgain(
   context: IAutoMovieMotionHumanActionContext,
   original: IAutoMovieMotionHumanPrepared,
   located: ReturnType<ReturnType<typeof prepareLocate>>,
-  { arms, seats }: IPreparePaceHumanMotionResults,
+  { arms, seats, mount }: IPreparePaceHumanMotionResults,
   attempted: boolean,
   locateFinding: (finding: IAutoMovieMotionError) => IAutoMovieMotionError,
   startTime: number,
@@ -38,7 +38,7 @@ export function prepareAgain(
     stops: readonly IAutoMovieMotionWeaponContact[],
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError> => {
     const handover: IPreparePaceHumanMotionHandover =
-      preparePaceHumanMotionHandover({ arms, seats });
+      preparePaceHumanMotionHandover({ arms, seats, mount });
     const { notice: _notice, ...settled } = settle(context);
     const prepared = readAuthoredHumanMotion({
       ...settled,
@@ -59,6 +59,8 @@ export function prepareAgain(
         });
 
     seats = undefined;
+    mount = undefined;
+    handover.mount = undefined;
     stationarySeatAdmissionRelease(handover);
     const warnings: IAutoMovieMotionError[] = [];
     for (const warning of prepared.warnings ?? []) {

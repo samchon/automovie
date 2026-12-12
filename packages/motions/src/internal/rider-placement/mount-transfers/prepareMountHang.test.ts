@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
+import { AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics } from "@automovie/engine";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieAffordance,
@@ -8,11 +9,15 @@ import type {
   IAutoMovieHumanCanonicalBody,
   IAutoMovieHumanParameters,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSeated,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBox,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -23,6 +28,11 @@ import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { MOTION_HUMAN_PEOPLE } from "../../test/people/MOTION_HUMAN_PEOPLE";
 import { AutoMovieMotionHumanBody } from "../../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
+import { handover } from "../../action-placement/prepare-pace-human-motion/handover";
+import { results } from "../../action-placement/prepare-pace-human-motion/results";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 import { prepareHumanTrunkPosePelvisPitch } from "../../trunk-posture/prepareHumanTrunkPosePelvisPitch";
@@ -76,6 +86,7 @@ function hangOnStockHorse(
   body: IAutoMovieMotionHumanBody,
   withoutTreads: boolean = false,
   obstructSwing: boolean = false,
+  placementPass?: ReturnType<typeof handover>,
 ): IPrepareMountHangResult {
   const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["value"] =
     requireArchetypeFixture(AutoMovieArchetypeHorse.create({}));
@@ -144,10 +155,10 @@ function hangOnStockHorse(
       final,
     });
   const end: IHumanMountOnFrameFrame = nominal(2);
-  return prepareMountHang(
+  const result: IPrepareMountHangResult = prepareMountHang(
     body,
     withoutTreads ? { ...material, affordances: [], shapes: [] } : material,
-    { ...end, limbs: {} },
+    end,
     (state: Readonly<Record<string, number>>): ReturnType<typeof prepareMountMaterialSeatContext> => {
       if (obstructSwing) {
         // Keep the opening plumb measurement. With no tread at rest, each
@@ -169,10 +180,62 @@ function hangOnStockHorse(
       }
       return prepareMountMaterialSeatContext(context, seat, finalFrame, state);
     },
+    placementPass,
   );
+  if (result.success) {
+    const hung: IPrepareMountMaterialSeatContext | undefined = requireMotionValue(
+      prepareMountMaterialSeatContext(context, seat, finalFrame, result.value.state),
+    );
+    assert.ok(hung);
+    const bones: IAutoMovieResolvedBones = preparePoseBones(body, [
+      "hips", "leftUpperLeg", "rightUpperLeg", "leftLowerLeg", "rightLowerLeg",
+      "leftFoot", "rightFoot", "leftToes", "rightToes",
+    ])(prepareResolveHumanPosture(body)(result.value.key.posture).pose);
+    const parts: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
+      prepareHumanColliderPlacement(body)(bones);
+    // Measure the displayed rider against the actual saddle and both irons.
+    // The fit's auxiliary bearing plates are absent from the posed horse.
+    for (const [id, side] of [
+      ["saddle", "hips"], ["stirrup-left", "left"], ["stirrup-right", "right"],
+    ] as const) {
+      const deck: IAutoMoviePhysicalShapeBox | undefined = hung.shapes.find(
+        (shape: IAutoMoviePhysicalShape): shape is IAutoMoviePhysicalShapeBox =>
+          shape.id === id && shape.kind === "box",
+      );
+      assert.ok(deck);
+      let gap: number = Infinity;
+      for (const part of parts)
+        for (const shape of part.shapes) {
+          const distance: number = AutoMovieEnginePhysics.prepareShapePairContact(
+            shape, deck,
+          )(part.pose, hung.frame).distance;
+          assert.ok(distance >= -AutoMovieEngineFilmTolerance.RIGID, `${part.bone} into ${id}: ${distance} m`);
+          if (side === "hips" ? part.bone === "hips" : part.bone === `${side}Foot` || part.bone === `${side}Toes`)
+            gap = Math.min(gap, distance);
+        }
+      assert.ok(gap <= AutoMovieEngineFilmTolerance.SITE, `${id} gap: ${gap} m`);
+    }
+  }
+  return result;
 }
 
 describe("prepareMountHang", (): void => {
+  test("passes a fitted key to the same placement and refuses missing metal on a later read", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("f-small");
+    const trial: ReturnType<typeof handover> = handover(undefined);
+    const first: IPrepareMountHangResult = hangOnStockHorse(body, false, false, trial);
+    assert.ok(first.success);
+    const placed: ReturnType<typeof handover> = handover(results(trial));
+    const second: IPrepareMountHangResult = hangOnStockHorse(body, false, false, placed);
+    assert.ok(second.success);
+    assert.ok(second.value.key === first.value.key, "the second placement repeated the fit");
+    const removed: IPrepareMountHangResult = hangOnStockHorse(
+      body, true, false, handover(results(placed)),
+    );
+    assert.ok(!removed.success);
+    assert.deepEqual(removed.errors.map(({ path }) => path), ["footrests.left", "footrests.right"]);
+  });
+
   test("reports the hinge finding and advice when an intermediate swing cannot be observed", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const result: IPrepareMountHangResult = hangOnStockHorse(body, false, true);
@@ -225,8 +288,8 @@ describe("prepareMountHang", (): void => {
     assert.equal(result.value.key.feet.right.planted, true);
   });
 
-  test("admits the stock standing horse mount for canonical m-average and f-small riders", async (): Promise<void> => {
-    for (const name of humanFixture.NAMES) {
+  for (const name of humanFixture.NAMES)
+    test(`retains the saddle and both stirrups for the canonical ${name} rider`, async (): Promise<void> => {
       const body: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
       const result: IPrepareMountHangResult = hangOnStockHorse(body);
       assert.ok(
@@ -235,6 +298,5 @@ describe("prepareMountHang", (): void => {
       );
       assert.equal(result.value.key.feet.left.planted, true, `${name} left`);
       assert.equal(result.value.key.feet.right.planted, true, `${name} right`);
-    }
-  });
+    });
 });

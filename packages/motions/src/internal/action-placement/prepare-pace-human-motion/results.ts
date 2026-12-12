@@ -6,5 +6,6 @@ export function results(handover: IPreparePaceHumanMotionHandover): IPreparePace
   return {
     arms: handover.last,
     seats: stationarySeatAdmissionResults(handover),
+    mount: handover.mount,
   };
 }

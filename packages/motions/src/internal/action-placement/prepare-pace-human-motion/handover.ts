@@ -17,6 +17,7 @@ export function handover(
     previous?.arms ?? [];
   return {
     ...stationarySeatAdmissionHandover(previous?.seats),
+    mount: previous?.mount,
     warm,
     last: [...warm],
     next: (): number => ordinal++,

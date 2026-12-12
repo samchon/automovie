@@ -219,9 +219,10 @@ export function HumanMountOnPlan(
       : prepareMountHang(
           body,
           material,
-          { ...end, limbs: {} },
+          end,
           (state: Readonly<Record<string, number>>) =>
             prepareMountMaterialSeatContext(context, seat, finalFrame, state),
+          context.handover,
         );
   // A seat without a material bearing sits on the nominal frame; only a
   // material seat that cannot hold the rider is refused.
