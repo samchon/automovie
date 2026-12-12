@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineGeometry,
+  type AutoMovieEngineImplicitSkinning,
   AutoMovieEngineKinematics,
   AutoMovieEngineSkinning,
 } from "@automovie/engine";
@@ -17,6 +18,7 @@ import type {
 
 import { HUMAN_VISEME_TONGUE_CONTACTS } from "./HUMAN_VISEME_TONGUE_CONTACTS";
 import type { IHumanVisemeTongueContact } from "./IHumanVisemeTongueContact";
+import { applyHumanSkinDisplacement } from "./applyHumanSkinDisplacement";
 import { fitHumanTongueContact } from "./fitHumanTongueContact";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 import { humanSpeechLining } from "./humanSpeechLining";
@@ -35,13 +37,11 @@ import { humanVisemeTongueLandmarks } from "./humanVisemeTongueLandmarks";
 export function prepareHumanTongueContacts(
   prepared: IAutoMovieHumanPreparedSkin,
   mouth: IAutoMovieHumanOralAnatomy,
+  tongue: IAutoMovieMesh,
+  project: AutoMovieEngineImplicitSkinning.IProjectMeshContact,
 ): void {
-  const part: IAutoMovieHumanPreparedSkinMouthPart | undefined =
-    prepared.mouthMeshes.find((p: IAutoMovieHumanPreparedSkinMouthPart): boolean =>
-      p.name === "mouth.tongue",
-    );
-  if (part === undefined || !prepared.owners.includes("mouth.sac")) return;
-  const tongue: IAutoMovieMesh = part.mesh;
+  // The contact support spans the full thickness, twice the screening length.
+  const radius: number = 2 * tongue.skin!.strain!.radii[0]!;
   const lining: IAutoMovieMesh = humanSpeechLining(prepared);
   const { skeleton, model, jointAxes, restFrames, restBones }: IAutoMovieHumanPreparedSkin = prepared;
   const resolve: ReturnType<typeof AutoMovieEngineKinematics.prepareResolvePose> =
@@ -57,6 +57,7 @@ export function prepareHumanTongueContacts(
   };
   function reader(mesh: IAutoMovieMesh): (
     pose: IAutoMoviePose, bones: readonly IAutoMovieResolvedBone[], name: string,
+    reconstruct?: AutoMovieEngineImplicitSkinning.IProjectMeshContact,
   ) => Float64Array {
     const skin: ReturnType<typeof AutoMovieEngineSkinning.prepareSkinMeshInto> =
       AutoMovieEngineSkinning.prepareSkinMeshInto(mesh, restBones, skeleton.helpers, jointAxes);
@@ -64,11 +65,18 @@ export function prepareHumanTongueContacts(
     const targets: IAutoMovieMeshMorphTarget[] = [...(mesh.targets ?? [])];
     const morph: ReturnType<typeof AutoMovieEngineSkinning.prepareMorphTargetWeights> =
       AutoMovieEngineSkinning.prepareMorphTargetWeights(targets);
-    return (pose: IAutoMoviePose, bones: readonly IAutoMovieResolvedBone[], name: string): Float64Array => {
+    return (
+      pose: IAutoMoviePose, bones: readonly IAutoMovieResolvedBone[], name: string,
+      reconstruct?: AutoMovieEngineImplicitSkinning.IProjectMeshContact,
+    ): Float64Array => {
       const weights: (number | undefined)[] = morph(pose);
+      const displacement: AutoMovieEngineImplicitSkinning.IDisplacement | undefined =
+        reconstruct?.(bones, weights, pose.helpers);
       const index: number = targets.findIndex((t: IAutoMovieMeshMorphTarget): boolean => t.name === name);
       if (index >= 0) weights[index] = 1;
-      return skin(bones, output, weights, pose.helpers);
+      skin(bones, output, weights, pose.helpers);
+      if (displacement) applyHumanSkinDisplacement(output, displacement);
+      return output;
     };
   }
   const surface: ReturnType<typeof reader> = reader(lining);
@@ -106,10 +114,10 @@ export function prepareHumanTongueContacts(
       tongue, name, shape, vertices, original: targets[index],
       carried, tip: contact.point === "tip",
       teeth: contact.place === "edge" ? incisors?.(pose, bones, name) : undefined,
-      posed: articulate(pose, bones, name),
+      posed: articulate(pose, bones, name, project),
       matrices: jacobian(bones, vertices, matrices, pose.helpers),
       point: points[contact.point], target: places[contact.place],
-      radius: (mouth.tongue.dorsum - mouth.tongue.floor) / 1000,
+      radius,
       query: AutoMovieEngineGeometry.createSignedMeshQuery(
         { positions: Array.from(posed), indices: lining.indices, normals: null, uvs: null, skin: null },
         { boundary: "open" },

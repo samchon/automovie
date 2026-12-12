@@ -1,11 +1,15 @@
 import { AutoMovieEngineImplicitSkinning } from "@automovie/engine";
 import type {
   IAutoMovieHumanMaterialCoordinate,
+  IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieHumanSkinInstance,
+  IAutoMovieMesh,
 } from "@automovie/interface";
 
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
+import { prepareHumanTongueContacts } from "./prepareHumanTongueContacts";
 import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
 
 /**
@@ -13,9 +17,12 @@ import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
  *
  * The indexed body supplies the material charts and the rest contact fields.
  * Instances share those tables and each owns its posed contact workspace.
+ * Cold preparation supplies the mouth to bake consonants with the same
+ * surface operator. Decoded skins already contain those targets.
  */
 export function restoreHumanSkin(
   data: Omit<IAutoMovieHumanPreparedSkin, "coordinate" | "locate" | "instantiate">,
+  mouth?: IAutoMovieHumanOralAnatomy,
 ): IAutoMovieHumanPreparedSkin {
   const { bodyMesh, coordinates, owners } = data;
   if (bodyMesh.indices === null)
@@ -28,6 +35,15 @@ export function restoreHumanSkin(
           data.restBones,
           data.skeleton.helpers ?? [],
           data.jointAxes,
+        );
+  const tongue: IAutoMovieMesh | undefined = data.mouthMeshes.find(
+    (part: IAutoMovieHumanPreparedSkinMouthPart): boolean => part.name === "mouth.tongue",
+  )?.mesh;
+  const strain: AutoMovieEngineImplicitSkinning.IMeshContact | undefined =
+    tongue?.skin?.strain === undefined
+      ? undefined
+      : AutoMovieEngineImplicitSkinning.prepareMeshContact(
+          tongue, data.restBones, data.skeleton.helpers, data.jointAxes,
         );
   const prepared: IAutoMovieHumanPreparedSkin = {
     ...data,
@@ -44,8 +60,10 @@ export function restoreHumanSkin(
       indices: bodyMesh.indices,
     }),
     instantiate(): IAutoMovieHumanSkinInstance {
-      return createHumanSkinInstance(prepared, contact?.instantiate());
+      return createHumanSkinInstance(prepared, contact?.instantiate(), strain);
     },
   };
+  if (mouth && tongue && strain && owners.includes("mouth.sac"))
+    prepareHumanTongueContacts(prepared, mouth, tongue, strain.instantiate());
   return prepared;
 }

@@ -35,6 +35,7 @@ import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import { buildHumanCaptureVisemeMatrix } from "../../../capture/buildHumanCaptureVisemeMatrix";
+import { HUMAN_CAPTURE_TONGUE_POSES } from "../../../capture/HUMAN_CAPTURE_TONGUE_POSES";
 import { HUMAN_CAPTURE_VISEMES } from "../../../capture/viseme/HUMAN_CAPTURE_VISEMES";
 import { prepareHumanVisemeInspection } from "../../../capture/viseme/prepareHumanVisemeInspection";
 import { prepareHumanSkin } from "../../skin-rig/prepareHumanSkin";
@@ -44,6 +45,7 @@ import { HUMAN_MOUTH_CLOSED } from "../mouth/HUMAN_MOUTH_CLOSED";
 import { humanMouthContactAt } from "../mouth/humanMouthContactAt";
 import { humanMouthVestibuleWall } from "../mouth/humanMouthVestibuleWall";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
+import { humanTonguePosePrepare } from "../tongue-pose/humanTonguePosePrepare";
 import type { IHumanMouthConstructionParams } from "./IHumanMouthConstructionParams";
 import type { IHumanMouthPlacement } from "./IHumanMouthPlacement";
 import type { IHumanMouthPiece } from "./IHumanMouthPiece";
@@ -686,6 +688,34 @@ describe("cutHumanMouth", (): void => {
         assert.ok(update.success);
         const count: number = measure(probe.partPositions("mouth.tongue")).crossings.length;
         if (count) violations.push(`${viseme} crosses ${count} triangle pairs`);
+      }
+    } finally {
+      probe.dispose();
+    }
+    assert.deepEqual(violations, []);
+  });
+
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification Apply each isolated articulation through the prepared helper chain without speech correctives.
+   * @evidence contracts/development/testing.md#independent-expectations The two faces of the same material tongue cannot pass through one another. The geometric query ignores triangles sharing a vertex.
+   */
+  test("isolated tongue controls preserve the closed surface", (): void => {
+    const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
+    const tongue: IAutoMovieMesh = skin.mouthMeshes.find(
+      (part: IAutoMovieHumanPreparedSkinMouthPart): boolean => part.name === "mouth.tongue",
+    )!.mesh;
+    const measure: ReturnType<typeof Crossing.prepareSelf> = Crossing.prepareSelf(tongue);
+    const articulate: ReturnType<typeof humanTonguePosePrepare> = humanTonguePosePrepare(skin);
+    const probe: IAutoMovieHumanSkinInstance = skin.instantiate();
+    const violations: string[] = [];
+    try {
+      for (const entry of HUMAN_CAPTURE_TONGUE_POSES) {
+        const update: IAutoMovieHumanSkinInstanceUpdateResult = probe.applyPose({
+          skeleton: skin.skeleton.id, root: null, joints: [], helpers: articulate(entry.tongue),
+        });
+        assert.ok(update.success);
+        const count: number = measure(probe.partPositions("mouth.tongue")).crossings.length;
+        if (count) violations.push(`${entry.name} crosses ${count} triangle pairs`);
       }
     } finally {
       probe.dispose();

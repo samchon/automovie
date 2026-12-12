@@ -35,6 +35,8 @@ import type {
   IAutoMovieVisemeJoint,
 } from "@automovie/interface";
 
+import { applyHumanSkinDisplacement } from "./applyHumanSkinDisplacement";
+
 /** An eye or mouth part's posed positions, cached per pose revision. */
 interface IPosedPart {
   /** The pose revision `buffer` holds, or -1 before the first read. */
@@ -66,6 +68,7 @@ interface IPosedPart {
 export function createHumanSkinInstance(
   prepared: IAutoMovieHumanPreparedSkin,
   contact: AutoMovieEngineImplicitSkinning.IProjectMeshContact | undefined,
+  tongue?: AutoMovieEngineImplicitSkinning.IMeshContact,
 ): IAutoMovieHumanSkinInstance {
   const bonesByName: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map(
     prepared.skeleton.bones.map(
@@ -198,6 +201,9 @@ export function createHumanSkinInstance(
         part.mesh.targets ?? [];
       const readPartMorphs =
         AutoMovieEngineSkinning.prepareMorphTargetWeights(partTargets);
+      const strain: AutoMovieEngineImplicitSkinning.IMeshContact | undefined =
+        part.name === "mouth.tongue" ? tongue : undefined;
+      let project: AutoMovieEngineImplicitSkinning.IProjectMeshContact | undefined;
       return [
         part.name,
         {
@@ -205,6 +211,8 @@ export function createHumanSkinInstance(
           buffer: new Float64Array(part.mesh.positions.length),
           pose: (out: Float64Array): void => {
             const morphs: (number | undefined)[] = readPartMorphs(cachedPlaced);
+            const displacement: AutoMovieEngineImplicitSkinning.IDisplacement | undefined =
+              strain && (project ??= strain.instantiate())(cachedBones, morphs, cachedPlaced.helpers);
             partTargets.forEach(
               (target: IAutoMovieMeshMorphTarget, index: number): void => {
                 const value: number | undefined = resolvedWeights.get(target.name);
@@ -213,6 +221,7 @@ export function createHumanSkinInstance(
               },
             );
             skin(cachedBones, out, morphs, cachedPlaced.helpers);
+            if (displacement) applyHumanSkinDisplacement(out, displacement);
           },
         },
       ];
@@ -275,13 +284,7 @@ export function createHumanSkinInstance(
     skinInto(cachedBones, positionBuffer!, cachedMorphs, cachedPlaced.helpers);
     // The multi-joint contacts move the skinned vertices onto their creases,
     // as render skins the same displacement from rest.
-    if (displacement !== undefined) {
-      const { vertices, shifts } = displacement;
-      vertices.forEach((v: number, at: number): void => {
-        for (let k: number = 0; k < 3; ++k)
-          positionBuffer![3 * v + k] = positionBuffer![3 * v + k]! + shifts[3 * at + k]!;
-      });
-    }
+    if (displacement) applyHumanSkinDisplacement(positionBuffer!, displacement);
     cachedRevision = poseRevision;
   }
 

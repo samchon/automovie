@@ -15,3 +15,11 @@ Each section's angular bins describe variation around its station mean. The sect
 Derived. Interpolate the station mean linearly and multiply by one plus the angular deviation from that mean. The two adjacent phase bins carry deviations of their phase means divided by the joint's overall mean, less one. Interpolate these deviations periodically with the quintic. Reflection reverses the bins around the vertical axis. A symmetric turn then gives the same tangent on either side of the dorsum through the [four-slot projection](sparsemax.md).
 
 ESTIMATE. Use the station mean alone at each pole because the measurements supply no direction there. Increase the angular contribution from zero to one with the quintic over the distance to the nearest interior bin centre. The donor's station axis can extend past the recipient's root, so only centres strictly inside the tongue bound these intervals. The product of marginal means approximates the unknown joint distribution.
+
+## Posed surface
+
+The polar limit makes each pole continuous. Between the poles, the four retained influences can still change sharply across a triangle. Under isolated articulation the resulting surface crossed itself even with a smooth angular interpolant.
+
+Apply the [screened surface reconstruction](posed-surface-strain.md) to the helper motion before fitting the consonants. This uses the same edge differences as the local frames in libigl's ARAP solve, with the frames supplied by the skinning maps. The rigid jaw sample has zero differential residual. Subtracting the reconstructed articulated sample from the desired contact surface leaves the speech target to encode only the remaining correction.
+
+ESTIMATE. Use half the rest distance from the tongue floor to its dorsum as the screening length. All helpers and the jaw act on the same muscular volume. Use the shared geometric stretch target of two. Neither value is a measured material property of the tongue. Check crossings on the resulting triangles independently of stretch.
