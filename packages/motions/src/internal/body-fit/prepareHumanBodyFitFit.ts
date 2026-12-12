@@ -47,6 +47,7 @@ import {
 import { prepareHumanBodyFitFloorRows } from "./prepareHumanBodyFitFloorRows";
 import { prepareHumanBodyFitMerit } from "./prepareHumanBodyFitMerit";
 import { prepareHumanBodyFitRows } from "./prepareHumanBodyFitRows";
+import { prepareHumanBodyFitRowsLow } from "./prepareHumanBodyFitRowsLow";
 import { HUMAN_FIT_VARIABLES_BODY } from "./variables/HUMAN_FIT_VARIABLES_BODY";
 import { humanFitVariablesUnit } from "./variables/humanFitVariablesUnit";
 import { humanFitVariablesWeight } from "./variables/humanFitVariablesWeight";
@@ -92,8 +93,10 @@ export function prepareHumanBodyFitFit(
     exterior === undefined
       ? undefined
       : prepareHumanFitExteriorRow({ units, index }, jacobian.moves, exterior.bones, HUMAN_BODY_FIT_MM);
+  const low: ReturnType<typeof prepareHumanBodyFitRowsLow> =
+    prepareHumanBodyFitRowsLow(units, body.colliders.bones, jacobian.moves);
   const floorRows: ReturnType<typeof prepareHumanBodyFitFloorRows> =
-    prepareHumanBodyFitFloorRows({ units, index });
+    prepareHumanBodyFitFloorRows(index, low);
   const pairRows: readonly ReturnType<typeof prepareHumanFitPairRow>[] =
     pairs.map((pair: IHumanFitPairsPair) =>
       prepareHumanFitPairRow(
@@ -165,6 +168,7 @@ export function prepareHumanBodyFitFit(
         ...(props.centre === undefined ? {} : { centre: props.centre }),
       },
       jacobian.moves,
+      low,
     );
 
     let evaluate: (x: Float64Array) => IEvaluation = merit.evaluate;
@@ -223,14 +227,18 @@ export function prepareHumanBodyFitFit(
         price: coefficient,
         touching: e.touching,
       };
-      const near: boolean[] = at.heights.map((h: number, c: number): boolean => {
-        const low: number = at.lows[at.of[c]!]!;
-        return h < 0 || (low <= NEAR && h <= low + HUMAN_FOOT_BEARING);
-      });
-      for (const c of e.touching) near[c] = false;
-      const rowed: number[] = near.flatMap(
-        (floored: boolean, c: number): number[] => (floored ? [c] : []),
-      );
+      const touching: Set<number> = new Set(e.touching);
+      const rowed: number[] = [];
+      for (let c: number = 0; c < at.heights.length; ++c) {
+        const height: number = at.heights[c]!;
+        const bottom: number = at.lows[at.of[c]!]!;
+        if (
+          (height < 0 ||
+            (bottom <= NEAR && height <= bottom + HUMAN_FOOT_BEARING)) &&
+          !touching.has(c)
+        )
+          rowed.push(c);
+      }
       const rows: IAutoMovieMotionHumanQuadraticProgram.IRow[] = [
         ...stepRows(step),
         ...floorRows(step, rowed),
@@ -294,7 +302,7 @@ export function prepareHumanBodyFitFit(
   > = prepareHumanSequentialConvexMinimise(
     problem,
     HUMAN_BODY_FIT_SEQUENTIAL_CONVEX,
-  )(vector(props.start ?? posture));
+  )(props.start === undefined ? key : vector(props.start));
     const r: IHumanBodyFitRowsReading = solved.evaluation.r;
     let exteriorClear: boolean = true;
     let closest: IHumanFitExteriorPair | undefined;

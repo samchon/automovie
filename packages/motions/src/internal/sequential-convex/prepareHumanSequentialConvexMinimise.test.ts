@@ -23,6 +23,48 @@ const PARAMETERS: IAutoMovieMotionHumanSequentialConvex.IParameters = {
 };
 
 describe("prepareHumanSequentialConvexMinimise", () => {
+  test("reuses the model on rejected trials and accepts the exact improvement threshold", () => {
+    // Ceres 70d6efc7, evaluation_callback_test.cc, WithTrustRegionMinimizer
+    // counts exact and derivative evaluations separately. For x^4 at one,
+    // steps of -4 and -2 fail. The step of -1 gains one against a predicted
+    // four, exactly the acceptance threshold. At zero the model is flat.
+    const readings: number[] = [];
+    const models: number[] = [];
+    type Reading = IAutoMovieMotionHumanSequentialConvex.IEvaluation;
+    type Model = IAutoMovieMotionHumanSequentialConvex.IModel<number>;
+    type Step = IAutoMovieMotionHumanSequentialConvex.IStep<number>;
+    type Result = IAutoMovieMotionHumanSequentialConvex.IResult<number, Reading>;
+    const minimise: (start: number) => Result = prepareHumanSequentialConvexMinimise<number, Reading>(
+      {
+        closest: (x: number): number => x,
+        evaluate: (x: number): Reading => {
+          readings.push(x);
+          return { objective: x ** 4, violation: 0, greatest: 0 };
+        },
+        convexify: (x: number, current: Reading): Model => {
+          models.push(x);
+          const slope: number = 4 * x ** 3;
+          return {
+            solve: (box: number): Step => {
+              const step: number = -box * Math.sign(slope);
+              return {
+                trial: x + step,
+                merit: current.objective + step * slope,
+                failed: false,
+              };
+            },
+          };
+        },
+      },
+      { ...PARAMETERS, trustBoxSize: 4 },
+    );
+    const result: Result = minimise(1);
+    assert.equal(result.status, "converged");
+    assert.equal(result.evaluation.objective, 0);
+    assert.deepEqual(readings, [1, -3, -1, 0]);
+    assert.deepEqual(models, [1, 0]);
+  });
+
   test("clamps the start to closest feasible point and converges to the analytic minimum of (x - 3)^2", () => {
     const minimise = prepareHumanSequentialConvexMinimise<
       number,

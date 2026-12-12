@@ -15,7 +15,7 @@ import { prepareHumanFitBalanceSlopes } from "./balance/prepareHumanFitBalanceSl
 import { prepareHumanFitBalanceVelocities } from "./balance/prepareHumanFitBalanceVelocities";
 import { prepareHumanFitGoalsRows } from "./goals/prepareHumanFitGoalsRows";
 import type { Live } from "./prepare-human-body-fit-rows/Live";
-import { prepareHumanBodyFitRowsLow } from "./prepareHumanBodyFitRowsLow";
+import type { prepareHumanBodyFitRowsLow } from "./prepareHumanBodyFitRowsLow";
 
 /**
  * Build the contact, target and balance rows for a fit step.
@@ -25,6 +25,7 @@ import { prepareHumanBodyFitRowsLow } from "./prepareHumanBodyFitRowsLow";
 export function prepareHumanBodyFitRows(
   fixed: Omit<IHumanBodyFitRowsStep, Live>,
   moves: readonly IAutoMovieMotionHumanJacobian.IMotion["moves"][],
+  low: ReturnType<typeof prepareHumanBodyFitRowsLow>,
 ): (step: Pick<IHumanBodyFitRowsStep, Live>) => IHumanBodyFitRowsRead[] {
   const all: readonly number[] = fixed.index;
   const targetRows: ReturnType<typeof prepareHumanFitTargetsRows> =
@@ -33,8 +34,6 @@ export function prepareHumanBodyFitRows(
     prepareHumanFitGoalsRows(fixed, moves, HUMAN_BODY_FIT_MM);
   const velocities: ReturnType<typeof prepareHumanFitBalanceVelocities> =
     prepareHumanFitBalanceVelocities(fixed.body, moves);
-  const low: ReturnType<typeof prepareHumanBodyFitRowsLow> =
-    prepareHumanBodyFitRowsLow(fixed);
   const slopes: ReturnType<typeof prepareHumanFitBalanceSlopes> =
     prepareHumanFitBalanceSlopes(fixed.body);
   return (
