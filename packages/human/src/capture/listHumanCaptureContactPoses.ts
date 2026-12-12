@@ -1,7 +1,4 @@
 import type {
-  AutoMovieClinicalAxis,
-  AutoMovieHumanoidBone,
-  IAutoMovieAngleRange,
   IAutoMovieBone,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
@@ -9,6 +6,7 @@ import type {
 import type { IHumanSelfContactDeclaration } from "../internal/self-contact/IHumanSelfContactDeclaration";
 import { captureJointPose } from "./captureJointPose";
 import type { IHumanCaptureContactPose } from "./IHumanCaptureContactPose";
+import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
 
 /**
  * List the poses of `f1@contact-matrix` (#5093): neutral, the arms adducted,
@@ -37,18 +35,7 @@ export function listHumanCaptureContactPoses(
   skeleton: Pick<IAutoMovieSkeleton, "bones">,
   visemes: readonly string[],
 ): IHumanCaptureContactPose[] {
-  const limit = (
-    bone: AutoMovieHumanoidBone,
-    axis: AutoMovieClinicalAxis,
-    end: "min" | "max",
-  ): number => {
-    const range: IAutoMovieAngleRange | null | undefined = skeleton.bones.find(
-      (candidate: IAutoMovieBone): boolean => candidate.bone === bone,
-    )?.constraint?.[axis];
-    if (range === null || range === undefined)
-      throw new Error(`The skeleton bounds no ${axis} of ${bone}.`);
-    return range[end];
-  };
+  const limit = prepareHumanCaptureLimit(skeleton);
   const touch = (
     a: string,
     b: string,
