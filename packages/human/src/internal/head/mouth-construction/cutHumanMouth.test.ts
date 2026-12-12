@@ -270,6 +270,7 @@ function aperture(made: ICut): number[] | null {
 
 describe("cutHumanMouth", (): void => {
   const made: ICut = cut();
+  const parts: IAutoMovieViewPart[] = humanMouthParts(made.mouth.mouth, PARAMS.partStepMm);
 
   /**
    * @evidence contracts/development/testing.md#independent-expectations The vestibule must leave a lining thickness in front of the attached gum. Measure from the surface of the built gum at each anterior tooth, independent of the rail's sweep.
@@ -381,7 +382,7 @@ describe("cutHumanMouth", (): void => {
     made.surface.forEach((s: string, t: number): void => void (s === "face" ? skin : lining).push(t));
     // Behind the skin: a ray forward leaves through the face once. It turns away from the contact line, as a ray along
     // it can thread the closed slit's hundredths of a millimetre between the lips.
-    for (const part of humanMouthParts(made.mouth.mouth, PARAMS.partStepMm)) {
+    for (const part of parts) {
       const surface: IAutoMovieSolidSurface = AutoMovieEngineViewLoft.create(part).surface!;
       const first: number = part.stations[0]!;
       const last: number = part.stations.at(-1)!;
@@ -408,30 +409,22 @@ describe("cutHumanMouth", (): void => {
     }
   });
 
-  /**
-   * Inspect each realized part through the opening and at every isolated viseme.
-   * Before binding the attached gum the synthetic head's upper gum cut
-   * 2.622 mm into the lining at rest and 10.557 mm at full opening.
-   * The uncorrected kk lifted 4,009 tongue vertices through the lining.
-   * PP left the two lips 6.741 mm apart.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The synthetic head's known globe landmark registers its skeleton. The probe reports millimetres inside the tissue and counts hits at the rim where the sign is ambiguous.
-   * @evidence contracts/development/testing.md#behavioral-verification The test skins the cut wall and its actual mouth pieces. It exercises the jaw turn and its driven corrective at five positions without rendering or whole-body contact.
-   * @evidence contracts/development/testing.md#independent-expectations A point on the inside of the air-facing lining has nonnegative signed distance. Each angle must satisfy the same condition, independently of the fitting or skin weights.
-   */
-  test("the mouth contains the teeth and tongue through opening and speech", async (): Promise<void> => {
+  // Only the immutable skin is shared. Each case poses its own instance.
+  let prepared: IAutoMovieHumanPreparedSkin | undefined;
+  function prepareMouth(): IAutoMovieHumanPreparedSkin {
+    if (prepared !== undefined) return prepared;
     // Place the synthetic skeleton's eyes on this head's globe landmarks.
     const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
     const offset: AutoMovieVector3Tuple = Vector.sub(PLACEMENT.point("globe"), frames.get("eye")!.origin);
     for (const frame of frames.values()) frame.origin = Vector.add(frame.origin, offset);
-    const parts: IAutoMovieViewPart[] = humanMouthParts(made.mouth.mouth, PARAMS.partStepMm);
     const pieces: Map<string, IMouthPiece> = new Map();
     for (const part of parts) {
-      const { mesh }: IAutoMovieConstructionRealization.IRealization =
+      const { mesh, diagnostics }: IAutoMovieConstructionRealization.IRealization =
         AutoMovieEngineConstruction.realize(
           { name: part.name, root: { type: "source", name: part.name, source: part.name } },
           { chord: PARAMS.partChordMm / 1000, sources: new Map([[part.name, part]]) },
         );
+      assert.deepEqual(diagnostics, [], part.name);
       const name: string = part.name.startsWith("mouth.tooth.")
         ? `mouth.teeth.${part.name.split(".")[2]}`
         : part.name;
@@ -441,7 +434,7 @@ describe("cutHumanMouth", (): void => {
       for (const position of mesh.positions) piece.positions.push(position);
       pieces.set(name, piece);
     }
-    const skin: IAutoMovieHumanPreparedSkin = prepareHumanSkin(made.real.mesh, frames, {
+    prepared = prepareHumanSkin(made.real.mesh, frames, {
       mouth: made.mouth.mouth,
       mouthPieces: [...pieces.values()],
       faceLandmarks: {
@@ -461,24 +454,108 @@ describe("cutHumanMouth", (): void => {
       },
       contact: false,
     });
+    return prepared;
+  }
+
+  function openingLimit(skin: IAutoMovieHumanPreparedSkin): number {
+    return skin.skeleton.bones.find(
+      (bone: IAutoMovieBone): boolean => bone.bone === "jaw",
+    )!.constraint!.flexion!.max;
+  }
+
+  /**
+   * Inspect each realized part through the opening and at every isolated viseme.
+   * Before binding the attached gum the synthetic head's upper gum cut
+   * 2.622 mm into the lining at rest and 10.557 mm at full opening.
+   * The uncorrected kk lifted 4,009 tongue vertices through the lining.
+   * PP left the two lips 6.741 mm apart.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The synthetic head's known globe landmark registers its skeleton. The probe reports millimetres inside the tissue and counts hits at the rim where the sign is ambiguous.
+   * @evidence contracts/development/testing.md#behavioral-verification The test skins the cut wall and its actual mouth pieces. It exercises the jaw turn and its driven corrective at five positions without rendering or whole-body contact.
+   * @evidence contracts/development/testing.md#independent-expectations A point on the inside of the air-facing lining has nonnegative signed distance. Each angle must satisfy the same condition, independently of the fitting or skin weights.
+   */
+  test.each([0, 0.25, 0.5, 0.75, 1])("the oral lining contains every part at opening fraction %s", (share: number): void => {
+    const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
+    const flexion: number = openingLimit(skin) * share;
     const lining: ReturnType<typeof prepareHumanMouthLiningQuery> = prepareHumanMouthLiningQuery(skin);
     const liningFaces: number[] = [];
     made.surface.forEach((name: string, t: number): void => {
       if (name !== "face") liningFaces.push(t);
     });
-    const limit: number = skin.skeleton.bones.find(
-      (bone: IAutoMovieBone): boolean => bone.bone === "jaw",
-    )!.constraint!.flexion!.max;
     const probe: IAutoMovieHumanSkinInstance = skin.instantiate();
     const violations: string[] = [];
     const arch: [number, number][] = humanMouthLingualCurve(made.mouth.mouth.teeth);
     const jaw: IAutoMovieVector3 = probe.resolvedBones().find(
       (bone: IAutoMovieResolvedBone): boolean => bone.bone === "jaw",
     )!.worldPosition;
-    /**
-     * @evidence contracts/development/testing.md#behavioral-verification Follow the actual lower lip through the largest opening and project it in each production camera.
-     * @evidence contracts/development/testing.md#independent-expectations The central lower vermilion border must be inside the image square, in normalized device coordinates.
-     */
+    try {
+      const update: IAutoMovieHumanSkinInstanceUpdateResult = probe.patch({
+        joints: [{ bone: "jaw", flexion, abduction: 0, twist: 0 }],
+      });
+      assert.ok(update.success);
+      const read: ReturnType<typeof lining> = lining(probe.positions());
+      // Undo the common rotation about -Z. The tongue and the lower
+      // incisors should remain on the same side of the lingual curve
+      // throughout an opening without tongue articulation.
+      const angle: number = flexion * Math.PI / 180;
+      const c: number = Math.cos(angle);
+      const s: number = Math.sin(angle);
+      for (const { name } of skin.mouthMeshes) {
+        const posed: Float64Array = probe.partPositions(name);
+        let penetration: number = 0;
+        let witness: number = -1;
+        let surface: readonly number[] = [];
+        let triangle: number = -1;
+        let boundary: number = 0;
+        let pastArch: number = 0;
+        for (let i: number = 0; i < posed.length; i += 3) {
+          const hit: IAutoMovieSignedMeshQueryHit = read([posed[i]!, posed[i + 1]!, posed[i + 2]!]);
+          if (name === "mouth.tongue") {
+            const x: number = 1000 * (jaw.x + c * (posed[i]! - jaw.x) - s * (posed[i + 1]! - jaw.y));
+            const z: number = 1000 * Math.abs(posed[i + 2]!);
+            if (x > arch.at(-1)![0]) ++pastArch;
+            else if (x >= arch[0]![0]) {
+              const k: number = arch.findIndex(([depth]: [number, number]): boolean => depth >= x);
+              const [x0, z0]: [number, number] = arch[Math.max(0, k - 1)]!;
+              const [x1, z1]: [number, number] = arch[Math.max(1, k)]!;
+              if (z >= z0 + (z1 - z0) * (x - x0) / (x1 - x0)) ++pastArch;
+            }
+          }
+          if (hit.boundary) ++boundary;
+          else if (-1000 * hit.signedDistance > penetration) {
+            penetration = -1000 * hit.signedDistance;
+            witness = i;
+            surface = hit.point;
+            triangle = liningFaces[hit.triangle]!;
+          }
+        }
+        if (pastArch > 0) violations.push(`${pastArch} tongue vertices past the arch at ${flexion} degrees`);
+        if (boundary > 0) violations.push(`${name}: ${boundary} at the open rim`);
+        if (penetration > 0) {
+          const point: string = Array.from(
+            posed.subarray(witness, witness + 3),
+            (x: number): string => (1000 * x).toFixed(2),
+          ).join(", ");
+          const wall: string = surface.map((x: number): string => (1000 * x).toFixed(2)).join(", ");
+          const v: number = made.real.mesh.indices[3 * triangle]!;
+          const rest: string = made.point(v).map((x: number): string => x.toFixed(2)).join(", ");
+          violations.push(`${name} at ${flexion.toFixed(1)} degrees: ${penetration.toFixed(3)} mm at [${point}] against ${made.surface[triangle]} [${wall}], first corner at rest [${rest}]`);
+        }
+      }
+    } finally {
+      probe.dispose();
+    }
+    assert.deepEqual(violations, []);
+  });
+
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification Follow the actual lower lip through the largest opening and project it in each production camera.
+   * @evidence contracts/development/testing.md#independent-expectations The central lower vermilion border must be inside the image square, in normalized device coordinates.
+   */
+  test("all four speech cameras include the lower lip at maximum opening", async (): Promise<void> => {
+    const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
+    const flexion: number = openingLimit(skin);
+    const violations: string[] = [];
     const border: THREE.Vector3 = new THREE.Vector3().fromArray(
       PLACEMENT.point("labraleInferius"),
     ).multiplyScalar(0.001);
@@ -491,95 +568,49 @@ describe("cutHumanMouth", (): void => {
         distance = d;
       }
     }
+    const probe: IAutoMovieHumanSkinInstance = skin.instantiate();
     try {
-      for (const flexion of [0, limit / 4, limit / 2, 3 * limit / 4, limit]) {
-        const update: IAutoMovieHumanSkinInstanceUpdateResult = probe.patch({
-          joints: [{ bone: "jaw", flexion, abduction: 0, twist: 0 }],
-        });
-        assert.ok(update.success);
-        if (flexion === limit) {
-          const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(skin.model);
-          const instance: IAutoMovieRenderModelInstance = template.instantiate(skin.jointAxes, skin.restFrames);
-          const root: THREE.Group = new THREE.Group();
-          root.rotation.y = -Math.PI / 2;
-          root.add(instance.model.object);
-          const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(35, 1, 0.05, 20);
-          const matrix: IAutoMovieRenderDrawScene = buildHumanCaptureVisemeMatrix({
-            person: "face", prepared: skin, mouth: made.mouth.mouth, instance,
-            root, camera, scene: new THREE.Scene().add(root), raster: 128,
-            dispose: (): void => {
-              instance.dispose();
-              template.dispose();
-            },
-          });
-          try {
-            const views = matrix.instants!.filter((frame) => frame.label.startsWith("maximum opening"));
-            assert.equal(views.length, 4);
-            for (const frame of views) {
-              await matrix.seek(frame.seconds);
-              const projected: THREE.Vector3 = root.localToWorld(
-                new THREE.Vector3().fromArray(probe.positions(), nearest),
-              ).project(camera);
-              if (Math.max(Math.abs(projected.x), Math.abs(projected.y)) >= 1)
-                violations.push(`${frame.label} clips the lip at ${projected.x}, ${projected.y}`);
-            }
-          } finally {
-            matrix.dispose();
-          }
+      const update: IAutoMovieHumanSkinInstanceUpdateResult = probe.patch({
+        joints: [{ bone: "jaw", flexion, abduction: 0, twist: 0 }],
+      });
+      assert.ok(update.success);
+      const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(skin.model);
+      const instance: IAutoMovieRenderModelInstance = template.instantiate(skin.jointAxes, skin.restFrames);
+      const root: THREE.Group = new THREE.Group();
+      root.rotation.y = -Math.PI / 2;
+      root.add(instance.model.object);
+      const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(35, 1, 0.05, 20);
+      const matrix: IAutoMovieRenderDrawScene = buildHumanCaptureVisemeMatrix({
+        person: "face", prepared: skin, mouth: made.mouth.mouth, instance,
+        root, camera, scene: new THREE.Scene().add(root), raster: 128,
+        dispose: (): void => {
+          instance.dispose();
+          template.dispose();
+        },
+      });
+      try {
+        const views = matrix.instants!.filter((frame) => frame.label.startsWith("maximum opening"));
+        assert.equal(views.length, 4);
+        for (const frame of views) {
+          await matrix.seek(frame.seconds);
+          const projected: THREE.Vector3 = root.localToWorld(
+            new THREE.Vector3().fromArray(probe.positions(), nearest),
+          ).project(camera);
+          if (Math.max(Math.abs(projected.x), Math.abs(projected.y)) >= 1)
+            violations.push(`${frame.label} clips the lip at ${projected.x}, ${projected.y}`);
         }
-        const read: ReturnType<typeof lining> = lining(probe.positions());
-        // Undo the common rotation about -Z. The tongue and the lower
-        // incisors should remain on the same side of the lingual curve
-        // throughout an opening without tongue articulation.
-        const angle: number = flexion * Math.PI / 180;
-        const c: number = Math.cos(angle);
-        const s: number = Math.sin(angle);
-        for (const name of pieces.keys()) {
-          const posed: Float64Array = probe.partPositions(name);
-          let penetration: number = 0;
-          let witness: number = -1;
-          let surface: readonly number[] = [];
-          let triangle: number = -1;
-          let boundary: number = 0;
-          let pastArch: number = 0;
-          for (let i: number = 0; i < posed.length; i += 3) {
-            const hit: IAutoMovieSignedMeshQueryHit = read([posed[i]!, posed[i + 1]!, posed[i + 2]!]);
-            if (name === "mouth.tongue") {
-              const x: number = 1000 * (jaw.x + c * (posed[i]! - jaw.x) - s * (posed[i + 1]! - jaw.y));
-              const z: number = 1000 * Math.abs(posed[i + 2]!);
-              if (x > arch.at(-1)![0]) ++pastArch;
-              else if (x >= arch[0]![0]) {
-                const k: number = arch.findIndex(([depth]: [number, number]): boolean => depth >= x);
-                const [x0, z0]: [number, number] = arch[Math.max(0, k - 1)]!;
-                const [x1, z1]: [number, number] = arch[Math.max(1, k)]!;
-                if (z >= z0 + (z1 - z0) * (x - x0) / (x1 - x0)) ++pastArch;
-              }
-            }
-            if (hit.boundary) ++boundary;
-            else if (-1000 * hit.signedDistance > penetration) {
-              penetration = -1000 * hit.signedDistance;
-              witness = i;
-              surface = hit.point;
-              triangle = liningFaces[hit.triangle]!;
-            }
-          }
-          if (pastArch > 0) violations.push(`${pastArch} tongue vertices past the arch at ${flexion} degrees`);
-          if (boundary > 0) violations.push(`${name}: ${boundary} at the open rim`);
-          if (penetration > 0) {
-            const point: string = Array.from(
-              posed.subarray(witness, witness + 3),
-              (x: number): string => (1000 * x).toFixed(2),
-            ).join(", ");
-            const wall: string = surface.map((x: number): string => (1000 * x).toFixed(2)).join(", ");
-            const v: number = made.real.mesh.indices[3 * triangle]!;
-            const rest: string = made.point(v).map((x: number): string => x.toFixed(2)).join(", ");
-            violations.push(`${name} at ${flexion.toFixed(1)} degrees: ${penetration.toFixed(3)} mm at [${point}] against ${made.surface[triangle]} [${wall}], first corner at rest [${rest}]`);
-          }
-        }
+      } finally {
+        matrix.dispose();
       }
     } finally {
       probe.dispose();
     }
+    assert.deepEqual(violations, []);
+  });
+
+  test("every isolated viseme keeps the tongue inside and meets its contacts", (): void => {
+    const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
+    const violations: string[] = [];
     const speech: ReturnType<typeof prepareHumanVisemeInspection> =
       prepareHumanVisemeInspection(skin, made.mouth.mouth);
     try {

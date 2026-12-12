@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineSkinning } from "@automovie/engine";
+import { nclose } from "@automovie/config";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieSkinJoint,
@@ -116,7 +117,9 @@ describe("deriveHumanTongueRig", (): void => {
       flat.weigh([0.04, 0.021, 0]), "jaw", swapSkinJointSide,
     );
     assert.ok(binding.joints.every((joint) => helpers.includes(joint)));
-    assert.deepEqual(binding.weights, [0.25, 0.25, 0.25, 0.25]);
+    // Equal quarters are exact in binary. Allow one rounding step in packing.
+    for (const weight of binding.weights)
+      assert.ok(nclose(weight, 0.25, Number.EPSILON));
   });
 
   /**
