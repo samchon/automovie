@@ -5,6 +5,7 @@ import type {
   IAutoMovieHumanSkinWeightBinding,
 } from "@automovie/interface";
 
+import { projectHumanSkinWeights } from "../skin-rig/projectHumanSkinWeights";
 import { swapSkinJointSide } from "../skin-rig/swapSkinJointSide";
 import { truncateAndNormalizeWeights } from "../skin-rig/truncateAndNormalizeWeights";
 import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
@@ -139,11 +140,13 @@ export function inpaintHumanBodyWeights(
     boundary.delete(slot);
   }
   const row: Map<AutoMovieSkinJoint, number> = new Map();
+  const largest: Float64Array = new Float64Array(5);
   for (const [i, v] of missing.entries()) {
     row.clear();
     for (const [joint, values] of columns)
       if (values[i]! > 0) row.set(joint, values[i]!);
     if (row.size === 0) throw new Error(`No boundary weight reaches vertex ${v}.`);
+    projectHumanSkinWeights(row, largest);
     const binding: IAutoMovieHumanSkinWeightBinding = truncateAndNormalizeWeights(row, "hips", swapSkinJointSide);
     for (let k: number = 0; k < 4; ++k) {
       boneIndices[4 * v+k] = paletteIndex.get(binding.joints[k]!)!;

@@ -142,11 +142,13 @@ test("the destination owns the face mask at the shoulder boundary", (): void => 
   const normal: number[] = AutoMovieEngineGeometry.createSignedMeshQuery({
     positions, indices, uvs: null, normals: null, skin: null,
   }, { boundary: "open" })(point).normal;
-  const boneIndices: number[] = [data.palette.indexOf("hips"), 0, 0, 0, data.palette.indexOf("head"), 0, 0, 0];
-  const weights: number[] = [1, 0, 0, 0, 1, 0, 0, 0];
+  const hips: number = data.palette.indexOf("hips");
+  const head: number = data.palette.indexOf("head");
+  const boneIndices: number[] = [hips, 0, 0, 0, head, 0, 0, 0, hips, head, 0, 0];
+  const weights: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1 - 1e-7, 1e-7, 0, 0];
   transferHumanBodyWeights({
-    positions: [...point, 0, 0, 0], normals: [...normal, 0, 0, 1],
-    indices: [], coincident: Int32Array.of(0, 1), jointPositions: landmarks,
+    positions: [...point, 0, 0, 0, ...point], normals: [...normal, 0, 0, 1, ...normal],
+    indices: [], coincident: Int32Array.of(0, 1, 2), jointPositions: landmarks,
     palette: data.palette,
     paletteIndex: new Map(data.palette.map(
       (bone: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [bone, i],
@@ -156,6 +158,31 @@ test("the destination owns the face mask at the shoulder boundary", (): void => 
   assert.equal(data.palette[boneIndices[0]!], "upperChest");
   assert.equal(data.palette[boneIndices[4]!], "head");
   assert.equal(weights[4], 1);
+  // A vanishing destination head influence must also approach the body row.
+  assert.equal(boneIndices[8], boneIndices[0]);
+  assert.ok(Math.abs(weights[8]! - weights[0]!) < 1e-6);
+});
+
+test("inpainting fades both influences tied for the last slot", (): void => {
+  const weights: number[] = [];
+  const boneIndices: number[] = [];
+  // Equal boundary conductance puts 0.1 on each shoulder. The three
+  // remaining influences have positive excess above that common cutoff.
+  for (let i: number = 0; i < 4; ++i) {
+    weights.push(0.3, 0.3, 0.2, 0.2);
+    boneIndices.push(0, 1, 2, 3 + i % 2);
+  }
+  inpaintHumanBodyWeights({
+    positions: [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0, 0, 0, 0],
+    indices: [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4],
+    normals: [], jointPositions: new Map(), coincident: Int32Array.of(0, 1, 2, 3, 4),
+    palette: ["hips", "spine", "chest", "leftShoulder", "rightShoulder"],
+    paletteIndex: new Map([["hips", 0], ["spine", 1], ["chest", 2], ["leftShoulder", 3], ["rightShoulder", 4]]),
+    boneIndices, weights,
+  }, [4]);
+  assert.ok(Math.abs(weights[16]! - 0.4) < 1e-12);
+  assert.ok(Math.abs(weights[18]! - 0.2) < 1e-12);
+  assert.equal(weights[19], 0);
 });
 
 test("inpainting an untrusted centre respects reflection, fixed rows and partition of unity", (): void => {

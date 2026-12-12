@@ -24,7 +24,7 @@ The [3D thin-plate spline](../../src/internal/thin-plate-spline/prepareHumanThin
 
 The [body sampler](../../src/internal/body-weights/prepareHumanBodyWeightSamples.ts) uses the compact [modified Shepard weights of Renka 1988](renka-1988-qshep3d.md), following the Human face transfer. A median k-d tree finds the 33 nearest registered vertices. The distance to the last supplies a continuous support radius at the query. Each of the first 32 contributes its own sparse row with weight proportional to the squared difference of inverse distance and inverse radius. Constant nodal values keep the result a convex combination. A point at a sample receives that sample's original packed row. Across equally close sheets the interpolant changes continuously even when the nearest triangle changes.
 
-The destination's head and face influences protect the independently prepared face. A body sample sheds any source head weight before normalization. A source with no remaining body support joins the untrusted set.
+The destination's facial joints and fully head-bound rows keep their independent binding. At a matched neck row, let h be the destination head share. Remove the source head share, normalize the remaining body weights to 1 − h and restore h before projection. This is a convex blend of the head and the transferred body. A vanishing head share then converges to the body result. A source with no remaining body support joins the untrusted set.
 
 [Abdrashitov et al. 2023](abdrashitov-2023-skin-weight-transfer.md), sections 3.1 to 3.3, give the trust mask and inpainting solve. For positive stiffness K and mixed Voronoi mass M, the quadratic matrix is K + K M⁻¹ K. Each unknown row couples only to the two-ring neighbourhood. Eliminating the boundary leaves one symmetric matrix for every joint. The engine factors the matrix in physical units once and solves a separate right-hand side for each joint with nonzero boundary weight. Negative influences are removed before keeping and normalizing the largest four. [Meyer et al. 2003](https://cs-people.bu.edu/edchien/gpcourse24/papers/meyer-2003.pdf), sections 3.3 and 3.4, give the mixed area for acute and obtuse triangles.
 
@@ -32,4 +32,4 @@ SciPy 1.16.2 illustrates the [longest-axis median split](https://github.com/scip
 
 ## Helper influence limit
 
-After splitting a joint among its helpers, [project the weights onto the simplex](sparsemax.md) so the fourth influence tends to zero before it exchanges rank with the fifth. This bounds the number of influences. Surface stretch still needs a separate measurement.
+[Project the weights onto the simplex](sparsemax.md) when packing each transferred row, each inpainted row and each row split among helpers. The fourth influence tends to zero before it exchanges rank with the fifth. This bounds the number of influences. Surface stretch still needs a separate measurement.
