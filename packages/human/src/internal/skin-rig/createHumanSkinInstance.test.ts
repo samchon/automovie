@@ -196,3 +196,50 @@ test("contact follows the expressed surface through speech and restore", (): voi
     }
   }
 });
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation A viewer can draw a restored model without ever asking Human for body points.
+ * @evidence contracts/development/testing.md#behavioral-verification Observe the contact carriers through two independently posed instances. Read the jaw and its teeth before requesting either body.
+ * @evidence contracts/development/testing.md#independent-expectations The carrier table is a setup input. It must remain untouched through the independent oral queries, then be consumed by one shared preparation for both poses.
+ */
+test("body contact is prepared on the first body query across instances", (): void => {
+  const base: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
+    createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), {
+      ...createHumanSkinTubeFace(),
+      mouthPieces: [{
+        name: "mouth.teeth.lower", indices: [0, 1, 2],
+        positions: [0.08, 1.5, 0, 0.09, 1.5, 0, 0.08, 1.51, 0],
+      }],
+    },
+  );
+  const fields: IAutoMovieMeshContact = base.bodyMesh.contact!;
+  let reads: number = 0;
+  const contact: IAutoMovieMeshContact = {
+    ...fields,
+    get carriers(): IAutoMovieMeshContact["carriers"] {
+      ++reads;
+      return fields.carriers;
+    },
+  };
+  const skin: IAutoMovieHumanPreparedSkin = restoreHumanSkin({
+    ...base, bodyMesh: { ...base.bodyMesh, contact },
+  });
+  const first: IAutoMovieHumanSkinInstance = skin.instantiate();
+  const second: IAutoMovieHumanSkinInstance = skin.instantiate();
+  try {
+    assert.ok(first.patch({ expressionWeights: { jawOpen: 1 } }).success);
+    assert.ok(first.resolvedBones().length > 0);
+    const a: Float64Array = first.partPositions("mouth.teeth.lower");
+    const b: Float64Array = second.partPositions("mouth.teeth.lower");
+    assert.ok(Math.abs(a[1]! - b[1]!) > 1e-9);
+    assert.equal(reads, 0);
+    assert.ok(first.positions().length > 0);
+    const prepared: number = reads;
+    assert.ok(prepared > 0);
+    assert.notEqual(first.positions(), second.positions());
+    assert.equal(reads, prepared);
+  } finally {
+    first.dispose();
+    second.dispose();
+  }
+});

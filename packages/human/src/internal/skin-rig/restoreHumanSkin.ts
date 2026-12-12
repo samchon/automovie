@@ -16,7 +16,8 @@ import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
  * Bind the readers shared by newly prepared and decoded skins.
  *
  * Instances share the material charts, strain operator and contact fields.
- * Each instance owns its workspace for the projections the skin requests.
+ * Prepare a CPU projector only on the first query for that surface.
+ * Each instance then owns a workspace for the shared operator.
  * Cold preparation supplies the tongue's rest thickness for consonant
  * contact. Decoded skins already contain those targets.
  */
@@ -27,24 +28,30 @@ export function restoreHumanSkin(
   const { bodyMesh, coordinates, owners }: typeof data = data;
   if (bodyMesh.indices === null)
     throw new Error("A prepared Human skin needs indexed body triangles.");
+  function lazyProjection(mesh: IAutoMovieMesh): AutoMovieEngineImplicitSkinning.IMeshContact {
+    let shared: AutoMovieEngineImplicitSkinning.IMeshContact | undefined;
+    return {
+      instantiate(
+        axes?: Parameters<AutoMovieEngineImplicitSkinning.IMeshContact["instantiate"]>[0],
+      ): AutoMovieEngineImplicitSkinning.IProjectMeshContact {
+        shared ??= AutoMovieEngineImplicitSkinning.prepareMeshContact(
+          mesh, data.restBones, data.skeleton.helpers, data.jointAxes,
+        );
+        return shared.instantiate(axes);
+      },
+    };
+  }
   const contact: AutoMovieEngineImplicitSkinning.IMeshContact | undefined =
     bodyMesh.contact === undefined && bodyMesh.skin?.strain === undefined
       ? undefined
-      : AutoMovieEngineImplicitSkinning.prepareMeshContact(
-          bodyMesh,
-          data.restBones,
-          data.skeleton.helpers ?? [],
-          data.jointAxes,
-        );
+      : lazyProjection(bodyMesh);
   const tongue: IAutoMovieMesh | undefined = data.mouthMeshes.find(
     (part: IAutoMovieHumanPreparedSkinMouthPart): boolean => part.name === "mouth.tongue",
   )?.mesh;
   const strain: AutoMovieEngineImplicitSkinning.IMeshContact | undefined =
     tongue?.skin?.strain === undefined
       ? undefined
-      : AutoMovieEngineImplicitSkinning.prepareMeshContact(
-          tongue, data.restBones, data.skeleton.helpers, data.jointAxes,
-        );
+      : lazyProjection(tongue);
   const prepared: IAutoMovieHumanPreparedSkin = {
     ...data,
     coordinate(vertex: number): IAutoMovieHumanMaterialCoordinate {
