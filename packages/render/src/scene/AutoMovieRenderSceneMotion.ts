@@ -82,6 +82,8 @@ export namespace AutoMovieRenderSceneMotion {
    *
    * Match imported morph targets by exact or case-insensitive name. Dialogue
    * visemes blend by weight and replace the same authored ARKit channels.
+   * Set these weights before applying the pose so dynamic contact reads the
+   * same surface as the renderer.
    */
   export function applyExpression(
     target: IAutoMovieRenderModelObject,

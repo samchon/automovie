@@ -33,8 +33,8 @@ export function updatePlayer(
   );
   player.lastSample = sample;
   const pose: IAutoMoviePose = player.clamp?.(sample.pose) ?? sample.pose;
-  player.place(pose);
   applySceneExpression(player.target, sample.expression, visemes);
+  player.place(pose);
   player.target.afterAutoMovieFrame?.({
     seconds: t,
     deltaSeconds,

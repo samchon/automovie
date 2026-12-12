@@ -76,25 +76,32 @@ export function prepareRenderContact(
       typeof AutoMovieEngineSkinning.prepareMorphTargetWeights
     > = AutoMovieEngineSkinning.prepareMorphTargetWeights(targets);
     const slots: [number[], number[], number[]][] = [];
+    // Each split piece owns a local list of influences. Expressions write
+    // the same weight to every copy. Read one occurrence per source target.
+    const expressions: [number[], number, number][] = [];
+    const found: Set<number> = new Set();
     for (const mesh of meshes) {
       (mesh as IContactMesh)[CONTACT_BINDING] = null;
-      if (mesh.morphTargetInfluences === undefined) continue;
+      const weights: number[] | undefined = mesh.morphTargetInfluences;
+      if (weights === undefined) continue;
       const local: number[] = [];
       const full: number[] = [];
       targets.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
         const index: number | undefined =
           mesh.morphTargetDictionary?.[target.name];
-        if (
-          index === undefined ||
-          target.driver === null ||
-          target.driver === undefined
-        )
+        if (index === undefined) return;
+        if (target.driver === null || target.driver === undefined) {
+          if (!found.has(i)) {
+            expressions.push([weights, index, i]);
+            found.add(i);
+          }
           return;
+        }
         local.push(index);
         full.push(i);
       });
       if (local.length !== 0)
-        slots.push([mesh.morphTargetInfluences, local, full]);
+        slots.push([weights, local, full]);
     }
     let previous: Int32Array = new Int32Array(0);
     let shaded: Int32Array | undefined;
@@ -119,6 +126,14 @@ export function prepareRenderContact(
         for (const [influences, local, full] of slots)
           for (let i: number = 0; i < local.length; ++i)
             influences[local[i]!] = driven[full[i]!] ?? 0;
+        // Strain acts on the driven skin. Contact and normal reconstruction
+        // also need the authored shapes, when they visit this part.
+        function resolvedWeights(): (number | undefined)[] {
+          const complete: (number | undefined)[] = driven.slice();
+          for (const [weights, local, source] of expressions)
+            complete[source] = weights[local];
+          return complete;
+        }
         const start: number = onContact === undefined ? 0 : performance.now();
         const {
           regions,
@@ -130,6 +145,7 @@ export function prepareRenderContact(
           driven,
           pose.helpers,
           normals,
+          expressions.length === 0 ? undefined : resolvedWeights,
         );
         if (previous.length !== 0 || vertices.length !== 0) {
           write(previous, "position", source.positions);

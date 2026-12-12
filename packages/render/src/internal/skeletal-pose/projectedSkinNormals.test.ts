@@ -8,6 +8,7 @@ import type { IAutoMovieRenderPreparedModel } from "../../scene/IAutoMovieRender
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { applySceneExpression } from "./applySceneExpression";
 
 for (const method of ["linear", "dual-quaternion"] as const)
   for (const scaled of [false, true])
@@ -22,6 +23,15 @@ for (const method of ["linear", "dual-quaternion"] as const)
       assert.equal(geometry.type, "mesh");
       const source: IAutoMovieMesh = geometry.mesh;
       source.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
+      // Perturb both a mixed ring and a neighbour reached only while
+      // reconstructing the normal support. Supply a nonzero normal delta
+      // so adding that delta a second time is independently observable.
+      source.targets = [{
+        name: "mouthSmileLeft",
+        indices: [5 * 16, 8 * 16],
+        positions: [0.01, 0, 0, 0.02, 0, 0],
+        normals: [0, 0.1, 0, 0, 0.2, 0],
+      }];
       if (scaled) {
         model.skeleton!.helpers = [{
           bone: "leftLatissimus",
@@ -41,6 +51,9 @@ for (const method of ["linear", "dual-quaternion"] as const)
       full.setIndex(Array.from(source.indices!));
       full.setAttribute("position", new THREE.BufferAttribute(positions, 3));
       try {
+        applySceneExpression(instance.model, {
+          preset: "happy", intensity: 1, blendshapes: null,
+        });
         instance.applyPose({
           ...neutral,
           helpers: scaled ? [{
@@ -64,6 +77,7 @@ for (const method of ["linear", "dual-quaternion"] as const)
         }
         collect(other, true);
         assert.deepEqual(normals, Float32Array.from(source.normals!));
+        applySceneExpression(instance.model, null);
         instance.applyPose(neutral);
         collect(instance, true);
         assert.deepEqual(normals, Float32Array.from(source.normals!));
@@ -91,6 +105,12 @@ for (const method of ["linear", "dual-quaternion"] as const)
             }
             piece.getVertexPosition(k, p).toArray(positions, 3 * v);
             n.set(normal.getX(k), normal.getY(k), normal.getZ(k), 0);
+            for (const [i, delta] of (piece.geometry.morphAttributes.normal ?? []).entries()) {
+              const weight: number = piece.morphTargetInfluences![i]!;
+              n.x += weight * delta.getX(k);
+              n.y += weight * delta.getY(k);
+              n.z += weight * delta.getZ(k);
+            }
             piece.applyBoneTransform(k, n);
             p.set(n.x, n.y, n.z).normalize().toArray(normals, 3 * v);
           }

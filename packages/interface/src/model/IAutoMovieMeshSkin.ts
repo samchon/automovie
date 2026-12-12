@@ -37,7 +37,7 @@ export interface IAutoMovieMeshSkin {
   weights: number[];
 
   /**
-   * Reconstruct the driven surface before contact and expression deltas.
+   * Reconstruct the driven surface, then add expression deltas and resolve contact.
    * Omit to use the uncorrected joint blend.
    */
   strain?: IAutoMovieMeshSkin.IStrain;

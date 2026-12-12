@@ -12,7 +12,7 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * The move is applied as a sparse displacement of the rest positions,
  * carried back from the posed shift by the inverse of skinning's linear part
  * at each moved vertex, so the skinned result lands at the projected point.
- * It depends on the pose alone.
+ * Each query uses the current pose and expression weights.
  */
 export interface IAutoMovieMeshContact {
   /** The regions' fields, fitted at rest. */

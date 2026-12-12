@@ -5,9 +5,11 @@ import {
   AutoMovieEngineSkinning,
 } from "@automovie/engine";
 import type {
+  IAutoMovieExpression,
   IAutoMovieGeometry,
   IAutoMovieImplicitRegion,
   IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
   IAutoMovieModel,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
@@ -23,7 +25,11 @@ import { buildSceneModel } from "../scene-assembly/buildSceneModel";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { applySceneExpression } from "./applySceneExpression";
+import { createPlayer } from "./createPlayer";
+import type { IPlayer } from "./IPlayer";
 import { prepareApplyPose } from "./prepareApplyPose";
+import { updatePlayer } from "./updatePlayer";
 
 /**
  * @evidence contracts/development/common.md#meaningful-documentation An articulated tube requests strain correction without a contact pair.
@@ -60,7 +66,7 @@ test("a template reconstructs a driven skin even without contact regions", (): v
 
 /**
  * @evidence contracts/development/common.md#meaningful-documentation A folded polygon skin moves only the projected pieces of the instance that bends.
- * @evidence contracts/development/testing.md#behavioral-verification The direct model and two template instances each draw a tube with two driven targets. The test follows a fold, return to rest and disposal of a sibling.
+ * @evidence contracts/development/testing.md#behavioral-verification The direct model and two template instances each draw a tube with two driven targets, an expression and a viseme. Check the same fold and release manually and through playback, including disposal of a sibling.
  * @evidence contracts/development/testing.md#independent-expectations A full skinning pass followed by direct field evaluation gives independent reference points for every drawn vertex, including duplicates at seams. The one-micrometre bound covers the float32 geometry buffers.
  */
 test("a folded polygon skin projects its driven rings independently and clears on return", (): void => {
@@ -69,6 +75,18 @@ test("a folded polygon skin projects its driven rings independently and clears o
   assert.equal(geometry.type, "mesh");
   const mesh: IAutoMovieMesh = geometry.mesh;
   const skeleton: IAutoMovieSkeleton = model.skeleton!;
+  // Expression and speech move rings on opposite sides of the hinge.
+  // Both weights must be present in one field query.
+  function shift(name: string, ring: number, distance: number): IAutoMovieMeshMorphTarget {
+    const indices: number[] = Array.from(
+      { length: 16 }, (_: unknown, i: number): number => 16 * ring + i,
+    );
+    return { name, indices, positions: indices.flatMap((): number[] => [distance, 0, 0]), normals: null };
+  }
+  mesh.targets!.push(
+    shift("mouthSmileLeft", 7, 0.04),
+    shift("viseme_aa", 9, 0.03),
+  );
   const vertexRegions: number[] = Array.from(
     { length: mesh.positions.length / 3 },
     (_: unknown, i: number): number => (i < 16 * 8 ? 0 : i >= 16 * 9 ? 1 : -1),
@@ -114,6 +132,8 @@ test("a folded polygon skin projects its driven rings independently and clears o
   const posed: IAutoMovieResolvedBone[] = resolve(bent);
   const weights: (number | undefined)[] =
     AutoMovieEngineSkinning.prepareMorphTargetWeights(mesh.targets!)(bent);
+  weights[2] = 0.5;
+  weights[3] = 1;
   const expected: Float64Array = AutoMovieEngineSkinning.prepareSkinMeshInto(
     mesh,
     rest,
@@ -161,7 +181,23 @@ test("a folded polygon skin projects its driven rings independently and clears o
     direct,
     skeleton,
   );
+  const expression: IAutoMovieExpression = {
+    preset: "neutral",
+    intensity: 0,
+    blendshapes: [{ channel: "mouthSmileLeft", weight: 0.5 }],
+  };
+  const player: IPlayer = createPlayer(other.model, skeleton, {
+    id: "speak",
+    skeleton: skeleton.id,
+    duration: 1,
+    loop: "none",
+    keyframes: [
+      { time: 0, pose: bent, expression, easing: "linear", bezier: null },
+      { time: 1, pose: neutral, expression: null, easing: "linear", bezier: null },
+    ],
+  }, undefined, false, undefined);
   try {
+    applySceneExpression(first.model, expression, { aa: 1 });
     let updates: number = 0;
     first.applyPose(
       bent,
@@ -174,13 +210,18 @@ test("a folded polygon skin projects its driven rings independently and clears o
     assert.equal(updates, 1);
     compare(first.model, expected);
     compare(other.model, mesh.positions);
+    applySceneExpression(direct, expression, { aa: 1 });
     apply(bent);
     compare(direct, expected);
-    other.applyPose(bent);
+    updatePlayer(player, 0, { aa: 1 });
+    applySceneExpression(first.model, null);
     first.applyPose(neutral);
     compare(first.model, mesh.positions);
     first.dispose();
     compare(other.model, expected);
+    updatePlayer(player, 1);
+    compare(other.model, mesh.positions);
+    applySceneExpression(direct, null);
     apply(neutral);
     compare(direct, mesh.positions);
   } finally {

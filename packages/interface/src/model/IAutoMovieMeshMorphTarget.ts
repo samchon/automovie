@@ -43,8 +43,8 @@ export interface IAutoMovieMeshMorphTarget {
   /**
    * Pose-driven weight; `null` or omission leaves the weight to expressions. A
    * driven target cannot share its name with an expression preset or ARKit
-   * channel, ignoring case, because the viewer writes those names from the
-   * expression after the pose.
+   * channel, ignoring case, because the expression and the pose
+   * would write different weights into the same slot.
    */
   driver?: IAutoMovieMorphTargetDriver | null;
 }
