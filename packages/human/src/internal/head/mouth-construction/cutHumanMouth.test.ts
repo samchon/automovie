@@ -409,7 +409,29 @@ describe("cutHumanMouth", (): void => {
     }
   });
 
-  // Only the immutable skin is shared. Each case poses its own instance.
+  // Assembly and skin binding are distinct operations. Keep both inputs
+  // lazy for focused runs and share the immutable result of each stage.
+  let assembled: IHumanMouthPiece[] | undefined;
+  function mouthPieces(): IHumanMouthPiece[] {
+    return assembled ??= realizeHumanMouthParts(made.mouth.mouth, parts, PARAMS.partChordMm / 1000);
+  }
+
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification Realize the two complete dental arches and tongue before skin binding. A rejected cervical seam is reported on the gum of its arch.
+   * @evidence contracts/development/testing.md#independent-expectations The oral anatomy requires enamel and gum on each jaw and one tongue. None may be missing or empty even if all pairwise crossing counts would be zero.
+   */
+  test("the oral assembly realizes all five surfaces without rejected seams", (): void => {
+    const pieces: IHumanMouthPiece[] = mouthPieces();
+    assert.deepEqual(pieces.map((piece: IHumanMouthPiece): string => piece.name), [
+      "mouth.teeth.upper", "mouth.teeth.lower", "mouth.gum.upper", "mouth.gum.lower", "mouth.tongue",
+    ]);
+    for (const piece of pieces) {
+      assert.deepEqual(piece.diagnostics, [], piece.name);
+      assert.ok(piece.indices.length > 0 && piece.positions.length > 0, piece.name);
+    }
+  });
+
+  // Each case poses its own instance.
   let prepared: IAutoMovieHumanPreparedSkin | undefined;
   function prepareMouth(): IAutoMovieHumanPreparedSkin {
     if (prepared !== undefined) return prepared;
@@ -417,11 +439,9 @@ describe("cutHumanMouth", (): void => {
     const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
     const offset: AutoMovieVector3Tuple = Vector.sub(PLACEMENT.point("globe"), frames.get("eye")!.origin);
     for (const frame of frames.values()) frame.origin = Vector.add(frame.origin, offset);
-    const pieces: IHumanMouthPiece[] = realizeHumanMouthParts(made.mouth.mouth, parts, PARAMS.partChordMm / 1000);
-    for (const piece of pieces) assert.deepEqual(piece.diagnostics, [], piece.name);
     prepared = prepareHumanSkin(made.real.mesh, frames, {
       mouth: made.mouth.mouth,
-      mouthPieces: pieces,
+      mouthPieces: mouthPieces(),
       faceLandmarks: {
         nasion: [85, 80, 0],
         pronasale: [105, 37, 0],
