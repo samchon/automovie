@@ -580,6 +580,7 @@ export function prepareHumanSkin(
       jaw: { ...jaw, channels: [...jaw.channels, ...visemeJaws] },
       method,
       positions,
+      indices,
       jawWeights,
       carried,
       motions,
