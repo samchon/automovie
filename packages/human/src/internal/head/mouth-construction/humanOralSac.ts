@@ -104,7 +104,10 @@ export function humanOralSac(
     params.sac.domeClearanceMm;
   const reachUp: number = top - (labialAt(upper, upperFornix) + mucosa);
   const reachDown: number = top - (labialAt(lower, lowerFornix) + mucosa);
-  const reachWide: number = vestibule.sweep + (top - vestibule.x);
+  // The dome reaches its full width at the canine neck with its mucosa.
+  // The band meets that surface farther forward at the gum. Moving the
+  // dome with the band shortened the palate's transition to the vault.
+  const reachWide: number = top - (tooth("upper.right.canine").neck[0] + mucosa);
   const middle: number = vestibule.y + (vestibule.up - vestibule.down) / 2;
   const arch: (x: number) => number = humanMouthArchEnvelope(
     mouth.teeth,

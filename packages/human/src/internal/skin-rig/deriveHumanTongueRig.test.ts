@@ -17,6 +17,8 @@ import { humanSkeletonMathMultiply } from "../kinematics/skeleton-math/humanSkel
 import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
+import { swapSkinJointSide } from "./swapSkinJointSide";
+import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 
 /** A tongue 50 mm long and 22 mm high inside a lower arch, scaled by `k`. */
 function rest(k: number = 1): IAutoMovieHumanTongueRest {
@@ -90,6 +92,48 @@ function tipAt(
 
 describe("deriveHumanTongueRig", (): void => {
   const rig: IHumanTongueRig = deriveHumanTongueRig(rest(), 0, JAW);
+
+  /**
+   * @evidence contracts/development/testing.md#independent-expectations A smooth bilateral field has a horizontal tangent at the centre. Halving the distance then quarters the departure to leading order. Allow a third for higher terms, which still excludes a cusp's half.
+   * @evidence contracts/development/testing.md#behavioral-verification Sample the central helper's dorsal share beside the midline, where a V in the weights cuts a longitudinal groove when the tongue curls.
+   */
+  test("a symmetric slide has no crease at the dorsal midline", (): void => {
+    const dorsal = (z: number): number => {
+      const binding = truncateAndNormalizeWeights(
+        rig.weigh([0.04, 0.021, z]), "jaw", swapSkinJointSide,
+      );
+      return binding.weights[binding.joints.indexOf("tongueBladeDorsum")]!;
+    };
+    const centre: number = dorsal(0);
+    const near: number = Math.abs(dorsal(0.00005) - centre);
+    const far: number = Math.abs(dorsal(0.0001) - centre);
+    assert.ok(near <= far / 3 + 1e-12, `dorsal change ${near} vs ${far}`);
+  });
+
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification Follow the four retained influences across the dorsum where the margin overtakes the jaw or root. A discontinuity moves a whole strip when either helper turns.
+   * @evidence contracts/development/testing.md#independent-expectations On a 50 mm tongue a 0.001 mm step should transfer less than 0.1 mm of a 50 mm slide, even with one moving helper. A finite jump violates continuity as the step tends to zero.
+   */
+  test("the fourth influence leaves the dorsum continuously", (): void => {
+    for (const x of [32, 40]) {
+      let previous: Map<AutoMovieSkinJoint, number> = new Map();
+      let jump: number = 0;
+      for (let i: number = 0; i <= 3000; ++i) {
+        const binding = truncateAndNormalizeWeights(
+          rig.weigh([x / 1000, 0.021, i / 1e6]), "jaw", swapSkinJointSide,
+        );
+        const next: Map<AutoMovieSkinJoint, number> = new Map();
+        binding.joints.forEach((joint: AutoMovieSkinJoint, k: number): void => {
+          next.set(joint, (next.get(joint) ?? 0) + binding.weights[k]!);
+        });
+        if (i > 0)
+          for (const [joint, weight] of previous)
+            jump = Math.max(jump, Math.abs(weight - (next.get(joint) ?? 0)));
+        previous = next;
+      }
+      assert.ok(jump * 50 < 0.1, `step at ${x} mm could jump ${jump * 50} mm`);
+    }
+  });
 
   test("hangs eleven bilateral helpers under the jaw, each after its parent, inside the tongue", (): void => {
     assert.equal(rig.helpers.length, 11);

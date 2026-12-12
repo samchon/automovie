@@ -12,6 +12,7 @@ import type { IHumanJawRig } from "./IHumanJawRig";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
+import { prepareHumanLipContact } from "./prepareHumanLipContact";
 
 const NO_FOLLOWERS: IHumanFaceUnitsFollowers = {
   vertices: new Int32Array(0),
@@ -131,6 +132,41 @@ const about = (
 
 describe("prepareHumanJawTargets", (): void => {
   /**
+   * @evidence contracts/development/testing.md#behavioral-verification Open a lower rim and the next vertex on its outer surface with the same jaw. Offset the fitted slit by a quarter millimetre so that the construction line lies below both vertices.
+   * @evidence contracts/development/testing.md#independent-expectations An edge one tenth of a lining thickness beside the lower rim should remain shorter than one thickness as the mouth opens.
+   */
+  test("skin immediately below the fitted slit travels with the lower rim", (): void => {
+    const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
+    const contact: number = mouth.contact[0]! + 0.25;
+    const positions: number[] = [
+      mouth.front, contact - 0.02, 0,
+      mouth.front + 0.16, contact - 0.14, 0,
+      mouth.front, contact + 0.02, 0,
+    ].map((x: number): number => x / 1000);
+    const rimSides: Int8Array = Int8Array.of(-1, 0, 1);
+    const input: Parameters<typeof prepareHumanJawTargets>[0] = {
+      jaw: JAW,
+      method: "dual-quaternion",
+      positions,
+      jawWeights: Float64Array.of(1, 1, 0),
+      carried: [],
+      motions: new Map<string, IHumanRigidMotion>(),
+      mouth,
+      lipContact: prepareHumanLipContact(positions, rimSides, mouth),
+      lining: [],
+      rimSides,
+      followers: NO_FOLLOWERS,
+      shape,
+    };
+    const open: IAutoMovieMeshMorphTarget = prepareHumanJawTargets(input)[0]!;
+    const edge: number[] = [0, 1, 2].map((k: number): number =>
+      positions[3 + k]! + shiftOf(open, 1)[k]! - positions[k]! - shiftOf(open, 0)[k]!,
+    );
+    const length: number = 1000 * Math.hypot(...edge);
+    assert.ok(length < HUMAN_MOUTH_PRIOR_MUCOSA, `lower lip edge stretched to ${length} mm`);
+  });
+
+  /**
    * The lower free edge should track its own incisors when the mouth opens.
    * At 20 degrees, adding this donor's extra 10 mm of downward travel
    * used to carry the rim 10.058 mm farther down than the incisor.
@@ -156,6 +192,7 @@ describe("prepareHumanJawTargets", (): void => {
       mouth,
       lining: [],
       rimSides: Int8Array.of(-1),
+      lipContact: (): number => mouth.stomion,
       followers: NO_FOLLOWERS,
       shape,
     };

@@ -1,6 +1,5 @@
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
-import { humanMouthContactAt } from "../head/mouth/humanMouthContactAt";
 import type { IHumanJawRig } from "./IHumanJawRig";
 
 /**
@@ -27,6 +26,7 @@ export function prepareHumanLipOpening(
   mouth: IAutoMovieHumanOralAnatomy,
   motion: IHumanJawRig.IMotion,
   sides: Int8Array,
+  lipContact: (z: number) => number,
 ): (v: number, rest: readonly number[], turned: readonly number[], soft: Float64Array) => void {
   const [retreat, fall] = motion.incisorShift;
   const tilt: number = Math.sin(motion.flexion * Math.PI / 180);
@@ -41,7 +41,7 @@ export function prepareHumanLipOpening(
       Math.max(0, mouth.front - mouth.width - x),
     ) / mouth.width;
     if (radial >= 1) return;
-    const contact: number = humanMouthContactAt(mouth, z);
+    const contact: number = lipContact(z);
     const h: number = 1000 * rest[1]! - contact;
     const upper: boolean = sides[v] === 0 ? h >= 0 : sides[v] === 1;
     const height: number = upper ? mouth.upper : mouth.lower;

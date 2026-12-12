@@ -82,6 +82,7 @@ export function prepareHumanJawTargets(input: {
   lining: readonly number[];
   mouth?: IAutoMovieHumanOralAnatomy;
   rimSides?: Int8Array;
+  lipContact?: (z: number) => number;
   followers: IHumanFaceUnitsFollowers;
   shape: (
     shift: Float64Array,
@@ -155,9 +156,9 @@ export function prepareHumanJawTargets(input: {
     if (channel.channel === "viseme_PP" && input.rimSides !== undefined)
       closeHumanBilabialRim(positions, input.rimSides, carried, support, vertices);
     const lip: ReturnType<typeof prepareHumanLipOpening> | undefined =
-      channel === open && input.mouth !== undefined &&
+      channel === open && input.mouth !== undefined && input.lipContact !== undefined &&
       input.rimSides?.some((side: number): boolean => side !== 0)
-        ? prepareHumanLipOpening(input.mouth, channel, input.rimSides)
+        ? prepareHumanLipOpening(input.mouth, channel, input.rimSides, input.lipContact)
         : undefined;
     // Read the soft component on the skin. Reuse the consumed donor
     // buffer for the jaw's posed positions until the lining has followed.

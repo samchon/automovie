@@ -52,7 +52,12 @@ export function prepareHumanMouthLiningBinding(
     mouth.contact[0]! - (mouth.vestibule.y - mouth.vestibule.down);
   // The gum spans each neck along the dental arch. The global fornix
   // height is reached only at the incisors. A molar's own cervical line
-  // sets the local limit, including its buccal face.
+  // sets the local limit. Across the arch the lining stands a mucosa
+  // outside the gum, which itself adds half a mucosa on either side of
+  // the neck (humanGingiva). Both edges of the palatal span must follow
+  // the same bone, including its buccal edge over the attached gum.
+  const cover: number = HUMAN_MOUTH_PRIOR_MUCOSA / 2;
+  const clearance: number = cover + HUMAN_MOUTH_PRIOR_MUCOSA;
   const teeth: IAutoMovieHumanToothPlacement[] = mouth.teeth.filter(
     (t: IAutoMovieHumanToothPlacement): boolean => t.neck[2] > 0,
   );
@@ -62,7 +67,7 @@ export function prepareHumanMouthLiningBinding(
       const dx: number = x - t.neck[0];
       const dz: number = z - t.neck[2];
       if (Math.abs(dx * t.along[0] + dz * t.along[2]) > t.crown.width / 2 + HUMAN_MOUTH_PRIOR_MUCOSA) continue;
-      if (Math.abs(dx * t.out[0] + dz * t.out[2]) > t.crown.depth / 2 + HUMAN_MOUTH_PRIOR_MUCOSA) continue;
+      if (Math.abs(dx * t.out[0] + dz * t.out[2]) > t.crown.depth / 2 + clearance) continue;
       if (upperJaw ? y >= t.neck[1] : y <= t.neck[1]) return true;
     }
     return false;

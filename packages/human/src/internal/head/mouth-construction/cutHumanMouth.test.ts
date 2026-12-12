@@ -30,6 +30,8 @@ import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTu
 import { prepareHumanMouthLiningQuery } from "../../skin-rig/prepareHumanMouthLiningQuery";
 import { HUMAN_MOUTH_CLOSED } from "../mouth/HUMAN_MOUTH_CLOSED";
 import { humanMouthContactAt } from "../mouth/humanMouthContactAt";
+import { humanMouthVestibuleWall } from "../mouth/humanMouthVestibuleWall";
+import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import type { IHumanMouthConstructionParams } from "./IHumanMouthConstructionParams";
 import type { IHumanMouthPlacement } from "./IHumanMouthPlacement";
 import { cutHumanMouth } from "./cutHumanMouth";
@@ -260,6 +262,23 @@ function aperture(made: ICut): number[] | null {
 
 describe("cutHumanMouth", (): void => {
   const made: ICut = cut();
+
+  /**
+   * @evidence contracts/development/testing.md#independent-expectations The vestibule must leave a lining thickness in front of the attached gum. Measure from the surface of the built gum at each anterior tooth, independent of the rail's sweep.
+   * @evidence contracts/development/testing.md#behavioral-verification The old rail cleared the lateral incisor's gum by only 0.56 mm and the canine's by 0.33 mm. A receding inner lip then crossed the lateral incisor at maximum opening.
+   */
+  test("the anterior rail clears the upper gum from the midline to the canine", (): void => {
+    const mouth = made.mouth.mouth;
+    for (const tooth of mouth.teeth) {
+      if (tooth.jaw !== "upper" || tooth.neck[2] < 0) continue;
+      const cover: number = (tooth.crown.depth + HUMAN_MOUTH_PRIOR_MUCOSA) / 2;
+      const x: number = tooth.neck[0] + tooth.out[0] * cover;
+      const z: number = tooth.neck[2] + tooth.out[2] * cover;
+      const clearance: number = humanMouthVestibuleWall(mouth, z) - x;
+      assert.ok(clearance >= HUMAN_MOUTH_PRIOR_MUCOSA - 1e-9, `${tooth.name} gum clearance ${clearance} mm`);
+      if (tooth.name.endsWith(".canine")) break;
+    }
+  });
   const band: IAutoMovieSolidSurface = made.real.surfaces.find((s: IAutoMovieSolidSurface): boolean => s.name === "band.mouth")!;
   const rim: number[] = aperture(made) ?? [];
 

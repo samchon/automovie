@@ -1,10 +1,8 @@
 import type {
   AutoMovieSkinJoint,
   IAutoMovieHumanFaceLandmarks,
-  IAutoMovieHumanOralAnatomy,
 } from "@automovie/interface";
 
-import { humanMouthContactAt } from "../head/mouth/humanMouthContactAt";
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanThinPlateSpline } from "../thin-plate-spline/IHumanThinPlateSpline";
 import { prepareHumanThinPlateSpline } from "../thin-plate-spline/prepareHumanThinPlateSpline";
@@ -32,15 +30,16 @@ import { subdivideHumanFaceUnits } from "./subdivideHumanFaceUnits";
  * lips from the subnasale's height to the sublabiale's, between the cheilia
  * and in front of the tragia, a vertex names its lip: a rim vertex by the
  * lining it starts (`readHumanMouthRimSides`), another by the side of the
- * contact line it lies on. Beside an eye, within the farther canthus's
- * distance of its globe centre, a vertex names its lid by the side it lies on
- * of the plane through the canthi and the globe centre.
+ * realized cut it lies on (`prepareHumanLipContact`). Beside an eye,
+ * within the farther canthus's distance of its globe centre, a vertex
+ * names its lid by the side it lies on of the plane through the canthi
+ * and the globe centre.
  *
  * References: MakeHuman community, MPFB2 d9648f3,
  * `src/mpfb/services/clothesservice.py` and `faceservice.py` (GPL-3, read as
  * an algorithm only).
  *
- * @param input The skin, its weights, its mouth, the side of the slit of each
+ * @param input The skin, its weights, the fitted slit, the side of each
  *   rim vertex and the face's landmarks.
  * @returns The region bound to the face.
  */
@@ -51,8 +50,8 @@ export function prepareHumanFaceUnitRegion(input: {
   palette: readonly AutoMovieSkinJoint[];
   boneIndices: ArrayLike<number>;
   weights: ArrayLike<number>;
-  mouth: IAutoMovieHumanOralAnatomy;
   rimSides: Int8Array;
+  lipContact: (z: number) => number;
   landmarks: IAutoMovieHumanFaceLandmarks;
 }): IHumanFaceUnitsRegion {
   const units: IHumanFaceUnits = decodeHumanFaceUnits(HUMAN_FACE_UNITS_HM08);
@@ -201,7 +200,7 @@ export function prepareHumanFaceUnitRegion(input: {
       const side: number =
         rim !== 0
           ? rim
-          : 1000 * y >= humanMouthContactAt(input.mouth, 1000 * Math.abs(z))
+          : 1000 * y >= input.lipContact(1000 * z)
             ? 1
             : -1;
       c |= side > 0 ? 1 : 3;

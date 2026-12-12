@@ -20,6 +20,7 @@ import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkelet
 import { HUMAN_TONGUE_METAHUMAN } from "./HUMAN_TONGUE_METAHUMAN";
 import type { IHumanTongueMetaHuman } from "./IHumanTongueMetaHuman";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
+import { smoothstep5 } from "./smoothstep5";
 
 /**
  * Derive a Human's tongue helpers from MetaHuman's tongue joints: where they
@@ -40,8 +41,16 @@ import type { IHumanTongueRig } from "./IHumanTongueRig";
  * clamp keeps every field's full motion and only stops a sum past them all.
  *
  * A tongue point's weight on each joint is MetaHuman's separable law
- * (`IHumanTongueMetaHuman.IWeight`) at the point's station and phase, linear
- * between the bins' centres; the right side reads the left's laws mirrored.
+ * (`IHumanTongueMetaHuman.IWeight`) at the point's station and phase. The
+ * right side reads the left's laws mirrored. Interpolate linearly along
+ * the tongue and by quintic smoothstep around each section. Its zero
+ * first and second derivatives at the dorsum preserve the rest section's
+ * tangent and curvature under a symmetric slide. A linear phase made a
+ * crease where the two sides met.
+ * Own, provisional on one rig. To fit the four-influence skin, keep each
+ * weight's positive excess over the fifth. As two weights exchange fourth
+ * place, both approach zero at the exchange. A hard cut jumps between the
+ * jaw and a side helper there and dents the moving dorsum.
  *
  * @param tongue The tongue at rest, millimetres.
  * @param headTurn The head's turn from MetaHuman's about +Z, degrees.
@@ -268,7 +277,7 @@ export function deriveHumanTongueRig(
     });
   }
 
-  // A law's value at a coordinate, linear between its bins' centres.
+  // Each bin's mean lies at its centre.
   const station = (bins: readonly number[], s: number): number => {
     const t: number = Math.min(
       bins.length - 1,
@@ -280,7 +289,7 @@ export function deriveHumanTongueRig(
   const phase = (bins: readonly number[], degrees: number): number => {
     const t: number = ((degrees / 45) % 8 + 8) % 8;
     const k: number = Math.floor(t);
-    return bins[k % 8]! + (t - k) * (bins[(k + 1) % 8]! - bins[k % 8]!);
+    return bins[k % 8]! + smoothstep5(t - k) * (bins[(k + 1) % 8]! - bins[k % 8]!);
   };
   return {
     helpers,
@@ -321,6 +330,13 @@ export function deriveHumanTongueRig(
             along * phase(weight.phase, 180 - angle),
           );
       }
+      const cutoff: number = [...weights.values()].sort(
+        (a: number, b: number): number => b - a,
+      )[4] ?? 0;
+      if (cutoff > 0)
+        for (const [joint, weight] of weights)
+          if (weight > cutoff) weights.set(joint, weight - cutoff);
+          else weights.delete(joint);
       return weights;
     },
   };

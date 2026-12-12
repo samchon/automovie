@@ -142,27 +142,35 @@ export function humanMouthCreate(
   const lowerReach: number =
     HUMAN_MOUTH_PRIOR_LOWER[0]!.height - HUMAN_MOUTH_PRIOR_OVERBITE + HUMAN_MOUTH_PRIOR_GINGIVA + HUMAN_MOUTH_PRIOR_MUCOSA;
   const centre: number = edge[1] + HUMAN_MOUTH_PRIOR_OVERBITE / 2;
-  // Keep the rail a mucosa ahead of both the central crown and the
-  // attached gum. The crown leans forward below the labrale and the
-  // parabolic rail recedes from the midline to the incisor's centre.
-  const labialGum: number =
-    upperIncisor.neck[0] +
-    upperIncisor.out[0] * (upperIncisor.crown.depth / 2 + HUMAN_MOUTH_PRIOR_MUCOSA / 2);
+  // Fit the vestibule's parabola through the central incisor's clearance.
+  // The gum extends outward from each neck by a crown half-depth and
+  // half a mucosa (humanGingiva). Read both coordinates there: its labial
+  // face stands farther to the side than its neck, where the rail has
+  // already swept back. Limit the sweep by each anterior tooth's gum.
+  const vestibuleWidth: number = outer(canine) + HUMAN_MOUTH_PRIOR_MUCOSA;
+  function gum(t: IAutoMovieHumanToothPlacement): [number, number] {
+    const d: number = (t.crown.depth + HUMAN_MOUTH_PRIOR_MUCOSA) / 2;
+    const z: number = t.neck[2] + t.out[2] * d;
+    return [t.neck[0] + t.out[0] * d, (z / vestibuleWidth) ** 2];
+  }
+  const [labialGum, shareSquared] = gum(upperIncisor);
   const reach: number = Math.max(
     labialGum,
     ...profile.map(([x]: [number, number]): number => start + x),
   ) + HUMAN_MOUTH_PRIOR_MUCOSA;
-  const vestibuleWidth: number = outer(canine) + HUMAN_MOUTH_PRIOR_MUCOSA;
-  const end: number = canine.neck[0] + HUMAN_MOUTH_PRIOR_MUCOSA;
-  const shareSquared: number = (upperIncisor.neck[2] / vestibuleWidth) ** 2;
-  const vestibuleX: number = (reach - end * shareSquared) / (1 - shareSquared);
+  let sweep: number = Infinity;
+  for (const tooth of [at("upper", "right", "lateralIncisor"), canine]) {
+    const [x, q] = gum(tooth);
+    sweep = Math.min(sweep, (reach - x - HUMAN_MOUTH_PRIOR_MUCOSA) / (q - shareSquared));
+  }
+  const vestibuleX: number = reach + sweep * shareSquared;
   const vestibule: IAutoMovieHumanOralCavitySection = {
     x: vestibuleX,
     y: centre,
     width: vestibuleWidth,
     up: upperReach,
     down: lowerReach,
-    sweep: vestibuleX - end,
+    sweep,
   };
   // Behind the vestibule the lining and the tongue stand by MetaHuman's
   // shares of the face below the lips: the lining's sections, each centred
