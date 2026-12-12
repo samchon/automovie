@@ -24,39 +24,7 @@ import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { HIGH_FIVE_KINDS } from "./HIGH_FIVE_KINDS";
 import { withContactWarnings } from "./withContactWarnings";
 
-/**
- * Bring one hand, or the prop it holds, to one contact shared with a partner
- * at one shared second, then part.
- *
- * The contact, its facing, its second and its dwell are the meeting's
- * (`AutoMovieMotionHumanMeeting.share`), so both partners read one record
- * whichever prepares first; the earlier subject initiates. Each hand reaches
- * its contact frame exactly at the meeting's second, stays the dwell, and
- * goes back over its free-space travel time (`AutoMovieMotionHumanReach.arm`).
- * A striking hand's last stretch in and first stretch out run along the
- * contact's normal, half a hand's length each (MoveIt's pre-grasp approach
- * and post-grasp retreat; the length is provisional), so the two hands never
- * pass through each other.
- *
- * Cases, by parameter:
- *
- * - `kind: "high"` (default): a high five at the crowns' band, palms flat.
- * - `kind: "low"`: a low five at the waists'; the initiator holds its palm up
- *   and only the responder strikes.
- * - `kind: "fist"`: a fist bump at the chests', hands closed.
- * - `prop`: a toast, the prop's `point` (a glass's `lip` when absent)
- *   meeting glass to glass at the chests', the grip kept.
- * - `window`: the contact falls at its `from` and parts at its `to`.
- * - `at`: the hand goes to that world point, as pairs meet at one point in a
- *   toast of four, keeping the pair's second and facing.
- *
- * Events: `meet` at the contact, shared by both partners, and `rebound` as
- * the hands part.
- *
- * @param context The occurrence, with the partner, variant, hand, prop,
- *   window and point bound.
- * @returns The prepared meeting or findings for its roles, reach or held prop.
- */
+/** Compose the shared meeting, the striking arm and any held prop. */
 export function prepareHumanHighFive(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHighFive.IParams>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
@@ -96,6 +64,7 @@ export function prepareHumanHighFive(
   };
   // Only a hand that strikes takes the stretch along the normal: a low
   // five's initiator raises its held palm onto the contact from below.
+  const upright: boolean = params.prop === undefined && kind === "high";
   const strikes: boolean =
     params.prop !== undefined || kind !== "low" || role === "responder";
   const clearance: number | undefined = strikes
@@ -155,10 +124,20 @@ export function prepareHumanHighFive(
       ],
     }),
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base: AutoMovieMotionHumanBase.entered(context, {
+      phases,
+      ...(upright ? { releaseArm: side } : {}),
+    }),
     decisive: "meet",
     parts: [
-      AutoMovieMotionHumanReach.arm(context, {
+      upright ? AutoMovieMotionHumanReach.openPalmReturn(context, {
+        phases,
+        side,
+        frame: target.transform,
+        setback: clearance!,
+        time: "meet",
+        holdEnd: "rebound",
+      }) : AutoMovieMotionHumanReach.arm(context, {
         phases,
         side,
         // Both hands meet at one shared contact, so each meets it exactly.

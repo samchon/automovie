@@ -886,6 +886,16 @@ export namespace IAutoMovieMotionHumanReach {
     frame: IAutoMovieRigidTransform;
 
     /**
+     * Strike from this distance behind the palm along its normal, metres.
+     * The arm folds on approach and retraces the same poses on return.
+     * For a strike without a clasp the frame marks the plane shared by both
+     * palm heels. With no setback the arm blends directly in joint space.
+     *
+     * @minimum 0
+     */
+    setback?: number;
+
+    /**
      * Close the digits on a partner's hand through the hold and pump it, as a
      * handshake does. The palm arrives open and returns open when absent.
      */
@@ -894,6 +904,9 @@ export namespace IAutoMovieMotionHumanReach {
 
   /** The closed hand and its pump over an open palm's hold. */
   export interface IOpenPalmClasp {
+    /** The open digits at arrival and departure. Defaults to a flat hand. */
+    offered?: IAutoMovieMotionHumanPosture["joints"];
+
     /**
      * The digits' angles closed on the partner's hand, clinical degrees, as
      * `AutoMovieMotionHumanMeeting.clasp` fits them.
@@ -906,6 +919,9 @@ export namespace IAutoMovieMotionHumanReach {
 
   /** A vertical pump of a clasped hand about its target. */
   export interface IOpenPalmPump {
+    /** If supplied, pump only while the hand is already closed. */
+    timing?: IOpenPalmPumpTiming;
+
     /**
      * Whole cycles over the hold, at least 1.
      *
@@ -920,6 +936,18 @@ export namespace IAutoMovieMotionHumanReach {
      * @exclusiveMinimum 0
      */
     amplitude: number;
+  }
+
+  /** Action seconds between the open palm's arrival and departure. */
+  export interface IOpenPalmPumpTiming {
+    /** Fingers finish closing and the first cycle begins. */
+    start: number;
+
+    /** The last cycle ends at rest. */
+    end: number;
+
+    /** The fingers begin opening, at or after the last cycle. */
+    release: number;
   }
 
   /** `overHead`'s inputs. */

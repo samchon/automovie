@@ -1,7 +1,9 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieMotionHumanVerdicts } from "@automovie/motions";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { SCENE_FPS } from "../scenes/SCENE_FPS";
 import { checkSceneTakes } from "./checkSceneTakes";
 import { sceneChecks } from "./sceneChecks";
 
@@ -30,4 +32,6 @@ for (const job of checkSceneTakes.list(["meeting"]))
     });
     for (const [index, time] of friends[0]!.entries())
       assert.ok(nclose(time, friends[1]![index]!), "the two hands arrive together");
+    const { findings } = AutoMovieMotionHumanVerdicts.read(performance, SCENE_FPS);
+    assert.deepEqual(findings, [], "the greeting clears both bodies and moves continuously");
   });

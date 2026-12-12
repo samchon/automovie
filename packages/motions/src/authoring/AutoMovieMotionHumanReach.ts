@@ -387,16 +387,22 @@ export namespace AutoMovieMotionHumanReach {
    * `count` whole cycles over the hold, on a sine under a sin-squared envelope
    * so the pump starts and stops at rest; the arm is fitted with the palm at
    * the target and at each extreme and keyed between those fits.
+   * With explicit pump timing the fingers close by the first cycle and stay
+   * closed until release. The palm rests between the last cycle and release.
+   * With a setback the elbow folds as the wrist rises toward the strike,
+   * then the palm moves from the setback onto its target along the normal.
    *
    * @param context The occurrence's context.
    * @param props The hand, palm frame, arrival and departure instants and clasp.
    * @returns The arm and finger tracks, or preparation findings. A failed
    *   pump retains the admitted open-palm approach.
    *   Returns findings for an unordered clock or an
-   *   unreachable palm frame (axis `palm`); with a clasp, for a hold of no
+   *   unreachable palm frame (axis `palm`), or a negative or unreachable
+   *   setback (axis `setback`); with a clasp, for a hold of no
    *   length, a pump count that is not a whole number of at least 1 (axis
    *   `clasp.pump.count`), an amplitude not above 0, or a raised or lowered
-   *   palm beyond reach (axis `clasp.pump.amplitude`).
+   *   palm beyond reach (axis `clasp.pump.amplitude`), or a pump and release
+   *   outside the open-palm hold (axis `clasp.pump.timing`).
    *
    * @evidence contracts/development/common.md#meaningful-documentation Names the world palm target, arrival and departure, and the returned tracks.
    * @evidence contracts/development/implementation.md#principled-implementation The one arm fits the palm at arrival and retraces its clearance poses on return.

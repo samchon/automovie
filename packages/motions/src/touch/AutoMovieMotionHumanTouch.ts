@@ -54,8 +54,11 @@ export namespace AutoMovieMotionHumanTouch {
    * The contact, its facing, its second and its dwell are the meeting's
    * (`AutoMovieMotionHumanMeeting.share`), so both partners read one record
    * whichever prepares first; the earlier subject initiates. Each hand reaches
-   * its contact frame exactly at the meeting's second, stays the dwell, and
-   * goes back over its free-space travel time (`AutoMovieMotionHumanReach.arm`).
+   * its contact at the meeting's second, stays the dwell, and goes back over
+   * its free-space travel time. An upright palm folds the elbow and retraces
+   * the approach (`AutoMovieMotionHumanReach.openPalmReturn`), sharing the
+   * contact plane between the two palm heels. Other contacts use
+   * `AutoMovieMotionHumanReach.arm`.
    * A striking hand's last stretch in and first stretch out run along the
    * contact's normal, half a hand's length each (MoveIt's pre-grasp approach
    * and post-grasp retreat; the length is provisional), so the two hands never

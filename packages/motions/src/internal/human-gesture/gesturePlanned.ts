@@ -173,7 +173,9 @@ export function gesturePlanned(
       const hand: IGestureHandsHandRead = one.hand.hand(
         posture,
         one.stroke(u, input(posture, one.side, point)),
-        envelope,
+        // The arm planner blends from the entered fingers on the reach.
+        // Give it the full shape so it applies that weight once.
+        t > 0 && t < prepare ? 1 : envelope,
         joints,
       );
       requests.push(hand.request);

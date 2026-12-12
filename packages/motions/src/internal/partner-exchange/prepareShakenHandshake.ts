@@ -17,7 +17,6 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import type { AutoMovieMotionHumanExchange } from "../../handling/AutoMovieMotionHumanExchange";
 import { HANDSHAKE_FREQUENCY } from "./HANDSHAKE_FREQUENCY";
@@ -84,27 +83,31 @@ export function prepareShakenHandshake(
   const dwell: number = AutoMovieMotionHumanMeeting.dwell(meeting);
   const peak: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "grip.preshapePeak" });
+  const transport: number = peak.value * meeting.time;
+  const closure: number = (1 - peak.value) * meeting.time;
+  const amplitude: number = meeting.amplitude!;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
-    "approach" | "preshape" | "ready" | "clasp" | "shakeEnd" | "relax",
+    "approach" | "preshape" | "ready" | "clasp" | "shakeEnd" | "relax" | "opened",
     "gripClosed" | "release"
   >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       {
         name: "approach",
-        length: peak.value * meeting.time,
+        length: transport,
         fixed: true,
         event: false,
       },
       {
         name: "preshape",
-        length: (1 - peak.value) * meeting.time,
+        length: closure,
         fixed: true,
         event: false,
       },
       { name: "ready", length: 0, fixed: true },
       { name: "clasp", length: pump, fixed: true },
       { name: "shakeEnd", length: dwell - pump, fixed: true },
-      { name: "relax", length: meeting.time, fixed: true },
+      { name: "relax", length: closure, fixed: true },
+      { name: "opened", length: transport, fixed: true, event: false },
     ],
     names: { clasp: "gripClosed", relax: "release" },
   });
@@ -133,7 +136,7 @@ export function prepareShakenHandshake(
     AutoMovieMotionHumanMeeting.clasp({
       side,
       point: frame.position,
-      amplitude: meeting.amplitude ?? 0,
+      amplitude,
       close: true,
       fixedAttitude: true,
       hands: [
@@ -141,68 +144,38 @@ export function prepareShakenHandshake(
         claspHand(partner, reader.body, posture, meeting.frames[other]!),
       ],
     });
-  const entered: IAutoMovieMotionHumanPosture = context.entry.posture;
-  function digits(
-    joints: IAutoMovieMotionHumanPosture["joints"],
-  ): IAutoMovieMotionHumanPosture {
-    return { ...entered, joints: { ...entered.joints, ...joints } };
-  }
-  const arm: ReturnType<typeof AutoMovieMotionHumanReach.arm> =
-    AutoMovieMotionHumanReach.arm(context, {
+  const arm: ReturnType<typeof AutoMovieMotionHumanReach.openPalmReturn> =
+    AutoMovieMotionHumanReach.openPalmReturn(context, {
       phases,
       side,
-      // The pump strokes the clasp frame from the meeting: the palm meets
-      // it at `ready`, pumps until `shakeEnd`, and holds it to `relax`.
-      stages: [
-        {
-          type: "stroke",
-          effector: { type: "hand", side, surface: "palm" },
-          stroke: {
-            type: "meeting",
-            meeting,
-            amplitude: meeting.amplitude ?? 0,
-          },
+      frame,
+      time: "preshape",
+      holdEnd: "opened",
+      clasp: {
+        offered: clasped.offered,
+        fingers: clasped.fingers,
+        pump: {
           count,
-          start: "clasp",
-          end: "shakeEnd",
-        },
-        {
-          type: "goal",
-          goal: {
-            effector: { type: "hand", side, surface: "palm" },
-            target: { type: "world", transform: frame },
-            align: "frame",
-            track: "frozen",
+          amplitude,
+          timing: {
+            start: phases.time("clasp"),
+            end: phases.time("shakeEnd"),
+            release: phases.time("relax"),
           },
-          start: "relax",
         },
-      ],
-      back: "end",
+      },
     });
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    family: "handshake",
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      family: "handshake",
       phases,
-      ...(arm.success ? { releaseArm: side } : {}),
-    }),
-    parts: [
-      arm,
-      ...(arm.success ? [AutoMovieMotionHumanPose.keys(context, {
+      base: AutoMovieMotionHumanBase.entered(context, {
         phases,
-        channels: [side === "left" ? "leftHand" : "rightHand"],
-        keys: [
-          { time: "start", posture: entered },
-          // Each key stops, so no digit passes its range between keys.
-          { time: "preshape", posture: digits(clasped.offered), stop: true },
-          { time: "ready", posture: digits(clasped.fingers), stop: true },
-          { time: "relax", posture: digits(clasped.fingers), stop: true },
-          { time: "end", posture: entered },
-        ],
-      })] : []),
-    ],
-    interrupts: HANDSHAKE_INTERRUPTS,
-  });
+        ...(arm.value === null ? {} : { releaseArm: side }),
+      }),
+      parts: [arm],
+      interrupts: HANDSHAKE_INTERRUPTS,
+    });
   return withContactWarnings(prepared, result, clock);
 }
 
