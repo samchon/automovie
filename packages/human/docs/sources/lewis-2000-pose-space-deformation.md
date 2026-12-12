@@ -26,4 +26,8 @@ Paper copyright ACM, author's copy for personal use. Read for the technique; no 
 
 ## Use
 
-AutoMovie's pose-space drivers (`IAutoMovieHelperDriver`) apply the technique to helper joints instead of vertex displacements, as MetaHuman's RBF solvers do. Each example names a pose of its source joint and the turns, slides and scales it gives helper joints in their parents' frames. The Gaussian kernel and the solve follow equation 1. The weights are clamped to [0, 1] and normalized, MetaHuman's guard against overshoot. A frame's helpers depend on that frame's pose alone, so two pose histories that meet at one pose give one result.
+AutoMovie's pose-space drivers (`IAutoMovieHelperDriver`) apply the technique to helper joints. Each example names a pose of its source joint and the turns, slides and scales it gives helper joints in their parents' frames. A frame's helpers depend on that frame's pose alone, so two pose histories that meet at one pose give one result.
+
+The engine factors the symmetric example matrix once and solves it for each pose's radial basis values. This gives the interpolation weights directly. [SciPy 1.16.2](https://github.com/scipy/scipy/blob/v1.16.2/scipy/interpolate/_rbfinterp.py#L74-L120) illustrates the linear solve for RBF interpolation. Lewis et al. use Gaussian bases. The body rig uses an absolute exponential basis, as in the [Matérn kernel with ν = 1/2 in scikit-learn 1.6.1](https://github.com/scikit-learn/scikit-learn/blob/1.6.1/sklearn/gaussian_process/kernels.py#L1581-L1582).
+
+The [body measurements](metahuman-body-rig.md) supply the choice of swing distance d, radii r, example directions and helper outputs. In radians, the observed kernel is exp(−d / r²), so the engine's exponential length scale is r² converted to degrees. Clamp each solved weight to [0, 1], normalize and drop weights at or below 0.001. The clamp, normalization and cutoff follow the reference solver. The paper gives no such bound.
