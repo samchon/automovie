@@ -6,38 +6,46 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_CLOSED } from "../head/mouth/HUMAN_MOUTH_CLOSED";
+import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import type { IHumanTongueContactFit } from "./IHumanTongueContactFit";
+import { smoothstep5 } from "./smoothstep5";
 
 /**
  * Fit a voiced tongue to its contact and the air side of the posed lining.
  *
- * Correct the miss of the nearest material sample over one tongue thickness.
- * The squared distance profile is cubic smoothstep, flat at both ends.
- * This footprint is an estimate. Project penetrating samples onto the
- * lining (Engwall 2001, section 5), leaving the same numerical clearance
- * as the closed lips. Invert each vertex's skin map to store the resulting
- * field and its normals before skinning. Jaw slides are dense rest deltas.
+ * VocalTractLab orders transverse sections before restricting them to the
+ * oral profiles (docs/sources/vocaltractlab-tongue-ribs.md). Carry each
+ * section with the jaw, distribute the articulation over the contact region
+ * and find the roof along the height of each column. A closest-point
+ * projection sent several forward sections to the same patch of palate.
+ * Invert each vertex's helper skin map for the residual and its normals.
  */
 export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovieMeshMorphTarget {
-  const { tongue, posed, matrices, point, target, radius }: IHumanTongueContactFit = input;
+  const { tongue, carried, posed, matrices, point, target, radius }: IHumanTongueContactFit = input;
   const count: number = posed.length / 3;
   const rest: number[] = tongue.positions;
   let nearest: number = 0;
   let minimum: number = Infinity;
-  const distance: Float64Array = new Float64Array(count);
+  let root: number = Infinity;
   for (let v: number = 0; v < count; ++v) {
     const i: number = 3 * v;
     const square: number = (rest[i]! - point[0]) ** 2 +
       (rest[i + 1]! - point[1]) ** 2 + (rest[i + 2]! - point[2]) ** 2;
-    distance[v] = square;
+    root = Math.min(root, rest[i]!);
     if (square < minimum) {
       nearest = i;
       minimum = square;
     }
   }
-  const miss: AutoMovieVector3Tuple = [
-    target[0] - posed[nearest]!, target[1] - posed[nearest + 1]!, target[2] - posed[nearest + 2]!,
-  ];
+  const advance: number = target[0] - carried[nearest]!;
+  const lift: number = target[1] - carried[nearest + 1]!;
+  const clearance: number = HUMAN_MOUTH_CLOSED / 1000;
+  const transition: number = Math.sqrt(clearance * HUMAN_MOUTH_PRIOR_MUCOSA / 1000);
+  let crest: number = -Infinity;
+  if (input.teeth !== undefined && advance > 0)
+    for (let i: number = 0; i < input.teeth.length; i += 3)
+      if (input.teeth[i]! > carried[nearest]! && Math.abs(input.teeth[i + 2]!) < advance)
+        crest = Math.max(crest, input.teeth[i + 1]! + clearance);
   function back(v: number, delta: readonly number[], out: number[]): void {
     const m: number = 9 * v;
     const solved: AutoMovieVector3Tuple | null = Vector.solve3(
@@ -51,17 +59,70 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
   }
   const shift: Float64Array = new Float64Array(posed.length);
   const solved: number[] = [];
-  const clearance: number = HUMAN_MOUTH_CLOSED / 1000;
+  function admissible(p: readonly number[]): boolean {
+    const hit: IAutoMovieSignedMeshQueryHit = input.query(p);
+    return hit.boundary || hit.signedDistance >= clearance;
+  }
+  // A horizontal obstruction acts on the whole blade. Shortening the
+  // advance separately at each vertex would stack the sections on the wall.
+  let fraction: number = 1;
   for (let v: number = 0; v < count; ++v) {
     const i: number = 3 * v;
-    const t: number = Math.max(0, 1 - distance[v]! / (radius * radius));
-    const w: number = t * t * (3 - 2 * t);
+    const along: number = rest[i]! - rest[nearest]!;
+    const radial: number = Math.hypot(along, rest[i + 2]!);
+    const reach: number = !input.tip
+      ? 1 - Math.abs(along) / radius
+      : advance > 0
+        ? 1 - Math.hypot(Math.min(0, along), rest[i + 2]!) / advance
+        : (rest[i]! - root) / (rest[nearest]! - root);
     const p: AutoMovieVector3Tuple = [
-      posed[i]! + w * miss[0], posed[i + 1]! + w * miss[1], posed[i + 2]! + w * miss[2],
+      carried[i]! + smoothstep5(reach) * advance,
+      carried[i + 1]! + smoothstep5(1 - radial / radius) * lift,
+      carried[i + 2]!,
     ];
-    const hit: IAutoMovieSignedMeshQueryHit = input.query(p);
-    if (!hit.boundary && hit.signedDistance < clearance)
-      for (let k: number = 0; k < 3; ++k) p[k] = hit.point[k]! + clearance * hit.normal[k]!;
+    // A strictly increasing smooth maximum leaves the underside below the
+    // dorsum as both pass over the lower incisor.
+    if (crest > -Infinity && p[0] > carried[nearest]! - advance) {
+      const over: number = (p[1] + crest + Math.hypot(p[1] - crest, transition)) / 2;
+      p[1] += smoothstep5(1 + (p[0] - carried[nearest]!) / advance) * (over - p[1]);
+    }
+    if (!admissible(p)) {
+      const start: number = carried[i + 1]!;
+      const end: number = p[1];
+      p[1] = start;
+      const horizontal: boolean = !admissible(p);
+      const x: number = carried[i]!;
+      const dx: number = p[0] - x;
+      if (horizontal) {
+        p[0] = x;
+        if (!admissible(p)) throw new Error(`No air-side anchor for ${input.name} at vertex ${v}`);
+      }
+      let inside: number = 0;
+      let outside: number = 1;
+      const distance: number = Math.hypot(horizontal ? dx : 0, end - start);
+      while ((outside - inside) * distance > clearance) {
+        const t: number = (inside + outside) / 2;
+        if (horizontal) p[0] = x + dx * t;
+        p[1] = start + (end - start) * t;
+        if (admissible(p)) inside = t;
+        else outside = t;
+      }
+      if (horizontal) {
+        fraction = Math.min(fraction, inside);
+        p[0] = x + dx;
+        p[1] = end;
+      } else {
+        p[1] = start + (end - start) * inside;
+      }
+    }
+    shift.set(p, i);
+  }
+  for (let v: number = 0; v < count; ++v) {
+    const i: number = 3 * v;
+    const p: AutoMovieVector3Tuple = [shift[i]!, shift[i + 1]!, shift[i + 2]!];
+    if (fraction < 1)
+      for (let k: number = 0; k < 3; ++k)
+        p[k] = carried[i + k]! + fraction * (p[k]! - carried[i + k]!);
     back(v, [p[0] - posed[i]!, p[1] - posed[i + 1]!, p[2] - posed[i + 2]!], solved);
     for (let k: number = 0; k < 3; ++k) {
       shift[i + k] = solved[k]! + (input.original?.positions[i + k] ?? 0);

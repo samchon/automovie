@@ -14,6 +14,12 @@ export interface IHumanTongueContactFit {
   vertices: readonly number[];
   name: string;
   original: IAutoMovieMeshMorphTarget | undefined;
+  /** Material sections under this jaw and its slide before helper motion. */
+  carried: Float64Array;
+  /** Lower crowns in pose when advancing the tip over the incisors. */
+  teeth: Float64Array | undefined;
+  /** Whether the contact is at the front pole or the molar dorsum. */
+  tip: boolean;
   posed: Float64Array;
   matrices: Float64Array;
   point: AutoMovieVector3Tuple;

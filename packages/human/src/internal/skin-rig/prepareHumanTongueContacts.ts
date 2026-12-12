@@ -26,10 +26,10 @@ import { humanVisemeTongueLandmarks } from "./humanVisemeTongueLandmarks";
  * Bake tongue contact on the seven consonants after preparing the rig.
  *
  * The pose solver moves a landmark. Its neighbouring surface may still
- * cross the palate. Engwall 2001, section 5, projects the articulated
- * tongue onto the mouth boundary (docs/sources/engwall-2001-tongue-contact.md).
- * Here the boundary moves with the lips and jaw. Skin only that sheet
- * and the tongue. Store the constrained positions on the tongue's speech
+ * cross the palate. Engwall 2001, section 5, constrains the articulated
+ * tongue to the mouth boundary (docs/sources/engwall-2001-tongue-contact.md).
+ * Use ordered sections as in VocalTractLab and read the lower crowns for
+ * dental contact. Store the constrained positions on the tongue's speech
  * targets before any instance reads them. All other parts stay unchanged.
  */
 export function prepareHumanTongueContacts(
@@ -73,6 +73,12 @@ export function prepareHumanTongueContacts(
   }
   const surface: ReturnType<typeof reader> = reader(lining);
   const articulate: ReturnType<typeof reader> = reader(tongue);
+  const lower: IAutoMovieMesh | undefined = prepared.mouthMeshes.find(
+    (p: IAutoMovieHumanPreparedSkinMouthPart): boolean => p.name === "mouth.teeth.lower",
+  )?.mesh;
+  const incisors: ReturnType<typeof reader> | undefined =
+    lower === undefined ? undefined : reader(lower);
+  const carried: Float64Array = new Float64Array(tongue.positions.length);
   const jacobian: ReturnType<typeof AutoMovieEngineSkinning.prepareSkinJacobians> =
     AutoMovieEngineSkinning.prepareSkinJacobians(tongue, restBones, skeleton.helpers, jointAxes);
   const shape: ReturnType<typeof prepareHumanSkinTargetShape> = prepareHumanSkinTargetShape({
@@ -93,8 +99,13 @@ export function prepareHumanTongueContacts(
     const bones: readonly IAutoMovieResolvedBone[] = resolve(pose);
     const posed: Float64Array = surface(pose, bones, name);
     const index: number = targets.findIndex((t: IAutoMovieMeshMorphTarget): boolean => t.name === name);
+    // The reader borrows one output buffer. Retain the rigid jaw sample
+    // before reading the same mesh with the articulated helper chain.
+    carried.set(articulate({ ...pose, helpers: [] }, bones, name));
     const fitted: IAutoMovieMeshMorphTarget = fitHumanTongueContact({
       tongue, name, shape, vertices, original: targets[index],
+      carried, tip: contact.point === "tip",
+      teeth: contact.place === "edge" ? incisors?.(pose, bones, name) : undefined,
       posed: articulate(pose, bones, name),
       matrices: jacobian(bones, vertices, matrices, pose.helpers),
       point: points[contact.point], target: places[contact.place],

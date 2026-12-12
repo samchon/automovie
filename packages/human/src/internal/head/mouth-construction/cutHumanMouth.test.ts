@@ -642,6 +642,37 @@ describe("cutHumanMouth", (): void => {
     assert.deepEqual(violations, []);
   });
 
+  /**
+   * A tongue pressed flat against the palate can sit wholly inside the
+   * lining and still fold through itself. Check its triangles independently.
+   *
+   * @evidence contracts/development/testing.md#behavioral-verification Skin the full tongue under each isolated speech pose, including the jaw and the stored contact correction.
+   * @evidence contracts/development/testing.md#independent-expectations A material sheet can touch elsewhere on its surface but cannot pass through a non-neighbouring triangle. The strict crossing query ignores shared vertices.
+   */
+  test("speech keeps the tongue free of self crossings", (): void => {
+    const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
+    const tongue: IAutoMovieMesh = skin.mouthMeshes.find(
+      (part: IAutoMovieHumanPreparedSkinMouthPart): boolean => part.name === "mouth.tongue",
+    )!.mesh;
+    const measure: ReturnType<typeof Crossing.prepareSelf> = Crossing.prepareSelf(tongue);
+    const probe: IAutoMovieHumanSkinInstance = skin.instantiate();
+    const violations: string[] = [];
+    try {
+      for (const viseme of HUMAN_CAPTURE_VISEMES) {
+        const expressionWeights: Record<string, number> = {};
+        for (const name of HUMAN_CAPTURE_VISEMES)
+          if (name !== "sil") expressionWeights[`viseme_${name}`] = Number(name === viseme);
+        const update: IAutoMovieHumanSkinInstanceUpdateResult = probe.patch({ expressionWeights });
+        assert.ok(update.success);
+        const count: number = measure(probe.partPositions("mouth.tongue")).crossings.length;
+        if (count) violations.push(`${viseme} crosses ${count} triangle pairs`);
+      }
+    } finally {
+      probe.dispose();
+    }
+    assert.deepEqual(violations, []);
+  });
+
   test("names each tooth's side by +Z, the right", (): void => {
     for (const tooth of made.mouth.mouth.teeth)
       assert.ok(tooth.name.includes(".right.") ? tooth.neck[2] > 0 : tooth.neck[2] < 0, `${tooth.name} at ${tooth.neck}`);
