@@ -3,6 +3,7 @@ import { AutoMovieEngineSkinning } from "@automovie/engine";
 import { describe, test } from "vitest";
 import type {
   AutoMovieQuaternionTuple,
+  IAutoMovieHumanToothPlacement,
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
@@ -11,6 +12,7 @@ import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
+import { humanToothLabialProfile } from "../head/mouth-construction/humanToothLabialProfile";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanLipContact } from "./prepareHumanLipContact";
 
@@ -248,6 +250,39 @@ describe("prepareHumanJawTargets", (): void => {
     const travel: number = posed[1]! - rest[1]!;
     const miss: number = 1000 * Math.abs(travel - JAW.channels[0]!.incisorShift[1]);
     assert.ok(miss < HUMAN_MOUTH_PRIOR_MUCOSA, `lower lip drifted ${miss} mm from the incisor`);
+  });
+
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification Pull two free lining layers back through the placed incisor with the same speech shift, at two different face sizes.
+   * @evidence contracts/development/testing.md#independent-expectations The labial extreme of a held crown section bounds the lip from behind. The inner and outer points must stay ordered and the donor still compresses the tissue.
+   */
+  test("the inner lip compresses against the placed upper incisor in speech", (): void => {
+    for (const scale of [0.9, 1.1]) {
+      const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace(scale);
+      const tooth: IAutoMovieHumanToothPlacement = mouth.teeth[0]!;
+      assert.equal(tooth.name, "upper.right.centralIncisor");
+      const [front, height]: [number, number] = humanToothLabialProfile(tooth).reduce(
+        (a: [number, number], b: [number, number]): [number, number] => a[0] > b[0] ? a : b,
+      );
+      const gap: number = HUMAN_MOUTH_PRIOR_MUCOSA;
+      const positions: number[] = [gap, 2 * gap].flatMap((distance: number): number[] =>
+        [(front + distance) / 1000, height / 1000, tooth.neck[2] / 1000]);
+      const retreat: number = -3 * gap / 1000;
+      const motion: IHumanJawRig.IMotion = {
+        ...JAW.channels[0]!, channel: "viseme_FF", flexion: 0,
+        rotation: [0, 0, 0, 1], incisorShift: [0, 0, 0],
+      };
+      const target: IAutoMovieMeshMorphTarget = prepareHumanJawTargets({
+        jaw: { ...JAW, channels: [motion] }, method: "linear", mouth,
+        positions, jawWeights: Float64Array.of(0, 0),
+        carried: [{ name: motion.channel, indices: [0, 1], positions: [retreat, 0, 0, retreat, 0, 0], normals: null }],
+        motions: new Map(), lining: [], followers: NO_FOLLOWERS, shape,
+      })[0]!;
+      const inner: number = positions[0]! + shiftOf(target, 0)[0]!;
+      const outer: number = positions[3]! + shiftOf(target, 1)[0]!;
+      assert.ok(inner > front / 1000 && inner < outer && outer < positions[3]!,
+        `front ${front}, inner ${inner * 1000}, outer ${outer * 1000} mm`);
+    }
   });
 
   test("a viseme reaches its carried shift with the jaw corrective active", (): void => {

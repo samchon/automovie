@@ -9,6 +9,7 @@ import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import { closeHumanBilabialRim } from "./closeHumanBilabialRim";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IHumanJawTargetShape } from "./IHumanJawTargetShape";
+import { prepareHumanLipCompression } from "./prepareHumanLipCompression";
 import { prepareHumanLipOpening } from "./prepareHumanLipOpening";
 import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
 
@@ -55,7 +56,8 @@ import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
  *
  * A viseme's motion (`deriveHumanVisemeJaws`) is MakeHuman's own, `M = H`, so
  * its target reproduces `P(v) = v + T(v)`, the carried `viseme_<name>` shift,
- * over the jaw's turn, and keeps its name. The turn also drives the opening
+ * over the jaw's turn, limited at the upper dental envelope by
+ * `prepareHumanLipCompression`. It keeps its name. The turn also drives the opening
  * corrective. Each channel other than jawOpen therefore stores the difference
  * from the opening at its flexion, for positions and normals alike.
  *
@@ -121,6 +123,7 @@ export function prepareHumanJawTargets(input: {
     (c: IHumanJawRig.IMotion): boolean => c.channel === "jawOpen",
   );
   const targets: IAutoMovieMeshMorphTarget[] = [];
+  let compression: ReturnType<typeof prepareHumanLipCompression> | undefined;
   const point: number[] = [0, 0, 0];
   const target: number[] = [0, 0, 0];
   const joint: number[] = [0, 0, 0];
@@ -184,6 +187,10 @@ export function prepareHumanJawTargets(input: {
       }
     }
 
+    const relief: ReturnType<typeof prepareHumanLipCompression> | undefined =
+      input.mouth && channel.channel.startsWith("viseme_")
+        ? (compression ??= prepareHumanLipCompression(input.mouth, positions))
+        : undefined;
     const moved: number[] = [];
     for (const v of vertices) {
       const w: number = jawWeights[v]!;
@@ -191,7 +198,10 @@ export function prepareHumanJawTargets(input: {
       const blendTurn = blend(turn, w, input.method);
       blendTurn.apply(point, joint);
       for (let a: number = 0; a < 3; ++a)
-        target[a] = carried[3 * v + a]! + soft[3 * v + a]! - joint[a]!;
+        target[a] = carried[3 * v + a]! + soft[3 * v + a]!;
+      if (relief !== undefined)
+        target[0]! += relief(v, target[0]!, target[1]!, target[2]!);
+      for (let a: number = 0; a < 3; ++a) target[a]! -= joint[a]!;
       blendTurn.solve(target, joint);
       if (Math.hypot(joint[0]!, joint[1]!, joint[2]!) <= SIGNIFICANT_SHIFT)
         continue;
