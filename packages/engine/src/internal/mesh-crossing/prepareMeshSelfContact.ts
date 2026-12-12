@@ -12,7 +12,8 @@ import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartit
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
-import { COPLANAR_DISTANCE } from "./COPLANAR_DISTANCE";
+import type { SelfContactBoxRelation } from "./SelfContactBoxRelation";
+import { classifySelfContactBoxes } from "./classifySelfContactBoxes";
 import { coplanarTrianglesOverlap } from "./coplanarTrianglesOverlap";
 import { trianglesPierce } from "./trianglesPierce";
 import { visitMeshSelfPairs } from "./visitMeshSelfPairs";
@@ -114,20 +115,11 @@ export function prepareMeshSelfContact(
       }
       return false;
     }
-    // Coplanar overlap projects away the dominant normal axis. Its unit
-    // component is at least 1/sqrt(3), so the tolerated plane separation
-    // spans at most sqrt(3) times that distance along the dropped axis.
-    const planeGap: number = Math.sqrt(3) * COPLANAR_DISTANCE;
     visitMeshSelfPairs(tree, box, margin, (s: number, t: number): void => {
-      let overlap: boolean = true;
-      for (let axis: number = 0; axis < 3; ++axis) {
-        const a: number = 6 * s + axis;
-        const b: number = 6 * t + axis;
-        if (bounds[a]! - margin > bounds[b + 3]! || bounds[b]! - margin > bounds[a + 3]!)
-          return;
-        if (bounds[a]! - planeGap > bounds[b + 3]! || bounds[b]! - planeGap > bounds[a + 3]!)
-          overlap = false;
-      }
+      const relation: SelfContactBoxRelation =
+        classifySelfContactBoxes(bounds, 6 * s, 6 * t, margin);
+      if (relation === "apart") return;
+      const overlap: boolean = relation === "overlap";
       const opposed: boolean = margin > 0 &&
         normals[3 * s]! * normals[3 * t]! +
           normals[3 * s + 1]! * normals[3 * t + 1]! +
@@ -149,7 +141,7 @@ export function prepareMeshSelfContact(
       const distance2: number = triangleDistance2(flatHere, flatThere);
       if (distance2 <= margin * margin)
         facing.push({ triangle, other, distance: Math.sqrt(distance2) });
-    });
+    }, normals);
     function byPair(
       a: Pick<IAutoMovieMeshCrossing, "triangle" | "other">,
       b: Pick<IAutoMovieMeshCrossing, "triangle" | "other">,
