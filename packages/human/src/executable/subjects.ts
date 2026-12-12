@@ -130,6 +130,7 @@ function loadMatrixInputs(
       ...(pose === "body-matrix" || pose === "body-closeups"
         ? { bodyRig: true }
         : {}),
+      onContactProgress: (part: string): void => phase(`contact.${part}`),
       onStage: (stage: IAutoMovieHumanSkinPreparationStage): void =>
         console.info("human.skin.stage " + JSON.stringify(stage)),
       eyePieces: eyes,

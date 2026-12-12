@@ -671,8 +671,18 @@ export function prepareHumanSkin(
   // Implicit skinning's contact: the single-joint contacts baked as driven
   // targets, the multi-joint ones resolved per pose.
   if (options.contact !== false) {
+    const observe: ((part: string) => void) | undefined =
+      options.onContactProgress;
     const implicit = prepareHumanImplicitContact({
       mesh: bodyMesh,
+      onProgress:
+        observe === undefined
+          ? undefined
+          : (part: string): void => {
+              const start: number = performance.now();
+              observe(part);
+              clock += performance.now() - start;
+            },
       skeleton,
       restBones,
       jointAxes: rig.jointAxes,

@@ -170,6 +170,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       {
         ...createHumanSkinTubeFace(),
         contact: false,
+        onContactProgress: (): never => assert.fail("Contact is disabled"),
         onStage: (stage: IAutoMovieHumanSkinPreparationStage): void => {
           events.push({ ...stage });
           stage.milliseconds = -1;
@@ -948,10 +949,26 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     const tube: ReturnType<typeof createHumanSkinTubeMesh> =
       createHumanSkinTubeMesh();
     const rest: number[] = Array.from(tube.positions);
+    const progress: string[] = [];
     const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
       tube,
       createHumanSkinTubeFrames(),
-      createHumanSkinTubeFace(),
+      {
+        ...createHumanSkinTubeFace(),
+        onContactProgress: (part: string): void => {
+          progress.push(part);
+        },
+      },
+    );
+    assert.deepEqual(progress.slice(0, 2), ["regions", "fields"]);
+    assert.equal(progress.at(-1), "pairs");
+    assert.ok(progress.includes("bake.rightLowerArm"));
+    assert.equal(
+      prepared.stages.filter(
+        (entry: IAutoMovieHumanSkinPreparationStage): boolean =>
+          entry.stage === "contact",
+      ).length,
+      1,
     );
     const mesh: IAutoMovieMesh = prepared.bodyMesh;
     assert.equal(mesh.positions.length, rest.length);

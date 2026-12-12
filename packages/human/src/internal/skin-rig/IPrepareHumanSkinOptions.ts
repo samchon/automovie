@@ -34,6 +34,13 @@ export interface IPrepareHumanSkinOptions {
   onStage?: (stage: IAutoMovieHumanSkinPreparationStage) => void;
 
   /**
+   * Report each operation as cold contact preparation enters it. Joint
+   * operations include the bone name. Observer time is excluded from the
+   * contact stage. Disabled contact and cache hits emit nothing.
+   */
+  onContactProgress?: (part: string) => void;
+
+  /**
    * Independent globes in metres. A name ending in `.mirror` binds to
    * `leftEye`, the other to `rightEye`. Either side may be omitted. Only
    * a supplied globe with lid bindings replaces that side's carried shapes.
