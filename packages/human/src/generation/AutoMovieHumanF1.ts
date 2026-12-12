@@ -1885,6 +1885,10 @@ export namespace AutoMovieHumanF1 {
    * Generate both dental arches with shared cervical seams, then separate
    * each material for skinning alongside the tongue.
    *
+   * Positions are in rest metres in the construction frame. Both surfaces
+   * of a jaw carry the same seam positions. Inspect the gum's diagnostics
+   * for any rejected crown, seam or gum and the tongue's for its own loft.
+   *
    * @param declared The skin's construction, whose mouth the parts follow.
    * @returns The pieces `mouth.teeth.upper`, `mouth.teeth.lower`,
    *   `mouth.gum.upper`, `mouth.gum.lower` and `mouth.tongue`, or none
