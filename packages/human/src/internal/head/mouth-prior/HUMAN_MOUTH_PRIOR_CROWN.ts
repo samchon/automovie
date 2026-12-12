@@ -9,11 +9,11 @@ import type { IHumanMouthCrownLaw } from "./IHumanMouthCrownLaw";
  * Here four sections give its width and its labial and lingual reaches
  * as shares of Wheeler's crown dimensions.
  *
- * Basis: Derived, the shares only. Observed on MetaHuman's teeth mesh (Ada, LOD 0, read locally
- * under Epic's licence; no mesh data is kept): each visible crown cut by
- * horizontal planes 0.5 mm apart with the recovery package's section
- * observation, framed by the arch's tangent and outward normal, from its gum
- * line to its edge or cusps, averaged over the jaws' teeth of the kind. The
+ * Own. The shares come from MetaHuman's teeth mesh (Ada, LOD 0), read
+ * locally under Epic's licence. No mesh data is kept. The recovery package
+ * cut each visible crown with horizontal planes 0.5 mm apart from the gum
+ * line to the edge or cusps. Measurements in the frame of the arch's tangent
+ * and outward normal were averaged over each kind of tooth. The
  * neck's section is not a share: its width is Wheeler's cervical diameter
  * (`IAutoMovieHumanMouthPrior.ITooth.neck`), since the gum covers MetaHuman's
  * cervical third, and its depth the crown's, centred, where MetaHuman's

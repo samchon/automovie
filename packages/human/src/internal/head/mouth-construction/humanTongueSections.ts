@@ -25,8 +25,11 @@ import { humanTongueOutline } from "./humanTongueOutline";
  *
  * Fit the free blade to the tip placed by the lower incisors. The shift
  * starts at the first molar and ends at the tip, with zero first and second
- * derivatives there. The floor bounds the underside of the shifted blade
- * (docs/sources/birkholz-2013-vocal-tract.md).
+ * derivatives there (docs/sources/birkholz-2013-vocal-tract.md).
+ * Register the free underside of the closed MakeHuman tongue proxy to
+ * the recipient's floor and resting tip. Lifting the blade preserves its
+ * depth. Lowering it compresses the available space above the floor
+ * (docs/sources/makehuman-oral-proxies.md).
  *
  * @param tongue The tongue's rest.
  * @param law The tongue's sections as shares.
@@ -58,8 +61,10 @@ export function humanTongueSections(
   // beside it.
   let along: number = 0;
   let square: number = 0;
-  law.shares.forEach((share: number, i: number): void => {
-    const x: number = tongue.back + share * length;
+  const stations: number[] = law.shares.map(
+    (share: number): number => tongue.back + share * length,
+  );
+  stations.forEach((x: number, i: number): void => {
     if (x < margin[0]![0] || x > margin.at(-1)![0]) return;
     let k: number = 0;
     while (k + 2 < margin.length && margin[k + 1]![0] < x) ++k;
@@ -79,14 +84,27 @@ export function humanTongueSections(
     law.tip,
     length / height,
   );
+  const blade: number = tongue.tip - tongue.molars;
+  const tipHeight: number = tongue.tipTop - tongue.floor;
+  if (!(blade > 0 && tipHeight >= 0))
+    throw new Error("tongue requires a tip ahead of the molars and on or above the floor");
+  const neutral: number = law.tip * height;
+  const rise: number = tipHeight - neutral;
+  const raised: boolean = rise > 0;
+  const registered: number = raised ? neutral : tipHeight;
+  function lift(x: number): number {
+    return rise * smoothstep5((x - tongue.molars) / blade);
+  }
+  const centres: number[] = law.centre.map((level: number): number => level * height);
   const held: IHumanTongueSection[] = law.shares.map(
     (share: number, i: number): IHumanTongueSection => {
-      const centre: number = tongue.floor + law.centre[i]! * height;
+      const level: number = centres[i]!;
+      const adjusted: number = level + lift(stations[i]!);
       return {
         share,
-        centre,
-        up: tongue.floor + top(share) * height - centre,
-        down: centre - (tongue.floor + law.bottom[i]! * height),
+        centre: tongue.floor + adjusted,
+        up: top(share) * height - level,
+        down: (raised ? level : adjusted) - law.bottom[i]! * registered,
         half: law.width[i]! * width,
         shoulderUp: law.shoulderUp[i]!,
         shoulderDown: law.shoulderDown[i]!,
@@ -96,34 +114,42 @@ export function humanTongueSections(
   const first: IHumanTongueSection = held[0]!;
   const last: IHumanTongueSection = held.at(-1)!;
   const before: IHumanTongueSection = held.at(-2)!;
-  const tip: number = tongue.floor + law.tip * height;
-  const taper = (
+  const tip: number = tongue.tipTop;
+  const depth: number = 1 - last.share;
+  const offset: number = centres.at(-1)! - neutral;
+  function taper(
     read: (section: IHumanTongueSection) => number,
-  ): ((share: number) => number) =>
-    humanMouthTaperedEnd(
+  ): (share: number) => number {
+    return humanMouthTaperedEnd(
       [before.share, read(before)],
       [last.share, read(last)],
       1,
     );
+  }
+  // Taper a fraction of the space above the floor. Even when the tip
+  // meets the floor, an elliptic closure cannot dip underneath it.
   const down: (share: number) => number = taper(
-    (section: IHumanTongueSection): number => section.down,
+    (section: IHumanTongueSection): number => section.down / (section.centre - tongue.floor),
   );
   const half: (share: number) => number = taper(
     (section: IHumanTongueSection): number => section.half,
   );
-  const point = (share: number, centre: number): IHumanTongueSection => ({
-    share,
-    centre,
-    up: 0,
-    down: 0,
-    half: 0,
-    shoulderUp: share === 0 ? first.shoulderUp : last.shoulderUp,
-    shoulderDown: share === 0 ? first.shoulderDown : last.shoulderDown,
-  });
-  const sections: IHumanTongueSection[] = [
+  function point(share: number, centre: number): IHumanTongueSection {
+    const end: IHumanTongueSection = share === 0 ? first : last;
+    return {
+      share,
+      centre,
+      up: 0,
+      down: 0,
+      half: 0,
+      shoulderUp: end.shoulderUp,
+      shoulderDown: end.shoulderDown,
+    };
+  }
+  return [
     point(0, first.centre),
     ...HUMAN_MOUTH_ROUNDED_END.map(
-      ([s, reach]): IHumanTongueSection => ({
+      ([s, reach]: readonly [number, number]): IHumanTongueSection => ({
         ...first,
         share: s * first.share,
         up: first.up * reach,
@@ -133,14 +159,15 @@ export function humanTongueSections(
     ),
     ...held,
     ...[...HUMAN_MOUTH_ROUNDED_END].reverse().map(
-      ([s]): IHumanTongueSection => {
-        const share: number = 1 - s * (1 - last.share);
-        const centre: number = tip + s * (last.centre - tip);
+      ([s]: readonly [number, number]): IHumanTongueSection => {
+        const share: number = 1 - s * depth;
+        const level: number = neutral + s * offset;
+        const adjusted: number = level + lift(tongue.back + share * length);
         return {
           share,
-          centre,
-          up: tongue.floor + top(share) * height - centre,
-          down: down(share),
+          centre: tongue.floor + adjusted,
+          up: top(share) * height - level,
+          down: down(share) * adjusted,
           half: half(share),
           shoulderUp: last.shoulderUp,
           shoulderDown: last.shoulderDown,
@@ -149,12 +176,4 @@ export function humanTongueSections(
     ),
     point(1, tip),
   ];
-  const blade: number = tongue.tip - tongue.molars;
-  const rise: number = tongue.tipTop - tip;
-  for (const section of sections) {
-    const x: number = tongue.back + section.share * length;
-    section.centre += rise * smoothstep5((x - tongue.molars) / blade);
-    section.down = Math.min(section.down, section.centre - tongue.floor);
-  }
-  return sections;
 }

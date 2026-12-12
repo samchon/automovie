@@ -3,6 +3,8 @@ import { AutoMovieEngineSkinning } from "@automovie/engine";
 import { describe, test } from "vitest";
 import type {
   AutoMovieQuaternionTuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieDrivenCurvePoint,
   IAutoMovieHumanToothPlacement,
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
@@ -25,6 +27,19 @@ const NO_FOLLOWERS: IHumanFaceUnitsFollowers = {
   leaders: new Int32Array(0),
   weights: new Float64Array(0),
 };
+
+/** Compare each entry in the original physical units. */
+function near(
+  actual: readonly number[],
+  expected: readonly number[],
+  tolerance: number,
+): void {
+  assert.equal(actual.length, expected.length);
+  actual.forEach((value: number, i: number): void => {
+    assert.ok(Math.abs(value - expected[i]!) <= tolerance,
+      `component ${i} differs by ${value - expected[i]!}, tolerance ${tolerance}`);
+  });
+}
 
 /** A turn by `degrees` about the unit `axis`. */
 const turn = (
@@ -141,7 +156,7 @@ describe("the jaw share across the oral patch", (): void => {
       const opening: Float64Array = Float64Array.from(moves);
       const fit: ReturnType<typeof prepareHumanOralTransfer> = prepareHumanOralTransfer({
         positions, indices: [0, 1, 2, 3, 5, 4], mouth, opening, pivot: [x, y, 0],
-        jawWeights: new Float64Array(6), lining: new Uint8Array(6), liningField: null,
+        jawWeights: new Float64Array(6), lining: new Uint8Array(6), attached: new Uint8Array(6),
       });
       assert.ok(fit);
       fit.apply(opening, (p: readonly number[], out: number[]): void => {
@@ -164,9 +179,9 @@ describe("the jaw share across the oral patch", (): void => {
     const weights: number[] = [0.375, 0.25, 0.25, 0.125];
     const bind: (vertex: number, share: number) => number =
       prepareHumanJawRedistribution(0, 1, bones, weights);
-    assert.equal(bind(0, 0.125), 0.125);
+    near([bind(0, 0.125)], [0.125], Number.EPSILON);
     assert.deepEqual(bones, [0, 2, 1, 0]);
-    assert.deepEqual(weights, [0.5, 0.375, 0.125, 0]);
+    near(weights, [0.5, 0.375, 0.125, 0], Number.EPSILON);
   });
 
   test("includes the primary joint's normalization remainder", (): void => {
@@ -174,8 +189,8 @@ describe("the jaw share across the oral patch", (): void => {
     const weights: number[] = [0.75, 0.25 - Number.EPSILON, 0, Number.EPSILON];
     const bind: (vertex: number, share: number) => number =
       prepareHumanJawRedistribution(0, 1, bones, weights);
-    assert.equal(bind(0, 0.5), 0.5);
-    assert.deepEqual(weights, [0.5, 0.5, 0, 0]);
+    near([bind(0, 0.5)], [0.5], Number.EPSILON / 2);
+    near(weights, [0.5, 0.5, 0, 0], Number.EPSILON / 2);
   });
 
   test("preserves other bone weights and returns only a storable share", (): void => {
@@ -183,11 +198,9 @@ describe("the jaw share across the oral patch", (): void => {
     const weights: number[] = [0.75, 0.25, 0, 0, 0.5, 0.25, 0.125, 0.125, 0.5, 0.25, 0.125, 0.125];
     const bind: (vertex: number, share: number) => number =
       prepareHumanJawRedistribution(0, 1, bones, weights);
-    assert.equal(bind(0, 0.5), 0.5);
-    assert.equal(bind(1, 0.25), 0.5);
-    assert.equal(bind(2, 1), 0.75);
+    near([bind(0, 0.5), bind(1, 0.25), bind(2, 1)], [0.5, 0.5, 0.75], Number.EPSILON);
     assert.deepEqual(bones, [1, 2, 0, 0, 1, 2, 3, 4, 1, 2, 3, 0]);
-    assert.deepEqual(weights, [0.5, 0.25, 0.25, 0, 0.5, 0.25, 0.125, 0.125, 0.75, 0.125, 0.125, 0]);
+    near(weights, [0.5, 0.25, 0.25, 0, 0.5, 0.25, 0.125, 0.125, 0.75, 0.125, 0.125, 0], Number.EPSILON);
   });
 });
 
@@ -208,10 +221,18 @@ const about = (
 
 describe("prepareHumanJawTargets", (): void => {
   /**
-   * @evidence contracts/development/testing.md#behavioral-verification Pull a chin triangle over a raised point of the attached lining. Repeat at two anatomical scales with the same tissue clearance.
-   * @evidence contracts/development/testing.md#independent-expectations The three equally spaced corners surround the peak. Even if all three individually clear their nearest wall, their barycentre must stay in front of the peak.
+   * @evidence contracts/development/testing.md#behavioral-verification Pull a chin triangle over a raised point of the attached lining. Repeat the same tissue load under speech, each jaw excursion and a direct skin shape at two anatomical scales.
+   * @evidence contracts/development/testing.md#independent-expectations The three equally spaced corners surround the peak. Their barycentre must remain in front of the peak after subtracting the common rigid slide. The attached peak follows the slide exactly.
    */
-  test("the skin spanning a raised lining stays outside it during speech", (): void => {
+  test.each([
+    ["viseme_FF", 0, 0],
+    ["jawForward", 1, 0],
+    ["jawLeft", 0, -1],
+    ["jawRight", 0, 1],
+    ["mouthLowerDownLeft", 0, 0],
+  ] as const)("the skin spanning a raised lining stays outside it under %s", (
+    channel: string, dx: number, dz: number,
+  ): void => {
     for (const scale of [0.9, 1.1]) {
       const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace(scale);
       const x: number = mouth.vestibule.x / 1000;
@@ -226,28 +247,70 @@ describe("prepareHumanJawTargets", (): void => {
       const opening: IHumanJawRig.IMotion = {
         ...JAW.channels[0]!, rotation: [0, 0, 0, 1], incisorShift: [0, 0, 0],
       };
-      const speech: IHumanJawRig.IMotion = {
-        ...opening, channel: "viseme_FF", flexion: 0,
+      const slide: AutoMovieVector3Tuple = [dx * r, 0, dz * r];
+      const load: IHumanJawRig.IMotion = {
+        ...opening, channel, flexion: 0, residual: slide, incisorShift: slide,
       };
-      const targets: IAutoMovieMeshMorphTarget[] = prepareHumanJawTargets({
-        jaw: { ...JAW, channels: [opening, speech] }, method: "dual-quaternion", mouth,
-        positions, indices: [0, 2, 1, 0, 3, 2, 0, 1, 3, 4, 5, 6],
+      const direct: boolean = channel === "mouthLowerDownLeft";
+      const donor: IAutoMovieMeshMorphTarget = {
+        name: channel, indices: [4, 5, 6],
+        positions: [-r, 0, 0, -r, 0, 0, -r, 0, 0], normals: null,
+      };
+      const { face, articulation }: ReturnType<typeof prepareHumanJawTargets> = prepareHumanJawTargets({
+        jaw: { ...JAW, channels: direct ? [opening] : [opening, load] },
+        method: "dual-quaternion", mouth, positions,
+        indices: [0, 2, 1, 0, 3, 2, 0, 1, 3, 4, 5, 6],
         jawWeights: new Float64Array(7).fill(1),
-        carried: [{
-          name: speech.channel, indices: [4, 5, 6],
-          positions: [-r, 0, 0, -r, 0, 0, -r, 0, 0], normals: null,
-        }],
+        carried: [donor], face: direct ? [donor] : [],
         motions: new Map(), lining: [0, 1, 2, 3], followers: NO_FOLLOWERS, shape,
       });
+      const targets: IAutoMovieMeshMorphTarget[] = direct ? face : articulation;
       const target: IAutoMovieMeshMorphTarget = targets.find(
-        (t: IAutoMovieMeshMorphTarget): boolean => t.name === speech.channel,
+        (t: IAutoMovieMeshMorphTarget): boolean => t.name === channel,
       )!;
       const mean: number = [4, 5, 6].reduce(
         (sum: number, v: number): number => sum + shiftOf(target, v)[0]!, 0,
-      ) / 3;
-      assert.deepEqual(shiftOf(target, 0), [0, 0, 0]);
+      ) / 3 - slide[0];
+      near(shiftOf(target, 0), slide, 1e-12);
       assert.ok(mean < 0 && mean > -r / 4, `skin clearance ${1000 * (r / 4 + mean)} mm`);
     }
+  });
+
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification
+   * Carry two shapes on the same detached forehead, one combined with a
+   * lower facial shift. Only the mixed shape needs a new normal fan.
+   * @evidence contracts/development/testing.md#independent-expectations
+   * A point above the entire oral patch must retain its prescribed shift
+   * regardless of the motion applied to the lip triangle.
+   */
+  test("direct targets retain their support outside the oral field", (): void => {
+    const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
+    const x: number = mouth.front / 1000;
+    const y: number = mouth.stomion / 1000;
+    const r: number = HUMAN_MOUTH_PRIOR_MUCOSA / 1000;
+    const forehead: IAutoMovieMeshMorphTarget = {
+      name: "browInnerUp", indices: [4], positions: [0, r, 0], normals: [0, 0, 0],
+    };
+    const mixed: IAutoMovieMeshMorphTarget = {
+      name: "cheekPuff", indices: [0, 4], positions: [r, 0, 0, 0, 0, -r], normals: null,
+    };
+    const { face }: ReturnType<typeof prepareHumanJawTargets> = prepareHumanJawTargets({
+      jaw: { ...JAW, channels: [JAW.channels[0]!] },
+      method: "linear", mouth,
+      positions: [
+        x, y, 0, x, y, r, x, y + r, 0, x - r, y, 0,
+        x, (mouth.subnasale + mouth.width) / 1000, 0,
+      ],
+      indices: [0, 1, 2, 1, 3, 2],
+      jawWeights: new Float64Array(5),
+      carried: [mixed, forehead], face: [mixed, forehead], motions: new Map(),
+      lining: [3], followers: NO_FOLLOWERS, shape,
+    });
+    assert.equal(face.length, 2);
+    assert.equal(face[0]!.name, mixed.name);
+    near(shiftOf(face[0]!, 4), [0, 0, -r], 1e-12);
+    assert.equal(face[1], forehead);
   });
 
   /**
@@ -284,10 +347,10 @@ describe("prepareHumanJawTargets", (): void => {
       rimSides: Int8Array.of(1, -1, 1, 1, 0, 0),
       lipContact: (): number => mouth.stomion,
       followers: NO_FOLLOWERS, shape,
-    });
+    }).articulation;
     for (const v of [0, 4, 5]) {
       assert.ok(Math.abs(shiftOf(targets[0]!, v)[1]! - 0.001) < 1e-12);
-      assert.deepEqual(shiftOf(targets[1]!, v), [0, 0, 0]);
+      near(shiftOf(targets[1]!, v), [0, 0, 0], 1e-12);
     }
   });
 
@@ -324,7 +387,7 @@ describe("prepareHumanJawTargets", (): void => {
         lipContact: (): number => mouth.stomion,
         followers: NO_FOLLOWERS,
         shape,
-      })[0]!;
+      }).articulation[0]!;
       shifts.forEach((expected: number[], v: number): void => {
         const rest: number[] = positions.slice(3 * v, 3 * v + 3);
         const moved: number[] = shiftOf(target, v).map((d, k) => d + rest[k]!);
@@ -357,7 +420,7 @@ describe("prepareHumanJawTargets", (): void => {
       motions: new Map(), mouth, lining: [],
       rimSides: Int8Array.of(1, -1, 1, 1, 1, -1, 1, -1),
       lipContact: (): number => mouth.stomion, followers: NO_FOLLOWERS, shape,
-    })[0]!;
+    }).articulation[0]!;
     const expectedGap: number = -0.8 * JAW.channels[0]!.incisorShift[1];
     const gaps: number[] = [4, 6].map((v: number): number => {
       const upper: number = height + shiftOf(target, v)[1]!;
@@ -404,7 +467,7 @@ describe("prepareHumanJawTargets", (): void => {
     const side: IAutoMovieMeshMorphTarget = prepareHumanJawTargets({
       ...input,
       carried: [{ name: "jawLeft", indices: [0], positions: [0, 0, 0.001], normals: null }],
-    })[1]!;
+    }).articulation[1]!;
     assert.ok(Math.abs(shiftOf(side, 0)[2]! - 0.001) < 1e-10);
   });
 
@@ -435,7 +498,7 @@ describe("prepareHumanJawTargets", (): void => {
       followers: NO_FOLLOWERS,
       shape,
     };
-    const open: IAutoMovieMeshMorphTarget = prepareHumanJawTargets(input)[0]!;
+    const open: IAutoMovieMeshMorphTarget = prepareHumanJawTargets(input).articulation[0]!;
     const edge: number[] = [0, 1, 2].map((k: number): number =>
       positions[3 + k]! + shiftOf(open, 1)[k]! - positions[k]! - shiftOf(open, 0)[k]!,
     );
@@ -473,7 +536,7 @@ describe("prepareHumanJawTargets", (): void => {
       followers: NO_FOLLOWERS,
       shape,
     };
-    const open: IAutoMovieMeshMorphTarget = prepareHumanJawTargets(input)[0]!;
+    const open: IAutoMovieMeshMorphTarget = prepareHumanJawTargets(input).articulation[0]!;
     const delta: number[] = shiftOf(open, 0);
     const point: number[] = rest.map((p: number, k: number): number => p + delta[k]!);
     const posed: number[] = about(OPEN, [0, 0, 0], point);
@@ -507,7 +570,7 @@ describe("prepareHumanJawTargets", (): void => {
         positions, jawWeights: Float64Array.of(0, 0),
         carried: [{ name: motion.channel, indices: [0, 1], positions: [retreat, 0, 0, retreat, 0, 0], normals: null }],
         motions: new Map(), lining: [], followers: NO_FOLLOWERS, shape,
-      })[0]!;
+      }).articulation[0]!;
       const inner: number = positions[0]! + shiftOf(target, 0)[0]!;
       const outer: number = positions[3]! + shiftOf(target, 1)[0]!;
       assert.ok(inner > front / 1000 && inner < outer && outer < positions[3]!,
@@ -538,7 +601,7 @@ describe("prepareHumanJawTargets", (): void => {
         positions, indices: [0, 1, 2], jawWeights: Float64Array.of(1, 1, 1, 1, 1),
         carried: [{ name: motion.channel, indices: [3, 4], positions: [-3 * gap, 0, 0, -3 * gap, 0, 0], normals: null }],
         motions: new Map(), lining: [0, 1, 2], followers: NO_FOLLOWERS, shape,
-      })[0]!;
+      }).articulation[0]!;
       const wall: number = x + shiftOf(target, 0)[0]!;
       const inner: number = positions[9]! + shiftOf(target, 3)[0]!;
       const outer: number = positions[12]! + shiftOf(target, 4)[0]!;
@@ -567,7 +630,7 @@ describe("prepareHumanJawTargets", (): void => {
       lining: [],
       followers: NO_FOLLOWERS,
       shape,
-    });
+    }).articulation;
     const weights: (number | undefined)[] =
       AutoMovieEngineSkinning.prepareMorphTargetWeights(targets)({
         skeleton: "test",
@@ -593,7 +656,7 @@ describe("prepareHumanJawTargets", (): void => {
       lining: [],
       followers: NO_FOLLOWERS,
       shape,
-    }).find((t) => t.name === "jawLeft");
+    }).articulation.find((t) => t.name === "jawLeft");
     const rest: number[] = POSITIONS.slice(0, 3);
     const d: number[] = shiftOf(left!, 0);
     const skinned: number[] = about(SIDE, [0, 0, 0], [
@@ -639,7 +702,7 @@ describe("prepareHumanJawTargets", (): void => {
       assert.ok(Math.abs(back![a]! - normal[a]!) < 1e-12, `normal axis ${a}`);
     }
     // Without jaw weight, the posed surface is the rest one.
-    assert.deepEqual(unweighted, POSITIONS.slice(6, 9));
+    near(unweighted, POSITIONS.slice(6, 9), 1e-12);
   });
 
   test("a vertex without jaw weight keeps the carried target's shift", (): void => {
@@ -659,11 +722,8 @@ describe("prepareHumanJawTargets", (): void => {
       lining: [],
       followers: NO_FOLLOWERS,
       shape,
-    }).find((t) => t.name === "jawLeft");
-    assert.deepEqual(
-      shiftOf(left!, 2).map((x: number): number => Math.round(x * 1e12) / 1e12),
-      [0.001, -0.002, 0.003],
-    );
+    }).articulation.find((t) => t.name === "jawLeft");
+    near(shiftOf(left!, 2), [0.001, -0.002, 0.003], 5e-13);
   });
 
   test("the linear blend at half weight reaches the blend of MetaHuman's motion", (): void => {
@@ -677,7 +737,7 @@ describe("prepareHumanJawTargets", (): void => {
       lining: [],
       followers: NO_FOLLOWERS,
       shape,
-    }).find((t) => t.name === "jawLeft");
+    }).articulation.find((t) => t.name === "jawLeft");
     const rest: number[] = POSITIONS.slice(3, 6);
     const d: number[] = shiftOf(left!, 1);
     const moved: number[] = [0, 1, 2].map((a: number): number => rest[a]! + d[a]!);
@@ -707,21 +767,19 @@ describe("prepareHumanJawTargets", (): void => {
       lining: [],
       followers: NO_FOLLOWERS,
       shape,
-    });
+    }).articulation;
     assert.equal(open!.name, "jaw_open_corrective");
-    assert.deepEqual(open!.driver, {
-      bone: "jaw",
-      axis: "flexion",
-      curve: {
-        points: [
-          { source: 0, output: 0 },
-          { source: 20, output: 1 },
-          { source: 32, output: 32 / 20 },
-        ],
-      },
-    });
+    const driver: NonNullable<IAutoMovieMeshMorphTarget["driver"]> = open!.driver!;
+    assert.equal(driver.bone, "jaw");
+    assert.equal(driver.axis, "flexion");
+    assert.equal(driver.factors, undefined);
+    assert.equal(driver.curve.points.length, 3);
+    for (const [i, degrees] of [0, 20, 32].entries()) {
+      const { source, output }: IAutoMovieDrivenCurvePoint = driver.curve.points[i]!;
+      near([source, output], [degrees, degrees / 20], 1e-12);
+    }
     // The turn about the pivot leaves the opening nothing to slide.
-    assert.deepEqual(shiftOf(open!, 0), [0, 0, 0]);
+    near(shiftOf(open!, 0), [0, 0, 0], 1e-12);
   });
 
   test("the lining bound to the jaw rides its turn, while the skin keeps only what MakeHuman's target moves past its own jaw", (): void => {
@@ -748,8 +806,8 @@ describe("prepareHumanJawTargets", (): void => {
         lining,
         followers: NO_FOLLOWERS,
         shape,
-      }).find((t) => t.name === "jaw_open_corrective")!;
-    assert.deepEqual(shiftOf(open([0]), 0), [0, 0, 0]);
+      }).articulation.find((t) => t.name === "jaw_open_corrective")!;
+    near(shiftOf(open([0]), 0), [0, 0, 0], 1e-12);
     // On the skin, MakeHuman's jaw motion with no carried shift is undone.
     assert.ok(Math.hypot(...shiftOf(open([]), 0)) > 1e-3);
   });
@@ -778,7 +836,7 @@ describe("prepareHumanJawTargets", (): void => {
       lining: [1],
       followers,
       shape,
-    }).find((t) => t.name === "jawLeft");
+    }).articulation.find((t) => t.name === "jawLeft");
     const rest: number[] = POSITIONS.slice(3, 6);
     const d: number[] = shiftOf(left!, 1);
     const moved: number[] = [0, 1, 2].map((a: number): number => rest[a]! + d[a]!);

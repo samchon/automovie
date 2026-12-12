@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewParallelAxis } from "@automovie/engine";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewParallelAxis,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanTongueRest,
   IAutoMovieResult,
@@ -19,6 +22,8 @@ import { humanTongueSections } from "./humanTongueSections";
  * The midline follows Birkholz 2013, Figure 7, with an elliptical body
  * (`humanTongueOutline`, docs/sources/birkholz-2013-vocal-tract.md).
  * The lower dental arch sets the transverse scale (`humanTongueSections`).
+ * The free underside follows the CC0 MakeHuman tongue01 proxy between
+ * the floor and the incisor (docs/sources/makehuman-oral-proxies.md).
  *
  * The sections lie in parallel planes square to the length (+X), as the tongue
  * law (`HUMAN_MOUTH_PRIOR_TONGUE`) reads them, their chart `u` lateral (+Z)
@@ -46,16 +51,23 @@ export function humanTongue(
   const length: number = tongue.tip - tongue.back;
   const rows: IHumanTongueSection[] = humanTongueSections(tongue);
   const held: number = HUMAN_MOUTH_PRIOR_TONGUE.shares.length;
+  const stations: number[] = rows.map(
+    (row: IHumanTongueSection): number => row.share * length,
+  );
+  const run: [number, number] = [
+    1 + HUMAN_MOUTH_ROUNDED_END.length,
+    HUMAN_MOUTH_ROUNDED_END.length + held,
+  ];
 
   function outline(
-    read: (row: IHumanTongueSection) => number,
+    read: (row: IHumanTongueSection, station: number) => number,
   ): IAutoMovieViewPart.IOutline {
     return {
       knots: rows.map(
         (row: IHumanTongueSection, i: number): IAutoMovieViewPart.IKnot => ({
           site: `mouth.tongue.${i}`,
-          station: row.share * length,
-          value: read(row),
+          station: stations[i]!,
+          value: read(row, stations[i]!),
         }),
       ),
     };
@@ -63,8 +75,8 @@ export function humanTongue(
   const axis: IAutoMovieResult<IAutoMovieViewAxis.IAxis> =
     AutoMovieEngineViewParallelAxis.create(
       {
-        x: outline((row: IHumanTongueSection): number =>
-          tongue.back + row.share * length,
+        x: outline((_: IHumanTongueSection, station: number): number =>
+          tongue.back + station,
         ),
         y: outline((row: IHumanTongueSection): number => row.centre),
         z: outline((): number => 0),
@@ -74,27 +86,26 @@ export function humanTongue(
     );
   if (!axis.success) throw new Error(`tongue axis: ${axis.reason}`);
   const count: number = Math.max(2, Math.ceil(length / step));
-  const lift = (row: IHumanTongueSection): number =>
-    (row.shoulderUp - row.shoulderDown) / 2;
-  // The underside steps up where the free tip leaves the floor, and its
-  // shoulder fills out with it, which a natural cubic rings past as a ledge
-  // across the tip (`humanMouthOutline`): the measured rows hold their shape.
+  // Preserve the measured changes of slope along the free underside
+  // and where its shoulder fills out towards the tip.
   function stepped(
     site: string,
     read: (row: IHumanTongueSection) => number,
   ): IAutoMovieViewPart.IOutline {
     return humanMouthOutline(
       site,
-      rows.map((row: IHumanTongueSection): [number, number] => [
-        row.share * length,
+      rows.map((row: IHumanTongueSection, i: number): [number, number] => [
+        stations[i]!,
         read(row),
       ]),
-      [
-        1 + HUMAN_MOUTH_ROUNDED_END.length,
-        HUMAN_MOUTH_ROUNDED_END.length + held,
-      ],
+      run,
     );
   }
+  const lift: IAutoMovieViewPart.IOutline = stepped(
+    "mouth.tongue.lift",
+    (row: IHumanTongueSection): number => (row.shoulderUp - row.shoulderDown) / 2,
+  );
+  const drop: IAutoMovieViewPart.IOutline = AutoMovieEngineViewOutline.scale(lift, 1, -1);
   return {
     name: "mouth.tongue",
     axis: axis.value,
@@ -121,16 +132,7 @@ export function humanTongue(
         (row: IHumanTongueSection): number =>
           (row.shoulderUp + row.shoulderDown) / 2,
       ),
-      departures: [
-        stepped("mouth.tongue.lift", lift),
-        stepped("mouth.tongue.lift", lift),
-        stepped("mouth.tongue.drop", (row: IHumanTongueSection): number =>
-          -lift(row),
-        ),
-        stepped("mouth.tongue.drop", (row: IHumanTongueSection): number =>
-          -lift(row),
-        ),
-      ],
+      departures: [lift, lift, drop, drop],
     },
     pole: "both",
     order: 24,

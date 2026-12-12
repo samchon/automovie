@@ -3,9 +3,7 @@ import type {
   IAutoMovieHumanFaceLandmarks,
 } from "@automovie/interface";
 
-import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
-import { smoothstep5 } from "../skin-rig/smoothstep5";
 import type { IHumanThinPlateSpline } from "../thin-plate-spline/IHumanThinPlateSpline";
 import { prepareHumanThinPlateSpline } from "../thin-plate-spline/prepareHumanThinPlateSpline";
 import { bindHumanFaceUnits } from "./bindHumanFaceUnits";
@@ -232,35 +230,6 @@ export function prepareHumanFaceUnitRegion(input: {
     Int32Array.from(vertices),
     Uint8Array.from(classes),
   );
-  // Source: Blender 4.5 key_evaluate_relative applies vertex groups to
-  // shape keys separately from bone weights (mpfb2-face-target-transfer.md).
-  // Derived: the port runs from skin to pocket. Its evenly spaced interior
-  // stations are i L / rows, so the first and last sum to L. Quintic
-  // Hermite interpolation matches both seams through second order.
-  const pocket: Set<number> = new Set();
-  const spans: Map<number, [number, number]> = new Map();
-  for (const name of ["eye.pocket", "eye.pocket.mirror"]) {
-    const owner: number = input.owners.indexOf(name);
-    if (owner >= 0) pocket.add(owner);
-    const band: number = input.owners.indexOf(humanEyelidPortBand(name));
-    if (band >= 0) spans.set(band, [Infinity, -Infinity]);
-  }
-  if (pocket.size > 0) {
-    for (const v of binding.vertices) {
-      const range = spans.get(input.coordinates[3 * v]!);
-      if (range === undefined) continue;
-      const station: number = input.coordinates[3 * v + 1]!;
-      range[0] = Math.min(range[0], station);
-      range[1] = Math.max(range[1], station);
-    }
-    binding.mobility = Float64Array.from(binding.vertices, (v: number): number => {
-      const owner: number = input.coordinates[3 * v]!;
-      if (pocket.has(owner)) return 0;
-      const range = spans.get(owner);
-      if (range === undefined) return 1;
-      return 1 - smoothstep5(input.coordinates[3 * v + 1]! / (range[0] + range[1]));
-    });
-  }
   return {
     units,
     spline,

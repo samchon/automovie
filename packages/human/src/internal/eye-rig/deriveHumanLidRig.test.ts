@@ -173,7 +173,8 @@ describe("deriveHumanLidRig", (): void => {
     ];
     const samples: ReadonlyMap<number, IHumanLidSample> = projectTriangle(rest);
     for (const [v, sample] of samples)
-      assert.deepEqual(sample.point, rest[v]);
+      for (const k of [0, 1, 2])
+        assert.ok(nclose(sample.point[k]!, rest[v]![k]!, Number.EPSILON * r));
   });
 
   /**
@@ -287,6 +288,94 @@ describe("deriveHumanLidRig", (): void => {
       (x: number, i: number): number => (x + next[i]!) / 2,
     ));
     assert.ok(distance >= RADIUS, `the chord entered the globe by ${RADIUS - distance} m`);
+  });
+
+  /** A symmetric eye with one third of the pupil opening at both flanks. */
+  function blinkSurface(fraction: number): ReadonlyMap<number, IHumanLidSample> {
+    const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
+    const gap: number = 0.0002;
+    const r: number = RADIUS + gap;
+    const points: AutoMovieVector3Tuple[] = [];
+    for (const [lateral, elevation] of [
+      [-0.6, 0], [-0.3, 0.1], [0, 0.3], [0.3, 0.1], [0.6, 0],
+      [-0.3, -0.1], [0, -0.3], [0.3, -0.1],
+    ] as const) {
+      const radius: number = r * Math.sqrt(1 - lateral ** 2);
+      points.push([radius * Math.cos(elevation), radius * Math.sin(elevation), r * lateral]);
+    }
+    const vertices: number[] = points.map((_: AutoMovieVector3Tuple, v: number): number => v);
+    const side: IHumanLidRig.ISide = {
+      ...lids.sides[0]!,
+      centre: [0, 1.5, 0],
+      radius: (): number => RADIUS,
+      equator: RADIUS,
+      contact: 0.6 * 180 / Math.PI,
+      margins: [[0, 1, 2, 3, 4], [0, 5, 6, 7, 4]],
+      vertices,
+      gaps: new Float64Array(points.length).fill(gap),
+    };
+    const surface: IHumanLidRig.ISide["surface"] = prepareHumanLidSurface(
+      side,
+      {
+        positions: points.flatMap(([x, y, z]: AutoMovieVector3Tuple): number[] => [x, y + side.centre[1], z]),
+        indices: [0, 1, 5, 1, 2, 5, 5, 2, 6, 6, 2, 7, 7, 2, 3, 3, 4, 7],
+        coordinates: new Array<number>(3 * points.length).fill(0),
+        owners: ["eye.pocket"],
+      },
+      new Map(),
+      Int32Array.from(vertices),
+    );
+    assert.ok(surface);
+    const samples: Map<number, IHumanLidSample> = new Map();
+    points.forEach((p: AutoMovieVector3Tuple, v: number): void => {
+      samples.set(v, {
+        point: [...p], posed: [...p], gap, upper: 0, lower: 0, conform: 1,
+      });
+    });
+    const { upper, lower }: typeof HUMAN_LID_LAW.channels.blink =
+      HUMAN_LID_LAW.channels.blink;
+    const pitch: number =
+      fraction * 0.3 * (upper.flexion + lower.flexion) / (upper.flexion - lower.flexion);
+    surface.project(samples, side.radius, fraction, pitch, new Map());
+    return samples;
+  }
+
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification Project
+   * an asymmetric blink on two mirror arcs at partial and full weight.
+   * @evidence contracts/development/testing.md#independent-expectations The
+   * same blink height applies to each pair. Each flank starts at a third
+   * of the central elevation, so it must travel one third as far in angle.
+   */
+  test.each([0.5, 1])("a blink at %s carries the same share of each opening", (weight: number): void => {
+    const samples: ReadonlyMap<number, IHumanLidSample> = blinkSurface(weight);
+    function elevation(v: number): number {
+      const [x, y]: AutoMovieVector3Tuple = samples.get(v)!.point;
+      return Math.atan2(y, x);
+    }
+    for (const [a, centre, b] of [[1, 2, 3], [5, 6, 7]] as const)
+      for (const v of [a, b])
+        assert.ok(nclose(elevation(v), elevation(centre) / 3, 1e-12),
+          `vertex ${v} at ${elevation(v)} rad, centre ${elevation(centre)} rad`);
+  });
+
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification Check
+   * each paired margin in head space after the joint stop.
+   * @evidence contracts/development/testing.md#independent-expectations At
+   * 1.5 m a binary64 spacing is Number.EPSILON metres. Independently carried
+   * margins must remain ordered if each rounds one spacing towards the other
+   * and meet within the lid target's one nanometre resolution.
+   */
+  test("the closed margins keep their order under independent rounding", (): void => {
+    const samples: ReadonlyMap<number, IHumanLidSample> = blinkSurface(1);
+    for (const v of [1, 2, 3]) {
+      const upper: number = 1.5 + samples.get(v)!.point[1];
+      const lower: number = 1.5 + samples.get(v + 4)!.point[1];
+      assert.ok(upper - Number.EPSILON >= lower + Number.EPSILON,
+        `vertex ${v} has only ${upper - lower} m between margins`);
+      assert.ok(upper - lower <= 1e-9, `vertex ${v} left an open seam`);
+    }
   });
 
   /**
@@ -504,8 +593,16 @@ describe("deriveHumanLidRig", (): void => {
       assert.ok(nclose(normal[axis]!, cross[axis]! / length, 1e-10));
   });
 
-  test("the outer face carries a lid share continuously from its strip to the head", (): void => {
-    const { lids } = syntheticLids();
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification
+   * Carry an eyelid and a fixed canthus through the same uneven face band.
+   * @evidence contracts/development/testing.md#independent-expectations
+   * The strip owns its boundary even where no joint turns it. An affine
+   * field between two parallel lines is harmonic, so the donor must regain
+   * exactly three quarters of its motion three millimetres across four.
+   */
+  test.each([0, 1])("the strip owns its seam with helper share %s", (share: number): void => {
+    const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
     const side: IHumanLidRig.ISide = lids.sides[0]!;
     // The strip ends at a row of corners owned by the host skin at zero.
     // The last row lies outside the lid binding. The uneven inner rows
@@ -527,7 +624,7 @@ describe("deriveHumanLidRig", (): void => {
     };
     const count: number = positions.length / 3;
     const upper: Float64Array = new Float64Array(count);
-    upper.fill(1, 0, 6);
+    upper.fill(share, 0, 6);
     upper.set([0.84, 0.27, 0], 6);
     const rig: IHumanLidRig = {
       ...lids,
@@ -546,13 +643,15 @@ describe("deriveHumanLidRig", (): void => {
     );
     for (let v: number = 0; v < count; ++v) {
       const expected: number = Math.min(1, 1 - heights[Math.floor(v / 3)]! / 4);
-      assert.ok(nclose(upper[v]!, expected, 1e-9), `v${v} takes ${upper[v]} instead of ${expected}`);
-      assert.ok(nclose(rig.influence.get(v) ?? 0, expected, 1e-9));
+      const joint: number = share * expected;
+      assert.ok(nclose(upper[v]!, joint, 1e-9), `v${v} takes ${upper[v]} instead of ${joint}`);
+      assert.ok(nclose(rig.influence.get(v) ?? 0, expected, 1e-9),
+        `v${v} has cover ${rig.influence.get(v) ?? 0} instead of ${expected}`);
       const offset: number = 4 * v;
       let actual: number = 0;
       for (let i: number = offset; i < offset + 4; ++i)
         if (bones[i] === 1) actual += weights[i]!;
-      assert.ok(nclose(actual, expected, 1e-9));
+      assert.ok(nclose(actual, joint, 1e-9));
     }
   });
 
@@ -599,7 +698,10 @@ describe("deriveHumanLidRig", (): void => {
       samples,
     );
     assert.ok(nclose(seam.get(1)![1], -0.0027, 1e-12), `moved to ${seam.get(1)![1]}`);
-    assert.deepEqual(seam.get(2), seam.get(4));
+    // Both centre samples must coincide with the midpoint of the canthi.
+    for (const v of [2, 4])
+      for (const coordinate of seam.get(v)!)
+        assert.ok(nclose(coordinate, 0, 1e-12));
   });
 
   test("the posterior boundary follows both arches of the pocket and excludes the shelf", (): void => {
@@ -763,6 +865,56 @@ describe("deriveHumanLidRig", (): void => {
               }
             }
       }
+  });
+
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification
+   * Give each eye a closed loop of material edges. Leave the surrounding
+   * weighted skin unchanged and vary the lateral sampling of the two arcs.
+   * Reverse the traversal order on each eye independently.
+   * @evidence contracts/development/testing.md#independent-expectations
+   * All points of the upper segment lie in a plane 15 degrees above the
+   * gaze axis and the lower segment lies 28 degrees below. Their opening
+   * on the pupil plane is 43 degrees, independent of the tessellation.
+   */
+  test.each([false, true])("the material margins fix closure in either order (reversed %s)", (reverse: boolean): void => {
+    const { input, positions }: ReturnType<typeof syntheticLids> = syntheticLids();
+    const margins: Map<number, [number[], number[]]> = new Map();
+    for (const { centre } of input.eyes) {
+      function point(lateral: number, degrees: number): number {
+        const angle: number = degrees * Math.PI / 180;
+        const r: number = RADIUS + 0.0002;
+        const arc: number = r * Math.sqrt(1 - lateral ** 2);
+        const v: number = positions.length / 3;
+        positions.push(
+          centre[0] + arc * Math.cos(angle),
+          centre[1] + arc * Math.sin(angle),
+          centre[2] + r * lateral,
+        );
+        return v;
+      }
+      const a: number = point(-0.6, 0);
+      const b: number = point(0.6, 0);
+      const top: number[] = [a, point(-0.4, 15), point(0.1, 15), b];
+      const bottom: number[] = [a, point(0, -28), b];
+      margins.set(Math.sign(centre[2]),
+        reverse === (centre[2] > 0) ? [bottom, top] : [top, bottom],
+      );
+    }
+    const upper: Float64Array = new Float64Array(positions.length / 3);
+    const lower: Float64Array = new Float64Array(positions.length / 3);
+    upper.set(input.upper);
+    lower.set(input.lower);
+    const result: IHumanLidRig | null = deriveHumanLidRig({ ...input, margins, upper, lower });
+    assert.ok(result);
+    assert.equal(result.sides.length, 2);
+    for (const side of result.sides) {
+      const paths: IHumanLidRig.ISide["margins"] = side.margins;
+      assert.ok(paths);
+      assert.ok(positions[3 * paths[0][1]! + 1]! > side.centre[1], `${side.eye} upper`);
+      assert.ok(positions[3 * paths[1][1]! + 1]! < side.centre[1], `${side.eye} lower`);
+      assert.ok(nclose(side.contact, 43, 1e-10), `${side.eye} contact ${side.contact} degrees`);
+    }
   });
 
   test("the contact is the fissure over the pupil and the margins over it take whole shares", (): void => {

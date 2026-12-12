@@ -4,7 +4,8 @@ import type { IHumanMouthTongueOutline } from "./IHumanMouthTongueOutline";
  * The tongue at rest as sections in planes square to its length, read at
  * shares of the length from the back (0) to the tip (1). Heights are shares of
  * the rest's floor-to-dorsum height above its floor; widths are shares of its
- * half width over the molars. Each quarter's fullness is its conic shoulder
+ * half width over the molars. The free underside uses the floor-to-tip
+ * height. Each quarter's fullness is its conic shoulder
  * (`IAutoMovieConstructionFullness`, `sqrt(2) - 1` the ellipse).
  */
 export interface IHumanMouthTongueLaw {
@@ -14,7 +15,7 @@ export interface IHumanMouthTongueLaw {
   /** The dorsum at the midline, which gives each section's top. */
   readonly outline: IHumanMouthTongueOutline;
 
-  /** Underside at the midline. */
+  /** Lower envelope as a share of the rise from floor to tip. */
   readonly bottom: readonly number[];
 
   /** Level where the section is widest. */

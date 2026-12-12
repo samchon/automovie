@@ -3,21 +3,25 @@ import type { IHumanMouthTongueLaw } from "./IHumanMouthTongueLaw";
 /**
  * The resting tongue's sections.
  *
- * Basis: Derived. Observed on MetaHuman's tongue (Ada, LOD 0, read locally
- * under Epic's licence; no mesh data is kept), cut by planes square to its
+ * Own. The levels, widths, shoulders, tip and clearance come from one
+ * MetaHuman tongue (Ada.dna, LOD 0), read locally under Epic's licence.
+ * No mesh data is kept. The section planes are square to its
  * length at each share between its root (the root of
  * `HUMAN_MOUTH_PRIOR_CAVITY`, where the dorsum drops into the pharynx) and its
  * tip, 45.05 mm. Each cut is chained and walked from the dorsum's midline down
- * each side to the sulcus, where the mouth floor's sheet leaves the tongue:
- * the walk's widest point gives the level and half width, and its crossing of
- * each quarter's box diagonal the conic shoulder. The underside at the midline
- * is the tongue's floor where the tongue sits on the mouth floor, and the free
- * tip's underside from the frenulum's fold forward (between shares 0.73 and
- * 0.74). Heights are shares of the dorsum's height over the tongue's floor
+ * each side to the sulcus, where the mouth floor's sheet leaves the tongue.
+ * The walk's widest point gives the level and half width, and its crossing of
+ * each quarter's box diagonal the conic shoulder.
+ * Dorsal and margin heights are shares of the dorsum's height over the tongue's floor
  * (22.25 mm), widths of its half width beside the lower first molars
  * (16.2 mm), and the tip's point stands 0.49 of the height up.
  *
- * Immature: one specimen at its neutral. Behind share 0.11 the root closes as
+ * Own. The underside comes from one MakeHuman Community CC0 tongue01.obj
+ * proxy measured at the same length shares. Each minimum rises from the floor
+ * as a fraction of the height to the tip. The proxy's underside is free
+ * of the surrounding mouth floor (docs/sources/makehuman-oral-proxies.md).
+ *
+ * Both measurements are provisional. ESTIMATE. Behind share 0.11 the root closes as
  * a rounded end where MetaHuman's descends into the pharynx, and the lower
  * shoulders at shares 0.11 and 0.17 hold the one at 0.23, as the sides there
  * meet the floor's sheet above the tongue's floor.
@@ -31,7 +35,7 @@ import type { IHumanMouthTongueLaw } from "./IHumanMouthTongueLaw";
  * meets within 0.08 mm rms and 0.14 mm at most: the body's ellipse centred on
  * the floor 19.6 mm from the root, 26.2 mm long and 22.6 mm high in radius,
  * the blade's control point 40.9 mm along and 16.7 mm up, and a tip circle of
- * 1.93 mm. Source construction, Derived parameters.
+ * 1.93 mm. Source construction with provisional Own parameters.
  */
 export const HUMAN_MOUTH_PRIOR_TONGUE: IHumanMouthTongueLaw = {
   shares: [
@@ -44,7 +48,8 @@ export const HUMAN_MOUTH_PRIOR_TONGUE: IHumanMouthTongueLaw = {
     tip: 0.043,
   },
   bottom: [
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0.024, 0.047, 0.352, 0.361, 0.368, 0.386, 0.415,
+    0.321259, 0.10462, 0.045536, 0.193688, 0.280964, 0.355525, 0.439084, 0.522644,
+    0.656531, 0.860359, 0.949606, 0.986437, 0.977318, 0.931789, 0.87137, 0.862954,
   ],
   centre: [
     0.605, 0.653, 0.658, 0.694, 0.699, 0.695, 0.708, 0.75, 0.729, 0.694, 0.657,

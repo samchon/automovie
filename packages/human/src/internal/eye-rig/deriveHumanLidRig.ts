@@ -26,8 +26,9 @@ import { prepareHumanGlobeRadius } from "./prepareHumanGlobeRadius";
  * column being the lid vertices in one millimetre of the eye's lateral axis:
  * the upper margin is the column's lowest upper-lid vertex near the globe
  * and the lower margin its highest lower-lid one, by their angle about the
- * flexion axis seen from the centre. Their angle apart over the pupil, on the
- * gaze axis, is the contact the lids close to (`IAutoMovieHelperClosure`).
+ * flexion axis seen from the centre. Where a physical aperture is present,
+ * its two posterior edges determine their order and the contact angle over
+ * the pupil. The carried columns supply that angle only on a point cloud.
  *
  * MPFB2's `orbicularis03` and `orbicularis04` weights, carried onto the skin
  * through HM08's binding, give each vertex its lid's share of the head
@@ -65,8 +66,8 @@ export function deriveHumanLidRig(input: {
   const sides: IHumanLidRig.ISide[] = [];
   for (const eye of input.eyes) {
     const left: boolean = eye.bone === "leftEye";
-    const [cx, cy, cz] = eye.centre;
-    const radius = prepareHumanGlobeRadius(eye.globe);
+    const [cx, cy, cz]: typeof eye.centre = eye.centre;
+    const radius: IHumanLidRig.ISide["radius"] = prepareHumanGlobeRadius(eye.globe);
     const equator: number = radius(0, 1, 0);
     const reach: number = REACH * equator;
     const vertices: number[] = [];
@@ -165,7 +166,34 @@ export function deriveHumanLidRig(input: {
       const f: number = Math.max(0, Math.min(1, t - c));
       return field[c]! * (1 - f) + field[d]! * f;
     };
-    const contact: number = at(fissures, 0, 0);
+    // Three.js r187, Plane.intersectLine, for the sagittal plane z = cz.
+    // Each posterior path runs towards +Z. The first triangle at the
+    // canthus can belong to either lid, particularly after reflection.
+    function elevation(arc: readonly number[]): number {
+      const p: ArrayLike<number> = input.positions;
+      for (let i: number = 1; i < arc.length; ++i) {
+        const a: number = 3 * arc[i - 1]!;
+        const b: number = 3 * arc[i]!;
+        const start: number = p[a + 2]!;
+        const end: number = p[b + 2]!;
+        if (start > cz || end <= cz) continue;
+        const t: number = (cz - start) / (end - start);
+        const x: number = p[a]! + t * (p[b]! - p[a]!) - cx;
+        const y: number = p[a + 1]! + t * (p[b + 1]! - p[a + 1]!) - cy;
+        return Math.atan2(y, x) * 180 / Math.PI;
+      }
+      throw new Error(`The ${eye.bone} posterior edge misses the pupil plane`);
+    }
+    const paths: [number[], number[]] | undefined = input.margins?.get(Math.sign(cz));
+    let margins: IHumanLidRig.ISide["margins"] = undefined;
+    let contact: number;
+    if (paths === undefined) contact = at(fissures, 0, 0);
+    else {
+      const a: number = elevation(paths[0]);
+      const b: number = elevation(paths[1]);
+      margins = a > b ? paths : [paths[1], paths[0]];
+      contact = a > b ? a - b : b - a;
+    }
     if (!(contact > 0))
       throw new Error(`deriveHumanLidRig: the ${eye.bone} lids meet over the pupil at rest`);
 
@@ -277,7 +305,7 @@ export function deriveHumanLidRig(input: {
       columnWidth: width,
       marginGap,
       marginShare: MARGIN_SHARE,
-      margins: input.margins?.get(Math.sign(cz)),
+      margins,
       vertices,
       gaps,
     });

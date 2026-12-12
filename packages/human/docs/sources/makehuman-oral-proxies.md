@@ -15,6 +15,20 @@ Join the vertices on each OBJ polygon edge and count undirected edges with one i
 
 MakeHuman uses decimetres, positive X to the model's left, Y up and Z forward. The two meshes are proxies fitted through different groups of the base mesh. Their unfitted coordinates do not supply occlusion or tongue clearance on a different face. Human uses its own jaw landmarks, Wheeler dimensions and a tongue envelope in the recipient's dental arch. It omits third molars.
 
+## The free underside of the tongue
+
+The closed CC0 tongue supplies a lower boundary independently of the mouth floor. In a cut of a joined tongue and floor the lowest point behind the frenulum can lie on the stationary floor. Carrying it along with the blade gives the moving tongue a ledge. On the first specimen the underside rose 4.3 mm between stations near 70% and 75% with the jaw open. In protrusion those two sections spanned 10.4 mm forward at the same height.
+
+Read `tongue01.obj` in millimetres. Its longitudinal range is 62.90 to 139.38. The floor is at 629.21 and both foremost points are at 658.42. At each section intersect the polygon edges with the transverse plane and take the least height. Store its rise from the floor divided by the floor-to-tip height, 29.21 mm. The steepest ascending edge on the lower envelope runs from (106.28, 645.99) to (112.17, 654.09) in forward and vertical coordinates. Its slope in normalized coordinates is (8.10 / 5.89) × (76.48 / 29.21), about 3.6007.
+
+Own. Keep the transverse arch fit and [dorsal outline](birkholz-2013-vocal-tract.md). The nominal tip fraction 0.49 and the levels c of maximum width come from sections of one local Ada tongue. The lower envelope fractions b come from the single CC0 proxy above. Both sets of measurements are provisional.
+
+Measure heights above the recipient's floor. Let H be the dorsum height, R = 0.49H the nominal tip height and T the incisor-defined tip height. The unshifted widest level at each section is cH. The blade rises by (T − R) times the quintic blend w from the molars to the tip.
+
+Estimate. For T at or below R, map the proxy's floor and tip onto 0 and T. The underside at each held section is bT. In these normalized coordinates a secant cannot rise faster than the steepest source edge. Above R, carry the whole section up with the blade. The underside is then bR + w(T − R). Both rules agree at R. Scaling a raised tip across the entire tongue instead could put the underside above the widest point behind the tip.
+
+Each held section retains positive depth. For a raised tip the depth is cH − bR. For a lowered one it is cH − w(R − T) − bT. Both are at least cH − R because b and w lie between zero and one, and the smallest measured c is 0.503. The closing arc tapers the fraction of height available above the floor, which also covers a tip on the floor. These bounds apply at the section planes. The source supplies no material constraints during contact.
+
 ## Fitting the recipient's arch
 
 The following geometric construction is our own. For every adjacent pair, divide the line between the two mid-crown centres in proportion to the two Wheeler widths. At that point place a plane normal to the mean arch tangent, tilted to follow the mean tooth inclination. The two teeth use opposite sides of that same plane.

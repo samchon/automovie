@@ -25,7 +25,7 @@ export function extendHumanLidShares(
   >,
   coincident: Int32Array,
 ): void {
-  const { positions, indices, coordinates, owners } = mesh;
+  const { positions, indices, coordinates, owners }: typeof mesh = mesh;
   // A fixed copy can appear after its host vertex in the weld order.
   const fixed: Map<number, number> = new Map();
   for (const v of rig.influence.keys()) {
@@ -45,6 +45,9 @@ export function extendHumanLidShares(
     });
   for (const [node, anchor] of fixed) {
     free[node] = 0;
+    // A canthus can be fixed with zero helper weight. Its incident
+    // strip still owns the entire motion, including its host copy.
+    if (rig.influence.has(anchor)) continue;
     const t: number = Math.min(1, (rig.upper[anchor]! + rig.lower[anchor]!) / SHARE_FADE);
     rig.influence.set(anchor, t * t * (3 - 2 * t));
   }
@@ -61,7 +64,7 @@ export function extendHumanLidShares(
     positions, indices, coincident, free, fixed,
   );
   if (field === null) return;
-  const { nodes, unknown, boundary, solve } = field;
+  const { nodes, unknown, boundary, solve }: IHumanHarmonicField = field;
   const up: Float64Array = new Float64Array(nodes.length);
   const down: Float64Array = new Float64Array(nodes.length);
   const cover: Float64Array = new Float64Array(nodes.length);

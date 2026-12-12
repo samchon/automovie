@@ -6,10 +6,10 @@
  * independently. Here the floor and dorsum bound an elliptical body, and
  * the root is the back of the loft (docs/sources/birkholz-2013-vocal-tract.md).
  *
- * Basis: Derived, the values only. Read on MetaHuman Ada (LOD 0, locally under Epic's licence;
- * no mesh data is kept): its stomion 1423.0 mm high, its soft-tissue menton
- * 41.2 mm below, the tongue's underside 9.9 mm below the stomion and its
- * dorsum 12.5 mm above. The tongue's root, where its dorsum drops into the
+ * Own. The values come from MetaHuman Ada (LOD 0), read locally under
+ * Epic's licence. No mesh data is kept. The stomion is 1423.0 mm high,
+ * with the soft-tissue menton 41.2 mm below, the tongue's underside 9.9 mm
+ * below and its dorsum 12.5 mm above. The tongue's root, where its dorsum drops into the
  * pharynx, is placed in the midsagittal frame of the eye's globe centre and
  * the stomion: from the stomion, `root[0]` of the span from the globe to the
  * stomion and `root[1]` of the same span turned a right angle forward-up

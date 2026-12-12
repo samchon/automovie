@@ -53,8 +53,9 @@ import { projectHumanLidMargins } from "./projectHumanLidMargins";
  * the specimen, and cross the margins, which the closed lid showed bunched.
  * The lids' motion is the helpers' and these keys' instead, and the carried
  * targets keep only the face beyond the lids: a vertex keeps its carried
- * shift outside the bound port. The point-cloud fallback fades that shift
- * by the complement of the lid influence and conformity. A lid channel's
+ * shift outside the bound port. The face stage has already applied the
+ * complement of lid coverage. On a point cloud, only the complement of
+ * radial conformity remains to be applied here. A lid channel's
  * target keeps the channel's name; a gaze target's face goes into the eye's
  * keys, scaled by the key's share of the full turn, the model turning the eye
  * by gaze rather than the target.
@@ -115,9 +116,7 @@ export function prepareHumanLidTargets(
       if (pair[0] + pair[1] > 0) shares.set(v, pair);
       peakUpper = Math.max(peakUpper, pair[0]);
       peakLower = Math.max(peakLower, pair[1]);
-      face.set(v, bound
-        ? 0
-        : (1 - (rig.influence.get(v) ?? 0)) * (1 - conform));
+      face.set(v, bound ? 0 : 1 - conform);
     });
     // Keep the carried target sparse. Outside this eye's band every vertex
     // on its half of the face takes the entire displacement.

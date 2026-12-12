@@ -23,8 +23,8 @@ import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
  * moves as one point. A follower then takes the weighted sum of its leaders'
  * shifts. Shifts below 1e-5 m are dropped, MPFB2's
  * `SIGNIFICANT_SHIFT_MINIMUM` of 0.0001 HM08 units, and each target stores
- * only its moved vertices (#5086), with the normal deltas of the moved
- * surface (`prepareHumanSkinTargetShape`).
+ * its sparse displacement (#5086). A finished target also stores the
+ * affected normal fan (`prepareHumanSkinTargetShape`).
  *
  * Reference: MakeHuman community, MPFB2 d9648f3,
  * `src/mpfb/services/faceservice.py` (GPL-3, read as an algorithm only):
@@ -33,11 +33,12 @@ import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
  * @param units HM08's targets and region.
  * @param subdivision HM08's region subdivided.
  * @param binding The skin's face vertices bound to the warped region.
- * @param followers The skin vertices that follow bound ones.
+ * @param followers Rim followers or null for an independently solved lining.
  * @param spline The thin-plate spline from HM08's landmarks to the skin's.
  * @param coincident The first coincident vertex of each skin vertex.
  * @param shape Stores a target of the skin from its shifts
- *   (`prepareHumanSkinTargetShape`).
+ *   (`prepareHumanSkinTargetShape`). Omit when another stage computes
+ *   normals after solving the final surface.
  * @param keep Which targets to carry, by name; all when omitted.
  * @returns One skin target per carried source target, in the source's order,
  *   named by it; a target that moves no vertex is omitted.
@@ -46,10 +47,10 @@ export function carryHumanFaceUnits(
   units: IHumanFaceUnits,
   subdivision: IHumanFaceUnitsSubdivision,
   binding: IHumanFaceUnitsBinding,
-  followers: IHumanFaceUnitsFollowers,
+  followers: IHumanFaceUnitsFollowers | null,
   spline: IHumanThinPlateSpline,
   coincident: Int32Array,
-  shape: (
+  shape?: (
     shift: Float64Array,
     moved: readonly number[],
   ) => { indices: number[]; positions: number[]; normals: number[] },
@@ -213,7 +214,7 @@ export function carryHumanFaceUnits(
       }
     }
     groups.length = 0;
-    followers.vertices.forEach((v: number, n: number): void => {
+    followers?.vertices.forEach((v: number, n: number): void => {
       let dx: number = 0;
       let dy: number = 0;
       let dz: number = 0;
@@ -236,7 +237,14 @@ export function carryHumanFaceUnits(
     });
     if (movedVertices.length === 0) continue;
 
-    targets.push({ name: target.name, ...shape(shift, movedVertices) });
+    if (shape) targets.push({ name: target.name, ...shape(shift, movedVertices) });
+    else {
+      const positions: number[] = new Array<number>(3 * movedVertices.length);
+      movedVertices.forEach((v: number, i: number): void => {
+        for (let a: number = 0; a < 3; ++a) positions[3 * i + a] = shift[3 * v + a]!;
+      });
+      targets.push({ name: target.name, indices: movedVertices, positions, normals: null });
+    }
 
     // Clear the target's shifts.
     for (const v of movedVertices) shift.fill(0, 3 * v, 3 * v + 3);

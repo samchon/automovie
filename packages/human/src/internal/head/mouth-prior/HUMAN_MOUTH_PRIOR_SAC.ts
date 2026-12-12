@@ -8,8 +8,8 @@ import type { IHumanMouthSacLaw } from "./IHumanMouthSacLaw";
  * `width` give their heights, depths and half widths along the tract.
  * The fitted `vault` conic runs from the upper gum to the midline.
  *
- * Basis: Derived, the values only. Read on MetaHuman Ada (LOD 0, locally under Epic's licence;
- * no mesh data is kept), cut by planes square to the depth every 4 mm from
+ * Own. The values come from MetaHuman Ada (LOD 0), read locally under Epic's
+ * licence. No mesh data is kept. The planes cut across the depth every 4 mm from
  * 20 mm behind the lips' front (107.5 mm forward) to 72 mm, in shares of its
  * face (stomion 1423.0 mm high, menton 41.2 mm below). The roof is the teeth
  * mesh's palate and velum at the midline, the surface the mouth shows above,
@@ -30,7 +30,7 @@ import type { IHumanMouthSacLaw } from "./IHumanMouthSacLaw";
  * 17.5 mm out, 8.8 to 11.2 mm above the stomion). In the box from the foot to
  * the midline every cut keeps one shape: the conic that leaves the foot at
  * slope 1.85 and reaches the midline level, at shoulder 0.615, fitted by least
- * squares to its 582 samples (residual 0.032 of the box's height). Derived.
+ * squares to its 582 samples (residual 0.032 of the box's height). Own.
  */
 export const HUMAN_MOUTH_PRIOR_SAC: IHumanMouthSacLaw = {
   depth: [

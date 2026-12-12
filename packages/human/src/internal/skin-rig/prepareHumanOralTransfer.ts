@@ -22,7 +22,7 @@ import { smoothstep5 } from "./smoothstep5";
  * @returns The transfer over the active skin, or null for an empty patch.
  */
 export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHumanOralTransfer | null {
-  const { positions, indices, mouth, lining, liningField, pivot, jawWeights, opening }: typeof input = input;
+  const { positions, indices, mouth, lining, attached, pivot, jawWeights, opening }: typeof input = input;
   // ESTIMATE: use one and a half mucosal thicknesses per lattice cell.
   const cell: number = 1.5 * HUMAN_MOUTH_PRIOR_MUCOSA / 1000;
   const reach: number = 3 * cell;
@@ -30,11 +30,6 @@ export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHuman
   const high: number = mouth.subnasale / 1000;
   const width: number = 2 * mouth.width / 1000;
   const hinge: number = mouth.jaw[0] / 1000;
-  const attached: Uint8Array = lining.slice();
-  if (liningField) {
-    for (const v of liningField.vertices) attached[v] = 0;
-    for (const v of liningField.crease.keys()) attached[v] = 0;
-  }
   const nodes: number[] = [];
   const blend: number[] = [];
   const row: Int32Array = new Int32Array(lining.length).fill(-1);
@@ -164,14 +159,16 @@ export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHuman
   const rigid: Float64Array = new Float64Array(3 * size);
   const point: number[] = [0, 0, 0];
   const turned: number[] = [0, 0, 0];
-  function apply(shift: Float64Array, turn: (p: readonly number[], out: number[]) => void): void {
+  function apply(shift: Float64Array, turn?: (p: readonly number[], out: number[]) => void): void {
     grid.fill(0);
     for (let i: number = 0; i < size; ++i) {
       const v: number = nodes[i]!;
-      for (let a: number = 0; a < 3; ++a) point[a] = positions[3 * v + a]!;
-      turn(point, turned);
+      if (turn) {
+        for (let a: number = 0; a < 3; ++a) point[a] = positions[3 * v + a]!;
+        turn(point, turned);
+      }
       for (let a: number = 0; a < 3; ++a) {
-        const d: number = turned[a]! - point[a]!;
+        const d: number = turn ? turned[a]! - point[a]! : 0;
         rigid[3 * i + a] = d;
         turned[a] = area[i]! * (shift[3 * v + a]! - jawWeights[v]! * d);
       }

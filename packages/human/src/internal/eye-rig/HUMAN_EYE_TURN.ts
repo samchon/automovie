@@ -1,7 +1,8 @@
 /**
  * How far the eye turns at the full gaze channels, degrees.
  *
- * Source: Epic Games, MetaHuman DNA Calibration (8297ff1), the rotation of
+ * Own. Provisional measurements on Epic's Unreal Engine 5.8 archetype
+ * SKM_Face.dna (docs/sources/metahuman-face-rig.md). The rotations of
  * `FACIAL_L_Eye` and `FACIAL_R_Eye` at `CTRL_C_eye` `eyeLookDown*`,
  * `eyeLookUp*`, `eyeLookLeft*` and `eyeLookRight*` at one, decomposed on the
  * eye's clinical axes (flexion down, twist toward the model's left) and

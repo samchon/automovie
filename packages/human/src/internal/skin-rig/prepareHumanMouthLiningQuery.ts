@@ -4,16 +4,19 @@ import type {
   IAutoMovieSignedMeshQueryHit,
 } from "@automovie/interface";
 
+import type { IHumanMouthLining } from "./IHumanMouthLining";
 import { pickHumanMouthLining } from "./pickHumanMouthLining";
 
 /**
  * Extract the band and sac once, then index their posed triangles per pose.
  * Include triangles shared with the rim. The sheet's normal points into air.
+ * A caller tracing hits to body vertices can supply the same local map.
  */
 export function prepareHumanMouthLiningQuery(
   prepared: IAutoMovieHumanPreparedSkin,
+  lining: IHumanMouthLining = pickHumanMouthLining(prepared),
 ): (posed: Float64Array) => (point: readonly number[]) => IAutoMovieSignedMeshQueryHit {
-  const { indices, vertices }: ReturnType<typeof pickHumanMouthLining> = pickHumanMouthLining(prepared);
+  const { indices, vertices }: IHumanMouthLining = lining;
   const positions: number[] = new Array(3 * vertices.length);
   return (posed: Float64Array): ((point: readonly number[]) => IAutoMovieSignedMeshQueryHit) => {
     vertices.forEach((v: number, local: number): void => {

@@ -118,10 +118,13 @@ describe("solveHumanVisemeTongues", (): void => {
     // The places: the edge for TH, the ridge for DD, behind it for CH, over
     // the molars for kk.
     const at = (v: string) => solved.find((t) => t.viseme === v)!.target;
-    assert.deepEqual(at("TH").slice(0, 2), [0.062, (tipY + 2.5) / 1000]);
-    assert.deepEqual(at("DD").slice(0, 2), [0.057, (tipY + 5) / 1000]);
+    // Compare the geometric targets in metres, to one picometre.
+    for (const [name, x, y] of [["TH", 62, tipY + 2.5], ["DD", 57, tipY + 5]] as const) {
+      const [forward, height]: ReturnType<typeof at> = at(name);
+      assert.ok(Math.hypot(forward - x / 1000, height - y / 1000) <= 1e-12, name);
+    }
     assert.ok(at("CH")[0] < at("DD")[0] && at("CH")[0] > 0.043);
-    assert.equal(at("kk")[0], 0.03);
+    assert.ok(Math.abs(at("kk")[0] - 0.03) <= 1e-12);
   });
 
   test("closes the contact under the viseme's own jaw, which moves the tongue it carries", (): void => {

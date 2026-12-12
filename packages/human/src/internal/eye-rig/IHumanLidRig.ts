@@ -55,7 +55,7 @@ export namespace IHumanLidRig {
     /** Least fraction of a lid's peak share that defines its margin. */
     marginShare: number;
 
-    /** Posterior shelf edges in increasing lateral order, sharing both canthi. */
+    /** Upper then lower posterior edge, each from minimum to maximum Z. */
     margins: readonly [readonly number[], readonly number[]] | undefined;
 
     /** Project a port's lining, shelf and face at one pose-space key. */

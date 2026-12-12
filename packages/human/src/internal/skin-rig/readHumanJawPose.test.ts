@@ -39,17 +39,17 @@ describe("AutoMovieHumanJawPose", (): void => {
       { jaw },
       { protrusion: 4, lateralExcursion: 6 },
     );
-    assert.deepEqual(
-      [left.jawForward, left.jawLeft, left.jawRight],
-      [0.5, 0.5, 0],
-    );
+    // Each weight needs at most one division and a clamp on the unit interval.
+    assert.ok(Math.abs(left.jawForward - 0.5) <= Number.EPSILON);
+    assert.ok(Math.abs(left.jawLeft - 0.5) <= Number.EPSILON);
+    assert.ok(Math.abs(left.jawRight) <= Number.EPSILON);
     const right: IAutoMovieHumanJawArticulation = AutoMovieHumanJawPose.read(
       { jaw },
       { lateralExcursion: -24 },
     );
-    assert.deepEqual(
-      [right.flexion, right.jawForward, right.jawLeft, right.jawRight],
-      [0, 0, 0, 1],
-    );
+    assert.ok(Math.abs(right.flexion) <= Number.EPSILON);
+    assert.ok(Math.abs(right.jawForward) <= Number.EPSILON);
+    assert.ok(Math.abs(right.jawLeft) <= Number.EPSILON);
+    assert.ok(Math.abs(right.jawRight - 1) <= Number.EPSILON);
   });
 });

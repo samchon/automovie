@@ -10,24 +10,26 @@ import { measureHumanLidArc } from "./measureHumanLidArc";
  * mGear a7dd1292, facial_rigger/eye_rigger.py, midTarget. Both lids
  * approach a shared intermediate arc. The helpers' common turn places it
  * in the eye. Here the input arcs have unequal sampling. Match normalized
- * arc lengths, average elevation and clearance at each pair, and spread
- * the pairs along the angular interval between canthi. Extra vertices
+ * arc lengths, blend the paired elevations by blink height, average the
+ * paired clearances and spread the pairs along the angular interval
+ * between canthi. Extra vertices
  * retain their share of the chord between consecutive pairs.
  *
- * @param margins Posterior paths from one canthus to the other.
+ * @param margins Upper then lower posterior path, from one canthus to the other.
  * @param points Eye-centred surface samples, updated with angular changes.
- * @param matched Receives coincident vertices of the common blink curve.
+ * @param blink Fraction of the opening travelled by the upper lid.
+ * @param matched Receives paired vertices of the common blink curve.
  * @param splits Receives the extra vertex, two anchors and chord fraction.
  * @param opening Receives the signed angular opening for the shelf.
- * @returns Angular opening over the pupil, radians.
  */
 export function prepareHumanLidSeam(
   margins: readonly [readonly number[], readonly number[]],
   points: ReadonlyMap<number, IHumanLidPoint>,
+  blink: number,
   matched: Map<number, number>,
   splits: [number, number, number, number][],
   opening: Map<number, number>,
-): number {
+): void {
   function rest(v: number): AutoMovieVector3Tuple {
     return points.get(v)!.rest;
   }
@@ -37,16 +39,6 @@ export function prepareHumanLidSeam(
     if (length === 0) throw new Error("The posterior lid has zero length");
     for (let i: number = 0; i < path.length; ++i) path[i]! /= length;
     return path;
-  }
-  function pupil(arc: readonly number[]): number {
-    for (let i: number = 1; i < arc.length; ++i) {
-      const p: IHumanLidPoint = points.get(arc[i - 1]!)!;
-      const q: IHumanLidPoint = points.get(arc[i]!)!;
-      if (p.latitude <= 0 && q.latitude > 0)
-        return p.elevation - p.latitude * (q.elevation - p.elevation) /
-          (q.latitude - p.latitude);
-    }
-    throw new Error("The posterior eyelid does not cross the gaze axis");
   }
   const [a, b]: typeof margins = margins;
   const left: number = points.get(a[0]!)!.latitude;
@@ -66,9 +58,9 @@ export function prepareHumanLidSeam(
     if (a[i] !== b[j]) matched.set(b[j]!, a[i]!);
     const p: IHumanLidPoint = points.get(a[i]!)!;
     const q: IHumanLidPoint = points.get(b[j]!)!;
-    const elevation: number = (p.elevation + q.elevation) / 2;
     const latitude: number = left + (right - left) * (u[i]! + v[j]!) / 2;
     const width: number = p.elevation - q.elevation;
+    const elevation: number = p.elevation - blink * width;
     const gap: number = (p.gap + q.gap) / 2;
     for (const [arc, t, start, stop, sign] of [
       [a, u, previousA, i, 1],
@@ -92,8 +84,4 @@ export function prepareHumanLidSeam(
     lastElevation = elevation;
     lastLatitude = latitude;
   }
-  const x: number = pupil(a);
-  const y: number = pupil(b);
-  if (x === y) throw new Error("The posterior eyelids already meet at the pupil");
-  return Math.abs(x - y);
 }

@@ -159,6 +159,54 @@ function syntheticMesh(
 
 describe("prepareHumanSkin universal anatomical invariants", (): void => {
   /**
+   * @evidence contracts/development/common.md#meaningful-documentation A trim may drop every triangle at a construction point. That point has no material address on the surviving surface.
+   * @evidence contracts/development/testing.md#behavioral-verification Prepare identical triangles with and without an unused point inserted between two seam copies. Verify the indexed surface, material coordinates and deformed positions after a jaw turn.
+   * @evidence contracts/development/testing.md#independent-expectations The upper lip ends the trunk chart at station one. Allow 1e-12 in normalized station or radians for arithmetic rounding and one nanometre for an attachment on the posed skin.
+   */
+  test("trimming away a vertex preserves the surface and its attachment chart", (): void => {
+    const source: ReturnType<typeof syntheticMesh> = syntheticMesh();
+    const trimmed: ReturnType<typeof syntheticMesh> = syntheticMesh();
+    trimmed.positions.splice(3, 0, 0.04, 1.35, 0.14);
+    trimmed.coordinates.splice(3, 0, 0, 700, Math.PI / 3);
+    trimmed.indices = trimmed.indices.map((v: number): number => v === 0 ? 0 : v + 1);
+    const original: typeof trimmed = structuredClone(trimmed);
+    const frames: ReturnType<typeof createHumanSkinTubeFrames> = createHumanSkinTubeFrames();
+    const options: AutoMovieHumanPreparedSkin.IPrepareOptions = {
+      ...createHumanSkinTubeFace(), contact: false,
+    };
+    const left: IAutoMovieHumanPreparedSkin = prepareHumanSkin(source, frames, options);
+    const right: IAutoMovieHumanPreparedSkin = prepareHumanSkin(trimmed, frames, options);
+    assert.deepEqual(trimmed, original);
+    const lip: number = right.bodyMesh.indices!.at(-3)!;
+    const end: number = right.coordinate(lip).station;
+    assert.ok(Math.abs(end - 1) < 1e-12, `upper lip station ${end}`);
+    assert.deepEqual(right.bodyMesh.indices, source.indices);
+    assert.deepEqual(right.bodyMesh.positions, source.positions);
+    const a: IAutoMovieHumanSkinInstance = left.instantiate();
+    const b: IAutoMovieHumanSkinInstance = right.instantiate();
+    try {
+      for (const instance of [a, b])
+        assert.ok(instance.patch({ expressionWeights: { jawOpen: 0.5 } }).success);
+      const expected: Float64Array = a.positions();
+      for (let v: number = 0; v < expected.length / 3; ++v) {
+        const address: ReturnType<typeof left.coordinate> = left.coordinate(v);
+        const current: typeof address = right.coordinate(v);
+        assert.equal(current.owner, address.owner);
+        assert.ok(Math.abs(current.station - address.station) < 1e-12);
+        assert.ok(Math.abs(current.phase - address.phase) < 1e-12);
+        const point: IAutoMovieVector3 = b.skinPoint(right.locate(address));
+        assert.ok(Math.hypot(
+          point.x - expected[3 * v]!,
+          point.y - expected[3 * v + 1]!,
+          point.z - expected[3 * v + 2]!,
+        ) <= 1e-9, `attachment ${v}`);
+      }
+    } finally {
+      a.dispose();
+      b.dispose();
+    }
+  });
+  /**
    * @evidence contracts/development/common.md#meaningful-documentation A contact-free preparation reports each completed stage in order, independently of the observer.
    * @evidence contracts/development/testing.md#behavioral-verification Compare stage notifications with the prepared record while changing the observer's local copies.
    * @evidence contracts/development/testing.md#independent-expectations The skeleton comes first, assembly last, and a disabled contact bake takes no lap.
@@ -855,7 +903,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     });
 
   /**
-   * @evidence contracts/development/common.md#meaningful-documentation The driven body rig rejects an unenclosed joint on open tubes and replaces roll slots on a closed box.
+   * @evidence contracts/development/common.md#meaningful-documentation The driven body rig rejects an unenclosed helper station on open tubes and replaces roll slots on a closed box.
    * @evidence contracts/development/testing.md#behavioral-verification Check that rest normals precede the body transfer and helper split. Pose an arm with and without contact, resolve every joint index and compare the projected surface before and after decoding.
    * @evidence contracts/development/testing.md#independent-expectations A normalized binding stays inside its final palette. Each joint has one screening radius. The projection must change the unconstrained blend without relying on contact.
    */
@@ -868,7 +916,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     };
     assert.throws(
       () => AutoMovieHumanPreparedSkin.prepare(createHumanSkinTubeMesh(), frames, options),
-      /joint lies outside the skin|meets no skin/u,
+      /upperArm station lies outside the skin/u,
     );
     // Enclose the skeleton with a lateral face just beyond each hand.
     // Project the middle finger onto it so the transfer has a nearby source

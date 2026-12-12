@@ -4,7 +4,8 @@ import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 import { smoothstep5 } from "./smoothstep5";
 
 /**
- * Bound soft motion relative to the rigid lower vestibule in speech.
+ * Bound soft motion relative to the rigid lower vestibule.
+ * A direct face shape leaves the lower jaw at rest and omits the turn.
  *
  * At a rest distance g from the attached lining a relative displacement
  * shorter than g cannot reach it. Apply the lip compression law to that
@@ -15,24 +16,20 @@ import { smoothstep5 } from "./smoothstep5";
  * @param mouth Rest anatomy in millimetres.
  * @param positions Skin positions in metres.
  * @param indices Triangles of the skin including the lining.
- * @param lining One for each lining vertex.
+ * @param bound One for each attached lining vertex.
  * @param jawWeights Mandibular weight per vertex.
- * @param free The lining vertices following the free lips.
  * @returns The constraint on the soft displacement, or null without a wall.
  */
 export function prepareHumanMandibularClearance(
   mouth: IAutoMovieHumanOralAnatomy,
   positions: ArrayLike<number>,
   indices: ArrayLike<number>,
-  lining: Uint8Array,
+  bound: Uint8Array,
   jawWeights: Float64Array,
-  free: Int32Array,
 ): ((
   v: number, point: readonly number[], carried: readonly number[], soft: Float64Array,
-  place: (point: readonly number[], out: number[]) => void,
+  place?: (point: readonly number[], out: number[]) => void,
 ) => void) | null {
-  const bound: Uint8Array = lining.slice();
-  for (const v of free) bound[v] = 0;
   const remap: Map<number, number> = new Map();
   const vertices: number[] = [];
   const faces: number[] = [];
@@ -73,13 +70,13 @@ export function prepareHumanMandibularClearance(
   const moved: number[] = [0, 0, 0];
   return (
     v: number, point: readonly number[], carried: readonly number[], soft: Float64Array,
-    place: (point: readonly number[], out: number[]) => void,
+    place?: (point: readonly number[], out: number[]) => void,
   ): void => {
     const i: number = 3 * v;
     const y: number = positions[i + 1]!;
     if (y >= line) return;
-    const rigid: readonly number[] = jawWeights[v] === 1 ? carried : moved;
-    if (rigid === moved) place(point, moved);
+    const rigid: readonly number[] = place === undefined || jawWeights[v] === 1 ? carried : moved;
+    if (rigid === moved) place!(point, moved);
     const dx: number = carried[0]! - rigid[0]! + soft[i]!;
     const dy: number = carried[1]! - rigid[1]! + soft[i + 1]!;
     const dz: number = carried[2]! - rigid[2]! + soft[i + 2]!;

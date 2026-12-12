@@ -9,9 +9,9 @@
  * transverse axis and permits translation. This landmark fits a pure
  * opening to one fixed axis (docs/sources/birkholz-2013-vocal-tract.md).
  *
- * Basis: Derived, the place only. Read on MetaHuman Ada (LOD 0, evaluated locally under
- * Epic's licence; no mesh data is kept): the fixed point of the lower teeth's
- * rigid motion under `jawOpen` 0.6 (Horn's quaternion method), 88.9 mm behind
+ * Own. The location comes from MetaHuman Ada (LOD 0), evaluated locally
+ * under Epic's licence. No mesh data is kept. The fixed point of the lower
+ * teeth's rigid motion under `jawOpen` 0.6 (Horn's quaternion method) is 88.9 mm behind
  * and 16.9 mm above her stomion, which stands 74.5 mm from her right globe's
  * centre. It moves 1.6 mm from `jawOpen` 0.3 to 1 (7 to 24 degrees). It stands about
  * 10 mm below her `FACIAL_C_Jaw` joint, which the rig also translates as it

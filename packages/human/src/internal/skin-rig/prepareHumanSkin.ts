@@ -58,6 +58,7 @@ import type { IHumanTongueRig } from "./IHumanTongueRig";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 import { buildHumanSkinCorrectives } from "./buildHumanSkinCorrectives";
 import { chainCoincidentHumanSkinVertices } from "./chainCoincidentHumanSkinVertices";
+import { copyHumanSkinSurface } from "./copyHumanSkinSurface";
 import { deriveHumanJawRig } from "./deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
@@ -87,7 +88,7 @@ import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
  * Each stage's wall-clock time is recorded in `stages`.
  */
 export function prepareHumanSkin(
-  mesh: Pick<
+  source: Pick<
     IAutoMovieConstructionRealization.IMesh,
     "positions" | "indices" | "coordinates" | "owners"
   >,
@@ -113,7 +114,7 @@ export function prepareHumanSkin(
     }
   }
 
-  const { mouth, faceLandmarks } = options;
+  const { mouth, faceLandmarks }: IPrepareHumanSkinOptions = options;
   const eye: IAutoMovieHumanSegmentFrame | undefined = frames.get("eye");
   if (eye === undefined)
     throw new Error('prepareHumanSkin: missing segment frame "eye".');
@@ -123,7 +124,7 @@ export function prepareHumanSkin(
     jaw,
     skeletonId,
   );
-  const resolveRest = AutoMovieEngineKinematics.prepareResolvePose(
+  const resolveRest: ReturnType<typeof AutoMovieEngineKinematics.prepareResolvePose> = AutoMovieEngineKinematics.prepareResolvePose(
     rig.skeleton,
     rig.jointAxes,
     rig.restFrames,
@@ -138,7 +139,7 @@ export function prepareHumanSkin(
   const jawRest: IAutoMovieResolvedBone = restBones.find(
     (b: IAutoMovieResolvedBone): boolean => b.bone === "jaw",
   )!;
-  const jawFrame = {
+  const jawFrame: Parameters<typeof deriveHumanTongueRig>[2] = {
     position: [
       jawRest.worldPosition.x,
       jawRest.worldPosition.y,
@@ -149,7 +150,7 @@ export function prepareHumanSkin(
       jawRest.worldRotation.y,
       jawRest.worldRotation.z,
       jawRest.worldRotation.w,
-    ] as AutoMovieQuaternionTuple,
+    ],
   };
   const tongue: IHumanTongueRig = deriveHumanTongueRig(
     mouth.tongue,
@@ -162,8 +163,8 @@ export function prepareHumanSkin(
         restBones,
         jointAxes: rig.jointAxes,
         restFrames: rig.restFrames,
-        positions: mesh.positions,
-        indices: mesh.indices,
+        positions: source.positions,
+        indices: source.indices,
       })
     : undefined;
   // The lids' helpers join once the skin shows where the lids meet.
@@ -174,6 +175,9 @@ export function prepareHumanSkin(
   ];
   lap("skeleton");
 
+  // Body helper rays above read only indexed triangles. All following
+  // fields address the vertices of the surviving surface.
+  const mesh: IAutoMovieConstructionRealization.IMesh = copyHumanSkinSurface(source);
   const vertexCount: number = mesh.positions.length / 3;
   const ownerCount: number = mesh.owners.length;
 
@@ -229,7 +233,8 @@ export function prepareHumanSkin(
   const ownerVertCount: Int32Array = new Int32Array(ownerCount);
 
   // Evaluate shape-invariant weights directly into packed arrays.
-  const evaluateAtPoint = prepareHumanSkinWeightEvaluator(rig, mouth);
+  const evaluateAtPoint: ReturnType<typeof prepareHumanSkinWeightEvaluator> =
+    prepareHumanSkinWeightEvaluator(rig, mouth);
   for (let v: number = 0; v < vertexCount; ++v) {
     const oi: number = mesh.coordinates[3 * v]!;
     const b: IAutoMovieHumanSkinWeightBinding = evaluateAtPoint(
@@ -330,8 +335,7 @@ export function prepareHumanSkin(
   lap("smoothing");
 
   // The registered surface uses the same rest normals as the drawn skin.
-  const positions: number[] = Array.from(mesh.positions);
-  const indices: number[] = Array.from(mesh.indices);
+  const { positions, indices }: IAutoMovieConstructionRealization.IMesh = mesh;
   const normals: number[] = computeSmoothNormals(positions, indices);
   lap("normals");
 
@@ -486,8 +490,9 @@ export function prepareHumanSkin(
 
   // MakeHuman's face targets, carried from HM08 onto the face; the jaw
   // channels' turn the jaw joint, and their targets keep what the turn leaves.
-  const shape = prepareHumanSkinTargetShape({ positions, normals, indices });
-  const followers: IHumanFaceUnitsFollowers = followHumanMouthRims({
+  const shape: ReturnType<typeof prepareHumanSkinTargetShape> =
+    prepareHumanSkinTargetShape({ positions, normals, indices });
+  const followers: IHumanFaceUnitsFollowers | null = liningField ? null : followHumanMouthRims({
     positions,
     indices,
     coincident: nano,
@@ -495,12 +500,14 @@ export function prepareHumanSkin(
     rims: region.rims,
     mouth,
   });
-  const carried: IAutoMovieMeshMorphTarget[] = prepareHumanFaceUnitTargets(
+  const carried: IAutoMovieMeshMorphTarget[] = prepareHumanFaceUnitTargets({
     region,
     followers,
-    nano,
-    shape,
-  );
+    coincident: nano,
+    coordinates: mesh.coordinates,
+    owners: mesh.owners,
+    influence: lids?.influence,
+  });
   const jawPalette: number = paletteIndex.get("jaw")!;
   const jawWeights: Float64Array = new Float64Array(vertexCount);
   for (let k: number = 0; k < 4 * vertexCount; ++k)
@@ -564,17 +571,16 @@ export function prepareHumanSkin(
           carried,
           shape,
         });
-  targets.push(
-    ...carried.filter(
-      (t: IAutoMovieMeshMorphTarget): boolean =>
-        !motions.has(t.name) && !lids?.sides.some(
-          (side: IHumanLidRig.ISide): boolean =>
-            LID_TARGETS.test(t.name) &&
-            t.name.endsWith(side.eye === "leftEye" ? "Left" : "Right"),
-        ),
-    ),
-    ...lidTargets,
-    ...prepareHumanJawTargets({
+  const { face, articulation }: ReturnType<typeof prepareHumanJawTargets> =
+    prepareHumanJawTargets({
+      face: carried.filter(
+        (t: IAutoMovieMeshMorphTarget): boolean =>
+          !motions.has(t.name) && !lids?.sides.some(
+            (side: IHumanLidRig.ISide): boolean =>
+              LID_TARGETS.test(t.name) &&
+              t.name.endsWith(side.eye === "leftEye" ? "Left" : "Right"),
+          ),
+      ),
       jaw: { ...jaw, channels: [...jaw.channels, ...visemeJaws] },
       method,
       positions,
@@ -592,8 +598,8 @@ export function prepareHumanSkin(
       mouth,
       followers,
       shape,
-    }),
-  );
+    });
+  targets.push(...face, ...lidTargets, ...articulation);
   const expressionJoints: IAutoMovieExpressionJoint[] = jaw.channels.map(
     (channel: IHumanJawRig.IChannel): IAutoMovieExpressionJoint => ({
       channel: channel.channel,
@@ -618,7 +624,7 @@ export function prepareHumanSkin(
       (channel: IHumanJawRig.IMotion): IMouthSlide => {
         // The target shifts the rest place by R^-1 r, which the joint's turn
         // R carries to the residual slide r.
-        const [x, y, z, w] = channel.rotation;
+        const [x, y, z, w]: AutoMovieQuaternionTuple = channel.rotation;
         return {
           name: channel.channel,
           shift: rotate([-x, -y, -z, w], channel.residual),
@@ -700,7 +706,7 @@ export function prepareHumanSkin(
   if (options.contact !== false) {
     const observe: ((part: string) => void) | undefined =
       options.onContactProgress;
-    const implicit = prepareHumanImplicitContact({
+    const implicit: ReturnType<typeof prepareHumanImplicitContact> = prepareHumanImplicitContact({
       mesh: bodyMesh,
       onProgress:
         observe === undefined
@@ -923,10 +929,7 @@ const SIGNIFICANT_SHIFT_METRES: number = 1e-5;
  * every vertex alike.
  */
 function skinnedMesh(
-  piece: {
-    readonly positions: readonly number[];
-    readonly indices: readonly number[];
-  },
+  piece: NonNullable<IPrepareHumanSkinOptions["mouthPieces"]>[number],
   bone: "head" | "jaw",
   method: "linear" | "dual-quaternion",
   slides: readonly IMouthSlide[],
@@ -977,7 +980,7 @@ function skinnedMesh(
               name: slide.name,
               positions: Array.from(
                 { length: 3 * count },
-                (_, k: number): number => slide.shift[k % 3]!,
+                (_: unknown, k: number): number => slide.shift[k % 3]!,
               ),
               normals: null,
             }),
@@ -991,7 +994,7 @@ function rotate(
   q: readonly [number, number, number, number],
   p: readonly number[],
 ): number[] {
-  const [x, y, z, w] = q;
+  const [x, y, z, w]: typeof q = q;
   const tx: number = 2 * (y * p[2]! - z * p[1]!);
   const ty: number = 2 * (z * p[0]! - x * p[2]!);
   const tz: number = 2 * (x * p[1]! - y * p[0]!);
@@ -1004,10 +1007,7 @@ function rotate(
 
 /** A rigid piece's mesh about its bone's rest origin, with smooth normals. */
 function rigidMesh(
-  piece: {
-    readonly positions: readonly number[];
-    readonly indices: readonly number[];
-  },
+  piece: NonNullable<IPrepareHumanSkinOptions["eyePieces"]>[number],
   origin: AutoMovieVector3Tuple,
 ): IAutoMovieMesh {
   const local: number[] = new Array<number>(piece.positions.length);

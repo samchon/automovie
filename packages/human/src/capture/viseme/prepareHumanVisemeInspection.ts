@@ -31,10 +31,12 @@ import type { IHumanVisemeInspection } from "./IHumanVisemeInspection";
  * queries separately so a missing surface cannot pass as containment.
  * For contact, carry each rest landmark on its actual triangle. For PP,
  * measure each rim vertex against the opposite lip's segments.
+ * A survey of other oral parts can reuse its prepared lining for speech.
  */
 export function prepareHumanVisemeInspection(
   prepared: IAutoMovieHumanPreparedSkin,
   mouth: IAutoMovieHumanOralAnatomy,
+  lining: ReturnType<typeof prepareHumanMouthLiningQuery> = prepareHumanMouthLiningQuery(prepared),
 ): IHumanVisemeInspection {
   const body: IAutoMovieMesh = prepared.bodyMesh;
   const triangles: number[] = body.indices!;
@@ -60,8 +62,6 @@ export function prepareHumanVisemeInspection(
     if (body.positions[3 * from.at(-1)! + 2]! > body.positions[3 * to.at(-1)! + 2]!)
       to.push(from.at(-1)!);
   }
-  const lining: ReturnType<typeof prepareHumanMouthLiningQuery> =
-    prepareHumanMouthLiningQuery(prepared);
   const mesh: IAutoMovieMesh = prepared.mouthMeshes.find(
     (part: IAutoMovieHumanPreparedSkinMouthPart): boolean =>
       part.name === "mouth.tongue",

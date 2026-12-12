@@ -7,7 +7,8 @@ import type { IHumanLidLaw } from "./IHumanLidLaw";
  * and closing for the upper lid; abduction about +X; twist about +Y, toward
  * the model's left).
  *
- * Source: Epic Games, MetaHuman DNA Calibration (8297ff1), the rotations and
+ * Own. Provisional measurements on Epic's Unreal Engine 5.8 archetype
+ * SKM_Face.dna (docs/sources/metahuman-face-rig.md). Read rotations and
  * translations of `FACIAL_L_EyelidUpperA`, `FACIAL_L_EyelidLowerA`,
  * `FACIAL_R_EyelidUpperA` and `FACIAL_R_EyelidLowerA` relative to their rest
  * at `CTRL_L_eye_blink` (`eyeBlink*`), `CTRL_L_eye_eyelidU` up (`eyeWiden*`)

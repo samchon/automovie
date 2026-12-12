@@ -6,6 +6,7 @@ import type {
 import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
 import type { IHumanHarmonicField } from "../skin-rig/IHumanHarmonicField";
 import { prepareHumanHarmonicField } from "../skin-rig/prepareHumanHarmonicField";
+import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
 import type { IHumanLidRig } from "./IHumanLidRig";
 import type { IHumanLidSample } from "./IHumanLidSample";
@@ -77,9 +78,13 @@ export function prepareHumanLidSurface(
   const matched: Map<number, number> = new Map();
   const splits: [number, number, number, number][] = [];
   const opening: Map<number, number> = new Map();
-  const width: number = prepareHumanLidSeam(
-    margins, points, matched, splits, opening,
-  );
+  // A blink moves a complementary fraction of each local opening.
+  // Remove its contribution at the pupil from the common rotation.
+  // See docs/sources/eyelid-closure.md.
+  const blink: number = HUMAN_LID_LAW.channels.blink.upper.flexion / HUMAN_LID_LAW.contact;
+  prepareHumanLidSeam(margins, points, blink, matched, splits, opening);
+  const width: number = side.contact * Math.PI / 180;
+  const blinkPitch: number = (blink - 0.5) * width;
   prepareHumanLidShelf(points, columns, coordinates, opening, width, host);
   const free: Uint8Array = new Uint8Array(coincident.length);
   for (const v of lining) free[coincident[v]!] = 1;
@@ -134,6 +139,10 @@ export function prepareHumanLidSurface(
   const first: IHumanLidPoint = points.get(margins[0][0]!)!;
   const last: IHumanLidPoint = points.get(margins[0].at(-1)!)!;
   const turn: ReturnType<typeof prepareHumanLidTurn> = prepareHumanLidTurn(first, last);
+  // PBRT 4e §6.8. Estimate the interval from the two affine row
+  // products and one inverse linear product in the skin round trip.
+  const nu: number = (4 + 3 + 4) * Number.EPSILON / 2;
+  const error: number = (Math.hypot(...side.centre) + side.equator) * nu / (1 - nu);
   function project(
     samples: ReadonlyMap<number, IHumanLidSample>,
     radius: (x: number, y: number, z: number) => number,
@@ -142,13 +151,14 @@ export function prepareHumanLidSurface(
     carried: ReadonlyMap<number, IHumanLidShift>,
   ): void {
     const close: number = Math.max(0, closure);
+    const common: number = pitch - closure * blinkPitch;
     for (const [v, point] of points) {
       if (closure === 1 && shared.has(v)) continue;
       const p: AutoMovieVector3Tuple = samples.get(v)!.point;
       const latitude: number = point.latitude + close * point.spread;
       p[2] = Math.sin(latitude);
       const elevation: number =
-        point.elevation + closure * point.turn + close * point.roll - pitch * turn(p[2]);
+        point.elevation + closure * point.turn + close * point.roll - common * turn(p[2]);
       const cos: number = Math.cos(latitude);
       p[0] = cos * Math.cos(elevation);
       p[1] = cos * Math.sin(elevation);
@@ -156,10 +166,16 @@ export function prepareHumanLidSurface(
       for (let i: number = 0; i < 3; ++i) p[i]! *= distance;
     }
     if (closure === 1) {
-      // Both arcs use the very same three-dimensional anchors. Chords
-      // between anchors are straight in world space after the globe turn.
-      for (const [v, source] of matched)
-        samples.get(v)!.point = [...samples.get(source)!.point];
+      // Sample opposite ends of the same rounding interval. Leave
+      // each shared canthus untouched and split chords afterwards.
+      for (const [v, source] of matched) {
+        const upper: AutoMovieVector3Tuple = samples.get(source)!.point;
+        const lower: AutoMovieVector3Tuple = samples.get(v)!.point;
+        lower[0] = upper[0];
+        lower[1] = upper[1] - error;
+        lower[2] = upper[2];
+        upper[1] += error;
+      }
       for (const [v, a, b, f] of splits) {
         const p: AutoMovieVector3Tuple = samples.get(v)!.point;
         const x: AutoMovieVector3Tuple = samples.get(a)!.point;

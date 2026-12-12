@@ -5,7 +5,7 @@ import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_
 import { smoothstep5 } from "./smoothstep5";
 
 /**
- * Limit the inner lip's retreat against the upper dental arch in speech.
+ * Limit the inner lip's retreat against the upper dental arch.
  *
  * VocalTractLab places the lips in front of the gum ridge. Human measures
  * the recipient's envelope at both lateral coordinates. The donor can

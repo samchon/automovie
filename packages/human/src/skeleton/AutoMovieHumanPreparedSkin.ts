@@ -74,6 +74,10 @@ export namespace AutoMovieHumanPreparedSkin {
    * Prepare one immutable skinned realistic Human from its realized neutral
    * skin mesh and anatomical segment frames.
    *
+   * A trim can leave points without incident triangles. The skin retains
+   * only referenced vertices in source order, so locate attachments by their
+   * material coordinates on the prepared surface.
+   *
    * Derives the 55-bone skeleton, evaluates skin weights and welds seam
    * duplicates while keeping the two lips distinct. By default six roll
    * helpers distribute twist. The optional body rig replaces them and the

@@ -44,22 +44,22 @@ describe("humanVisemeJoints", (): void => {
   );
 
   test("turns the jaw by each viseme's jaw motion", (): void => {
-    assert.deepEqual(joints[0], {
-      viseme: "aa",
-      joint: "jaw",
-      flexion: 12,
-      abduction: 0.5,
-      twist: -0.25,
-    });
+    const jaw: IAutoMovieVisemeJoint = joints[0]!;
+    assert.equal(jaw.viseme, "aa");
+    assert.equal(jaw.joint, "jaw");
+    assert.ok(Math.abs(jaw.flexion - 12) <= 1e-12);
+    assert.ok(Math.abs(jaw.abduction - 0.5) <= 1e-12);
+    assert.ok(Math.abs(jaw.twist + 0.25) <= 1e-12);
+    assert.equal(jaw.translation, undefined);
   });
 
   test("sums each field's motions of its sign at its magnitude per helper, as the pose reader does", (): void => {
     const tip = joints.find((j) => j.viseme === "DD" && j.joint === "tongueTip")!;
-    assert.equal(tip.flexion, 0.5 * 30);
-    assert.equal(tip.translation!.y, 0.5 * 0.001);
+    assert.ok(Math.abs(tip.flexion - 15) <= 1e-12);
+    assert.ok(Math.abs(tip.translation!.y - 0.0005) <= 1e-12);
     const body = joints.find((j) => j.viseme === "DD" && j.joint === "tongueBody")!;
-    assert.equal(body.flexion, 0.25 * 5);
-    assert.equal(body.translation!.y, 0.25 * -0.003);
+    assert.ok(Math.abs(body.flexion - 1.25) <= 1e-12);
+    assert.ok(Math.abs(body.translation!.y + 0.00075) <= 1e-12);
     assert.equal(joints.length, 3);
   });
 });
