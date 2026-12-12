@@ -243,7 +243,7 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
     const elbow: AutoMovieHumanoidBone = `${side}LowerArm`;
     const maximum: number = AutoMovieEngineKinematics.getConstraint(
       elbow, readHumanBone(body, elbow)?.constraint ?? null,
-    )!.flexion!.max;
+    )?.flexion?.max ?? 0;
     // Keep room beside the waist for the fully folded forearm throughout
     // the lift. The last stretch brings the elbow in to its fitted strike.
     const out: number = solveHumanCarryAbduction(body, side, maximum);

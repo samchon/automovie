@@ -277,6 +277,27 @@ export function act(
         share: p.arms === "straight" ? 1 : HUMAN_TOUCH_REACH_SHARE,
       },
     };
+    // Pat the top of the shoulder with the fingers pointing forward.
+    // Following a facing partner's tangent puts the wrist beyond the
+    // shoulder and pulls the forearm through the chest.
+    if (
+      partnerContact &&
+      kind === "pat" &&
+      (p.effector ?? "palm") === "palm" &&
+      (partner?.region === "shoulderLeft" || partner?.region === "shoulderRight")
+    ) {
+      goal.target = {
+        type: "aimed",
+        at: on,
+        toward: {
+          type: "offset",
+          of: on,
+          transform: { position: { x: 0, y: 1, z: 0 }, rotation: IDENTITY },
+        },
+        roll: { type: "root" },
+      };
+      goal.track = "live";
+    }
     if (p.tracking === "observed") {
       goal.track = "live";
       goal.delay = 0;

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { SCENE_FPS } from "../scenes/SCENE_FPS";
+import { FILM_FPS } from "../takes/FILM_FPS";
 import { checkSceneTakes } from "./checkSceneTakes";
 import { sceneChecks } from "./sceneChecks";
 
@@ -32,6 +33,8 @@ for (const job of checkSceneTakes.list(["meeting"]))
     });
     for (const [index, time] of friends[0]!.entries())
       assert.ok(nclose(time, friends[1]![index]!), "the two hands arrive together");
-    const { findings } = AutoMovieMotionHumanVerdicts.read(performance, SCENE_FPS);
-    assert.deepEqual(findings, [], "the greeting clears both bodies and moves continuously");
+    for (const hz of [SCENE_FPS, FILM_FPS]) {
+      const { findings } = AutoMovieMotionHumanVerdicts.read(performance, hz);
+      assert.deepEqual(findings, [], `the greeting clears both bodies and moves continuously at ${hz} Hz`);
+    }
   });
