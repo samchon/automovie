@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanCaptureBodyFrame } from "./IHumanCaptureBodyFrame";
+import { humanCaptureSphereDistance } from "./humanCaptureSphereDistance";
 
 /**
  * The fixed camera distance for all whole-body views, in metres.
@@ -55,5 +56,5 @@ export function humanCaptureBodyDistance(
           (point.z - centre.z) ** 2,
       );
   }
-  return 3.6 * Math.sqrt(radiusSquared);
+  return humanCaptureSphereDistance(Math.sqrt(radiusSquared));
 }

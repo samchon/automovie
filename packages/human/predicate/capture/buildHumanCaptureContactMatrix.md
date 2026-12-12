@@ -6,7 +6,7 @@ The subject binds a prepared skin, its render instance and camera. Each second s
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-Both neutral views use the full figure's world-space box centre and viewing distance from the subject. At 3.6 times the bounding sphere radius its angular radius is about 16.13 degrees, inside the square camera's 17.5 degree half field. The close views follow their posed joints independently of the neutral bounds.
+Both neutral views use the full figure's world-space box centre and viewing distance from the subject. The close views follow their posed joints independently of the neutral bounds. The two seated views include both hips and knees. The crossed arm includes both shoulders, the elbow, the wrist and the middle finger. Three anterior views expose the chest contact obscured by the skull in an overhead view. The shared sphere fit keeps all these joint landmarks in the square camera and leaves the camera independent of skin correction.
 
 The hand reaches use the subject's own palm offset and the outer skin at the cheek and across the chest. The two-bone fit bends toward the specified pole, then the engine's constrained pad fit places the material point under the arm's clinical ranges. The triangle survey independently reports misses and penetrations.
 

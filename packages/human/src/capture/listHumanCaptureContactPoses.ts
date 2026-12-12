@@ -195,7 +195,7 @@ export function listHumanCaptureContactPoses(
       joints: humanCaptureSeatedKnees(prepared, limit, seated),
       expression: {},
       declarations: [...rest, ...legs, ...sides(hip)],
-      closeup: ["hips", 1.1],
+      closeup: ["hips", 1.1, "leftUpperLeg", "rightUpperLeg", "leftLowerLeg", "rightLowerLeg"],
       views: ["front", "front-right", "below"],
     },
     {
@@ -208,7 +208,7 @@ export function listHumanCaptureContactPoses(
       ],
       expression: {},
       declarations: [...rest, ...legs, ...sides(hip)],
-      closeup: ["hips", 1.2],
+      closeup: ["hips", 1.2, "leftUpperLeg", "rightUpperLeg", "leftLowerLeg", "rightLowerLeg"],
       views: ["front", "front-right", "right"],
     },
     {
@@ -227,8 +227,11 @@ export function listHumanCaptureContactPoses(
           ],
         ),
       ],
-      closeup: ["upperChest", 0.8],
-      views: ["front", "front-left", "above"],
+      closeup: [
+        "upperChest", 0.8, "rightUpperArm", "rightLowerArm",
+        "rightHand", "rightMiddleDistal", "leftUpperArm",
+      ],
+      views: ["front", "front-left", "front-right"],
     },
     {
       name: "hand-on-cheek",

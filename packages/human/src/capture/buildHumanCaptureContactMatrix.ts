@@ -35,6 +35,7 @@ import { judgeHumanSelfContact } from "../internal/self-contact/judgeHumanSelfCo
 import { prepareHumanContactParity } from "../internal/self-contact/prepareHumanContactParity";
 import { prepareHumanSelfContact } from "../internal/self-contact/prepareHumanSelfContact";
 import { HUMAN_CAPTURE_BODY_VIEWS } from "./HUMAN_CAPTURE_BODY_VIEWS";
+import { humanCaptureSphereDistance } from "./humanCaptureSphereDistance";
 import type { IHumanCaptureBodyView } from "./IHumanCaptureBodyView";
 import type { IHumanCaptureContactPose } from "./IHumanCaptureContactPose";
 import { listHumanCaptureContactPoses } from "./listHumanCaptureContactPoses";
@@ -409,13 +410,28 @@ export function buildHumanCaptureContactMatrix(input: {
       );
       root.updateMatrixWorld(true);
       drawing = performance.now() - start;
-      const distance: number = pose.closeup?.[1] ?? input.neutralDistance;
+      let distance: number = input.neutralDistance;
       if (pose.closeup === null) focus.copy(input.centre);
-      else
-        requireHumanCaptureJoint(
-          instance.model.bones,
-          pose.closeup[0],
-        ).getWorldPosition(focus);
+      else {
+        const [primary, minimum, ...landmarks] = pose.closeup;
+        requireHumanCaptureJoint(instance.model.bones, primary).getWorldPosition(focus);
+        distance = minimum;
+        if (landmarks.length !== 0) {
+          // The whole-figure fit of humanCaptureBodyDistance, applied to
+          // the joints spanning this contact. Before and after share the
+          // pose, so skin correction cannot move the camera.
+          const box: THREE.Box3 = new THREE.Box3().expandByPoint(focus);
+          for (const bone of landmarks) {
+            requireHumanCaptureJoint(instance.model.bones, bone).getWorldPosition(focus);
+            box.expandByPoint(focus);
+          }
+          distance = Math.max(
+            minimum,
+            humanCaptureSphereDistance(box.getSize(focus).length() / 2),
+          );
+          box.getCenter(focus);
+        }
+      }
       const [dx, dy, dz] = frame.view.direction;
       camera.up.set(...frame.view.up);
       camera.position.set(

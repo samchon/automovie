@@ -22,8 +22,12 @@ export interface IHumanCaptureContactPose {
   /** The contacts the pose is expected to make. */
   readonly declarations: readonly IHumanSelfContactDeclaration[];
 
-  /** Posed joint and distance in metres, or null for the full neutral figure. */
-  readonly closeup: readonly [bone: AutoMovieHumanoidBone, distance: number] | null;
+  /** Posed focus, minimum distance in metres and landmarks spanning the contact, or null for the whole figure. */
+  readonly closeup: readonly [
+    bone: AutoMovieHumanoidBone,
+    distance: number,
+    ...landmarks: AutoMovieHumanoidBone[],
+  ] | null;
 
   /** Names of the `HUMAN_CAPTURE_BODY_VIEWS` the pose is drawn from. */
   readonly views: readonly string[];

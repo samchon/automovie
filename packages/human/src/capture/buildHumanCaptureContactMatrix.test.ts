@@ -25,6 +25,7 @@ import { createHumanSkinTubeFrames } from "../internal/test/skin-rig/createHuman
 import { createHumanSkinTubeMesh } from "../internal/test/skin-rig/createHumanSkinTubeMesh";
 import { buildHumanCaptureContactMatrix } from "./buildHumanCaptureContactMatrix";
 import { humanCaptureSeatedKnees } from "./humanCaptureSeatedKnees";
+import { humanCaptureSphereDistance } from "./humanCaptureSphereDistance";
 
 interface IContactView {
   camera: THREE.PerspectiveCamera;
@@ -46,6 +47,7 @@ function createContactView(): IContactView {
     prepared.restFrames,
   );
   const root: THREE.Group = new THREE.Group();
+  root.rotation.y = -Math.PI / 2;
   root.add(instance.model.object);
   const scene: THREE.Scene = new THREE.Scene();
   scene.add(root);
@@ -60,7 +62,9 @@ function createContactView(): IContactView {
     scene,
     camera,
     centre: bounds.getCenter(new THREE.Vector3()),
-    neutralDistance: bounds.getSize(new THREE.Vector3()).length() * 1.8,
+    neutralDistance: humanCaptureSphereDistance(
+      bounds.getSize(new THREE.Vector3()).length() / 2,
+    ),
     raster: 128,
     dispose: (): void => {
       instance.dispose();
@@ -69,6 +73,43 @@ function createContactView(): IContactView {
   });
   return { matrix, instance, prepared, camera };
 }
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation A close view must keep the extent of each contact visible.
+ * @evidence contracts/development/testing.md#behavioral-verification Project the hip, knee, arm and palm joints into every staged view of the two seats and the crossed arm.
+ * @evidence contracts/development/testing.md#independent-expectations The square viewport spans normalized coordinates from minus one to one. An anterior chest contact is visible from in front of the shoulders, while an overhead view places the head between the camera and chest.
+ */
+test("the seated and reaching views retain the contact landmarks", async (): Promise<void> => {
+  const { matrix, instance, camera }: IContactView = createContactView();
+  const clipped: string[] = [];
+  try {
+    for (const [frame, instant] of matrix.instants!.entries()) {
+      const [pose] = instant.label.split(" | ");
+      const arm: boolean = pose === "arm-across-chest";
+      if (!arm && pose !== "seated-thighs-together" && pose !== "legs-crossed")
+        continue;
+      await matrix.seek(frame);
+      if (arm) {
+        const chest: THREE.Vector3 = instance.model.bones.get("upperChest")!
+          .getWorldPosition(new THREE.Vector3());
+        if (camera.position.z <= chest.z)
+          clipped.push(instant.label + " behind head");
+      }
+      const landmarks: readonly AutoMovieHumanoidBone[] = arm
+        ? ["rightUpperArm", "rightLowerArm", "rightHand", "rightMiddleDistal", "leftUpperArm"]
+        : ["hips", "leftLowerLeg", "rightLowerLeg"];
+      for (const bone of landmarks) {
+        const point: THREE.Vector3 = instance.model.bones.get(bone)!
+          .getWorldPosition(new THREE.Vector3()).project(camera);
+        if (Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) > 1)
+          clipped.push(instant.label + " " + bone);
+      }
+    }
+    assert.deepEqual(clipped, []);
+  } finally {
+    matrix.dispose();
+  }
+});
 
 /**
  * @evidence contracts/development/common.md#meaningful-documentation A knee may reach the midline exactly at the hip's medial limit.
