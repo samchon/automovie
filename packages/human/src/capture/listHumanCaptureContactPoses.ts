@@ -15,7 +15,7 @@ import type { IHumanCaptureContactPose } from "./IHumanCaptureContactPose";
  * the elbow and the knee in deep flexion, a deep squat, seated with the
  * thighs together, the legs crossed, the arm across the chest, the hand on
  * the cheek, the chin to the chest, the jaw closed and open, a full blink and
- * each viseme the skin carries.
+ * each viseme the skin carries, including silence at rest.
  *
  * Deep flexions and adductions take the prepared rig's own limits, so the
  * matrix follows the rig. A one-sided pose moves the right side.
@@ -283,7 +283,7 @@ export function listHumanCaptureContactPoses(
       (target: string): IHumanCaptureContactPose =>
         face(
           target,
-          { [target]: 1 },
+          target === "viseme_sil" ? {} : { [target]: 1 },
           target === "viseme_FF"
             ? [touch("lining", "mouth.teeth.upper"), touch("jaw", "mouth.teeth.upper")]
             : [],

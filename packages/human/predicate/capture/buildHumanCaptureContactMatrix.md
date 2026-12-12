@@ -2,15 +2,17 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The subject binds a prepared skin, its render instance and camera. Each second selects one view. Contact marks follow the named actor. Findings report crossings, areas in square metres, depth in metres and elapsed milliseconds. Invalid poses throw the instance’s reason.
+The subject binds a prepared skin, its render instance and camera. Each second selects one view. Contact marks follow the named actor. Findings report crossings, areas in square metres, depth in metres and elapsed milliseconds. Invalid poses throw the instance’s reason. A missing camera anchor throws with its joint name.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The probe and player both resolve speech joints before applying expression targets. Dominant joints, lining and anatomical parts define region pairs. The judge permits a press only within the film self-contact tolerance. GPU readback uses each piece’s source indices to compare the same vertices within one micrometre. The capture’s inspection renderer measures the first view. Distinct film times preserve each placement cost when the audit combines adjacent findings.
+The probe and player resolve speech joints before applying expression targets. Silence clears the previous expression even when the neutral shape has no target. Dominant joints, lining and anatomical parts define region pairs. The judge permits a press only within the film self-contact tolerance.
+
+The first view compares the GPU positions of the corrected skin with the probe within one micrometre. Each skinned part, including the tongue, teeth and gums, has its own source map. A split seam counts once toward coverage, but every drawn copy contributes to the maximum error. A missing referenced vertex or an error outside the inspection record’s numeric range makes the sample incomplete. Rigid eye globes enter the crossing query separately. Distinct film times preserve each placement cost when the audit combines adjacent findings.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
-A subject prepares its triangle hierarchy once. It retains one posed surface, refitting when the shown pose changes. Different views share the surface and GPU comparison. Disposal releases the readback target, probe and borrowed scene through the caller’s callback.
+A subject prepares its triangle hierarchy and referenced vertex sets once. It retains one posed surface, refitting when the shown pose changes. Different views share the surface and GPU comparison. Each comparison clears the visit flags and reads the drawn vertices once. Disposal releases the readback target, probe and borrowed scene through the caller’s callback.
 
 # src/capture/buildHumanCaptureContactMatrix.ts#IMeasured
 

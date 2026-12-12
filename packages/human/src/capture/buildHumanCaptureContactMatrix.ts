@@ -27,15 +27,19 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
+import type { HumanContactPieceVisitor } from "../internal/self-contact/HumanContactPieceVisitor";
 import type { IHumanSelfContact } from "../internal/self-contact/IHumanSelfContact";
 import type { IHumanSelfContactMeasurement } from "../internal/self-contact/IHumanSelfContactMeasurement";
 import type { IHumanSelfContactVerdict } from "../internal/self-contact/IHumanSelfContactVerdict";
 import { judgeHumanSelfContact } from "../internal/self-contact/judgeHumanSelfContact";
+import { prepareHumanContactParity } from "../internal/self-contact/prepareHumanContactParity";
 import { prepareHumanSelfContact } from "../internal/self-contact/prepareHumanSelfContact";
 import { HUMAN_CAPTURE_BODY_VIEWS } from "./HUMAN_CAPTURE_BODY_VIEWS";
 import type { IHumanCaptureBodyView } from "./IHumanCaptureBodyView";
 import type { IHumanCaptureContactPose } from "./IHumanCaptureContactPose";
 import { listHumanCaptureContactPoses } from "./listHumanCaptureContactPoses";
+import { requireHumanCaptureJoint } from "./requireHumanCaptureJoint";
+import { HUMAN_CAPTURE_VISEMES } from "./viseme/HUMAN_CAPTURE_VISEMES";
 
 /**
  * Build `<person>@contact-matrix` (#5093): seek across the poses
@@ -63,12 +67,17 @@ export function buildHumanCaptureContactMatrix(input: {
   dispose: () => void;
 }): IAutoMovieRenderDrawScene {
   const { person, prepared, instance, root, scene, camera } = input;
-  const visemes: string[] = (prepared.bodyMesh.targets ?? [])
-    .filter(
-      (target: IAutoMovieMeshMorphTarget): boolean =>
-        target.name.startsWith("viseme_") && (target.driver ?? null) === null,
-    )
-    .map((target: IAutoMovieMeshMorphTarget): string => target.name);
+  const targets: Set<string> = new Set(
+    (prepared.bodyMesh.targets ?? [])
+      .filter(
+        (target: IAutoMovieMeshMorphTarget): boolean =>
+          target.name.startsWith("viseme_") && (target.driver ?? null) === null,
+      )
+      .map((target: IAutoMovieMeshMorphTarget): string => target.name),
+  );
+  const visemes: string[] = HUMAN_CAPTURE_VISEMES.map(
+    (viseme: AutoMovieViseme): string => `viseme_${viseme}`,
+  ).filter((name: string): boolean => name === "viseme_sil" || targets.has(name));
   const poses: IHumanCaptureContactPose[] = listHumanCaptureContactPoses(
     prepared.skeleton,
     visemes,
@@ -116,6 +125,8 @@ export function buildHumanCaptureContactMatrix(input: {
     prepared.bodyMesh.contact === undefined
       ? undefined
       : AutoMovieRenderSkinReadback.prepare(instance.model);
+  const parity: ReturnType<typeof prepareHumanContactParity> | undefined =
+    readback === undefined ? undefined : prepareHumanContactParity(prepared);
   const bake: number =
     prepared.stages.find(
       (stage: IAutoMovieHumanSkinPreparationStage): boolean =>
@@ -145,7 +156,7 @@ export function buildHumanCaptureContactMatrix(input: {
       expressionWeights: Object.fromEntries(
         names.map((name: string): [string, number] => [
           name,
-          name === "viseme_sil" ? 0 : (pose.expression[name] ?? 0),
+          pose.expression[name] ?? 0,
         ]),
       ),
     });
@@ -165,73 +176,26 @@ export function buildHumanCaptureContactMatrix(input: {
   }
 
   function compareSkin(renderer: THREE.WebGLRenderer): void {
-    if (readback === undefined) return;
+    if (readback === undefined || parity === undefined) return;
     const current: IMeasured = measure(shown);
     if (current.parity !== undefined) return;
-    let worst: number = 0;
-    let count: number = 0;
-    let location: string = "body";
-    let compared: number = 0;
-    let body: number = 0;
-    readback.read(
-      renderer,
-      (
-        part: string,
-        mesh: THREE.SkinnedMesh,
-        positions: Float32Array,
-      ): void => {
-        const expected: ArrayLike<number> =
-          part === "body" ? current.positions : probe.partPositions(part);
-        const sources: Int32Array | undefined =
-          mesh.geometry.userData.automovieSourceVertices;
-        for (let i: number = 0; i < positions.length; i += 3) {
-          const vertex: number = sources?.[i / 3] ?? i / 3;
-          const error: number = Math.hypot(
-            expected[3 * vertex]! - positions[i]!,
-            expected[3 * vertex + 1]! - positions[i + 1]!,
-            expected[3 * vertex + 2]! - positions[i + 2]!,
-          );
-          ++count;
-          if (error >= 0 && error < Infinity) {
-            ++compared;
-            if (part === "body") ++body;
-          }
-          if (error > worst) {
-            worst = error;
-            location = `${part}[${vertex}]`;
-          }
-        }
+    current.parity = parity(
+      poses[shown]!.name,
+      (part: string): ArrayLike<number> =>
+        part === "body" ? current.positions : probe.partPositions(part),
+      (visit: HumanContactPieceVisitor): void => {
+        readback.read(
+          renderer,
+          (
+            part: string,
+            mesh: THREE.SkinnedMesh,
+            positions: Float32Array,
+          ): void => {
+            visit(part, mesh.geometry.userData.automovieSourceVertices, positions);
+          },
+        );
       },
     );
-    const complete: boolean = body > 0 && count === compared;
-    const aligned: boolean = complete && worst <= 1e-6;
-    current.parity = {
-      check: "human.self-contact.gpu",
-      key: poses[shown]!.name,
-      code: !complete ? "incomplete" : aligned ? "aligned" : "mismatch",
-      paths: [],
-      category: aligned ? "warning" : "error",
-      confidence: "confirmed",
-      message: complete
-        ? `Largest GPU position error at ${location}`
-        : `Incomplete GPU comparison of ${body} body vertices`,
-      witness: {
-        measurements: [
-          ...(complete
-            ? [
-                {
-                  name: "maximum error",
-                  value: worst,
-                  limit: 1e-6,
-                  unit: "m",
-                },
-              ]
-            : []),
-          { name: "compared vertices", value: compared, unit: "vertices" },
-          { name: "drawn vertices", value: count, unit: "vertices" },
-        ],
-      },
-    };
   }
 
   const focus: THREE.Vector3 = new THREE.Vector3();
@@ -442,7 +406,9 @@ export function buildHumanCaptureContactMatrix(input: {
       );
       root.updateMatrixWorld(true);
       drawing = performance.now() - start;
-      instance.model.bones.get(pose.focus)?.getWorldPosition(focus);
+      requireHumanCaptureJoint(instance.model.bones, pose.focus).getWorldPosition(
+        focus,
+      );
       const [dx, dy, dz] = frame.view.direction;
       camera.up.set(...frame.view.up);
       camera.position.set(
