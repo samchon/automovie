@@ -1,12 +1,13 @@
 import type {
   IAutoMovieBone,
-  IAutoMovieSkeleton,
+  IAutoMovieHumanPreparedSkin,
 } from "@automovie/interface";
 
 import type { IHumanSelfContactDeclaration } from "../internal/self-contact/IHumanSelfContactDeclaration";
 import { captureJointPose } from "./captureJointPose";
 import type { IHumanCaptureContactPose } from "./IHumanCaptureContactPose";
 import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
+import { prepareHumanCapturePalmReach } from "./prepareHumanCapturePalmReach";
 
 /**
  * List the poses of `f1@contact-matrix` (#5093): neutral, the arms adducted,
@@ -15,7 +16,8 @@ import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
  * the cheek, the chin to the chest, the jaw closed and open, a full blink and
  * each viseme the skin carries, including silence at rest.
  *
- * Deep flexions and cross-body adductions take the prepared rig's own limits.
+ * Deep flexions take the prepared rig's own limits. The two palm reaches
+ * fit the rig to contact points on this person's skin.
  * Frontal adduction ends at clinical zero with the arms beside the trunk.
  * A one-sided pose moves the right side.
  *
@@ -27,15 +29,19 @@ import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
  * chest, and the arm on the torso in adduction. Contacts between limbs or of
  * the hand on the face are touches, which no crossing satisfies.
  *
- * @param skeleton The prepared skeleton whose ranges bound the poses.
+ * @param prepared The skin and skeleton whose surfaces and ranges bound the poses.
  * @param visemes The skin's viseme target names, such as `viseme_FF`.
  * @returns The poses in the subject's order.
  */
 export function listHumanCaptureContactPoses(
-  skeleton: Pick<IAutoMovieSkeleton, "bones">,
+  prepared: IAutoMovieHumanPreparedSkin,
   visemes: readonly string[],
 ): IHumanCaptureContactPose[] {
-  const limit = prepareHumanCaptureLimit(skeleton);
+  const { skeleton } = prepared;
+  const limit: ReturnType<typeof prepareHumanCaptureLimit> =
+    prepareHumanCaptureLimit(skeleton);
+  const reach: ReturnType<typeof prepareHumanCapturePalmReach> =
+    prepareHumanCapturePalmReach(prepared);
   const touch = (
     a: string,
     b: string,
@@ -206,11 +212,7 @@ export function listHumanCaptureContactPoses(
     },
     {
       name: "arm-across-chest",
-      joints: [
-        captureJointPose("rightShoulder", 20, 5, 0),
-        captureJointPose("rightUpperArm", 90, limit("rightUpperArm", "abduction", "min"), 0),
-        captureJointPose("rightLowerArm", 30),
-      ],
+      joints: reach("chest"),
       expression: {},
       declarations: [
         ...rest,
@@ -229,11 +231,7 @@ export function listHumanCaptureContactPoses(
     },
     {
       name: "hand-on-cheek",
-      joints: [
-        captureJointPose("rightShoulder", 10, 0, 0),
-        captureJointPose("rightUpperArm", 110, -10, 0),
-        captureJointPose("rightLowerArm", limit("rightLowerArm", "flexion", "max")),
-      ],
+      joints: reach("cheek"),
       expression: {},
       declarations: [
         ...rest,

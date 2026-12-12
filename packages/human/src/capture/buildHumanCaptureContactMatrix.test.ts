@@ -4,6 +4,7 @@ import type {
   IAutoMovieCaptureInstant,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
+  IAutoMovieInspectionDiagnostics,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -65,6 +66,48 @@ function createContactView(): IContactView {
   });
   return { matrix, instance, prepared, camera };
 }
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation The two reaching poses bring the right hand to the face and across the chest.
+ * @evidence contracts/development/testing.md#behavioral-verification Seek each view and inspect the posed triangle pairs with correction disabled.
+ * @evidence contracts/development/testing.md#independent-expectations A hand laid on the body has positive contact area in the named region under the film refinement rule. A crossing in this uncorrected run remains a defect.
+ */
+test("the contact survey reaches the cheek and opposite chest", async (): Promise<void> => {
+  const { matrix, camera }: IContactView = createContactView();
+  const missed: string[] = [];
+  try {
+    for (const [pose, regions] of [
+      ["hand-on-cheek", ["head", "jaw"]],
+      ["arm-across-chest", ["upperChest", "chest", "leftShoulder", "leftUpperArm"]],
+    ] as const) {
+      const frame: number = matrix.instants!.findIndex(
+        (instant: IAutoMovieCaptureInstant): boolean =>
+          instant.label === `${pose} | front`,
+      );
+      assert.ok(frame >= 0);
+      await matrix.seek(frame);
+      const audit: IAutoMovieInspectionDiagnostics = matrix.inspectPlaced!({
+        time: { filmTime: frame },
+        scene: matrix.scene,
+        camera,
+        width: matrix.width,
+        height: matrix.height,
+        mode: "capture",
+      });
+      const reached: boolean = audit.findings.some(
+        (finding: IAutoMovieInspectionDiagnostics.IFinding): boolean =>
+          regions.some((region: string): boolean =>
+            finding.key === `${pose}:rightHand|${region}` ||
+            finding.key === `${pose}:${region}|rightHand`,
+          ) && finding.code !== "apart",
+      );
+      if (!reached) missed.push(pose);
+    }
+    assert.deepEqual(missed, []);
+  } finally {
+    matrix.dispose();
+  }
+});
 
 /**
  * @evidence contracts/development/common.md#meaningful-documentation Both neutral views show the entire body.

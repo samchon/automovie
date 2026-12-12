@@ -82,7 +82,7 @@ export function buildHumanCaptureContactMatrix(input: {
     (viseme: AutoMovieViseme): string => `viseme_${viseme}`,
   ).filter((name: string): boolean => name === "viseme_sil" || targets.has(name));
   const poses: IHumanCaptureContactPose[] = listHumanCaptureContactPoses(
-    prepared.skeleton,
+    prepared,
     visemes,
   );
   interface IFrame {
