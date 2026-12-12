@@ -15,6 +15,12 @@ import { prepareBend } from "./prepareBend";
 export function prepareReachTip(
   chain: readonly IAutoMovieMotionChain.ILink[],
   side: IAutoMovieVector3,
+  project: ReturnType<typeof prepareLeggedArticulationProjection> =
+    prepareLeggedArticulationProjection(chain),
+  advances: readonly ReturnType<typeof prepareAdvance>[] = [
+    prepareAdvance(chain[0]!.rest),
+    prepareAdvance(chain[1]!.rest),
+  ],
 ): (
   parent: IAutoMovieRigidTransform,
   guides: readonly IAutoMovieQuaternion[],
@@ -27,14 +33,8 @@ export function prepareReachTip(
     side,
     chain[2]!.rest.position,
   );
-  const advanceFirst: ReturnType<typeof prepareAdvance> = prepareAdvance(
-    chain[0]!.rest,
-  );
-  const advanceSecond: ReturnType<typeof prepareAdvance> = prepareAdvance(
-    chain[1]!.rest,
-  );
-  const project: ReturnType<typeof prepareLeggedArticulationProjection> =
-    prepareLeggedArticulationProjection(chain);
+  const advanceFirst: ReturnType<typeof prepareAdvance> = advances[0]!;
+  const advanceSecond: ReturnType<typeof prepareAdvance> = advances[1]!;
   return (
     parent: IAutoMovieRigidTransform,
     guides: readonly IAutoMovieQuaternion[],

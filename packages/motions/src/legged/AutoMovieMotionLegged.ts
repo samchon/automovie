@@ -115,11 +115,15 @@ export namespace AutoMovieMotionLegged {
    * Move a legged entity along a trajectory: its footfalls planned as `plan` plans
    * them, and its rig posed over them at every film second.
    *
-   * Each foot plants under its rest position on the trajectory's carrier at
-   * the stance's middle, Raibert's neutral point (Legged Robots That Balance,
-   * 1986), moved by the least that keeps it in reach
+   * At midstance the tip is centered fore and aft under the first joint
+   * at the foot's rest width (Raibert, Legged Robots That Balance, 1986).
+   * A shoulder blade retains the tip's rest offset within its span.
+   * Without a standing reach interval, use the rest foot. The plant moves
+   * by the least offset that fits the stance where such an offset exists
    * (`IAutoMovieMotionStride.IRange`). Between plants it swings by
-   * `AutoMovieEngineMotionStride.preparePlace`, rising by `sin(pi u)` to its
+   * `AutoMovieEngineMotionStride.preparePlace`. For travel beyond the standing
+   * fore-aft range it eases into and out of uniform speed in the first and
+   * last eighths. It rises by `sin(pi u)` to its
    * gait's lift (`IAutoMovieGaitTable.IGait.lift`, a share of withers height)
    * or to its elevation on the cannon.
    *
@@ -129,7 +133,7 @@ export namespace AutoMovieMotionLegged {
    * head nods about `props.neck` within half the gait's nod range. Bob, nod
    * and lift scale with speed over the gait's slowest, so a halt stands
    * still. The body sinks in closed form until every foot's tip joint lies
-   * within 0.97 of its leg's straight reach, so a planted foot never drags.
+   * within the softened extension allowed by the bend stop and shoulder width.
    *
    * Each limb reaches its foot by FABRIK under the rig's joint limits
    * (`AutoMovieEngineMotionChain.prepareReach`; Aristidou and Lasenby,
@@ -140,8 +144,12 @@ export namespace AutoMovieMotionLegged {
    * point and attitude to rounding. Other multi-link chains fit joint tracks
    * at contact and trajectory keys, refusing a foot they cannot keep within
    * the film's rigid-contact tolerance. A one-link chain turns in closed form.
-   * The sole aligns to `props.ground.normal` when given, else keeps its rest
-   * attitude at the stance heading. A tail rooted at `props.tail` trails its
+   * A downward-facing sole opposes the upward `props.ground.normal`. A
+   * missing normal keeps its rest attitude at the stance heading. The
+   * body fits its support plane across the stance locations and interpolates
+   * support heights through each swing. For long steps the height curve
+   * joins limiting heights under gravity between supports.
+   * A tail rooted at `props.tail` trails its
    * parent by the engine's damped secondary motion, its chain curling link by
    * link. An effector with `swingFold` folds its
    * next-to-last joint to the gait's `fold` at swing apex on a minimum-jerk

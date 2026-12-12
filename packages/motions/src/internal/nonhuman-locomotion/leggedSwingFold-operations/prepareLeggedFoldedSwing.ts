@@ -25,6 +25,8 @@ import type { ILeggedSwingFoldBound } from "./ILeggedSwingFoldBound";
 export function prepareLeggedFoldedSwing(
   bound: ILeggedSwingFoldBound,
   chain: readonly IAutoMovieMotionChain.ILink[],
+  advances: readonly ReturnType<typeof prepareAdvance>[] =
+    chain.slice(0, bound.index + 1).map(({ rest }) => prepareAdvance(rest)),
 ): (
   parent: IAutoMovieRigidTransform,
   rotations: readonly IAutoMovieQuaternion[],
@@ -38,11 +40,6 @@ export function prepareLeggedFoldedSwing(
   const upper: number = n - 4;
   const lower: number = n - 3;
   const a: number = AutoMovieEngineVector3.length(chain[lower]!.rest.position);
-  // Each link's world frame from its parent's, by its rest placement.
-  const advances: ReturnType<typeof prepareAdvance>[] = chain.map(
-    (link: IAutoMovieMotionChain.ILink): ReturnType<typeof prepareAdvance> =>
-      prepareAdvance(link.rest),
-  );
 
   // The fused segment from the bent joint's parent joint to the foot's
   // joint, in the lower link's frame: u + R(rest) R(axis, theta) v, whose

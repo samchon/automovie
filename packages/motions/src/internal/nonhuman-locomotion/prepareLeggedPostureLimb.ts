@@ -21,7 +21,9 @@ import type { IPostureFootKey } from "./IPostureFootKey";
 import type { IPostureLimb } from "./IPostureLimb";
 import type { IPosturePlacedFoot } from "./IPosturePlacedFoot";
 import type { PostureBend } from "./PostureBend";
+import { prepareAdvance } from "./leggedArticulation-operations/prepareAdvance";
 import { prepareLeggedArticulationClosure } from "./leggedArticulation-operations/prepareLeggedArticulationClosure";
+import { prepareLeggedArticulationProjection } from "./leggedArticulation-operations/prepareLeggedArticulationProjection";
 import { prepareLeggedReachAdjustment } from "./leggedArticulation-operations/prepareLeggedReachAdjustment";
 import { readLeggedArticulationSide } from "./leggedArticulation-operations/readLeggedArticulationSide";
 import { LEGGED_POSE_SOLVER } from "./leggedPose-operations/LEGGED_POSE_SOLVER";
@@ -68,19 +70,26 @@ export function prepareLeggedPostureLimb<
       limit: bone.joint.limit,
     });
   }
-  const side: IAutoMovieVector3 | null = readLeggedArticulationSide(chain);
+  const advances: ReturnType<typeof prepareAdvance>[] =
+    chain.map(({ rest }) => prepareAdvance(rest));
+  const side: IAutoMovieVector3 | null = readLeggedArticulationSide(chain, advances);
   if (side === null)
     return refuseLeggedPosture(
       "entity.effectors", plant.id, "Give the planted chain a bent rest plane.",
     );
+  const project: ReturnType<typeof prepareLeggedArticulationProjection> =
+    prepareLeggedArticulationProjection(chain);
   const close: ReturnType<typeof prepareLeggedArticulationClosure> =
-    prepareLeggedArticulationClosure(chain, side);
+    prepareLeggedArticulationClosure(chain, side, project, advances);
   const bend: PostureBend | null = plant.pair === "hind" && keys.some(
     (key: IPostureFootKey<Effector, Link>): boolean => key.seated,
   ) ? prepareBend(side, plant.side) : null;
   const point: IAutoMovieVector3 = plant.effector.contact.position;
   const adjust: ReturnType<typeof prepareLeggedReachAdjustment> =
-    prepareLeggedReachAdjustment(chain, point);
+    prepareLeggedReachAdjustment(project, advances, point, chain.slice(1).reduce(
+      (sum, { rest }): number => sum + AutoMovieEngineVector3.length(rest.position),
+      0,
+    ));
   const tipLink: Link = plant.effector.link;
   const distalLink: Link | undefined = bend === null || links.length === 3
     ? undefined

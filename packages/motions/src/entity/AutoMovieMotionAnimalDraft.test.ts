@@ -12,6 +12,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
+import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -44,14 +45,17 @@ test("a draft cart uses the animal's posed hitch and film span", () => {
     links: {},
     travels: {},
   });
-  const course = AutoMovieEngineMotionTrajectoryPlanner.plan({
-    start: { x: 0, z: 0, heading: 0 },
-    legs: [{ kind: "straight", length: 4 }],
-    cruise: 0.9,
-    startSpeed: 0.9,
-    endSpeed: 0.9,
-  });
-  if (!course.success) assert.fail(course.errors[0]!.reason);
+  function course(speed: number): IAutoMovieMotionTrajectory.IPlan {
+    const route: IAutoMovieMotionTrajectory.IResult = AutoMovieEngineMotionTrajectoryPlanner.plan({
+      start: { x: 0, z: 0, heading: 0 },
+      legs: [{ kind: "straight", length: 4 }],
+      cruise: speed,
+      startSpeed: speed,
+      endSpeed: speed,
+    });
+    if (!route.success) assert.fail(route.errors[0]!.reason);
+    return route.value;
+  }
   const cart = requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "cart" }, 73));
   const tow = {
     entity: AutoMovieEngineEntity.fromModel(cart),
@@ -67,14 +71,30 @@ test("a draft cart uses the animal's posed hitch and film span", () => {
       mass: ox.properties.mass,
     },
     seed: "draft",
-    trajectory: course.value,
+    // Catavitello et al. (2018), eLife 7:e38190, Table 1. The stock
+    // ox has a single absolute walk point, independent of its height.
+    trajectory: course(0.71),
   };
   const result = AutoMovieMotionAnimalDraft.prepare({
     animal: { ...animal, neck: "neck", tail: "tail" },
     cart: tow,
   });
+  const fast: typeof result = AutoMovieMotionAnimalDraft.prepare({
+    animal: { ...animal, trajectory: course(0.9), neck: "neck", tail: "tail" },
+    cart: tow,
+  });
+  assert.equal(fast.success, false);
+  assert.equal(fast.value, null);
+  assert.equal(fast.errors.length, 1);
+  assert.equal(fast.errors[0]!.domain, "motion");
+  assert.equal(fast.errors[0]!.axis, "trajectory.speed");
+  assert.equal(fast.errors[0]!.value, 0.9);
+  assert.deepEqual(fast.errors[0]!.feasible, {
+    kind: "range", minimum: 0.71, maximum: 0.71, unit: "m/s",
+  });
   if (!result.success) assert.fail(result.errors.map(({ reason }) => reason).join("\n"));
   const { animal: { plan }, cart: drawn } = result.value;
+  assert.ok(nclose(plan.end - plan.start, 4 / 0.71));
   assert.ok(nclose(drawn.start, plan.start));
   assert.ok(nclose(drawn.end, plan.end));
   const hitch = AutoMovieEngineEntity.prepareReader(plan).site("hitch");

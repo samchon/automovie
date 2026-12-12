@@ -20,6 +20,7 @@ import { prepareAdvance } from "./prepareAdvance";
  */
 export function readLeggedArticulationSide(
   chain: readonly IAutoMovieMotionChain.ILink[],
+  advances?: readonly ReturnType<typeof prepareAdvance>[],
 ): IAutoMovieVector3 | null {
   const n: number = chain.length;
   const first: number = n === 3 ? 0 : n - 4;
@@ -30,7 +31,9 @@ export function readLeggedArticulationSide(
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   };
   for (let j: number = 0; j <= end; ++j) {
-    frame = prepareAdvance(chain[j]!.rest)(frame, {
+    const advance: ReturnType<typeof prepareAdvance> =
+      advances?.[j] ?? prepareAdvance(chain[j]!.rest);
+    frame = advance(frame, {
       x: 0,
       y: 0,
       z: 0,

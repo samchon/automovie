@@ -1367,7 +1367,7 @@ describe("legged swing fold", () => {
  *
  * Scenarios:
  *
- * 1. A planted hoof on a baked heightfield stays still and its up follows the
+ * 1. A planted hoof on a baked heightfield stays still and its inward axis follows the
  *    field's analytic normal. Paired and split callbacks give the same poses in
  *    shuffled order and read support normals only during preparation.
  * 2. Beyond the field's footprint a missed plant uses the fallback height and the
@@ -1570,9 +1570,11 @@ describe("legged terrain contacts", () => {
           tolerance,
     );
     for (const contact of [early, late]) {
+      // QUADRUPED_ENTITY_SOLE has +Y pointing down out of the hoof.
+      // Its inward axis must meet the terrain's outward normal.
       const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         contact.rotation,
-        { x: 0, y: 1, z: 0 },
+        { x: 0, y: -1, z: 0 },
       );
       const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
         x: -0.06 - 0.005 * contact.position.z,

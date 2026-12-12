@@ -18,12 +18,15 @@ import { planFootfalls } from "./planFootfalls";
  * them, and its rig posed over them at every film second.
  *
  * Each foot is planted at its stances and swung between them by the stride
- * kernel (`AutoMovieEngineMotionStride.preparePlace`), its plant under the foot's
- * rest position on the trajectory's carrier at the stance's middle, the neutral
- * point of Raibert's foot placement (Raibert, Legged Robots That Balance,
- * 1986). Where that plant takes the foot beyond the leg's reach during the
- * stance, it moves by the least that holds it in reach
- * (`IAutoMovieMotionStride.IRange`). A swinging foot rises by `sin(pi u)` over
+ * kernel (`AutoMovieEngineMotionStride.preparePlace`). At midstance, center
+ * the tip fore and aft under the first joint at the foot's rest width,
+ * retaining its rest offset within a leading shoulder blade's span
+ * (Raibert, Legged Robots That Balance, 1986). Without a standing reach
+ * interval use the rest foot. The kernel shifts the plant by the least
+ * that fits the stance where such a shift exists
+ * (`IAutoMovieMotionStride.IRange`). Beyond the standing fore-aft range
+ * swing travel eases into and out of uniform speed in the first and last
+ * eighths. A swinging foot rises by `sin(pi u)` over
  * its swing to its gait's lift (`IAutoMovieGaitTable.IGait.lift`, a share of
  * the withers height), or
  * to its elevation, a point on the cannon between the fetlock's and the
@@ -36,8 +39,8 @@ import { planFootfalls } from "./planFootfalls";
  * the table declares. The bob, the nod and the lift take the share of the
  * speed against the gait's slowest, so the body stands still at a halt. The
  * legs cap the body's height: it sinks further, in closed form, as far as the
- * farthest foot's tip joint needs to lie within 0.97 of its leg's straight
- * reach of the leg's first joint, so no leg is laid flat and a planted foot
+ * farthest foot's tip joint needs to lie within the softened extension
+ * allowed by the bend stop and shoulder width, so a planted foot
  * is never dragged. Each limb's chain is brought to its foot by FABRIK under
  * the rig's joint limits (`AutoMovieEngineMotionChain.prepareReach`; Aristidou and
  * Lasenby, "FABRIK: A fast, iterative solver for the Inverse Kinematics

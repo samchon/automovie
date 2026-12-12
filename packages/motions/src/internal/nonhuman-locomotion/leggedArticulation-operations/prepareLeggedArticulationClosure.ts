@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import type { ILeggedArticulationClosureGuide } from "./ILeggedArticulationClosureGuide";
-import { prepareAdvance } from "./prepareAdvance";
-import { prepareLeggedArticulationProjection } from "./prepareLeggedArticulationProjection";
+import type { prepareAdvance } from "./prepareAdvance";
+import type { prepareLeggedArticulationProjection } from "./prepareLeggedArticulationProjection";
 import { between } from "./prepareLeggedArticulationClosure-operations/between";
 import { onSpan } from "./prepareLeggedArticulationClosure-operations/onSpan";
 import { prepareBend } from "./prepareLeggedArticulationClosure-operations/prepareBend";
@@ -28,6 +28,8 @@ import { prepareReachTip } from "./prepareLeggedArticulationClosure-operations/p
 export function prepareLeggedArticulationClosure(
   chain: readonly IAutoMovieMotionChain.ILink[],
   side: IAutoMovieVector3,
+  project: ReturnType<typeof prepareLeggedArticulationProjection>,
+  advances: readonly ReturnType<typeof prepareAdvance>[],
 ): (
   parent: IAutoMovieRigidTransform,
   guides: readonly IAutoMovieQuaternion[],
@@ -36,13 +38,11 @@ export function prepareLeggedArticulationClosure(
   guide?: ILeggedArticulationClosureGuide,
 ) => IAutoMovieQuaternion[] {
   const n: number = chain.length;
-  if (n === 3) return prepareReachTip(chain, side);
+  if (n === 3) return prepareReachTip(chain, side, project, advances);
   const bent: number = n - 2;
   const first: number = n - 4;
   const offset: IAutoMovieVector3 = chain[n - 1]!.rest.position;
   const length: number = AutoMovieEngineVector3.length(offset);
-  const project: ReturnType<typeof prepareLeggedArticulationProjection> =
-    prepareLeggedArticulationProjection(chain);
   const restTip: IAutoMovieQuaternion = chain[n - 1]!.rest.rotation;
   const inverseTip: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(restTip);
   // The pair's span: the sum and difference of its two links' lengths.
@@ -54,15 +54,15 @@ export function prepareLeggedArticulationClosure(
   );
   const near: number = Math.abs(upper - lower);
   const far: number = upper + lower;
+  // Solve the geometry before projecting it. The projection's identity
+  // tells us exactly which joints changed, without a distance threshold.
   const bending: ReturnType<typeof prepareBend> = prepareBend(
-    [chain[first]!, chain[first + 1]!],
+    [
+      { ...chain[first]!, limit: { type: "free" } },
+      { ...chain[first + 1]!, limit: { type: "free" } },
+    ],
     side,
     chain[bent]!.rest.position,
-  );
-  // Each link's world frame from its parent's, by its rest placement.
-  const advances: ReturnType<typeof prepareAdvance>[] = chain.map(
-    (link: IAutoMovieMotionChain.ILink): ReturnType<typeof prepareAdvance> =>
-      prepareAdvance(link.rest),
   );
   return (
     parent: IAutoMovieRigidTransform,
@@ -101,15 +101,7 @@ export function prepareLeggedArticulationClosure(
         distance > far ? far : near,
       );
       if (moved !== null) {
-        attitude = AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
-            between(
-              AutoMovieEngineVector3.subtract(tip, target),
-              AutoMovieEngineVector3.subtract(tip, moved),
-            ),
-            attitude,
-          ),
-        );
+        attitude = pivot(moved);
         target = moved;
       }
     }
@@ -157,25 +149,39 @@ export function prepareLeggedArticulationClosure(
         ? bending(turns, base, root, target, guide?.bend)
         : null);
     if (pair !== null) {
-      rotations[first] = pair[0]!;
-      rotations[first + 1] = pair[1]!;
+      rotations[first] = project[first]!(pair[0]!);
+      rotations[first + 1] = project[first + 1]!(pair[1]!);
     }
+    const upperFrame: IAutoMovieRigidTransform = advances[first]!(base, rotations[first]!);
     const carried: IAutoMovieRigidTransform = advances[first + 1]!(
-      advances[first]!(base, rotations[first]!),
+      upperFrame,
       rotations[first + 1]!,
     );
     const bentRest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       carried.rotation,
       chain[bent]!.rest.rotation,
     );
-    const bentAsked: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(bentRest),
-        attitude,
-      ),
-    );
+    // A joint stop can leave the pair short of its requested bend. Aim
+    // its realized span from the shoulder or blade before changing
+    // the elbow bend. Pivoting at the elbow first can straighten the
+    // distal pair and lose its bend as the foot approaches the ground.
+    // Each pivot keeps segment lengths and
+    // the plant fixed, and must fit all three affected joints.
+    if (pair !== null && (rotations[first] !== pair[0] ||
+        rotations[first + 1] !== pair[1])) {
+      const actual: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        carried.position,
+        AutoMovieEngineQuaternion.rotateVector(carried.rotation, chain[bent]!.rest.position),
+      );
+      if (aim(first, base, upperFrame, actual) ||
+          (first === 1 && aim(0, parent, base, actual)) ||
+          aim(first + 1, upperFrame, carried, actual))
+        return rotations;
+    }
+    const bentAsked: IAutoMovieQuaternion = relative(bentRest, attitude);
     const bentAllowed: IAutoMovieQuaternion = project[bent]!(bentAsked);
     rotations[bent] = bentAllowed;
+    if (bentAllowed !== bentAsked && holdBend()) return rotations;
     rotations[n - 1] = bentAllowed === bentAsked
       ? allowed
       : project[n - 1]!(terminal(
@@ -183,17 +189,106 @@ export function prepareLeggedArticulationClosure(
           rotation,
         ));
     return rotations;
+
+    // A saturated hock or carpus makes its two adjacent segments one
+    // rigid span. Solve the remaining shoulder/elbow pair on the same
+    // two-sphere circle, keeping the projected bend and terminal attitude.
+    function holdBend(): boolean {
+      const distal: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(bentRest, bentAllowed);
+      const span: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        AutoMovieEngineQuaternion.rotateVector(carried.rotation, chain[bent]!.rest.position),
+        AutoMovieEngineQuaternion.rotateVector(distal, offset),
+      );
+      const elbow: IAutoMovieVector3 | null = onSpan(
+        root, tip, carried.position, AutoMovieEngineVector3.length(span), upper,
+      );
+      if (elbow === null) return false;
+      const shoulder: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        between(
+          AutoMovieEngineVector3.subtract(carried.position, root),
+          AutoMovieEngineVector3.subtract(elbow, root),
+        ),
+        upperFrame.rotation,
+      );
+      const proximal: IAutoMovieQuaternion = relative(
+        AutoMovieEngineQuaternion.multiply(base.rotation, chain[first]!.rest.rotation), shoulder,
+      );
+      if (project[first]!(proximal) !== proximal) return false;
+      const turn: IAutoMovieQuaternion = between(span, AutoMovieEngineVector3.subtract(tip, elbow));
+      const middle: IAutoMovieQuaternion = relative(
+        AutoMovieEngineQuaternion.multiply(shoulder, chain[first + 1]!.rest.rotation),
+        AutoMovieEngineQuaternion.multiply(turn, carried.rotation),
+      );
+      if (project[first + 1]!(middle) !== middle) return false;
+      const foot: IAutoMovieQuaternion = terminal(
+        AutoMovieEngineQuaternion.multiply(turn, distal), rotation,
+      );
+      if (project[n - 1]!(foot) !== foot) return false;
+      rotations[first] = proximal;
+      rotations[first + 1] = middle;
+      rotations[n - 1] = foot;
+      return true;
+    }
+
+    function aim(
+      joint: number,
+      parent: IAutoMovieRigidTransform,
+      frame: IAutoMovieRigidTransform,
+      actual: IAutoMovieVector3,
+    ): boolean {
+      const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(actual, frame.position);
+      const radius: number = joint === first + 1 ? lower : AutoMovieEngineVector3.length(span);
+      if (radius === 0) return false;
+      const moved: IAutoMovieVector3 | null = onSpan(frame.position, tip, target, length, radius);
+      if (moved === null) return false;
+      const turn: IAutoMovieQuaternion = between(
+        span, AutoMovieEngineVector3.subtract(moved, frame.position),
+      );
+      const local: IAutoMovieQuaternion = relative(
+        AutoMovieEngineQuaternion.multiply(parent.rotation, chain[joint]!.rest.rotation),
+        AutoMovieEngineQuaternion.multiply(turn, frame.rotation),
+      );
+      if (project[joint]!(local) !== local) return false;
+      const distal: IAutoMovieQuaternion = pivot(moved);
+      const bend: IAutoMovieQuaternion = relative(
+        AutoMovieEngineQuaternion.multiply(turn, bentRest), distal,
+      );
+      if (project[bent]!(bend) !== bend) return false;
+      const foot: IAutoMovieQuaternion = terminal(distal, rotation);
+      if (project[n - 1]!(foot) !== foot) return false;
+      rotations[joint] = local;
+      rotations[bent] = bend;
+      rotations[n - 1] = foot;
+      return true;
+    }
+
+    function pivot(moved: IAutoMovieVector3): IAutoMovieQuaternion {
+      return AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(
+          between(
+            AutoMovieEngineVector3.subtract(tip, target),
+            AutoMovieEngineVector3.subtract(tip, moved),
+          ),
+          attitude,
+        ),
+      );
+    }
   };
 
   function terminal(
     carry: IAutoMovieQuaternion,
     rotation: IAutoMovieQuaternion,
   ): IAutoMovieQuaternion {
+    return relative(AutoMovieEngineQuaternion.multiply(carry, restTip), rotation);
+  }
+
+  function relative(
+    rest: IAutoMovieQuaternion,
+    rotation: IAutoMovieQuaternion,
+  ): IAutoMovieQuaternion {
     return AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(
-          AutoMovieEngineQuaternion.multiply(carry, restTip),
-        ),
+        AutoMovieEngineQuaternion.inverse(rest),
         rotation,
       ),
     );
