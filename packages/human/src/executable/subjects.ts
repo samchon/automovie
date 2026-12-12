@@ -38,6 +38,7 @@ import { humanCaptureBodyDistance } from "../capture/humanCaptureBodyDistance";
 import type { IHumanCaptureBodyFrame } from "../capture/IHumanCaptureBodyFrame";
 import type { IHumanCaptureCloseupEntry } from "../capture/IHumanCaptureCloseupEntry";
 import type { IHumanCaptureExpressionFrame } from "../capture/IHumanCaptureExpressionFrame";
+import type { IHumanCapturePieceReport } from "../capture/IHumanCapturePieceReport";
 import { listHumanCaptureBodyFrames } from "../capture/listHumanCaptureBodyFrames";
 import { listHumanCaptureExpressionFrames } from "../capture/listHumanCaptureExpressionFrames";
 import { loadHumanCaptureSkin } from "../capture/loadHumanCaptureSkin";
@@ -120,6 +121,21 @@ function loadMatrixInputs(
   if (declared.mouth === undefined)
     throw new Error(`${person} declares no mouth to prepare its skin with`);
   const mouth: IAutoMovieHumanOralAnatomy = declared.mouth.mouth;
+  const mouthPieces: IAutoMovieHumanF1.IPiece[] =
+    AutoMovieHumanF1.mouthPieces(declared);
+  // A failed source can leave a drawable host without the missing anatomy.
+  // Report omissions before the cache can supply an otherwise valid skin.
+  console.info("human.skin.stage " + JSON.stringify({
+    phase: "geometry",
+    diagnostics: real.diagnostics,
+    pieces: [...eyes, ...mouthPieces].map(
+      (piece: IAutoMovieHumanF1.IPiece): IHumanCapturePieceReport => ({
+        name: piece.name,
+        triangles: piece.indices.length / 3,
+        diagnostics: piece.diagnostics,
+      }),
+    ),
+  }));
   return {
     mouth,
     skin: loadHumanCaptureSkin(real.mesh, placed.frames, {
@@ -134,7 +150,7 @@ function loadMatrixInputs(
       onStage: (stage: IAutoMovieHumanSkinPreparationStage): void =>
         console.info("human.skin.stage " + JSON.stringify(stage)),
       eyePieces: eyes,
-      mouthPieces: AutoMovieHumanF1.mouthPieces(declared),
+      mouthPieces,
       mouth,
       faceLandmarks: AutoMovieHumanF1.faceLandmarks(declared),
     }),
