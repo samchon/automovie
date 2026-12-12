@@ -3,6 +3,7 @@ import type {
   IAutoMovieGeometry,
   IAutoMovieHumanMaterialCoordinate,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinPoint,
@@ -102,7 +103,7 @@ describe("prepared skin archive", (): void => {
     for (const instance of [a, b])
       assert.ok(instance.patch({
         joints: [{ bone: "leftLowerArm", flexion: 80, abduction: 0, twist: 0 }],
-        expressionWeights: { jawOpen: 0.5 },
+        expressionWeights: { jawOpen: 0.5, tongueOut: 1 },
       }).success);
     assert.deepEqual(b.positions(), a.positions());
     assert.deepEqual(b.partPositions("eye.globe"), a.partPositions("eye.globe"));
@@ -173,6 +174,32 @@ describe("prepared skin archive", (): void => {
   });
 
   /**
+   * @evidence contracts/development/common.md#meaningful-documentation Only the tongue has strain on the tube fixture.
+   * @evidence contracts/development/testing.md#behavioral-verification Read the tongue radii directly from the binary payload without the decoder.
+   * @evidence contracts/development/testing.md#independent-expectations Half the rest thickness in millimetres gives the screening radius in metres after division by 2,000. Each palette joint needs one double.
+   */
+  test("stores the tongue screening radii in palette order", (): void => {
+    const tongue: IAutoMovieHumanPreparedSkinMouthPart = prepared.mouthMeshes.find(
+      (part: IAutoMovieHumanPreparedSkinMouthPart): boolean => part.name === "mouth.tongue",
+    )!;
+    const raw: Buffer = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length);
+    const start: number = 8 + Number(raw.readBigUInt64LE(0));
+    const header: Record<string, { dtype: string; shape: number[]; data_offsets: number[] }> =
+      JSON.parse(raw.toString("utf8", 8, start));
+    const names: string[] = Object.keys(header).filter((key: string): boolean => key.startsWith("radii."));
+    assert.equal(names.length, 1);
+    const tensor: (typeof header)[string] = header[names[0]!]!;
+    const count: number = tongue.mesh.skin!.joints.length;
+    assert.equal(tensor.dtype, "F64");
+    assert.deepEqual(tensor.shape, [count]);
+    const begin: number = tensor.data_offsets[0]!;
+    assert.equal(tensor.data_offsets[1], begin + 8 * count);
+    const radius: number = (dorsum - face.mouth.tongue.floor) / 2000;
+    for (let i: number = 0; i < count; ++i)
+      assert.equal(raw.readDoubleLE(start + begin + 8 * i), radius);
+  });
+
+  /**
    * @evidence contracts/development/common.md#meaningful-documentation Exercises input sensitivity and enumeration-order independence.
    * @evidence contracts/development/testing.md#behavioral-verification Mutates one mesh field, frame component or option at a time.
    * @evidence contracts/development/testing.md#independent-expectations Map order cannot move a named joint. Each edited value can change preparation independently.
@@ -205,6 +232,12 @@ describe("prepared skin archive", (): void => {
       { contact: false },
       { bodyRig: true },
       { mouth: { ...options.mouth, width: options.mouth.width + 1 } },
+      {
+        mouth: {
+          ...options.mouth,
+          tongue: { ...options.mouth.tongue, floor: options.mouth.tongue.floor - 1 },
+        },
+      },
       { faceLandmarks: createHumanSkinTubeFace(2).faceLandmarks },
       { mouthPieces: [] },
       { eyePieces: [] },
@@ -225,7 +258,7 @@ describe("prepared skin archive", (): void => {
   test("changes the archive version with prepared output", (): void => {
     assert.deepEqual(
       [Skin.version, createHash("sha256").update(bytes).digest("hex")],
-      [16, "36e8d4b9b8a0b82715f55875005658c4d36568ab0a5a0b5b9d837557379422a9"],
+      [18, "3d9f56c7bf433a2350053c3738c34a80e98bb959c3d76f32c3c3f866a58f8b76"],
     );
   });
 });

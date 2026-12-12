@@ -15,8 +15,8 @@ import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
 /**
  * Bind the readers shared by newly prepared and decoded skins.
  *
- * The indexed body supplies the material charts and the rest contact fields.
- * Instances share those tables and each owns its posed contact workspace.
+ * Instances share the material charts, strain operator and contact fields.
+ * Each instance owns its workspace for the projections the skin requests.
  * Cold preparation supplies the mouth to bake consonants with the same
  * surface operator. Decoded skins already contain those targets.
  */
@@ -28,7 +28,7 @@ export function restoreHumanSkin(
   if (bodyMesh.indices === null)
     throw new Error("A prepared Human skin needs indexed body triangles.");
   const contact: AutoMovieEngineImplicitSkinning.IMeshContact | undefined =
-    bodyMesh.contact === undefined
+    bodyMesh.contact === undefined && bodyMesh.skin?.strain === undefined
       ? undefined
       : AutoMovieEngineImplicitSkinning.prepareMeshContact(
           bodyMesh,

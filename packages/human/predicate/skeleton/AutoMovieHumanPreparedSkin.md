@@ -8,7 +8,7 @@ Prepare a realized neutral skin once and instantiate it separately for each pose
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The mouth and face landmarks use the same millimetre coordinates as the segment frames. Separate eye and mouth meshes use metres like the realized body. Omitted pieces add no separate mesh. The default revision and skeleton names are `default` and `human-realistic`. Dual quaternion skinning, corrective shapes and contact are enabled by default. Only the body comparison requests the optional body rig and its extra helper, driver and weight tables.
+The mouth and face landmarks use the same millimetre coordinates as the segment frames. Separate eye and mouth meshes use metres like the realized body. Omitted pieces add no separate mesh. The default revision and skeleton names are `default` and `human-realistic`. Dual quaternion skinning, corrective shapes and contact are enabled by default. The optional body rig adds helper, driver and weight tables. It measures a [screening radius](../../docs/sources/posed-surface-strain.md) per palette joint after the single-joint contact bake. Instances reconstruct the driven surface before resolving contact. They also reconstruct it when contact is disabled.
 
 ## @evidence contracts/development/design.md#principled-representation
 
@@ -50,7 +50,7 @@ Supply a prepared skin, the identity for its inputs and a positive safe integer 
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The [safetensors layout](https://github.com/safetensors/safetensors#format) gives each array a type, shape and byte range after the padded header. Chart coordinates and mesh values retain binary64 precision. The capture budget keeps indices within signed 32 bits. A null physical vertex uses the unused index −1. A SHA-256 trailer covers the header, padding and payload. Elapsed stage times vary by run and are omitted.
+The [safetensors layout](https://github.com/safetensors/safetensors#format) gives each array a type, shape and byte range after the padded header. Chart coordinates and mesh values retain binary64 precision. Each strain field stores its screening radii as a binary64 tensor in joint palette order. The capture budget keeps indices within signed 32 bits. A null physical vertex uses the unused index −1. A SHA-256 trailer covers the header, padding and payload. Elapsed stage times vary by run and are omitted.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
@@ -64,7 +64,7 @@ Load only trusted local bytes. The digest detects accidental changes. A bad trai
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The decoder reads little-endian fields relative to the supplied view, including unaligned subarrays. Each named tensor must consume the next span with the declared type and element count. The final offset must reach the trailer. Parts recover the original body, eye and mouth meshes in preparation order. Fresh and decoded skins bind the same coordinate lookup, contact factory and instance constructor.
+The decoder reads little-endian fields relative to the supplied view, including unaligned subarrays. Each named tensor must consume the next span with the declared type and element count. The final offset must reach the trailer. Parts recover the original body, eye and mouth meshes in preparation order. Fresh and decoded skins bind the same coordinate lookup, projection factories and instance constructor. Each projected part shares its prepared operator across instances while each instance owns its pose workspace.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 

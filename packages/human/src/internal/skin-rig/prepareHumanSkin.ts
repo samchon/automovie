@@ -27,6 +27,7 @@ import type {
 
 import type { IHumanBodyRig } from "../body-rig/IHumanBodyRig";
 import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
+import { deriveHumanBodyStrain } from "../body-rig/deriveHumanBodyStrain";
 import { shareHumanBodySkinWeights } from "../body-rig/shareHumanBodySkinWeights";
 import type { IHumanBodyWeightBinding } from "../body-weights/IHumanBodyWeightBinding";
 import { transferHumanBodyWeights } from "../body-weights/transferHumanBodyWeights";
@@ -50,6 +51,7 @@ import { prepareHumanImplicitContact } from "../self-contact/prepareHumanImplici
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanJawRig } from "./IHumanJawRig";
+import type { IHumanTongueBinding } from "./IHumanTongueBinding";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 import { buildHumanSkinCorrectives } from "./buildHumanSkinCorrectives";
@@ -65,7 +67,6 @@ import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanLipContact } from "./prepareHumanLipContact";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 import { prepareHumanSkinWeightEvaluator } from "./prepareHumanSkinWeightEvaluator";
-import { prepareHumanTongueContacts } from "./prepareHumanTongueContacts";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
 import { restoreHumanSkin } from "./restoreHumanSkin";
 import { smoothHumanSkinWeights } from "./smoothHumanSkinWeights";
@@ -604,10 +605,9 @@ export function prepareHumanSkin(
   expressionJoints.push(...tongue.expressionJoints, ...(lids?.expressionJoints ?? []));
   lap("faceUnits");
 
-  // The upper teeth and gum ride the skull; the lower ones and the tongue ride
-  // the mandible, as the maxilla and the mandible carry them. Each is skinned
-  // wholly to its bone, and a jaw channel's target slides the lower ones by
-  // what its turn about the joint leaves of the jaw's motion.
+  // The upper teeth and gum follow the skull. The lower arch follows the
+  // jaw, and the tongue blends the jaw with its own helpers. A jaw channel
+  // slides the lower pieces by the motion left after the joint turn.
   const slides: IMouthSlide[] = [...jaw.channels, ...visemeJaws]
     .filter(
       (channel: IHumanJawRig.IMotion): boolean =>
@@ -641,7 +641,9 @@ export function prepareHumanSkin(
         bone,
         method,
         bone === "jaw" ? slides : [],
-        piece.name === "mouth.tongue" ? tongue.weigh : null,
+        piece.name === "mouth.tongue"
+          ? { weigh: tongue.weigh, radius: (mouth.tongue.dorsum - mouth.tongue.floor) / 2000 }
+          : null,
       ),
     };
   });
@@ -712,6 +714,15 @@ export function prepareHumanSkin(
       bodyMesh.targets = [...(bodyMesh.targets ?? []), ...implicit.targets];
     if (implicit.contact !== null) bodyMesh.contact = implicit.contact;
     lap("contact");
+  }
+
+  // Bake each contact in isolation. Reconstruct the whole driven surface
+  // once per pose, including poses with contact disabled.
+  if (body !== undefined) {
+    bodyMesh.skin!.strain = deriveHumanBodyStrain(
+      rig, body, bodyMesh.skin!, positions, indices,
+    );
+    lap("bodyStrain");
   }
 
   const parts: IAutoMovieModelPart[] = [
@@ -823,8 +834,7 @@ export function prepareHumanSkin(
     },
     tongueMotions: tongue.motions,
     discardedWeightStats,
-  });
-  prepareHumanTongueContacts(prepared, mouth);
+  }, mouth);
   lap("model");
   return prepared;
 }
@@ -900,7 +910,7 @@ interface IMouthSlide {
 const SIGNIFICANT_SHIFT_METRES: number = 1e-5;
 
 /**
- * A mouth piece's rest mesh skinned to its bone, or to the joints `weigh`
+ * A mouth piece's rest mesh skinned to its bone, or to the joints `tongue.weigh`
  * gives each vertex, with smooth normals and a target per slide that shifts
  * every vertex alike.
  */
@@ -912,7 +922,7 @@ function skinnedMesh(
   bone: "head" | "jaw",
   method: "linear" | "dual-quaternion",
   slides: readonly IMouthSlide[],
-  weigh: ((point: readonly number[]) => Map<AutoMovieSkinJoint, number>) | null,
+  tongue: IHumanTongueBinding | null,
 ): IAutoMovieMesh {
   const positions: number[] = Array.from(piece.positions);
   const indices: number[] = Array.from(piece.indices);
@@ -921,13 +931,13 @@ function skinnedMesh(
   const boneIndices: number[] = new Array<number>(4 * count).fill(0);
   const weights: number[] = new Array<number>(4 * count).fill(0);
   for (let v: number = 0; v < count; ++v) {
-    if (weigh === null) {
+    if (tongue === null) {
       weights[4 * v] = 1;
       continue;
     }
     const binding: IAutoMovieHumanSkinWeightBinding =
       truncateAndNormalizeWeights(
-        weigh(positions.slice(3 * v, 3 * v + 3)),
+        tongue.weigh(positions.slice(3 * v, 3 * v + 3)),
         bone,
         swapSkinJointSide,
       );
@@ -943,7 +953,14 @@ function skinnedMesh(
     normals: computeSmoothNormals(positions, indices),
     uvs: null,
     indices,
-    skin: { joints, boneIndices, weights, method },
+    skin: {
+      joints, boneIndices, weights, method,
+      // One screening length across the tongue, including its jaw share.
+      // See docs/sources/tongue-polar-interpolation.md.
+      ...(tongue === null ? {} : {
+        strain: { maximum: 2, radii: new Array<number>(joints.length).fill(tongue.radius) },
+      }),
+    },
     ...(slides.length === 0
       ? {}
       : {

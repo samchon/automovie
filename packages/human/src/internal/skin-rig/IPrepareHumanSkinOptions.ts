@@ -20,12 +20,14 @@ export interface IPrepareHumanSkinOptions {
 
   /**
    * Transfer MPFB2 body weights from HM08 and distribute them among driven
-   * helpers in place of roll joints and bump shapes. The skin must enclose
-   * the joints and supply trusted matches for inpainting. Default false.
+   * helpers in place of roll joints and bump shapes. Reconstruct the driven
+   * surface before contact using the measured joint cross sections. The skin
+   * must enclose the joints and supply trusted matches for inpainting.
+   * Default false.
    */
   bodyRig?: boolean;
 
-  /** Bake and resolve skin contact. Disable for the undeformed baseline. */
+  /** Bake and resolve skin contact by default. Setting false keeps strain correction. */
   contact?: boolean;
 
   /**
@@ -54,8 +56,9 @@ export interface IPrepareHumanSkinOptions {
 
   /**
    * Optional mouth pieces (metres): `mouth.teeth.upper` and `mouth.gum.upper`
-   * ride `head`, `mouth.teeth.lower`, `mouth.gum.lower` and `mouth.tongue`
-   * ride `jaw`.
+   * follow `head`. The lower teeth and gum follow `jaw`. The tongue blends
+   * the jaw with tongue helpers and uses half its rest thickness to set the
+   * screening radius for strain correction.
    */
   mouthPieces?: readonly {
     name: string;

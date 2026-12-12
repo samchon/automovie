@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Each name labels one timed operation in a cold skin preparation. The declaration lists them in execution order. The rest normals serve both the registered weight transfer and the drawn mesh. Only the driven rig transfers body weights and then distributes them among helpers. The prepared globes also supply the lid binding. Contact is absent when preparing a comparison baseline with contact disabled.
+Each name labels one timed operation in a cold skin preparation. The declaration lists them in execution order. The rest normals serve both the registered weight transfer and the drawn mesh. Only the driven rig transfers body weights and then distributes them among helpers. The prepared globes also supply the lid binding. Contact is absent when preparing a comparison baseline with contact disabled. The driven body still measures its joint cross sections for strain correction. With contact enabled this measurement follows the single-joint bake.
 
 ## @evidence contracts/development/design.md#principled-representation
 

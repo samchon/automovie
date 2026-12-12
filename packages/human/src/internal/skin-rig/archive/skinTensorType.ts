@@ -14,6 +14,7 @@ export function skinTensorType(key: string): "I32" | "F64" | null {
     case "weights":
     case "coordinates":
     case "centres":
+    case "radii":
     case "alphas":
     case "betas":
     case "bounds":

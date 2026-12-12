@@ -21,6 +21,7 @@
  * - `mouth`: teeth, gum and tongue parts and the lining's vertex colours.
  * - `contact`: implicit skinning's region fields, the single-joint contacts
  *   baked as driven targets and the multi-joint contacts left to the pose.
+ * - `bodyStrain`: measure one screening radius per joint on the driven body.
  * - `model`: assemble the model, bind its readers and fit tongue contacts
  *   to the moving mouth lining.
  */
@@ -41,4 +42,5 @@ export type AutoMovieHumanSkinPreparationStageName =
   | "faceUnits"
   | "mouth"
   | "contact"
+  | "bodyStrain"
   | "model";
