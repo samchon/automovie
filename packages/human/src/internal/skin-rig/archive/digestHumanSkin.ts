@@ -10,6 +10,7 @@ import type {
 import { HUMAN_BODY_DRIVERS_METAHUMAN } from "../../body-rig/HUMAN_BODY_DRIVERS_METAHUMAN";
 import { HUMAN_BODY_HELPERS_METAHUMAN } from "../../body-rig/HUMAN_BODY_HELPERS_METAHUMAN";
 import { HUMAN_BODY_WEIGHTS_METAHUMAN } from "../../body-rig/HUMAN_BODY_WEIGHTS_METAHUMAN";
+import { HUMAN_BODY_WEIGHTS_HM08 } from "../../body-weights/HUMAN_BODY_WEIGHTS_HM08";
 import { HUMAN_EYE_TURN } from "../../eye-rig/HUMAN_EYE_TURN";
 import { HUMAN_LID_LAW } from "../../eye-rig/HUMAN_LID_LAW";
 import { HUMAN_FACE_UNITS_HM08 } from "../../face-units/HUMAN_FACE_UNITS_HM08";
@@ -81,6 +82,7 @@ export function digestHumanSkin(
             HUMAN_BODY_DRIVERS_METAHUMAN,
             HUMAN_BODY_HELPERS_METAHUMAN,
             HUMAN_BODY_WEIGHTS_METAHUMAN,
+            HUMAN_BODY_WEIGHTS_HM08,
           ]
         : []),
     ].map(digestSkinArgument),

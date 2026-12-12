@@ -36,7 +36,9 @@ Anny's [cache builder](https://github.com/naver/anny/blob/8f35dc2df1c4062fd2fae8
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
-The tongue helpers use the resting section tables even without a separate tongue mesh. Both the oral lining and a face without a realized lip cut use the mouth's contact sampling. Only a lining uses the mucosal thickness. Only a tongue inside a sac uses the closed-lip clearance for speech contact. The key includes the lid law when a globe is supplied, the contact refinement when contact is enabled and the driven body tables when the body rig is enabled.
+The tongue helpers use the resting section tables even without a separate tongue mesh. Both the oral lining and a face without a realized lip cut use the mouth's contact sampling. Only a lining uses the mucosal thickness. Only a tongue inside a sac uses the closed-lip clearance for speech contact. The key includes the lid law when a globe is supplied and the contact refinement when contact is enabled.
+
+Only the body rig transfers weights from the [MPFB2 surface](../../docs/sources/mpfb2-body-weights.md). Its key hashes the generated surface, landmarks, joint palette and sparse weight rows before the helper laws split the transferred weights. A regenerated source therefore invalidates only the preparations that use it.
 
 Hashing flat arrays separately bounds the binary workspace by the largest field. The host computes the key once before lookup and reuses it through decoding or publication. No pose or camera enters the key.
 
