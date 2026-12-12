@@ -7,8 +7,7 @@ import type {
 import type { AutoMovieEngineImplicitSkinning } from "../../skinning/AutoMovieEngineImplicitSkinning";
 import type { IImplicitProjector } from "./IImplicitProjector";
 import type { IPreparedImplicitContact } from "./IPreparedImplicitContact";
-import { compactField } from "./compactField";
-import { evaluateHermiteField } from "./evaluateHermiteField";
+import { prepareImplicitGrid } from "./prepareImplicitGrid";
 
 /**
  * Prepare the contact projection of implicit skinning: posed vertices of one
@@ -68,16 +67,11 @@ export function prepareImplicitRegions(
   );
 
   const restExcess: Float64Array = new Float64Array(input.vertexRegions.length);
-  const gradient: Float64Array = new Float64Array(3);
-  const slope: Float64Array = new Float64Array(1);
-  const restField = (r: number, x: number, y: number, z: number): number => {
-    const field: IAutoMovieImplicitRegion = regions[r]!;
-    return compactField(
-      evaluateHermiteField(field, x, y, z, gradient),
-      field.radius,
-      slope,
-    );
-  };
+  type Grid = ReturnType<typeof prepareImplicitGrid>;
+  const grids: (Grid | null)[] = regions.map(
+    (field: IAutoMovieImplicitRegion, r: number): Grid | null =>
+      partners[r]!.length === 0 ? null : prepareImplicitGrid(field),
+  );
   // The compact field has no support beyond its region's box. Use the same
   // gate at rest and in the pose, including when the region is far away.
   lists.forEach((list: Int32Array, self: number): void => {
@@ -87,9 +81,8 @@ export function prepareImplicitRegions(
       const z: number = input.restPositions[3 * v + 2]!;
       let peak: number = 0;
       for (const r of partners[self]!)
-        if (contains(regions[r]!.bounds, 0, x, y, z))
-          peak = Math.max(peak, restField(r, x, y, z));
-      restExcess[v] = peak - restField(self, x, y, z);
+        peak = Math.max(peak, grids[r]!(x, y, z));
+      restExcess[v] = peak - grids[self]!(x, y, z);
     }
   });
   return { members: lists, instantiate };
@@ -107,35 +100,25 @@ export function prepareImplicitRegions(
     const shifts: Float64Array = new Float64Array(3 * regionCount);
     const posedBounds: Float64Array = new Float64Array(6 * regionCount);
     const gradient: Float64Array = new Float64Array(3);
-    const slope: Float64Array = new Float64Array(1);
 
     /** Field of region `r` at posed `x`, its posed gradient into `out`. */
-    const fieldAt = (
+    function fieldAt(
       r: number,
       x: number,
       y: number,
       z: number,
       out: Float64Array,
-    ): number => {
+    ): number {
       const q: IAutoMovieQuaternion = turns[r]!;
       // Back to rest: conj(q) (x - t).
       const px: number = x - shifts[3 * r]!;
       const py: number = y - shifts[3 * r + 1]!;
       const pz: number = z - shifts[3 * r + 2]!;
       rotate(-q.x, -q.y, -q.z, q.w, px, py, pz, point);
-      const field: IAutoMovieImplicitRegion = regions[r]!;
-      const radius: number = field.radius;
-      const value: number = compactField(
-        evaluateHermiteField(field, point[0]!, point[1]!, point[2]!, gradient),
-        radius,
-        slope,
-      );
+      const value: number = grids[r]!(point[0]!, point[1]!, point[2]!, gradient);
       rotate(q.x, q.y, q.z, q.w, gradient[0]!, gradient[1]!, gradient[2]!, out);
-      out[0] = out[0]! * slope[0]!;
-      out[1] = out[1]! * slope[0]!;
-      out[2] = out[2]! * slope[0]!;
       return value;
-    };
+    }
     const point: Float64Array = new Float64Array(3);
     const own: Float64Array = new Float64Array(3);
     const other: Float64Array = new Float64Array(3);

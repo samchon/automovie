@@ -183,6 +183,70 @@ function largest(projected: IProjected): number {
 describe("prepareImplicitContact", () => {
   const apart = fixture(0.07);
 
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation Turning the support box around its axis must not widen the implicit plate.
+   * @evidence contracts/development/testing.md#behavioral-verification Bring a planar field on z = 0.5 m onto two points and turn its square support by 45 degrees.
+   * @evidence contracts/development/testing.md#independent-expectations The two points project to 85 and 113 mm along a local axis. Only the first lies within the 100 mm half-width. Both lie inside the world box.
+   */
+  test("rejects the empty corners of a rotated support box", (): void => {
+    const fixed: IAutoMovieResolvedBone = bone([0, 0, 0], turn([0, 0, 1], 0));
+    const surface: IAutoMovieImplicitRegion = {
+      centres: [0, 0, 0],
+      alphas: [25],
+      betas: [0, 0, 0],
+      radius: 0.1,
+      bounds: [-0.1, -0.1, -0.1, 0.1, 0.1, 0.1],
+    };
+    const plate: IAutoMovieImplicitRegion = {
+      centres: [0, 0, 0.5],
+      alphas: [0],
+      betas: [0, 0, 1],
+      radius: 0.1,
+      bounds: [-0.1, -0.1, 0.4, 0.1, 0.1, 0.6],
+    };
+    const points: number[] = [0.06, -0.06, 0, 0.08, -0.08, 0];
+    const project: ReturnType<typeof prepareImplicitContact> = prepareImplicitContact({
+      regions: [surface, plate],
+      carriers: [0, 1],
+      restBones: [fixed, bone([0, 0, 0.5], fixed.worldRotation)],
+      restPositions: points,
+      vertexRegions: [0, 0],
+      pairs: [[0, 1]],
+      clearance: CLEARANCE,
+    });
+    const posed: IAutoMovieResolvedBone = bone([0, 0, 0], turn([0, 0, 1], Math.PI / 4));
+    assert.deepEqual([...project([fixed, posed], points).vertices], [0]);
+  });
+
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation An active press must sample the prepared field rather than evaluate its basis at each Newton step.
+   * @evidence contracts/development/testing.md#behavioral-verification Count reads of the fitted coefficients while bringing the capsules into contact after preparation.
+   * @evidence contracts/development/testing.md#independent-expectations Vaillant et al. 2013 use a sampled 3D field. A moving vertex needs only that field after preparation.
+   */
+  test("resolves a press without reading radial basis weights at pose time", (): void => {
+    let reads: number = 0;
+    const project: ReturnType<typeof prepareImplicitContact> = prepareImplicitContact({
+      regions: apart.regions.map((region: IAutoMovieImplicitRegion): IAutoMovieImplicitRegion => ({
+        ...region,
+        get alphas(): number[] {
+          ++reads;
+          return region.alphas;
+        },
+      })),
+      carriers: [0, 1],
+      restBones: apart.restBones,
+      restPositions: apart.restPositions,
+      vertexRegions: apart.vertexRegions,
+      pairs: [[0, 1]],
+      clearance: CLEARANCE,
+    });
+    const posed: IAutoMovieResolvedBone[] = apart.pose(-0.006, 0);
+    reads = 0;
+    const shifts: IProjected = project(posed, apart.skin(posed));
+    assert.ok(shifts.vertices.length > 0);
+    assert.equal(reads, 0);
+  });
+
   test("leaves both capsules alone at rest and while they are apart", () => {
     const project = apart.prepare();
     assert.equal(project(apart.restBones, apart.restPositions).vertices.length, 0);

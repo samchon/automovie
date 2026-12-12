@@ -17,6 +17,7 @@ Paper copyright ACM, posted by the authors for personal use. The authors' refere
 - Vertex projection (section 5, equation 4): each frame starts from dual-quaternion skinning, then `v_i <- v_i + sigma (f(v_i) - iso_i) grad f(v_i) / ||grad f(v_i)||^2` with `iso_i = f(v_i)` at rest and `sigma = 0.35`. A vertex stops when the angle between the gradients of two consecutive iterations exceeds 55 degrees, taken as reaching the contact surface.
 - Tangential relaxation (equations 5 and 6): `v_i <- (1 - mu) v_i + mu sum_j Phi_ij q_ij`, with `q_ij` the one-ring neighbours projected onto the tangent plane, `Phi_ij` mean value coordinates computed at rest (Hormann and Floater 2006) and `mu = max(0, 1 - (|f(v_i) - iso_i| - 1)^4)`, applied after each pair of projection steps.
 - Laplacian smoothing (equation 7): after projection, `v_i <- (1 - beta_i) v_i + beta_i vbar_i`, `vbar_i` the one-ring centroid, `beta_i = 1` for vertices stopped at a gradient discontinuity and 0 otherwise, smoothed over the mesh by diffusion first.
+- In section 6 the authors sample each compact field on a 32 × 32 × 32 grid and interpolate it trilinearly. Their 128 × 128 × 128 tables describe composition operators. The max operator can be evaluated directly.
 
 ## Use in AutoMovie
 
