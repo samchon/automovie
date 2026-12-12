@@ -13,7 +13,9 @@ import { humanCaptureBodyDistance } from "./humanCaptureBodyDistance";
 import { listHumanCaptureBodyEntries } from "./listHumanCaptureBodyEntries";
 import { prepareHumanCapturePalmReach } from "./prepareHumanCapturePalmReach";
 import { listHumanCaptureBodyFrames } from "./listHumanCaptureBodyFrames";
-import { requireHumanCaptureJoint } from "./requireHumanCaptureJoint";
+import { prepareHumanCaptureRegion } from "./prepareHumanCaptureRegion";
+import { prepareHumanCaptureCamera } from "./prepareHumanCaptureCamera";
+import type { IHumanCaptureFraming } from "./IHumanCaptureFraming";
 import type { IHumanVisemeScene } from "./viseme/IHumanVisemeScene";
 
 /**
@@ -58,6 +60,8 @@ export function buildHumanCaptureBodyMatrix(
     ? humanCaptureBodyDistance(prepared, source, root.worldToLocal(centre.clone()), size)
     : undefined;
   const aim: THREE.Vector3 = new THREE.Vector3();
+  const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(camera, root);
+  let frameRegion: ReturnType<typeof prepareHumanCaptureRegion> | undefined;
   let placed: IHumanCaptureAction | undefined;
   return {
     frames,
@@ -87,13 +91,12 @@ export function buildHumanCaptureBodyMatrix(
         aim.copy(centre);
         distance = fullDistance!;
       } else {
-        requireHumanCaptureJoint(instance.model.bones, region.centre).getWorldPosition(aim);
-        distance = region.distance;
+        frameRegion ??= prepareHumanCaptureRegion();
+        const framing: IHumanCaptureFraming = frameRegion(instance.model.bones, action, region);
+        aim.copy(framing.centre);
+        distance = framing.distance;
       }
-      camera.up.set(...view.up);
-      camera.position.fromArray(view.direction).multiplyScalar(distance).add(aim);
-      camera.lookAt(aim);
-      camera.updateMatrixWorld(true);
+      place(aim, distance, view, region === null ? undefined : action);
     },
     dispose: input.dispose,
   };

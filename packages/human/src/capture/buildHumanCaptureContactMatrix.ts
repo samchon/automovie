@@ -36,14 +36,15 @@ import { judgeHumanSelfContact } from "../internal/self-contact/judgeHumanSelfCo
 import { prepareHumanContactParity } from "../internal/self-contact/prepareHumanContactParity";
 import { prepareHumanSelfContact } from "../internal/self-contact/prepareHumanSelfContact";
 import { HUMAN_CAPTURE_BODY_VIEWS } from "./HUMAN_CAPTURE_BODY_VIEWS";
-import { humanCaptureSphereDistance } from "./humanCaptureSphereDistance";
+import type { IHumanCaptureFraming } from "./IHumanCaptureFraming";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 import type { IHumanCaptureActionScene } from "./IHumanCaptureActionScene";
 import { prepareHumanCaptureSamples } from "./prepareHumanCaptureSamples";
 import type { IHumanCaptureBodyView } from "./IHumanCaptureBodyView";
 import type { IHumanCaptureContactPose } from "./IHumanCaptureContactPose";
 import { listHumanCaptureContactPoses } from "./listHumanCaptureContactPoses";
-import { requireHumanCaptureJoint } from "./requireHumanCaptureJoint";
+import { prepareHumanCaptureRegion } from "./prepareHumanCaptureRegion";
+import { prepareHumanCaptureCamera } from "./prepareHumanCaptureCamera";
 import { HUMAN_CAPTURE_VISEMES } from "./viseme/HUMAN_CAPTURE_VISEMES";
 
 /**
@@ -235,7 +236,8 @@ export function buildHumanCaptureContactMatrix(input: {
     return readings;
   }
 
-  const focus: THREE.Vector3 = new THREE.Vector3();
+  const frameRegion: ReturnType<typeof prepareHumanCaptureRegion> = prepareHumanCaptureRegion();
+  const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(camera, root);
   return {
     frames,
     samples,
@@ -417,37 +419,16 @@ export function buildHumanCaptureContactMatrix(input: {
         shown = frame.pose;
         placementTime = seconds;
       }
-      let distance: number = input.neutralDistance;
-      if (frame.whole || pose.closeup === null) focus.copy(input.centre);
+      // Before and after share their camera. Derive its position from the
+      // same posed bones, independent of the contact displacement.
+      if (frame.whole || pose.closeup === null)
+        place(input.centre, input.neutralDistance, frame.view);
       else {
-        const [primary, minimum, ...landmarks] = pose.closeup;
-        requireHumanCaptureJoint(instance.model.bones, primary).getWorldPosition(focus);
-        distance = minimum;
-        if (landmarks.length !== 0) {
-          // The whole-figure fit of humanCaptureBodyDistance, applied to
-          // the joints spanning this contact. Before and after share the
-          // pose, so skin correction cannot move the camera.
-          const box: THREE.Box3 = new THREE.Box3().expandByPoint(focus);
-          for (const bone of landmarks) {
-            requireHumanCaptureJoint(instance.model.bones, bone).getWorldPosition(focus);
-            box.expandByPoint(focus);
-          }
-          distance = Math.max(
-            minimum,
-            humanCaptureSphereDistance(box.getSize(focus).length() / 2),
-          );
-          box.getCenter(focus);
-        }
+        const framing: IHumanCaptureFraming = frameRegion(
+          instance.model.bones, frame.action, pose.closeup,
+        );
+        place(framing.centre, framing.distance, frame.view);
       }
-      const [dx, dy, dz] = frame.view.direction;
-      camera.up.set(...frame.view.up);
-      camera.position.set(
-        focus.x + dx * distance,
-        focus.y + dy * distance,
-        focus.z + dz * distance,
-      );
-      camera.lookAt(focus);
-      camera.updateMatrixWorld(true);
     },
     dispose: (): void => {
       readback?.dispose();

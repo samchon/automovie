@@ -21,10 +21,10 @@ export function includeHumanCaptureLeftRegions(
   for (const region of regions)
     if (region.centre.startsWith("right"))
       result.push({
+        ...region,
         name: `left-${region.name}`,
         centre: opposite(region.centre),
         bones: region.bones.map(opposite),
-        distance: region.distance,
         views: region.views.map((name: string): string =>
           name.replace(/left|right/gu, (side: string): string => side === "left" ? "right" : "left"),
         ),

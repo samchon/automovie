@@ -324,3 +324,94 @@ test("the mouth viewer keeps lip closure independent of jaw rotation", async ():
     matrix.dispose();
   }
 });
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation A close-up's field at the joint and the lens position are independent.
+ * @evidence contracts/development/testing.md#behavioral-verification Seek axial and oblique close-ups on both sides, then return to a lateral view. Project a marker on the focus plane and measure the depth of the drawn tube.
+ * @evidence contracts/development/testing.md#independent-expectations A camera above the foot cannot cut the calf. A camera below the shoulder cannot enter the trunk. The ankle and toe joints span the foot. A focus-plane marker halfway to the original image edge must stay at half width, including after the lens moves.
+ */
+test("the close-up viewer keeps the lens outside the posed surface at constant focal scale", async (): Promise<void> => {
+  const { matrix, instance, seek }: IActionView = createView("closeups");
+  const { camera }: IHumanCaptureActionScene = matrix;
+  const point: THREE.Vector3 = new THREE.Vector3();
+  const cuts: string[] = [];
+  try {
+    for (const side of ["left", "right"] as const) {
+      const prefix: string = side === "left" ? "left-" : "";
+      for (const [region, bone, view, distance] of [
+        ["foot", `${side}Foot`, "above", 0.5],
+        ["foot", `${side}Foot`, `above-${side}`, 0.5],
+        ["axilla", `${side}UpperArm`, "below", 0.55],
+        ["axilla", `${side}UpperArm`, `below-${side}`, 0.55],
+        ["foot", `${side}Foot`, side, 0.5],
+      ] as const) {
+        const label: string = `neutral | ${prefix}${region} | ${view}`;
+        await seek(label);
+        const aim: THREE.Vector3 = instance.model.bones.get(bone)!.getWorldPosition(new THREE.Vector3());
+        if (region === "foot")
+          aim.lerp(instance.model.bones.get(`${side}Toes`)!.getWorldPosition(point), 0.5);
+        const offset: number = distance * Math.tan(35 * Math.PI / 360) / 2;
+        const marker: THREE.Vector3 = new THREE.Vector3(offset, 0, 0)
+          .applyQuaternion(camera.quaternion).add(aim).project(camera);
+        if (!(Math.abs(marker.x - 0.5) < 1e-9 && Math.abs(marker.y) < 1e-9))
+          cuts.push(label + " marker " + marker.toArray().join(", "));
+        let closest: number = Infinity;
+        instance.model.object.traverseVisible((object: THREE.Object3D): void => {
+          if (!(object instanceof THREE.Mesh)) return;
+          for (let i: number = 0; i < object.geometry.getAttribute("position").count; ++i) {
+            object.getVertexPosition(i, point);
+            point.applyMatrix4(object.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+            closest = Math.min(closest, -point.z);
+          }
+        });
+        if (!(closest >= camera.near - 1e-9)) cuts.push(label + " at " + closest);
+      }
+    }
+    assert.deepEqual(cuts, []);
+  } finally {
+    matrix.dispose();
+  }
+});
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation A wrist-centred close-up can cut off the fingertips while still containing the wrist.
+ * @evidence contracts/development/testing.md#behavioral-verification Project every vertex of the independent finger and foot tubes from their four standard viewing directions.
+ * @evidence contracts/development/testing.md#independent-expectations A point is inside the camera only when all three normalized coordinates are inside the unit cube. The material chart identifies the complete tube independently of the lens calculation.
+ */
+test("terminal limb cameras retain the entire finger and foot surfaces", async (): Promise<void> => {
+  const { matrix, instance, prepared, seek }: IActionView = createView("closeups");
+  const point: THREE.Vector3 = new THREE.Vector3();
+  const violations: string[] = [];
+  try {
+    const object: THREE.Object3D = instance.model.parts.get("body")!;
+    for (const side of ["right", "left"] as const) {
+      const prefix: string = side === "left" ? "left-" : "";
+      const suffix: string = side === "left" ? ".mirror" : "";
+      for (const [region, owner, views] of [
+        ["hand", "finger.index", ["front", "back", side, "below"]],
+        ["foot", "foot", [side, "front", "above", "below"]],
+      ] as const) {
+        const target: number = prepared.owners.indexOf(owner + suffix);
+        assert.ok(target >= 0);
+        for (const view of views) {
+          const label: string = `neutral | ${prefix}${region} | ${view}`;
+          await seek(label);
+          let maximum: number = -Infinity;
+          object.traverseVisible((mesh: THREE.Object3D): void => {
+            if (!(mesh instanceof THREE.Mesh)) return;
+            const sources: Int32Array | undefined = mesh.geometry.userData.automovieSourceVertices;
+            for (let i: number = 0; i < mesh.geometry.getAttribute("position").count; ++i) {
+              if (prepared.coordinates[3 * (sources?.[i] ?? i)] !== target) continue;
+              mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld).project(matrix.camera);
+              maximum = Math.max(maximum, Math.abs(point.x), Math.abs(point.y), Math.abs(point.z));
+            }
+          });
+          if (!(maximum >= 0 && maximum < 1)) violations.push(label + " at " + maximum);
+        }
+      }
+    }
+    assert.deepEqual(violations, []);
+  } finally {
+    matrix.dispose();
+  }
+});

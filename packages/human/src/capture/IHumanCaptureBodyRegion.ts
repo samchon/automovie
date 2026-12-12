@@ -5,14 +5,17 @@ export interface IHumanCaptureBodyRegion {
   /** Short region identifier. */
   readonly name: string;
 
-  /** The bone whose posed origin the camera frames. */
+  /** The primary anchor of the posed region. */
   readonly centre: AutoMovieHumanoidBone;
 
-  /** Distance from the framed origin to the camera, metres. */
+  /** Minimum framing distance at the original field of view, in metres. */
   readonly distance: number;
 
   /** The poses that move any of these bones are framed here. */
   readonly bones: readonly AutoMovieHumanoidBone[];
+
+  /** Also include the other posed bones when fitting a terminal chain. */
+  readonly span?: boolean;
 
   /** Names of the `HUMAN_CAPTURE_BODY_VIEWS` each pose is drawn from. */
   readonly views: readonly string[];

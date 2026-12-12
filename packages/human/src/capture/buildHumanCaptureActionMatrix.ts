@@ -27,6 +27,8 @@ import { listHumanCaptureMouthActions } from "./listHumanCaptureMouthActions";
 import { listHumanCaptureTongueActions } from "./listHumanCaptureTongueActions";
 import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
 import { prepareHumanCaptureSamples } from "./prepareHumanCaptureSamples";
+import { prepareHumanCaptureRegion } from "./prepareHumanCaptureRegion";
+import { prepareHumanCaptureCamera } from "./prepareHumanCaptureCamera";
 import { requireHumanCaptureJoint } from "./requireHumanCaptureJoint";
 import type { IHumanCapturePhrase } from "./viseme/IHumanCapturePhrase";
 import type { IHumanVisemeScene } from "./viseme/IHumanVisemeScene";
@@ -95,6 +97,8 @@ export function buildHumanCaptureActionMatrix(
       ? humanCaptureSphereDistance(size / 2)
       : humanCaptureBodyDistance(prepared, sweep, root.worldToLocal(centre.clone()), size);
   const aim: THREE.Vector3 = new THREE.Vector3();
+  const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(camera, root);
+  let frameRegion: ReturnType<typeof prepareHumanCaptureRegion> | undefined;
   let placed: IHumanCaptureAction | undefined;
   return {
     frames,
@@ -136,16 +140,16 @@ export function buildHumanCaptureActionMatrix(
       } else if (focus === "tongue") {
         requireHumanCaptureJoint(instance.model.helpers, "tongueBlade").getWorldPosition(aim);
         range = 0.22;
+      } else if (focus === "face") {
+        requireHumanCaptureJoint(instance.model.bones, "head").getWorldPosition(aim);
+        range = 0.5;
       } else {
-        requireHumanCaptureJoint(
-          instance.model.bones, focus === "face" ? "head" : focus.centre,
-        ).getWorldPosition(aim);
-        range = focus === "face" ? 0.5 : focus.distance;
+        frameRegion ??= prepareHumanCaptureRegion();
+        const framing: IHumanCaptureFraming = frameRegion(instance.model.bones, action, focus);
+        aim.copy(framing.centre);
+        range = framing.distance;
       }
-      camera.up.set(...view.up);
-      camera.position.fromArray(view.direction).multiplyScalar(range).add(aim);
-      camera.lookAt(aim);
-      camera.updateMatrixWorld(true);
+      place(aim, range, view, typeof focus === "string" ? undefined : action);
     },
     dispose: input.dispose,
   };

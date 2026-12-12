@@ -5,7 +5,7 @@ import type { IHumanCaptureBodyRegion } from "./IHumanCaptureBodyRegion";
  * Regional views for the comparison with Luna in #5120 and #5121.
  * Inspect the neck, shoulder, axilla,
  * elbow, wrist, hand, spine, hip, groin, knee, ankle and foot, and the face.
- * Each limb has a camera group centred on its own joint. The
+ * Limb cameras follow their own joint or terminal chain. The
  * original names stay with the right side.
  */
 export const HUMAN_CAPTURE_BODY_REGIONS: readonly IHumanCaptureBodyRegion[] = includeHumanCaptureLeftRegions([
@@ -46,6 +46,7 @@ export const HUMAN_CAPTURE_BODY_REGIONS: readonly IHumanCaptureBodyRegion[] = in
   },
   {
     name: "hand",
+    span: true,
     centre: "rightHand",
     distance: 0.45,
     bones: [
@@ -104,6 +105,7 @@ export const HUMAN_CAPTURE_BODY_REGIONS: readonly IHumanCaptureBodyRegion[] = in
   },
   {
     name: "foot",
+    span: true,
     centre: "rightFoot",
     distance: 0.5,
     bones: ["rightToes", "rightFoot"],
