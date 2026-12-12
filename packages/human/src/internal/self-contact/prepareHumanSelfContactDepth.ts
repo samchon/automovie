@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGeometry,
-} from "@automovie/engine";
+import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 
 import { buildHumanContactBuckets } from "./buildHumanContactBuckets";
@@ -25,8 +22,13 @@ import type { IHumanSelfContactTopology } from "./IHumanSelfContactTopology";
  * since a far corner behind a crossed triangle's plane need not lie behind
  * the surface, and keeps the deepest crossing.
  *
- * The search follows vertices within `reachLimit` of the crossing bounds. The
- * nearest point itself can lie anywhere on the opposing region. A region
+ * As in Open3D's connected component walk, mark each neighbour on discovery.
+ * Here the nodes are physical vertices and the negative side of the other
+ * region defines the connected component. The acceptable compression belongs
+ * to the verdict and cannot bound how far the component extends.
+ * https://github.com/isl-org/Open3D/blob/2ce4f7e0270a53694e2be651496313256e453c89/cpp/open3d/geometry/TriangleMesh.cpp#L1520-L1545
+ *
+ * The nearest point can lie anywhere on the opposing region. A region
  * builds its posed boxes on the first search and shares them across all
  * crossing pairs in this measurement. No box survives a subsequent pose.
  */
@@ -46,8 +48,6 @@ export function prepareHumanSelfContactDepth(
     corners,
     regionTriangles,
   } = input;
-  // Follow a pocket up to four times the skin's give beyond the crossings.
-  const reachLimit: number = 4 * AutoMovieEngineFilmTolerance.SELF;
   const vertexCount: number = representatives.length;
   const seen: Int32Array = new Int32Array(vertexCount);
   let stamp: number = 0;
@@ -189,7 +189,6 @@ export function prepareHumanSelfContactDepth(
     inner: number,
     outer: number,
     seeds: readonly number[],
-    zone: Float64Array,
   ): number {
     if (seeds.length === 0) return 0;
     let hierarchy: IAutoMovieMeshQueryHierarchy<IHumanContactBucket> | undefined =
@@ -294,18 +293,6 @@ export function prepareHumanSelfContactDepth(
           const next: number = neighbour(corners[at]!, step);
           if (seen[next] === stamp || vertexRegions[next] !== inner) continue;
           seen[next] = stamp;
-          const x: number = positions[3 * next]!;
-          const y: number = positions[3 * next + 1]!;
-          const z: number = positions[3 * next + 2]!;
-          if (
-            x < zone[0]! ||
-            y < zone[1]! ||
-            z < zone[2]! ||
-            x > zone[3]! ||
-            y > zone[4]! ||
-            z > zone[5]!
-          )
-            continue;
           pending.push(next);
         }
     }
@@ -321,27 +308,11 @@ export function prepareHumanSelfContactDepth(
     ): number => {
       if (crossings.length === 0) return 0;
       if (low === high) return cornerDepth(positions, crossings);
-      const zone: Float64Array = new Float64Array([
-        Infinity,
-        Infinity,
-        Infinity,
-        -Infinity,
-        -Infinity,
-        -Infinity,
-      ]);
       const lowSeeds: number[] = [];
       const highSeeds: number[] = [];
       for (let at: number = 0; at < crossings.length; at += 2) {
         const t: number = crossings[at]!;
         const o: number = crossings[at + 1]!;
-        for (const triangle of [t, o])
-          for (let corner: number = 0; corner < 3; ++corner) {
-            const v: number = 3 * indices[3 * triangle + corner]!;
-            for (let axis: number = 0; axis < 3; ++axis) {
-              zone[axis] = Math.min(zone[axis]!, positions[v + axis]!);
-              zone[3 + axis] = Math.max(zone[3 + axis]!, positions[v + axis]!);
-            }
-          }
         for (let corner: number = 0; corner < 3; ++corner) {
           const tv: number = indices[3 * t + corner]!;
           if (behind(positions, tv, o) < 0) lowSeeds.push(tv);
@@ -349,13 +320,9 @@ export function prepareHumanSelfContactDepth(
           if (behind(positions, ov, t) < 0) highSeeds.push(ov);
         }
       }
-      for (let axis: number = 0; axis < 3; ++axis) {
-        zone[axis] = zone[axis]! - reachLimit;
-        zone[3 + axis] = zone[3 + axis]! + reachLimit;
-      }
       return Math.max(
-        pocketDepth(positions, regions, low, high, lowSeeds, zone),
-        pocketDepth(positions, regions, high, low, highSeeds, zone),
+        pocketDepth(positions, regions, low, high, lowSeeds),
+        pocketDepth(positions, regions, high, low, highSeeds),
       );
     };
   };

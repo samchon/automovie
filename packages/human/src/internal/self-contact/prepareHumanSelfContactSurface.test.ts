@@ -156,6 +156,22 @@ describe("prepareHumanSelfContactSurface", (): void => {
   });
 
   /**
+   * @evidence contracts/development/common.md#meaningful-documentation A severe deep penetration must not read as a light surface press.
+   * @evidence contracts/development/testing.md#behavioral-verification Measure a narrow cup whose first ring lies only one millimetre below the sheet.
+   * @evidence contracts/development/testing.md#independent-expectations The centre projects inside the sheet sixty millimetres below its plane, with one picometre allowed for rounding.
+   */
+  it("follows a connected pocket beyond the allowed skin compression", (): void => {
+    const surface: IHumanSelfContactSurface = join([
+      { region: 0, ...sheet(4, 0.01, 0, false) },
+      { region: 1, ...cup(0.003, 0.001, 0.06, 0.004) },
+    ]);
+    const [pair] = prepareHumanSelfContactSurface(surface).measure(
+      surface.positions,
+    ).pairs;
+    assert.ok(Math.abs(pair!.depth - 0.06) < 1e-12, String(pair!.depth));
+  });
+
+  /**
    * @evidence contracts/development/common.md#meaningful-documentation Two opposed sheets are near each other and separate.
    * @evidence contracts/development/testing.md#behavioral-verification Measure square grids half a millimetre apart.
    * @evidence contracts/development/testing.md#independent-expectations The sheets cover one square of side forty millimetres. The area allowance of 1e-15 square metres covers summation error across both grids.
