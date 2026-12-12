@@ -44,6 +44,9 @@ export function prepareHumanCapturePalmReach(
     const { x, y, z } = bone(name).worldPosition;
     return new THREE.Vector3(x, y, z);
   }
+  function tuple(point: THREE.Vector3): AutoMovieVector3Tuple {
+    return [point.x, point.y, point.z];
+  }
   const wrist: THREE.Vector3 = origin("rightHand");
   const knuckles: AutoMovieVector3Tuple[] = ([
     "rightThumbProximal",
@@ -52,10 +55,10 @@ export function prepareHumanCapturePalmReach(
     "rightRingProximal",
     "rightLittleProximal",
   ] as const).map((name: AutoMovieHumanoidBone): AutoMovieVector3Tuple =>
-    origin(name).toArray(),
+    tuple(origin(name)),
   );
   const hand: IAutoMovieHumanHandFrame = humanHandJointsFrameOf(
-    wrist.toArray(),
+    tuple(wrist),
     knuckles,
   );
   const palmar: THREE.Vector3 = new THREE.Vector3(...hand.palmar);
