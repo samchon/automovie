@@ -855,6 +855,12 @@ export function prepareWardrobeFoot(
         ? riseBeforeGrip
         : (t: number): IAutoMovieRigidTransform =>
             t < holdStart ? riseBeforeGrip(t) : arrive(t);
+    // A hand returning without the shoe opens its fingers. Keep its wrist
+    // outside the seated thigh instead of aiming back into the entry grip.
+    const released: IAutoMovieRigidTransform =
+      withdrawal === undefined
+        ? resting.grip
+        : clearPlane(resting.grip, base.end, base.end, crossingBounds!(support(base.end)).axis);
     const rejoin =
       recoveryLift === undefined
         ? (t: number): IAutoMovieRigidTransform =>
@@ -862,7 +868,7 @@ export function prepareWardrobeFoot(
         : prepareVia(
             withdrawal?.grip ?? terminal,
             recoveryLift,
-            resting.grip,
+            released,
             withdrawal?.time ?? finish,
             lowerTime,
             base.end,
@@ -1043,10 +1049,8 @@ export function prepareWardrobeFoot(
       axis: IAutoMovieVector3,
     ): IAutoMovieRigidTransform {
       const wrist = wristAt(grip.position, grip.rotation);
-      const plane: number = Math.max(
-        bodyFront!(support(start), axis),
-        bodyFront!(support(end), axis),
-      );
+      const first: number = bodyFront!(support(start), axis);
+      const plane: number = start === end ? first : Math.max(first, bodyFront!(support(end), axis));
       const room: number = Math.max(
         body.measure.forearmRadius,
         -handEnvelope.lowest(grip.rotation, axis),
@@ -1587,7 +1591,7 @@ export function prepareWardrobeFoot(
       // detaches the placed object before moving the hand away (8762faeab116,
       // demo/src/pick_place_task.cpp, BSD-3-Clause).
       const retreats: boolean = !remove && finish < base.end - 1e-9;
-      const layout: NonNullable<ITrajectoryArmGoalProps["transports"]> =
+      let layout: NonNullable<ITrajectoryArmGoalProps["transports"]> =
         holdSeed !== undefined
           ? [
               {
@@ -1638,6 +1642,16 @@ export function prepareWardrobeFoot(
                     end: base.end,
                   },
                 ];
+      // A knot outside a hold adds a time but no hand target. End each
+      // crossing at its fitted clearance waypoint, as MoveIt 2 does
+      // for each pose in CartesianInterpolator::computeCartesianPath
+      // (5399d2990c, moveit_core/robot_state/src/cartesian_interpolator.cpp).
+      if (holdSeed !== undefined || passage.raised) {
+        if (arrival !== undefined && arrival.time < firstLocked)
+          layout = splitWardrobeFootSpans(layout, arrival.time);
+        if (retreats && withdrawal !== undefined)
+          layout = splitWardrobeFootSpans(layout, withdrawal.time);
+      }
       // The carried shoe joins exactly the spans between its attachment and
       // its release.
       const [first, ...later] = splitWardrobeFootSpans(

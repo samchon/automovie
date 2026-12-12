@@ -6163,32 +6163,16 @@ describe("reach thread sock", () => {
       ["shallow toe cap", shallow],
     ] as const) {
       const staged: AutoMovieMotionHumanPerformance = perform(variant);
-      try {
-        perform(variant, staged);
-        findings.push(`the ${name} admitted the passage`);
-      } catch (error) {
-        if (!(isHumanMotionAbort(error)) || error.kind !== "affordance" ||
-            error.axis !== "opening" || !error.reason.includes("clearance"))
-          findings.push(`the ${name} refused for a different cause: ${String(error)}`);
-      }
+      const { errors }: AutoMovieMotionHumanPerformance = perform(variant, staged);
+      if (!errors.some((error: IAutoMovieMotionError): boolean => error.kind === "affordance" &&
+          error.axis === "opening" && error.reason.includes("clearance")))
+        findings.push(`the ${name} lacked its clearance refusal: ${JSON.stringify(errors)}`);
     }
 
     const garment: ISockFixture = sew(rings);
     const before: AutoMovieMotionHumanPerformance = perform(garment);
-    let film: AutoMovieMotionHumanPerformance;
-    try {
-      film = perform(garment, before);
-    } catch (error) {
-      const fitted: unknown = isHumanMotionAbort(error)
-        ? error.value
-        : undefined;
-      throw new Error(
-        [...findings, String(error), JSON.stringify({ hip, knee, ankle, finalAnkle, centre, fitted })].join(
-          "\n",
-        ),
-        { cause: error },
-      );
-    }
+    const film: AutoMovieMotionHumanPerformance = perform(garment, before);
+    assert.deepEqual(film.errors, []);
     const show = film.bones(wearer.subject);
     const holder = film.bones(garment.helper.subject);
     const read = requireMotionValue(film.soft(garment.sock.subject));
@@ -6358,7 +6342,7 @@ describe("reach thread sock", () => {
       true,
       "linear",
     );
-    assert.equal(moving.time(carryCue), transferTime);
+    assert.equal(requireMotionValue(moving.time(carryCue)), transferTime);
     const movingBones = moving.bones(wearer.subject);
     const movingHolder = moving.bones(garment.helper.subject);
     const movingCloth = requireMotionValue(moving.soft(garment.sock.subject));
@@ -6422,22 +6406,21 @@ describe("reach thread sock", () => {
         findings,
       );
     }
-    const refused = (axis: string, reason: string): ((error: unknown) => boolean) =>
-      (error): boolean => isHumanMotionAbort(error) &&
-        error.kind === "affordance" && error.axis === `sock.soft.cuffHandoff.${axis}` && error.reason.includes(reason);
-    assert.throws(
-      () =>
-        perform(cuff({ ...carryCue, offset: dt / 2 }), undefined, true, "linear"),
-      refused("at", "native cloth step"),
-    );
-    assert.throws(
-      () => perform(cuff(carryCue), undefined, true, "accelerating"),
-      refused("wearer", "constant-velocity display"),
-    );
-    assert.throws(
-      () => perform(cuff(carryCue), undefined, true, "jump"),
-      refused("at", "incoming ankle"),
-    );
+    for (const [cue, transport, axis, reason] of [
+      [{ ...carryCue, offset: dt / 2 }, "linear", "at", "native cloth step"],
+      [carryCue, "accelerating", "wearer", "constant-velocity display"],
+      [carryCue, "jump", "at", "incoming ankle"],
+    ] as const) {
+      const declined: AutoMovieMotionHumanPerformance =
+        perform(cuff(cue), undefined, true, transport);
+      function refused(error: IAutoMovieMotionError): boolean {
+        return error.kind === "affordance" && error.axis === `sock.soft.cuffHandoff.${axis}` &&
+          error.reason.includes(reason);
+      }
+      assert.ok(declined.errors.some(refused), JSON.stringify(declined.errors));
+      const cloth: ReturnType<typeof declined.soft> = declined.soft(garment.sock.subject);
+      assert.ok(!cloth.success && cloth.errors.some(refused));
+    }
     const simulation = await moving.simulate(
       { start: transferTime + 0.2, end: transferTime + 0.4, subjects: [wearer.subject], released: [wearer.subject] },
       { kind: "simulated" },

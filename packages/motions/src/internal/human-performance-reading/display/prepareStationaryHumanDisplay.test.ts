@@ -1,4 +1,4 @@
-import { nclose, vclose } from "@automovie/config";
+import { nclose, qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -228,6 +229,33 @@ function site(
  * @evidence contracts/development/testing.md#independent-expectations The film offset is 2 s, a second entry wins from 5 s, and the native track keys are 0, 0.15 and 0 metres of lateral travel. Two 0.1 m spheres 0.205 m apart have a 0.005 m gap and their witnesses lie 0.1 m along the line of centres within 0.1 mm, allowing for the iterative witness.
  */
 describe("prepareStationaryHumanDisplay", () => {
+  test("a breathing hold keeps the planted feet still but moves the head", async (): Promise<void> => {
+    const { state }: Awaited<ReturnType<typeof standingPerformanceState>> =
+      await standingPerformanceState();
+    const person: Person = state.people[0]!;
+    const window: IAutoMovieMotionInterval = { start: 2, end: 3 };
+    assert.ok(person.idle?.moves(window.start, window.end));
+    const feet: AutoMovieHumanoidBone[] = ["leftFoot", "rightFoot"];
+    const read: ReturnType<ReturnType<typeof prepareStationaryHumanDisplay>> =
+      prepareStationaryHumanDisplay(person, feet)(window);
+    assert.ok(read);
+    const held: IAutoMovieResolvedBones = read();
+    const frame: ReturnType<typeof prepareReadHumanFrame> = prepareReadHumanFrame(person);
+    const demand: ReturnType<typeof person.performer.body.poseResolution.prepareBones> =
+      person.performer.body.poseResolution.prepareBones(feet);
+    for (const time of [2, 2.5, 3]) {
+      const displayed: IAutoMovieResolvedBones = demand.map(frame(time).pose);
+      for (const foot of feet) {
+        const index: number = AutoMovieEngineBoneIndex[foot];
+        assert.ok(vclose(held[index]!.worldPosition, displayed[index]!.worldPosition));
+        assert.ok(qclose(held[index]!.worldRotation, displayed[index]!.worldRotation));
+      }
+    }
+    assert.equal(prepareStationaryHumanDisplay(person, ["head"])(window), undefined);
+    assert.equal(prepareStationaryHumanDisplay(person, ["leftFoot", "spine"])(window), undefined);
+    assert.equal(prepareStationaryHumanDisplay(person)(window), undefined);
+  });
+
   test("certifies a held window from one pose and refuses moving, written or overlaid displays", async () => {
     const { state } = await standingPerformanceState();
     const source: Person = state.people[0]!;
