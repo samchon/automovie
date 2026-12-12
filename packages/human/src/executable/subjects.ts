@@ -65,8 +65,9 @@ import { AutoMovieHumanTonguePose } from "../skeleton/AutoMovieHumanTonguePose";
  * that `listHumanCaptureExpressionFrames` lists. It draws neutral, each
  * ARKit channel, the remaining undriven targets and each expression preset,
  * one frame per second. `f1@tongue-matrix` shows the tongue at rest and
- * each tongue pose field at 1 and -1 with `jawOpen` at 0.8 (#5090), from
- * the front and from above. `f1@contact-matrix` seeks across the poses of
+ * each field at its extremes with `jawOpen` at 0.8 (#5090). Press has
+ * only a positive extreme. Both the front and upper cameras follow the
+ * tongue blade. `f1@contact-matrix` seeks across the poses of
  * the skin's self-contact (#5093) that `listHumanCaptureContactPoses` lists,
  * marking each pose's crossing triangles and reporting its region pairs.
  * `f1@contact-matrix-before` draws the same poses without skin contact.
@@ -429,8 +430,7 @@ async function buildPoseMatrix(
   }
 
   if (pose === "tongue-matrix") {
-    // Each tongue pose from the front and from above with the jaw half open,
-    // resolved as the render player resolves a sample.
+    // Resolve the jaw through the same expression bindings as the player.
     const frames = HUMAN_CAPTURE_TONGUE_POSES.flatMap((entry) =>
       HUMAN_CAPTURE_EXPRESSION_VIEWS.filter(
         (view): boolean => view.name === "front" || view.name === "above",
