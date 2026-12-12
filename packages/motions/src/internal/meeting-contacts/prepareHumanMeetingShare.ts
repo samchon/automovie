@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -15,6 +19,7 @@ import {
   prepareHumanMeetingTabletop,
 } from "../material-contact/geometry/prepareHumanMeetingTabletop";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { UP } from "../reference-frames/UP";
 import { HUMAN_MEETING_KINDS } from "./HUMAN_MEETING_KINDS";
 import { motionHumanMeetingKind } from "./motionHumanMeetingKind";
 import { prepareHumanMeetingClaspRotation } from "./prepareHumanMeetingClaspRotation";
@@ -184,7 +189,14 @@ export function prepareHumanMeetingShare(
                 props.roles.find((role) => role.name === name)!.side,
                 turn,
               )
-            : AutoMovieEngineQuaternion.multiply(arc(world), heading),
+            : props.kind === "highFive"
+              // Both hands point up (+Z) while their palms (+Y) oppose.
+              ? AutoMovieEngineMath.quaternionFromBasis(
+                  AutoMovieEngineVector3.cross(world, UP),
+                  world,
+                  UP,
+                )
+              : AutoMovieEngineQuaternion.multiply(arc(world), heading),
     };
   }
   return {

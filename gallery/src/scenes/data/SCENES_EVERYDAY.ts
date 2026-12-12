@@ -18,7 +18,8 @@ const MEETING: SceneBuild.Composition = {
       actions: [
         // Stops 0.8 m from Ben, the handshake's clasp distance.
         { name: "walk", params: { to: to(0, 1.4) } },
-        { name: "stand", params: { hold: 0.6 } },
+        // Let Ben finish his nod and settle before the shared clasp.
+        { name: "stand", params: { hold: 2 } },
         {
           name: "handshake",
           params: { partner: "ben" },
@@ -91,7 +92,7 @@ const MEETING: SceneBuild.Composition = {
         },
         {
           name: "rest",
-          params: { left: "pocket", right: "hip", hold: 1.4 },
+          params: { left: "side", right: "side", hold: 1.4 },
         },
         { name: "gesture", params: { kind: "palmsUp" } },
         { name: "gesture", params: { kind: "nod" } },

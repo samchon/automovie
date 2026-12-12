@@ -1,5 +1,5 @@
-import assert from "node:assert/strict";
-import { test } from "vitest";
+import { vclose } from "@automovie/config";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -7,7 +7,10 @@ import type {
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionMeeting,
   IAutoMovieMotionMeetingKind,
+  IAutoMovieVector3,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -123,6 +126,31 @@ test("places each role's frame at its contact in the meeting's frame", async () 
   for (const [name, z] of [["initiator", 1.95], ["responder", 2.05]] as const) {
     const { x, y, z: at } = frames[name]!.position;
     assert.ok(Math.abs(x - 1) <= 1e-12 && Math.abs(y - 1.2) <= 1e-12 && Math.abs(at - z) <= 1e-12, name);
+  }
+});
+
+test("both high-five palms face each other with fingers pointing up after a turn", async () => {
+  const { context } = await performer({});
+  const shared: IAutoMovieMotionHumanMeeting.IShared = requireMotionValue(share({
+    ...context,
+    meeting: () => ({ success: true, value: {
+      kind: "highFive",
+      frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 90 },
+      contacts: { initiator: { x: 0, y: 1.75, z: 0 }, responder: { x: 0, y: 1.75, z: 0 } },
+      normals: { initiator: { x: 0, y: 0, z: 1 }, responder: { x: 0, y: 0, z: -1 } },
+      instants: { ready: 1, stroke: 1, relax: 1.1 },
+      roles: ROLES,
+      solid: true,
+    } }),
+  }, { kind: "highFive" }));
+  for (const [role, x] of [["initiator", 1], ["responder", -1]] as const) {
+    const { rotation } = shared.frames[role]!;
+    const normal: IAutoMovieVector3 =
+      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+    const fingers: IAutoMovieVector3 =
+      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+    assert.ok(vclose(normal, { x, y: 0, z: 0 }, 1e-12));
+    assert.ok(vclose(fingers, { x: 0, y: 1, z: 0 }, 1e-12), role);
   }
 });
 
