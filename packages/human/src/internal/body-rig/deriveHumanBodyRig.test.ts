@@ -1,14 +1,17 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieEngineKinematics, AutoMovieEngineSkinning } from "@automovie/engine";
 import type {
   AutoMovieSkinJoint,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
   IAutoMovieHumanSegmentFrame,
   IAutoMoviePose,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
+import { Quaternion, Vector3 } from "three";
 import { test } from "vitest";
 
 import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
@@ -98,15 +101,55 @@ test("every helper scales with the body while the twist fractions stay fixed", (
     assert.equal(helper.bone, other.bone);
     for (const axis of ["x", "y", "z"] as const)
       assert.ok(Math.abs(2 * helper.rest.translation[axis] - other.rest.translation[axis]) < 1e-12);
-    assert.deepEqual(other.rest.rotation, helper.rest.rotation);
-    assert.deepEqual(other.twistSwing, helper.twistSwing);
+    for (const axis of ["x", "y", "z", "w"] as const)
+      assert.ok(Math.abs(other.rest.rotation[axis] - helper.rest.rotation[axis]) < 1e-12);
+    assert.equal(other.twistSwing?.source, helper.twistSwing?.source);
+    for (const part of ["twist", "swing"] as const)
+      assert.ok(Math.abs((other.twistSwing?.[part] ?? 0) - (helper.twistSwing?.[part] ?? 0)) < 1e-12);
   }
   for (const side of ["left", "right"] as const) {
     const arm: IAutoMovieHelperBone[] = base.helpers.filter(
       (helper: IAutoMovieHelperBone): boolean =>
         helper.bone === `${side}UpperArmTwist1` || helper.bone === `${side}UpperArmTwist2`,
     );
-    assert.deepEqual(arm.map((h: IAutoMovieHelperBone): number => h.twistSwing!.twist), [-0.8, -0.2]);
+    assert.equal(arm.length, 2);
+    assert.ok(Math.abs(arm[0]!.twistSwing!.twist + 0.8) < 1e-12);
+    assert.ok(Math.abs(arm[1]!.twistSwing!.twist + 0.2) < 1e-12);
+  }
+});
+
+/** The proximal and distal upper-arm helpers retain all swing and 20% and 80% of axial rotation. */
+test("upper-arm helpers cancel only their share of twist under a simultaneous swing", (): void => {
+  const { body, rig } = build(1);
+  const neutral: IAutoMoviePose = { skeleton: rig.skeleton.id, root: null, joints: [] };
+  const rest: IAutoMovieResolvedBone[] =
+    AutoMovieEngineKinematics.prepareResolvePose(rig.skeleton)(neutral);
+  const read: ReturnType<typeof AutoMovieEngineSkinning.prepareHelperLocals> =
+    AutoMovieEngineSkinning.prepareHelperLocals(body.helpers, rest);
+  function rotation(q: IAutoMovieQuaternion): Quaternion {
+    return new Quaternion(q.x, q.y, q.z, q.w);
+  }
+  const axis: Vector3 = new Vector3(0, 1, 0);
+  const swing: Quaternion = new Quaternion().setFromAxisAngle(new Vector3(3, 0, 4).normalize(), 0.73);
+  for (const angle of [-1.1, 0.83]) {
+    const posed: IAutoMovieResolvedBone[] = structuredClone(rest);
+    const arm: IAutoMovieResolvedBone = posed.find(
+      (bone: IAutoMovieResolvedBone): boolean => bone.bone === "rightUpperArm",
+    )!;
+    const turn: Quaternion = swing.clone().multiply(new Quaternion().setFromAxisAngle(axis, angle));
+    const local: Quaternion = rotation(arm.localRotation).multiply(turn);
+    arm.localRotation = { x: local.x, y: local.y, z: local.z, w: local.w };
+    const frames: readonly IAutoMovieTransform[] = read(neutral, posed);
+    for (const part of [1, 2]) {
+      const index: number = body.helpers.findIndex(
+        (helper: IAutoMovieHelperBone): boolean => helper.bone === `rightUpperArmTwist${part}`,
+      );
+      const actual: Quaternion = turn.clone().multiply(rotation(frames[index]!.rotation));
+      const expected: Quaternion = swing.clone()
+        .multiply(new Quaternion().setFromAxisAngle(axis, angle * (part === 1 ? 0.2 : 0.8)))
+        .multiply(rotation(body.helpers[index]!.rest.rotation));
+      assert.ok(1 - Math.abs(expected.dot(actual)) < 1e-12);
+    }
   }
 });
 
