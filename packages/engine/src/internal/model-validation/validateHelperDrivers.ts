@@ -5,6 +5,7 @@ import type {
   IAutoMovieHelperDriver,
   IAutoMovieHelperDriverPose,
   IAutoMovieSkeleton,
+  IAutoMovieVector3,
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
@@ -18,7 +19,8 @@ import { validateHelperDriverExample } from "./validateHelperDriverExample";
  * Admit a skeleton's pose-space helper drivers.
  *
  * Each driver needs a name no other driver takes, a source among the bones, a
- * finite radius above zero, a threshold in `[0, 1)` and at least two examples
+ * nonzero split axis when specified for swing or twist, a finite radius
+ * above zero, a threshold in `[0, 1)` and at least two examples
  * with distinct names, finite angles and helper articulations of declared
  * helpers, at most one per helper, with finite angles and slides and finite
  * positive scales. Its examples must be distinct rotations of the source at
@@ -66,6 +68,18 @@ export function validateHelperDrivers(
           driver.source,
         );
       let sound: boolean = source !== undefined;
+      if (typeof driver.distance !== "string") {
+        const { x, y, z }: IAutoMovieVector3 = driver.distance.axis;
+        if (x === 0 && y === 0 && z === 0) {
+          collector.push(
+            "range",
+            `${dp}.distance.axis`,
+            "a split needs a nonzero axis",
+            driver.distance.axis,
+          );
+          sound = false;
+        }
+      }
       if (!(Number.isFinite(driver.radius) && driver.radius > 0)) {
         collector.push(
           "range",

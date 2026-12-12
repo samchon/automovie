@@ -75,6 +75,38 @@ describe("validateSkeletonHelpers with drivers and twist-swing helpers", (): voi
     assert.deepEqual(driverPaths((s) => s), []);
   });
 
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification Validate the direction before factoring the kernel and distinguish a valid axis that collapses two examples.
+   * @evidence contracts/development/testing.md#independent-expectations Default flexion and abduction are about X and Z respectively. Removing swing's X twist identifies the flexion example with rest. Neither example turns about Y.
+   */
+  test("checks the driver axis and projects its examples on that axis", (): void => {
+    for (const value of [Number.MAX_VALUE, Number.MIN_VALUE])
+      assert.deepEqual(
+        driverPaths(withDriver({
+          distance: { type: "swing", axis: { x: 0, y: value, z: 0 } },
+        })),
+        [],
+      );
+    assert.deepEqual(
+      driverPaths(withDriver({
+        distance: { type: "twist", axis: { x: 0, y: 0, z: 0 } },
+      })),
+      ["$skeleton.drivers[0].distance.axis"],
+    );
+    assert.deepEqual(
+      driverPaths(withDriver({
+        distance: { type: "swing", axis: { x: 1, y: 0, z: 0 } },
+      })),
+      ["$skeleton.drivers[0].poses"],
+    );
+    assert.deepEqual(
+      driverPaths(withDriver({
+        distance: { type: "swing", axis: { x: 0, y: -2, z: 0 } },
+      })),
+      [],
+    );
+  });
+
   test("refuses a twist-swing source that is no bone and a share outside [-1, 1]", (): void => {
     assert.deepEqual(
       driverPaths((s) => ({

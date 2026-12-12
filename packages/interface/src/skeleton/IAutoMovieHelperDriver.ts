@@ -1,5 +1,6 @@
 import type { AutoMovieHumanoidBone } from "./AutoMovieHumanoidBone";
 import type { IAutoMovieHelperDriverPose } from "./IAutoMovieHelperDriverPose";
+import type { IAutoMovieHelperDriverSplit } from "./IAutoMovieHelperDriverSplit";
 
 /**
  * A pose-space driver of helper joints: radial basis interpolation of helper
@@ -9,10 +10,11 @@ import type { IAutoMovieHelperDriverPose } from "./IAutoMovieHelperDriverPose";
  * The driver reads `source`'s rotation from its rest, after the pose is
  * resolved, and compares it with each example's by `distance`, the arc
  * between the two rotations or between their swings or twists about the
- * source's twist axis. Interpolation weights solve the kernel matrix of the
+ * driver's twist axis. Interpolation weights solve the kernel matrix of the
  * examples, so each example pose yields weight one on itself and zero on the
  * others. Weights are clamped to `[0, 1]`, scaled to sum to one when
- * `normalize` is set or their sum exceeds one, and zeroed below `threshold`.
+ * `normalize` is set or their sum exceeds one, and zeroed at or below
+ * `threshold`.
  * Each example's helper articulations are added to the pose in proportion to
  * its weight, so a frame's helpers depend on that frame's pose alone.
  *
@@ -33,11 +35,11 @@ export interface IAutoMovieHelperDriver {
   source: AutoMovieHumanoidBone;
 
   /**
-   * How two rotations of `source` are compared: the arc between the
-   * rotations, between their swings, or between their twists, about the
-   * source's twist axis.
+   * Compare the whole rotation or one component. The strings `swing` and
+   * `twist` use the clinical twist axis. Supply a split to measure about
+   * an independent axis.
    */
-  distance: "rotation" | "swing" | "twist";
+  distance: "rotation" | "swing" | "twist" | IAutoMovieHelperDriverSplit;
 
   /**
    * The radial basis function of the distance `d` with width `radius`:

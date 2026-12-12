@@ -23,6 +23,61 @@ function at(
 }
 
 describe("prepareHelperDriverWeights", (): void => {
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification Use the Z split axis and two quarter turns perpendicular to it. Test rest against both examples without pruning or normalization.
+   * @evidence contracts/development/testing.md#independent-expectations The two swing quaternions have dot 1/2, so their separation is 120 degrees even though the rotated Z directions are 90 degrees apart. For a linear radius of 180 the off-diagonal kernel is 1/3. Rest is 90 degrees from each. Both weights equal (1/2)/(1+1/3), within floating-point roundoff.
+   */
+  test("compares the two full swing rotations across different axes", (): void => {
+    const driver: IAutoMovieHelperDriver = {
+      ...DRIVER,
+      distance: { type: "swing", axis: { x: 0, y: 0, z: 1 } },
+      kernel: "linear",
+      radius: 180,
+      normalize: false,
+      threshold: 0,
+      poses: [
+        { name: "X", flexion: 90, abduction: 0, twist: 0, helpers: [] },
+        { name: "Y", flexion: 0, abduction: 0, twist: 90, helpers: [] },
+      ],
+    };
+    const weigh: NonNullable<ReturnType<typeof prepareHelperDriverWeights>> =
+      prepareHelperDriverWeights(driver, DEFAULT_JOINT_AXES, undefined)!;
+    const weights: Float64Array = weigh(undefined);
+    assert.equal(weights.length, 2);
+    for (const value of weights) assert.ok(nclose(value, 3 / 8, 1e-12));
+  });
+
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification Compare swing and twist on opposite nonunit directions with the clinical basis unchanged.
+   * @evidence contracts/development/testing.md#independent-expectations The default flexion is around X and twist around Y. Measuring about X exchanges their roles. Each example has unit weight at its own rotation, with the same rounding margin as the other kernel tests.
+   */
+  test("uses the driver axis only when splitting the composed motion", (): void => {
+    for (const x of [-3, 2]) {
+      for (const distance of ["swing", "twist"] as const) {
+        const driver: IAutoMovieHelperDriver = {
+          ...DRIVER,
+          distance: { type: distance, axis: { x, y: 0, z: 0 } },
+          poses: [
+            DRIVER.poses[0]!,
+            {
+              name: "quarter",
+              flexion: distance === "twist" ? 90 : 0,
+              abduction: 0,
+              twist: distance === "swing" ? 90 : 0,
+              helpers: [],
+            },
+          ],
+        };
+        const weigh: ReturnType<typeof prepareHelperDriverWeights> =
+          prepareHelperDriverWeights(driver, DEFAULT_JOINT_AXES, undefined);
+        assert.ok(weigh);
+        const flexion: number = distance === "twist" ? 1 : 0;
+        assert.ok(nclose(weigh(at(90, 0, 0))[flexion]!, 1, 1e-12));
+        assert.ok(nclose(weigh(at(0, 0, 90))[1 - flexion]!, 1, 1e-12));
+      }
+    }
+  });
+
   for (const kernel of ["gaussian", "exponential", "linear"] as const) {
     const weigh = prepareHelperDriverWeights(
       { ...DRIVER, kernel, radius: 120, threshold: 0 },

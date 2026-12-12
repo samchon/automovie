@@ -18,6 +18,7 @@ export type * from "./IAutoMovieHelperBone";
 export type * from "./IAutoMovieHelperClosure";
 export type * from "./IAutoMovieHelperDriver";
 export type * from "./IAutoMovieHelperDriverPose";
+export type * from "./IAutoMovieHelperDriverSplit";
 export type * from "./IAutoMovieHelperFollow";
 export type * from "./IAutoMovieHelperFollowTerm";
 export type * from "./IAutoMovieHelperSlide";

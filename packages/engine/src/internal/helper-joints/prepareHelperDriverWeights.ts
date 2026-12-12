@@ -6,7 +6,7 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
   IAutoMovieRestFrame,
-  IAutoMovieSwingTwistResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareDenseSolver } from "../dense-linear-algebra/prepareDenseSolver";
@@ -14,6 +14,7 @@ import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeCl
 import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 import { prepareJointToQuaternionOnBasis } from "../kinematics/joint-rotation/prepareJointToQuaternionOnBasis";
 import { prepareSplitSwingTwist } from "../rotation/prepareSplitSwingTwist";
+import { prepareSwingTwistProjection } from "../rotation/prepareSwingTwistProjection";
 import { angle, identity } from "../rotation/quaternion";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 
@@ -24,7 +25,7 @@ import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
  * Cordner and Fong 2000, "Pose space deformation", section 4): each example's
  * articulation is composed on the source's clinical axes and reduced by the
  * driver's distance to the whole rotation, its swing or its twist about the
- * axes' twist axis (`prepareSplitSwingTwist`). The kernel of the geodesic
+ * driver's twist axis (`prepareSplitSwingTwist`). The kernel of the geodesic
  * arcs between examples is factored once, and each read solves it for the
  * kernel of the arcs from the read articulation, so an example's own
  * articulation weighs one on itself and zero on the others. The solved
@@ -52,12 +53,25 @@ export function prepareHelperDriverWeights(
     "helper driver source axes",
   );
   const compose: IJointComposer = prepareJointToQuaternionOnBasis(basis, frame);
-  const split: (rotation: IAutoMovieQuaternion) => IAutoMovieSwingTwistResult =
-    prepareSplitSwingTwist(basis.twist);
-  function reduce(rotation: IAutoMovieQuaternion): IAutoMovieQuaternion {
-    if (driver.distance === "rotation") return rotation;
-    const parts: IAutoMovieSwingTwistResult = split(rotation);
-    return driver.distance === "swing" ? parts.swing : parts.twist;
+  const reduce: (rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion =
+    prepareReduction();
+  function prepareReduction(): typeof reduce {
+    if (driver.distance === "rotation")
+      return (rotation: IAutoMovieQuaternion): IAutoMovieQuaternion => rotation;
+    const axis: IAutoMovieVector3 =
+      typeof driver.distance === "string" ? basis.twist : driver.distance.axis;
+    const component: "swing" | "twist" =
+      typeof driver.distance === "string" ? driver.distance : driver.distance.type;
+    if (component === "swing") {
+      const split: ReturnType<typeof prepareSplitSwingTwist> =
+        prepareSplitSwingTwist(axis);
+      return (rotation: IAutoMovieQuaternion): IAutoMovieQuaternion =>
+        split(rotation).swing;
+    }
+    const twist: ReturnType<typeof prepareSwingTwistProjection> =
+      prepareSwingTwistProjection(axis);
+    return (rotation: IAutoMovieQuaternion): IAutoMovieQuaternion =>
+      twist(rotation) ?? identity();
   }
   const radius: number = driver.radius * DEG2RAD;
   function kernel(distance: number): number {
