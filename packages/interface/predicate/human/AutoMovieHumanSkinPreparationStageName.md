@@ -2,11 +2,11 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Each name labels one timed operation in a cold skin preparation. The declaration lists them in execution order. The body stage distributes smoothed weights after the rest normals are ready. It runs only for the driven body rig. Contact is absent when preparing a comparison baseline with contact disabled.
+Each name labels one timed operation in a cold skin preparation. The declaration lists them in execution order. The body stage distributes smoothed weights only for the driven body rig. The prepared globes also supply the lid binding. Contact is absent when preparing a comparison baseline with contact disabled.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-A closed union restricts each stage record to a named operation. The builder appends records as it finishes each stage, measuring elapsed milliseconds on the same monotonic clock throughout. Decoding a stored preparation runs none of these stages and returns an empty list.
+A closed union restricts each stage record to a named operation. The builder appends records as it finishes each stage, measuring elapsed milliseconds on the same monotonic clock and excluding progress callbacks. Model assembly includes binding the readers and fitting the tongue to the posed lining. Decoding a stored preparation rebinds the readers without rerunning the assembly stage and returns an empty list.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
