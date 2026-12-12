@@ -132,6 +132,51 @@ const about = (
 
 describe("prepareHumanJawTargets", (): void => {
   /**
+   * @evidence contracts/development/testing.md#independent-expectations When the donor lower rim already travels with this incisor, the transfer at the upper centre and the corners is the identity. Both lips must meet at each moving corner.
+   * @evidence contracts/development/testing.md#behavioral-verification Change the donor's upper and lateral motion and the recipient's width independently. Evaluate the stored corrective after skinning.
+   */
+  test("opening keeps the fitted donor's lip landmarks at matching travel", (): void => {
+    for (const scale of [0.9, 1.1]) {
+      const { mouth } = createHumanSkinTubeFace();
+      const width: number = mouth.width * scale;
+      const positions: number[] = [0, 0, -width, -width, width, width].flatMap(
+        (z: number): number[] => [mouth.front / 1000, mouth.stomion / 1000, z / 1000],
+      );
+      const corner: number[] = [-0.006, -0.012, 0.002 * scale];
+      const opposite: number[] = [corner[0]!, corner[1]!, -corner[2]!];
+      const shifts: number[][] = [
+        [0, -0.001 * scale, 0], [...JAW.channels[0]!.incisorShift],
+        corner, corner, opposite, opposite,
+      ];
+      const target: IAutoMovieMeshMorphTarget = prepareHumanJawTargets({
+        jaw: JAW,
+        method: "linear",
+        positions,
+        jawWeights: Float64Array.of(0, 1, 0, 1, 0, 1),
+        carried: [{
+          name: "jawOpen", indices: [0, 1, 2, 3, 4, 5],
+          positions: shifts.flat(), normals: null,
+        }],
+        motions: new Map(),
+        mouth: { ...mouth, width },
+        lining: [],
+        rimSides: Int8Array.of(1, -1, 1, -1, 1, -1),
+        lipContact: (): number => mouth.stomion,
+        followers: NO_FOLLOWERS,
+        shape,
+      })[0]!;
+      shifts.forEach((expected: number[], v: number): void => {
+        const rest: number[] = positions.slice(3 * v, 3 * v + 3);
+        const moved: number[] = shiftOf(target, v).map((d, k) => d + rest[k]!);
+        const posed: number[] = v % 2 === 0 ? moved : about(OPEN, [0, 0, 0], moved);
+        for (let k: number = 0; k < 3; ++k)
+          assert.ok(Math.abs(posed[k]! - rest[k]! - expected[k]!) < 1e-10,
+            `landmark ${v}, axis ${k}: ${posed[k]! - rest[k]!} vs ${expected[k]}`);
+      });
+    }
+  });
+
+  /**
    * @evidence contracts/development/testing.md#behavioral-verification Open a lower rim and the next vertex on its outer surface with the same jaw. Offset the fitted slit by a quarter millimetre so that the construction line lies below both vertices.
    * @evidence contracts/development/testing.md#independent-expectations An edge one tenth of a lining thickness beside the lower rim should remain shorter than one thickness as the mouth opens.
    */

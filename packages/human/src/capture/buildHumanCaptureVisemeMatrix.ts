@@ -29,7 +29,7 @@ import { prepareHumanVisemeInspection } from "./viseme/prepareHumanVisemeInspect
  * Each isolated pose has front, three-quarter, side and low views. The
  * next two seconds show the coarticulated phrase from the front at 24 fps.
  * Four final views show the jaw at its anatomical opening limit.
- * All cameras frame the same resting mouth, including during jaw movement.
+ * All cameras share a fixed centre midway through the opening range.
  * The front still of each pose records the posed tongue and lip distances.
  */
 export function buildHumanCaptureVisemeMatrix(
@@ -60,8 +60,11 @@ export function buildHumanCaptureVisemeMatrix(
     expression: null,
   };
   const inspection: ReturnType<typeof prepareHumanVisemeInspection> = prepareHumanVisemeInspection(prepared, mouth);
+  // Derived: the lower incisor travels a chord 2 r sin(angle / 2).
+  // Centre the vertical field halfway down that excursion in millimetres.
+  const half: number = prepared.jaw.reach * Math.sin(limit * Math.PI / 360);
   const centre: THREE.Vector3 = root.localToWorld(
-    new THREE.Vector3(mouth.front / 1000, mouth.stomion / 1000, 0),
+    new THREE.Vector3(mouth.front / 1000, (mouth.stomion - half) / 1000, 0),
   );
   // A square field four half-widths across leaves a half-width on either side.
   const distance: number = (2 * mouth.width) / (1000 * Math.tan(camera.fov * Math.PI / 360));

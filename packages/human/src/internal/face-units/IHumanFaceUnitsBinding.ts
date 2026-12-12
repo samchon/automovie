@@ -8,6 +8,9 @@ export interface IHumanFaceUnitsBinding {
   /** The skin vertices offered for binding, ascending. */
   vertices: Int32Array;
 
+  /** Per offered vertex, the carried shape key's share. Absent on a fully mobile surface. */
+  mobility?: Float64Array;
+
   /**
    * Index of each offered vertex's first entry, then the total. A vertex no
    * target can move has none.

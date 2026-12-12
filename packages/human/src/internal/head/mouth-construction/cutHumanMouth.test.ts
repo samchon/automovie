@@ -21,8 +21,16 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
+import {
+  AutoMovieRenderPreparedModel,
+  type IAutoMovieRenderDrawScene,
+  type IAutoMovieRenderModelInstance,
+  type IAutoMovieRenderPreparedModel,
+} from "@automovie/render";
+import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { buildHumanCaptureVisemeMatrix } from "../../../capture/buildHumanCaptureVisemeMatrix";
 import { HUMAN_CAPTURE_VISEMES } from "../../../capture/viseme/HUMAN_CAPTURE_VISEMES";
 import { prepareHumanVisemeInspection } from "../../../capture/viseme/prepareHumanVisemeInspection";
 import { prepareHumanSkin } from "../../skin-rig/prepareHumanSkin";
@@ -411,7 +419,7 @@ describe("cutHumanMouth", (): void => {
    * @evidence contracts/development/testing.md#behavioral-verification The test skins the cut wall and its actual mouth pieces. It exercises the jaw turn and its driven corrective at five positions without rendering or whole-body contact.
    * @evidence contracts/development/testing.md#independent-expectations A point on the inside of the air-facing lining has nonnegative signed distance. Each angle must satisfy the same condition, independently of the fitting or skin weights.
    */
-  test("the mouth contains the teeth and tongue through opening and speech", (): void => {
+  test("the mouth contains the teeth and tongue through opening and speech", async (): Promise<void> => {
     // Place the synthetic skeleton's eyes on this head's globe landmarks.
     const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
     const offset: AutoMovieVector3Tuple = Vector.sub(PLACEMENT.point("globe"), frames.get("eye")!.origin);
@@ -467,12 +475,58 @@ describe("cutHumanMouth", (): void => {
     const jaw: IAutoMovieVector3 = probe.resolvedBones().find(
       (bone: IAutoMovieResolvedBone): boolean => bone.bone === "jaw",
     )!.worldPosition;
+    /**
+     * @evidence contracts/development/testing.md#behavioral-verification Follow the actual lower lip through the largest opening and project it in each production camera.
+     * @evidence contracts/development/testing.md#independent-expectations The central lower vermilion border must be inside the image square, in normalized device coordinates.
+     */
+    const border: THREE.Vector3 = new THREE.Vector3().fromArray(
+      PLACEMENT.point("labraleInferius"),
+    ).multiplyScalar(0.001);
+    let nearest: number = 0;
+    let distance: number = Infinity;
+    for (let i: number = 0; i < skin.bodyMesh.positions.length; i += 3) {
+      const d: number = border.distanceToSquared(new THREE.Vector3().fromArray(skin.bodyMesh.positions, i));
+      if (d < distance) {
+        nearest = i;
+        distance = d;
+      }
+    }
     try {
       for (const flexion of [0, limit / 4, limit / 2, 3 * limit / 4, limit]) {
         const update: IAutoMovieHumanSkinInstanceUpdateResult = probe.patch({
           joints: [{ bone: "jaw", flexion, abduction: 0, twist: 0 }],
         });
         assert.ok(update.success);
+        if (flexion === limit) {
+          const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(skin.model);
+          const instance: IAutoMovieRenderModelInstance = template.instantiate(skin.jointAxes, skin.restFrames);
+          const root: THREE.Group = new THREE.Group();
+          root.rotation.y = -Math.PI / 2;
+          root.add(instance.model.object);
+          const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(35, 1, 0.05, 20);
+          const matrix: IAutoMovieRenderDrawScene = buildHumanCaptureVisemeMatrix({
+            person: "face", prepared: skin, mouth: made.mouth.mouth, instance,
+            root, camera, scene: new THREE.Scene().add(root), raster: 128,
+            dispose: (): void => {
+              instance.dispose();
+              template.dispose();
+            },
+          });
+          try {
+            const views = matrix.instants!.filter((frame) => frame.label.startsWith("maximum opening"));
+            assert.equal(views.length, 4);
+            for (const frame of views) {
+              await matrix.seek(frame.seconds);
+              const projected: THREE.Vector3 = root.localToWorld(
+                new THREE.Vector3().fromArray(probe.positions(), nearest),
+              ).project(camera);
+              if (Math.max(Math.abs(projected.x), Math.abs(projected.y)) >= 1)
+                violations.push(`${frame.label} clips the lip at ${projected.x}, ${projected.y}`);
+            }
+          } finally {
+            matrix.dispose();
+          }
+        }
         const read: ReturnType<typeof lining> = lining(probe.positions());
         // Undo the common rotation about -Z. The tongue and the lower
         // incisors should remain on the same side of the lingual curve

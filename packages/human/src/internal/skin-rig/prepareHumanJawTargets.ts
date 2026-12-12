@@ -158,7 +158,7 @@ export function prepareHumanJawTargets(input: {
     const lip: ReturnType<typeof prepareHumanLipOpening> | undefined =
       channel === open && input.mouth !== undefined && input.lipContact !== undefined &&
       input.rimSides?.some((side: number): boolean => side !== 0)
-        ? prepareHumanLipOpening(input.mouth, channel, input.rimSides, input.lipContact)
+        ? prepareHumanLipOpening(input.mouth, channel, input.rimSides, input.lipContact, positions, carried)
         : undefined;
     // Read the soft component on the skin. Reuse the consumed donor
     // buffer for the jaw's posed positions until the lining has followed.

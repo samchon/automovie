@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { prepareHumanSkinTargetShape } from "../skin-rig/prepareHumanSkinTargetShape";
+import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
+import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
+import { prepareHumanFaceUnitRegion } from "./prepareHumanFaceUnitRegion";
+import { prepareHumanFaceUnitTargets } from "./prepareHumanFaceUnitTargets";
 import { prepareHumanThinPlateSpline } from "../thin-plate-spline/prepareHumanThinPlateSpline";
 import { bindHumanFaceUnits } from "./bindHumanFaceUnits";
 import { carryHumanFaceUnits } from "./carryHumanFaceUnits";
@@ -71,6 +75,49 @@ const NO_FOLLOWERS: IHumanFaceUnitsFollowers = {
 };
 
 describe("carryHumanFaceUnits", (): void => {
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification Sample the same donor motion on a cheek, the eyelid strip and its pocket. Coincident copies on the pocket seam have to stay together.
+   * @evidence contracts/development/testing.md#independent-expectations An unrelated cheek movement fades from full at the facial boundary to zero in the orbit. Symmetric boundary data leave half the shift halfway across.
+   */
+  test("face targets cannot move the rigid orbit through an eyelid seam", (): void => {
+    const { faceLandmarks } = createHumanSkinTubeFace();
+    const owners: string[] = ["trunk", humanEyelidPortBand("eye.pocket"), "eye.pocket"];
+    const coordinates: number[] = [
+      0, 0, 0, 1, 1, 0, 1, 2, 0, 1, 3, 0, 2, 0, 0, 0, 0, 0,
+    ];
+    const positions: number[] = Array.from({ length: 6 }, () => [0.09, 1.565, 0.032]).flat();
+    const region = prepareHumanFaceUnitRegion({
+      positions, coordinates, owners,
+      palette: ["head"],
+      boneIndices: new Uint8Array(24),
+      weights: Array.from({ length: 6 }, () => [1, 0, 0, 0]).flat(),
+      rimSides: new Int8Array(6),
+      lipContact: (): number => faceLandmarks.stomion[1]!,
+      landmarks: faceLandmarks,
+    });
+    const targets = prepareHumanFaceUnitTargets(
+      region, NO_FOLLOWERS, Int32Array.of(0, 1, 2, 3, 4, 4),
+      (shift, moved) => ({
+        indices: [...moved],
+        positions: moved.flatMap((v: number) => Array.from(shift.slice(3 * v, 3 * v + 3))),
+        normals: Array<number>(3 * moved.length).fill(0),
+      }),
+      (name: string): boolean => name === "jawOpen" || name === "cheekPuff",
+    );
+    assert.ok(targets.length > 0);
+    for (const target of targets) {
+      const magnitude = (v: number): number => {
+        const k: number = target.indices!.indexOf(v);
+        return k === -1 ? 0 : Math.hypot(...target.positions.slice(3 * k, 3 * k + 3));
+      };
+      assert.ok(magnitude(0) > 0);
+      assert.equal(magnitude(4), 0, target.name);
+      assert.equal(magnitude(5), 0, target.name);
+      assert.ok(magnitude(1) > magnitude(2) && magnitude(2) > magnitude(3));
+      assert.ok(Math.abs(magnitude(2) / magnitude(0) - 0.5) < 1e-8);
+    }
+  });
+
   test("HM08's subdivided surface bound to itself reproduces every subdivided target", (): void => {
     const subdivision: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
       UNITS,

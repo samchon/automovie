@@ -69,6 +69,14 @@ export function carryHumanFaceUnits(
     else groupOf[n] = g;
   }
   const groupCount: number = firsts.size;
+  // A fixed side of a seam fixes every copy. Apply the same share to
+  // all incident targets before recomputing their displaced normals.
+  const mobility: Float64Array = new Float64Array(groupCount).fill(1);
+  if (binding.mobility !== undefined)
+    for (let n: number = 0; n < count; ++n) {
+      const g: number = groupOf[n]!;
+      mobility[g] = Math.min(mobility[g]!, binding.mobility[n]!);
+    }
   const groupStarts: Int32Array = new Int32Array(groupCount + 1);
   for (let n: number = 0; n < count; ++n) ++groupStarts[groupOf[n]! + 1]!;
   for (let g: number = 0; g < groupCount; ++g)
@@ -190,9 +198,9 @@ export function carryHumanFaceUnits(
     const movedVertices: number[] = [];
     for (const g of groups) {
       const size: number = groupStarts[g + 1]! - groupStarts[g]!;
-      const dx: number = sums[3 * g]! / size;
-      const dy: number = sums[3 * g + 1]! / size;
-      const dz: number = sums[3 * g + 2]! / size;
+      const dx: number = sums[3 * g]! * mobility[g]! / size;
+      const dy: number = sums[3 * g + 1]! * mobility[g]! / size;
+      const dz: number = sums[3 * g + 2]! * mobility[g]! / size;
       sums.fill(0, 3 * g, 3 * g + 3);
       grouped[g] = 0;
       if (dx * dx + dy * dy + dz * dz < 1e-10) continue;
