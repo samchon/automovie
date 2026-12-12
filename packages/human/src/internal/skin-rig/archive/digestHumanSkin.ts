@@ -40,9 +40,6 @@ export function digestHumanSkin(
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   options: IPrepareHumanSkinOptions,
 ): string {
-  const lining: boolean = mesh.owners.some((owner: string): boolean =>
-    HUMAN_MOUTH_LINING_OWNERS.has(owner),
-  );
   const tongueContact: boolean =
     mesh.owners.includes("mouth.sac") &&
     options.mouthPieces?.some(
@@ -67,7 +64,8 @@ export function digestHumanSkin(
       HUMAN_MOUTH_ROUNDED_END,
       // A face without a realized cut binds against the sampled mouth line.
       HUMAN_MOUTH_SAMPLES,
-      ...(lining ? [HUMAN_MOUTH_PRIOR_MUCOSA] : []),
+      // Speech limits lip compression even when the mesh has no oral lining.
+      HUMAN_MOUTH_PRIOR_MUCOSA,
       ...(tongueContact ? [HUMAN_MOUTH_CLOSED] : []),
       ...(options.contact === false
         ? []
