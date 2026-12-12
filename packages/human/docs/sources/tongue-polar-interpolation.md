@@ -8,6 +8,8 @@ GLM 1.0.1, [detail::fade](https://github.com/g-truc/glm/blob/1.0.1/glm/detail/_n
 
 ## Application
 
+SciPy 1.15.3, [NI_ZoomShift](https://github.com/scipy/scipy/blob/v1.15.3/scipy/ndimage/src/ni_interpolation.c#L725-L801), BSD 3-Clause as above, tabulates interpolation weights per axis before visiting the points using each coordinate. Each parallel tongue section has one longitudinal coordinate, so its section geometry, envelope and axial scores are shared across the ring. The scores at a landmark outside the sampled rings are evaluated at its own coordinate.
+
 Each section's angular bins describe variation around its station mean. The section collapses to one point at the tip and another at the root. Distinct angular limits at either pole pull nearly coincident points apart when helpers move.
 
 Derived. Interpolate the station mean linearly and multiply by one plus the angular deviation from that mean. The two adjacent phase bins carry deviations of their phase means divided by the joint's overall mean, less one. Interpolate these deviations periodically with the quintic. Reflection reverses the bins around the vertical axis. A symmetric turn then gives the same tangent on either side of the dorsum through the [four-slot projection](sparsemax.md).
