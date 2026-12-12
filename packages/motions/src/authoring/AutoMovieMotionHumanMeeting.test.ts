@@ -1110,8 +1110,9 @@ describe("meeting link elbow", () => {
  * Retains a measured forearm contact on two displayed standing bodies.
  *
  * Scenarios:
- * 1. Opposed forearms coincide during a half-open bearing window and keep the feet planted.
+ * 1. With bent elbows, opposed forearms meet during a half-open bearing window and keep the feet planted.
  * 2. Separating the actors or naming an unsupported hold refuses preparation.
+ * 3. Hanging arms overlap beyond the material bound even with coincident sites.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the material hold, film interval and refused cases.
  * @evidence contracts/development/testing.md#behavioral-verification Reads actual public Performance bones and the placed contact window.
@@ -1195,6 +1196,7 @@ describe("meeting link moving elbow", () => {
  * Scenarios:
  * 1. Two independent clocks display opposed forearms and a zero-load contact over the exact film overlap.
  * 2. A bowed course returns to the same endpoints but refuses the hold.
+ * 3. Matching the sites of hanging forearms still refuses their material overlap.
  * 3. A short anchor, cut at opening, shifted interval, missing or replaced base, and separated surface each refuse.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the shared transport and the timed, geometric and displayed-base refusal cases.

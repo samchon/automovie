@@ -88,14 +88,14 @@ export namespace meetingLinkArmBearing {
     const actor = motionActionContext(body, {});
     const partnerYaw: number = effector === "chest" ? 0 : 180;
     const partner = motionActionContext(body, {}, { yaw: partnerYaw });
-    const chest: IChestStaging | undefined = effector === "chest"
-      ? stageChest(body, actor.entry.posture, partner.entry.posture)
+    const staged: IBearingStaging | undefined = effector !== "elbow"
+      ? stageBearing(body, effector, actor.entry.posture, partner.entry.posture)
       : undefined;
     const actorBones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
-      chest?.actorPose ?? actor.entry.pose,
+      staged?.actorPose ?? actor.entry.pose,
     );
     const partnerBones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
-      chest?.partnerPose ?? partner.entry.pose,
+      staged?.partnerPose ?? partner.entry.pose,
     );
     const a = place(actorBones, surface);
     const b = place(partnerBones, reception);
@@ -103,7 +103,7 @@ export namespace meetingLinkArmBearing {
       a.point,
       b.point,
     );
-    const alignment: IAutoMovieVector3 = chest === undefined
+    const alignment: IAutoMovieVector3 = effector !== "chest"
       ? AutoMovieEngineVector3.horizontal(delta)
       : delta;
     const velocity: number = 9 / 16;
@@ -251,7 +251,7 @@ export namespace meetingLinkArmBearing {
       const toRelease: number = offset - end;
       const y: number = 1.25 + height + velocity * offset + quadratic * offset ** 2 +
         (speed - velocity) * toOpening + extraQuadratic * toOpening ** 2;
-      if (bow === 0 && quadratic === 0 && chest === undefined) {
+      if (bow === 0 && quadratic === 0 && effector !== "chest") {
         const rotation = context.entry.pose.root!.rotation;
         const rate: IAutoMovieVector3 = { x: 0, y: speed, z: 0 };
         const world: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanPose.root(
@@ -308,7 +308,7 @@ export namespace meetingLinkArmBearing {
     }
 
     function obstructedAlignment(): IAutoMovieVector3 {
-      if (chest === undefined)
+      if (effector === "elbow")
         return AutoMovieEngineVector3.horizontal(AutoMovieEngineVector3.subtract(
           a.point, place(partnerBones, body.surfaces.regions.elbowLeft).point,
         ));
@@ -324,10 +324,10 @@ export namespace meetingLinkArmBearing {
     }
 
     function film(change: MovingBearingChange, bearing: boolean = true): AutoMovieMotionHumanPerformance {
-      const site: AutoMovieHumanoidRegion = change === "blocked" && chest === undefined
+      const site: AutoMovieHumanoidRegion = change === "blocked" && effector === "elbow"
         ? "elbowLeft"
         : change === "wrongSite"
-          ? chest === undefined
+          ? effector !== "chest"
             ? "forearmRight"
             : "sternum"
           : target;
@@ -378,7 +378,7 @@ export namespace meetingLinkArmBearing {
               context, phases, change === "bow" ? 0.5 : 0,
               change === "offVelocity" ? velocity + 1 / 8 : change === "roundedRate"
                 ? AutoMovieEngineMath.adjacentFloat64(velocity, true) : velocity,
-              change === "blocked" ? undefined : chest?.partnerPose,
+              change === "blocked" ? undefined : staged?.partnerPose,
               at.y,
               change === "offAcceleration" ? 1 / 8 : 0,
               change === "shiftedStop" || change === "shiftedOrigin" || change === "turnsAtStop" ? change : "none",
@@ -403,7 +403,7 @@ export namespace meetingLinkArmBearing {
           const phases = clock(0.25);
           const pose: IAutoMoviePose | undefined = change === "blocked"
             ? undefined
-            : chest?.actorPose;
+            : staged?.actorPose;
           const base: IAutoMovieMotionHumanPreparedPart = transport(
             context,
             phases,
@@ -662,13 +662,8 @@ export namespace meetingLinkArmBearing {
       const [result] = film(change).errors;
       assert.ok(result?.kind === kind && result.axis === axis, `${change} is refused by its contact bound`);
     }
-    if (effector !== "forearm") {
-      const [blocked] = film("blocked").errors;
-      const value: unknown = blocked?.value;
-      assert.ok(blocked?.kind === "affordance" && blocked.axis === "holds[0]" &&
-        typeof value === "object" && value !== null && "distance" in value &&
-        typeof value.distance === "number" && value.distance < -AutoMovieEngineFilmTolerance.SELF, `coincident ${effector} sites cannot waive inter-body clearance`);
-    }
+    const [blocked] = film("blocked").errors;
+    assertObstruction(blocked, effector);
   }
 
   /** Checks standing bearing and refusals for invalid placements and holds. */
@@ -687,15 +682,15 @@ export namespace meetingLinkArmBearing {
     const partnerSurface: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions[target];
     const front = motionActionContext(body, {});
     const back = motionActionContext(body, {}, { yaw: partnerYaw });
-    const chest: IChestStaging | undefined = effector === "chest"
-      ? stageChest(body, front.entry.posture, back.entry.posture)
+    const staged: IBearingStaging | undefined = effector !== "elbow"
+      ? stageBearing(body, effector, front.entry.posture, back.entry.posture)
       : undefined;
     const initial: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
-      chest?.actorPose ?? front.entry.pose,
+      staged?.actorPose ?? front.entry.pose,
     );
     const a: IAutoMovieHumanoidSurfaces.IPlaceResult = place(initial, surface);
     const b: IAutoMovieHumanoidSurfaces.IPlaceResult = place(
-      body.poseResolution.resolveMap(chest?.partnerPose ?? back.entry.pose),
+      body.poseResolution.resolveMap(staged?.partnerPose ?? back.entry.pose),
       partnerSurface,
     );
     const alignment: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -763,7 +758,7 @@ export namespace meetingLinkArmBearing {
         parts: [
           requireMotionValue(AutoMovieMotionHumanPose.keys(context, {
             phases,
-            channels: ["trunk", "head"],
+            channels: effector === "forearm" ? ["rightArm"] : ["trunk", "head"],
             keys: [
               { time: "start", posture: opened },
               { time: "end", posture: held },
@@ -777,6 +772,7 @@ export namespace meetingLinkArmBearing {
       hold: IAutoMovieMotionHumanMeeting.ILinkHold,
       anchorEnd: number = 2,
       placeBase: boolean = true,
+      staging: IBearingStaging | null = staged ?? null,
     ): AutoMovieMotionHumanPerformance {
       const performers: IAutoMovieMotionHumanPerformer[] = [
         {
@@ -795,16 +791,16 @@ export namespace meetingLinkArmBearing {
         },
       ];
       const partner = AutoMovieMotionHumanChain.subject("partner");
-      const posed = chest === undefined
+      const posed = staging === null
         ? partner
         : partner.play({
-            name: "stageTorso",
+            name: "stageContact",
             params: {},
             template(context): IAutoMovieMotionHumanPrepared {
               const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "pose"> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, {
                 phases: [{ name: "pose", length: offset, fixed: true }],
               }));
-              return stage(context, phases, at.y, chest.partner);
+              return stage(context, phases, at.y, staging.partner);
             },
           });
       return new AutoMovieMotionHumanPerformance({
@@ -815,7 +811,7 @@ export namespace meetingLinkArmBearing {
             name: "standingPartner", anchor: "partner-standing", params: {},
             template(context): IAutoMovieMotionHumanPrepared {
               const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "stand"> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, { phases: [
-                { name: "stand", length: anchorEnd - (chest === undefined ? 0 : offset), fixed: true },
+                { name: "stand", length: anchorEnd - (staging === null ? 0 : offset), fixed: true },
               ] }));
               return requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
                 phases, base: stance(context, phases, at.y), parts: [],
@@ -828,7 +824,7 @@ export namespace meetingLinkArmBearing {
               const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "wait"> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, { phases: [
                 { name: "wait", length: offset, fixed: true },
               ] }));
-              return stage(context, phases, actorAt.y, chest?.actor);
+              return stage(context, phases, actorAt.y, staging?.actor);
             },
           }).play({
             name: "bearing", params: {},
@@ -856,6 +852,16 @@ export namespace meetingLinkArmBearing {
       });
     }
 
+    if (effector === "forearm") {
+      const relaxed: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
+        AutoMovieEngineVector3.subtract(
+          place(body.poseResolution.resolveMap(front.entry.pose), surface).point,
+          place(body.poseResolution.resolveMap(back.entry.pose), partnerSurface).point,
+        ),
+      );
+      const [blocked] = film(relaxed, touch, 2, true, null).errors;
+      assertObstruction(blocked, effector);
+    }
     const take = film(partnerAt, touch);
     assert.deepEqual(take.errors, []);
     const readActor = take.bones("actor");
@@ -954,30 +960,45 @@ export namespace meetingLinkArmBearing {
   }
 }
 
-interface IChestStaging {
+/** Matching site centres cannot override an excessive overlap of the two bodies. */
+function assertObstruction(blocked: IAutoMovieMotionError | undefined, effector: string): void {
+  const value: unknown = blocked?.value;
+  assert.ok(blocked?.kind === "affordance" && blocked.axis === "holds[0]" &&
+    typeof value === "object" && value !== null && "distance" in value &&
+    typeof value.distance === "number" && value.distance < -AutoMovieEngineFilmTolerance.SELF, `coincident ${effector} sites cannot waive inter-body clearance`);
+}
+
+interface IBearingStaging {
   actor: IAutoMovieMotionHumanJoints.Angles;
   partner: IAutoMovieMotionHumanJoints.Angles;
   actorPose: IAutoMoviePose;
   partnerPose: IAutoMoviePose;
 }
 
-/** Holds the measured torso poses that give the two grounded figures hip clearance. */
-function stageChest(
+/** Stage the two bodies so the requested regions meet on their exteriors. */
+function stageBearing(
   body: IAutoMovieMotionHumanBody,
+  effector: "forearm" | "chest",
   actor: IAutoMovieMotionHumanPosture,
   partner: IAutoMovieMotionHumanPosture,
-): IChestStaging {
-  // These staged angles separate the hips and heads while the torso surfaces meet.
-  const actorJoints: IAutoMovieMotionHumanJoints.Angles = {
-    spine: [22.007024, 0, 0],
-    chest: [0.417491, 0, 0],
-    neck: [-50, -12, 0],
-  };
-  const partnerJoints: IAutoMovieMotionHumanJoints.Angles = {
-    spine: [-13.992976, 0, 0],
-    chest: [7.596558, 0, 0],
-    neck: [16.410467, 12, 0],
-  };
+): IBearingStaging {
+  // With the elbows at right angles the forearms run past one another.
+  // Hanging arms converge at the wrists when their midpoints coincide.
+  // The torso angles separate the hips and heads while the chests meet.
+  const actorJoints: IAutoMovieMotionHumanJoints.Angles = effector === "forearm"
+    ? { rightLowerArm: [90, 0, 0] }
+    : {
+        spine: [22.007024, 0, 0],
+        chest: [0.417491, 0, 0],
+        neck: [-50, -12, 0],
+      };
+  const partnerJoints: IAutoMovieMotionHumanJoints.Angles = effector === "forearm"
+    ? actorJoints
+    : {
+        spine: [-13.992976, 0, 0],
+        chest: [7.596558, 0, 0],
+        neck: [16.410467, 12, 0],
+      };
   const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
     AutoMovieMotionHumanPosture.prepareDisplay(body);
   return {
