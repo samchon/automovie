@@ -108,7 +108,7 @@ export function prepareHumanCapturePalmReach(
       prepared.jointAxes,
       prepared.restFrames,
       topology,
-      ["rightHand"],
+      ["rightLowerArm", "rightHand"],
     );
   const clamp: IAutoMovieClampPose.IJoints =
     AutoMovieEngineKinematics.prepareClampJointToSkeleton(
@@ -170,17 +170,24 @@ export function prepareHumanCapturePalmReach(
         step: AutoMovieEngineRomTolerance,
         project: (x: readonly number[]): number[] => joints(x).map(clamp).flatMap(angles),
         read: (x: readonly number[]): IAutoMovieFitDigitDescent.IReading => {
-          const placed: IAutoMovieResolvedBone = resolve({
+          const resolved: IAutoMovieResolvedBone[] = resolve({
             skeleton: prepared.skeleton.id,
             root: null,
             joints: joints(x),
-          })[0]!;
+          });
+          const placed: IAutoMovieResolvedBone = resolved[1]!;
           const primary: number[] = markers.flatMap(
             (point: THREE.Vector3, i: number): number[] => point.clone()
               .applyQuaternion(placed.worldRotation)
               .add(placed.worldPosition)
               .sub(goals[i]!).toArray(),
           );
+          // Keep the right elbow lateral to the shoulder in the body's
+          // +Z right frame. A hand pose alone leaves elbow swivel free,
+          // even through the rib cage. Use a one-sided position residual
+          // as in Drake's PositionConstraint, expressed here in metres.
+          // https://github.com/RobotLocomotion/drake/blob/b7e435642eec13fdfa17b15b1c892ede74df4c6b/multibody/inverse_kinematics/position_constraint.cc
+          primary.push(Math.min(0, resolved[0]!.worldPosition.z - shoulder.z));
           return { primary, secondary: [] };
         },
         tolerance: (): number => 0,
