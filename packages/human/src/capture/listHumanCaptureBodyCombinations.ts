@@ -1,4 +1,7 @@
-import type { IAutoMovieSkeleton } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieSkeleton,
+} from "@automovie/interface";
 
 import { captureJointPose } from "./captureJointPose";
 import { curlHumanCaptureFinger } from "./curlHumanCaptureFinger";
@@ -26,7 +29,8 @@ import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
 export function listHumanCaptureBodyCombinations(
   skeleton: Pick<IAutoMovieSkeleton, "bones">,
 ): IHumanCapturePoseEntry[] {
-  const limit = prepareHumanCaptureLimit(skeleton);
+  const limit: ReturnType<typeof prepareHumanCaptureLimit> =
+    prepareHumanCaptureLimit(skeleton);
   return [
     { name: "neutral", joints: [] },
     {
@@ -159,9 +163,7 @@ export function listHumanCaptureBodyCombinations(
       name: "fist",
       joints: [
         captureJointPose("rightLowerArm", 90),
-        ...HUMAN_CAPTURE_RIGHT_FINGERS.flatMap((finger) =>
-          curlHumanCaptureFinger(finger),
-        ),
+        ...HUMAN_CAPTURE_RIGHT_FINGERS.flatMap(curlHumanCaptureFinger),
         ...HUMAN_CAPTURE_RIGHT_THUMB_CURL,
       ],
     },
@@ -182,7 +184,10 @@ export function listHumanCaptureBodyCombinations(
       ],
     },
     ...HUMAN_CAPTURE_RIGHT_FINGERS.map(
-      (finger, index: number): IHumanCapturePoseEntry => ({
+      (
+        finger: readonly AutoMovieHumanoidBone[],
+        index: number,
+      ): IHumanCapturePoseEntry => ({
         name: `finger-curl-${["index", "middle", "ring", "little"][index]!}`,
         joints: [
           captureJointPose("rightLowerArm", 90),

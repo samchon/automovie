@@ -21,7 +21,11 @@ export function prepareHumanCaptureLimit(
 ) => number {
   const byName: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map();
   for (const bone of skeleton.bones) byName.set(bone.bone, bone);
-  return (bone, axis, end): number => {
+  return (
+    bone: AutoMovieHumanoidBone,
+    axis: AutoMovieClinicalAxis,
+    end: "min" | "max",
+  ): number => {
     const range: IAutoMovieAngleRange | null | undefined =
       byName.get(bone)?.constraint?.[axis];
     if (range === null || range === undefined)

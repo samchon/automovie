@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 import { test } from "vitest";
 
 import { prepareHumanSkin } from "../internal/skin-rig/prepareHumanSkin";
@@ -10,7 +11,7 @@ import type { IHumanCaptureBodyFrame } from "./IHumanCaptureBodyFrame";
 import { listHumanCaptureBodyFrames } from "./listHumanCaptureBodyFrames";
 
 test("neutral and oblique close-ups follow the moving views without changing the whole-body cameras", (): void => {
-  const { skeleton } = prepareHumanSkin(
+  const { skeleton }: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
     createHumanSkinTubeMesh(),
     createHumanSkinTubeFrames(),
     { ...createHumanSkinTubeFace(), contact: false },

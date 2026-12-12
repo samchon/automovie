@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstanceUpdateResult,
+  IAutoMovieJointPose,
 } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -11,6 +12,7 @@ import { prepareHumanSkin } from "../internal/skin-rig/prepareHumanSkin";
 import { createHumanSkinTubeFace } from "../internal/test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../internal/test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../internal/test/skin-rig/createHumanSkinTubeMesh";
+import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
 import { listHumanCaptureBodyEntries } from "./listHumanCaptureBodyEntries";
 
 test("combined limit poses use each side's own clinical endpoint", (): void => {
@@ -27,29 +29,43 @@ test("combined limit poses use each side's own clinical endpoint", (): void => {
     if (bone.bone === "rightThumbMetacarpal")
       bone.constraint!.abduction!.max = 24;
   }
-  const entries = listHumanCaptureBodyEntries({ bones });
-  const raised = entries.find(
-    (entry) => entry.name === "arms-overhead-twisted",
+  const entries: IHumanCapturePoseEntry[] = listHumanCaptureBodyEntries({
+    bones,
+  });
+  const raised: IHumanCapturePoseEntry = entries.find(
+    (entry: IHumanCapturePoseEntry): boolean =>
+      entry.name === "arms-overhead-twisted",
   )!;
-  const hips = entries.find(
-    (entry) => entry.name === "hip-flexion-limit-both",
+  const hips: IHumanCapturePoseEntry = entries.find(
+    (entry: IHumanCapturePoseEntry): boolean =>
+      entry.name === "hip-flexion-limit-both",
   )!;
-  const hand = entries.find((entry) => entry.name === "hand-spread")!;
+  const hand: IHumanCapturePoseEntry = entries.find(
+    (entry: IHumanCapturePoseEntry): boolean => entry.name === "hand-spread",
+  )!;
   assert.equal(
-    raised.joints.find((joint) => joint.bone === "leftUpperArm")!.abduction,
+    raised.joints.find(
+      (joint: IAutoMovieJointPose): boolean => joint.bone === "leftUpperArm",
+    )!.abduction,
     156,
   );
   assert.equal(
-    raised.joints.find((joint) => joint.bone === "rightUpperArm")!.abduction,
+    raised.joints.find(
+      (joint: IAutoMovieJointPose): boolean => joint.bone === "rightUpperArm",
+    )!.abduction,
     162,
   );
   assert.equal(
-    hips.joints.find((joint) => joint.bone === "rightUpperLeg")!.flexion,
+    hips.joints.find(
+      (joint: IAutoMovieJointPose): boolean => joint.bone === "rightUpperLeg",
+    )!.flexion,
     127,
   );
   assert.equal(
-    hand.joints.find((joint) => joint.bone === "rightThumbMetacarpal")!
-      .abduction,
+    hand.joints.find(
+      (joint: IAutoMovieJointPose): boolean =>
+        joint.bone === "rightThumbMetacarpal",
+    )!.abduction,
     24,
   );
 });
