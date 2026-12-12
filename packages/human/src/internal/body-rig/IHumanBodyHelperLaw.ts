@@ -5,7 +5,7 @@ import type { HumanBodySegmentName } from "./HumanBodySegmentName";
  * left side; the right side is its mirror image.
  *
  * Positions are in segment terms (`IHumanBodySegment`): `station` along the
- * segment's reference length from its joint, and a radial offset at `angle`
+ * segment from its joint, and a radial offset at `angle`
  * about the axis whose length is `depth` times the distance from the axis to
  * the skin along the same ray. So the helper scales with the segment's length
  * and stands as deep under a thicker skin as under a thinner one.
@@ -27,7 +27,11 @@ export interface IHumanBodyHelperLaw {
    */
   parent: string;
 
-  /** Station along the segment's reference length; 0 at its joint. */
+  /**
+   * Fraction of the reference segment from its joint. For a negative
+   * fraction, reflect the segment about that joint and end the reflected
+   * segment at its first skin intersection if shorter.
+   */
   station: number;
 
   /** Angle of the radial offset about the axis, degrees: 0 anterior, +90 outward. */

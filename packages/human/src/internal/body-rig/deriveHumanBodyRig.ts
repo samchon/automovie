@@ -117,6 +117,24 @@ export function deriveHumanBodyRig(props: {
   const helpers: IAutoMovieHelperBone[] = [];
   const drivers: IAutoMovieHelperDriver[] = [];
   const segments = {} as IHumanBodyRig["segments"];
+  const reflected: Map<AutoMovieHumanoidBone, number> = new Map();
+  // Reverse stations have no distal joint behind them. Intersect the
+  // reflected segment with the skin once per bone. This preserves a
+  // fraction of the available span even when the heel is very short.
+  // See the measurement and station scaling in metahuman-body-rig.md.
+  function reverseLength(seg: IHumanBodySegment): number {
+    const cached: number | undefined = reflected.get(seg.bone);
+    if (cached !== undefined) return cached;
+    const distance: number = castHumanSkinRay(
+      props.positions,
+      props.indices,
+      seg.origin,
+      scale(seg.along, -1),
+    );
+    const length: number = Math.min(seg.reference, distance);
+    reflected.set(seg.bone, length);
+    return length;
+  }
   for (const side of SIDES) {
     const segs: Record<HumanBodySegmentName, IHumanBodySegment> =
       deriveHumanBodySegments(jointOf, side);
@@ -137,13 +155,16 @@ export function deriveHumanBodyRig(props: {
       new Map();
     for (const law of helperLaws) {
       const seg: IHumanBodySegment = segs[law.segment];
-      const station: number = law.station * seg.reference;
+      const station: number = law.station *
+        (law.station < 0 ? reverseLength(seg) : seg.reference);
       let position: AutoMovieVector3Tuple;
       let radial: number = 0;
       if (law.depth > 0) {
-        const foot: AutoMovieVector3Tuple =
-          insideStation(seg, station, props.positions, props.indices) ??
-          fail(`deriveHumanBodyRig: ${name(law.name)}'s ${law.segment} joint lies outside the skin`);
+        const foot: AutoMovieVector3Tuple = along(seg, station);
+        if (!isInsideHumanSkin(props.positions, props.indices, foot))
+          throw new Error(
+            `deriveHumanBodyRig: ${name(law.name)}'s ${law.segment} station lies outside the skin`,
+          );
         const angle: number = law.angle / DEG;
         const ray: AutoMovieVector3Tuple = unit(
           add(scale(seg.anterior, Math.cos(angle)), scale(seg.outward, Math.sin(angle))),
@@ -461,35 +482,6 @@ function along(seg: IHumanBodySegment, s: number): AutoMovieVector3Tuple {
     seg.origin[2] + seg.along[2] * s,
   ];
 }
-
-/**
- * Where a helper's ray starts: the axis point at its station, drawn toward
- * the segment's joint until it lies inside the skin, or null when even the
- * joint lies outside.
- *
- * Basis: Own. MetaHuman measures each helper from the axis point at its
- * station, and every such point lies inside MetaHuman's skin (a parity test
- * along three directions, one archetype at one Human's proportions), so the
- * law reproduces MetaHuman's places. A station beyond the segment's span can
- * leave a leaner body's skin: on F1, 0.28 of the foot's length behind the
- * ankle along the foot's axis lies behind the Achilles tendon. The joint
- * itself lies inside every body, so the drawn point always exists; it is
- * searched in 64 equal steps of the station's distance.
- */
-function insideStation(
-  seg: IHumanBodySegment,
-  s: number,
-  positions: ArrayLike<number>,
-  indices: ArrayLike<number>,
-): AutoMovieVector3Tuple | null {
-  for (let k: number = 0; k <= INSIDE_STEPS; ++k) {
-    const point: AutoMovieVector3Tuple = along(seg, (s * (INSIDE_STEPS - k)) / INSIDE_STEPS);
-    if (isInsideHumanSkin(positions, indices, point)) return point;
-  }
-  return null;
-}
-
-const INSIDE_STEPS: number = 64;
 
 function frameOf(bone: IAutoMovieResolvedBone): IFrame {
   return {

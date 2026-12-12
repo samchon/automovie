@@ -42,7 +42,12 @@ interface IBody {
   body: IHumanBodyRig;
 }
 
-function build(scale: number, width: number = 0.5, law?: IHumanBodyHelperLaw): IBody {
+function build(
+  scale: number,
+  width: number = 0.5,
+  law?: IHumanBodyHelperLaw,
+  height: number = 2,
+): IBody {
   // Scale the prepared skeleton itself. Reconstructing one from scaled input
   // frames would keep the skeleton's fixed 15 mm clavicle rise at both sizes.
   const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
@@ -63,7 +68,7 @@ function build(scale: number, width: number = 0.5, law?: IHumanBodyHelperLaw): I
       restBones,
       restFrames: rig.restFrames,
       jointAxes: rig.jointAxes,
-      positions: box(width * scale, 2 * scale, scale),
+      positions: box(width * scale, height * scale, scale),
       indices: INDICES,
       ...(law === undefined ? {} : { helpers: [law], drivers: [], weights: [] }),
     }),
@@ -121,6 +126,29 @@ test("the arm station follows bone length and the radial offset follows skin dep
       assert.ok(Math.abs(offset.x - width / 2) < 1e-12);
       assert.ok(Math.abs(offset.y + 0.12) < 1e-12);
       assert.ok(Math.abs(offset.z - (helper.bone === "leftUpperArmFront" ? -0.07 : 0.07)) < 1e-12);
+    }
+  }
+});
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation The skin behind a joint can end before a reflected segment reaches its full length. A surface station must preserve the fraction of the available span.
+ * @evidence contracts/development/testing.md#behavioral-verification Place a helper three quarters of the way behind each arm joint. Move the box ceiling from beyond the reflected segment to its midpoint without altering the skeleton.
+ * @evidence contracts/development/testing.md#independent-expectations The arm descends 240 mm and moves 140 mm outwards. A ceiling 120 mm above its origin halves the available interval. The helper must rise 90 mm instead of 180 mm, with half the inward travel and unchanged transverse depth.
+ */
+test("a proximal helper uses the part of the reflected segment inside the skin", (): void => {
+  const law: IHumanBodyHelperLaw = {
+    name: "UpperArmFront", metahuman: "synthetic", segment: "upperArm",
+    parent: "bone", station: -0.75, angle: 0, depth: 0.5,
+    axes: [1, 0, 0, 0, 1, 0], twistSwing: null,
+  };
+  for (const [height, fraction] of [[2, 1], [1.46, 0.5]] as const) {
+    const { body }: IBody = build(1, 0.5, law, height);
+    for (const helper of body.helpers) {
+      const p: IAutoMovieVector3 = helper.rest.translation;
+      const sign: number = helper.bone === "leftUpperArmFront" ? 1 : -1;
+      assert.ok(Math.abs(p.x - 0.25) < 1e-12);
+      assert.ok(Math.abs(p.y - 0.18 * fraction) < 1e-12, `rise ${p.y} m`);
+      assert.ok(Math.abs(p.z - sign * 0.105 * fraction) < 1e-12);
     }
   }
 });
