@@ -61,6 +61,37 @@ function createContactView(): IContactView {
 }
 
 /**
+ * @evidence contracts/development/common.md#meaningful-documentation Both arms return to the sides of the trunk in frontal adduction.
+ * @evidence contracts/development/testing.md#behavioral-verification Seek the rendered contact view and read the shoulder and elbow centres in the same world frame.
+ * @evidence contracts/development/testing.md#independent-expectations Kapandji, The Shoulder, Fig. 4, defines the frontal endpoint with the humeri vertical. Each elbow must therefore have zero horizontal offset from its shoulder. One nanometre allows for floating-point joint composition.
+ */
+test("frontal adduction keeps both elbows below their own shoulders", async (): Promise<void> => {
+  const { matrix, instance }: IContactView = createContactView();
+  try {
+    const frame: number = matrix.instants!.findIndex(
+      (instant: IAutoMovieCaptureInstant): boolean =>
+        instant.label === "arms-adducted | front",
+    );
+    assert.ok(frame >= 0);
+    await matrix.seek(frame);
+    for (const side of ["left", "right"] as const) {
+      const shoulder: THREE.Vector3 = instance.model.bones
+        .get(`${side}UpperArm`)!.getWorldPosition(new THREE.Vector3());
+      const elbow: THREE.Vector3 = instance.model.bones
+        .get(`${side}LowerArm`)!.getWorldPosition(new THREE.Vector3());
+      const delta: THREE.Vector3 = elbow.sub(shoulder);
+      assert.ok(delta.y < 0);
+      assert.ok(
+        Math.hypot(delta.x, delta.z) < 1e-9,
+        `${side} arm offset ${delta.toArray()}`,
+      );
+    }
+  } finally {
+    matrix.dispose();
+  }
+});
+
+/**
  * @evidence contracts/development/common.md#meaningful-documentation A missing focus must not reuse a previous camera target.
  * @evidence contracts/development/testing.md#behavioral-verification A view loses its hips anchor after a successful seek.
  * @evidence contracts/development/testing.md#independent-expectations The neutral view frames the hips and must name that unavailable joint.

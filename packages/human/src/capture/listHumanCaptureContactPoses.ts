@@ -17,8 +17,9 @@ import type { IHumanCaptureContactPose } from "./IHumanCaptureContactPose";
  * the cheek, the chin to the chest, the jaw closed and open, a full blink and
  * each viseme the skin carries, including silence at rest.
  *
- * Deep flexions and adductions take the prepared rig's own limits, so the
- * matrix follows the rig. A one-sided pose moves the right side.
+ * Deep flexions and cross-body adductions take the prepared rig's own limits.
+ * Frontal adduction ends at clinical zero with the arms beside the trunk.
+ * A one-sided pose moves the right side.
  *
  * Every pose declares the contacts of rest as touches: the lips on each
  * other, the lid margins over the globes, the tongue on the teeth, the gums
@@ -139,9 +140,12 @@ export function listHumanCaptureContactPoses(
     },
     {
       name: "arms-adducted",
+      // Kapandji, The Shoulder, Fig. 4. The trunk stops frontal adduction
+      // at anatomical neutral. Further adduction requires flexion or extension.
+      // https://graphics.cs.cmu.edu/nsp/course/16899-s16/papers/Kapandji.pdf
       joints: [
-        captureJointPose("leftUpperArm", 0, limit("leftUpperArm", "abduction", "min"), 0),
-        captureJointPose("rightUpperArm", 0, limit("rightUpperArm", "abduction", "min"), 0),
+        captureJointPose("leftUpperArm", 0, 0, 0),
+        captureJointPose("rightUpperArm", 0, 0, 0),
       ],
       expression: {},
       declarations: [...rest, ...sides(adduction)],
