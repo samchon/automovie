@@ -45,6 +45,13 @@ import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidV
  * columns turn round the end within one column's clock, and a full collar
  * fanned them into a facet as wide as its reach.
  *
+ * At each recessed end the two sides share a column. Viewed along the
+ * crease, its strip leaves the rim along the exterior angle bisector of
+ * the two sampled edges. The smooth loop's normal alone can run outside
+ * this narrow wedge and fold the first strip through the opposite side.
+ * The end column returns to the host with no change of position or slope
+ * at the outer ring.
+ *
  * @param host The host read in the port's chart.
  * @param curve The port curve, one column per address.
  * @param widths The rings' distances, mm, increasing.
@@ -307,6 +314,37 @@ export function collarConstructionPortRings(
     }
     rims.push(rim);
   }
+  // Clipper2 bisects the unit edge normals for a miter join (Angus
+  // Johnson, Boost Software License 1.0, algorithm reference only).
+  // https://github.com/AngusJohnson/Clipper2/blob/4be4655694d7e15e76ac6bfe9024fa534eed3428/CPP/Clipper2Lib/src/clipper.offset.cpp#L258-L271
+  // In the section square to the crease this is the sum of the unit
+  // rays from the adjacent samples to the tip. Keep the collar's reach
+  // instead of extending the miter to the offset lines' intersection.
+  if (n % 4 === 0 && points.length > 1)
+    for (const k of [n / 4, 3 * n / 4]) {
+      if (turns[k]!.t === 0) continue;
+      const tip: AutoMovieVector3Tuple = rims[k]!;
+      function section(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+        const ray: AutoMovieVector3Tuple = V.sub(point, tip);
+        return V.sub(ray, V.scale(crease!, V.dot(ray, crease!)));
+      }
+      const left: AutoMovieVector3Tuple | null = V.unit(section(rims[k - 1]!));
+      const right: AutoMovieVector3Tuple | null = V.unit(section(rims[k + 1]!));
+      const end: AutoMovieVector3Tuple = section(points.at(-1)![k]!);
+      const forward: AutoMovieVector3Tuple | null = V.unit(end);
+      if (left === null || right === null || forward === null) continue;
+      const bisector: AutoMovieVector3Tuple = V.scale(V.add(left, right), -1);
+      const run: number = V.dot(bisector, forward);
+      if (run <= 0) continue;
+      const slope: AutoMovieVector3Tuple = V.sub(V.scale(bisector, 1 / run), forward);
+      const span: number = V.norm(end);
+      // The cubic with this initial slope and zero end slope and offsets.
+      for (let r: number = 0; r + 1 < points.length; ++r) {
+        const ring: AutoMovieVector3Tuple[] = points[r]!;
+        const distance: number = V.dot(V.sub(ring[k]!, tip), forward);
+        ring[k] = V.add(ring[k]!, V.scale(slope, distance * (1 - distance / span) ** 2));
+      }
+    }
   return { success: true, value: { charts, points, rims } };
 }
 
