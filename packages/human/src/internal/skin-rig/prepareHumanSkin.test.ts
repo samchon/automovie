@@ -11,6 +11,7 @@ import type {
   IAutoMovieHumanSkinInstanceSnapshot,
   IAutoMovieHumanSkinPoint,
   IAutoMovieHumanSkinPreparationStage,
+  IAutoMovieHumanToothPlacement,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkin,
@@ -948,30 +949,46 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   /**
    * @evidence contracts/development/common.md#meaningful-documentation Check the dense tube's geometry, physical aliases, bindings and morph deltas independently.
    * @evidence contracts/development/testing.md#behavioral-verification The real preparation runs on fixed tubes, frames and face landmarks with contact enabled.
-   * @evidence contracts/development/testing.md#independent-expectations The input tubes give the expected rest coordinates before preparation. SHA-256 values pin the remaining outputs at the documented quantization.
+   * @evidence contracts/development/testing.md#independent-expectations The input tubes give the rest coordinates. The central incisor and the resolved jaw pivot determine the opening radius. SHA-256 values pin the remaining outputs at the documented quantization.
    */
   test("dense tube preparation reproduces its pinned outputs", (): void => {
     // Normals and physical vertices were pinned at a784225a94,
     // before #5085 replaced its object code with typed arrays. The bone
     // indices and weights record #5090's MPFB2 head and jaw binding. Targets
-    // include #5092's viseme residuals and #5094's single-joint contacts.
-    // Integer values hash exactly. The remaining
-    // floats hash after rounding to 1e-9 (1e-7 for weights). The
-    // target digest is taken from the dense form with the filter below.
+    // use the lower incisors after bite clearance (#5122), including the
+    // resulting jaw, speech and single-joint head contact deltas. Integer
+    // values hash exactly. Round normals and deltas to 1e-9 and weights
+    // to 1e-7 before hashing.
     const tube: ReturnType<typeof createHumanSkinTubeMesh> =
       createHumanSkinTubeMesh();
     const rest: number[] = Array.from(tube.positions);
+    const face: ReturnType<typeof createHumanSkinTubeFace> =
+      createHumanSkinTubeFace();
     const progress: string[] = [];
     const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
       tube,
       createHumanSkinTubeFrames(),
       {
-        ...createHumanSkinTubeFace(),
+        ...face,
         onContactProgress: (part: string): void => {
           progress.push(part);
         },
       },
     );
+    // The incisor pair is symmetric. Its midpoint lies on the midline
+    // at either central incisor's sagittal edge, in millimetres.
+    const incisor: IAutoMovieHumanToothPlacement = face.mouth.teeth.find(
+      (tooth: IAutoMovieHumanToothPlacement): boolean =>
+        tooth.name === "lower.right.centralIncisor",
+    )!;
+    const pivot: IAutoMovieVector3 = prepared.restBones.find(
+      (bone: IAutoMovieResolvedBone): boolean => bone.bone === "jaw",
+    )!.worldPosition;
+    const reach: number = Math.hypot(
+      incisor.neck[0] + incisor.axis[0] * incisor.crown.height - pivot.x * 1000,
+      incisor.neck[1] + incisor.axis[1] * incisor.crown.height - pivot.y * 1000,
+    );
+    assert.ok(Math.abs(prepared.jaw.reach - reach) < 1e-9);
     assert.deepEqual(progress.slice(0, 2), ["regions", "fields"]);
     assert.equal(progress.at(-1), "pairs");
     assert.ok(progress.includes("bake.rightLowerArm"));
@@ -1029,7 +1046,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         physical:
           "678b0d265c8a7bfdb5c30fee45e046289917306f3966c12998dd77fa12cb4632",
         targets:
-          "4d531f218da2bafc6635b4db44120b4644a41e3725e5d2581647385b254c253f",
+          "42ef22c512ce3e42d676fa8927f15127539201d0205e0ec222b6bed2a2febbfb",
       },
     );
   });
