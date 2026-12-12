@@ -254,6 +254,28 @@ describe("prepareImplicitContact", () => {
     assert.equal(project(posed, apart.skin(posed)).vertices.length, 0);
   });
 
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation Skinning can move a surface across the bisector of two disjoint fields without reaching the other skin.
+   * @evidence contracts/development/testing.md#behavioral-verification Move the lower tube seven millimetres toward the upper one without moving its carrier. Repeat after rotating the whole assembly by 45 degrees, where the world boxes overlap.
+   * @evidence contracts/development/testing.md#independent-expectations The gap starts at ten millimetres. Three millimetres remain after skinning, well beyond the requested clearance. A rigid turn preserves that separation.
+   */
+  test("keeps a displaced vertex in the free gap between disjoint capsules", (): void => {
+    const project = apart.prepare();
+    for (const angle of [0, Math.PI / 4]) {
+      const q: IAutoMovieQuaternion = turn([1, 0, 0], angle);
+      const posed: IAutoMovieResolvedBone[] = [
+        bone([0, 0, 0], q),
+        bone(rotate(q, [0, 0, 0.07]), q),
+      ];
+      const positions: Float64Array = apart.skin(posed);
+      const shift: number[] = rotate(q, [0, 0, 0.007]);
+      for (let i: number = 0; i < positions.length / 2; ++i)
+        positions[i] = positions[i]! + shift[i % 3]!;
+      assert.equal(apart.crossings(positions), 0);
+      assert.equal(project(posed, positions).vertices.length, 0);
+    }
+  });
+
   for (const [depth, angle] of [
     [0.006, 0],
     [0.012, 0.3],

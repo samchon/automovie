@@ -12,7 +12,7 @@ import { prepareImplicitGrid } from "./prepareImplicitGrid";
 /**
  * Prepare the contact projection of implicit skinning: posed vertices of one
  * region that another region's field invades move out onto the two fields'
- * crease, so the regions meet without crossing.
+ * crease. This constrains vertices, not the chords of a coarse triangulation.
  *
  * Derived: Vaillant et al. 2013, sections 3 to 5. Each region's field rides
  * the bone that carries it rigidly. A vertex the union of the fields invades
@@ -23,10 +23,8 @@ import { prepareImplicitGrid } from "./prepareImplicitGrid";
  *
  * Own: a vertex of region A moves by Newton steps on
  * `d(x) = F(x) - f_A(x)` down to `max(d_rest, -c |grad d|)`, `d_rest` being
- * its value at rest and `c` the clearance. The crease alone separates the two
- * sides, so neither region's fitting error can carry one side across the
- * other; stopping `c` short of it, to first order, keeps the two
- * tessellations' chords apart while the regions still read as touching. A
+ * its value at rest and `c` the clearance. Stopping `c` short of the shared
+ * crease, to first order, leaves room for both tessellations' chords. A
  * vertex already past the crease at rest, as near a joint the two fields
  * share, holds its rest value instead, so the rest pose moves nothing and the
  * move grows continuously from zero. The result depends on the pose alone.
@@ -150,6 +148,75 @@ export function prepareImplicitRegions(
       return highest - mine;
     };
 
+    // A field's compact support extends into free space. Its bisector with
+    // another field can therefore cut the skinned surface before contact.
+    // Test the skinned members against the three axes carried by each region.
+    // A gap wider than both margins on any one axis separates the two skins.
+    // Derived from FCL's k-DOP interval overlap test:
+    // https://github.com/flexible-collision-library/fcl/blob/be0f1b9b7ef219cecf5f5611c5a79e8577580e13/include/fcl/math/bv/kDOP-inl.h
+    const slabs: Float64Array = new Float64Array(6 * regionCount);
+    const candidates: number[][] = regions.map((): number[] => []);
+    const gap: number = 2 * clearance;
+
+    /** Both parts use the same origin, so their common translation cancels. */
+    function onAxes(
+      q: IAutoMovieQuaternion,
+      positions: ArrayLike<number>,
+      v: number,
+    ): void {
+      rotate(
+        -q.x,
+        -q.y,
+        -q.z,
+        q.w,
+        positions[3 * v]!,
+        positions[3 * v + 1]!,
+        positions[3 * v + 2]!,
+        point,
+      );
+    }
+
+    function bound(r: number, positions: ArrayLike<number>): void {
+      const q: IAutoMovieQuaternion = turns[r]!;
+      const start: number = 6 * r;
+      slabs.fill(Infinity, start, start + 3);
+      slabs.fill(-Infinity, start + 3, start + 6);
+      for (const v of lists[r]!) {
+        onAxes(q, positions, v);
+        for (let k: number = 0; k < 3; ++k) {
+          const i: number = start + k;
+          slabs[i] = Math.min(slabs[i]!, point[k]!);
+          slabs[i + 3] = Math.max(slabs[i + 3]!, point[k]!);
+        }
+      }
+      for (let i: number = start; i < start + 3; ++i) {
+        slabs[i] = slabs[i]! - gap;
+        slabs[i + 3] = slabs[i + 3]! + gap;
+      }
+    }
+
+    /** Each set bit denotes a plane all members so far lie outside. */
+    function separates(
+      frame: number,
+      test: number,
+      positions: ArrayLike<number>,
+    ): boolean {
+      // A field-only obstacle has no skinned samples to rule out contact.
+      if (!lists[frame]!.length || !lists[test]!.length) return false;
+      const q: IAutoMovieQuaternion = turns[frame]!;
+      let outside: number = 0b111111;
+      for (const v of lists[test]!) {
+        onAxes(q, positions, v);
+        for (let k: number = 0; k < 3; ++k) {
+          const i: number = 6 * frame + k;
+          if (point[k]! >= slabs[i]!) outside &= ~(1 << k);
+          if (point[k]! <= slabs[i + 3]!) outside &= ~(1 << (3 + k));
+        }
+        if (outside === 0) return false;
+      }
+      return true;
+    }
+
     const overlap = (a: number, b: number): boolean => {
       for (let k: number = 0; k < 3; ++k)
         if (
@@ -226,7 +293,19 @@ export function prepareImplicitRegions(
       const moved: number[] = [];
       const displacement: number[] = [];
 
-      for (const self of needed)
+      for (const r of needed) {
+        candidates[r]!.length = 0;
+        bound(r, positions);
+      }
+      for (const a of needed)
+        for (const b of active[a]!) {
+          if (b < a || separates(a, b, positions) || separates(b, a, positions))
+            continue;
+          candidates[a]!.push(b);
+          candidates[b]!.push(a);
+        }
+      for (const self of needed) {
+        if (candidates[self]!.length === 0) continue;
         for (const v of lists[self]!) {
           const rest: number = restExcess[v]!;
           const x0: number = positions[3 * v]!;
@@ -234,7 +313,7 @@ export function prepareImplicitRegions(
           const z0: number = positions[3 * v + 2]!;
           by.length = 0;
           let cap: number = Infinity;
-          for (const r of active[self]!) {
+          for (const r of candidates[self]!) {
             if (!contains(posedBounds, 6 * r, x0, y0, z0)) continue;
             by.push(r);
             cap = Math.min(cap, regions[r]!.radius / 4);
@@ -267,6 +346,7 @@ export function prepareImplicitRegions(
           moved.push(v);
           displacement.push(x - x0, y - y0, z - z0);
         }
+      }
       const order: number[] = moved
         .map((_: number, index: number): number => index)
         .sort((i: number, j: number): number => moved[i]! - moved[j]!);

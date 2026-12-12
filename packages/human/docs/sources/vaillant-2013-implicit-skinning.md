@@ -22,8 +22,8 @@ Paper copyright ACM, posted by the authors for personal use. The authors' refere
 ## Use in AutoMovie
 
 - Union composition only; the gradient-based operators are not used.
-- Only contact is resolved: a vertex another region's field invades moves to the crease where the two fields are equal, which is where the union's gradient-angle stop halts it. The per-vertex surface tracking, tangential relaxation and smoothing are not used.
-- Each side stops a small clearance short of the crease, so the two tessellations' chords never cross on it, and a vertex already past the crease at rest, as near a joint, holds its rest relation, so the rest pose moves nothing.
+- The bisector of two compact fields can pass through empty space. After the field boxes overlap, test intervals of the skinned members along the rest axes transported by each carrier, following [FCL's k-DOP overlap test](https://github.com/flexible-collision-library/fcl/blob/be0f1b9b7ef219cecf5f5611c5a79e8577580e13/include/fcl/math/bv/kDOP-inl.h). A gap wider than both clearances on any axis rules out contact. A field with no skinned members still acts as an obstacle.
+- Both regions project toward the same crease of the max union. Each side stops one clearance short of the crease. A joint already overlapping at rest keeps its rest field difference. A rigid field's surface can diverge from blended skin, so stopping one side on the partner's rigid surface can leave crossings. These vertex constraints give no guarantee about the chords of adjacent triangles. Per-vertex surface tracking, tangential relaxation and smoothing remain unimplemented.
 - Only a segment end that is a joint with a neighbouring region is culled and closed; a free end keeps its vertices.
 - Each frame is projected from the geometric skinning of the same pose, so the result depends on the pose alone.
 - A part bending within itself, or touching itself, is outside the method: its field is rigid with one bone.

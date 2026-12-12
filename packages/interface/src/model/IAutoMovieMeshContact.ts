@@ -5,12 +5,13 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * Where a skinned mesh's regions meet one another under a pose, resolved by
  * implicit skinning's contact (Vaillant et al. 2013): each region's field
  * rides its carrier bone rigidly from rest, and per pose the vertices of a
- * listed pair that the partner's field invades move onto the crease where the
- * two fields are equal, `clearance` short of it.
+ * listed pair move toward the crease where both fields meet. The projection
+ * skips pairs whose skinned bounds are separated beyond both margins along
+ * any axis of either carrier's transported rest frame.
  *
  * The move is applied as a sparse displacement of the rest positions,
  * carried back from the posed shift by the inverse of skinning's linear part
- * at each moved vertex, so the skinned result lands exactly on the crease.
+ * at each moved vertex, so the skinned result lands at the projected point.
  * It depends on the pose alone.
  */
 export interface IAutoMovieMeshContact {
