@@ -593,16 +593,15 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.equal(a.poseRevision, revBefore);
     const declared = new Set((prepared.skeleton.helpers ?? []).map((h) => h.bone));
     assert.ok(declared.has("tongueTip"));
-    const undeclared = (
-      ["leftUpperLid", "rightUpperLid", "leftLowerLid", "rightLowerLid"] as const
-    ).find((bone) => !declared.has(bone));
-    if (undeclared !== undefined) {
-      const undeclaredHelper = a.patch({
-        helpers: [{ bone: undeclared, flexion: 10, abduction: null, twist: null }],
-      });
-      assert.equal(undeclaredHelper.success, false);
-      assert.equal(a.poseRevision, revBefore);
-    }
+    // This fixture has no eye pieces from which to derive lid helpers.
+    assert.equal(declared.has("leftUpperLid"), false);
+    const undeclaredHelper = a.patch({
+      helpers: [
+        { bone: "leftUpperLid", flexion: 10, abduction: null, twist: null },
+      ],
+    });
+    assert.equal(undeclaredHelper.success, false);
+    assert.equal(a.poseRevision, revBefore);
 
     // Zero warm anatomy generations or bind preparations across all updates.
     assert.equal(a.stats.anatomyGenerations, 0);
@@ -936,22 +935,31 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   /**
    * @evidence contracts/development/common.md#meaningful-documentation Check the dense tube's geometry, physical aliases, bindings and morph deltas independently.
    * @evidence contracts/development/testing.md#behavioral-verification The real preparation runs on fixed tubes, frames and face landmarks with contact enabled.
-   * @evidence contracts/development/testing.md#independent-expectations SHA-256 values pin the measured baseline at the documented quantization. The other tests establish the geometry and pose invariants behind the hashes.
+   * @evidence contracts/development/testing.md#independent-expectations The input tubes give the expected rest coordinates before preparation. SHA-256 values pin the remaining outputs at the documented quantization.
    */
   test("dense tube preparation reproduces its pinned outputs", (): void => {
-    // Positions, normals and physical vertices were pinned at a784225a94,
+    // Normals and physical vertices were pinned at a784225a94,
     // before #5085 replaced its object code with typed arrays. The bone
     // indices and weights record #5090's MPFB2 head and jaw binding. Targets
     // include #5092's viseme residuals and #5094's single-joint contacts.
-    // Integers and copied positions hash exactly;
-    // computed floats hash after rounding to 1e-9 (1e-7 for weights). The
+    // Integer values hash exactly. The remaining
+    // floats hash after rounding to 1e-9 (1e-7 for weights). The
     // target digest is taken from the dense form with the filter below.
+    const tube: ReturnType<typeof createHumanSkinTubeMesh> =
+      createHumanSkinTubeMesh();
+    const rest: number[] = Array.from(tube.positions);
     const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-      createHumanSkinTubeMesh(),
+      tube,
       createHumanSkinTubeFrames(),
       createHumanSkinTubeFace(),
     );
     const mesh: IAutoMovieMesh = prepared.bodyMesh;
+    assert.equal(mesh.positions.length, rest.length);
+    for (let i: number = 0; i < rest.length; ++i)
+      assert.ok(
+        Math.abs(mesh.positions[i]! - rest[i]!) < 1e-12,
+        `Rest coordinate ${i} changed by at least 1e-12 m`,
+      );
     const rounded = (values: readonly number[], step: number): number[] =>
       values.map((value: number): number => Math.round(value / step));
     const digest = (values: readonly number[]): string =>
@@ -975,7 +983,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.deepEqual(
       {
         vertices: mesh.positions.length / 3,
-        positions: digest(mesh.positions),
         normals: digest(rounded(mesh.normals!, 1e-9)),
         boneIndices: digest(mesh.skin!.boneIndices),
         weights: digest(rounded(mesh.skin!.weights, 1e-7)),
@@ -984,8 +991,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       },
       {
         vertices: 11128,
-        positions:
-          "2f579483e597b23dc14c2d3ebff685cf7d472ab05070b6b4ec0b4265d07fb1dc",
         normals:
           "08ff8bb2869d814926bff466792c0b7d4c1e0b2445565c79524c64b26ffcf9d4",
         boneIndices:
