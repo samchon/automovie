@@ -1,12 +1,12 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 
 import type { IHumanSelfContactPair } from "./IHumanSelfContactPair";
 import { judgeHumanSelfContact } from "./judgeHumanSelfContact";
 
-describe("judgeHumanSelfContact", () => {
+describe("judgeHumanSelfContact", (): void => {
   const pair = (
     a: string,
     b: string,
@@ -22,7 +22,12 @@ describe("judgeHumanSelfContact", () => {
   });
   const give: number = AutoMovieEngineFilmTolerance.SELF;
 
-  it("admits a press within the skin's give and no deeper", () => {
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation Presses at and above the limit bracket the allowed depth.
+   * @evidence contracts/development/testing.md#behavioral-verification Judge two crossings, one with its declaration in reverse order.
+   * @evidence contracts/development/testing.md#independent-expectations The film allows exactly the skin's give. One percent extra exceeds it.
+   */
+  it("admits a press within the skin's give and no deeper", (): void => {
     const verdicts = judgeHumanSelfContact(
       [pair("a", "b", 3, give), pair("c", "d", 3, give * 1.01)],
       [
@@ -36,7 +41,12 @@ describe("judgeHumanSelfContact", () => {
     );
   });
 
-  it("admits a touch without crossing and refuses one that crosses", () => {
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation A declared touch allows no crossing.
+   * @evidence contracts/development/testing.md#behavioral-verification Feed the judge a touch and a shallow penetration with the same declaration kind.
+   * @evidence contracts/development/testing.md#independent-expectations Even a tenth of a millimetre of penetration violates a touch.
+   */
+  it("admits a touch without crossing and refuses one that crosses", (): void => {
     const verdicts = judgeHumanSelfContact(
       [pair("a", "b", 0, 0), pair("c", "d", 1, 1e-4)],
       [
@@ -50,7 +60,12 @@ describe("judgeHumanSelfContact", () => {
     );
   });
 
-  it("calls an undeclared crossing a defect and an undeclared touch contact", () => {
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation Undeclared contact and self-crossing have different outcomes.
+   * @evidence contracts/development/testing.md#behavioral-verification Judge both measurements with no declarations.
+   * @evidence contracts/development/testing.md#independent-expectations A crossing requires an allowed press. Proximity alone needs no permission.
+   */
+  it("calls an undeclared crossing a defect and an undeclared touch contact", (): void => {
     const verdicts = judgeHumanSelfContact(
       [pair("a", "a", 1, 1e-4), pair("a", "b", 0, 0)],
       [],
@@ -64,7 +79,12 @@ describe("judgeHumanSelfContact", () => {
     );
   });
 
-  it("lists declared pairs that never met as apart, the press kept over a touch", () => {
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation Absent contacts keep one declaration per unordered pair.
+   * @evidence contracts/development/testing.md#behavioral-verification Judge an empty measurement with reversed duplicates and a self-pair.
+   * @evidence contracts/development/testing.md#independent-expectations Both pairs are apart. The press subsumes the touch and neither has a measured witness.
+   */
+  it("lists declared pairs that never met as apart, the press kept over a touch", (): void => {
     const verdicts = judgeHumanSelfContact(
       [],
       [

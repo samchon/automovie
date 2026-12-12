@@ -1,11 +1,11 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 
 import type { IHermiteField } from "./IHermiteField";
 import { evaluateHermiteField } from "./evaluateHermiteField";
 import { fitHermiteField } from "./fitHermiteField";
 
-describe("fitHermiteField", () => {
+describe("fitHermiteField", (): void => {
   // Fibonacci points on a sphere of radius 0.05 m, normals outward.
   const radius: number = 0.05;
   const count: number = 40;
@@ -22,7 +22,12 @@ describe("fitHermiteField", () => {
   const field: IHermiteField = fitHermiteField(centres, normals)!;
   const gradient: Float64Array = new Float64Array(3);
 
-  it("interpolates zero and the normal at every centre", () => {
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation Every sample on the sphere constrains both value and gradient.
+   * @evidence contracts/development/testing.md#behavioral-verification Evaluate the fitted field at all forty input centres.
+   * @evidence contracts/development/testing.md#independent-expectations The surface has zero distance and radial unit normals. A picometre in value and ten parts per billion in gradient allow for roundoff in the dense solve.
+   */
+  it("interpolates zero and the normal at every centre", (): void => {
     for (let k: number = 0; k < count; ++k) {
       const value: number = evaluateHermiteField(
         field,
@@ -37,12 +42,22 @@ describe("fitHermiteField", () => {
     }
   });
 
-  it("is negative inside and positive outside", () => {
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation The sign separates the interior and exterior of a closed sphere.
+   * @evidence contracts/development/testing.md#behavioral-verification Sample the fitted field at the origin and twice the radius.
+   * @evidence contracts/development/testing.md#independent-expectations Outward normals make the centre negative and the exterior point positive.
+   */
+  it("is negative inside and positive outside", (): void => {
     assert.ok(evaluateHermiteField(field, 0, 0, 0, gradient) < 0);
     assert.ok(evaluateHermiteField(field, 0, 2 * radius, 0, gradient) > 0);
   });
 
-  it("matches its gradient by central differences", () => {
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation Test all three gradient components inside and outside the sphere.
+   * @evidence contracts/development/testing.md#behavioral-verification Evaluate each point and offsets one micrometre to either side along each axis.
+   * @evidence contracts/development/testing.md#independent-expectations Central differences use field values alone. The step is one fifty-thousandth of the radius, so a one-part-per-million allowance covers its quadratic error and cancellation.
+   */
+  it("matches its gradient by central differences", (): void => {
     const step: number = 1e-6;
     for (const point of [
       [0.01, 0.02, -0.03],
