@@ -23,6 +23,7 @@ import { createHumanSkinTubeMesh } from "../internal/test/skin-rig/createHumanSk
 import { buildHumanCaptureContactMatrix } from "./buildHumanCaptureContactMatrix";
 
 interface IContactView {
+  camera: THREE.PerspectiveCamera;
   matrix: IAutoMovieRenderDrawScene;
   instance: IAutoMovieRenderModelInstance;
   prepared: IAutoMovieHumanPreparedSkin;
@@ -44,21 +45,58 @@ function createContactView(): IContactView {
   root.add(instance.model.object);
   const scene: THREE.Scene = new THREE.Scene();
   scene.add(root);
+  root.updateMatrixWorld(true);
+  const bounds: THREE.Box3 = new THREE.Box3().setFromObject(root);
+  const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(35, 1);
   const matrix: IAutoMovieRenderDrawScene = buildHumanCaptureContactMatrix({
     person: "tube",
     prepared,
     instance,
     root,
     scene,
-    camera: new THREE.PerspectiveCamera(),
+    camera,
+    centre: bounds.getCenter(new THREE.Vector3()),
+    neutralDistance: bounds.getSize(new THREE.Vector3()).length() * 1.8,
     raster: 128,
     dispose: (): void => {
       instance.dispose();
       template.dispose();
     },
   });
-  return { matrix, instance, prepared };
+  return { matrix, instance, prepared, camera };
 }
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation Both neutral views show the entire body.
+ * @evidence contracts/development/testing.md#behavioral-verification Project the rendered skin's vertices through the camera after seeking each neutral view.
+ * @evidence contracts/development/testing.md#independent-expectations The open normalized device cube bounds the visible interior independently of the camera distance calculation.
+ */
+test("neutral contact views contain the entire skin", async (): Promise<void> => {
+  const { matrix, camera, instance }: IContactView = createContactView();
+  try {
+    for (const view of ["front", "right"]) {
+      const frame: number = matrix.instants!.findIndex(
+        (instant: IAutoMovieCaptureInstant): boolean =>
+          instant.label === `neutral | ${view}`,
+      );
+      assert.ok(frame >= 0);
+      await matrix.seek(frame);
+      const point: THREE.Vector3 = new THREE.Vector3();
+      let extent: number = 0;
+      instance.model.object.traverse((mesh: THREE.Object3D): void => {
+        if (!(mesh instanceof THREE.Mesh)) return;
+        const count: number = mesh.geometry.attributes.position.count;
+        for (let vertex: number = 0; vertex < count; ++vertex) {
+          mesh.getVertexPosition(vertex, point).applyMatrix4(mesh.matrixWorld).project(camera);
+          extent = Math.max(extent, Math.abs(point.x), Math.abs(point.y), Math.abs(point.z));
+        }
+      });
+      assert.ok(extent > 0 && extent < 1, `${view} extent ${extent}`);
+    }
+  } finally {
+    matrix.dispose();
+  }
+});
 
 /**
  * @evidence contracts/development/common.md#meaningful-documentation Both arms return to the sides of the trunk in frontal adduction.
@@ -94,18 +132,23 @@ test("frontal adduction keeps both elbows below their own shoulders", async (): 
 /**
  * @evidence contracts/development/common.md#meaningful-documentation A missing focus must not reuse a previous camera target.
  * @evidence contracts/development/testing.md#behavioral-verification A view loses its hips anchor after a successful seek.
- * @evidence contracts/development/testing.md#independent-expectations The neutral view frames the hips and must name that unavailable joint.
+ * @evidence contracts/development/testing.md#independent-expectations The squat view frames the hips and must name that unavailable joint.
  */
-test("neutral contact view reports a missing hips anchor", async (): Promise<void> => {
+test("squat contact view reports a missing hips anchor", async (): Promise<void> => {
   const { matrix, instance }: IContactView = createContactView();
   try {
-    await matrix.seek(0);
+    const frame: number = matrix.instants!.findIndex(
+      (instant: IAutoMovieCaptureInstant): boolean =>
+        instant.label === "deep-squat | front",
+    );
+    assert.ok(frame >= 0);
+    await matrix.seek(frame);
     const bones: Map<AutoMovieHumanoidBone, THREE.Object3D> =
       new Map(instance.model.bones);
     bones.delete("hips");
     instance.model.bones = bones;
     await assert.rejects(async (): Promise<void> => {
-      await matrix.seek(0);
+      await matrix.seek(frame);
     }, /hips/);
   } finally {
     matrix.dispose();

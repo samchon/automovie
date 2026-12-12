@@ -123,8 +123,7 @@ export function listHumanCaptureContactPoses(
     joints: [],
     expression,
     declarations: [...rest, ...declarations],
-    focus: "head",
-    distance: 0.35,
+    closeup: ["head", 0.35],
     views: ["front", "front-right", "right"],
   });
 
@@ -134,8 +133,7 @@ export function listHumanCaptureContactPoses(
       joints: [],
       expression: {},
       declarations: rest,
-      focus: "hips",
-      distance: 2.6,
+      closeup: null,
       views: ["front", "right"],
     },
     {
@@ -149,8 +147,7 @@ export function listHumanCaptureContactPoses(
       ],
       expression: {},
       declarations: [...rest, ...sides(adduction)],
-      focus: "chest",
-      distance: 1.1,
+      closeup: ["chest", 1.1],
       views: ["front", "front-right", "back-right"],
     },
     {
@@ -161,8 +158,7 @@ export function listHumanCaptureContactPoses(
       ],
       expression: {},
       declarations: [...rest, ...sides(elbow, "right")],
-      focus: "rightLowerArm",
-      distance: 0.5,
+      closeup: ["rightLowerArm", 0.5],
       views: ["front", "right", "front-right"],
     },
     {
@@ -173,8 +169,7 @@ export function listHumanCaptureContactPoses(
       ],
       expression: {},
       declarations: [...rest, ...sides(knee, "right"), ...sides(hip, "right")],
-      focus: "rightLowerLeg",
-      distance: 0.7,
+      closeup: ["rightLowerLeg", 0.7],
       views: ["right", "front-right", "below"],
     },
     {
@@ -193,8 +188,7 @@ export function listHumanCaptureContactPoses(
       ],
       expression: {},
       declarations: [...rest, ...sides(knee), ...sides(hip)],
-      focus: "hips",
-      distance: 1.3,
+      closeup: ["hips", 1.3],
       views: ["right", "front-right", "front"],
     },
     {
@@ -207,8 +201,7 @@ export function listHumanCaptureContactPoses(
       ],
       expression: {},
       declarations: [...rest, ...legs, ...sides(hip)],
-      focus: "hips",
-      distance: 1.1,
+      closeup: ["hips", 1.1],
       views: ["front", "front-right", "below"],
     },
     {
@@ -221,8 +214,7 @@ export function listHumanCaptureContactPoses(
       ],
       expression: {},
       declarations: [...rest, ...legs, ...sides(hip)],
-      focus: "hips",
-      distance: 1.2,
+      closeup: ["hips", 1.2],
       views: ["front", "front-right", "right"],
     },
     {
@@ -245,8 +237,7 @@ export function listHumanCaptureContactPoses(
           ],
         ),
       ],
-      focus: "upperChest",
-      distance: 0.8,
+      closeup: ["upperChest", 0.8],
       views: ["front", "front-left", "above"],
     },
     {
@@ -264,8 +255,7 @@ export function listHumanCaptureContactPoses(
           hand.map((part: string): IHumanSelfContactDeclaration => touch(part, region)),
         ),
       ],
-      focus: "head",
-      distance: 0.6,
+      closeup: ["head", 0.6],
       views: ["front", "front-right", "right"],
     },
     {
@@ -276,8 +266,7 @@ export function listHumanCaptureContactPoses(
       ],
       expression: {},
       declarations: [...rest, ...chin],
-      focus: "neck",
-      distance: 0.5,
+      closeup: ["neck", 0.5],
       views: ["right", "front-right", "front"],
     },
     face("jaw-closed", {}),

@@ -6,6 +6,8 @@ The subject binds a prepared skin, its render instance and camera. Each second s
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
+Both neutral views use the full figure's world-space box centre and viewing distance from the subject. At 3.6 times the bounding sphere radius its angular radius is about 16.13 degrees, inside the square camera's 17.5 degree half field. The close views follow their posed joints independently of the neutral bounds.
+
 The probe and player resolve speech joints before applying expression targets. Silence clears the previous expression even when the neutral shape has no target. Dominant joints, lining and anatomical parts define region pairs. The judge permits a press only within the film self-contact tolerance.
 
 The first view compares the GPU positions of the corrected skin with the probe within one micrometre. Each skinned part, including the tongue, teeth and gums, has its own source map. A split seam counts once toward coverage, but every drawn copy contributes to the maximum error. A missing referenced vertex or an error outside the inspection record’s numeric range makes the sample incomplete. Rigid eye globes enter the crossing query separately. Distinct film times preserve each placement cost when the audit combines adjacent findings.

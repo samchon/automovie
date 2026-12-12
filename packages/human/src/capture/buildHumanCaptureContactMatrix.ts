@@ -44,7 +44,8 @@ import { HUMAN_CAPTURE_VISEMES } from "./viseme/HUMAN_CAPTURE_VISEMES";
 /**
  * Build `<person>@contact-matrix` (#5093): seek across the poses
  * `listHumanCaptureContactPoses` lists, each from its views, one frame per
- * second. Adjacent views of a pose share one measured surface.
+ * second. Neutral uses the subject's full-figure bounds. Close views follow
+ * their posed joint. Adjacent views of a pose share one measured surface.
  *
  * The skin is measured on a separate pose instance of the same prepared skin,
  * posed and expressed as the drawn model is. Each region pair's crossing
@@ -63,6 +64,8 @@ export function buildHumanCaptureContactMatrix(input: {
   root: THREE.Group;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
+  centre: THREE.Vector3;
+  neutralDistance: number;
   raster: number;
   dispose: () => void;
 }): IAutoMovieRenderDrawScene {
@@ -406,15 +409,19 @@ export function buildHumanCaptureContactMatrix(input: {
       );
       root.updateMatrixWorld(true);
       drawing = performance.now() - start;
-      requireHumanCaptureJoint(instance.model.bones, pose.focus).getWorldPosition(
-        focus,
-      );
+      const distance: number = pose.closeup?.[1] ?? input.neutralDistance;
+      if (pose.closeup === null) focus.copy(input.centre);
+      else
+        requireHumanCaptureJoint(
+          instance.model.bones,
+          pose.closeup[0],
+        ).getWorldPosition(focus);
       const [dx, dy, dz] = frame.view.direction;
       camera.up.set(...frame.view.up);
       camera.position.set(
-        focus.x + dx * pose.distance,
-        focus.y + dy * pose.distance,
-        focus.z + dz * pose.distance,
+        focus.x + dx * distance,
+        focus.y + dy * distance,
+        focus.z + dz * distance,
       );
       camera.lookAt(focus);
       camera.updateMatrixWorld(true);
