@@ -64,7 +64,9 @@ export function digestHumanSkin(
       // deriveHumanTongueRig reads the resting sections even without a tongue mesh.
       HUMAN_MOUTH_PRIOR_TONGUE,
       HUMAN_MOUTH_ROUNDED_END,
-      ...(lining ? [HUMAN_MOUTH_PRIOR_MUCOSA, HUMAN_MOUTH_SAMPLES] : []),
+      // A face without a realized cut binds against the sampled mouth line.
+      HUMAN_MOUTH_SAMPLES,
+      ...(lining ? [HUMAN_MOUTH_PRIOR_MUCOSA] : []),
       ...(tongueContact ? [HUMAN_MOUTH_CLOSED] : []),
       ...(options.contact === false
         ? []
