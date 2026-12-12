@@ -20,6 +20,7 @@ import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkelet
 import { HUMAN_TONGUE_METAHUMAN } from "./HUMAN_TONGUE_METAHUMAN";
 import type { IHumanTongueMetaHuman } from "./IHumanTongueMetaHuman";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
+import { projectHumanSkinWeights } from "./projectHumanSkinWeights";
 import { smoothstep5 } from "./smoothstep5";
 
 /**
@@ -47,10 +48,12 @@ import { smoothstep5 } from "./smoothstep5";
  * first and second derivatives at the dorsum preserve the rest section's
  * tangent and curvature under a symmetric slide. A linear phase made a
  * crease where the two sides met.
- * Own, provisional on one rig. To fit the four-influence skin, keep each
- * weight's positive excess over the fifth. As two weights exchange fourth
- * place, both approach zero at the exchange. A hard cut jumps between the
- * jaw and a side helper there and dents the moving dorsum.
+ * Derived from sparsemax (Martins and Astudillo 2016, section 2.2,
+ * docs/sources/sparsemax.md). Normalize by the positive excess over
+ * the fifth weight. Its normalized value is then the simplex projection
+ * threshold. Both contenders vanish when exchanging fourth place. With
+ * five equal maxima no positive excess exists, so the regular mirror-aware
+ * four-slot selection chooses between equally weighted helpers.
  *
  * @param tongue The tongue at rest, millimetres.
  * @param headTurn The head's turn from MetaHuman's about +Z, degrees.
@@ -291,6 +294,7 @@ export function deriveHumanTongueRig(
     const k: number = Math.floor(t);
     return bins[k % 8]! + smoothstep5(t - k) * (bins[(k + 1) % 8]! - bins[k % 8]!);
   };
+  const largest: Float64Array = new Float64Array(5);
   return {
     helpers,
     motions,
@@ -330,13 +334,7 @@ export function deriveHumanTongueRig(
             along * phase(weight.phase, 180 - angle),
           );
       }
-      const cutoff: number = [...weights.values()].sort(
-        (a: number, b: number): number => b - a,
-      )[4] ?? 0;
-      if (cutoff > 0)
-        for (const [joint, weight] of weights)
-          if (weight > cutoff) weights.set(joint, weight - cutoff);
-          else weights.delete(joint);
+      projectHumanSkinWeights(weights, largest);
       return weights;
     },
   };

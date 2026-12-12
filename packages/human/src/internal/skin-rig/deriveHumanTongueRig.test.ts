@@ -16,6 +16,7 @@ import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/huma
 import { humanSkeletonMathMultiply } from "../kinematics/skeleton-math/humanSkeletonMathMultiply";
 import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
+import { HUMAN_TONGUE_METAHUMAN } from "./HUMAN_TONGUE_METAHUMAN";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
 import { swapSkinJointSide } from "./swapSkinJointSide";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
@@ -92,6 +93,31 @@ function tipAt(
 
 describe("deriveHumanTongueRig", (): void => {
   const rig: IHumanTongueRig = deriveHumanTongueRig(rest(), 0, JAW);
+
+  /**
+   * @evidence contracts/development/testing.md#independent-expectations Five identical nonzero shares projected onto four slots must split equally among the retained helpers. No jaw weight was supplied.
+   * @evidence contracts/development/testing.md#behavioral-verification A flat section with equally strong helpers must follow a common tongue translation even when the packing limit breaks a tie.
+   */
+  test("a tie across every slot preserves common tongue motion", (): void => {
+    const helpers: AutoMovieSkinJoint[] = [
+      "tongueRoot", "tongueBody", "tongueBodyDorsum", "tongueBladeDorsum", "tongueTip",
+    ];
+    const flat: IHumanTongueRig = deriveHumanTongueRig(rest(), 0, JAW, {
+      ...HUMAN_TONGUE_METAHUMAN,
+      weights: helpers.map((joint: AutoMovieSkinJoint) => ({
+        joint,
+        left: false,
+        mean: 0.2,
+        station: Array<number>(10).fill(0.2),
+        phase: Array<number>(8).fill(0.2),
+      })),
+    });
+    const binding = truncateAndNormalizeWeights(
+      flat.weigh([0.04, 0.021, 0]), "jaw", swapSkinJointSide,
+    );
+    assert.ok(binding.joints.every((joint) => helpers.includes(joint)));
+    assert.deepEqual(binding.weights, [0.25, 0.25, 0.25, 0.25]);
+  });
 
   /**
    * @evidence contracts/development/testing.md#independent-expectations A smooth bilateral field has a horizontal tangent at the centre. Halving the distance then quarters the departure to leading order. Allow a third for higher terms, which still excludes a cusp's half.
