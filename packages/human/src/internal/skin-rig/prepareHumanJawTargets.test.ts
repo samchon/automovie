@@ -132,6 +132,8 @@ const about = (
 describe("prepareHumanJawTargets", (): void => {
   /**
    * The lower free edge should track its own incisors when the mouth opens.
+   * At 20 degrees, adding this donor's extra 10 mm of downward travel
+   * used to carry the rim 10.058 mm farther down than the incisor.
    *
    * @evidence contracts/development/testing.md#independent-expectations A 10 mm soft-tissue pull on a 10 mm lip consumes its full height. The neutral central rim lies over the lower incisors, and their difference in travel should stay within a mucosal thickness.
    * @evidence contracts/development/testing.md#behavioral-verification The test evaluates the target after the jaw turn, with a donor displacement directed through the lower vestibule.

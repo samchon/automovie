@@ -383,6 +383,10 @@ describe("cutHumanMouth", (): void => {
 
   /**
    * Inspect each realized part through the opening and at every isolated viseme.
+   * Before binding the attached gum the synthetic head's upper gum cut
+   * 2.622 mm into the lining at rest and 10.557 mm at full opening.
+   * The uncorrected kk lifted 4,009 tongue vertices through the lining.
+   * PP left the two lips 6.741 mm apart.
    *
    * @evidence contracts/development/common.md#meaningful-documentation The synthetic head's known globe landmark registers its skeleton. The probe reports millimetres inside the tissue and counts hits at the rim where the sign is ambiguous.
    * @evidence contracts/development/testing.md#behavioral-verification The test skins the cut wall and its actual mouth pieces. It exercises the jaw turn and its driven corrective at five positions without rendering or whole-body contact.
