@@ -26,6 +26,7 @@ import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
 import type { IWorst as IHumanArmTrajectoryModelWorst } from "../human-arm-trajectory-model/IWorst";
 import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
+import type { IStepLimit } from "../human-arm-trajectory-model/IStepLimit";
 import { prepareStepLimit } from "../human-arm-trajectory-model/prepareStepLimit";
 import type { IEmbedded as IHumanArmTrajectoryOverlapEmbedded } from "../human-arm-trajectory-overlap/IEmbedded";
 import { prepareCrossing } from "../human-arm-trajectory-overlap/prepareCrossing";
@@ -122,6 +123,8 @@ export function prepareHumanArmTrajectoryEvaluate(
     humanArmTrajectoryModelPrepareInner(c);
   const stepLimit: ReturnType<typeof prepareStepLimit> =
     prepareStepLimit(c);
+  const steps: readonly IStepLimit[] = c.still ? [] :
+    Array.from({ length: n - 1 }, (_, k: number): IStepLimit => stepLimit(k));
   const probes: readonly ISpeedProbe[] = c.still ? [] : PROBES;
   const namePair: ReturnType<typeof prepareNameArmTrajectoryPair> =
     prepareNameArmTrajectoryPair(c);
@@ -351,6 +354,7 @@ export function prepareHumanArmTrajectoryEvaluate(
     // note objects nor formatting closures.
     let objective: number = 0;
     let violation: number = 0;
+    let paceRatios: number[] | undefined;
     let worst: IHumanArmTrajectoryModelWorst = {
       value: 0,
       what: "",
@@ -453,24 +457,31 @@ export function prepareHumanArmTrajectoryEvaluate(
             objective += HUMAN_ARM_TRAJECTORY_ACCELERATION * off * off;
           }
       for (let k: number = 0; k + 1 < n; ++k) {
-        const dt: number = times[k + 1]! - times[k]!;
-        const limit: number = stepLimit(k);
+        const bound: IStepLimit | undefined = steps[k];
         for (let pIdx: number = 0; pIdx < probes.length; ++pIdx) {
           const { probe, path }: ISpeedProbe = probes[pIdx]!;
           // A probe's travel is read against the arm's own base, so a carried
           // body's travel is never charged to the arm (`prepareReadHumanArmTravelStep`).
-          const step: number =
-            1000 *
+          const distance: number =
             AutoMovieEngineVector3.length(
               travel[k]!(
                 placed[a]![k]!.probes[probe]![0],
                 placed[a]![k + 1]!.probes[probe]![0],
               ),
             );
+          const step: number = 1000 * distance;
           // The path objective uses the elbow and wrist, whose travel also
           // bounds speed. Read every contributing probe just once.
           if (path) objective += HUMAN_ARM_TRAJECTORY_LENGTH * step * step;
-          const speedExcess: number = step - limit;
+          const speedExcess: number = step - bound!.limit;
+          if (speedExcess > HUMAN_ARM_TRAJECTORY_TOLERANCE && distance > 0) {
+            // Hollerbach (1984). Uniform time dilation divides every
+            // base-relative probe speed by the same factor.
+            const allowed: number = bound!.distance;
+            const ratio: number = allowed > 0 ? distance / allowed : Infinity;
+            paceRatios ??= [];
+            paceRatios[k] = Math.max(paceRatios[k] ?? 1, ratio);
+          }
           if (speedExcess > 0)
             record(
               speedExcess,
@@ -479,7 +490,7 @@ export function prepareHumanArmTrajectoryEvaluate(
               k + 1,
               0,
               (): string =>
-                `probe ${probe} moves ${(step / dt / 1000).toFixed(2)} m/s at ${times[k]!.toFixed(3)} s`,
+                `probe ${probe} moves ${(distance / bound!.duration).toFixed(2)} m/s at ${times[k]!.toFixed(3)} s`,
             );
         }
         // The collider probes swept from a read waypoint to the next.
@@ -751,6 +762,8 @@ export function prepareHumanArmTrajectoryEvaluate(
     }
     return {
       placed,
+      paceRatios,
+      steps,
       objective,
       violation,
       worst: heldWorst(worst),

@@ -29,7 +29,6 @@ import { placeHumanArmTrajectoryKnots } from "../timing/placeHumanArmTrajectoryK
 import { prepareBoundedHumanArmKnotRates } from "../timing/prepareBoundedHumanArmKnotRates";
 import { prepareHumanArmContinuousDuration } from "../timing/prepareHumanArmContinuousDuration";
 import { prepareHumanArmTrajectoryTransports } from "../timing/prepareHumanArmTrajectoryTransports";
-import { prepareReadHumanArmPaceSlower } from "../timing/prepareReadHumanArmPaceSlower";
 import { prepareSnapHumanArmTrajectory } from "../timing/prepareSnapHumanArmTrajectory";
 import { readHumanArmTrajectoryStretchPlayback } from "../timing/readHumanArmTrajectoryStretchPlayback";
 import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory";
@@ -195,14 +194,16 @@ export function planHumanArmTrajectory(
     }));
   }
 
-  // Reuse the placed probes when a clear path needs a longer span.
+  // Uniform dilation must cover every interval, including a repaired
+  // approach outside the transport whose time map failed.
   function slower(
     { x, evaluation }: IHumanArmTrajectoryReading,
   ): ReturnType<typeof paceRefusal> {
-    const factor: number | undefined =
-      prepareReadHumanArmPaceSlower(fine)(x, evaluation.placed);
-    return paceRefusal(factor === undefined ? null :
-      Math.max(span * factor, prepareHumanArmContinuousDuration(fine)(x)), x);
+    const factor: number = evaluation.paceRatios?.reduce(
+      (largest: number, ratio: number): number => Math.max(largest, ratio), 1,
+    ) ?? 1;
+    return paceRefusal(!Number.isFinite(factor) ? null :
+      Math.max(span * factor, prepareHumanArmContinuousDuration(fine, bounded)(x)), x);
   }
 
   // A repair can clear the hold while leaving a fast transport elsewhere.
@@ -213,13 +214,12 @@ export function planHumanArmTrajectory(
   ): ReturnType<typeof planHumanArmTrajectory> | IHumanArmTrajectoryReading {
     if (path.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
       return solved(solvedAt(path.x));
-    const retimed: IHumanArmTrajectoryTransports = prepareHumanArmTrajectoryTransports(fine)(
-      path.x,
-      path.evaluation.failing,
-    );
+    const retimed: IHumanArmTrajectoryTransports =
+      prepareHumanArmTrajectoryTransports(fine)(path);
     if (!retimed.success) return slower(path);
     if (retimed.ratio > 1) return paceRefusal(span * retimed.ratio, path.x);
     const x: number[][][] = retimed.x;
+    if (x === path.x) return slower(path);
     const evaluation: IHumanArmTrajectoryModelEvaluation = evaluate(x);
     if (evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
       return solved(solvedAt(x));

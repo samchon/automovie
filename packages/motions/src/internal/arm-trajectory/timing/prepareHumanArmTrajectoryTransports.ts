@@ -1,135 +1,71 @@
-import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
-
-import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
-import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import type { IContext } from "../human-arm-trajectory-model/IContext";
+import type { IHumanArmTrajectoryReading } from "../solver/IHumanArmTrajectoryReading";
 import type { IHumanArmTrajectoryRetimePath } from "./IHumanArmTrajectoryRetimePath";
 import type { IHumanArmTrajectoryTiming } from "./IHumanArmTrajectoryTiming";
 import type { IHumanArmTrajectoryTransports } from "./IHumanArmTrajectoryTransports";
+import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRates";
 import { prepareHumanArmContinuousDuration } from "./prepareHumanArmContinuousDuration";
 import { prepareHumanArmTrajectoryTiming } from "./prepareHumanArmTrajectoryTiming";
-import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
 import { prepareRetimedHumanArmTrajectory } from "./prepareRetimedHumanArmTrajectory";
 
 /**
- * The trajectory's transports that take part in a failing reading, each retimed
- * on its own path between the two waypoints that pin it in time: the
- * trajectory's first and last waypoints, and every waypoint where an arm holds
- * a site, whose state its instant fixes. Each such transport's least
- * duration is its time-optimal timing at rest at both ends (`prepareTiming`),
- * and where it fits the transport's span, the transport is slowed onto that
- * span (`prepareRetimed`); the held waypoints keep their instants and
- * coordinates.
- * Parameter c: The context at the trajectory's instants.
- * Returns: The reader, at each arm's coordinates at each instant and whether
- * each waypoint takes part in a failing reading, of the trajectory with each
- * fitting transport retimed, and the largest ratio of a failing transport's
- * least duration to its span: at most one when every failing transport fits
- * its span. An infeasible fixed path cannot suggest a duration.
+ * Retime the transports that touch a failed station.
+ *
+ * A site pins the whole pose to its instant. Between consecutive pins
+ * with no interior key, the measured probe travel already fixes the
+ * required dilation. Only a free transport needs a TOPP-RA time map.
  */
 export function prepareHumanArmTrajectoryTransports(
-  c: IHumanArmTrajectoryModelContext,
-): (
-  x: readonly (readonly (readonly number[])[])[],
-  failing: readonly boolean[],
-) => IHumanArmTrajectoryTransports {
-  const pinned: (k: number) => boolean = preparePinned(c);
+  c: IContext,
+): (path: IHumanArmTrajectoryReading) => IHumanArmTrajectoryTransports {
   const ends: number[] = [0];
   for (let k: number = 1; k < c.n; ++k)
-    if (k === c.n - 1 || pinned(k)) ends.push(k);
-  const legs: readonly ITransport[] = ends
-    .slice(1)
-    .map((to: number, i: number): ITransport => {
-      const from: number = ends[i]!;
+    if (k === c.n - 1 || c.sites.some((sites) => sites[k] !== undefined))
+      ends.push(k);
+  return ({ x, evaluation }: IHumanArmTrajectoryReading): IHumanArmTrajectoryTransports => {
+    let out: number[][][] | undefined;
+    let ratio: number = 0;
+    for (let i: number = 1; i < ends.length; ++i) {
+      const from: number = ends[i - 1]!;
+      const to: number = ends[i]!;
+      if (to === from + 1) {
+        const needed: number = evaluation.paceRatios?.[from] ?? 1;
+        if (!Number.isFinite(needed)) return { success: false };
+        ratio = Math.max(ratio, needed);
+        continue;
+      }
+      let k: number = from;
+      while (k <= to && !evaluation.failing[k]) ++k;
+      if (k > to) continue;
+
       const path: IHumanArmTrajectoryRetimePath = {
         ...c,
         n: to - from + 1,
         open: false,
         times: c.times.slice(from, to + 1),
-        frames: c.frames.map(
-          (
-            arm: IAutoMovieMotionHumanArmGeometry.IFrame[],
-          ): IAutoMovieMotionHumanArmGeometry.IFrame[] =>
-            arm.slice(from, to + 1),
-        ),
+        frames: c.frames.map((arm) => arm.slice(from, to + 1)),
       };
       const span: number = c.times[to]! - c.times[from]!;
-      return {
-        from,
-        to,
-        path,
-        span,
-        timing: prepareHumanArmTrajectoryTiming(path),
-        continuousDuration: prepareHumanArmContinuousDuration(path),
-        retimed: prepareRetimedHumanArmTrajectory(path, span),
-        slower:
-          to - from === 1 ? prepareReadHumanArmPaceSlower(path) : undefined,
-      };
-    });
-  return (
-    x: readonly (readonly (readonly number[])[])[],
-    failing: readonly boolean[],
-  ): IHumanArmTrajectoryTransports => {
-    const out: number[][][] = x.map(
-      (arm: readonly (readonly number[])[]): number[][] =>
-        arm.map((q: readonly number[]): number[] => [...q]),
-    );
-    let ratio: number = 0;
-    for (const { from, to, span, timing, continuousDuration, retimed, slower } of legs) {
-      let fails: boolean = false;
-      for (let k: number = from; k <= to; ++k) if (failing[k]) fails = true;
-      if (fails) {
-        const own: number[][][] = out.map((arm: number[][]): number[][] =>
-          arm.slice(from, to + 1),
-        );
-        if (to - from === 1) {
-          // One interval between pinned waypoints, a hold's step: no path is
-          // left to retime. The probes' speed over their pace gives the ratio.
-          const needed: number | undefined = slower!(own);
-          if (needed === undefined) return { success: false };
-          ratio = Math.max(ratio, needed);
-          continue;
-        }
-        const timed: IHumanArmTrajectoryTiming = timing(own);
-        if (!timed.success) return { success: false };
-        const slowed: number[][][] = retimed(own, timed);
-        const least: number = Math.max(timed.timed.times.at(-1)!, continuousDuration(slowed));
-        ratio = Math.max(ratio, least / span);
-        if (least <= span) {
-          out.forEach((arm: number[][], a: number): void => {
-          for (let k: number = from + 1; k < to; ++k)
-            arm[k] = slowed[a]![k - from]!;
-        });
-        }
+      const own: number[][][] = x.map((arm) => arm.slice(from, to + 1));
+      const bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates> =
+        prepareBoundedHumanArmKnotRates(path);
+      const timed: IHumanArmTrajectoryTiming = prepareHumanArmTrajectoryTiming(path, {
+        from, placed: evaluation.placed, bounded,
+      })(own);
+      if (!timed.success) return { success: false };
+      const slowed: number[][][] = prepareRetimedHumanArmTrajectory(path, span)(own, timed);
+      const least: number = Math.max(
+        timed.timed.times.at(-1)!,
+        prepareHumanArmContinuousDuration(path, bounded)(slowed),
+      );
+      ratio = Math.max(ratio, least / span);
+      if (ratio <= 1) {
+        out ??= x.map((arm) => [...arm]);
+        for (const [a, arm] of out.entries())
+          for (let j: number = from + 1; j < to; ++j)
+            arm[j] = slowed[a]![j - from]!;
       }
     }
-    return { success: true, ratio, x: out };
+    return { success: true, ratio, x: out ?? x };
   };
-}
-
-/**
- * Prepare whether a waypoint is pinned to its instant: an arm holds a site
- * there.
- */
-function preparePinned(
-  c: Pick<IHumanArmTrajectoryModelContext, "sites">,
-): (k: number) => boolean {
-  return (k: number): boolean =>
-    c.sites.some(
-      (sites: readonly (IHumanArmTrajectoryModelSite | undefined)[]): boolean => sites[k] !== undefined,
-    );
-}
-
-/**
- * A transport between two pinned waypoints, with what its timing is prepared
- * by.
- */
-interface ITransport {
-  from: number;
-  to: number;
-  path: IHumanArmTrajectoryRetimePath;
-  span: number;
-  timing: ReturnType<typeof prepareHumanArmTrajectoryTiming>;
-  continuousDuration: ReturnType<typeof prepareHumanArmContinuousDuration>;
-  retimed: ReturnType<typeof prepareRetimedHumanArmTrajectory>;
-  slower: ReturnType<typeof prepareReadHumanArmPaceSlower> | undefined;
 }

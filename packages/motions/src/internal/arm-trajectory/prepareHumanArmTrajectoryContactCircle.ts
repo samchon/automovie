@@ -121,7 +121,7 @@ export function prepareHumanArmTrajectoryContactCircle(
   const limit: number =
     from === undefined
       ? Infinity
-      : prepareStepLimit(c)(interval) +
+      : prepareStepLimit(c)(interval).limit +
         HUMAN_ARM_TRAJECTORY_TOLERANCE;
   // What a candidate is read with, each prepared once with the frames.
   const priorAt:

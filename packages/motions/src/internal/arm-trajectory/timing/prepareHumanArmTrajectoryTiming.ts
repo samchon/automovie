@@ -24,6 +24,7 @@ import type {
 import {
   prepareHumanMinimumJerkSplineDerivatives,
 } from "../../posture-curves/prepareHumanMinimumJerkSplineDerivatives";
+import type { IHumanArmTimingTransport } from "./IHumanArmTimingTransport";
 import { HUMAN_ARM_COORDINATE_ACCELERATIONS } from "./HUMAN_ARM_COORDINATE_ACCELERATIONS";
 import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
@@ -57,37 +58,30 @@ import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRat
  * Prepare the time-optimal timing of a path, at rest at both ends.
  *
  * @param c The context at the trajectory's instants.
- * @returns The reader of the parameterisation and its time map, at each
- *   arm's coordinates at each instant; the map's last time is the least
- *   duration that keeps every limit.
+ * @param transport A transport can reuse its original placements and
+ *   the rate projection used to check the final duration. A standalone
+ *   path supplies only coordinates.
+ * @returns The time map and the rates of the path it traverses.
  */
 export function prepareHumanArmTrajectoryTiming(
   c: IHumanArmTrajectoryRetimePath,
+  transport?: IHumanArmTimingTransport,
 ): (x: readonly (readonly (readonly number[])[])[]) => IHumanArmTrajectoryTiming {
   const clock: readonly number[] = c.times;
   const firstSecond: number = clock[0]!;
   const span: number = clock.at(-1)! - firstSecond;
   const s: readonly number[] = clock.map((t: number): number => (t - firstSecond) / span);
   const bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates> =
-    prepareBoundedHumanArmKnotRates(c);
-  const bases: readonly (readonly IBase[])[] = c.setups.map(
-    (
-      setup: IAutoMovieMotionHumanArmGeometry.ISetup,
-      a: number,
-    ): readonly IBase[] => {
-      const place: ReturnType<typeof preparePlaceHumanArm> =
-        preparePlaceHumanArm(setup, false);
-      return s.map((_t: number, k: number): IBase => {
-        const frame: IAutoMovieMotionHumanArmGeometry.IFrame =
-          c.frames[a]![k]!;
-        return {
-          frame,
-          turn: AutoMovieEngineQuaternion.inverse(frame.parent.rotation),
-          place: place(frame),
-        };
-      });
-    },
-  );
+    transport?.bounded ?? prepareBoundedHumanArmKnotRates(c);
+  const bases: readonly (readonly IBase[])[] = c.frames.map((arm, a: number) => {
+    const place: ReturnType<typeof preparePlaceHumanArm> | undefined =
+      transport === undefined ? preparePlaceHumanArm(c.setups[a]!, false) : undefined;
+    return arm.map((frame): IBase => ({
+      frame,
+      turn: AutoMovieEngineQuaternion.inverse(frame.parent.rotation),
+      place: place?.(frame),
+    }));
+  });
   const speeds: readonly number[] = clock.map((t: number): number => c.speed(t));
   const highest: readonly number[] = c.setups.flatMap(
     () => HUMAN_ARM_COORDINATE_RATES,
@@ -131,18 +125,20 @@ export function prepareHumanArmTrajectoryTiming(
   // Each speed-bounded probe's place against its base at each instant, and
   // that place's path derivative.
     const probes: number[][] = s.map((): number[] => []);
-    x.forEach((arm: readonly (readonly number[])[], a: number): void => {
+    x.forEach((arm, a: number): void => {
       const local: number[][][] = HUMAN_ARM_TRAJECTORY_SPEED.map(
         (): number[][] => [],
       );
       s.forEach((_: number, k: number): void => {
         const { frame, turn, place }: IBase = bases[a]![k]!;
-        const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = place(arm[k]!);
+        const station: IAutoMovieMotionHumanArmGeometry.IPlaced = transport === undefined
+          ? place!(arm[k]!)
+          : transport.placed[a]![transport.from + k]!;
         HUMAN_ARM_TRAJECTORY_SPEED.forEach((p: number, i: number): void => {
           const at: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
             turn,
             AutoMovieEngineVector3.subtract(
-              placed.probes[p]![0],
+              station.probes[p]![0],
               frame.parent.position,
             ),
           );
@@ -181,7 +177,7 @@ export function prepareHumanArmTrajectoryTiming(
       timeHumanPath(s, parametrization.parametrization);
     return timed === undefined
       ? { success: false, type: "untraversable" }
-      : { success: true, timed, parameter: s };
+      : { success: true, timed, parameter: s, rates };
   };
 }
 
@@ -191,7 +187,7 @@ export function prepareHumanArmTrajectoryTiming(
 interface IBase {
   frame: IAutoMovieMotionHumanArmGeometry.IFrame;
   turn: IAutoMovieQuaternion;
-  place: ReturnType<ReturnType<typeof preparePlaceHumanArm>>;
+  place: ReturnType<ReturnType<typeof preparePlaceHumanArm>> | undefined;
 }
 
 type IVelocity = IHumanPathParameterizationProblem["velocities"][number];

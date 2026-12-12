@@ -113,7 +113,11 @@ describe("solve", async () => {
    * second key and at a moved arm's site at the third, over a fast clock of two
    * frames and a slow one of ten seconds.
    */
-  function held(side: AutoMovieHumanSide, arm: IAutoMovieMotionHumanArmClearance.IArm): IHeld {
+  function held(
+    side: AutoMovieHumanSide,
+    arm: IAutoMovieMotionHumanArmClearance.IArm,
+    pace: number = PACE,
+  ): IHeld {
     const setup = prepareHumanArmSetup(body, side);
     const encode = prepareEncodeHumanArm(setup);
     const frame = prepareHumanArmFrame(setup, true)(base);
@@ -135,13 +139,21 @@ describe("solve", async () => {
       ratio: (seconds: number): number =>
         Math.max(0, Math.min(1, (seconds - times[0]!) / (times[1]! - times[0]!))),
     });
+    let paceReads: number = 0;
     const lay = (times: readonly number[]): IAdmittedHumanArmTrajectory =>
-      prepareAdmittedHumanArmTrajectory(problem(times), [[undefined, REST, arm]], 1, () => PACE);
+      prepareAdmittedHumanArmTrajectory(problem(times), [[undefined, REST, arm]], 1, () => {
+        ++paceReads;
+        return pace;
+      });
     const fast: readonly number[] = [0, 1 / FPS, 2 / FPS];
     const laid: IAdmittedHumanArmTrajectory = lay(fast);
+    const evaluated: number = paceReads;
     const result = solve(problem, fast, laid, undefined, true);
     assert.equal(result.success, false);
     assert.equal(result.value, null);
+    // Neither interval has a free waypoint. Admission already measured
+    // every probe against its pace on these exact sites.
+    assert.equal(paceReads - evaluated, 0);
     return {
       tipTravel: AutoMovieEngineVector3.distance(tip(from), tip(to)),
       wristTravel: Math.hypot(
@@ -183,6 +195,16 @@ describe("solve", async () => {
     // The wrist stays put: the fingertip's pace alone refuses the clock.
     assert.ok(nclose(tip.wristTravel, 0, 1e-12));
     minimum(tip);
+  });
+
+  test("offers no finite duration for a moving hand with no usable pace", () => {
+    for (const pace of [0, Number.MIN_VALUE]) {
+      const turn: IHeld = held("right", { ...REST, hand: [25, 10, 0] }, pace);
+      assert.equal(turn.laid, "speed");
+      assert.equal(turn.slow, false);
+      assert.equal(turn.refusal.axis, "duration");
+      assert.equal(turn.refusal.feasible, null);
+    }
   });
 
   /*

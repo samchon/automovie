@@ -8,10 +8,11 @@ import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRat
 /** The least uniform dilation of the displayed quintics under joint rates. */
 export function prepareHumanArmContinuousDuration(
   path: Parameters<typeof prepareBoundedHumanArmKnotRates>[0],
+  bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates> =
+    prepareBoundedHumanArmKnotRates(path),
 ): (coordinates: readonly (readonly (readonly number[])[])[]) => number {
   const { times } = path;
   const span = times.at(-1)! - times[0]!;
-  const bounded = prepareBoundedHumanArmKnotRates(path);
   return (coordinates): number => {
     const rates = bounded(coordinates);
     let stretch = 0;

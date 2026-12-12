@@ -1,10 +1,8 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
 import type { IHumanArmTrajectoryKnotPosition } from "./IHumanArmTrajectoryKnotPosition";
-import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
 import type { IHumanArmTrajectoryRetimePath } from "./IHumanArmTrajectoryRetimePath";
 import type { IHumanArmTrajectoryTimed } from "./IHumanArmTrajectoryTimed";
-import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRates";
 import { prepareHumanArmKnotPositions } from "./prepareHumanArmKnotPositions";
 
 /**
@@ -28,13 +26,11 @@ export function prepareRetimedHumanArmTrajectory(
   timing: IHumanArmTrajectoryTimed,
 ) => number[][][] {
   const s: readonly number[] = c.times;
-  const bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates> =
-    prepareBoundedHumanArmKnotRates(c);
   const curves: ReturnType<typeof prepareHumanArmKnotPositions> =
     prepareHumanArmKnotPositions(s);
   return (
     x: readonly (readonly (readonly number[])[])[],
-    { timed, parameter }: IHumanArmTrajectoryTimed,
+    { timed, parameter, rates }: IHumanArmTrajectoryTimed,
   ): number[][][] => {
     const least: number = timed.times[timed.times.length - 1]!;
     const ratio: number = least / span;
@@ -57,7 +53,6 @@ export function prepareRetimedHumanArmTrajectory(
       )
     );
   });
-    const rates: IHumanArmTrajectoryKnotRates = bounded(x);
     return x.map(
     (arm: readonly (readonly number[])[], a: number): number[][] => {
       const positions: (t: number) => IHumanArmTrajectoryKnotPosition =
