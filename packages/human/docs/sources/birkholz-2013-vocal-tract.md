@@ -1,0 +1,37 @@
+# Birkholz 2013, oral surfaces and articulation
+
+Peter Birkholz, [Modeling Consonant-Vowel Coarticulation for Articulatory Speech Synthesis](https://doi.org/10.1371/journal.pone.0060603), PLOS ONE 8(4), e60603, 2013. Figures 6 and 7 and the accompanying account of the vocal tract model describe the surfaces and their controls. The article is copyright Peter Birkholz under the Creative Commons Attribution licence. Its subject was one adult speaker of Standard German.
+
+## Tongue and jaw
+
+Figure 7 places the tongue body and tip in a midsagittal plane. Tangents from the blade control point to the two circles supply the endpoints of a quadratic Bézier curve. `humanTongueOutline` extends the body to an ellipse by solving its tangency in unit-circle coordinates. The tip stays circular in millimetres. `humanTongueSections` fits the transverse extent to the lower dental arch. The fitted heights, widths, root point and end closures are Human's own approximations.
+
+The recipient's incisor edge determines the tip height. Carry each section of the blade from the first molar to the tip by the difference between that height and the fitted profile's endpoint. The unique quintic with zero slope and curvature at both ends keeps the body fixed and preserves the tip tangent. The floor limits the available underside depth. This registration is our own. The [MakeHuman tongue proxy](makehuman-oral-proxies.md) also fits an entire closed tongue to a recipient.
+
+The model turns the lower jaw about an effective transverse axis and lets it translate. The fulcrum depends on the speaker. `HUMAN_MOUTH_PRIOR_JAW_CENTRE` describes the construction landmark. `deriveHumanJawRig` fits the animation pivot and the residual slides separately.
+
+## Lining, teeth and gums
+
+The individual closed crown lofts are sources. The [arch fit and cervical seams](makehuman-oral-proxies.md) determine the exposed enamel. The final tooth and gingival meshes for each jaw meet along the same edge.
+
+Figure 6 separates the upper cover, lower cover, teeth, lips and tongue. The upper cover includes the palate and velum. The lower includes the mandible. `humanOralSac` joins the two covers at the cheeks in a single loft. `humanOralSacRoof` uses a conic arch from the palatal gum to a horizontal midline tangent. The sections, clearance around the dental arch and interpolated vault are Human's geometric choices. The paper used scans of dental casts for the rigid surfaces and supplies no crown or gum dimensions for other people.
+
+Henry Gray, [Anatomy of the Human Body, XI.2a, The Mouth](https://anatomie.cosminpopa.ro/en/2a-the-mouth/), 20th edition, 1918, is in the public domain. The sections on the gums, palate and permanent teeth describe a continuous gum surrounding the necks, a hard palate attached to the maxilla, and a projecting crown above a narrower neck. `humanGingiva` sweeps one gum along each jaw's necks. `humanToothCrown` lofts each crown separately from its embedded stub through its neck to its edge or cusps. Wheeler's Table 1-1 supplies dimensions. The fitted section shares in `HUMAN_MOUTH_PRIOR_CROWN` approximate each kind with a convex section and omit separate cusp tips.
+
+These constructions use the published anatomy and geometric descriptions. The article's licence does not extend to the separate VocalTractLab software.
+
+## Lower vestibule
+
+The [VocalTractLab lower cover](https://github.com/TUD-STKS/VocalTractLabBackend-dev/blob/df30392f18dc5e175b577c3ba734caaa65a3927f/src/VocalTractLabBackend/VocalTract.cpp#L576-L614) and [lower tooth ribs](https://github.com/TUD-STKS/VocalTractLabBackend-dev/blob/df30392f18dc5e175b577c3ba734caaa65a3927f/src/VocalTractLabBackend/VocalTract.cpp#L732-L751) share the mandibular control points. See the [software licence and attribution](vocaltractlab-tongue-ribs.md). We use the same registration principle with the fitted central incisor neck as the mandibular landmark. Its height already includes inclination, occlusal cant and the separation of the arches.
+
+The lower turn starts at the outer cover of the attached gingiva. Human estimates this cover as half the mucosa thickness, the same offset used around the dental arch. Another mucosa thickness below the turn lets the curved floor clear the gum toward the sides. These are geometric allowances for the recipient loft. The source supplies neither these offsets nor the recipient's tooth dimensions.
+
+## Lip compression against the teeth
+
+For the moving mandible the attached lining provides the boundary. The relative travel of a point must reach the distance to that boundary before a collision is possible. This is the initial advancement bound with zero minimum distance in [IPC Toolkit 1.3.1, additive CCD](https://github.com/ipc-sim/ipc-toolkit/blob/v1.3.1/src/ipc/ccd/additive_ccd.cpp#L65-L93), [MIT](https://github.com/ipc-sim/ipc-toolkit/blob/v1.3.1/LICENSE) with the original Codim-IPC implementation under Apache 2.0. Only the geometric bound applies here. The attached wall and its rigid motion are known, so a single rest query suffices for each skin vertex over all the speech shapes.
+
+Derived. Relative to the jaw, the ball centred on a rest point with radius its nearest distance to the attached wall contains no wall in its interior. Apply the same bounded compression law to the length of the soft displacement in this ball. The estimate applies at the chin and fades toward the moving slit over the lower lip height. It cannot certify passing triangles, free lining, or intermediate poses.
+
+[VocalTractLab's lip controls](https://github.com/TUD-STKS/VocalTractLabBackend-dev/blob/df30392f18dc5e175b577c3ba734caaa65a3927f/src/VocalTractLabBackend/VocalTract.cpp#L3619-L3693) measure the inner origin and the forward limit of the lips from the outside of the dental arch. [The lip surface](https://github.com/TUD-STKS/VocalTractLabBackend-dev/blob/df30392f18dc5e175b577c3ba734caaa65a3927f/src/VocalTractLabBackend/VocalTract.cpp#L3236-L3303) joins the free edge to ribs placed along the gum. The [licence and attribution](vocaltractlab-tongue-ribs.md) apply here too.
+
+Human transfers a speech shape to an existing closed surface with depth between its layers. Limiting every vertex to the same forward coordinate could collapse that depth. Use the recipient's upper arch envelope, the vestibule wall less its mucosal allowance. At rest let g be a point's forward distance from this envelope. The donor requests a retreat r relative to the envelope at the new lateral coordinate. For positive g and r, use the bounded retreat g r / √(g² + r²). This is our own geometric approximation. Its derivative with respect to r is one at zero. It stays below g, and the final gap increases strictly with g at a fixed positive retreat. The estimate fades over a mucosa thickness at the incisal edge, the sides of the vestibule and the top of the upper gum region. It describes local compression only. Intersections of the resulting triangles and the moving lower teeth require separate checks.

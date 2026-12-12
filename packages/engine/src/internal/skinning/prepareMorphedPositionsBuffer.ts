@@ -7,8 +7,11 @@ import type {
  * Prepare a zero-allocation morph-target evaluator backed by sparse non-zero
  * delta tables and a reused `Float64Array` scratch buffer.
  *
- * Compact corrective targets move only a small joint neighbourhood, so sparse
- * storage avoids scanning millions of zero entries on dense meshes.
+ * A dense target is scanned once for its nonzero components; a sparse target
+ * (glTF sparse accessor: strictly increasing vertex `indices` with one delta
+ * triple each) lists its components directly. Compact corrective targets move
+ * only a small joint neighbourhood, so neither form scans millions of zero
+ * entries per evaluation.
  */
 export function prepareMorphedPositionsBuffer(
   mesh: IAutoMovieMesh,
@@ -18,19 +21,19 @@ export function prepareMorphedPositionsBuffer(
   const rest: Float64Array = Float64Array.from(mesh.positions);
   const targets: readonly ISparseMorphTarget[] = (mesh.targets ?? []).map(
     (target: IAutoMovieMeshMorphTarget): ISparseMorphTarget => {
-      let count: number = 0;
       const src: readonly number[] = target.positions;
-      for (let i: number = 0; i < src.length; ++i) {
-        const value: number = src[i]!;
-        if (value !== 0) ++count;
-      }
+      const vertices: readonly number[] | null = target.indices ?? null;
+      const component = (i: number): number =>
+        vertices === null ? i : 3 * vertices[(i / 3) | 0]! + (i % 3);
+      let count: number = 0;
+      for (let i: number = 0; i < src.length; ++i) if (src[i] !== 0) ++count;
       const indices: Int32Array = new Int32Array(count);
       const deltas: Float64Array = new Float64Array(count);
       let at: number = 0;
       for (let i: number = 0; i < src.length; ++i) {
         const d: number = src[i]!;
         if (d !== 0) {
-          indices[at] = i;
+          indices[at] = component(i);
           deltas[at] = d;
           ++at;
         }
