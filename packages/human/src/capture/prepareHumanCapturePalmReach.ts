@@ -15,6 +15,7 @@ import type {
 import * as THREE from "three";
 
 import { humanHandJointsFrameOf } from "../internal/hand/hand-joints/humanHandJointsFrameOf";
+import { humanCaptureSkinIntersection } from "./humanCaptureSkinIntersection";
 
 /**
  * Place the right palm on the subject's cheek or opposite chest. As in
@@ -63,7 +64,7 @@ export function prepareHumanCapturePalmReach(
   );
   const palmar: THREE.Vector3 = new THREE.Vector3(...hand.palmar);
   const along: THREE.Vector3 = new THREE.Vector3(...hand.along);
-  const palm: THREE.Vector3 = surface(
+  const palm: THREE.Vector3 = humanCaptureSkinIntersection(
     prepared,
     wrist.clone().lerp(new THREE.Vector3(...knuckles[2]!), 0.5),
     palmar,
@@ -102,7 +103,7 @@ export function prepareHumanCapturePalmReach(
     const normal: THREE.Vector3 = face
       ? new THREE.Vector3(0, 0, 1)
       : new THREE.Vector3(1, 0, 0);
-    const target: THREE.Vector3 = surface(prepared, landmark, normal, region);
+    const target: THREE.Vector3 = humanCaptureSkinIntersection(prepared, landmark, normal, region);
     const direction: THREE.Vector3 = face
       ? new THREE.Vector3(0, 1, 0)
       : new THREE.Vector3(0, 0, -1);
@@ -134,32 +135,4 @@ function basis(along: THREE.Vector3, normal: THREE.Vector3): THREE.Matrix4 {
     normal,
     new THREE.Vector3().crossVectors(along, normal),
   );
-}
-
-/** First skin exit from the palm centre, or outer skin beyond facial cavities. */
-function surface(
-  prepared: IAutoMovieHumanPreparedSkin,
-  point: THREE.Vector3,
-  direction: THREE.Vector3,
-  region: "palm" | "cheek" | "chest",
-): THREE.Vector3 {
-  const { indices, positions } = prepared.bodyMesh;
-  if (indices === null) throw new Error("A palm reach needs indexed skin.");
-  const ray: THREE.Ray = new THREE.Ray(point, direction);
-  const a: THREE.Vector3 = new THREE.Vector3();
-  const b: THREE.Vector3 = new THREE.Vector3();
-  const c: THREE.Vector3 = new THREE.Vector3();
-  const hit: THREE.Vector3 = new THREE.Vector3();
-  let distance: number | undefined;
-  for (let f: number = 0; f < indices.length; f += 3) {
-    a.fromArray(positions, indices[f]! * 3);
-    b.fromArray(positions, indices[f + 1]! * 3);
-    c.fromArray(positions, indices[f + 2]! * 3);
-    if (ray.intersectTriangle(a, b, c, false, hit) === null) continue;
-    const span: number = hit.distanceTo(point);
-    if (distance === undefined || (region === "palm" ? span < distance : span > distance))
-      distance = span;
-  }
-  if (distance === undefined) throw new Error(`No skin at the ${region} landmark.`);
-  return ray.at(distance, hit);
 }

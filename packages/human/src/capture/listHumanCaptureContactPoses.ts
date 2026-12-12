@@ -5,6 +5,7 @@ import type {
 
 import type { IHumanSelfContactDeclaration } from "../internal/self-contact/IHumanSelfContactDeclaration";
 import { captureJointPose } from "./captureJointPose";
+import { humanCaptureSeatedKnees } from "./humanCaptureSeatedKnees";
 import type { IHumanCaptureContactPose } from "./IHumanCaptureContactPose";
 import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
 import { prepareHumanCapturePalmReach } from "./prepareHumanCapturePalmReach";
@@ -42,6 +43,11 @@ export function listHumanCaptureContactPoses(
     prepareHumanCaptureLimit(skeleton);
   const reach: ReturnType<typeof prepareHumanCapturePalmReach> =
     prepareHumanCapturePalmReach(prepared);
+  // Snijders et al. 2006, Table 1. Seated hip flexion and the upper and
+  // lower thighs' changes when crossing the right leg over the left.
+  // https://www.sciencedirect.com/science/article/pii/S0268003305002135
+  const seated: number = 88;
+  const raised: number = seated + 15;
   const touch = (
     a: string,
     b: string,
@@ -186,12 +192,7 @@ export function listHumanCaptureContactPoses(
     },
     {
       name: "seated-thighs-together",
-      joints: [
-        captureJointPose("leftUpperLeg", 90, limit("leftUpperLeg", "abduction", "min"), 0),
-        captureJointPose("rightUpperLeg", 90, limit("rightUpperLeg", "abduction", "min"), 0),
-        captureJointPose("leftLowerLeg", 90),
-        captureJointPose("rightLowerLeg", 90),
-      ],
+      joints: humanCaptureSeatedKnees(prepared, limit, seated),
       expression: {},
       declarations: [...rest, ...legs, ...sides(hip)],
       closeup: ["hips", 1.1],
@@ -200,10 +201,10 @@ export function listHumanCaptureContactPoses(
     {
       name: "legs-crossed",
       joints: [
-        captureJointPose("leftUpperLeg", 85, 0, 0),
-        captureJointPose("leftLowerLeg", 85),
-        captureJointPose("rightUpperLeg", 95, limit("rightUpperLeg", "abduction", "min"), 10),
-        captureJointPose("rightLowerLeg", 100),
+        captureJointPose("leftUpperLeg", seated, -19, 0),
+        captureJointPose("leftLowerLeg", seated),
+        captureJointPose("rightUpperLeg", raised, -22, 17),
+        captureJointPose("rightLowerLeg", raised),
       ],
       expression: {},
       declarations: [...rest, ...legs, ...sides(hip)],

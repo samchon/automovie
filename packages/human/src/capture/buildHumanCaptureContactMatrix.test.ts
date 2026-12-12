@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import type {
+  AutoMovieClinicalAxis,
   AutoMovieHumanoidBone,
   IAutoMovieCaptureInstant,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieJointPose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -22,6 +24,7 @@ import { createHumanSkinTubeFace } from "../internal/test/skin-rig/createHumanSk
 import { createHumanSkinTubeFrames } from "../internal/test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../internal/test/skin-rig/createHumanSkinTubeMesh";
 import { buildHumanCaptureContactMatrix } from "./buildHumanCaptureContactMatrix";
+import { humanCaptureSeatedKnees } from "./humanCaptureSeatedKnees";
 
 interface IContactView {
   camera: THREE.PerspectiveCamera;
@@ -66,6 +69,77 @@ function createContactView(): IContactView {
   });
   return { matrix, instance, prepared, camera };
 }
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation A knee may reach the midline exactly at the hip's medial limit.
+ * @evidence contracts/development/testing.md#behavioral-verification Place both medial knee surfaces on the same sagittal triangle and allow only outward swing.
+ * @evidence contracts/development/testing.md#independent-expectations With the triangle already at the midline, hip flexion keeps both surfaces there without abduction.
+ */
+test("a seated knee can meet the other at the medial limit", (): void => {
+  const { matrix, prepared }: IContactView = createContactView();
+  try {
+    const joints: IAutoMovieJointPose[] = humanCaptureSeatedKnees(
+      {
+        ...prepared,
+        bodyMesh: {
+          ...prepared.bodyMesh,
+          positions: [-1, 0, 0, 1, 0, 0, 0, 2, 0],
+          indices: [0, 1, 2],
+        },
+      },
+      (
+        _bone: AutoMovieHumanoidBone,
+        _axis: AutoMovieClinicalAxis,
+        end: "min" | "max",
+      ): number => end === "min" ? 0 : 70,
+      90,
+    );
+    assert.deepEqual(
+      joints.filter((joint: IAutoMovieJointPose): boolean =>
+        joint.bone.endsWith("UpperLeg"),
+      ).map((joint: IAutoMovieJointPose): number | null => joint.abduction),
+      [0, 0],
+    );
+  } finally {
+    matrix.dispose();
+  }
+});
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation Only the crossed seat exchanges the sides of the knees.
+ * @evidence contracts/development/testing.md#behavioral-verification Seek both seated views and measure the knee separation parallel to the hip line.
+ * @evidence contracts/development/testing.md#independent-expectations Knees together are closer than the hips and stay on their own sides. With the right thigh over the left, the right knee is higher and across the other knee.
+ */
+test("the two seated poses distinguish adjacent and crossed knees", async (): Promise<void> => {
+  const { matrix, instance }: IContactView = createContactView();
+  function span(segment: "UpperLeg" | "LowerLeg"): THREE.Vector3 {
+    const left: THREE.Vector3 = instance.model.bones
+      .get(`left${segment}`)!.getWorldPosition(new THREE.Vector3());
+    return instance.model.bones
+      .get(`right${segment}`)!.getWorldPosition(new THREE.Vector3()).sub(left);
+  }
+  try {
+    for (const pose of ["seated-thighs-together", "legs-crossed"]) {
+      const frame: number = matrix.instants!.findIndex(
+        (instant: IAutoMovieCaptureInstant): boolean =>
+          instant.label === `${pose} | front`,
+      );
+      assert.ok(frame >= 0);
+      await matrix.seek(frame);
+      const hips: THREE.Vector3 = span("UpperLeg");
+      const knees: THREE.Vector3 = span("LowerLeg");
+      const ratio: number = knees.dot(hips) / hips.lengthSq();
+      if (pose === "seated-thighs-together")
+        assert.ok(ratio > 0 && ratio < 1, `Knee span in hip widths: ${ratio}`);
+      else {
+        assert.ok(ratio < 0);
+        assert.ok(knees.y > 0);
+      }
+    }
+  } finally {
+    matrix.dispose();
+  }
+});
 
 /**
  * @evidence contracts/development/common.md#meaningful-documentation The two reaching poses bring the right hand to the face and across the chest.

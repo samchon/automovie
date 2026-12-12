@@ -10,6 +10,8 @@ Both neutral views use the full figure's world-space box centre and viewing dist
 
 The hand reaches use the subject's own palm offset and the outer skin at the cheek and across the chest. The two-bone fit bends toward the specified pole, then the engine's constrained pad fit places the material point under the arm's clinical ranges. The triangle survey independently reports misses and penetrations.
 
+For the adjacent seat, each femur carries the measured medial knee point to the sagittal plane. The signed distance solver includes both hip limits. The crossed seat uses the hip angles reported by [Snijders et al., Table 1](https://www.sciencedirect.com/science/article/pii/S0268003305002135) with the right thigh above the left. The survey reads deformed skin independently of these placement goals.
+
 The probe and player resolve speech joints before applying expression targets. Silence clears the previous expression even when the neutral shape has no target. Dominant joints, lining and anatomical parts define region pairs. The judge permits a press only within the film self-contact tolerance.
 
 The first view compares the GPU positions of the corrected skin with the probe within one micrometre. Each skinned part, including the tongue, teeth and gums, has its own source map. A split seam counts once toward coverage, but every drawn copy contributes to the maximum error. A missing referenced vertex or an error outside the inspection record’s numeric range makes the sample incomplete. Rigid eye globes enter the crossing query separately. Distinct film times preserve each placement cost when the audit combines adjacent findings.
