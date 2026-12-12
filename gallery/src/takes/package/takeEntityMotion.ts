@@ -264,10 +264,9 @@ export function takeEntityMotion(
   const times: number[] = [];
   const time = (frame: number): number => AutoMovieRenderFrameGrid.time(frame, motion.end, fps);
   const props = objects.map(({ subject }) => subject);
-  const { orders, packed, packedMs } = SceneTrack.record(
+  const { orders, packed, packedMs, end } = SceneTrack.record(
     count,
-    (frame: number): SceneTrack.IPlacement[][] => {
-      const seconds: number = time(frame);
+    (_frame: number, seconds: number): SceneTrack.IPlacement[][] => {
       if (waterReaders.length !== 0 || cloth !== undefined) times.push(seconds);
       const groups = readers.map((read) => read(seconds));
       for (const [hull, path] of paths) path.push(groups[hull]![0]!.position);
@@ -280,7 +279,6 @@ export function takeEntityMotion(
   if (!packed.success) errors.push(...packed.errors);
   if (packed.value === null || (!preview && !packed.success))
     return { success: false, value: null, errors, warnings };
-  const end = time(packed.value.frames - 1);
   if (!packed.success) {
     if (times.length !== 0) times.length = packed.value.frames;
     for (const path of paths.values()) path.length = packed.value.frames;

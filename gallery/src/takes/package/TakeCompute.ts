@@ -273,10 +273,9 @@ export namespace TakeCompute {
       const subjects = [...built.figures.map(({ subject }) => subject), ...props];
       const time = (frame: number): number => AutoMovieRenderFrameGrid.time(frame, duration, fps);
       sampling = true;
-      const { orders, packed, packedMs } = SceneTrack.record(
+      const { orders, packed, packedMs, end } = SceneTrack.record(
         lastFrame + 1,
-        (frame: number): SceneTrack.IPlacement[][] => {
-          const seconds: number = time(frame);
+        (_frame: number, seconds: number): SceneTrack.IPlacement[][] => {
           textiles?.sample(seconds);
           if (oceans.size > 0) waterTimes.push(seconds);
           return [
@@ -291,8 +290,7 @@ export namespace TakeCompute {
       if (!packed.success) errors.push(...packed.errors);
       if (packed.value === null || (!preview && !packed.success)) return refuse();
       const { frames: count, values } = packed.value;
-      const end = time(count - 1);
-      const times = packed.success ? waterTimes : waterTimes.slice(0, count);
+      if (!packed.success && waterTimes.length !== 0) waterTimes.length = count;
       const water: ITake.IWater[] = [];
       for (const { law, object, surface } of oceans.values()) {
         const model = built.models.get(object.subject);
@@ -304,7 +302,7 @@ export namespace TakeCompute {
           if (!preview) return refuse();
         }
         if (preparedWater.value === null) continue;
-        const sampledWater = preparedWater.value(times);
+        const sampledWater = preparedWater.value(waterTimes);
         warnings.push(...(sampledWater.warnings ?? []));
         if (!sampledWater.success) {
           errors.push(...sampledWater.errors);

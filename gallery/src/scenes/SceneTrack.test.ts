@@ -181,6 +181,32 @@ describe("SceneTrack.prepare", () => {
 });
 
 describe("SceneTrack.record", () => {
+  test("reads each timestamp once and ends at the last complete row", () => {
+    const times: number[] = [0, 0.5, 0.625];
+    for (const refused of [0, 2, 3]) {
+      const reads: number[] = [];
+      const samples: number[] = [];
+      const { packed, end } = SceneTrack.record(3, (frame, seconds) => {
+        samples.push(seconds);
+        return [[{
+          bone: "frame", position: { x: frame === refused ? 3_000_000 : 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        }]];
+      }, {
+        subjects: ["cart"],
+        time(frame: number): number {
+          reads.push(frame);
+          return times[frame]!;
+        },
+      }, [], refused === 2);
+      assert.deepEqual(reads, refused === 0 ? [0] : [0, 1, 2]);
+      assert.deepEqual(samples, refused === 0 ? [0] : times);
+      assert.equal(packed.success, refused === 3);
+      if (!packed.success) assert.equal(packed.errors[0]?.location?.filmTime, times[refused]);
+      assert.equal(end, refused === 0 ? 0 : refused === 2 ? 0.5 : 0.625);
+    }
+  });
+
   test("packs a reusable pose before the next sample and widens without losing earlier groups", () => {
     const pose: SceneTrack.IPlacement[][] = ["hips", "frame"].map((bone) => [{
       bone, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },

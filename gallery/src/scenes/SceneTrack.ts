@@ -88,6 +88,8 @@ export namespace SceneTrack {
     orders: string[][];
     packed: ReturnType<typeof encode>;
     packedMs: number;
+    /** Last complete frame's time in seconds, or zero for an empty prefix. */
+    end: number;
   }
 
   /**
@@ -100,12 +102,14 @@ export namespace SceneTrack {
    */
   export function record(
     count: number,
-    read: (frame: number) => IPlacement[][],
+    read: (frame: number, seconds: number) => IPlacement[][],
     address: IFilmAddress,
     figures: readonly string[][],
     measure: boolean,
   ): IRecording {
-    const first: IPlacement[][] = read(0);
+    let previous: number = 0;
+    let seconds: number = address.time(0);
+    const first: IPlacement[][] = read(0, seconds);
     const orders: string[][] = [
       ...figures,
       ...first.slice(figures.length).map((group) => group.map(({ bone }) => bone)),
@@ -114,13 +118,19 @@ export namespace SceneTrack {
     let samplingMs: number = 0;
     const packed = pack(count, (frame) => {
       if (frame === 0) return first;
-      if (!measure) return read(frame);
-      const before: number = performance.now();
-      const pose: IPlacement[][] = read(frame);
-      samplingMs += performance.now() - before;
+      const before: number = measure ? performance.now() : 0;
+      previous = seconds;
+      seconds = address.time(frame);
+      const pose: IPlacement[][] = read(frame, seconds);
+      if (measure) samplingMs += performance.now() - before;
       return pose;
-    }, orders, address);
-    return { orders, packed, packedMs: measure ? performance.now() - start - samplingMs : 0 };
+    }, orders, { subjects: address.subjects, time: () => seconds });
+    return {
+      orders,
+      packed,
+      packedMs: measure ? performance.now() - start - samplingMs : 0,
+      end: packed.success ? seconds : previous,
+    };
   }
 
   /**
