@@ -13,6 +13,7 @@ import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPose,
   AutoMovieMotionHumanTrace,
 } from "../../authoring";
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
@@ -82,6 +83,21 @@ export function prepareHumanKnitStitch(
         : carried,
     });
   const ratio: (time: number) => number = phases.linear("start", "end");
+  // The trace reads the support arm before the ordinary carry layer runs.
+  // Keep that arm at entry throughout the stitch, independent of the fingers.
+  const steady: ReturnType<typeof AutoMovieMotionHumanPose.keys> =
+    AutoMovieMotionHumanPose.keys(context, {
+      phases,
+      channels: [side === "right" ? "leftArm" : "rightArm"],
+      keys: [
+        { time: "start", posture: context.entry.posture },
+        { time: "end", posture: context.entry.posture },
+      ],
+    });
+  if (!steady.success)
+    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases, base, parts: [...carried, steady],
+    }), timing);
   const trace: ReturnType<typeof AutoMovieMotionHumanTrace.along> =
     AutoMovieMotionHumanTrace.along(context, {
       phases,
@@ -89,6 +105,7 @@ export function prepareHumanKnitStitch(
       end: "end",
       frame: restingNeedle,
       effector: { type: "held", prop: needle, site: tip },
+      elbow: { type: "strain" },
       path: {
         type: "polyline",
         points: [ready, inserted, wrapped, drawn, slipped],
@@ -106,6 +123,7 @@ export function prepareHumanKnitStitch(
     base,
     parts: [
       ...carried,
+      steady,
       trace,
       // The fingers move on their own keys only when the author gives some;
       // without any, the grip holds as the carry set it.

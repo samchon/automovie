@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import type {
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedTrack,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
 import { heldToolContext } from "../test/motions/heldToolContext";
@@ -29,6 +33,19 @@ describe("prepareHumanKnitStitch", (): void => {
     const plan: Parameters<typeof fixture.grips>[0] = requireMotionValue(AutoMovieMotionHumanTasks.knitStitch(fixture.context(params)));
     assert.ok(fixture.grips(plan, "tool", "right"), "the right hand grips the working needle over the act");
     assert.ok(fixture.grips(plan, "resting", "left"), "the left hand grips the resting needle over the act");
+  });
+
+  test("holds the resting arm throughout the course read from its needle", async (): Promise<void> => {
+    const fixture: heldToolContext.IFixture = await heldToolContext();
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanTasks.knitStitch(fixture.context(params)),
+    );
+    // A grip alone keeps the tool attached but does not pose the support arm.
+    for (const bone of ["leftUpperArm", "leftLowerArm"] as const)
+      assert.ok(plan.tracks.some((track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+        track.type === "joint" && track.bone === bone &&
+        track.start === 0 && track.end === plan.end,
+      ), bone);
   });
 
   test("refuses a working needle used as its own resting frame before tracing", async (): Promise<void> => {

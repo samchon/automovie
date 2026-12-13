@@ -2,7 +2,12 @@ import {
   AutoMovieArchetypeCraftTool,
   AutoMovieArchetypeInfant,
 } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
@@ -77,6 +82,39 @@ export function householdWorkCases(
     requireArchetypeFixture(AutoMovieArchetypeCraftTool.create({ kind: "knittingNeedle" })),
     { at: left, yaw: 0 },
   );
+  const working: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+    "tool",
+    requireArchetypeFixture(AutoMovieArchetypeCraftTool.create({ kind: "knittingNeedle" })),
+    { at: right, yaw: 0 },
+  );
+  // Cross the two shafts at a right angle, symmetrically before the chest.
+  // The provisional work point is at elbow height, half a metre forward.
+  const crossing: IAutoMovieVector3 = { x: 0, y: m.shoulderHeight - m.upperArm, z: 0.5 };
+  const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const leftTurn: IAutoMovieQuaternion = turn(-45);
+  const ready: IAutoMovieVector3 = { x: 0.02, y: 0.03, z: -0.04 };
+  const opened: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    crossing,
+    AutoMovieEngineQuaternion.rotateVector(leftTurn, ready),
+  );
+  function present(
+    needle: IAutoMovieMotionHumanProp,
+    position: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion,
+  ): AutoMovieMotionHumanHandling.IBringHand {
+    return {
+      prop: needle.subject,
+      site: "tip",
+      target: {
+        type: "world",
+        transform: {
+          position,
+          rotation: AutoMovieEngineQuaternion.multiply(rotation, siteRotation(needle, "tip")),
+        },
+      },
+    };
+  }
   const brick: IAutoMovieMotionHumanProp = slim(
     "tool",
     right,
@@ -222,16 +260,26 @@ export function householdWorkCases(
     },
     {
       row: "knit",
-      props: [
-        resting,
-        AutoMovieMotionHumanObject.prop(
-          "tool",
-          requireArchetypeFixture(AutoMovieArchetypeCraftTool.create({ kind: "knittingNeedle" })),
-          { at: right, yaw: 0 },
-        ),
-      ],
+      props: [resting, working],
       chain: (c) =>
-        take(take(stand(c), "resting", "grip", "left"), "tool", "grip", "right").play({
+        stand(c).play({
+          name: "pickUp",
+          template: AutoMovieMotionHumanHandling.pickUp,
+          params: { prop: "resting", handle: "grip", hand: "left", use: { tip: "tip", line: "forearm" } },
+        }).play({
+          name: "pickUp",
+          template: AutoMovieMotionHumanHandling.pickUp,
+          params: { prop: "tool", handle: "grip", hand: "right", use: { tip: "tip", line: "forearm" } },
+        }).play({
+          name: "bring",
+          template: AutoMovieMotionHumanHandling.bring,
+          params: {
+            hands: {
+              left: present(resting, crossing, leftTurn),
+              right: present(working, opened, turn(45)),
+            },
+          },
+        }).play({
           name: "knitStitch",
           template: AutoMovieMotionHumanTasks.knitStitch,
           params: {
@@ -241,7 +289,7 @@ export function householdWorkCases(
             // About the resting needle's tip, in its frame (its shaft runs
             // along +Z): in behind the front stitch, wrapped, drawn back
             // through and slipped off past the tip.
-            ready: near(resting, { x: 0.02, y: 0.03, z: -0.04 }),
+            ready: near(resting, ready),
             inserted: near(resting, { x: 0, y: 0.005, z: -0.02 }),
             wrapped: near(resting, { x: 0.008, y: 0.01, z: -0.018 }),
             drawn: near(resting, { x: 0, y: 0.02, z: -0.03 }),
@@ -330,6 +378,9 @@ export function householdWorkCases(
       name,
       times: FamilyCaseKit.times(performance, 0.25, []),
       performers: [FamilyCaseKit.figure(performance, who.man)],
+      solids: props.map((prop: IAutoMovieMotionHumanProp): IMotionCaptureCase.ISolid =>
+        FamilyCaseKit.solid(performance, prop, prop.subject === "resting" ? 0x176fa8 : 0xb57020),
+      ),
       trails: props
         .filter((p) => p.motion === undefined)
         .map((p) => {
@@ -338,7 +389,10 @@ export function householdWorkCases(
           for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24) points.push(frameOf(t).position);
           return { color: 0x40a040, points };
         }),
-      verdicts: everydayVerdicts.standard(performance, "a", who.body),
+      verdicts: [
+        ...everydayVerdicts.standard(performance, "a", who.body),
+        ...(row === "knit" ? needleVerdicts(performance, resting, working, crossing) : []),
+      ],
     });
   }
   // Two people carry a plank by its ends.
@@ -425,6 +479,47 @@ export function householdWorkCases(
       });
   }
   return out;
+}
+
+/** Check both displayed tips against the fixed work point and the stitch marks. */
+function needleVerdicts(
+  performance: IAutoMovieMotionHumanPerformance.IView,
+  resting: IAutoMovieMotionHumanProp,
+  working: IAutoMovieMotionHumanProp,
+  crossing: IAutoMovieVector3,
+): IMotionCaptureCase.IVerdict[] {
+  const support: ReturnType<typeof performance.prop> = performance.prop(resting.subject);
+  const stroke: ReturnType<typeof performance.prop> = performance.prop(working.subject);
+  const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const left: IAutoMovieVector3 = near(resting, origin);
+  const right: IAutoMovieVector3 = near(working, origin);
+  const start: number = performance.segments("a").at(-1)!.offset;
+  let slip: number = 0;
+  for (let frame: number = 0; frame <= Math.ceil((performance.end - start) * 24); ++frame) {
+    const time: number = Math.min(start + frame / 24, performance.end);
+    const shown: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(support(time))(left);
+    slip = Math.max(slip, AutoMovieEngineVector3.distance(shown, crossing));
+  }
+  const marks: readonly (readonly [string, IAutoMovieVector3])[] = [
+    ["ready", { x: 0.02, y: 0.03, z: -0.04 }],
+    ["inserted", { x: 0, y: 0.005, z: -0.02 }],
+    ["wrapped", { x: 0.008, y: 0.01, z: -0.018 }],
+    ["drawn", { x: 0, y: 0.02, z: -0.03 }],
+    ["slipped", { x: 0, y: 0.04, z: 0.01 }],
+  ];
+  let miss: number = 0;
+  for (const [event, offset] of marks) {
+    const time: number = event === "ready" ? start : FamilyCaseKit.event(performance, event);
+    const goal: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(support(time))(
+      AutoMovieEngineVector3.add(left, offset),
+    );
+    const shown: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(stroke(time))(right);
+    miss = Math.max(miss, AutoMovieEngineVector3.distance(shown, goal));
+  }
+  return [
+    everydayVerdicts.within("resting needle stays at the loop", slip, AutoMovieEngineFilmTolerance.SLIP, "mm"),
+    everydayVerdicts.within("working needle reaches all five marks", miss, AutoMovieEngineFilmTolerance.SITE, "mm"),
+  ];
 }
 
 /*
