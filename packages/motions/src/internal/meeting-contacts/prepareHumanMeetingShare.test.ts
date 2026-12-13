@@ -1,4 +1,4 @@
-import { vclose } from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
@@ -7,11 +7,14 @@ import type {
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionMeeting,
   IAutoMovieMotionMeetingKind,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieMotionMeetingTiming,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareMotionMeeting } from "../meeting-timing/prepareMotionMeeting";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
@@ -97,6 +100,30 @@ function missingPerformer(subject: string, known: readonly string[]): IAutoMovie
     fix: "name an existing performer",
   });
 }
+
+test("an authored point determines the unpinned approach of both hands", async (): Promise<void> => {
+  const { context, calls }: Awaited<ReturnType<typeof performer>> = await performer({});
+  const at: IAutoMovieVector3 = { x: 0.1, y: 1.3, z: 0.35 };
+  requireMotionValue(share(context, { at }));
+  requireMotionValue(share(context, { at: { ...at, x: 0.2 } }));
+  const kind: IAutoMovieMotionMeetingKind = calls[0]!.kind;
+  assert.notEqual(kind.name, calls[1]!.kind.name);
+  assert.equal(calls[0]!.window, undefined);
+  const roles: IAutoMovieMotionMeetingRole[] = ROLES.map(({ name, subject }): IAutoMovieMotionMeetingRole => ({
+    name, subject, body: context.body, posture: context.entry.posture,
+    bones: context.body.poseResolution.resolveMap(context.entry.pose),
+  }));
+  const meeting: IAutoMovieMotionMeeting = requireMotionValue(
+    prepareMotionMeeting(kind)(roles, { start: 0 }),
+  );
+  for (const role of roles) {
+    // Both entries are at the origin facing +Z, so local and world coincide.
+    assert.ok(vclose(meeting.contacts[role.name]!, at, 1e-12));
+    const timed: ReturnType<typeof kind.timing> = kind.timing(role, { [role.name]: at });
+    const expected: IAutoMovieMotionMeetingTiming = "success" in timed ? requireMotionValue(timed) : timed;
+    assert.ok(nclose(meeting.instants.stroke, expected.stroke, 1e-12));
+  }
+});
 
 test("asks the meeting once from a window's start and holds for the window's span", async () => {
   const { context, calls } = await performer({ offset: 0.5 });

@@ -8,8 +8,8 @@ import type { IHumanMeetingKindMet } from "./IHumanMeetingKindMet";
  * direction it faces.
  */
 export function humanMeetingKindNormal(own: IHumanMeetingKindMet, partner: IHumanMeetingKindMet): IAutoMovieVector3 {
-  const from: IAutoMovieVector3 = own.declared.pivot(own.role).point;
-  const other: IAutoMovieVector3 = partner.declared.pivot(partner.role).point;
+  const from: IAutoMovieVector3 = own.pivot.point;
+  const other: IAutoMovieVector3 = partner.pivot.point;
   const flat: IAutoMovieVector3 = {
     x: other.x - from.x,
     y: 0,

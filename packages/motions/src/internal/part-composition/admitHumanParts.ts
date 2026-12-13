@@ -52,33 +52,58 @@ function check(
   parts: Parts,
   end: number,
 ): IHumanPartRefusal[] {
+  // Select the checks whose inputs can conflict. Keep original part indices
+  // and order, including repeated declarations inside a single part.
+  let modifiersCount: number = 0;
+  let claims: number = 0;
+  let weapons: number = 0;
+  let tools: number = 0;
+  let bases: number = 0;
+  let flights: number = 0;
+  let limits: number = 0;
+  let inputs: number = 0;
+  let forces: number = 0;
+  for (const [i, part] of parts.entries()) {
+    modifiersCount += part.modifiers?.length ?? 0;
+    claims += part.claims.length;
+    weapons += part.weapons.length;
+    tools += Number(part.wields !== undefined);
+    if (i !== 0) {
+      bases += Number(part.ends !== undefined);
+      flights += part.flights;
+    }
+    limits += part.limits.length;
+    inputs += part.inputs.length;
+    forces += part.forces.length;
+  }
   const modifiers: ReturnType<typeof admitHumanModifiers> =
-    admitHumanModifiers(parts);
+    modifiersCount > 1 || weapons !== 0 ? admitHumanModifiers(parts) : [];
   // Body regions share one vocabulary across performers (the acting body's);
   // a context without a body knows none, and keeps every site exclusive.
   const conflicts: IHumanPartRefusal[] = [
     ...(Array.isArray(modifiers) ? [] : [modifiers]),
-    admitHumanClaims(
+    claims < 2 ? undefined : admitHumanClaims(
       parts,
       (site: string): boolean =>
         context.body !== undefined &&
         Object.hasOwn(context.body.surfaces.regions, site),
     ),
-    Array.isArray(modifiers) ? admitHumanWeaponModifiers(parts, modifiers) : undefined,
-    admitHumanBases(parts.slice(1)),
-    admitHumanTools(parts),
-    admitHumanFlights(parts[0], parts.slice(1)),
-    admitHumanLimits(parts),
+    weapons !== 0 && Array.isArray(modifiers) ? admitHumanWeaponModifiers(parts, modifiers) : undefined,
+    bases < 2 ? undefined : admitHumanBases(parts.slice(1)),
+    tools < 2 ? undefined : admitHumanTools(parts),
+    flights === 0 ? undefined : admitHumanFlights(parts[0], parts.slice(1)),
+    limits < 2 ? undefined : admitHumanLimits(parts),
   ].filter((conflict): conflict is IHumanPartRefusal => conflict !== undefined);
-  const admitInputs: ReturnType<typeof prepareAdmitHumanInputs> =
-    prepareAdmitHumanInputs();
+  if (inputs < 2 && weapons < 2 && forces === 0) return conflicts;
+  const admitInputs: ReturnType<typeof prepareAdmitHumanInputs> | undefined =
+    inputs < 2 ? undefined : prepareAdmitHumanInputs();
   const earlier: IAutoMovieMotionHumanPreparedPart[] = [];
   for (const [i, part] of parts.entries()) {
     const name: string = partName(i);
     for (const finding of [
-      admitInputs(name, part),
-      admitHumanWeapons(name, part, earlier),
-      admitHumanForces(name, part, context.subject, end),
+      part.inputs.length === 0 ? undefined : admitInputs?.(name, part),
+      part.weapons.length === 0 ? undefined : admitHumanWeapons(name, part, earlier),
+      part.forces.length === 0 ? undefined : admitHumanForces(name, part, context.subject, end),
     ])
       if (finding !== undefined) conflicts.push({ part: i, finding });
     earlier.push(part);

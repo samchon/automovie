@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -8,10 +9,12 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionMeeting,
-  IAutoMovieMotionMeetingKind,
   IAutoMovieMotionMeetingRole,
 } from "@automovie/interface";
 
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareBoneChannels } from "../../evaluator/prepareBoneChannels";
+import type { IHumanMeetingDemand } from "../../meeting-contacts/IHumanMeetingDemand";
 import { findHumanPerson } from "../../action-placement";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
@@ -76,13 +79,22 @@ export function reader(
   ): IAutoMovieMotionHumanSkill {
     return humanPerformanceStyleSkill(person.performer, family, person.skill);
   }
-  function own(role: string): IAutoMovieMotionMeetingRole {
+  function requested(
+    kind: IHumanMeetingDemand,
+    actor: IAutoMovieMotionHumanBody,
+    role: string,
+  ): readonly AutoMovieHumanoidBone[] | undefined {
+    return kind.tabletop !== undefined || kind.couple !== undefined
+      ? undefined
+      : kind.entryBones?.(actor, role);
+  }
+  function own(kind: IHumanMeetingDemand, role: string): IAutoMovieMotionMeetingRole {
     return {
       name: role,
       subject,
       body,
       posture: entry.posture,
-      bones: body.poseResolution.resolveMap(entry.pose),
+      bones: preparePoseBones(body, requested(kind, body, role))(entry.pose),
       seated: entry.supports.some(
         (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
           s.kind === "seat",
@@ -93,7 +105,7 @@ export function reader(
     };
   }
   return (
-    kind: IAutoMovieMotionMeetingKind,
+    kind: IHumanMeetingDemand,
     role: string,
     partner?: ReaderPartner,
     window?: IAutoMovieMotionMeeting.IWindow,
@@ -102,7 +114,7 @@ export function reader(
     const others: readonly IPartnerType[] =
       partner === undefined ? [] : "subject" in partner ? [partner] : partner;
     if (others.length === 0)
-      return prepareMotionMeeting(kind)([own(role)], context, window);
+      return prepareMotionMeeting(kind)([own(kind, role)], context, window);
 
     // The role planned first computes the meeting; every other reads
     // that record while it still lies ahead of its own start.
@@ -152,7 +164,7 @@ export function reader(
     if (planned !== undefined) return { ...placed, value: planned };
     const meeting: IAutoMovieMotionMeeting.IResult = prepareMotionMeeting(kind)(
       [
-        own(role),
+        own(kind, role),
         ...others.map(
           (
             other: IAutoMovieMotionHumanActionContext.IPartner,
@@ -165,14 +177,16 @@ export function reader(
               readHumanPerformancePerson(self, other.subject);
             const body: IAutoMovieMotionHumanBody = person.performer.body;
             // Both entry forms and their bones describe one displayed frame.
+            const demand: readonly AutoMovieHumanoidBone[] | undefined =
+              requested(kind, body, other.role);
             const { posture, pose }: IHumanFrame =
-              prepareReadHumanFrame(person)(time);
+              prepareReadHumanFrame(person)(time, prepareBoneChannels(body, demand));
             return {
               name: other.role,
               subject: other.subject,
               body,
               posture,
-              bones: body.poseResolution.resolveMap(pose),
+              bones: preparePoseBones(body, demand)(pose),
               start: time,
               seated: humanPerformanceMeetingPrepareSeated(person.segments)(time),
               entry: { posture, pose },

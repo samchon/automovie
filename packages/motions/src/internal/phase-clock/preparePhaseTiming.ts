@@ -41,6 +41,36 @@ export function preparePhaseTiming(
   layout: () => IPhaseTimingLayout,
 ): IAutoMovieResult<IPhaseTiming, IAutoMovieMotionError, null> {
   const warnings: IAutoMovieMotionError[] = [];
+  // An occurrence with no time-relative lengths needs no trial openings.
+  type Independent = IPhaseTimingAxis & {
+    length: Exclude<IAutoMovieMotionHumanPhases.Length, IAutoMovieMotionPhasesCycleSpan | IAutoMovieMotionPhasesAt>;
+  };
+  if (lengths.every((item: IPhaseTimingAxis): item is Independent =>
+    typeof item.length === "number" || (item.length.type !== "at" && item.length.type !== "cycle"),
+  )) {
+    const durations: number[] = [];
+    const uses: IAutoMovieMotionHumanVariation.IUse[] = [];
+    let drawn: Map<string, number> | undefined;
+    for (const { length, axis } of lengths) {
+      let repeat: number = 0;
+      if (typeof length === "object" && length.type === "range") {
+        drawn ??= new Map();
+        repeat = drawn.get(length.range.key) ?? 0;
+        drawn.set(length.range.key, repeat + 1);
+      }
+      const measured: ReturnType<typeof measurePhaseLength> =
+        measurePhaseLength(context, axis, length, repeat);
+      warnings.push(...(measured.warnings ?? []));
+      if (!measured.success) return { ...measured, ...notices() };
+      durations.push(measured.value.duration);
+      uses.push(...measured.value.uses);
+    }
+    const result: ReturnType<typeof build> = build(durations);
+    warnings.push(...(result.warnings ?? []));
+    return result.success
+      ? { success: true, value: { clock: result.value, uses }, ...notices() }
+      : { ...result, ...notices() };
+  }
   // Each phase's anchor, none for a phase of its own length.
   const anchors: (IPhaseTimingAnchor | undefined)[] = [];
   for (const axis of lengths) {

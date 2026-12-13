@@ -7,6 +7,9 @@ import type { Lay } from "./Lay";
  * One track, prepared.
  */
 export interface IStep {
+  /** Input frame read by this step, after time and channel selection. */
+  source?: number;
+
   /** Whether a read needs it. */
   reads: ReturnType<typeof prepareReadsPreparedTrack>;
 

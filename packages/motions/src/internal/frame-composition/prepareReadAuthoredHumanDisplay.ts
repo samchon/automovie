@@ -7,6 +7,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import { prepareBoneChannels } from "../evaluator/prepareBoneChannels";
 import { hasDirectHumanDisplay } from "../human-performance-reading/display/hasDirectHumanDisplay";
 import type { IDisplayBinding } from "./prepare-read-authored-human-display/IDisplayBinding";
 import type { IHeldDisplay } from "./prepare-read-authored-human-display/IHeldDisplay";
@@ -34,6 +35,7 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
   copy: (sample: Sample) => Sample,
 ): (t: number) => Sample {
   const { body } = person.performer;
+  const channels: ReturnType<typeof prepareBoneChannels> = prepareBoneChannels(body, requested);
   const posed: ReturnType<typeof preparePosedHumanFrame> =
     preparePosedHumanFrame(body);
   const settled: IAutoMovieMotionHumanSegment.IPerson["entered"] =
@@ -87,7 +89,7 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
       const sample = (t: number): Sample =>
         project(
           projected === undefined
-            ? posed(composed.read(t).posture)
+            ? posed(composed.read(t, channels).posture)
             : projected(t),
         );
       const instants: readonly number[] = readDirectHeldInstants(
@@ -107,7 +109,7 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
       for (let h: number = 0; h < instants.length; ++h) {
         const time: number = instants[h]!;
         if (time === idleFrom) {
-          const { posture }: IAutoMovieMotionHumanComposed.IShown = composed.read(time);
+          const { posture }: IAutoMovieMotionHumanComposed.IShown = composed.read(time, channels);
           held[h] = { time, posture, sample: copy(project(posed(posture))) };
         } else held[h] = { time, sample: copy(sample(time)) };
       }
@@ -163,13 +165,13 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
         : undefined;
       if (quiet !== undefined) {
         const posture: IAutoMovieMotionHumanPosture =
-          cached?.posture ?? composed.read(time).posture;
+          cached?.posture ?? composed.read(time, channels).posture;
         return project(posed(idle!.add(posture, quiet)));
       }
       if (
         !current
       )
-        return project(posed(composed.read(time).posture));
+        return project(posed(composed.read(time, channels).posture));
       return cached === undefined ? binding!.sample(time) : copy(cached.sample);
     },
   );

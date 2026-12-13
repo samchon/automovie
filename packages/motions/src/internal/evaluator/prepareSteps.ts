@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPosture,
@@ -8,7 +7,7 @@ import type {
 import { prepareReadsPreparedTrack } from "../prepared-track-sampling/prepareReadsPreparedTrack";
 import type { IStep } from "./IStep";
 import type { Lay } from "./Lay";
-import { boneDependencies } from "./boneDependencies";
+import { humanTrackDependencies } from "./humanTrackDependencies";
 import { prepareStep } from "./prepareStep";
 
 /**
@@ -31,17 +30,12 @@ export function prepareSteps(
       still,
     );
     if (lay === undefined) continue;
-    const frame: AutoMovieHumanoidBone | undefined = track.type === "aim"
-      ? track.chain.at(-1)!.bone
-      : track.type === "limb"
-        ? track.on
-        : undefined;
+    const dependencies: ReturnType<typeof humanTrackDependencies> = humanTrackDependencies(body, track);
     steps.push({
       reads: prepareReadsPreparedTrack(track, terminal),
+      ...(track.source === undefined ? {} : { source: track.source }),
       lay,
-      ...(frame === undefined
-        ? {}
-        : { dependencies: boneDependencies(body, frame) }),
+      ...(dependencies === undefined ? {} : { dependencies }),
     });
   }
   return steps;

@@ -21,11 +21,16 @@ export function readAuthoredHumanPhases<Instant extends string>(
 ): IAutoMovieMotionHumanPhases<Instant> {
   // The instant an alias names, or the instant itself: an authored name is
   // resolved here alone.
+  const aliases: Map<string, string> | undefined = props.aliases.length === 0
+    ? undefined
+    : new Map(props.aliases.map((alias: IHumanPhaseAlias): [string, string] =>
+        [alias.name, alias.instant],
+      ));
+  const silent: Set<string> | undefined = props.silent.length === 0
+    ? undefined
+    : new Set(props.silent);
   function name(instant: Instant): string {
-    return (
-      props.aliases.find((alias: IHumanPhaseAlias): boolean => alias.name === instant)
-        ?.instant ?? instant
-    );
+    return aliases?.get(instant) ?? instant;
   }
   function at(instant: Instant): number {
     return clock.time(name(instant));
@@ -40,12 +45,11 @@ export function readAuthoredHumanPhases<Instant extends string>(
     linear: (start: Instant, end: Instant): ((t: number) => number) =>
       clock.linear(name(start), name(end)),
     events: (): IAutoMovieMotionEvent[] => {
-      const events: IAutoMovieMotionEvent[] = clock
-        .events()
-        .filter(
-          (event: IAutoMovieMotionEvent): boolean =>
-            !props.silent.includes(event.name),
-        );
+      const all: readonly IAutoMovieMotionEvent[] = clock.events();
+      const events: IAutoMovieMotionEvent[] = silent === undefined
+        ? [...all]
+        : all.filter((event: IAutoMovieMotionEvent): boolean => !silent.has(event.name));
+      if (aliases === undefined) return events;
       return [
         ...events,
         ...props.aliases.map(

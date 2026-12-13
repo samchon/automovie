@@ -96,14 +96,14 @@ function compose(props: IPrepare): IAutoMovieMotionHumanPrepared {
     variations: joined.variations.slice(props.base.variations.length),
   };
   const phased: readonly IAutoMovieMotionEvent[] = props.phases.events();
+  const phaseNames: Set<string> | undefined = props.base.events.length === 0
+    ? undefined
+    : new Set(phased.map((event: IAutoMovieMotionEvent): string => event.name));
   const events: readonly IAutoMovieMotionEvent[] = [
     ...phased,
     ...props.base.events.filter(
       (event: IAutoMovieMotionEvent): boolean =>
-        !phased.some(
-          (named: IAutoMovieMotionEvent): boolean =>
-            named.name === event.name,
-        ),
+        !phaseNames!.has(event.name),
     ),
     ...added.events,
   ];
@@ -132,7 +132,7 @@ function compose(props: IPrepare): IAutoMovieMotionHumanPrepared {
       ...added.tracks,
     ], joined.inputs),
     events,
-    contacts: [
+    contacts: props.base.contacts.length === 0 || added.tracks.length === 0 ? joined.contacts : [
       ...releaseHumanContacts(
         props.base.contacts,
         added.tracks,
@@ -145,7 +145,7 @@ function compose(props: IPrepare): IAutoMovieMotionHumanPrepared {
       ...(props.phases.uses ?? []),
       ...added.variations,
     ],
-    cues: [...joined.cues].sort(
+    cues: joined.cues.length < 2 ? joined.cues : [...joined.cues].sort(
       (
         a: IAutoMovieMotionHumanAuthoring.ICue,
         b: IAutoMovieMotionHumanAuthoring.ICue,

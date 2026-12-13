@@ -31,7 +31,7 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 /** Resolve the shared meeting geometry independently of the asking role. */
 export function prepareHumanMeetingShare(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanMeeting.IShare & { at?: IAutoMovieVector3 },
+  props: IAutoMovieMotionHumanMeeting.IShare,
 ): IAutoMovieResult<IAutoMovieMotionHumanMeeting.IShared, IAutoMovieMotionError, null> {
   const own: number = props.roles.findIndex(
     (role: IAutoMovieMotionHumanMeeting.IShareRole): boolean =>
@@ -81,6 +81,16 @@ export function prepareHumanMeetingShare(
       }),
     );
   const entry: IAutoMovieMotionHumanMeeting.IKind = HUMAN_MEETING_KINDS[props.kind];
+  const at: IAutoMovieVector3 | undefined = props.kind === "armWrestle" ? undefined : props.at;
+  if (at !== undefined && (props.roles.length !== entry.roles.length ||
+    entry.roles.some((role: IAutoMovieMotionHumanMeeting.IKindRole): boolean => role.contact.type !== "hand")))
+    return refuseHumanMotion({
+      kind: "parameter",
+      axis: "at",
+      value: at,
+      reason: "a common point requires both hand roles",
+      fix: "give the complete pair of hand roles or omit the point",
+    }, context.offset);
   const window: IAutoMovieMotionMeeting.IWindow | undefined =
     props.kind === "armWrestle" ? undefined : props.window;
   const time: number | undefined = window?.start ?? props.time;
@@ -92,8 +102,8 @@ export function prepareHumanMeetingShare(
     context,
     entry,
     hold === undefined ? props : { ...props, hold },
-    // Without a fixed second the pair keeps its natural approach clock.
-    time === undefined ? undefined : props.at,
+    // Derive an unpinned approach from the same point both hands will use.
+    at,
   );
   if (!declared.success) return declared;
   const kind: IAutoMovieResult<IAutoMovieMotionMeetingKind, IAutoMovieMotionError, null> =
@@ -181,7 +191,7 @@ export function prepareHumanMeetingShare(
         : AutoMovieEngineQuaternion.rotateVector(heading, normal);
     const turn: number | undefined = meeting.turns?.[name];
     frames[name] = {
-      position: props.at ?? place(local),
+      position: at ?? place(local),
       rotation:
         world === undefined
           ? heading

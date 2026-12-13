@@ -26,8 +26,9 @@ export function prepareAdmitHumanInputs(
       if (other === undefined) pending.set(key, input);
       else if (
         (other.delay ?? 0) !== (input.delay ?? 0) ||
-        AutoMovieEngineCanonicalJson.canonicalize(other.target) !==
-          AutoMovieEngineCanonicalJson.canonicalize(input.target)
+        (other.target !== input.target &&
+          AutoMovieEngineCanonicalJson.canonicalize(other.target) !==
+            AutoMovieEngineCanonicalJson.canonicalize(input.target))
       )
         return toHumanMotionError({
           kind: "parameter",

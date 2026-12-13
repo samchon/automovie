@@ -66,7 +66,9 @@ export namespace AutoMovieMotionHumanMeeting {
    * `kind` selects an entry in `KINDS`. Every role's law supplies the same
    * list of role names, performers and contacting hands. Each name and
    * performer occurs once, and this performer plays one role. `prop` names
-   * the prop being passed or touched, when applicable. `time` sets the
+   * the prop being passed or touched, when applicable. An optional `at`
+   * supplies the world point for both hand roles. The approach to that point
+   * determines the natural arrival. `time` sets the
    * earliest film second of contact and defaults to the natural arrival.
    * `hold` gives the dwell in seconds and defaults to the entry's dwell at
    * the roles' skills.
@@ -101,6 +103,8 @@ export namespace AutoMovieMotionHumanMeeting {
    * - `participant` on `roles[i].subject` for an unavailable performer or one
    *   who already plays another role. Name a distinct performer of this
    *   performance.
+   * - `parameter` on `at` for a missing hand role or a body site. Give the
+   *   complete pair of hand roles or omit the point.
    * - `parameter` on `roles[i].name` for an unknown or repeated role. Name
    *   each role of the kind once.
    * - `reach` on `roles` when the contact lies beyond a hand role's reach or

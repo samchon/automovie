@@ -16,10 +16,7 @@ import type { HumanReadRefusalAxis } from "./HumanReadRefusalAxis";
 import { prepareAvailableHumanPerformanceFrame } from "./prepareAvailableHumanPerformanceFrame";
 import { prepareHumanPerformanceFrameRoot } from "./prepareHumanPerformanceFrameRoot";
 import { preparePlacedHumanPerformanceBones } from "./preparePlacedHumanPerformanceBones";
-
-const CARRIER_BONES: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-  "hips", "spine", "chest", "upperChest", "neck", "head",
-]);
+import { CARRIER_BONES } from "./CARRIER_BONES";
 
 /** A resolved performer and the display every demand on them reads. */
 export function prepareHumanPerformancePerformer(

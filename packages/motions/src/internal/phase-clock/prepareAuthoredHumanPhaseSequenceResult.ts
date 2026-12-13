@@ -35,6 +35,9 @@ export function prepareAuthoredHumanPhaseSequenceResult<
 ): IAutoMovieResult<IAutoMovieMotionHumanPhases<Name | "start" | "end" | Alias>, IAutoMovieMotionError, null> {
   const names: Set<string> = new Set();
   const lengths: IPhaseTimingAxis[] = [];
+  const holds: string[] = [];
+  const fixed: string[] = [];
+  const silent: string[] = [];
   for (const [i, phase] of props.phases.entries()) {
     const name: string = phase.name;
     const reserved: boolean =
@@ -51,20 +54,11 @@ export function prepareAuthoredHumanPhaseSequenceResult<
         fix: "give each phase its own name other than start and end",
       }, context.offset);
     names.add(name);
+    if (phase.still === true) holds.push(name);
+    else if (phase.fixed === true) fixed.push(name);
+    if (phase.event === false) silent.push(name);
     lengths.push({ opening: name, axis: `phases[${i}].length`, length: phase.length });
   }
-  const holds: string[] = props.phases.flatMap(
-    (phase: IAutoMovieMotionHumanPhases.IPhase<Name>): string[] =>
-      phase.still === true ? [phase.name] : [],
-  );
-  const fixed: string[] = props.phases.flatMap(
-    (phase: IAutoMovieMotionHumanPhases.IPhase<Name>): string[] =>
-      phase.still !== true && phase.fixed === true ? [phase.name] : [],
-  );
-  const silent: string[] = props.phases.flatMap(
-    (phase: IAutoMovieMotionHumanPhases.IPhase<Name>): string[] =>
-      phase.event === false ? [phase.name] : [],
-  );
   const manner: ReturnType<typeof readMotionManner> = admittedManner ?? readMotionManner(
     context,
     props.manner,
@@ -112,9 +106,12 @@ export function prepareAuthoredHumanPhaseSequenceResult<
     }),
   );
   if (!timing.success) return locatePhaseFailure(context, withContactWarnings(timing, manner));
-  const aliases: ReturnType<typeof prepareHumanPhaseAliases> = prepareHumanPhaseAliases(
-    "names", props.names ?? {}, timing.value.clock, [], (instant: string): string => instant,
-  );
+  const aliases: ReturnType<typeof prepareHumanPhaseAliases> =
+    props.names === undefined
+      ? { success: true, value: [] }
+      : prepareHumanPhaseAliases(
+          "names", props.names, timing.value.clock, [], (instant: string): string => instant,
+        );
   const warnings: IAutoMovieMotionError[] = [
     ...(manner.warnings ?? []),
     ...(timing.warnings ?? []),

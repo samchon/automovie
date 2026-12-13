@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
+import { projectHumanTracks } from "../evaluator/projectHumanTracks";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { orderHumanTracks } from "../part-composition/orderHumanTracks";
 import type { IHumanBeneathInput } from "./IHumanBeneathInput";
@@ -47,14 +48,17 @@ export function prepareHumanBeneathProjection<Value>(
     return (): IObservation => entry;
   }
   const joined: IAutoMovieMotionHumanPreparedPart = joinHumanParts(beneath);
-  const project: ReturnType<typeof bind> = bind(joined.inputs);
-  const motion: IAutoMovieMotionHumanPrepared = {
+  const ordered: IAutoMovieMotionHumanPrepared = {
     ...joined,
     tracks: orderHumanTracks(joined.tracks, joined.inputs),
     end,
     interrupts: {},
   };
-  const frames: readonly IHumanBeneathInput[] = joined.inputs.map(
+  const motion: IAutoMovieMotionHumanPrepared = channels === undefined
+    ? ordered
+    : projectHumanTracks(context.body, ordered, channels);
+  const project: ReturnType<typeof bind> = bind(motion.inputs);
+  const frames: readonly IHumanBeneathInput[] = motion.inputs.map(
     (input: IAutoMovieMotionHumanPreparedInput): IHumanBeneathInput => ({
       sample: prepareHumanFrame(context, input.target)().sample,
       delay: input.delay ?? 0,

@@ -7,6 +7,8 @@ import {
 import type {
   IAutoMovieMotionError,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanTarget,
@@ -24,6 +26,7 @@ import { readHandshakeForearm } from "../partner-exchange/readHandshakeForearm";
 import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
 import { prepareHumanTargetGridHeight } from "../target-grid/prepareHumanTargetGridHeight";
 import { HUMAN_MEETING_COMFORT } from "./HUMAN_MEETING_COMFORT";
+import type { IHumanMeetingDemand } from "./IHumanMeetingDemand";
 import type { IHumanMeetingKindDeclared } from "./IHumanMeetingKindDeclared";
 import type { IHumanMeetingKindMet } from "./IHumanMeetingKindMet";
 import type { IHumanMeetingKindPivot } from "./IHumanMeetingKindPivot";
@@ -97,6 +100,7 @@ export function motionHumanMeetingKind(
           fix: "name one of the kind's roles",
         }, context.offset);
   }
+  const clasp: boolean = props.kind === "handshake";
   const declared: readonly IHumanMeetingKindDeclared[] = entry.roles.map(
     (role: IAutoMovieMotionHumanMeeting.IKindRole): IHumanMeetingKindDeclared =>
       prepareHumanMeetingKindDeclared(role, sideOf(role.name)),
@@ -127,8 +131,8 @@ export function motionHumanMeetingKind(
       }, context.offset);
     const ha: number | null = a.declared.band(a.role);
     const hb: number = b.declared.band(b.role)!;
-    const pa: IHumanMeetingKindPivot = a.declared.pivot(a.role);
-    const pb: IHumanMeetingKindPivot = b.declared.pivot(b.role);
+    const pa: IHumanMeetingKindPivot = a.pivot;
+    const pb: IHumanMeetingKindPivot = b.pivot;
     const gap: IAutoMovieVector3 = {
       x: pb.point.x - pa.point.x,
       y: 0,
@@ -180,7 +184,7 @@ export function motionHumanMeetingKind(
       const mean: number = (bandA + hb) / 2;
       if (bandA === hb) return mean;
       function forearm(role: IAutoMovieMotionMeetingRole): number {
-        return props.kind === "handshake"
+        return clasp
           ? readHandshakeForearm(role.body, sideOf(role.name))
           : role.body.measure.forearm + role.body.measure.hand / 2;
       }
@@ -260,13 +264,12 @@ export function motionHumanMeetingKind(
   }
 
   // A role with what the kind declares of it.
+  function definition(role: IAutoMovieMotionMeetingRole): IHumanMeetingKindDeclared {
+    return declared.find(({ name }: IHumanMeetingKindDeclared): boolean => name === role.name)!;
+  }
   function met(role: IAutoMovieMotionMeetingRole): IHumanMeetingKindMet {
-    return {
-      role,
-      declared: declared.find(
-        ({ name }: IHumanMeetingKindDeclared): boolean => name === role.name,
-      )!,
-    };
+    const kind: IHumanMeetingKindDeclared = definition(role);
+    return { role, declared: kind, pivot: kind.pivot(role) };
   }
   const heightOf: ReturnType<typeof prepareHumanTargetGridHeight> =
     prepareHumanTargetGridHeight(context.body);
@@ -286,14 +289,26 @@ export function motionHumanMeetingKind(
         ],
       ),
     );
-  const value: IAutoMovieMotionMeetingKind = {
+  const value: IHumanMeetingDemand = {
+    entryBones: (body: IAutoMovieMotionHumanBody, name: string): readonly AutoMovieHumanoidBone[] | undefined => {
+      // Clasp clearance reads the full entry posture. Other surfaces only
+      // need the pivot and the starting point of the named material site.
+      if (clasp) return undefined;
+      const role: IAutoMovieMotionHumanMeeting.IKindRole | undefined =
+        entry.roles.find((item): boolean => item.name === name);
+      if (role === undefined) return undefined;
+      if (role.contact.type === "site")
+        return ["hips", body.surfaces.regions[role.contact.region].bone];
+      const side: AutoMovieHumanSide = sideOf(name);
+      return [`${side}UpperArm`, `${side}Hand`];
+    },
     name: `${props.kind}:${props.roles
       .map(
         (role: IAutoMovieMotionHumanMeeting.IShareRole): string =>
           `${role.name}=${role.side}`,
       )
       .sort(AutoMovieEngineText.compareCodeUnits)
-      .join(",")}${props.hold === undefined ? "" : `:${props.hold}`}`,
+      .join(",")}${fixed === undefined ? "" : `@${fixed.x},${fixed.y},${fixed.z}`}${props.hold === undefined ? "" : `:${props.hold}`}`,
     roles: entry.roles.map(
       (role: IAutoMovieMotionHumanMeeting.IKindRole): string => role.name,
     ),
@@ -334,7 +349,7 @@ export function motionHumanMeetingKind(
         [first.role.name]: a,
         [second.role.name]: b,
       };
-      if (props.kind === "handshake") {
+      if (clasp) {
         const sideA: AutoMovieHumanSide = sideOf(first.role.name);
         const sideB: AutoMovieHumanSide = sideOf(second.role.name);
         if (sideA !== sideB)
@@ -367,7 +382,7 @@ export function motionHumanMeetingKind(
           point === undefined
             ? 0
             : AutoMovieEngineVector3.distance(
-                met(role).declared.rest(role),
+                definition(role).rest(role),
                 point,
               ),
         target: entry.timing.width,

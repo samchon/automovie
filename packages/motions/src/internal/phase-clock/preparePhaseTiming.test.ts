@@ -85,6 +85,18 @@ test("builds one clock from phases of their own length", () => {
   assert.deepEqual(uses, []);
 });
 
+test("fixed spans retain their own refusal without consulting an anchor layout", (): void => {
+  const builds: number[][] = [];
+  const result: ReturnType<typeof preparePhaseTiming> = preparePhaseTiming(
+    context,
+    axes({ type: "action-tempo", seconds: 0.5 }, -1),
+    builder(builds),
+    (): never => assert.fail("No phase reads an opening"),
+  );
+  assert.equal(readMotionFinding(result).axis, "phases[1].length");
+  assert.equal(builds.length, 0);
+});
+
 test("places pins against the layout once, when every anchor is a pin", () => {
   const builds: number[][] = [];
   requireMotionValue(preparePhaseTiming(context, axes(1, { type: "at", time: 1.5 }), builder(builds), LAYOUT));

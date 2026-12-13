@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -7,103 +6,55 @@ import type {
 export function joinHumanParts(
   parts: readonly IAutoMovieMotionHumanPreparedPart[],
 ): IAutoMovieMotionHumanPreparedPart {
-  const inputs: readonly IAutoMovieMotionHumanPreparedInput[] = parts.flatMap(
-    (
-      part: IAutoMovieMotionHumanPreparedPart,
-    ): readonly IAutoMovieMotionHumanPreparedInput[] => part.inputs,
-  );
-  const ends: IAutoMovieMotionHumanPreparedPart["ends"] = parts.reduce(
-    (
-      last: IAutoMovieMotionHumanPreparedPart["ends"],
-      part: IAutoMovieMotionHumanPreparedPart,
-    ): IAutoMovieMotionHumanPreparedPart["ends"] => part.ends ?? last,
-    undefined,
-  );
+  type Rows = Omit<IAutoMovieMotionHumanPreparedPart, "flights" | "wields" | "ends">;
+  const joined: {
+    [Key in keyof Rows]-?: NonNullable<Rows[Key]>[number][];
+  } = {
+    tracks: [], inputs: [], events: [], contacts: [], claims: [], defaults: [],
+    variations: [], holds: [], wears: [], mounts: [], drives: [], launches: [],
+    cues: [], weapons: [], modifiers: [], limits: [], forces: [],
+  };
+  let names: Set<string> | undefined;
+  let flights: number = 0;
   let wields: IAutoMovieMotionHumanPreparedPart["wields"];
+  let ends: IAutoMovieMotionHumanPreparedPart["ends"];
+  // Keep first insertion order as in Gaffer's indexed TweakPlug::applyElementwiseTweak
+  // (904ac737). A part with no live references needs no name index.
   for (const part of parts) {
-    wields = part.wields;
-    if (wields !== undefined) break;
+    for (const input of part.inputs) {
+      names ??= new Set();
+      if (names.has(input.name)) continue;
+      names.add(input.name);
+      joined.inputs.push(input);
+    }
+    append(joined.tracks, part.tracks);
+    append(joined.events, part.events);
+    append(joined.contacts, part.contacts);
+    append(joined.claims, part.claims);
+    append(joined.defaults, part.defaults);
+    append(joined.variations, part.variations);
+    append(joined.holds, part.holds);
+    append(joined.wears, part.wears);
+    append(joined.mounts, part.mounts);
+    append(joined.drives, part.drives);
+    append(joined.launches, part.launches);
+    append(joined.cues, part.cues);
+    append(joined.weapons, part.weapons);
+    if (part.modifiers !== undefined) append(joined.modifiers, part.modifiers);
+    append(joined.limits, part.limits);
+    append(joined.forces, part.forces);
+    flights += part.flights;
+    wields ??= part.wields;
+    ends = part.ends ?? ends;
   }
-  // Keep the first insertion in order, as in Gaffer's indexed
-  // TweakPlug::applyElementwiseTweak (904ac737).
-  const names: Set<string> = new Set();
   return {
-    tracks: parts.flatMap(
-      (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["tracks"] =>
-        part.tracks,
-    ),
-    inputs: inputs.filter((input: IAutoMovieMotionHumanPreparedInput): boolean => {
-      const name: string = input.name;
-      if (names.has(name)) return false;
-      names.add(name);
-      return true;
-    }),
-    events: parts.flatMap(
-      (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["events"] =>
-        part.events,
-    ),
-    contacts: parts.flatMap(
-      (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["contacts"] =>
-        part.contacts,
-    ),
-    claims: parts.flatMap(
-      (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["claims"] =>
-        part.claims,
-    ),
-    defaults: parts.flatMap(
-      (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["defaults"] =>
-        part.defaults,
-    ),
-    variations: parts.flatMap(
-      (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["variations"] =>
-        part.variations,
-    ),
-    holds: parts.flatMap(
-      (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["holds"] =>
-        part.holds,
-    ),
-    wears: parts.flatMap(
-      (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["wears"] =>
-        part.wears,
-    ),
-    mounts: parts.flatMap(
-      (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["mounts"] =>
-        part.mounts,
-    ),
-    drives: parts.flatMap(
-      (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["drives"] =>
-        part.drives,
-    ),
-    launches: parts.flatMap(
-      (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["launches"] =>
-        part.launches,
-    ),
-    cues: parts.flatMap(
-      (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["cues"] =>
-        part.cues,
-    ),
-    weapons: parts.flatMap(
-      (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["weapons"] =>
-        part.weapons,
-    ),
-    modifiers: parts.flatMap(
-      (part: IAutoMovieMotionHumanPreparedPart): readonly string[] =>
-        part.modifiers ?? [],
-    ),
-    limits: parts.flatMap(
-      (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["limits"] =>
-        part.limits,
-    ),
-    forces: parts.flatMap(
-      (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["forces"] =>
-        part.forces,
-    ),
-    flights: parts.reduce(
-      (sum: number, part: IAutoMovieMotionHumanPreparedPart): number =>
-        sum + part.flights,
-      0,
-    ),
+    ...joined,
+    flights,
     ...(wields === undefined ? {} : { wields }),
     ...(ends === undefined ? {} : { ends }),
   };
+}
+
+function append<T>(target: T[], source: readonly T[]): void {
+  for (const item of source) target.push(item);
 }

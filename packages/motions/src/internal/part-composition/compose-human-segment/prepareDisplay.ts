@@ -127,6 +127,9 @@ export function prepareDisplay(
     };
     const build: Build =
       prepareIndependentBuild(display) ?? prepareBuild(display, 0, []);
+    const goals: boolean = motion.tracks.some(
+      (track: IAutoMovieMotionHumanPreparedTrack): boolean => track.type === "goals",
+    );
     const slots: number = base.tracks.reduce(
       (count, track): number => count + Number(track.type === "posture"),
       0,
@@ -199,21 +202,27 @@ export function prepareDisplay(
         ): IAutoMovieMotionHumanComposed.IShown => {
           const moved: boolean =
             offset !== undefined && t - transition!.cut < transition!.duration;
-          // A read of the root alone, with nothing laid on the action, evaluates
-          // it alone. A placed writer can replace the root on the completed
-          // pose.
+          // A planted limb can change its own joints after the clamp, never
+          // the carrier above it. Interrupt offsets and placed writers can
+          // change the carrier itself and still need the complete display.
           if (
-            channels !== undefined &&
-            channels.every(
-              (channel: AutoMovieMotionHumanChannel): boolean =>
-                channel === "root",
-            ) &&
-            !moved &&
-            unladen &&
-            write === undefined
+            channels !== undefined && !moved && write === undefined &&
+            (unladen || (borne(t).length === 0 &&
+              !stops.some((stop): boolean => t > stop.time) &&
+              !overlays.some(({ runs }: IDisplayOverlay): boolean => runs(t, entering)))) &&
+            (!goals || channels.every((channel: AutoMovieMotionHumanChannel): boolean =>
+              channel === "root" || channel === "trunk" || channel === "head",
+            ))
           ) {
-            const { posture } = evaluate(t, channels, undefined);
-            return { posture, fits: { leaf: [], carried: {} } };
+            const { posture } = evaluate(t, channels, near);
+            if (channels.every((channel: AutoMovieMotionHumanChannel): boolean => channel === "root"))
+              return { posture, fits: { leaf: [], carried: {} } };
+            const last: ReturnType<typeof plant> = plant(posture, [], unoverlaid);
+            const fits: IAutoMovieMotionHumanComposed.IFits = { leaf: [], carried: {} };
+            return {
+              posture: last.posture,
+              fits: last.admission === undefined ? fits : admitted(fits, last.admission),
+            };
           }
           const built: ILaid = laid(t, near, entering);
           const { carried, contacts }: ILaid = built;

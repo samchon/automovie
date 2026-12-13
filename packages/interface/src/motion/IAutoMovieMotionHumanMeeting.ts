@@ -43,6 +43,13 @@ export namespace IAutoMovieMotionHumanMeeting {
     /** The prop the meeting passes or touches, when applicable. */
     prop?: string;
 
+    /**
+     * A shared point in world metres for a complete pair of hand contacts.
+     * Both roles supply the same point. Their approach times use this point
+     * even when the arrival second is left to the meeting.
+     */
+    at?: IAutoMovieVector3;
+
     /** The authored contact second and, when both bounds are given, its dwell. */
     window?: IAutoMovieMotionMeeting.IWindow;
   }
