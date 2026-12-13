@@ -1,14 +1,24 @@
+import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
+import { SCENE_FPS } from "../SCENE_FPS";
 import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
-const MAT = SceneBuild.object("mat", "createExerciseMat", "gym", 0, 0);
-const FLOOR = SceneArchetype.model(MAT).affordance("surface").frame.translation.y;
+const MAT: IPlaygroundComposition.IObject = SceneBuild.object("mat", "createExerciseMat", "gym", 0, 0);
+const FLOOR: number = SceneArchetype.model(MAT).affordance("surface").frame.translation.y;
 
-/** Art direction uses a plain carton, a low drop and a stationary gym mat. */
-const BOX = SceneBuild.object("carton", "createBox", undefined, 0, 0, 0, FLOOR + 0.5, {
+/**
+ * Put the impact on the first stored pose after the half-metre drop
+ * fits past the opening 0.4 s hold. Interpolating across the stop would
+ * show the pieces separating above the mat. From rest, h = g t² / 2.
+ */
+const DROP: number = 0.5;
+const FALL: number = Math.sqrt(2 * DROP / AutoMovieEngineGravity.STANDARD);
+const IMPACT: number = Math.ceil((0.4 + FALL) * SCENE_FPS) / SCENE_FPS;
+const BOX: IPlaygroundComposition.IObject = SceneBuild.object("carton", "createBox", undefined, 0, 0, 0, FLOOR + DROP, {
   width: 0.4375, height: 0.375, depth: 0.375,
 });
 const { width, height, depth } = SceneArchetype.model(BOX).dimensions;
@@ -39,7 +49,7 @@ export const SCENE_BREAKAWAY: IScene = {
         subject: BOX.subject,
         params: {
           geometry: { corners: CORNERS, sites: SITES },
-          release: 0.4,
+          release: IMPACT - FALL,
           floor: FLOOR,
           friction: 0.37,
           variation: 0.15,
