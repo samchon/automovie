@@ -1,6 +1,6 @@
 # Optimization plan for PR #5016
 
-Use [6e5eef9ea8](https://github.com/samchon/automovie/commit/6e5eef9ea8) as the source checkpoint. The [profile](../performance/motion-cost-plan.md) measured an earlier revision. Keep [the original plan](https://github.com/samchon/automovie/blob/6e5eef9ea8/.wiki/optimization/plan.md) for its experiment history. This page sets the order for the next development batch.
+Use [6e5eef9ea8](https://github.com/samchon/automovie/commit/6e5eef9ea8) as the source checkpoint. The [profile](../performance/motion-cost-plan.md) measured an earlier revision. Keep [the original plan](https://github.com/samchon/automovie/blob/6e5eef9ea8/.wiki/optimization/plan.md) for its experiment history. Compare the original handoff below with the [first implementation pass](#first-implementation-pass).
 
 ## Two-hour handoff
 
@@ -47,6 +47,8 @@ Count each candidate once by the operation under consideration. Several can run 
 Start with support keys and count settlement requests around them. Profile recovery after removing redundant fits. The [checkpoint probes](../performance/motion-cost-candidates.md#partner-target-and-time-probes) also found 1,800 perception reads for 60 seconds with no corrections and zero new meeting requests on four high-five reads. Check how often those branches occur before pricing them.
 
 ### First implementation pass
+
+For candidates 1, 5 and 6, check [which command receives the authored inputs](../oss/template-hints.md#automovie-action-inputs). A point without a meeting time can leave the approach calculation intact. For moving participants, distinguish the scheduled goal from [the first contact and response](../oss/template-hints.md#automovie-contact-resolution) before removing a search.
 
 The following source review covers the working tree based on `e6b794cc72`. It records what each path now computes. The [matched probes](rebaseline.md#matched-local-probes-after-the-handoff) separate the checks from the code changes. Unmeasured paths have no speed claim.
 

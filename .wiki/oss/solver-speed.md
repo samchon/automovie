@@ -14,6 +14,8 @@ For a foot striking a moving head at a known time `tc`, evaluate the other perfo
 | Tracked site or sustained grip | [prepareHumanReachEffectorFrame](../../packages/motions/src/internal/reach-placement/prepareHumanReachEffectorFrame.ts) selects the live time or opening time and composes a local offset. Bind the upstream curve once and read it at the requested time. Freezing the clock alone does not prove the frame is computed only once. |
 | Unknown impact time, sliding grip or coupled movement | Choose an interception time, a point on the allowed region or a common contact frame first. If the target path itself depends on the strike, separate the pre-impact path and reaction or solve the shared contact together. Reading one performer recursively through the other would leave the dependency unresolved. |
 
+A scheduled goal can become unreachable when another surface intervenes. See [planned and observed contact](template-hints.md#planned-and-observed-contact) for direct and bounded intersection methods and [the AutoMovie path](template-hints.md#automovie-contact-resolution) for the limits of sampling.
+
 ### What a hand point and angle determine
 
 If `C` is the world contact point, `Q` the full world hand orientation and `r` the local offset from the wrist to the contact, then `T = C − Qr` gives the wrist position directly. [preparePlaceHumanHandSurface](../../packages/motions/src/internal/hand-placement/preparePlaceHumanHandSurface.ts) rotates the offset and [placeHumanHandSurfaceOnBone](../../packages/motions/src/internal/hand-kinematics/placeHumanHandSurfaceOnBone.ts) subtracts it. A palm normal alone leaves roll unspecified. Different rolls can move the wrist for an offset off that axis.

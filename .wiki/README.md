@@ -8,6 +8,8 @@ Every worker keeps its pages current: correct or delete a stale fact the moment 
 
 Start with the [CI evidence and proposed comparison](ci/motion-profiles.md) for PR #5016. The completed profile locates most measured cost in preparation. Testing whether direct construction can replace repeated target searches requires a matched comparison.
 
+Read the [first implementation pass](optimization/plan.md#first-implementation-pass) alongside the measurements. For an action with multiple performers, trace [which template inputs skip a search](oss/template-hints.md), [how to place a known target](oss/solver-speed.md#resolve-the-contact-first) and [when an earlier contact changes the motion](oss/template-hints.md#planned-and-observed-contact).
+
 | Question | Measurements | Plan | Owner |
 | --- | --- | --- | --- |
 | Which motion inputs determine targets, contacts and curve keys? | [Motion candidates](performance/motion-cost-candidates.md) | [Motion plan](performance/motion-cost-plan.md) | motioncost |
