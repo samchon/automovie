@@ -7,12 +7,20 @@ import type {
 import { HUMAN_MOUTH_PRIOR_CROWN } from "../mouth-prior/HUMAN_MOUTH_PRIOR_CROWN";
 import type { IHumanMouthCrownLaw } from "../mouth-prior/IHumanMouthCrownLaw";
 import type { IHumanToothCrownSections } from "./IHumanToothCrownSections";
+import { humanToothCrownLawRows } from "./humanToothCrownLawRows";
 
 /**
  * A crown's frame and held sections: the kind's crown law
  * (`HUMAN_MOUTH_PRIOR_CROWN`) on the tooth's Wheeler width and depth, the
  * chart's `u` mesiodistal and `v` labial. The neck's section is Wheeler's
  * cervical width and the crown's depth, centred on the axis.
+ *
+ * The crown is widest mesiodistally at its proximal contacts, Wheeler's
+ * width being the distance between them (Moorrees), so a section at the
+ * law's contact height spans the whole width, its reaches read on the line
+ * between the law's neighbouring sections. Below it the gingival embrasure
+ * opens: the width falls on the straight line from the contacts to the
+ * neck's cervical width (docs/sources/makehuman-oral-proxies.md).
  *
  * @param tooth The tooth's placement.
  * @returns The frame and the held sections, the neck's first.
@@ -33,19 +41,24 @@ export function humanToothCrownSections(
   );
   if (v === null) throw new Error("tooth's labial direction lies along its axis");
   const { width, depth, height, neck } = tooth.crown;
+
+  const cervical: number = neck / width;
+  const rows: [number, number, number, number][] = humanToothCrownLawRows(law);
   return {
     axis,
     u: AutoMovieEngineSolidVector.cross(axis, v),
     v,
     shoulder: law.shoulder,
-    held: [
-      [0, neck / 2, depth / 2, depth / 2],
-      ...law.shares.map((share: number, i: number): [number, number, number, number] => [
+    held: rows.map(
+      ([share, w, labial, lingual]: [number, number, number, number]): [number, number, number, number] => [
         share * height,
-        (law.width[i]! * width) / 2,
-        law.labial[i]! * depth,
-        law.lingual[i]! * depth,
-      ]),
-    ],
+        (width / 2) *
+          (share <= law.contact
+            ? cervical + ((1 - cervical) * share) / law.contact
+            : w),
+        labial * depth,
+        lingual * depth,
+      ],
+    ),
   };
 }

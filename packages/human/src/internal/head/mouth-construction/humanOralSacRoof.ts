@@ -50,8 +50,9 @@ import { HUMAN_MOUTH_PRIOR_SAC } from "../mouth-prior/HUMAN_MOUTH_PRIOR_SAC";
  * Ahead of the canine, as MetaHuman's vault still rises 6.3 mm from the
  * canine's gum 12 mm off the midline 18 mm behind the lips' front, the arch
  * turns across the sections, and the palate flattens into a shelf behind the
- * incisors: MetaHuman's lies flat within 0.4 mm across 12 mm at 16 mm. There
- * the chain gathers under the midline over the canine's width by a quintic
+ * incisors: MetaHuman's lies flat within 0.4 mm across 12 mm at 16 mm. There,
+ * from the canine's mesial contact, where its gum ends, the chain gathers
+ * under the midline over the canine's width by a quintic
  * smoothstep; gathered, the cheek is the section's quarter conic within a
  * hundredth of its height. The span stays concave as it gathers, since a
  * span turning convex would pass through a straight one, which no conic
@@ -168,10 +169,18 @@ export function humanOralSacRoof(props: {
   }
   const buccal: (s: number) => [number, number] = smooth(line(1));
   const palatal: (s: number) => [number, number] = smooth(line(-1));
+  // The canine's mesial contact, half its width ahead of its neck along the
+  // arch, square to its plan `out`; its gum runs to there.
+  const plan: number = Math.hypot(canine.out[0], canine.out[2]);
+  const mesial: number = station(
+    canine.neck[0] +
+      (Math.abs(canine.out[2]) / plan) * (canine.crown.width / 2),
+    canine.neck[1],
+  );
   function weight(s: number): number {
     const c: number = Math.min(
       1,
-      Math.max(0, 1 - (s - neck(canine)) / canine.crown.width),
+      Math.max(0, 1 - (s - mesial) / canine.crown.width),
     );
     return c * c * c * (10 - 15 * c + 6 * c * c);
   }

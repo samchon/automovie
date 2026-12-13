@@ -4,16 +4,19 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_INTERMOLAR } from "../mouth-prior/HUMAN_MOUTH_PRIOR_INTERMOLAR";
+import type { IHumanMouthArchStep } from "./IHumanMouthArchStep";
 import { humanMouthArchBeta } from "./humanMouthArchBeta";
 import { humanMouthArchWalk } from "./humanMouthArchWalk";
 
 /**
- * The upper arch: its half length is the quadrant's crown widths, and its
- * first molars' mesiobuccal cusps, a quarter of the molar past its mesial
- * face, stand the adult intermolar width apart. Two conditions fix width and
- * depth. For a fixed depth/width ratio every sampled chord scales with width,
- * so its unit-width length fixes width directly. Bisection retains the
- * original ratio interval, 60 iterations and 2000-chord cusp walk.
+ * The upper arch through the contact points: its half length is the
+ * quadrant's arch perimeter, the sum of its crown widths, and its first
+ * molars' mesiobuccal cusps, a quarter of the molar past its mesial contact
+ * and a quarter of its depth outside the curve, stand the adult intermolar
+ * width apart. Two conditions fix width and depth. For a fixed depth/width
+ * ratio every sampled chord scales with width, so its unit-width length fixes
+ * width directly. Bisection retains the original ratio interval, 60
+ * iterations and 2000-chord cusp walk.
  *
  * @param teeth One quadrant's crowns from the central incisor back.
  * @returns The arch.
@@ -34,6 +37,7 @@ export function humanMouthArch(
         0,
       ) +
     teeth[5]!.width / 4;
+  const buccal: number = teeth[5]!.depth / 4;
   function sized(ratio: number): IAutoMovieHumanMouthArch.IArch {
     // Chord lengths are positively homogeneous in width. Keep the former
     // solve's bounds, including saturation, without remeasuring 60 scales.
@@ -49,7 +53,8 @@ export function humanMouthArch(
     const r: number = (lo + hi) / 2;
 
     // A deeper arch for the same length is narrower at the molars.
-    if (humanMouthArchWalk(sized(r), cusp).lateral * 2 > HUMAN_MOUTH_PRIOR_INTERMOLAR) lo = r;
+    const step: IHumanMouthArchStep = humanMouthArchWalk(sized(r), cusp);
+    if ((step.lateral + buccal * step.out[0]) * 2 > HUMAN_MOUTH_PRIOR_INTERMOLAR) lo = r;
     else hi = r;
   }
   return sized((lo + hi) / 2);

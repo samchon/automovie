@@ -24,6 +24,22 @@ import type { IHumanMouthCrownLaw } from "./IHumanMouthCrownLaw";
  * height; the lingual fossa's concavity and the cusps' separate tips are
  * smoothed into one convex section per height. The lean is the upper teeth's,
  * whose crowns are tracked over their whole visible height.
+ *
+ * The contact heights are measured, not MetaHuman's: Stappert, Tarnow, Tan
+ * and Chu 2010, Int J Periodontics Restorative Dent 30:471-477, Table 2,
+ * the middle of each maxillary proximal contact area above the gingival
+ * zenith over the crown length, both sides averaged: central incisor 0.61,
+ * lateral 0.57, canine 0.53, first premolar 0.46. The incisor takes the
+ * central's and lateral's mean, the premolar the first's, and the lower
+ * teeth their kind's upper value. No readable source gives a molar height
+ * in this convention: Sarig, Vardimon, Sussan et al. 2015, Am J Orthod
+ * Dentofacial Orthop 147:435-444, measured the first molar's contacts but
+ * only report that from incisor to first molar they lie farther gingivally,
+ * which bounds the molar at or below the premolar. The molar takes the
+ * premolar's height, the nearest measured kind, as the lower teeth take
+ * their upper kind's. Below the contacts the gingival embrasure opens, so
+ * the widths MetaHuman shows there, under its gum line, are not read
+ * (`IHumanMouthCrownLaw.width`).
  */
 export const HUMAN_MOUTH_PRIOR_CROWN: Readonly<
   Record<"incisor" | "canine" | "premolar" | "molar", IHumanMouthCrownLaw>
@@ -35,6 +51,7 @@ export const HUMAN_MOUTH_PRIOR_CROWN: Readonly<
     lingual: [0.38, 0.25, 0.17, 0.13],
     shoulder: 0.45,
     lean: 0.21,
+    contact: 0.59,
   },
   canine: {
     shares: [0.25, 0.5, 0.75, 0.9],
@@ -43,6 +60,7 @@ export const HUMAN_MOUTH_PRIOR_CROWN: Readonly<
     lingual: [0.38, 0.25, 0.16, 0.13],
     shoulder: 0.42,
     lean: 0.31,
+    contact: 0.53,
   },
   premolar: {
     shares: [0.25, 0.5, 0.75, 0.9],
@@ -51,6 +69,7 @@ export const HUMAN_MOUTH_PRIOR_CROWN: Readonly<
     lingual: [0.524, 0.408, 0.191, 0.11],
     shoulder: 0.45,
     lean: 0,
+    contact: 0.46,
   },
   molar: {
     shares: [0.25, 0.5, 0.75, 0.9],
@@ -59,5 +78,6 @@ export const HUMAN_MOUTH_PRIOR_CROWN: Readonly<
     lingual: [0.48, 0.46, 0.4, 0.3],
     shoulder: 0.55,
     lean: 0,
+    contact: 0.46,
   },
 };

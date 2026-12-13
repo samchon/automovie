@@ -9,16 +9,33 @@ import { HUMAN_MOUTH_PRIOR_CROWN } from "../mouth-prior/HUMAN_MOUTH_PRIOR_CROWN"
 import { HUMAN_MOUTH_PRIOR_OVERBITE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_OVERBITE";
 import type { IHumanMouthArchStep } from "./IHumanMouthArchStep";
 import { humanMouthArchBeta } from "./humanMouthArchBeta";
+import { humanMouthArchContact } from "./humanMouthArchContact";
+import { humanMouthArchCrownSpan } from "./humanMouthArchCrownSpan";
 import { humanMouthArchWalk } from "./humanMouthArchWalk";
 
 /**
- * Teeth of one jaw, both sides, on the upper arch inset by an offset.
+ * Teeth of one jaw, both sides, between contact points on the upper arch
+ * inset by an offset.
+ *
+ * The arch carries the contact points, so its half length is the arch
+ * perimeter of one quadrant, the sum of its crowns' mesiodistal widths
+ * (`humanMouthArch`). Each contact stands the widths before it along the
+ * curve from the midline, and each crown's section at its contacts' height
+ * (`humanMouthArchContact`) is centred on the chord between its two
+ * contacts, its mesiodistal direction the chord's. Neighbours share the
+ * plane through their contact normal to the arch, and the crown's widths at
+ * its contacts and its neck are the most that keep every section half the
+ * closed film behind each such plane (`humanMouthArchCrownSpan`), so they
+ * touch without crossing where the arch turns between them. Each crown leans labially by its kind's
+ * inclination about that section, so its edge stands outward of the arch
+ * and its narrower sections above and below the contacts part from its
+ * neighbours'; the edge's height lies on the occlusal plane.
  *
  * @param crowns The jaw's quadrant crowns from the central incisor back.
  * @param upper The upper arch.
- * @param inset Inward offset of this jaw's cusp line from the upper's, mm
- *   (the overjet for the lower).
- * @param start Forward place of the upper central incisors' cusp line, mm.
+ * @param inset Inward offset of this jaw's contact curve from the upper's,
+ *   mm (the overjet for the lower).
+ * @param start Forward place of the upper arch's front, mm.
  * @param edge The upper incisal edge `[x, y]`, mm.
  * @param cant Slope of the occlusal plane, rise per millimetre backward.
  * @param jaw Which jaw.
@@ -33,59 +50,94 @@ export function humanMouthArchPlace(
   cant: number,
   jaw: "upper" | "lower",
 ): IAutoMovieHumanToothPlacement[] {
-  const out: IAutoMovieHumanToothPlacement[] = [];
   const front: number = humanMouthArchBeta(upper, 0);
+  const contacts: IHumanMouthArchStep[] = [humanMouthArchWalk(upper, 0, inset)];
+  let length: number = 0;
+  for (const crown of crowns) {
+    length += crown.width;
+    contacts.push(humanMouthArchWalk(upper, length, inset));
+  }
+  // Each chord's mesiodistal direction `[lateral, depth]`, from the midline.
+  const alongs: [number, number][] = crowns.map((_: unknown, i: number): [number, number] => {
+    const dl: number = contacts[i + 1]!.lateral - contacts[i]!.lateral;
+    const dd: number = contacts[i + 1]!.depth - contacts[i]!.depth;
+    const chord: number = Math.hypot(dl, dd);
+    return [dl / chord, dd / chord];
+  });
+  const out: IAutoMovieHumanToothPlacement[] = [];
   for (const side of [1, -1] as const) {
-    let length: number = 0;
-    crowns.forEach((crown: IAutoMovieHumanMouthPrior.ITooth): void => {
-      // The lower cusp line is the upper's moved inward by the overjet, and
-      // its teeth stand side by side along it from the midline. A crown's
-      // centre lies a quarter of its depth inside the cusp line.
-      const centre: IHumanMouthArchStep = humanMouthArchWalk(upper, length + crown.width / 2, inset);
-      length += crown.width;
-      const inside: number = crown.depth / 4;
-      const lateral: number = centre.lateral - centre.out[0] * inside;
-      const depth: number = centre.depth - centre.out[1] * inside;
+    crowns.forEach((tooth: IAutoMovieHumanMouthPrior.ITooth, i: number): void => {
+      const mesial: IHumanMouthArchStep = contacts[i]!;
+      const distal: IHumanMouthArchStep = contacts[i + 1]!;
+      const along: [number, number] = alongs[i]!;
+
+      // The arch is convex toward the front, so outward is the chord turned
+      // toward the front and the side.
+      const outward2: [number, number] = [-along[1], along[0]];
+      const lateral: number = (mesial.lateral + distal.lateral) / 2;
+      const depth: number = (mesial.depth + distal.depth) / 2;
+      const lean: number = HUMAN_MOUTH_PRIOR_CROWN[tooth.kind].lean;
+
+      // Neighbours share the plane through their contact normal to the arch
+      // there, the mean of their chords' directions; the central incisors
+      // share the midline's, and the last crown's distal plane is square to
+      // its chord.
+      const before: [number, number] = i === 0 ? [along[0], -along[1]] : alongs[i - 1]!;
+      const after: [number, number] = alongs[i + 1] ?? along;
+      const crown: IAutoMovieHumanMouthPrior.ITooth = {
+        ...tooth,
+        ...humanMouthArchCrownSpan(tooth, [lateral, depth], along, [
+          { point: [mesial.lateral, mesial.depth], toward: unit2([-(before[0] + along[0]), -(before[1] + along[1])]) },
+          { point: [distal.lateral, distal.depth], toward: unit2([along[0] + after[0], along[1] + after[1]]) },
+        ]),
+      };
       const x: number = start - (front - depth);
 
-      // Upper tips sit on the occlusal plane through the incisal edge; lower
-      // incisors overlap them by the overbite, fading to cusps meeting at
-      // the premolars and molars.
-      const overlap: number =
-        crown.kind === "incisor" ? 1 : crown.kind === "canine" ? 0.5 : 0;
-      const tip: number =
-        edge[1] +
-        cant * (edge[0] - x) +
-        (jaw === "lower" ? HUMAN_MOUTH_PRIOR_OVERBITE * overlap : 0);
       // The crown leans labially toward its edge by its kind's inclination,
-      // turning about the edge, which the occlusion places.
+      // turning about its contacts' section, which the arch places.
       const outward: [number, number, number] = unit([
-        centre.out[1],
+        outward2[1],
         0,
-        side * centre.out[0],
+        side * outward2[0],
       ]);
-      const lean: number = HUMAN_MOUTH_PRIOR_CROWN[crown.kind].lean;
       const axis: [number, number, number] = unit([
         outward[0] * lean,
         jaw === "upper" ? -1 : 1,
         outward[2] * lean,
       ]);
+      const contact: number = humanMouthArchContact(crown);
+
+      // Upper tips sit on the occlusal plane through the incisal edge, read
+      // at the edge's own forward place; lower incisors overlap them by the
+      // overbite, fading to cusps meeting at the premolars and molars.
+      const overlap: number =
+        crown.kind === "incisor" ? 1 : crown.kind === "canine" ? 0.5 : 0;
+      const tip: number =
+        edge[1] +
+        cant * (edge[0] - (x + axis[0] * (crown.height - contact))) +
+        (jaw === "lower" ? HUMAN_MOUTH_PRIOR_OVERBITE * overlap : 0);
       out.push({
         name: `${jaw}.${side > 0 ? "right" : "left"}.${crown.name}`,
         crown,
         jaw,
         neck: [
-          x - axis[0] * crown.height,
+          x - axis[0] * contact,
           tip - axis[1] * crown.height,
-          side * lateral - axis[2] * crown.height,
+          side * lateral - axis[2] * contact,
         ],
         axis,
-        along: unit([centre.along[1], 0, side * centre.along[0]]),
+        along: unit([along[1], 0, side * along[0]]),
         out: outward,
       });
     });
   }
   return out;
+}
+
+/** A plan direction scaled to unit length. */
+function unit2(v: [number, number]): [number, number] {
+  const n: number = Math.hypot(v[0], v[1]);
+  return [v[0] / n, v[1] / n];
 }
 
 /**

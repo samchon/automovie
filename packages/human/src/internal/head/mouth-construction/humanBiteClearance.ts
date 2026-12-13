@@ -18,8 +18,8 @@ import { humanToothCrownSections } from "./humanToothCrownSections";
 
 /**
  * Free space required below the nominal occlusion. Each hull uses the
- * original crown width before the arch fit can reduce it. The two quadrants
- * mirror each other, so the right half determines the slide for both.
+ * crown's width between its contacts on the arch. The two quadrants mirror
+ * each other, so the right half determines the slide for both.
  * See docs/sources/makehuman-oral-proxies.md for the convex approximation.
  *
  * @param teeth Placed crowns in the nominal bite.

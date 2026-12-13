@@ -4,11 +4,10 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { IHumanToothCrownSections } from "./IHumanToothCrownSections";
-import { fitHumanDentalArch } from "./fitHumanDentalArch";
 import { humanGingiva } from "./humanGingiva";
 import { humanTongue } from "./humanTongue";
 import { humanToothCrown } from "./humanToothCrown";
+import { humanToothCrownSections } from "./humanToothCrownSections";
 
 /**
  * The mouth's separate parts behind the lining: every tooth's crown, each
@@ -32,10 +31,8 @@ export function humanMouthParts(
       ...row.filter((tooth: IAutoMovieHumanToothPlacement): boolean => tooth.neck[2] < 0).reverse(),
       ...row.filter((tooth: IAutoMovieHumanToothPlacement): boolean => tooth.neck[2] > 0),
     ];
-    const crowns: IHumanToothCrownSections[] = fitHumanDentalArch(arch);
-    arch.forEach((tooth: IAutoMovieHumanToothPlacement, i: number): void => {
-      teeth.set(tooth, humanToothCrown(tooth, crowns[i]!, step));
-    });
+    for (const tooth of arch)
+      teeth.set(tooth, humanToothCrown(tooth, humanToothCrownSections(tooth), step));
     gums.push(humanGingiva(arch, step));
   }
   return [

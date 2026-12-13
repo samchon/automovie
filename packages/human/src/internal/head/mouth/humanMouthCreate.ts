@@ -56,11 +56,10 @@ export function humanMouthCreate(
   const labial: number = labrale - HUMAN_MOUTH_PRIOR_LIP_THICKNESS;
   const tip: number = inputs.stomion - display;
 
-  // The cusp line runs a quarter of each crown's depth inside its labial or
-  // buccal face, and the occlusal plane through the upper central incisors'
-  // edges. Placed with the cusp line's front at zero and the plane through
-  // their own edge, they give their edge's and face's places on it; the face
-  // at the labrale's height fixes the cusp line's front.
+  // The arch runs through the crowns' contacts, and the occlusal plane through
+  // the upper central incisors' edges. Placed with the arch's front at zero and
+  // the plane through their own edge, they give their edge's and face's places
+  // on it; the face at the labrale's height fixes the arch's front.
   const upperArch: IAutoMovieHumanMouthArch.IArch =
     humanMouthArch(HUMAN_MOUTH_PRIOR_UPPER);
   function central(at: number): IAutoMovieHumanToothPlacement {
