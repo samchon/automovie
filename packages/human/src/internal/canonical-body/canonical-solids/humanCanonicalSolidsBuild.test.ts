@@ -77,6 +77,7 @@ describe("humanCanonicalSolidsBuild", () => {
         (ring: IAutoMovieResolveHumanoidRingModules.IRing): IAutoMovieVector3[] => ring.points,
       );
       if (module.pole !== null) drawn.push(module.pole);
+      if (module.basePole !== undefined) drawn.push(module.basePole);
       const colliding: IAutoMovieVector3[] | undefined = byBone.get(module.bone);
       assert.ok(colliding, module.bone);
       for (const d of directions) {

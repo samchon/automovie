@@ -75,16 +75,31 @@ describe("buildHumanPolygon", (): void => {
         const vertices: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
           part.geometry.getAttribute("position");
         assert.equal(geometry.getAttribute("position"), vertices);
-        // Every octagon closes once. The head has one flat cap and a
-        // crown with eight spokes. All other parts have two flat caps.
+        // Each octagon closes once. The two pointed ends each have eight spokes.
         const count: number = vertices.count - 2;
         const edges: number[] = [];
         for (let i: number = 0; i < count; ++i)
           edges.push(i, i % 8 === 7 ? i - 7 : i + 1);
         if (name === "head")
           for (let i: number = count - 8; i < count; ++i) edges.push(i, count + 1);
+        if (name === "chest")
+          for (let i: number = 0; i < 8; ++i) edges.push(i, count);
         assert.deepEqual(Array.from(geometry.index!.array), edges, name);
       }
+    } finally {
+      drawing.dispose();
+    }
+  });
+
+  test("tapers the existing eight chest cap triangles below the pivot", (): void => {
+    const drawing: ReturnType<typeof buildHumanPolygon> = buildHumanPolygon(fixture);
+    try {
+      const chest: THREE.BufferGeometry = drawing.parts.get("chest")!.geometry;
+      const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
+        chest.getAttribute("position");
+      assert.equal(position.count, 4 * 8 + 2);
+      assert.equal(chest.index!.count, 64 * 3);
+      assert.ok(Math.abs(position.getY(32) + position.getX(0)) < 1e-7);
     } finally {
       drawing.dispose();
     }

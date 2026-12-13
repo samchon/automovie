@@ -65,5 +65,7 @@ export namespace IAutoMovieResolveHumanoidRingModules {
     rings: IAutoMovieResolveHumanoidRingModules.IRing[];
     /** The point closing the last ring, or null for a flat end. */
     pole: IAutoMovieVector3 | null;
+    /** The point closing the first ring, absent for a flat base. */
+    basePole?: IAutoMovieVector3;
   }
 }

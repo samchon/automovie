@@ -197,13 +197,30 @@ describe("AutoMovieHumanCanonicalBody", (): void => {
   test("a chest compression flattens the drawn chest about its back and moves nothing else", (): void => {
     draw("m-average", M_AVERAGE.params, M_AVERAGE.mass, (_body, drawing, input): void => {
       const placed: IAutoMovieHumanBonePlacement = input.posed.find((entry): boolean => entry.bone === "chest")!;
-      const depth: number = 2 * bone(input, "chest").radius;
+      // The chest ring preserves the girth circle's area. Its lateral
+      // span is 85% of the shoulders, including the two upper-arm radii.
+      const left: IAutoMovieHumanBindBone = bone(input, "leftUpperArm");
+      const right: IAutoMovieHumanBindBone = bone(input, "rightUpperArm");
+      const width: number =
+        0.85 * (left.position[2] - right.position[2] + left.radius + right.radius);
+      const depth: number = (2 * bone(input, "chest").radius) ** 2 / width;
+      const part: THREE.Mesh = drawing.parts.get("chest")!;
+      const vertices: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
+        part.geometry.getAttribute("position");
+      function wall(index: number): number {
+        return new THREE.Vector3().fromBufferAttribute(vertices, index).applyMatrix4(part.matrixWorld).x;
+      }
+      const front: number = wall(0);
+      const back: number = wall(4);
+      assert.ok(Math.abs(front - back - depth) < FLOAT32_MARGIN);
       const c: number = 0.05;
       const x: number = placed.position.x;
       const groups: readonly THREE.Object3D[] = drawing.bindings.get("chest")!;
       assert.ok(groups.length > 0);
 
       drawing.setPose({ posed: input.posed, compression: c });
+      assert.ok(Math.abs(wall(0) - front + c) < FLOAT32_MARGIN);
+      assert.ok(Math.abs(wall(4) - back) < FLOAT32_MARGIN);
       for (const group of groups) {
         const scale: number = group.scale.x;
         assert.ok(Math.abs(scale - (depth - c) / depth) < ROUND_OFF, "the chest scales by (D - c) / D");

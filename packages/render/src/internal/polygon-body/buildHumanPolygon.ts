@@ -161,6 +161,7 @@ export function buildHumanPolygon(
     axis: THREE.Vector3,
     breadth?: THREE.Vector3,
     topPole?: [number, number, number],
+    basePole?: THREE.Vector3,
   ): THREE.Group {
     // Compression acts at the chest pivot. Its elliptical section preserves
     // the bind circle's area, so the circle diameter overstates its depth.
@@ -184,6 +185,7 @@ export function buildHumanPolygon(
       axis,
       breadth,
       topPole,
+      basePole,
     );
     partMeshes.set(bone.bone, part);
     surface.add(group);

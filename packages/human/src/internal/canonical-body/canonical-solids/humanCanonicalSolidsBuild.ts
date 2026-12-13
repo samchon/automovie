@@ -100,6 +100,7 @@ export function humanCanonicalSolidsBuild(
     if (HUMAN_CANONICAL_SOLIDS_DIGIT.test(module.bone)) continue;
     const carrier: AutoMovieHumanoidBone = joints.get(module.bone)!.carrier;
     const layers: IAutoMovieVector3[][] = [
+      ...(module.basePole === undefined ? [] : [[reflect(module.basePole)]]),
       ...module.rings.map(
         (
           ring: IAutoMovieResolveHumanoidRingModules.IRing,

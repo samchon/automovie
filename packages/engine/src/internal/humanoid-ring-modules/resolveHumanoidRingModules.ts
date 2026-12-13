@@ -27,6 +27,7 @@ import { SIDES } from "./SIDES";
 import { TIP_BEVEL } from "./TIP_BEVEL";
 import { WAIST_SHARE } from "./WAIST_SHARE";
 import { hingeBevel } from "./hingeBevel";
+import { lumbarSocket } from "./lumbarSocket";
 import { section } from "./section";
 import { vector } from "./vector";
 
@@ -77,6 +78,7 @@ export function resolveHumanoidRingModules(
     axis: IAutoMovieVector3,
     breadth: IAutoMovieVector3 | null,
     pole: IAutoMovieVector3 | null,
+    basePole?: IAutoMovieVector3,
   ): void {
     // A section frame: the plane's normal, the first in-plane axis across the
     // breadth axis (forward when none is given), the second along it. Every
@@ -113,6 +115,7 @@ export function resolveHumanoidRingModules(
       axis,
       breadth,
       pole,
+      ...(basePole === undefined ? {} : { basePole }),
       rings: sections.map(
         ({
           normal,
@@ -167,9 +170,7 @@ export function resolveHumanoidRingModules(
     boneAt("rightUpperArm"),
   ]);
   const hipRing: ISection = section(at(hips), hips.radius, hipBreadth);
-  // A trunk is wider than deep: the waist and chest keep their girth radius
-  // as depth and widen to the anthropometric share of the shoulder breadth,
-  // so the torso does not pinch between the hips and the shoulders.
+  // Use each girth circle's area and the corresponding share of shoulder breadth.
   const lumbarRing: ISection = section(
     at(spine),
     spine.radius,
@@ -207,12 +208,15 @@ export function resolveHumanoidRingModules(
     null,
     null,
   );
+  // Duplicating the rib cage on the lumbar carrier exposes its upper
+  // facets when the chest twists.
+  const socket: ISection = lumbarSocket(lumbarRing, chestRing);
   add(
     spine,
     [
       lumbarRing,
-      chestRing,
-      hingeBevel(chestRing.centre, UP, chestRing.depth, 1, chestRing.breadth),
+      socket,
+      hingeBevel(socket.centre, UP, socket.depth, 1, socket.breadth),
     ],
     UP,
     null,
@@ -308,7 +312,17 @@ export function resolveHumanoidRingModules(
     depth: (shoulderRing.depth + neckBase.depth) / 2,
     breadth: neckBase.breadth + (shoulderBreadth - neckBase.breadth) * Math.sqrt(0.75),
   };
-  add(chest, [chestRing, shoulderRing, trapezius, neckBase], UP, null, null);
+  // Close the ribs on the inferior pole of the same joint ellipsoid.
+  // As in three.js r187 ConeGeometry (MIT), one triangle per edge tapers
+  // to zero radius. The cap keeps its original fan and has no flat shelf.
+  add(
+    chest,
+    [chestRing, shoulderRing, trapezius, neckBase],
+    UP,
+    null,
+    null,
+    addScaled(chestRing.centre, UP, -chestRing.depth),
+  );
   // The throat lies in front of the cervical pivot. Continue its own
   // section into the chest so extension does not lift the throat clear.
   add(

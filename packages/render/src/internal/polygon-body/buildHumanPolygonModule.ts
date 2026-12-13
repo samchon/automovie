@@ -43,6 +43,7 @@ export function buildHumanPolygonModule(
   axis: THREE.Vector3,
   breadth?: THREE.Vector3,
   topPole?: [number, number, number],
+  basePole?: THREE.Vector3,
 ): IHumanPolygonModule {
   const normal: THREE.Vector3 = axis.clone().normalize();
   const u: THREE.Vector3 =
@@ -283,7 +284,8 @@ export function buildHumanPolygonModule(
   }
   for (const end of [0, rings.length - 1]) {
     if (end !== 0 && topPole !== undefined) continue;
-    const centre: THREE.Vector3 = rings[end]!.centre;
+    const apex: THREE.Vector3 | undefined = end === 0 ? basePole : undefined;
+    const centre: THREE.Vector3 = apex ?? rings[end]!.centre;
     const k: number = positions.length / 3;
     positions.push(centre.x - boneX, centre.y - boneY, centre.z - boneZ);
     for (let i: number = 0; i < sides; ++i) {
@@ -291,6 +293,7 @@ export function buildHumanPolygonModule(
       const b: number = end * sides + ((i + 1) % sides);
       if (end === 0) triangle(k, b, a);
       else triangle(k, a, b);
+      if (apex !== undefined) edges.push(a, k);
     }
   }
   if (topPole !== undefined) {

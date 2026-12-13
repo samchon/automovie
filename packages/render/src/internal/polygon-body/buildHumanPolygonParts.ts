@@ -26,6 +26,7 @@ export function buildHumanPolygonParts(
     axis: THREE.Vector3,
     breadth?: THREE.Vector3,
     topPole?: [number, number, number],
+    basePole?: THREE.Vector3,
   ) => THREE.Group,
 ): IHumanPolygonHead {
   function three(value: IAutoMovieVector3): THREE.Vector3 {
@@ -52,6 +53,7 @@ export function buildHumanPolygonParts(
       module.pole === null
         ? undefined
         : [module.pole.x, module.pole.y, module.pole.z],
+      module.basePole === undefined ? undefined : three(module.basePole),
     );
     if (module.bone === "head") headObject = group;
   }

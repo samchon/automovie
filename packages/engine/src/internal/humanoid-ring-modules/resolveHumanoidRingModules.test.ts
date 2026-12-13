@@ -116,6 +116,52 @@ test("keeps the trunk's elliptical outline as each joint rounds over", (): void 
   }
 });
 
+test("keeps the lumbar end inside the rib cage and closes the chest below its pivot", (): void => {
+  const bones: Bone[] = bindBones();
+  // A roomy rib cage accommodates the entire waist through a twist.
+  bones[2] = bone("chest", "spine", [0, 1.21, 0], 0.2);
+  const modules: Module[] = resolveHumanoidRingModules(bones);
+  const spine: Module = modules.find((item: Module): boolean => item.bone === "spine")!;
+  const chest: Module = modules.find((item: Module): boolean => item.bone === "chest")!;
+  const [waist, socket]: Ring[] = spine.rings;
+  const ribs: Ring = chest.rings[0]!;
+  assert.ok(socket && waist);
+  // This fixture's narrower waist continues into the rib cage. The two
+  // sagittal arcs meet at their superior pole.
+  near(socket.depth, waist.depth);
+  near(socket.breadth, waist.breadth);
+  near(socket.centre.y + socket.depth, ribs.centre.y + ribs.depth);
+  assert.ok(chest.basePole);
+  near(chest.basePole.y, ribs.centre.y - ribs.depth);
+  near(chest.basePole.x, ribs.centre.x);
+  near(chest.basePole.z, ribs.centre.z);
+});
+
+test("contains a half-facet turn of the lumbar end within the chest octagon", (): void => {
+  const modules: Module[] = resolveHumanoidRingModules(bindBones());
+  const spine: Module = modules.find((item: Module): boolean => item.bone === "spine")!;
+  const waist: Ring = spine.rings[0]!;
+  const socket: Ring = spine.rings[1]!;
+  const ribs: Ring = modules.find((item: Module): boolean => item.bone === "chest")!.rings[0]!;
+  near(socket.depth / waist.depth, socket.breadth / waist.breadth);
+  near(socket.centre.y + socket.depth, ribs.centre.y + ribs.depth);
+  let furthest: number = -Infinity;
+  for (const angle of [-Math.PI / 8, 0, Math.PI / 8]) {
+    for (const point of socket.points) {
+      const x: number = point.x * Math.cos(angle) - point.z * Math.sin(angle);
+      const z: number = point.z * Math.cos(angle) + point.x * Math.sin(angle);
+      for (const [i, a] of ribs.points.entries()) {
+        const b: IAutoMovieVector3 = ribs.points[(i + 1) % ribs.points.length]!;
+        const dx: number = b.x - a.x;
+        const dz: number = b.z - a.z;
+        // Clockwise in XZ. The most distant vertex must just touch an edge.
+        furthest = Math.max(furthest, (dx * (z - a.z) - dz * (x - a.x)) / Math.hypot(dx, dz));
+      }
+    }
+  }
+  near(furthest, 0);
+});
+
 test("bounds a staggered knuckle row by its projected finger girths", (): void => {
   const bones: Bone[] = bindBones();
   // The mean is directly along +Z from the wrist. The outer knuckles
