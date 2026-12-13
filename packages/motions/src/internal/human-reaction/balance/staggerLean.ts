@@ -28,7 +28,10 @@ import type { IStaggerLeanWalk } from "./stagger-lean/IStaggerLeanWalk";
  * is the extrapolated centre of mass's lead `v / omega0` (Hof, Gazendam and
  * Sinke 2005) seen from the pendulum length `l`: `atan(|v| / (omega0 l))`.
  * The relation is provisional: neither source gives the trunk angle as a
- * function of the lead, and it has no fitted coefficient. Koolen et al.'s
+ * function of the lead. The lateral response splits the angle equally
+ * between hip counter-lean and the sideways step. Assigning the whole
+ * angle to roll rotates both hip sockets away from the planted ankle
+ * during a sidestep. This split is also provisional. Koolen et al.'s
  * reaction-mass relation does not apply: it pulls a capture point just
  * outside a base the body will not step from, and on a stepping recovery it
  * saturates the trunk at the hip's range and drags the feet.
@@ -97,7 +100,7 @@ export function staggerLean(
     }
     const trunk: IStaggerLeanTrunk = {
       pitch: angle * against(forward),
-      roll: rolling * angle * against(across),
+      roll: rolling * angle * against(across) / 2,
     };
 
     // The root carries the centre on its trajectory less the trunk's shift.

@@ -158,16 +158,27 @@ export function prepareStaggerRecovery(
     const start: IStaggerRecoveryState = pendulum.start(speed);
     const fewest: number = capture.fewest(start);
     if (fewest > STEPS) return null;
+    // Several candidate orders start with precisely the same steps. Each
+    // immutable incoming state has at most two children at this speed.
+    const branches: Map<IStaggerRecoveryState, Partial<Record<AutoMovieHumanSide, IStaggerStepResult>>> =
+      new Map();
     for (const order of orders) {
       if (order.length < fewest) continue;
       let state: IStaggerRecoveryState = start;
       let caught: boolean = false;
       for (let k: number = 0; k < order.length; k++) {
-        const result: IStaggerStepResult = take(
+        const side: AutoMovieHumanSide = order[k]!;
+        let branch: Partial<Record<AutoMovieHumanSide, IStaggerStepResult>> | undefined =
+          branches.get(state);
+        if (branch === undefined) {
+          branch = {};
+          branches.set(state, branch);
+        }
+        const result: IStaggerStepResult = branch[side] ??= take(
           state,
-          order[k]!,
+          side,
           k === 0 ? reaction : 0,
-          k === 0 && sideways && order[0] === first,
+          k === 0 && sideways && side === first,
         );
         state = result.state;
         if (result.done === null) break;
