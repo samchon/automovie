@@ -18,6 +18,7 @@ import type { IRow } from "./IRow";
 import { PREVIEW_NEAR_CLIP_TRIANGLE_BUDGET } from "./PREVIEW_NEAR_CLIP_TRIANGLE_BUDGET";
 import { PREVIEW_NEAR_SURFACE_TRIANGLE_BUDGET } from "./PREVIEW_NEAR_SURFACE_TRIANGLE_BUDGET";
 import { PREVIEW_RAY_TRIANGLE_BUDGET } from "./PREVIEW_RAY_TRIANGLE_BUDGET";
+import { distinctCameraRequirements } from "./distinctCameraRequirements";
 import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
 import { measureCameraFrameEdge } from "./measureCameraFrameEdge";
 import { measureCameraNearClip } from "./measureCameraNearClip";
@@ -62,31 +63,20 @@ export function observeRequirements(
   const { sample, targets } = props;
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
   const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
-  const distinct: Map<
-    string,
-    AutoMovieRenderInspectionCamera.IObservePlacedRequirement
-  > = new Map(
-    targets.map(
-      (
-        requirement: AutoMovieRenderInspectionCamera.IObservePlacedRequirement,
-      ): [
-        string,
-        AutoMovieRenderInspectionCamera.IObservePlacedRequirement,
-      ] => [requirement.path, requirement],
-    ),
-  );
-  if (distinct.size === 0) return { findings, coverage };
+  const distinct: readonly AutoMovieRenderInspectionCamera.IObservePlacedRequirement[] =
+    distinctCameraRequirements(targets);
+  if (distinct.length === 0) return { findings, coverage };
 
   // Only the interactive preview is budgeted; capture and delivery must finish.
   const preview: boolean = sample.mode === "viewer";
   function share(budget: number): number {
     return preview
-      ? Math.floor(budget / distinct.size)
+      ? Math.floor(budget / distinct.length)
       : Number.MAX_SAFE_INTEGER;
   }
   const rayTriangles: number = share(PREVIEW_RAY_TRIANGLE_BUDGET);
   const clipTriangles: number = share(PREVIEW_NEAR_CLIP_TRIANGLE_BUDGET);
-  for (const requirement of distinct.values()) {
+  for (const requirement of distinct) {
     const { path, target, targetBounds, maxOcclusionRatio } = requirement;
     const input: AutoMovieRenderInspectionCamera.IObserveProps = {
       scene: sample.scene,
@@ -359,7 +349,7 @@ export function observeRequirements(
   coverage.push(
     reportNearSurface(findings, {
       sample,
-      subjects: [...distinct.values()].flatMap(
+      subjects: distinct.flatMap(
         (
           requirement: AutoMovieRenderInspectionCamera.IObservePlacedRequirement,
         ): Object3D[] =>

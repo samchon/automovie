@@ -29,6 +29,7 @@ import {
 } from "../index";
 import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
 import { auditStanceMotion } from "../internal/test/motions/auditStanceMotion";
+import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -116,13 +117,15 @@ describe("audit human verdicts", () => {
   });
 });
 
-test("acting rhythm reports full observed spans and honours the declared beats and contact roles", async () => {
+test("acting rhythm reports full observed spans and honours the declared beats and contact roles", async (): Promise<void> => {
+  type IReport = ReturnType<typeof AutoMovieMotionHumanVerdicts.readActingRhythm>;
   const subject: string = "actor";
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context = motionActionContext(body, {});
+  const context: ReturnType<typeof motionActionContext> = motionActionContext(body, {});
   const stand: IAutoMovieResolvedBones = auditStanceMotion(body).bones(subject)(0);
   const end: number = 3;
-  const yaw = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const yaw: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const grip: IAutoMovieMotionHumanContactWindow = {
     part: "rightHand", kind: "grip", support: { kind: "prop", subject: "cup" }, start: 0, end: 1,
   };
@@ -157,23 +160,30 @@ test("acting rhythm reports full observed spans and honours the declared beats a
       }),
     };
   }
-  const report = (
+  function report(
     performance: IAutoMovieMotionHumanVerdicts.IActingRhythmView,
     options: IAutoMovieMotionHumanVerdicts.IActingRhythmOptions = {},
-  ) => AutoMovieMotionHumanVerdicts.readActingRhythm(performance, { rate: 4, ...options });
-  const hops = report(view((t) => Math.floor(t) / 2 + Math.min(0.5, t % 1)));
+  ): IReport {
+    return AutoMovieMotionHumanVerdicts.readActingRhythm(performance, { rate: 4, ...options });
+  }
+  // The quarter-second ticks are binary exact. The two off-grid endpoints
+  // come directly from the authored hold and focus without resampling.
+  const exact: number = 0;
+  const hops: IReport = report(view((t) => Math.floor(t) / 2 + Math.min(0.5, t % 1)));
   assert.equal(hops.success, true);
-  assert.deepEqual(hops.warnings?.map(({ kind, path, span }) => [kind, path, span]),
-    [["stop-start", subject, [0, 2.5]]]);
-  const finalStop = report(view((t) => Math.min(1, Math.floor(t) / 2 + Math.min(0.5, t % 1))));
+  assertDeepClose(hops.warnings?.map(({ kind, path, span }) => [kind, path, span]),
+    [["stop-start", subject, { start: 0, end: 2.5 }]], "three bursts", exact);
+  const finalStop: IReport = report(view((t) => Math.min(1, Math.floor(t) / 2 + Math.min(0.5, t % 1))));
   assert.equal(finalStop.warnings, undefined);
-  const crouch = report(view((t) => 0.04 * (t % 1), false, [], () => 0, end, "athleticStance",
+  const crouch: IReport = report(view((t) => 0.04 * (t % 1), false, [], () => 0, end, "athleticStance",
     (t) => 0.14 * Math.min(0.5, t % 1)));
   assert.equal(crouch.warnings, undefined);
-  const release = (t: number): number => 35 * Math.max(0, t - 2);
-  const frozen = report(view(() => 0, true, [], release));
-  assert.deepEqual(frozen.warnings?.map(({ kind, path, span, value }) => [kind, path, span, value]),
-    [["frozen-hold", subject, [0, 2], 2]]);
+  function release(t: number): number {
+    return 35 * Math.max(0, t - 2);
+  }
+  const frozen: IReport = report(view(() => 0, true, [], release));
+  assertDeepClose(frozen.warnings?.map(({ kind, path, span, value }) => [kind, path, span, value]),
+    [["frozen-hold", subject, { start: 0, end: 2 }, 2]], "unsupported hold", exact);
   assert.equal(report(view((t) => Math.max(0, t - 2), true, [grip])).warnings, undefined);
   assert.equal(report(view(() => 0, true, [grip], () => 0, 0.5)).warnings, undefined);
   assert.equal(report(view(() => 0, (t) => Math.floor(t / 0.75) % 2 === 0 ? "left" : "right")).warnings, undefined);
@@ -183,30 +193,30 @@ test("acting rhythm reports full observed spans and honours the declared beats a
   assert.equal(report(view(() => 0, true, [], release), {
     holds: [{ subject, start: 0, end: 2 }],
   }).warnings, undefined);
-  const heldBetweenFrames = report(view(() => 0, true), {
+  const heldBetweenFrames: IReport = report(view(() => 0, true), {
     holds: [{ subject, start: 0.27, end: 1.37 }],
   });
-  assert.deepEqual(heldBetweenFrames.warnings?.map(({ kind, span }) => [kind, span]),
-    [["frozen-hold", [1.37, 3]]]);
-  const facing = report(view(() => 0, false, [], (t) => t < 1.5 ? 180 : 0), {
+  assertDeepClose(heldBetweenFrames.warnings?.map(({ kind, span }) => [kind, span]),
+    [["frozen-hold", { start: 1.37, end: 3 }]], "end of authored hold", exact);
+  const facing: IReport = report(view(() => 0, false, [], (t) => t < 1.5 ? 180 : 0), {
     focus: [{ subject, start: 0.25, end: 2, point: () => ({ x: 0, y: 1.5, z: 10 }) }],
   });
-  assert.deepEqual(facing.warnings?.map(({ kind, path, span, location }) => [kind, path, span, location?.filmTime]),
-    [["facing-drift", subject, [0.25, 1.25], 1.25]]);
+  assertDeepClose(facing.warnings?.map(({ kind, path, span, location }) => [kind, path, span, location?.filmTime]),
+    [["facing-drift", subject, { start: 0.25, end: 1.25 }, 1.25]], "last tick before turning", exact);
   assert.ok(Number(facing.warnings?.[0]?.value) > 170);
-  assert.deepEqual(
+  assertDeepClose(
     report(view((t) => t, true)).warnings?.map(({ kind, span }) => [kind, span]),
-    [["frozen-hold", [0, 3]]],
+    [["frozen-hold", { start: 0, end: 3 }]], "raised arm while travelling", exact,
   );
-  const target = (sample: number): IAutoMovieVector3 => {
+  function target(sample: number): IAutoMovieVector3 {
     assert.ok(sample >= 0.27 && sample < 1.37);
     return { x: 0, y: 1.5, z: 10 };
-  };
-  const offGrid = report(view(() => 0, false, [], (t) => t < 1.38 ? 180 : 0), {
+  }
+  const offGrid: IReport = report(view(() => 0, false, [], (t) => t < 1.38 ? 180 : 0), {
     focus: [{ subject, start: 0.27, end: 1.37, point: target }],
   });
-  assert.deepEqual(offGrid.warnings?.map(({ kind, span }) => [kind, span]),
-    [["facing-drift", [0.27, 1.37]]]);
+  assertDeepClose(offGrid.warnings?.map(({ kind, span }) => [kind, span]),
+    [["facing-drift", { start: 0.27, end: 1.37 }]], "off-grid interaction", exact);
   assert.equal(report(view((t) => t)).warnings, undefined);
 });
 

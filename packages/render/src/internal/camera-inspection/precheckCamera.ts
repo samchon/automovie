@@ -9,6 +9,7 @@ import type { ICameraRayScene } from "./ICameraRayScene";
 import type { ICameraThreeRuntime } from "./ICameraThreeRuntime";
 import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
 import { STOCK_CAMERA_THREE } from "./STOCK_CAMERA_THREE";
+import { distinctCameraRequirements } from "./distinctCameraRequirements";
 import { groupCameraOcclusions } from "./groupCameraOcclusions";
 import { observeCameraSubject } from "./observeCameraSubject";
 import { prepareCameraRayScene } from "./prepareCameraRayScene";
@@ -18,6 +19,7 @@ export async function precheckCamera(
   props: AutoMovieRenderInspectionCamera.IPrecheckOptions & {
     shots: readonly AutoMovieRenderInspectionCamera.IPrecheckShot[];
   },
+  worldCurrent: boolean = false,
 ): Promise<IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError>> {
   const rate: number = props.rate ?? 2;
   const triangleBudget: number = props.triangleBudget ?? Number.MAX_SAFE_INTEGER;
@@ -56,10 +58,12 @@ export async function precheckCamera(
         warnings.push(finding);
         continue;
       }
-      scene.updateMatrixWorld();
-      camera.updateWorldMatrix(true, false);
+      if (!worldCurrent) {
+        scene.updateMatrixWorld();
+        camera.updateWorldMatrix(true, false);
+      }
       const cameraScene: ICameraRayScene = prepareCameraRayScene(scene, camera, three);
-      for (const requirement of targets) {
+      for (const requirement of distinctCameraRequirements(targets)) {
         const prepared: IPreparedCameraSubject = { readScreenBox: true, worldCurrent: true, three, cameraScene };
         const result: IAutoMovieCameraInspection.IResult = observeCameraSubject(
           { scene, camera, triangleBudget, ...requirement }, prepared,

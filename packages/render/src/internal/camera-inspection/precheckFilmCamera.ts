@@ -10,6 +10,8 @@ import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import { placeDrawLayer } from "../draw-session/placeDrawLayer";
+import { updateInspectionTransforms } from "../draw-session/updateInspectionTransforms";
+import { countEncodedFrames } from "../encoded-timing/countEncodedFrames";
 import { precheckCamera } from "./precheckCamera";
 import { prepareFilmCameraTargets } from "./prepareFilmCameraTargets";
 
@@ -25,7 +27,11 @@ export async function precheckFilmCamera<Source>(
     const height: number = film.height ?? 720;
     const cut: IAutoMovieRenderDrawScene["cut"] = production.playback?.timeline;
     const seekShot: IAutoMovieRenderFilmProduction<Source>["seekShot"] = production.seekShot?.bind(production);
-    const placement: Pick<IAutoMovieRenderDrawScene, "cut" | "seek" | "seekShot"> = {
+    const placement: IAutoMovieRenderDrawScene = {
+      width, height, fps: film.fps, durationSeconds: film.durationSeconds,
+      get scene(): IAutoMovieRenderDrawScene["scene"] { return production.scene; },
+      get camera(): IAutoMovieRenderDrawScene["camera"] { return production.camera; },
+      dispose: (): void => production.dispose(),
       ...(cut === undefined ? {} : { cut }),
       seek: async (seconds: number): Promise<void> => production.seek(seconds),
       ...(seekShot === undefined ? {} : {
@@ -44,22 +50,27 @@ export async function precheckFilmCamera<Source>(
         to: entry.start + entry.played,
         sample: async (filmTime: number): Promise<AutoMovieRenderInspectionCamera.IPrecheckSample> => {
           await placeDrawLayer(name, placement, entry, filmTime);
+          // A focus reader may inspect world matrices or supply world bounds.
+          // Settle them before that reader, as the capture host does.
+          updateInspectionTransforms(placement);
           const local: number = AutoMovieEnginePlayback.playbackEntryTime(entry, filmTime);
           const { scene, camera }: IAutoMovieRenderFilmProduction<Source> = production;
-          if (camera.aspect !== width / height) {
-            camera.aspect = width / height;
-            camera.updateProjectionMatrix();
-          }
+          const index: number = countEncodedFrames(film.fps, filmTime);
           const sample: IAutoMovieRenderDrawScene.IPlacedSample = {
             scene, camera, width, height, mode: "capture",
-            time: { filmTime, shot: { path: entry.shot, time: local } },
+            time: {
+              filmTime,
+              ...(index / film.fps === filmTime && filmTime < film.durationSeconds
+                ? { outputFrame: index } : {}),
+              shot: { path: entry.shot, time: local },
+            },
           };
           targetsAt ??= prepareFilmCameraTargets(production);
           return { scene, camera, targets: targetsAt(sample) };
         },
       }),
     );
-    return await precheckCamera({ ...options, shots });
+    return await precheckCamera({ ...options, shots }, true);
   } finally {
     production.dispose();
   }

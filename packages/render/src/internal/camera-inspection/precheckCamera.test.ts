@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import type { IAutoMovieCameraError, IAutoMovieResult } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -11,6 +12,42 @@ import { AutoMovieRenderInspectionOverlay } from "../../scene/AutoMovieRenderIns
 import { AutoMovieRenderPreparedModel } from "../../scene/AutoMovieRenderPreparedModel";
 import { HUMANOID_JOINT_SOURCES } from "../render-modes/HUMANOID_JOINT_SOURCES";
 import { createModel } from "../test/engine/createModel";
+
+/** The last requirement for a path owns the target and its scale in both hosts. */
+test("grades a repeated focus path once using the placed camera's effective requirement", async (): Promise<void> => {
+  const scene: Scene = new Scene();
+  const camera: PerspectiveCamera = new PerspectiveCamera(90, 1, 0.1, 100);
+  const geometry: BoxGeometry = new BoxGeometry();
+  const material: MeshBasicMaterial = new MeshBasicMaterial();
+  const actor: Mesh = new Mesh(geometry, material);
+  actor.position.z = -5;
+  scene.add(actor);
+  const targets: AutoMovieRenderInspectionCamera.IObservePlacedRequirement[] = [
+    { path: "hero", target: undefined },
+    { path: "hero", target: actor, minScreenHeight: 0.25 },
+  ];
+  try {
+    scene.updateMatrixWorld();
+    const placed: AutoMovieRenderInspectionCamera.IObservePlacedResult =
+      AutoMovieRenderInspectionCamera.observePlaced({
+        sample: { scene, camera, time: { filmTime: 0 }, width: 320, height: 320, mode: "delivery" },
+        targets,
+      });
+    assert.deepEqual(placed.coverage.filter(({ check }) => check === "camera-framing").map(({ key, success }) => [key, success]), [["hero", true]]);
+    const checked: IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError> =
+      await AutoMovieRenderInspectionCamera.precheck({
+        shots: [{ id: "medium", from: 0, to: 0.5, sample: () => ({ scene, camera, targets }) }],
+      });
+    assert.ok(checked.success);
+    assert.deepEqual(checked.value.observations.map(({ subject }) => subject), ["hero"]);
+    assert.deepEqual(checked.warnings?.map(({ kind }) => kind), ["scale"]);
+    // The metre-wide near face fills one ninth of the 90° frame at 4.5 m.
+    assert.ok(nclose(Number(checked.warnings[0]?.value), 1 / 9, 16 * Number.EPSILON));
+  } finally {
+    geometry.dispose();
+    material.dispose();
+  }
+});
 
 test("measures stock actors and blockers across independently loaded copies of Three", async (): Promise<void> => {
   const requirePeer: NodeJS.Require = createRequire(__filename);
