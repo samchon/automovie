@@ -2,6 +2,27 @@
 
 Prioritize preparation. The data support investigating repeated target searches. They do not identify which solver ran, count its iterations or show that a moving partner caused recursion.
 
+## Complete run on December 13, 2026
+
+[Report 151089605972](https://github.com/samchon/automovie/actions/runs/49115520550/job/151089605972) ran on merge `2c6d358386` for head `6e5eef9ea8`. All 16 shards reached the [combined artifact](https://github.com/samchon/automovie/actions/runs/49115520550/artifacts/16677665607). The [report](../../website/build/profileReport.mts) requires every row to be measured within budget. It exited 1 with 1,038 distinct IDs and 439 passes. This result supersedes the five-shard snapshot below.
+
+| Result | Count | What to inspect |
+| --- | ---: | --- |
+| Within budget | 439 | Include successful takes in the cost audit. |
+| Slow | 32 | Preparation alone exceeded film duration in all 32. |
+| Refused | 385 | First reason prefix counts were reach 279, parameter 27, base 26, participant 21, affordance 21 and cut 11. Separate intentional rejection from a bad fixture or solver. |
+| Timeout | 26 | All stopped during preparation. Group by shared path before changing a solver. |
+| Error | 2 | Both failed during preparation in victory-lap. |
+| Missing | 154 | Reconcile 111 fixture gaps, 37 entity laws and six planned scenes against the inventory below. |
+
+The 471 timed takes spent 1,631.67 s preparing and 72.10 s sampling in aggregate. The highest take mean was 6.35 ms per frame. Individual frame maxima are unknown. Preparation took under 10 ms for 33 takes and under 100 ms for 104 including those 33. A take can contain several actions. These counts cannot establish per-action latency. The slowest preparations were mat-work:2 at 45.60 s, wine-toast:2 at 38.84 s and a-bicycle-ride:2 at 38.83 s.
+
+Match the two combined artifacts by ID, frame count and film duration among timed rows. Across 277 matches, 155 prepared faster. Preparation totaled 985.75 → 932.97 s and sampling 41.90 → 38.83 s. Preparation for mat-work:1 fell from 67.10 to 31.98 s while a-bicycle-ride:2 rose from 3.71 to 38.83 s. Match the actual inputs and repeat on one host before attributing changes to code.
+
+In victory-lap:1 the stack reaches [readHumanArmFrameGrid](../../packages/motions/src/internal/arm-trajectory/readHumanArmFrameGrid.ts) from prepareHumanKeptReach. It pushes one entry per subdivision until the array length fails. Trace the start, ready, relax, knots, end and derived count at [the caller](../../packages/motions/src/internal/arm-trajectory/humanArmTrajectoryGrid.ts). Check for nonfinite or excessive spans before allocation. Victory-lap:3 exhausted the worker heap. Its stack does not establish the same cause. Victory-lap:0 timed out.
+
+The [production SDK job](https://github.com/samchon/automovie/actions/runs/49115520547/job/151084809812) reached tests. Both test_sdk_motion_compose at 0.88 s and test_sdk_motion_run at 1.00 s reported leftUpperLeg in rightUpperLeg on a.walk#1 at 0.0104 against 0.01. Compare gait phase, leg transforms and collision geometry in both fixtures. Preserve the threshold.
+
 ## Baseline on December 13, 2026
 
 [Run 49112399601](https://github.com/samchon/automovie/actions/runs/49112399601) used PR head `b8e97626e7` and merge `de441078d0b083780889e5efe821819a371f381c`. The [combined artifact](https://github.com/samchon/automovie/actions/runs/49112399601/artifacts/16676281200) has 1,037 distinct IDs and positions across 16 shards. The [report failed](https://github.com/samchon/automovie/actions/runs/49112399601/job/151080348442) because the [gate](https://github.com/samchon/automovie/blob/b8e97626e7/website/build/profileReport.mts) requires every row to finish within budget.

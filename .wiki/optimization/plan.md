@@ -2,6 +2,19 @@
 
 Use [6e5eef9ea8](https://github.com/samchon/automovie/commit/6e5eef9ea8) as the source checkpoint. The [profile](../performance/motion-cost-plan.md) measured an earlier revision. Keep [the original plan](https://github.com/samchon/automovie/blob/6e5eef9ea8/.wiki/optimization/plan.md) for its experiment history. This page sets the order for the next development batch.
 
+## Two-hour handoff
+
+Start with the [complete profile and SDK failures](../ci/motion-profiles.md#complete-run-on-december-13-2026). Treat 10 and 100 ms as investigation thresholds for a single ordinary action. Record whole takes separately. The factors below test sensitivity. They do not predict a replacement algorithm. Even removing body fitting at zero cost leaves roughly 983 and 582 ms in the two local probes under proportional sampling. Attribute that remainder independently before projecting millisecond results.
+
+| Minutes | Work | Evidence to retain |
+| --- | --- | --- |
+| 0–25 | Inspect all failures and successful hot paths. Trace arm spans, walk overlap, support poses and partner placement. Compare the [solver study](../oss/solver-speed.md) with actual callers. | Record inputs, event counts, fit calls, retries, allocations and exclusive costs outside fits. Separate setup, preparation, sampling and checks. |
+| 25–85 | After research, change each confirmed cause with its consumers and regression tests in one batch. | Resolve shared contact time and frame once. Construct feasible event poses and curve coefficients. Keep coupled constraints where required. Reject impossible inputs explicitly. |
+| 85–110 | Verify the entire batch together. Run focused local experiments and the shared type watch. Leave full suites to CI. | Compare identical inputs in alternating order. Record medians, tails, worst cases and refusals. Read forward, backward and at isolated times. Count preparation calls during playback. Check contacts, speed, joint limits, clearance and continuity. |
+| 110–120 | Record evidence and remaining work. Follow the PR push rule and review current checks. | Report commit, run, cases, before and after by stage, unresolved failures and unverified claims. Never infer readiness from elapsed time. |
+
+Use the times as planning targets. Finish each workflow phase across the scope before the next. If the time budget expires, preserve incomplete work and the exact next step. Keep all checks and tolerances intact.
+
 ## Decision
 
 Resolve the contact goal first. Prepare the few event poses and curve coefficients that determine the action. Read the result at the requested time. This works directly when event timing, reference motion and the allowed path determine a feasible pose. Two endpoints alone leave the approach direction, elbow or knee branch, speed and clearance undetermined.
