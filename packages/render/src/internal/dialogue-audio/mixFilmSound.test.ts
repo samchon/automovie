@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieConstraintError, IAutoMovieFilmSound, IAutoMovieMixFilmSound, IAutoMovieProductionSoundEvent } from "@automovie/interface";
+import type {
+  IAutoMovieCompiledShotSource,
+  IAutoMovieConstraintError,
+  IAutoMovieFilmSound,
+  IAutoMovieMixFilmSound,
+  IAutoMovieProductionSoundEvent,
+} from "@automovie/interface";
 
+import { lowerFilmEventSound } from "../production-scheduling/lowerFilmEventSound";
 import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
+import { createCompiledShotSourceFixture } from "../test/render/createCompiledShotSourceFixture";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { mixFilmSound } from "./mixFilmSound";
 
@@ -145,6 +153,99 @@ describe("mixFilmSound", (): void => {
     const reads: string[] = [];
     await mix({ cues: [effect, { ...effect, id: "knock", startFrame: 30, durationFrames: 12 }] }, reads);
     assert.deepEqual(reads.filter((path: string): boolean => path === "cue.wav"), ["cue.wav"]);
+  });
+
+  test("places a footfall on the incoming side of a cut at 30000/1001 fps", async (): Promise<void> => {
+    const fps: number = 30_000 / 1001;
+    const cut: number = 7 / fps;
+    const durationSeconds: number = 30 / fps;
+    const step: string = "footfall:walker:leftFoot:0.233567";
+    const base: IAutoMovieCompiledShotSource = createCompiledShotSourceFixture();
+    const shot: string = base.shot.id;
+    const compiled: IAutoMovieCompiledShotSource = {
+      ...base,
+      scene: {
+        ...base.scene,
+        cameras: [{
+          id: base.shot.camera,
+          transform: {
+            translation: { x: 0, y: 1, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+          fovY: 50,
+          near: 0.1,
+          far: 100,
+          depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
+        }],
+      },
+      shot: {
+        ...base.shot,
+        duration: durationSeconds,
+        footfalls: [{
+          id: step,
+          node: "walker",
+          foot: "leftFoot",
+          time: cut,
+          point: { x: 0, y: 0, z: -1 },
+          velocity: { x: 0, y: -1, z: 0 },
+        }],
+      },
+    };
+    const eventPreparation: IAutoMovieMixFilmSound.IEventPreparation = lowerFilmEventSound(
+      "walk",
+      { fps, durationSeconds },
+      { shots: { [shot]: { compiled, contract: { events: [] } } } },
+      [
+        { entry: 0, shot, start: 0, played: cut, offset: 0 },
+        { entry: 1, shot, start: cut, played: durationSeconds - cut, offset: cut },
+      ],
+    );
+    const mixed: IAutoMovieMixFilmSound.IResult = requireVideoValue(await mixFilmSound({
+      sound: { lines: [], cues: [], speakers: [] },
+      frameRate: { numerator: 30_000, denominator: 1001 },
+      totalFrames: 30,
+      read: async (): Promise<Uint8Array> => { throw new Error("Unexpected asset read"); },
+      eventPreparation,
+    }));
+    assert.equal(mixed.plan.events.length, 1);
+    assert.equal(mixed.plan.events[0]!.id, `1:${shot}:${step}`);
+    assert.equal(mixed.plan.events[0]!.frame, 7);
+    // Seven frames span 11,211.2 stereo samples. The onset impulse is the
+    // first nonzero sample, rounded to the nearest tick on the 48 kHz grid.
+    const pcm: Uint8Array = mixed.wav.subarray(44);
+    assert.equal(pcm.length, 48_048 * 4);
+    assert.equal(Math.floor(pcm.findIndex((byte: number): boolean => byte !== 0) / 4), 11_211);
+  });
+
+  test("trims a 44.1 kHz cue on the 48 kHz mix clock", async (): Promise<void> => {
+    // The first half is silent. A pulse on a 1 kHz tone marks the centre
+    // of the played trim. The tone gives the master a sustained level.
+    const samples: Float32Array = new Float32Array(44_100);
+    for (let i: number = 22_050; i < samples.length; ++i)
+      samples[i] = 0.1 * Math.sin(2 * Math.PI * 1000 * i / 44_100);
+    samples[33_075] = 0.3;
+    const bytes: Uint8Array = createDialogueReceiptFixture({
+      line: "pulse", text: "pulse", samples, sampleRate: 44_100,
+    }).pcm;
+    const mixed: IAutoMovieMixFilmSound.IResult = requireVideoValue(await mixFilmSound({
+      sound: {
+        lines: [],
+        speakers: [],
+        cues: [{ ...effect, startFrame: 6, durationFrames: 12, sourceOffsetFrame: 12 }],
+      },
+      frameRate: { numerator: 24, denominator: 1 },
+      totalFrames: 24,
+      read: async (): Promise<Uint8Array> => bytes,
+    }));
+    const pcm: DataView = new DataView(mixed.wav.buffer, mixed.wav.byteOffset + 44, mixed.wav.byteLength - 44);
+    assert.equal(pcm.byteLength, 48_000 * 4);
+    let peak: number = 0;
+    for (let sample: number = 1; sample < 48_000; ++sample)
+      if (Math.abs(pcm.getInt16(sample * 4, true)) > Math.abs(pcm.getInt16(peak * 4, true)))
+        peak = sample;
+    // The cue starts at 0.25 s, so the pulse belongs at 0.5 s.
+    assert.equal(peak, 24_000);
   });
 
   test("names identical inputs identically and a changed cue asset differently", async (): Promise<void> => {
