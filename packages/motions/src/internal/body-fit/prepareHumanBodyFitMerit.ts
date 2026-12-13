@@ -233,6 +233,21 @@ export function prepareHumanBodyFitMerit(
     return true;
   }
   return {
+    supportResidual: (x: Float64Array): number[] => {
+      // A derivative probe needs the posed rows, never the objective,
+      // feasibility bands or penalty terms of an accepted iterate.
+      const r: IHumanFloorReadingReading = floorAt(write(x));
+      const residual: number[] = [];
+      for (const goal of goals) residual.push(...goal.misses(r));
+      for (const gap of gapsAt)
+        residual.push(Math.min(0, gap(r.bones).distance));
+      // Keep one slot per witness as the lowest bearer changes. A bearer
+      // closes either way, while the other shapes only need clearance.
+      const offset: number = residual.length;
+      for (const height of r.heights) residual.push(Math.min(0, height));
+      for (const i of lowestAt(r)) residual[offset + i] = r.heights[i]!;
+      return residual;
+    },
     evaluate: (x: Float64Array): IHumanBodyFitMeritEvaluation => {
       const r: IHumanBodyFitRowsReading = read(x);
       const touching: number[] = lowestAt(r);

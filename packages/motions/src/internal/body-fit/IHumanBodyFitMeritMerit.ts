@@ -5,6 +5,9 @@ import type { IHumanBodyFitMeritMisses } from "./IHumanBodyFitMeritMisses";
  * The merit of a fit.
  */
 export interface IHumanBodyFitMeritMerit {
+  /** Signed contact, pair and floor rows for support recovery probes. */
+  supportResidual(x: Float64Array): number[];
+
   /**
    * The iterate's actual reading, misses, selected supports and merit terms.
    */

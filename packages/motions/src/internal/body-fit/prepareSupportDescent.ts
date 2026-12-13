@@ -26,6 +26,10 @@ export function prepareSupportDescent(
   return (merit: IHumanBodyFitMeritMerit, seed: Float64Array): IHumanBodyFitMeritEvaluation | undefined => {
     const start: number[] = Array.from(seed, (v: number, i: number): number => v / units[i]!);
     const limits: IAutoMovieMotionHumanQuadraticProgram.IRow[] = bounds(seed, Infinity);
+    const low: number[] = start.map((v: number, i: number): number => v + limits[i]!.l);
+    const high: number[] = start.map((v: number, i: number): number => v + limits[i]!.u);
+    const fixed: boolean = low.some((v: number, i: number): boolean => v === high[i]);
+    let columns: (number[] | undefined)[] | undefined;
     function pose(x: readonly number[]): Float64Array {
       return Float64Array.from(x, (v: number, i: number): number => v * units[i]!);
     }
@@ -34,19 +38,22 @@ export function prepareSupportDescent(
         step: AutoMovieEngineRomTolerance,
         tolerance: (): number => HUMAN_BODY_FIT_BAND,
         project: (x: readonly number[]): number[] => x.map((v: number, i: number): number =>
-          Math.max(start[i]! + limits[i]!.l, Math.min(v, start[i]! + limits[i]!.u)),
+          Math.max(low[i]!, Math.min(v, high[i]!)),
         ),
         read: (x: readonly number[]): IAutoMovieFitDigitDescent.IReading => {
-          const { misses, r, touching }: IHumanBodyFitMeritEvaluation = merit.evaluate(pose(x));
-          // Preserve one slot per candidate when the lowest witness changes.
-          // A bearer closes in either direction. Other shapes only clear.
+          const primary: number[] = merit.supportResidual(pose(x));
+          if (!fixed) return { primary, secondary: [] };
+          // Both feasible probes of a locked axis are the same pose.
+          if (columns === undefined) {
+            const zero: number[] = new Array<number>(primary.length).fill(0);
+            columns = low.map((v: number, i: number): number[] | undefined =>
+              v === high[i] ? zero : undefined,
+            );
+          }
           return {
-            primary: [
-              ...misses.goals.flat(),
-              ...misses.pairs.map((v: number): number => Math.min(0, -v)),
-              ...r.heights.map((h: number, i: number): number => touching.includes(i) ? h : Math.min(0, h)),
-            ],
+            primary,
             secondary: [],
+            jacobianColumns: (): (number[] | undefined)[] => columns!,
           };
         },
       });

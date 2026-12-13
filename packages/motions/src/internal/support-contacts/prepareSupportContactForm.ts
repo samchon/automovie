@@ -17,7 +17,7 @@ import type { SupportContactForm } from "./SupportContactForm";
 import { prepareBone } from "./prepareBone";
 import { prepareFoot } from "./prepareFoot";
 import { prepareHand } from "./prepareHand";
-import { prepareHeel } from "./prepareHeel";
+import { prepareSoleSocket } from "./prepareSoleSocket";
 import { prepareTrunk } from "./prepareTrunk";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import { toeDown } from "./toeDown";
@@ -79,8 +79,17 @@ export function prepareSupportContactForm(
     const side: ISide = c.part.startsWith("left") ? left : right;
     const form: (aimed: IAimed) => ISupportContactForm = c.part.endsWith("Foot")
       ? c.socket === "heel"
-        ? prepareHeel(side.heel, normals ? heelOutward : undefined)
-        : prepareFoot(side, c, normals)
+        ? prepareSoleSocket(side.heel, normals ? heelOutward : undefined)
+        : c.target === "on"
+          // A named surface constrains height as well as plan position.
+          // Bearing on the toe pad leaves the heel free during a half kneel.
+          ? prepareSoleSocket(
+              c.part === "leftFoot"
+                ? body.surfaces.sockets.toeLeft
+                : body.surfaces.sockets.toeRight,
+              normals ? { x: 0, y: 1, z: 0 } : undefined,
+            )
+          : prepareFoot(side, c, normals)
       : c.part === "seat"
         ? trunk.seat ??= prepareTrunk(
             body.surfaces.regions.seat,

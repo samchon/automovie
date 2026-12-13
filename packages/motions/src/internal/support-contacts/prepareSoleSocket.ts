@@ -6,24 +6,24 @@ import type { ISupportContactForm } from "./ISupportContactForm";
 import type { Region } from "./Region";
 
 /**
- * The canonical heel socket stays on the same datum at the fitted keys and
+ * The canonical sole socket stays on the same datum at the fitted keys and
  * in point-only reads for the retained leg.
  */
-export function prepareHeel(
-  heel: Region,
+export function prepareSoleSocket(
+  socket: Region,
   outward: IAutoMovieVector3 | undefined,
 ): (aimed: IAimed) => ISupportContactForm {
   const world: IAutoMovieVector3 | undefined =
     outward === undefined
       ? undefined
       : AutoMovieEngineVector3.scale(outward, -1);
-  return ({ point, axes }) => ({
+  return ({ point, axes }: IAimed): ISupportContactForm => ({
     target: {
-      bone: heel.bone,
-      point: heel.point,
+      bone: socket.bone,
+      point: socket.point,
       goal: point,
       axes,
-      ...(world === undefined ? {} : { normal: { local: heel.normal, world } }),
+      ...(world === undefined ? {} : { normal: { local: socket.normal, world } }),
     },
   });
 }
