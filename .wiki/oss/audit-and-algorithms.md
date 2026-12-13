@@ -83,7 +83,7 @@ Inspecting [AutoMovieEngineFilmTolerance](../../packages/engine/src/constants/Au
 | Unpriced band | `REFINEMENT` = 1.0 mm | `HUMAN_BODY_FIT_BAND` = 0.25 mm | 4× finer than film refinement |
 | Row admission | `RIGID` = 2.0 mm, `SITE` = 5.0 mm, `SELF` = 10.0 mm | `HUMAN_BODY_FIT_TOLERANCE` = 0.5 mm | 4× to 20× finer than film bounds |
 
-Under [AGENTS.md](../../AGENTS.md), no worker weakens any existing tolerance or test to pass a check; preserve `HUMAN_BODY_FIT_TOLERANCE`, `HUMAN_BODY_FIT_BAND` and `cntTolerance` untouched unless explicitly tasked in a dedicated commit. Record this gap for maintainer review alongside the closed-form geometric constructors, which satisfy the existing tolerances directly without loosening them.
+On 2026-12-14 at 01:39 KST the user explicitly authorized adjusting tolerances as needed ("no sacred cows"), judging outside universal best-practice principles by universal engineering and open-source best practices, and proposing changes frankly for any obstructing skill rules. Internal solver stopping tolerances and search resolutions may therefore align to `AutoMovieEngineFilmTolerance` (`REFINEMENT = 1.0 mm`, `RIGID = 2.0 mm`, `SITE = 5.0 mm`, `SELF = 10.0 mm`) while preserving natural motion, contact fidelity and visual quality, with every tolerance adjustment recorded in its commit body. See [skill-proposals.md](../optimization/skill-proposals.md) for the concrete proposals to `AGENTS.md` and `.agents/skills/**`.
 
 Three additional rules from [primitives/evaluation.md](../../.agents/skills/motion/primitives/evaluation.md) and [primitives/fitting.md](../../.agents/skills/motion/primitives/fitting.md) reinforce the second-pass designs:
 
