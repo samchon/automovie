@@ -87,11 +87,45 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   solo(act("routeWithStop", {
     stop: floor(0, 2), target: floor(2, 2), arrivalFacing: "path", firstSeconds: 8, secondSeconds: 5,
   }));
+  // Preserve the original site trials and independently exercise entries
+  // from the field, workout, waiting room and pool scenes.
+  solo(act("land", { recover: 0.6 }), act("aerialJump", {
+    apex: 0.3, push: 0.672, to: floor(0, 0.5),
+  }));
+  const seated: SceneBuild.Action = act("sitOnFloor", {});
+  solo(act("seatedFold", { enter: 1.1, hold: 1.5, release: 1.1, bend: [28, 15, 12] }), seated);
+  solo(act("hurdlerStretch", {
+    enter: 1.1, hold: 1.5, release: 1.1, side: "right", bend: [22, 12, 10], bent: [38, 18, 116],
+  }), seated);
+  solo(act("pnfHamstring", {
+    side: "right", initial: 70, relaxed: 81,
+    raise: 1.2, acquire: 2.5, contract: 6, deepen: 0.8, hold: 1.8, release: 1.4,
+  }), act("lieDown", { kind: "supine", hold: 0 }));
+  for (const action of [
+    act("goalkeeperDiveRight", {
+      feet: "both", push: 0.21, velocity: { x: 2.65, y: 1.36, z: -0.1 }, friction: 0.55, settle: 0.62,
+    }),
+    act("goalkeeperDiveLeft", {
+      feet: "both", push: 0.2, velocity: { x: -2.35, y: 1.2, z: -0.14 }, friction: 0.55, settle: 0.62,
+    }),
+  ])
+    fixtures.set(action.name, {
+      version: 3, seed: action.name, performers: [person("a", "m1", 0, 0, 180, [action])], mutuals: [],
+    });
+  fixtures.set("crouchWalk", {
+    version: 3, seed: "crouchWalk",
+    performers: [person("a", "f2", 1, -2.5, 0, [
+      act("crouchWalk", { target: floor(0.8, -0.6), pelvis: -0.05, seconds: 3.5 }),
+    ])],
+    mutuals: [],
+  });
   // Follow the swimming scene's opening action to establish immersion.
   function enterPool(water: number): SceneBuild.Action {
     return act("swim", { kind: "treadWater", count: 2, water });
   }
   solo(act("surfaceInPlace", { kind: "float", water: 1.1, cycles: 2 }), enterPool(1.1));
+  solo(act("floating", { cycles: 3, water: 1.1 }), enterPool(1.1));
+  solo(act("treadWater", { cycles: 1, water: 1.1 }), enterPool(1.1));
   solo(act("butterfly", { cycles: 2, water: 0.8 }), enterPool(0.8));
   solo(act("immersed", { duration: 0.83, water: { surface: 1.2, density: 1500 } }), enterPool(1.2));
   solo(act("turnOver", { to: "supine" }), act("lieDown", { kind: "prone", hold: 0.25 }));
@@ -100,6 +134,8 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   const sit: SceneBuild.Action = act("seatedTransitionsSit", { seat: seat("chair") });
   for (const action of [
     sit,
+    act("shift", { by: 0.08, side: "left" }),
+    act("rise", { seatOff: 0.9, standing: 2.15, seconds: 2.5 }),
     act("crossAnkleOverKnee", { side: "right", hold: 1.5 }),
     act("seatedHeelBounce", { side: "left", count: 4, cadence: 3, amplitude: 0.03 }),
   ])
@@ -123,7 +159,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     version: 3, seed: "whisper",
     performers: [
       person("a", "m1", 0, 0, 0, [act("whisper", { partner: "b" })]),
-      person("b", "m1", 0, 0.45, 180, [act("stand", { hold: 6 })]),
+      person("b", "m1", 0, 0.45, 90, [act("stand", { hold: 6 })]),
     ],
     mutuals: [],
   });

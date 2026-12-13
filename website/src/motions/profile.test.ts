@@ -14,8 +14,25 @@ test("a motion worker reports a take and the summary rejects slow, missing or du
     path.join(root, "profile.mts"),
     "--case",
     "scene:entity-bird-walk:0",
+    "--case",
+    "fixture:treadWater",
+    "--case",
+    "trial:treadWater",
+    "--case",
+    "missing:AutoMovieMotionFixture.conveyor",
   ], { encoding: "utf8" });
-  const row: IProfileRow = JSON.parse(output);
+  const rows: IProfileRow[] = output.trim().split(/\r?\n/).map((line: string): IProfileRow => JSON.parse(line));
+  assert.equal(rows.length, 4);
+  const row: IProfileRow = rows.find((item: IProfileRow): boolean => item.id === "scene:entity-bird-walk:0")!;
+  const fixture: IProfileRow = rows.find((item: IProfileRow): boolean => item.id === "fixture:treadWater")!;
+  assert.ok(fixture.timing, fixture.reason);
+  assert.equal(fixture.actionCount, 2);
+  const trial: IProfileRow = rows.find((item: IProfileRow): boolean => item.id === "trial:treadWater")!;
+  if (trial.status === "refused") {
+    assert.equal(trial.stoppedIn, "preparation");
+    assert.ok(trial.stageElapsedMs! >= 0);
+  } else assert.ok(trial.timing, trial.reason);
+  assert.equal(rows.find((item: IProfileRow): boolean => item.status === "missing")?.gap, "unstaged-law");
   assert.equal(row.id, "scene:entity-bird-walk:0");
   assert.ok(row.timing, row.reason);
   assert.ok(row.timing.frames > 1);

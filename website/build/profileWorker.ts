@@ -14,15 +14,16 @@ import { parentPort } from "node:worker_threads";
 
 import { MotionUsage } from "../src/motions/MotionUsage";
 import { profileFixtures } from "./profileFixtures";
-import type { IProfileCase, IProfileResult, IProfileTiming } from "./profileTypes.mjs";
+import type { IProfileCase, IProfileResult, IProfileStage, IProfileTiming } from "./profileTypes.mjs";
 
 interface IJob extends IProfileCase {
   composition: IPlaygroundComposition | null;
 }
 
 /** Preserve overlays, mutual actions and object laws when grouping shared takes. */
-function names(composition: IPlaygroundComposition, canonical: ReadonlyMap<string, string>): string[] {
+function names(composition: IPlaygroundComposition, canonical: ReadonlyMap<string, string>): Pick<IProfileCase, "motions" | "actionCount"> {
   const found: Set<string> = new Set();
+  let actionCount: number = composition.mutuals.length;
   function include(name: string): void {
     found.add(name);
     const binding: MotionInventory.IBinding | undefined = MotionInventory.templates.get(name);
@@ -33,6 +34,7 @@ function names(composition: IPlaygroundComposition, canonical: ReadonlyMap<strin
   }
   function visit(actions: readonly IPlaygroundComposition.IAction[]): void {
     for (const action of actions) {
+      ++actionCount;
       include(action.name);
       visit(action.over ?? []);
     }
@@ -55,7 +57,7 @@ function names(composition: IPlaygroundComposition, canonical: ReadonlyMap<strin
     if (object.worn && "hip" in object.worn && object.worn.hip !== undefined)
       found.add("AutoMovieMotionProp.hang");
   }
-  return [...found];
+  return { motions: [...found], actionCount };
 }
 
 /** Use the published trials and every take, including hidden and refused scenes. */
@@ -67,9 +69,9 @@ function inventory(): IJob[] {
     for (const [member, name] of Object.entries<string>(members))
       canonical.set(owner + "." + member, name);
   function add(id: string, composition: IPlaygroundComposition): void {
-    const motions: string[] = names(composition, canonical);
+    const { motions, actionCount } = names(composition, canonical);
     for (const name of motions) covered.add(name);
-    jobs.push({ id, motions, composition });
+    jobs.push({ id, motions, actionCount, composition });
   }
   for (const scene of SCENES) {
     if (!scene.composition || !scene.takes.length) {
@@ -91,8 +93,9 @@ function inventory(): IJob[] {
     const trial: MotionUsage.ITrial | null = MotionUsage.trial(name);
     if (trial?.alone) add("trial:" + name, trial.composition);
   }
+  // Keep a staged entry independent of the site's unmodified standalone trial.
   for (const [name, composition] of profileFixtures())
-    if (!covered.has(name)) add("fixture:" + name, composition);
+    add("fixture:" + name, composition);
   for (const name of [
     ...MotionInventory.templates.keys(),
     ...Object.keys(MotionInventory.mutuals).map((key: string): string => "mutual:" + key),
@@ -121,10 +124,19 @@ function measure(composition: IPlaygroundComposition): IProfileResult {
       (_: AutoMovieMotionHumanPerformance | undefined, preparationMs: number, samplingMs: number, packingMs: number): void => {
         phases = { preparationMs, samplingMs, packingMs };
       },
+      undefined,
+      (stage: IProfileStage["stage"]): void => {
+        parentPort!.postMessage({ stage, enteredMs: performance.now() } satisfies IProfileStage);
+      },
     );
     const elapsedMs: number = performance.now() - start;
     if (!("track" in take))
-      return { status: "refused", elapsedMs, timing: null, reason: take.kind + ": " + take.message };
+      return {
+        status: take.kind === "error" ? "error" : "refused",
+        elapsedMs,
+        timing: null,
+        reason: take.stack ?? take.kind + ": " + take.message,
+      };
     if (!phases || !take.track.frames)
       return { status: "error", elapsedMs, timing: null, reason: "Missing stage timings or frames" };
     const timing: IProfileTiming = {
@@ -138,12 +150,15 @@ function measure(composition: IPlaygroundComposition): IProfileResult {
       (take.duration > 0 && phases.preparationMs + phases.samplingMs > 1000 * take.duration);
     return { status: slow ? "slow" : "measured", elapsedMs, timing };
   } catch (error: unknown) {
-    return { status: "error", elapsedMs: performance.now() - start, timing: null, reason: String(error) };
+    return {
+      status: "error", elapsedMs: performance.now() - start, timing: null,
+      reason: error instanceof Error ? error.stack ?? error.message : String(error),
+    };
   }
 }
 
 const jobs: IJob[] = inventory();
-parentPort!.postMessage(jobs.map(({ id, motions, missing }: IJob): IProfileCase => ({ id, motions, missing })));
+parentPort!.postMessage(jobs.map(({ composition: _composition, ...item }: IJob): IProfileCase => item));
 parentPort!.on("message", (index: number): void => {
   parentPort!.postMessage(measure(jobs[index]!.composition!));
 });

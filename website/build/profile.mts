@@ -4,10 +4,10 @@ import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { Worker } from "node:worker_threads";
 
-import type { IProfileCase, IProfileResult, IProfileRow } from "./profileTypes.mjs";
+import type { IProfileCase, IProfileResult, IProfileRow, IProfileStage } from "./profileTypes.mjs";
 
 /** A deadline applies to one running take. Queued takes have no clock. */
-function receive<T>(worker: Worker, deadlineMs: number): Promise<T> {
+function receive<T extends object>(worker: Worker, deadlineMs: number, enter?: (stage: IProfileStage) => void): Promise<T> {
   return new Promise<T>((resolve, reject): void => {
     function clear(): void {
       clearTimeout(timer);
@@ -15,7 +15,11 @@ function receive<T>(worker: Worker, deadlineMs: number): Promise<T> {
       worker.off("error", failure);
       worker.off("exit", exit);
     }
-    function message(value: T): void {
+    function message(value: T | IProfileStage): void {
+      if ("stage" in value) {
+        enter?.(value);
+        return;
+      }
       clear();
       resolve(value);
     }
@@ -29,7 +33,7 @@ function receive<T>(worker: Worker, deadlineMs: number): Promise<T> {
     const timer: NodeJS.Timeout = setTimeout((): void => {
       failure(new Error("Motion profile deadline exceeded", { cause: "timeout" }));
     }, deadlineMs);
-    worker.once("message", message);
+    worker.on("message", message);
     worker.once("error", failure);
     worker.once("exit", exit);
   });
@@ -82,16 +86,25 @@ async function main(): Promise<void> {
       } else {
         if (!worker) assert.deepEqual(await start(), inventory, "Motion inventory changed after restart");
         const started: number = performance.now();
+        let marker: IProfileStage | undefined;
+        function enter(stage: IProfileStage): void {
+          marker = stage;
+        }
         try {
-          const reply: Promise<IProfileResult> = receive<IProfileResult>(worker!, timeout);
+          const reply: Promise<IProfileResult> = receive<IProfileResult>(worker!, timeout, enter);
           worker!.postMessage(index);
           outcome = await reply;
+          if (marker && !outcome.timing) {
+            outcome.stoppedIn = marker.stage;
+            outcome.stageElapsedMs = performance.now() - marker.enteredMs;
+          }
         } catch (error: unknown) {
           outcome = {
             status: error instanceof Error && error.cause === "timeout" ? "timeout" : "error",
             elapsedMs: performance.now() - started,
             timing: null,
             reason: String(error),
+            ...(marker && { stoppedIn: marker.stage, stageElapsedMs: performance.now() - marker.enteredMs }),
           };
           await worker!.terminate();
           worker = undefined;

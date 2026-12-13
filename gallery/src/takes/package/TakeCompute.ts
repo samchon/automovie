@@ -62,6 +62,9 @@ export namespace TakeCompute {
     packingMs: number,
   ) => void;
 
+  /** Last stage entered, even if no take or final timings are returned. */
+  export type Enter = (stage: "preparation" | "recording" | "assembly") => void;
+
   /** Reuse a prepared performance and its findings on a later verdict request. */
   export type Retain = (
     performance: AutoMovieMotionHumanPerformance,
@@ -156,6 +159,7 @@ export namespace TakeCompute {
    *   of the stages that produced and packed its frame samples.
    * @param retain An optional consumer that will read the completed human
    *   performance again, such as a subsequent browser verdict request.
+   * @param enter Observe stage transitions even when the take is refused.
    * @returns The take, or the refusal the packages gave while planning it or
    *   posing a frame.
    */
@@ -164,8 +168,9 @@ export namespace TakeCompute {
     fps: number,
     observe?: Observe,
     retain?: Retain,
+    enter?: Enter,
   ): ITake | IPlaygroundRefusal {
-    const result = compute(composition, fps, false, observe, retain);
+    const result = compute(composition, fps, false, observe, retain, enter);
     return "track" in result ? result : result.refusal;
   }
 
@@ -176,7 +181,9 @@ export namespace TakeCompute {
     preview: boolean,
     observe?: Observe,
     retain?: Retain,
+    enter?: Enter,
   ): ITake | IRefusedTake {
+    enter?.("preparation");
     if (composition.entityMotion !== undefined) {
       try {
         const entity = takeEntityMotion(
@@ -188,6 +195,7 @@ export namespace TakeCompute {
           observe === undefined
             ? undefined
             : (prepared, sampled, packed): void => observe(undefined, prepared, sampled, packed),
+          enter,
         );
         if (!entity.success)
           return {
@@ -273,6 +281,7 @@ export namespace TakeCompute {
       const figureOrders: string[][] = built.figures.map((figure) => rest(figure).order);
       // Bind every display, textile and reader before timing the first frame.
       let prepared: number = observe === undefined ? 0 : performance.now();
+      enter?.("recording");
       sampling = true;
       const { orders, packed, packedMs, end } = SceneTrack.record(
         lastFrame + 1,
@@ -315,6 +324,7 @@ export namespace TakeCompute {
       }
       if (!preview && sampleErrors.length > 0) return refuse();
       const sampled: number = observe === undefined ? 0 : performance.now();
+      enter?.("assembly");
       // Only the fitted costume pieces need their wearer's measure on the client.
       const fitted: Set<string> = new Set(
         objects.filter(SceneArchetype.fits).map(({ worn }) => worn.subject),

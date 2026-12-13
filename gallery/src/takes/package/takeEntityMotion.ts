@@ -21,6 +21,7 @@ export function takeEntityMotion(
   rootId: string,
   preview: boolean,
   observe?: (prepared: number, sampled: number, packed: number) => void,
+  enter?: (stage: "recording" | "assembly") => void,
 ): IAutoMovieResult<ITake, IAutoMovieError, ITake | null> {
   const started: number = observe === undefined ? 0 : performance.now();
   const errors: IAutoMovieError[] = [];
@@ -264,6 +265,7 @@ export function takeEntityMotion(
   const time = (frame: number): number => AutoMovieRenderFrameGrid.time(frame, motion.end, fps);
   const props = objects.map(({ subject }) => subject);
   const prepared: number = observe === undefined ? 0 : performance.now();
+  enter?.("recording");
   const { orders, packed, packedMs, end } = SceneTrack.record(
     count,
     (_frame: number, seconds: number): SceneTrack.IPlacement[][] => {
@@ -311,6 +313,7 @@ export function takeEntityMotion(
     };
   }
   const sampled: number = observe === undefined ? 0 : performance.now();
+  enter?.("assembly");
   const displayedFractures = fractures.filter((fracture) =>
     "partition" in fracture || ("impact" in fracture ? fracture.impact : fracture.from) <= end,
   );

@@ -118,6 +118,9 @@ function profiles(directory: string): string[] {
     [...counts].map(([status, count]): string => `${status} ${count}`).join(", "),
     `Scenes without takes ${missingScenes}. Motion names without fixtures ${missingMotions}.`,
     `Planned scenes ${planned}. Entity laws without standalone takes ${unstaged}. Other motion fixtures needed ${missingMotions - unstaged}.`,
+    "Unfinished takes by last observed stage " + (["preparation", "recording", "assembly"] as const)
+      .map((stage): string => stage + " " + rows.filter((row: IProfileRow): boolean => row.stoppedIn === stage).length)
+      .join(", ") + ". Recording includes streamed packing.",
     "",
     "Times cover a whole take. A slow take exceeds its film duration in preparation plus sampling or its frame interval in mean sampling time.",
     "Download motion-profile for all names, elapsed times and refusals. Replay a row with `node --experimental-strip-types website/build/profile.mts --case <id>`.",
@@ -130,7 +133,9 @@ function profiles(directory: string): string[] {
     ...rows.filter((row: IProfileRow): boolean => row.timing === null)
       .sort((a: IProfileRow, b: IProfileRow): number => b.elapsedMs - a.elapsedMs)
       .slice(0, 30).map((row: IProfileRow): string =>
-        `- ${cell(row.id)} (${row.status}, ${row.elapsedMs.toFixed(1)} ms) ${cell(row.reason ?? "")}`),
+        `- ${cell(row.id)} (${row.status}, ${row.elapsedMs.toFixed(1)} ms` +
+        (row.stoppedIn ? `, ${row.stoppedIn} ${row.stageElapsedMs!.toFixed(1)} ms` : "") +
+        `) ${cell(row.reason ?? "")}`),
   ];
 }
 
