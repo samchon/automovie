@@ -251,10 +251,11 @@ export function prepareSupportStep(
     ): IAutoMovieMotionHumanBodyFitTypes.ITarget {
       const bones: IAutoMovieResolvedBones = bonesOf(resolve(start).pose);
       const heel: IAutoMovieVector3 = foot.heel(bones[foot.heelIndex]!);
+      const joint: IAutoMovieVector3 = bones[foot.toesIndex]!.worldPosition;
       const facing: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
-        x: toe.x - heel.x,
+        x: joint.x - heel.x,
         y: 0,
-        z: toe.z - heel.z,
+        z: joint.z - heel.z,
       });
       const lean: number = tilt(
         bones[foot.hipIndex]!.worldPosition,
@@ -267,12 +268,18 @@ export function prepareSupportStep(
           (AutoMovieEngineAnkleDorsiflexion.unloaded -
             SUPPORT_STEP_DORSAL_MARGIN),
       );
+      // The heel and toe joint belong to one rigid hindfoot. Rotate the
+      // measured vector about the lifted toe. Adding vertical travel while
+      // retaining the full horizontal reach would stretch the foot.
+      const pitch: number = excess * AutoMovieEngineQuaternion.DEG2RAD;
+      const run: number = Math.hypot(joint.x - heel.x, joint.z - heel.z);
+      const rise: number = heel.y - joint.y;
+      const cosine: number = Math.cos(pitch);
+      const sine: number = Math.sin(pitch);
       return heelTarget(
         foot,
-        heel,
-        CRAWL_LIFT +
-          Math.hypot(toe.x - heel.x, toe.z - heel.z) *
-            Math.sin(excess * AutoMovieEngineQuaternion.DEG2RAD),
+        AutoMovieEngineVector3.addScaled(toe, facing, rise * sine - run * cosine),
+        run * sine + rise * cosine,
       );
     }
     // Over its new place the heel is above where the set-down key lays it, so
@@ -344,7 +351,7 @@ export function prepareSupportStep(
         // toe.
         swings.push(
           crossing.cleared && l === 0
-            ? heelLeaving(foot, old!, start)
+            ? heelLeaving(foot, top.goal, start)
             : crossing.cleared && set
               ? heelArriving(foot, landed!)
               : foot.level(top.goal),

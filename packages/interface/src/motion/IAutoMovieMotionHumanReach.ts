@@ -526,6 +526,12 @@ export namespace IAutoMovieMotionHumanReach {
     /** The prepared part whose tracks write the arm's goal. */
     part: IAutoMovieMotionHumanPreparedPart;
 
+    /**
+     * Whether slowing this action lengthens the first transport's span.
+     * Leave unset for a span fixed by an external cue.
+     */
+    stretches?: boolean;
+
     /** The arm. */
     side: AutoMovieHumanSide;
 

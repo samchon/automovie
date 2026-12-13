@@ -24,7 +24,7 @@ export function admitStationarySeat(
     if (!bound.success) return bound;
     const reader: IAutoMovieMotionHumanPropReader = bound.value;
     const rests: boolean =
-      reader.restsThrough?.(context.offset + end) ??
+      reader.restsThrough?.(context.offset + end, context.offset) ??
       (reader.prop.motion === undefined &&
         reader.prop.point === undefined &&
         reader.prop.poseAt === undefined &&

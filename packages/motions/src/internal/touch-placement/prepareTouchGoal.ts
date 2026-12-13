@@ -203,6 +203,7 @@ export function prepareTouchGoal(
             ? {}
             : {
                 rotation,
+                ...(props.limits === undefined ? {} : { limits: props.limits }),
                 point: AutoMovieEngineVector3.subtract(
                   point,
                   AutoMovieEngineQuaternion.rotateVector(

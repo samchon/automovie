@@ -19,6 +19,7 @@ import { IDENTITY_OFFSET } from "./IDENTITY_OFFSET";
 
 export function compileAttach(
   props: AutoMovieEngineFilmTypes.ICompileAttachProps,
+  preparePose: typeof prepareSamplePose = prepareSamplePose,
 ): IAutoMovieClip {
   const fps: number = props.fps ?? 30;
   // `performShot` rejects a zero-span coupling before it reaches here; this
@@ -60,7 +61,7 @@ export function compileAttach(
     );
   const parentMotion: IAutoMovieMotion | undefined = props.parentMotion;
   const parentPoseAt: ((t: number) => IAutoMoviePose) | undefined =
-    parentMotion === undefined ? undefined : prepareSamplePose(parentMotion);
+    parentMotion === undefined ? undefined : preparePose(parentMotion);
   const restBone: IAutoMovieTransform | null =
     parentMotion === undefined
       ? boneAt({ skeleton: props.parentSkeleton.id, root: null, joints: [] })

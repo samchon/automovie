@@ -276,11 +276,16 @@ export function plan(
       ...(manner.warnings ?? []), ...(selected.warnings ?? []), ...(grasp.warnings ?? []),
     ];
     const grip: typeof grasp.value = grasp.value;
+    const carried: ReturnType<typeof readMotionHumanHeld> | undefined = p.prop === undefined
+      ? undefined : readMotionHumanHeld(context, first, p.prop);
+    if (carried?.success === false) return withContactWarnings(carried, { warnings });
+    warnings.push(...(carried?.warnings ?? []));
     let kept: IAutoMovieMotionHumanGrasp.IKey | null = grip;
+    let limits: IAutoMovieMotionHumanTouch.ITouch["limits"];
     if (p.aim !== undefined) {
       if (
         grip === null ||
-        p.prop === undefined ||
+        carried === undefined ||
         point === undefined ||
         p.aim.target === undefined ||
         row.upright === true
@@ -294,8 +299,7 @@ export function plan(
         }, context.entry.time), { warnings });
       const aimed: ReturnType<typeof prepareAimedFaceGrip> = prepareAimedFaceGrip(
         context,
-        first,
-        p.prop,
+        carried.value,
         { site: point, place: firstPlace(atFace, 0) },
         p.aim,
         grip,
@@ -304,6 +308,7 @@ export function plan(
       if (!aimed.success)
         return warnings.length === 0 ? aimed : { ...aimed, warnings };
       kept = aimed.value;
+      limits = aimed.value.limits;
     }
 
     // A kept vessel presents the named rim point captured at pickup. Other
@@ -368,10 +373,6 @@ export function plan(
 
     // Each hand's tool, and the transport's length: the farther hand's
     // distance to its place.
-    const carried: ReturnType<typeof readMotionHumanHeld> | undefined = p.prop === undefined
-      ? undefined : readMotionHumanHeld(context, first, p.prop);
-    if (carried?.success === false) return withContactWarnings(carried, { warnings });
-    warnings.push(...(carried?.warnings ?? []));
     const held: ReturnType<typeof grasped> | undefined = carried === undefined ? undefined : grasped(carried.value);
     warnings.push(...(held?.warnings ?? []));
     if (held?.success === false)
@@ -536,7 +537,7 @@ export function plan(
         ...(lean === undefined ? {} : { lean }),
         ...(own === null || drink !== undefined
           ? {}
-          : { held: own.wrist.rotation }),
+          : { held: own.wrist.rotation, ...(limits === undefined ? {} : { limits }) }),
         entry,
         ...(together === undefined ? {} : { together }),
         ...(p.prop !== undefined && side === first
@@ -561,7 +562,7 @@ export function plan(
       context,
       clock.end,
     );
-    if (support && p.prop !== undefined && p.other !== undefined) {
+    if (support && carried !== undefined && p.other !== undefined) {
       // Preparation publishes the lead group's trajectory. The final composer
       // reuses that trajectory and adds the independently admitted support.
       const leading: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
@@ -580,8 +581,7 @@ export function plan(
       const supported: ReturnType<typeof planHumanHeldSupport> = planHumanHeldSupport({
           context,
           clock,
-          side: first,
-          prop: p.prop,
+          held: carried.value,
           handle: p.other,
           lead,
           span: {

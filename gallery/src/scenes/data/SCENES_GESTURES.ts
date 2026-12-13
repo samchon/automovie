@@ -170,7 +170,8 @@ export const SCENES_GESTURES: readonly IScene[] = [
         act(
           "walk",
           { to: to(0.2, 1.8) },
-          { sync: { of: "sn-come", event: "strokeStart" } },
+          // Gil finishes the thumbs-up and steps out on the completed beckon.
+          { sync: { of: "sn-come", event: "strokeEnd" } },
         ),
         act("look", { target: at("fay", "face"), duration: 0.6 }),
       ]),

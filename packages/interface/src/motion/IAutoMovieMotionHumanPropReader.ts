@@ -68,18 +68,19 @@ export interface IAutoMovieMotionHumanPropReader {
   >;
 
   /**
-   * Whether the prop provably stays as placed until a film second: its
-   * {@link frame} and every {@link prepareSite} reader give the same values at every second up
-   * to and including it.
+   * Whether the prop's {@link frame} and every {@link prepareSite} reader
+   * stay constant over the closed interval. Without a start this includes
+   * the entire history from initial placement.
    *
    * `true` is a certificate a law may use to read the prop once instead of
    * sampling it. `false` means rest is not proven, and the prop is read at
    * every sample as before. A reader without this method proves nothing.
    *
-   * @param t Film seconds.
+   * @param t Last film second.
+   * @param from First film second, for a support already at rest at entry.
    * @returns Whether rest is proven through the second.
    */
-  restsThrough?(t: number): boolean;
+  restsThrough?(t: number, from?: number): boolean;
 
   /**
    * The original launch publication displaying the prop at a film second, if

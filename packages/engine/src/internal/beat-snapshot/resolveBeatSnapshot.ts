@@ -7,6 +7,8 @@ import {
   IAutoMovieMountBinding,
   IAutoMovieSceneNode,
   IAutoMovieShot,
+  type IAutoMoviePose,
+  type IAutoMovieVector3,
   type IAutoMovieResolveBeatProps,
   type IAutoMovieResult,
   type IAutoMovieStagedSet,
@@ -19,6 +21,7 @@ import type { IAuthoredMotion } from "./IAuthoredMotion";
 import type { IBeatSnapshotContext } from "./IBeatSnapshotContext";
 import type { IPerformanceEntry } from "./IPerformanceEntry";
 import { prepareActorAt } from "./actorAt";
+import { prepareRootTranslation } from "./prepareRootTranslation";
 import { translatedNodes } from "./translatedNodes";
 
 interface IPreparedBeatSnapshot {
@@ -64,10 +67,14 @@ export function prepareBeatSnapshot(
       return;
     }
     let sample: ReturnType<typeof prepareSamplePose> | undefined;
+    let translation: ReturnType<typeof prepareRootTranslation> | undefined;
     motionById.set(motion.id, {
       motion,
       index,
-      sample: (instant) => (sample ??= prepareSamplePose(motion))(instant),
+      sample: (instant: number): IAutoMoviePose =>
+        (sample ??= prepareSamplePose(motion))(instant),
+      translation: (instant: number): IAutoMovieVector3 | null =>
+        (translation ??= prepareRootTranslation(motion))(instant),
     });
   });
   const performanceByNode: Map<string, IPerformanceEntry> = new Map();

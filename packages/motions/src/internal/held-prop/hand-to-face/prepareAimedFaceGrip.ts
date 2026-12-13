@@ -1,11 +1,12 @@
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
+  IAutoMovieHumanEffectorPointLimit,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrasp,
@@ -18,7 +19,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
 import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { readHumanHeldPoint } from "../prepareHumanHeldPoint";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
@@ -26,18 +26,16 @@ import { humanValidationFailure } from "../../human-refusal-diagnostics/humanVal
 /** Pivot a kept grasp at the face while pointing a separate prop site outward. */
 export function prepareAimedFaceGrip(
   context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-  prop: string,
+  held: IAutoMovieMotionHumanHeld.IHeld,
   pivot: IFaceGripPivot,
   aim: IAutoMovieMotionHumanHandToFace.IAim,
   grip: IAutoMovieMotionHumanGrasp.IKey,
-): IAutoMovieResult<IAutoMovieMotionHumanGrasp.IKey, IAutoMovieMotionError, null> {
-  const holding: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(context, side, prop);
-  if (!holding.success) return holding;
-  const site: ReturnType<typeof readHumanHeldPoint> = readHumanHeldPoint(holding.value);
+): IAutoMovieResult<IAimedGrip, IAutoMovieMotionError, null> {
+  const { side, prop }: IAutoMovieMotionHumanHeld.IHeld = held;
+  const site: ReturnType<typeof readHumanHeldPoint> = readHumanHeldPoint(held);
   const heldPivot: ReturnType<typeof site> = site(pivot.site, context.offset);
   const heldRay: typeof heldPivot = pivot.site === aim.site ? heldPivot : site(aim.site, context.offset);
-  const warnings: IAutoMovieMotionError[] = [...(holding.warnings ?? []), ...(heldPivot.warnings ?? []), ...(heldRay === heldPivot ? [] : heldRay.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [...(heldPivot.warnings ?? []), ...(heldRay === heldPivot ? [] : heldRay.warnings ?? [])];
   if (!heldPivot.success || !heldRay.success) return {
     warnings,
     success: false,
@@ -57,7 +55,7 @@ export function prepareAimedFaceGrip(
     context,
     { target: aim.target },
   )(0);
-  if (!targetFrame.success) return withContactWarnings(targetFrame, holding, heldPivot, heldRay === heldPivot ? undefined : heldRay);
+  if (!targetFrame.success) return withContactWarnings(targetFrame, heldPivot, heldRay === heldPivot ? undefined : heldRay);
   const target: IAutoMovieVector3 = targetFrame.value.position;
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     target,
@@ -99,10 +97,29 @@ export function prepareAimedFaceGrip(
     prepareOffset(context.body, side, "grip")().point,
     anchor.point,
   );
+  // Keep the pivot and a second point on its line to the target. Two site
+  // errors can separate the endpoints by at most twice the site bound.
+  // Use the chord for the permitted turn, not the distance to the subject,
+  // so the arm's speed is measured on the tool even for a distant target.
+  const bound: number = AutoMovieEngineFilmTolerance.SITE;
+  const lever: number = bound / Math.sin(
+    (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 360,
+  );
+  const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(hit);
   return {
     success: true,
     warnings: [...warnings, ...(targetFrame.warnings ?? [])],
     value: {
+      limits: [
+        { contact: local, bound },
+        {
+          contact: AutoMovieEngineVector3.add(
+            local,
+            AutoMovieEngineVector3.scale(direction, lever),
+          ),
+          bound,
+        },
+      ],
       posture: grip.posture,
       bend: grip.bend,
       wrist: {
@@ -114,6 +131,11 @@ export function prepareAimedFaceGrip(
       },
     },
   };
+}
+
+/** The two material points the arm must preserve throughout the hold. */
+interface IAimedGrip extends IAutoMovieMotionHumanGrasp.IKey {
+  limits: readonly IAutoMovieHumanEffectorPointLimit[];
 }
 
 /** The held material site and its fitted world placement. */

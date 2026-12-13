@@ -2199,8 +2199,9 @@ export namespace AutoMovieEngineKinematics {
    * gives the toes their own segment, the toe
    * socket is the front of the toes' colliders on the sole's plane and rides the
    * toes bone, so it bends at the ball and bears when the heel rises about the
-   * toes' joint); the palm is the ray exit below the palm's middle, the grip lies
-   * 0.025 m out from it, the radius of a 50 mm handle, the power grip's optimal
+   * toes' joint). The palm projects the midpoint from wrist to middle knuckle
+   * onto the hand's lower support plane. The grip lies 0.025 m beyond the ray
+   * exit below the middle knuckle, the radius of a 50 mm handle, the power grip's optimal
    * handle size (Grant, Habes and Steward 1992), and the fist lies 0.012 m ahead
    * of the middle knuckle, the metacarpal head's radius.
    *

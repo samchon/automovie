@@ -318,7 +318,7 @@ export const SCENES_STREET: readonly IScene[] = [
         act("crouchWalk", {
           target: floor(-1, -0.5),
           pelvis: -0.12,
-          seconds: 3.5,
+          seconds: 4,
         }),
         act("crouch", { depth: "full", hold: 1 }),
         act("look", {
@@ -339,7 +339,7 @@ export const SCENES_STREET: readonly IScene[] = [
         act("crouchWalk", {
           target: floor(0.8, -0.6),
           pelvis: -0.05,
-          seconds: 3.5,
+          seconds: 4,
         }),
         act("crouch", { depth: "full", hold: 1 }),
         act("look", {

@@ -30,7 +30,7 @@ export function prepareActorAt(
   const identified: IIdentifiedClip | null = motion === undefined ? null : {
     id: motion.motion.id,
     clip: motion.motion,
-    velocity: prepareRootVelocityOf(node, motion.motion),
+    velocity: prepareRootVelocityOf(node, motion),
   };
   const baked: boolean = context.bakedNodes.has(node.id);
   const transformAt: ReturnType<typeof prepareBakedTransform> | null =

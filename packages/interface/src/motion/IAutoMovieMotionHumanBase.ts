@@ -1350,6 +1350,9 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** Slide along the floor to the target instead of swinging; false when absent. */
     slide?: boolean;
+
+    /** Raise the heel over the planted forefoot before a swing. Requires a preceding stance. */
+    forefoot?: boolean;
   }
 
   /** A hip depth at an instant of `footwork`. */

@@ -62,11 +62,12 @@ test("refuses a time past the step budget when it is sampled", () => {
   });
 });
 
-test("forward samples share one integration and return independent states", () => {
+test("forward samples share one integration and return independent states", (): void => {
   const domain: IAutoMovieSoftBodyDomain = pair();
-  const reference = prepareSimulateSoftBodyCore(domain, null);
+  const reference: ReturnType<typeof prepareSimulateSoftBodyCore> =
+    prepareSimulateSoftBodyCore(domain, null);
   let impulses: number = 0;
-  const sample = prepareSampleSoftBody({
+  const sample: ReturnType<typeof prepareSampleSoftBody> = prepareSampleSoftBody({
     ...domain,
     solver: {
       ...domain.solver,

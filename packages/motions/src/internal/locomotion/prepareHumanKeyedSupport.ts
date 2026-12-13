@@ -5,6 +5,7 @@ import {
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -38,6 +39,7 @@ import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimb
 import { DOWN as INWARD } from "../reference-frames/DOWN";
 import { UP } from "../reference-frames/UP";
 import { ZERO } from "../reference-frames/ZERO";
+import type { IHumanFixedSupportKey } from "./IHumanFixedSupportKey";
 import type { IHumanKeyedSelfSupport } from "./IHumanKeyedSelfSupport";
 import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 import type { IPrepareHumanKeyedSupportFlight as IFlight } from "./IPrepareHumanKeyedSupportFlight";
@@ -252,6 +254,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     prepareHumanKeyedSupportBearing(body);
   let key: number = 0;
   let stated: IPreferred | undefined;
+  let lastFixed: IHumanFixedSupportKey | undefined;
   const posed: IKey[] = [];
   for (const time of times) {
     const fitted: IAutoMovieResult<ReturnType<typeof fitKey>, IAutoMovieMotionError, null> = readHumanValidation(context, () => fitKey(time), time);
@@ -297,6 +300,19 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       settled.push({ contact, frame: reading.value });
     }
     const lifted: readonly IGoal[] = swings.filter((swing: ISwing): boolean => swing.time === time);
+    const stop: boolean = (stated?.time === time ? stated.stop : undefined) ?? boundaries.has(time);
+    const type: IKey["type"] = stop ? "stop" : "pass";
+    // A contact and its release often name the very same stationary pose.
+    // Check the actual active objects after reading their diagnostics.
+    const fixed: boolean = !aloft && relative.length === 0 && lifted.length === 0 &&
+      angles === undefined && active.every((c: IHumanKeyedSupportContact): boolean =>
+        c.fixed !== undefined,
+      );
+    const previous: typeof lastFixed = lastFixed;
+    if (fixed && previous !== undefined && previous.shape === stated?.posture &&
+        active.length === previous.contacts.length &&
+        active.every((c: IHumanKeyedSupportContact, i: number): boolean => c === previous.contacts[i]))
+      return { success: true, value: { time, type, posture: previous.posture, root: previous.root } };
     const goals: readonly IGoal[] = [...settled, ...lifted];
     const targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [
       ...goals.map(({ contact, frame }: IGoal, i: number): IAutoMovieMotionHumanBodyFitTypes.ITarget => ({
@@ -320,8 +336,18 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     );
     const balancePoints: ReturnType<typeof prepareBalancePoints> | undefined =
       props.balance === "free" || aloft ? undefined : prepareBalancePoints(settled);
+    // A wall fixes the trunk's height and normal. First place it and the
+    // soles, then counterbalance with the unoccupied arms. Pulling the arms
+    // toward their hanging rest throughout can strand the back below its site.
+    const back: boolean = balancePoints !== undefined && targets.length === 3 &&
+      settled.length === 3 && (angles?.length ?? 0) === 0 &&
+      active.filter((c: IHumanKeyedSupportContact): boolean => c.wholeFoot).length === 2 &&
+      active.some((c: IHumanKeyedSupportContact): boolean => c.window.part === "back");
+    const posture: IAutoMovieMotionHumanPosture = back && balancePoints !== undefined
+      ? counterbalanced(seed, targets, balancePoints)
+      : seed;
     const result: IAutoMovieMotionHumanBodyFitTypes.IResult = fit(
-      { posture: seed, targets, ...(angles === undefined ? {} : { angles }) },
+      { posture, targets, ...(angles === undefined ? {} : { angles }) },
       balancePoints,
     );
     let failed: number = -1;
@@ -363,17 +389,55 @@ export function prepareHumanKeyedSupport<Instant extends string>(
         reason: `no fitted posture retains these contacts within its joint and body-clearance limits at ${time} s`,
         fix: "adjust the posture or bring its supported parts nearer",
       }], time);
-    const stop = (stated?.time === time ? stated.stop : undefined) ?? boundaries.has(time);
+    const root: IKey["root"] = turnHumanPosture(result.posture);
+    if (fixed)
+      lastFixed = { shape: stated?.posture, contacts: active, posture: result.posture, root };
     return {
       success: true,
       value: {
         time,
-        type: stop ? "stop" : "pass",
+        type,
         posture: result.posture,
-        root: turnHumanPosture(result.posture),
+        root,
         ...(aloft ? { aloft: true } : {}),
       },
     };
+  }
+
+  function counterbalanced(
+    seed: IAutoMovieMotionHumanPosture,
+    targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[],
+    support: ReturnType<typeof prepareBalancePoints>,
+  ): IAutoMovieMotionHumanPosture {
+    const placed: ReturnType<typeof fit> = fit({ posture: seed, targets });
+    if (!placed.feasible) return seed;
+    const at: IAutoMovieMotionHumanPosture = placed.posture;
+    const bones: IAutoMovieResolvedBones = frames(resolve(at).pose);
+    const distance: ReturnType<typeof AutoMovieEngineMath.preparePointHullDistance> =
+      AutoMovieEngineMath.preparePointHullDistance(hull(support(bones)));
+    if (distance(centre(bones)) <= 0) return at;
+    const left: readonly [number, number, number] = at.joints.leftUpperArm ?? [0, 0, 0];
+    const right: readonly [number, number, number] = at.joints.rightUpperArm ?? [0, 0, 0];
+    function forward(degrees: number): IAutoMovieMotionHumanPosture {
+      return {
+        ...at,
+        joints: {
+          ...at.joints,
+          leftUpperArm: [left[0] + degrees, left[1], left[2]],
+          rightUpperArm: [right[0] + degrees, right[1], right[2]],
+        },
+      };
+    }
+    function outside(degrees: number): boolean {
+      return distance(centre(frames(resolve(forward(degrees)).pose))) > 0;
+    }
+    // Stop at horizontal. The full fit below still admits every contact,
+    // joint range, collision and the centre against the actual final soles.
+    const limit: number = 90 - Math.max(left[0], right[0]);
+    if (limit <= 0 || outside(limit)) return seed;
+    return forward(AutoMovieEngineMath.bracketedBisection(
+      outside, 0, limit, AutoMovieEngineRomTolerance,
+    ));
   }
   // Each flight's root rides the ballistic arc of standard gravity from where
   // the take-off's fit leaves it to where the landing's fit catches it

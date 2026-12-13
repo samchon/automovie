@@ -27,6 +27,7 @@ import type { IOfBox } from "./prepare-human-floor-reading/IOfBox";
 import type {
   IOfTargetsItem,
 } from "./prepare-human-floor-reading/IOfTargetsItem";
+import type { IPad } from "./prepare-human-floor-reading/IPad";
 import type { ISegment } from "./prepare-human-floor-reading/ISegment";
 import type { IShape } from "./prepare-human-floor-reading/IShape";
 import type { ITarget } from "./prepare-human-floor-reading/ITarget";
@@ -101,6 +102,29 @@ export function prepareHumanFloorReading(
     }),
   );
   const readCount: number = read.length;
+  // A raised heel can leave the toe pad below every rigid toe collider.
+  // Include a targeted pad in its bearing group and keep every original
+  // collider for clearance. The point and its velocity use the same bone.
+  const pads: IPad[] = [];
+  if (members.length !== 0) {
+    for (const [target, { bone, point }] of targets.entries()) {
+      if (point === undefined || (bone !== "leftToes" && bone !== "rightToes"))
+        continue;
+      const socket: IAutoMovieVector3 = bone === "leftToes"
+        ? body.surfaces.sockets.toeLeft.point
+        : body.surfaces.sockets.toeRight.point;
+      if (point.x !== socket.x || point.y !== socket.y || point.z !== socket.z)
+        continue;
+      const shape: number = owners.indexOf(bone);
+      const groups: number[] = members.flatMap((indices: number[], k: number): number[] =>
+        indices.includes(shape) ? [k] : [],
+      );
+      if (groups.length === 0) continue;
+      const owner: number = owners.push(bone) - 1;
+      for (const k of groups) members[k]!.push(owner);
+      pads.push({ target, owner, groups });
+    }
+  }
   const ownerCount: number = owners.length;
   const memberCount: number = members.length;
   const scratchRotated: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -221,6 +245,14 @@ export function prepareHumanFloorReading(
           out.z = at.worldPosition.z + out.z;
           points[i] = out;
         }
+      }
+      for (const { target, owner, groups } of pads) {
+        const pad: IAutoMovieVector3 = points[target]!;
+        spots.push(pad);
+        heights.push(pad.y);
+        of.push(owner);
+        lows[owner] = pad.y;
+        for (const k of groups) parts[k] = Math.min(parts[k]!, pad.y);
       }
       return {
         parts,

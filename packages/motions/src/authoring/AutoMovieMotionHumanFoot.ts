@@ -44,7 +44,8 @@ export namespace AutoMovieMotionHumanFoot {
    *
    * Each footprint retains its foot's entry rotation. Its translation is in
    * the body's heading, in shoulder widths, and its clearance scales with
-   * stature. The returned targets are fixed at preparation.
+   * stature. A trailing foot following a forward step rolls over its ball
+   * before leaving. The returned targets are fixed at preparation.
    */
   export function pattern<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

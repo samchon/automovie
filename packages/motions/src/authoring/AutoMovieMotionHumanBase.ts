@@ -611,7 +611,8 @@ export namespace AutoMovieMotionHumanBase {
   /**
    * Step the feet onto declared footfalls, in place or along a short trajectory.
    *
-   * Each foot stays on its last target until it leaves. The command fits the
+   * Each foot stays on its last target until it leaves. With `forefoot`,
+   * the heel rises over the planted ball before the swing. The command fits the
    * ankle and pelvis at each departure, swing clearance key and landing.
    * `slide` keeps a bearing window during travel. `sink` lowers the pelvis
    * at its declared keys. `weight` shifts it toward one foot by a share of

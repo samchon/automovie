@@ -45,7 +45,6 @@ import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../body-kine
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { preparePose as autoMovieMotionHumanAuditTanglePreparePose } from "../collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
-import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
@@ -85,29 +84,22 @@ export function planHumanHeldSupport(
   > &
     IPlanHumanHeldSupportProps,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrimitive[], IAutoMovieMotionError, null> {
-  const { context, clock, lead, span } = props;
+  const { context, clock, lead, span, held } = props;
   const body: IAutoMovieMotionHumanBody = context.body;
-  const other: AutoMovieHumanSide = props.side === "right" ? "left" : "right";
-  const leadBone: AutoMovieHumanoidBone = `${props.side}Hand`;
+  const other: AutoMovieHumanSide = held.side === "right" ? "left" : "right";
+  const leadBone: AutoMovieHumanoidBone = `${held.side}Hand`;
   const requested: readonly AutoMovieHumanoidBone[] = [leadBone];
   const readLead: IHumanPoseBones = preparePoseBones(body, requested);
-  const carriedGrip: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
-    context,
-    props.side,
-    props.prop,
-  );
-  if (!carriedGrip.success) return carriedGrip;
-  const held: IAutoMovieMotionHumanHeld.IHeld = carriedGrip.value;
   const socket: IAutoMovieVector3 = humanHandPrepareOffset(
     body,
-    props.side,
+    held.side,
     "grip",
   )().point;
   const placeBones: IHumanPoseBones = preparePoseBones(body);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const prop: ReturnType<typeof context.prop>["prop"] = context.prop(
-    props.prop,
+    held.prop,
   ).prop;
   const handle: IAutoMovieAffordance | undefined = prop.affordances?.find(({ id }: IAutoMovieAffordance): boolean => id === props.handle);
   const grasp: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(prop, handle ?? props.handle, context.offset + span.ready);
@@ -490,7 +482,7 @@ export function planHumanHeldSupport(
           kind: "grip",
           start: span.ready / clock.end,
           end: span.relax / clock.end,
-          support: { kind: "prop", subject: props.prop },
+          support: { kind: "prop", subject: held.prop },
         },
       ],
     },
@@ -519,6 +511,7 @@ type PlanHumanHeldSupportLimb = "leftArm" | "rightArm";
  * The record of `IPlanHumanHeldSupportProps`'s site.
  */
 type IPlanHumanHeldSupportProps = {
+  held: IAutoMovieMotionHumanHeld.IHeld;
   context: IAutoMovieMotionHumanActionContext;
   lead: IAutoMovieMotionHumanActionPlan;
   span: IAutoMovieMotionHumanArmPlanned.ISpan;
@@ -527,4 +520,4 @@ type IPlanHumanHeldSupportProps = {
 /**
  * The alternatives of `PlanHumanHeldSupportProps`'s site.
  */
-type PlanHumanHeldSupportProps = "context" | "key" | "goal" | "weight";
+type PlanHumanHeldSupportProps = "context" | "key" | "goal" | "weight" | "side" | "prop";

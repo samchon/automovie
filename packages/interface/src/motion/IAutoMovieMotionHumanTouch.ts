@@ -396,6 +396,9 @@ export namespace IAutoMovieMotionHumanTouch {
      */
     held?: IAutoMovieQuaternion;
 
+    /** Wrist-local points the held tool must keep on its working line. */
+    limits?: IAutoMovieHumanLimbGoal["limits"];
+
     /**
      * A turn of the laid effector about the region's normal that the arm
      * planner chooses for the hold, as a goal family

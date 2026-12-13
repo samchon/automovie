@@ -17,10 +17,27 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanFloorReadingReading } from "../floor-support/IHumanFloorReadingReading";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import { motionHumanBody } from "../test/human/motionHumanBody";
 import { prepareHumanFloorReading } from "./prepareHumanFloorReading";
 
 const ID: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
+test("a targeted toe pad shares the floor with all rigid toe witnesses", (): void => {
+  const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
+  const contact: RegExp[] = [/^leftToes$/];
+  const pose: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(ZERO, 0);
+  const bare: IHumanFloorReadingReading = prepareHumanFloorReading(body, contact, []).read(pose);
+  const padded: IHumanFloorReadingReading = prepareHumanFloorReading(body, contact, [
+    { bone: "leftToes", point: { ...body.surfaces.sockets.toeLeft.point } },
+  ]).read(pose);
+  assert.ok(padded.points[0]!.y < bare.parts[0]!);
+  assert.equal(padded.parts[0], padded.points[0]!.y);
+  assert.deepEqual(padded.heights.slice(0, -1), bare.heights);
+  assert.equal(padded.owners[padded.of.at(-1)!], "leftToes");
+});
 
 function syntheticBody(): IAutoMovieMotionHumanBody {
   const boneList: IAutoMovieBone[] = [

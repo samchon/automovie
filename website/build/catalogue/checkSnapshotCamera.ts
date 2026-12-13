@@ -9,6 +9,8 @@ import {
 import type {
   IAutoMovieMotionHumanSegment,
   IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanPosture } from "@automovie/motions";
@@ -44,7 +46,7 @@ export function checkSnapshotCamera(): void {
     AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(face);
   const gilBones = performance.bones(gil.subject);
   const lensAt = performance.site("camera", "lens");
-  const checkGripAt = prepareGripCheck(performance, photos[0]!);
+  const checkGripAt: ReturnType<typeof prepareGripCheck> = prepareGripCheck(performance, photos[0]!);
   for (const photo of photos) {
     const grip = photo.motion.contacts.find(
       (contact) =>
@@ -102,9 +104,9 @@ function prepareGripCheck(
   photo: IAutoMovieMotionHumanSegment,
 ): (seconds: number) => void {
   const camera = photo.context.prop("camera").prop;
-  const propAt = performance.prop("camera");
+  const propAt: ReturnType<typeof performance.prop> = performance.prop("camera");
   const body = photo.context.body;
-  const bonesAt = performance.bones("fay");
+  const bonesAt: ReturnType<typeof performance.bones> = performance.bones("fay");
   const nose = body.surfaces.regions.noseBridge;
   const headIndex: number = AutoMovieEngineBoneIndex[nose.bone];
   const screen = camera.affordances!.find(
@@ -144,8 +146,8 @@ function prepareGripCheck(
   }
   return (seconds: number): void => {
     const prop: IAutoMovieRigidTransform = propAt(seconds);
-    const bones = bonesAt(seconds);
-    const head = bones[headIndex]!;
+    const bones: IAutoMovieResolvedBones = bonesAt(seconds);
+    const head: IAutoMovieResolvedBone = bones[headIndex]!;
     assert(
       AutoMovieEngineVector3.distance(
         AutoMovieEngineVector3.add(

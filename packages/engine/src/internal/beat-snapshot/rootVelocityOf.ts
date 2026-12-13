@@ -5,10 +5,11 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVelocityDt } from "../../film/AutoMovieEngineVelocityDt";
+import { placeTransformedPoint } from "../film-shared/placeTransformedPoint";
 import { prepareMirrorClipTime } from "../keyframes/normalizeClipTime";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic";
 import { scale } from "../vectors/vector3";
-import { prepareRootVelocityOfWorldRootAt } from "./prepareRootVelocityOfWorldRootAt";
+import type { IAuthoredMotion } from "./IAuthoredMotion";
 import { velocityOver } from "./velocityOver";
 
 /**
@@ -31,17 +32,20 @@ import { velocityOver } from "./velocityOver";
  * momentum the next beat continues.
  *
  * @param node Scene node whose staged transform the root is folded through.
- * @param clip Motion the node plays.
+ * @param authored Motion the node plays and its shared root curve.
  * @returns The world velocity reader on clip-local seconds.
  */
 export function prepareRootVelocityOf(
   node: IAutoMovieSceneNode,
-  clip: IAutoMovieMotion,
+  authored: IAuthoredMotion,
 ): (localTime: number) => IAutoMovieVector3 {
   // Each window below is already confined to one leg. Sampling the closed
   // leg keeps its closing key distinct from a repeat's next opening key.
-  const rootAt: (t: number) => IAutoMovieVector3 =
-    prepareRootVelocityOfWorldRootAt(node, { ...clip, loop: "none" });
+  const clip: IAutoMovieMotion = authored.motion;
+  function rootAt(t: number): IAutoMovieVector3 {
+    const local: IAutoMovieVector3 | null = authored.translation(t);
+    return local === null ? node.transform.translation : placeTransformedPoint(node.transform, local);
+  }
   const duration: number = clip.duration;
   const repeat: boolean = clip.loop === "repeat" && duration > 0;
   const mirror: ReturnType<typeof prepareMirrorClipTime> | null =

@@ -15,6 +15,22 @@ test("admits a static prop seat, a prop that rests through the end, and ignores 
   assert.ok(admitStationarySeat(context([{ part: "leftHand", support: { kind: "person", subject: "ben" } }], {}), 2).success);
 });
 
+test("uses the settled seat only over the rise interval", () => {
+  const entry: IAutoMovieMotionHumanActionContext = context(
+    [seat({ kind: "prop", subject: "erg" })],
+    {
+      erg: {
+        prop: {},
+        restsThrough: (end: number, from?: number): boolean =>
+          from === 5 && end <= 7,
+      },
+    },
+  );
+  const rise: IAutoMovieMotionHumanActionContext = { ...entry, offset: 5 };
+  assert.ok(admitStationarySeat(rise, 2).success);
+  assert.ok(!admitStationarySeat(rise, 2.1).success);
+});
+
 test("refuses a moving prop or a person under the seat or feet as an affordance on the seat", () => {
   for (const [supports, props] of [
     [[seat({ kind: "prop", subject: "cart" })], { cart: { prop: { motion: {} } } }],
