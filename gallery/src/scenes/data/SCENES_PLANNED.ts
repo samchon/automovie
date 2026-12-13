@@ -987,7 +987,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         act("stand", { hold: 0.6 }),
         act("salto", {
           apex: 0.9,
-          push: TAKE_OFF.push,
+          push: 0.5,
           depth: 90,
           somersaults: -1,
           twists: 1,
@@ -997,7 +997,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
         act("stand", { hold: 0.8 }),
         act("salto", {
           apex: 0.5,
-          push: TAKE_OFF.push,
+          push: 0.5,
+          depth: 90,
           somersaults: 0,
           twists: 2,
           shape: "straight",

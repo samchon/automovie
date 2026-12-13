@@ -189,7 +189,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         act("rest", { left: "hip", right: "hip", hold: 1.6 }),
       ]),
       person("bea", "m1", 1.2, -1.5, 0, [
-        act("checkPhone"),
+        act("checkPhone", { hold: 0.6 }),
         act("look", {
           recruit: "head",
           cue: "seen",
@@ -197,6 +197,8 @@ export const SCENES_PLACES: readonly IScene[] = [
           duration: 1.2,
         }),
         act("checkWatch"),
+        // Only the wait may be interrupted by the beckon.
+        act("stand", { hold: 2 }),
         act(
           "walk",
           { to: to(0.55, 0.4) },

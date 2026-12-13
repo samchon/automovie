@@ -281,25 +281,27 @@ export const SCENES_GESTURES: readonly IScene[] = [
     [
       // Each takes the glass by its bowl: a precision pinch on the thin stem
       // closes the thumb inside it.
-      person("val", "f1", -0.35, -0.75, 0, [
+      person("val", "f1", 0, -0.62, 0, [
         act("pickUp", { prop: "g1", handle: "body" }),
       ]),
-      person("wes", "m1", 0.35, -0.75, 0, [
+      person("wes", "m1", 0, 0.62, 180, [
         act("pickUp", { prop: "g2", handle: "body" }),
       ]),
-      person("xio", "m2", -0.35, 0.75, 180, [
+      person("xio", "m2", -0.62, 0, 90, [
         act("pickUp", { prop: "g3", handle: "body" }),
       ]),
-      person("yeo", "f2", 0.35, 0.75, 180, [
+      person("yeo", "f2", 0.62, 0, 270, [
         act("pickUp", { prop: "g4", handle: "body" }),
       ]),
     ],
     [
-      object("table", "createTable", "dining", 0, 0),
-      object("g1", "createDrinkware", "wineGlass", -0.45, -0.3, 0, 0.736),
-      object("g2", "createDrinkware", "wineGlass", 0.25, -0.3, 0, 0.736),
-      object("g3", "createDrinkware", "wineGlass", -0.25, 0.3, 180, 0.736),
-      object("g4", "createDrinkware", "wineGlass", 0.45, 0.3, 180, 0.736),
+      // One place per side. Each bowl sits in front of its owner's right
+      // shoulder, with a shared destination over the centre of the table.
+      object("table", "createTable", "dining", 0, 0, 0, 0, { length: 0.8, height: 0.736 }),
+      object("g1", "createDrinkware", "wineGlass", -0.15, -0.31, 0, 0.736),
+      object("g2", "createDrinkware", "wineGlass", 0.15, 0.31, 180, 0.736),
+      object("g3", "createDrinkware", "wineGlass", -0.31, 0.15, 90, 0.736),
+      object("g4", "createDrinkware", "wineGlass", 0.31, -0.15, 270, 0.736),
     ],
     [
       mutual({

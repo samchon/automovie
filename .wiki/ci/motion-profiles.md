@@ -23,6 +23,66 @@ In victory-lap:1 the stack reaches [readHumanArmFrameGrid](../../packages/motion
 
 The [production SDK job](https://github.com/samchon/automovie/actions/runs/49115520547/job/151084809812) reached tests. Both test_sdk_motion_compose at 0.88 s and test_sdk_motion_run at 1.00 s reported leftUpperLeg in rightUpperLeg on a.walk#1 at 0.0104 against 0.01. Compare gait phase, leg transforms and collision geometry in both fixtures. Preserve the threshold.
 
+### All timed rows
+
+Rank each kind and verdict independently. The preparation and frame columns below are the nearest-rank median, 95th percentile and maximum, in milliseconds. Each take has one vote. Frame columns describe the take's mean sampling time, so they cannot identify an individual frame stall. A solo trial includes at least the opening stand.
+
+| Kind | Verdict | Count | Prepare p50 | p95 | Max | Mean ms/frame p50 | p95 | Max |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Scene | Measured | 269 | 2104.761 | 10108.716 | 16205.690 | 0.4954 | 1.744 | 3.918 |
+| Scene | Slow | 24 | 13917.475 | 38836.200 | 45598.240 | 0.742 | 3.750 | 4.147 |
+| Trial | Measured | 120 | 414.719 | 2759.485 | 6354.450 | 0.340 | 0.788 | 5.194 |
+| Trial | Slow | 8 | 17087.417 | 29647.523 | 29647.523 | 0.504 | 6.349 | 6.349 |
+| Fixture | Measured | 50 | 98.526 | 1999.525 | 4309.194 | 0.116 | 0.628 | 3.833 |
+
+Of the 439 passes, 79 scenes and one trial took at least five seconds to prepare. The five-second count identifies costly passes without changing the film budget. The slow group contains no standalone fixture.
+
+### What the first reach finding says
+
+Group the 279 first `reach` lines by the failed condition. Classify fixed entry before other collisions, and range before fit. The message describes the branch that stopped. It cannot by itself establish whether a different pose could reach the same point.
+
+| First condition | Cases | Next distinction |
+| --- | ---: | --- |
+| Beyond reach in the reported posture | 98 | Compare the target in the root frame with the available reach. Verify the origin, heading, support and entry before declaring the request impossible. |
+| Collision at a fixed entry | 19 | Inspect the preceding exit and the next action's first pose. A later curve cannot repair the first instant. |
+| No admissible fit | 42 | Check bend freedom, grip orientation, retained contacts and solver coverage. |
+| Travel or speed bound | 6 | Check the available time between fixed cues and the clearance path. |
+| Other collision | 60 | Inspect the moving body, prop and the path between keys. |
+| Contact, target or attitude miss | 54 | Compare the requested frame with the displayed result and trace the first divergence. |
+
+A trial can inherit an impossible world target from a valid scene. The burpee was copied from a lane at x = 2.4 m into a trial at x = 0. The goalkeeper trials copied world velocities from players facing 180° to one facing 0°. Conversely, the stationary cart's wrist residual and a repeated contact error across poses need solver inspection. A later missing anchor or occupied hand can be a consequence of an earlier refusal. In the rowing case both travel channels rejected −1.6653345369377348 × 10⁻¹⁶ m at 7.94 s. Check interpolation at the stop before moving a handle.
+
+### Local whole-take samples before editing
+
+At `041b1bd5c3` (product `6e5eef9ea8`), one shared Windows host running Node 24.18 sampled the published take at 24 fps with a 2 ms V8 CPU profiler interval. These are single diagnostic runs. Inclusive stack sample counts overlap. They count neither calls nor solver iterations.
+
+| Take | Frames | Prepare ms | Sample ms | Pack ms | Inclusive V8 samples |
+| --- | ---: | ---: | ---: | ---: | --- |
+| a-bicycle-ride:2 | 426 | 60270.61 | 376.67 | 11.62 | 23201 of 26322 in bikeTransfer, 22804 in HumanMountOnPlan, 19391 in arm trajectory repair |
+| wine-toast:2 | 96 | 46187.01 | 58.96 | 7.18 | 17582 of 19138 in pickUp, 17008 in grip choice, 13753 in fitBend |
+| mat-work:2 | 606 | 52866.09 | 2204.16 | 21.31 | 19437 of 25816 in planSupport, 18278 in fitStance, 11273 in inchworm |
+
+The bicycle definition did not change between the two CI heads. The profile points to mounting and arm repair. Wine-toast spent most samples picking up glasses before the first clink. A change to glass and actor positions changes the input, so compare the solver separately on the original take.
+
+### Website run at the same head
+
+[Website job 151084897606](https://github.com/samchon/automovie/actions/runs/49115520525/job/151084897606) dispatched all 352 bake jobs to three workers. It reported 235 new takes, 82 unexpected scene refusals, 13 motion trial refusals and 14 timeouts while computing. None of the workers failed. Unit tests passed. Export and browser smoke did not run.
+
+Scene checks passed 237 of 677 jobs. Of the remaining 440, 235 timed out before dispatch and 10 while computing. The other 195 included 191 preparation failures and four check failures. The palm in fall-and-rise missed the hip on both checked casts. The final perturbation in shove-and-topple lacked the down event. The deliberately moving bicycle transfer did not report the expected diagnostic. Preserve all four checks.
+
+### SDK fixture coverage
+
+The [entity fixtures](../../website/build/profileEntityFixtures.ts) at `d0d724c120` exercise the 37 previously unstaged laws directly. On a shared checkout at `374d13ee55` with the new worker, 37 cases completed with one preparation each. They took 2371.5272 ms to prepare and 19.6618 ms for 2625 reads at 24 fps. Median preparation was 0.8179 ms, with 31 below 10 ms and 34 below 100 ms. The fixtures passed 37 reverse, random-access and event tests. The original CI run has no baseline times for these rows.
+
+| SDK study | Prepare ms | Reads | Total read ms | Included work |
+| --- | ---: | ---: | ---: | --- |
+| Legged.plan | 1.414 | 49 | 0.0865 | Plan |
+| Legged.imprint | 285.501 | 49 | 0.2876 | Horse construction and movement |
+| Prop.bake | 178.962 | 25 | 0.8555 | Simulation |
+| Prop.goals | 1720.878 | 50 | 0.7080 | Body setup and a chest pass, sensitive to the stock body cache |
+
+Use the `entity:` and `human:` prefixes to separate direct SDK reads from packed gallery takes. A direct case records null packing time. An authored study can include several actions, a simulation or a source plan. Avoid using its timing as a typical single human action. The worker records the gallery composition digest and frame rate outside each take's timer. Compare the same input, compiler, hardware and cache conditions.
+
 ## Baseline on December 13, 2026
 
 [Run 49112399601](https://github.com/samchon/automovie/actions/runs/49112399601) used PR head `b8e97626e7` and merge `de441078d0b083780889e5efe821819a371f381c`. The [combined artifact](https://github.com/samchon/automovie/actions/runs/49112399601/artifacts/16676281200) has 1,037 distinct IDs and positions across 16 shards. The [report failed](https://github.com/samchon/automovie/actions/runs/49112399601/job/151080348442) because the [gate](https://github.com/samchon/automovie/blob/b8e97626e7/website/build/profileReport.mts) requires every row to finish within budget.

@@ -73,7 +73,7 @@ export const SCENES_GYM: readonly IScene[] = [
     ],
     [
       // Low enough for the shorter lifter to take from her toes.
-      object("pullBar", "createPullUpBar", "gym", 0.6, 0, 0, 0, { height: 2.05 }),
+      object("pullBar", "createPullUpBar", "gym", 0.6, 0, 0, 0, { height: 2 }),
       object("dips", "createParallelBars", "dipStation", 1.8, 0),
     ],
   ),

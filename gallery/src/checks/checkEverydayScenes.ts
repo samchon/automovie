@@ -297,24 +297,35 @@ function checkOffice(played: checkSceneTakes.IPlayed): void {
     .events.find(
       (event: IPlaygroundTimeline.IEvent): boolean => event.name === "stroke",
     )!.seconds;
-  const propIndex: number = take.figures.length + take.props.indexOf("switch");
-  function faceAt(seconds: number): SceneTrack.IPlacement {
-    return SceneTrack.sample(take.track, seconds)[propIndex]!.find(
-      (part: SceneTrack.IPlacement): boolean =>
-        part.bone === SceneTrack.PROP_PART + "face",
-    )!;
+  const prop: number = take.props.indexOf("switch");
+  assert(prop >= 0, "the switch must be in the track");
+  const groupIndex: number = take.figures.length + prop;
+  const face: number = take.track.orders[groupIndex]!.indexOf(SceneTrack.PROP_PART + "face");
+  assert(face >= 0, "the switch must include its moving face");
+  // A prop's translation is independent of the figures' joint interpolation.
+  const reader: SceneTrack.IPrepared = SceneTrack.prepare({ ...take.track, figures: [] });
+  const offset: number = reader.offsets[groupIndex]! + face * SceneTrack.STRIDE;
+  const transform: SceneTrack.ITransform = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
+  function depthAt(seconds: number): number {
+    reader.seek(seconds);
+    reader.read(offset, transform);
+    return transform.position.z;
   }
+  const initial: number = depthAt(0);
   const limit: number = SceneArchetype.model(
     object(composition, "switch"),
   ).affordance("press").travel!;
   assert(
     Math.abs(
-      faceAt(0).position.z - faceAt(take.duration).position.z - limit,
+      initial - depthAt(take.duration) - limit,
     ) < 1e-7,
     "the visible face must travel exactly to the switch's limit",
   );
   assert(
-    Math.abs(faceAt(0).position.z - faceAt(pressed).position.z - limit) <=
+    Math.abs(initial - depthAt(pressed) - limit) <=
       RESOLUTION,
     "the visible face must reach the limit at the light cue, within track resolution",
   );

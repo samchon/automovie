@@ -26,6 +26,7 @@ export * from "./scenes/data/SCENES_HOUSEHOLD";
 export * from "./scenes/data/SCENES_PARTNER";
 export * from "./scenes/data/SCENES_VEHICLES";
 export * from "./scenes/data/SCENES_WARDROBE";
+export { workoutBurpee } from "./scenes/data/SCENES_WORKOUT";
 export * from "./scenes/data/UNSTAGED_ENTITY_LAWS";
 export * from "./scenes/data/SceneBuild";
 export * from "./scenes/formatSceneChain";

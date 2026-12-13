@@ -51,7 +51,10 @@ function passenger(subject: string, body: string, along: number): SceneBuild.Per
 }
 
 /** The three outdoor impulses share one stance reference and film axis. */
-const PUSHES = [[1.5, 3], [4, -30], [7, 110]] as const;
+// The first two disturbances permit recovery. The last must carry even
+// the heavier walker beyond one recovery step. An infeasible outcome
+// is a staging error and must surface during preparation.
+const PUSHES = [[1.5, 3, "absorb"], [4, -30, "step"], [7, 165, "fall"]] as const;
 const SAMPLE: number = 1 / 60;
 
 export const SCENE_SHOVE_AND_TOPPLE: IScene = scene(
@@ -70,7 +73,7 @@ export const SCENE_SHOVE_AND_TOPPLE: IScene = scene(
       // Cham and Redfern's level-surface recovery group: heel response opens
       // during the first third of a second. Film travel and lean are authored.
       act("slipOnIce", { side: "left", travel: 0.12, slip: 0.31, recover: 0.6, lean: 9 }),
-      ...PUSHES.map(([time]) => act("perturb", {}, {
+      ...PUSHES.map(([time, , outcome]) => act("perturb", { outcome }, {
         sync: { of: "ice-stance", event: "start", offset: time + SAMPLE },
       })),
     ]),

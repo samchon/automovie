@@ -97,6 +97,28 @@ function profiles(directory: string): string[] {
   const total: number = rows[0]!.total;
   if (rows.length !== total || counts.get("measured") !== total) process.exitCode = 1;
   const timed: IProfileRow[] = rows.filter((row: IProfileRow): boolean => row.timing !== null);
+  const groups: Map<string, IProfileTiming[]> = new Map();
+  const causes: Map<string, number> = new Map();
+  for (const row of rows) {
+    if (row.timing) {
+      const group: string = row.id.split(":")[0]! + " | " + row.status;
+      const values: IProfileTiming[] = groups.get(group) ?? [];
+      values.push(row.timing);
+      groups.set(group, values);
+    }
+    if (row.refusal) {
+      const axis: string = row.refusal.axis.replace(/\[\d+\]/g, "[]");
+      const key: string = row.refusal.kind + " " + axis;
+      causes.set(key, (causes.get(key) ?? 0) + 1);
+    }
+  }
+  /** Nearest rank across cases. Each completed case has equal weight. */
+  function distribution(values: number[], places: number): string {
+    values.sort((a: number, b: number): number => a - b);
+    return [0.5, 0.95, 1]
+      .map((p: number): string => values[Math.ceil(values.length * p) - 1]!.toFixed(places))
+      .join(" | ");
+  }
   function rank(label: string, cost: (row: IProfileRow) => number): string[] {
     return [
       "",
@@ -107,7 +129,7 @@ function profiles(directory: string): string[] {
       ...timed.sort((a: IProfileRow, b: IProfileRow): number => cost(b) - cost(a))
         .slice(0, 20).map((row: IProfileRow): string => {
           const t: IProfileTiming = row.timing!;
-          return `| ${cell(row.id)} | ${row.status} | ${t.preparationMs.toFixed(2)} | ${t.preparationToFilm?.toFixed(3) ?? "n/a"} | ${t.samplingMs.toFixed(2)} | ${t.msPerFrame.toFixed(3)} | ${t.packingMs.toFixed(2)} | ${t.frames} |`;
+          return `| ${cell(row.id)} | ${row.status} | ${t.preparationMs.toFixed(2)} | ${t.preparationToFilm?.toFixed(3) ?? "n/a"} | ${t.samplingMs.toFixed(2)} | ${t.msPerFrame.toFixed(3)} | ${t.packingMs?.toFixed(2) ?? "n/a"} | ${t.frames} |`;
         }),
     ];
   }
@@ -124,6 +146,22 @@ function profiles(directory: string): string[] {
     "",
     "Times cover a whole take. A slow take exceeds its film duration in preparation plus sampling or its frame interval in mean sampling time.",
     "Download motion-profile for all names, elapsed times and refusals. Replay a row with `node --experimental-strip-types website/build/profile.mts --case <id>`.",
+    "",
+    "### Completed cases",
+    "",
+    "Gallery scenes, solo trials and fixtures include their entry actions. Human and entity rows sample the SDK directly without packing a track. Percentiles use the nearest rank across cases.",
+    "",
+    "| Kind | Verdict | Count | Prepare p50 ms | p95 | Max | Prepare ≥5 s | Sample p50 ms/frame | p95 | Max |",
+    "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ...[...groups].sort(([a], [b]): number => a.localeCompare(b)).map(([group, values]): string => {
+      const prep: number[] = values.map((t) => t.preparationMs);
+      return `| ${group} | ${values.length} | ${distribution(prep, 2)} | ${prep.filter((ms) => ms >= 5000).length} | ${distribution(values.map((t) => t.msPerFrame), 3)} |`;
+    }),
+    "",
+    "### First located refusal by kind and input",
+    "",
+    ...[...causes].sort(([, a], [, b]): number => b - a)
+      .map(([key, count]): string => `- ${cell(key)} (${count})`),
     ...rank("Slowest preparation", (row: IProfileRow): number => row.timing!.preparationMs),
     ...rank("Preparation relative to film duration", (row: IProfileRow): number => row.timing!.preparationToFilm ?? -1),
     ...rank("Slowest sampling", (row: IProfileRow): number => row.timing!.msPerFrame),

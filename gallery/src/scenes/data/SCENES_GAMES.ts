@@ -103,9 +103,8 @@ function leap(
 /**
  * A standing tucked salto to a floor spot, forward or back, then the landing.
  *
- * The crouch, push and landing take `TAKE_OFF`'s timing. The 0.7 m apex and
- * the 90-degree crouch are the ones the salto's own test turns a tucked
- * somersault in.
+ * The 0.7 m apex, half-second push and 90-degree crouch match the tucked
+ * somersault and its travelling variant in the aerial jump tests.
  *
  * @param way The salto's row: head forward or back.
  * @param x The landing spot, world metres.
@@ -122,7 +121,7 @@ function salto(
   return [
     act(way, {
       apex: 0.7,
-      push: TAKE_OFF.push,
+      push: 0.5,
       depth: 90,
       shape: "tuck",
       to: spot(x, z, yaw),

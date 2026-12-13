@@ -19,20 +19,41 @@ test("a motion worker reports a take and the summary rejects slow, missing or du
     "--case",
     "trial:treadWater",
     "--case",
-    "missing:AutoMovieMotionFixture.conveyor",
+    "trial:shift",
+    "--case",
+    "entity:AutoMovieMotionFixture.conveyor",
+    "--case",
+    "entity:AutoMovieMotionFrog.hop",
+    "--case",
+    "scene:chariot",
   ], { encoding: "utf8" });
   const rows: IProfileRow[] = output.trim().split(/\r?\n/).map((line: string): IProfileRow => JSON.parse(line));
-  assert.equal(rows.length, 4);
+  assert.equal(rows.length, 7);
   const row: IProfileRow = rows.find((item: IProfileRow): boolean => item.id === "scene:entity-bird-walk:0")!;
   const fixture: IProfileRow = rows.find((item: IProfileRow): boolean => item.id === "fixture:treadWater")!;
   assert.ok(fixture.timing, fixture.reason);
   assert.equal(fixture.actionCount, 2);
   const trial: IProfileRow = rows.find((item: IProfileRow): boolean => item.id === "trial:treadWater")!;
-  if (trial.status === "refused") {
-    assert.equal(trial.stoppedIn, "preparation");
-    assert.ok(trial.stageElapsedMs! >= 0);
-  } else assert.ok(trial.timing, trial.reason);
-  assert.equal(rows.find((item: IProfileRow): boolean => item.status === "missing")?.gap, "unstaged-law");
+  const shift: IProfileRow = rows.find((item: IProfileRow): boolean => item.id === "trial:shift")!;
+  assert.equal(shift.status, "refused");
+  assert.equal(shift.stoppedIn, "preparation");
+  assert.ok(shift.stageElapsedMs! >= 0);
+  assert.equal(shift.refusal?.kind, "base");
+  assert.equal(shift.refusal?.act, "shift");
+  assert.ok(shift.refusal?.fix);
+  assert.ok(fixture.compositionDigest);
+  assert.notEqual(trial.compositionDigest, fixture.compositionDigest);
+  assert.ok(trial.timing, trial.reason);
+  assert.equal(rows.find((item: IProfileRow): boolean => item.status === "missing")?.gap, "planned-scene");
+  const entities: IProfileRow[] = rows.filter((item) => item.id.startsWith("entity:"));
+  assert.equal(entities.length, 2);
+  for (const law of entities) {
+    assert.ok(law.timing, law.reason);
+    assert.ok(law.timing.frames > 1);
+    assert.equal(law.timing.packingMs, null);
+    assert.equal(law.fps, row.fps);
+    assert.deepEqual(law.motions, [law.id.slice("entity:".length)]);
+  }
   assert.equal(row.id, "scene:entity-bird-walk:0");
   assert.ok(row.timing, row.reason);
   assert.ok(row.timing.frames > 1);
@@ -55,6 +76,16 @@ test("a motion worker reports a take and the summary rejects slow, missing or du
   assert.equal(complete.status, 0, complete.stderr);
   assert.ok(complete.stdout.includes("1/1 results"));
   assert.ok(complete.stdout.includes(row.id));
+  assert.ok(complete.stdout.includes(`| scene | measured | 1 | ${row.timing.preparationMs.toFixed(2)} |`));
+  const grouped: SpawnSyncReturns<string> = report([
+    ...[5000, 5010, 20].map((preparationMs, index): IProfileRow => ({
+      ...single, total: 4, id: "trial:" + index, index, timing: { ...row.timing!, preparationMs },
+    })),
+    { ...shift, total: 4, index: 3 },
+  ]);
+  assert.equal(grouped.status, 1);
+  assert.ok(grouped.stdout.includes("| trial | measured | 3 | 5000.00 | 5010.00 | 5010.00 | 2 |"));
+  assert.ok(grouped.stdout.includes("base base (1)"));
   assert.equal(report([{ ...single, status: "slow" }]).status, 1);
   assert.equal(report([{ ...single, total: 2 }]).status, 1);
   assert.equal(report([single, single]).status, 1);

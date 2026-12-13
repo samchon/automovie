@@ -337,6 +337,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("rest", { left: "crossed", right: "crossed", hold: 1.1 }),
         act("gesture", { kind: "nod" }),
         act("thinking", { hold: 1.1 }),
+        act("stand", { hold: 0.75 }),
         act("gesture", { kind: "shrug" }),
         act("checkWatch"),
       ]),
@@ -451,7 +452,8 @@ export const SCENES_DAILY: readonly IScene[] = [
     [
       person("pat", "m2", -1.5, 0, 0, [
         act("walk", { to: to(-1.5, 1.5) }),
-        act("stand", { hold: 1.5 }),
+        // The others finish checking the phone and watch before reacting.
+        act("stand", { hold: 3.5 }),
         act("flinch", { intensity: 1 }, { anchor: "fr-bang" }),
         act("crouch", { depth: "full", hold: 1 }),
         act("look", { target: at("ray", "face"), cue: "seen" }),

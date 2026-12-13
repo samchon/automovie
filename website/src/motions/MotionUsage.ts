@@ -34,46 +34,69 @@ export namespace MotionUsage {
     overlay: boolean;
   }
 
-  /**
-   * The uses of a name.
-   *
-   * @param name The action's or row's name.
-   * @returns Its uses.
-   */
-  export function of(name: string): IUse {
-    const scenes: { id: string; title: string }[] = [];
-    let first: IFirst | null = null;
-    for (const scene of SCENES) {
-      if (scene.hidden === true || scene.composition === null) continue;
+  interface IEntry extends IUse {
+    /** First playable use, even if the first authored use is set aside. */
+    playing?: IScene;
+    /** First performer action when it carries no reference to its stage. */
+    solo?: IPlaygroundComposition.IAction;
+  }
 
-      // The scene's first performer action of the name, overlays included,
-      // in the order the chains are written.
-      let params: Record<string, unknown> | null = null;
-      let overlay: boolean = false;
-      function visit(
-        action: IPlaygroundComposition.IAction,
-        layered: boolean,
-      ): void {
-        if (action.name === name && params === null) {
-          params = action.params;
-          overlay = layered;
+  // Each scene contributes once to the reverse index. A mutual can refer
+  // to the same name as a performer action, so visit the performers first.
+  const index: ReadonlyMap<string, IEntry> = collect();
+
+  function collect(): Map<string, IEntry> {
+    const entries: Map<string, IEntry> = new Map();
+    for (const scene of SCENES) {
+      const composition: IPlaygroundComposition | null = scene.composition;
+      if (scene.hidden === true || composition === null) continue;
+      const seen: Set<string> = new Set();
+      const known: Set<string> = new Set();
+      const candidates: [IEntry, IPlaygroundComposition.IAction][] = [];
+      const plays: boolean = SceneStatus.of(scene).kind === "plays";
+      function include(name: string, params: Record<string, unknown> | null, overlay: boolean): void {
+        if (seen.has(name)) return;
+        seen.add(name);
+        let entry: IEntry | undefined = entries.get(name);
+        if (entry === undefined) {
+          entry = { scenes: [], first: { scene: scene.id, params, overlay } };
+          entries.set(name, entry);
+          if (!overlay && params !== null && !MOTION_SOLO_TRIALS.has(name))
+            candidates.push([entry, { name, params }]);
         }
+        entry.scenes.push({ id: scene.id, title: scene.title });
+        if (plays) entry.playing ??= scene;
+      }
+      function visit(action: IPlaygroundComposition.IAction, overlay: boolean): void {
+        include(action.name, action.params, overlay);
+        if (action.anchor !== undefined) known.add(action.anchor);
         action.over?.forEach((inner): void => visit(inner, true));
       }
-      for (const performer of scene.composition.performers)
-        performer.actions.forEach((action): void => visit(action, false));
-      const mutual: boolean = scene.composition.mutuals.some(
-        (m: IPlaygroundComposition.IMutual): boolean =>
-          m.name === name ||
-          (PlaygroundChain.parts(m, scene.composition!.objects ?? []).value ?? []).some(
-            ({ act }: PlaygroundChain.IPart): boolean => act.name === name,
-          ),
-      );
-      if (params === null && !mutual) continue;
-      scenes.push({ id: scene.id, title: scene.title });
-      first ??= { scene: scene.id, params, overlay };
+      for (const performer of composition.performers) {
+        known.add(performer.subject);
+        for (const action of performer.actions) visit(action, false);
+      }
+      for (const mutual of composition.mutuals) {
+        include(mutual.name, null, false);
+        for (const { act } of PlaygroundChain.parts(mutual, composition.objects ?? []).value ?? [])
+          include(act.name, null, false);
+      }
+      // Resolve only after collecting every anchor, including later overlays.
+      if (candidates.length === 0 || (composition.forces?.length ?? 0) !== 0) continue;
+      for (const object of composition.objects ?? []) known.add(object.subject);
+      for (const [entry, action] of candidates)
+        if (!names(known, action.params)) entry.solo = action;
     }
-    return { scenes, first };
+    return entries;
+  }
+
+  /** Read one name without exposing the index's mutable lists. */
+  export function of(name: string): IUse {
+    const entry: IEntry | undefined = index.get(name);
+    return {
+      scenes: entry?.scenes.map((use) => ({ ...use })) ?? [],
+      first: entry?.first ? { ...entry.first } : null,
+    };
   }
 
   /** Seconds a trial of one motion alone stands before the motion starts. */
@@ -106,26 +129,13 @@ export namespace MotionUsage {
    * @returns The link's text and composition, or null when no trial would play.
    */
   export function trial(name: string): ITrial | null {
-    const use: IUse = of(name);
-    const params: Record<string, unknown> | null = use.first?.params ?? null;
-    const scene: IScene | undefined = SCENES.find(
-      (s: IScene): boolean => s.id === use.first?.scene,
-    );
-    const copied: IPlaygroundComposition.IAction | undefined =
-      params !== null &&
-      use.first?.overlay !== true &&
-      (scene?.composition?.forces?.length ?? 0) === 0 &&
-      (scene === undefined ||
-        scene.composition === null ||
-        !names(scene.composition, params))
-        ? { name, params }
-        : undefined;
+    const use: IEntry | undefined = index.get(name);
     const authored: readonly IPlaygroundComposition.IAction[] | undefined =
       MOTION_SOLO_TRIALS.get(name);
     const single: IPlaygroundComposition.IAction | undefined =
-      use.first === null ? MOTION_SOLO_DEFAULTS.get(name) : copied;
+      use === undefined ? MOTION_SOLO_DEFAULTS.get(name) : use.solo;
     const actions: readonly IPlaygroundComposition.IAction[] | undefined =
-      authored ?? (single === undefined ? undefined : [single]);
+      authored ?? (single === undefined ? undefined : [{ ...single }]);
     if (actions !== undefined)
       return {
         label: "Try it alone",
@@ -152,13 +162,7 @@ export namespace MotionUsage {
         },
       };
 
-    // The first scene that plays on the installed packages and uses the
-    // name; none, and the name is offered nowhere it would be refused.
-    const playing: IScene | undefined = SCENES.find(
-      (s: IScene): boolean =>
-        use.scenes.some((u: { id: string }): boolean => u.id === s.id) &&
-        SceneStatus.of(s).kind === "plays",
-    );
+    const playing: IScene | undefined = use?.playing;
     if (playing === undefined || playing.composition === null) return null;
     return {
       label: `Try it in ${playing.title}`,
@@ -176,23 +180,9 @@ export namespace MotionUsage {
    * or a seat.
    */
   function names(
-    composition: IPlaygroundComposition,
+    known: ReadonlySet<string>,
     params: Record<string, unknown>,
   ): boolean {
-    const known: Set<string> = new Set<string>([
-      ...composition.performers.map(
-        (p: IPlaygroundComposition.IPerformer): string => p.subject,
-      ),
-      ...(composition.objects ?? []).map(
-        (o: IPlaygroundComposition.IObject): string => o.subject,
-      ),
-    ]);
-    function anchor(action: IPlaygroundComposition.IAction): void {
-      if (action.anchor !== undefined) known.add(action.anchor);
-      action.over?.forEach(anchor);
-    }
-    for (const performer of composition.performers)
-      performer.actions.forEach(anchor);
     function visit(value: unknown): boolean {
       return typeof value === "string"
         ? known.has(value)

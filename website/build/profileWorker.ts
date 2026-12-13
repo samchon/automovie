@@ -10,14 +10,21 @@ import {
 } from "@automovie/gallery";
 import { MotionInventory, PlaygroundChain, TakeCompute } from "@automovie/gallery/compute";
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import { parentPort } from "node:worker_threads";
 
 import { MotionUsage } from "../src/motions/MotionUsage";
+import { digestSceneComposition } from "../src/scenes/internal/scene-take-key/digestSceneComposition";
+import { type IProfileEntityPlan, ProfileEntityRefusal, profileEntityFixtures } from "./profileEntityFixtures";
+import { profileHumanFixtures, profileHumanPlans } from "./profile-human";
+import { profileActivityFixtures } from "./profileActivityFixtures";
 import { profileFixtures } from "./profileFixtures";
+import { profileSportPlans } from "./profileSportPlans";
 import type { IProfileCase, IProfileResult, IProfileStage, IProfileTiming } from "./profileTypes.mjs";
 
 interface IJob extends IProfileCase {
   composition: IPlaygroundComposition | null;
+  prepare?: () => IProfileEntityPlan | Promise<IProfileEntityPlan>;
 }
 
 /** Preserve overlays, mutual actions and object laws when grouping shared takes. */
@@ -71,7 +78,11 @@ function inventory(): IJob[] {
   function add(id: string, composition: IPlaygroundComposition): void {
     const { motions, actionCount } = names(composition, canonical);
     for (const name of motions) covered.add(name);
-    jobs.push({ id, motions, actionCount, composition });
+    jobs.push({
+      id, motions, actionCount, composition,
+      compositionDigest: digestSceneComposition(composition),
+      fps: FILM_FPS,
+    });
   }
   for (const scene of SCENES) {
     if (!scene.composition || !scene.takes.length) {
@@ -96,6 +107,19 @@ function inventory(): IJob[] {
   // Keep a staged entry independent of the site's unmodified standalone trial.
   for (const [name, composition] of profileFixtures())
     add("fixture:" + name, composition);
+  for (const [name, composition] of profileActivityFixtures())
+    add("fixture:" + name, composition);
+  for (const [name, composition] of profileHumanFixtures())
+    add("fixture:" + name, composition);
+  for (const group of [profileHumanPlans(), profileSportPlans()])
+    for (const [name, { prepare, motions, actionCount }] of group) {
+      for (const motion of motions) covered.add(motion);
+      jobs.push({ id: "human:" + name, motions, actionCount, fps: FILM_FPS, composition: null, prepare });
+    }
+  for (const [name, prepare] of profileEntityFixtures()) {
+    covered.add(name);
+    jobs.push({ id: "entity:" + name, motions: [name], fps: FILM_FPS, composition: null, prepare });
+  }
   for (const name of [
     ...MotionInventory.templates.keys(),
     ...Object.keys(MotionInventory.mutuals).map((key: string): string => "mutual:" + key),
@@ -113,10 +137,58 @@ function inventory(): IJob[] {
   return jobs;
 }
 
+/** Drop arbitrary values and keep the origin and remedy of a located finding. */
+function locate({
+  kind, act, performer, instance, axis, feasible, fix,
+}: NonNullable<IProfileResult["refusal"]>): NonNullable<IProfileResult["refusal"]> {
+  return { kind, act, performer, instance, axis, feasible, fix };
+}
+
+function enter(stage: IProfileStage["stage"]): void {
+  parentPort!.postMessage({ stage, enteredMs: performance.now() } satisfies IProfileStage);
+}
+
+/** Apply the same film clock to a direct SDK read and a packed gallery take. */
+function completed(
+  start: number,
+  durationSeconds: number,
+  frames: number,
+  phases: Pick<IProfileTiming, "preparationMs" | "samplingMs" | "packingMs">,
+): IProfileResult {
+  const timing: IProfileTiming = {
+    ...phases, frames, durationSeconds,
+    msPerFrame: phases.samplingMs / frames,
+    preparationToFilm: durationSeconds > 0 ? phases.preparationMs / (1000 * durationSeconds) : null,
+  };
+  const slow: boolean = timing.msPerFrame > 1000 / FILM_FPS ||
+    (durationSeconds > 0 && phases.preparationMs + phases.samplingMs > 1000 * durationSeconds);
+  return { status: slow ? "slow" : "measured", elapsedMs: performance.now() - start, timing };
+}
+
+/** Measure a direct SDK fixture over the same inclusive frame grid as TakeCompute. */
+async function direct(prepare: NonNullable<IJob["prepare"]>): Promise<IProfileResult> {
+  enter("preparation");
+  const start: number = performance.now();
+  const plan: IProfileEntityPlan = await prepare();
+  const preparationMs: number = performance.now() - start;
+  if (!Number.isFinite(plan.duration) || plan.duration < 0)
+    throw new Error("Invalid SDK duration " + plan.duration);
+  const last: number = AutoMovieRenderFrameGrid.last(plan.duration, FILM_FPS);
+  enter("recording");
+  const sampling: number = performance.now();
+  for (let frame: number = 0; frame <= last; ++frame)
+    plan.read(AutoMovieRenderFrameGrid.time(frame, plan.duration, FILM_FPS));
+  return completed(start, plan.duration, last + 1, {
+    preparationMs, samplingMs: performance.now() - sampling, packingMs: null,
+  });
+}
+
 /** Compare preparation and sampling to the film clock, excluding track packing. */
-function measure(composition: IPlaygroundComposition): IProfileResult {
+async function measure(job: IJob): Promise<IProfileResult> {
   const start: number = performance.now();
   try {
+    if (job.prepare) return await direct(job.prepare);
+    const composition: IPlaygroundComposition = job.composition!;
     let phases: Pick<IProfileTiming, "preparationMs" | "samplingMs" | "packingMs"> | undefined;
     const take: ITake | IPlaygroundRefusal = TakeCompute.take(
       composition,
@@ -125,9 +197,7 @@ function measure(composition: IPlaygroundComposition): IProfileResult {
         phases = { preparationMs, samplingMs, packingMs };
       },
       undefined,
-      (stage: IProfileStage["stage"]): void => {
-        parentPort!.postMessage({ stage, enteredMs: performance.now() } satisfies IProfileStage);
-      },
+      enter,
     );
     const elapsedMs: number = performance.now() - start;
     if (!("track" in take))
@@ -136,20 +206,19 @@ function measure(composition: IPlaygroundComposition): IProfileResult {
         elapsedMs,
         timing: null,
         reason: take.stack ?? take.kind + ": " + take.message,
+        ...(take.kind === "error" ? {} : { refusal: locate(take) }),
       };
     if (!phases || !take.track.frames)
       return { status: "error", elapsedMs, timing: null, reason: "Missing stage timings or frames" };
-    const timing: IProfileTiming = {
-      ...phases,
-      frames: take.track.frames,
-      durationSeconds: take.duration,
-      msPerFrame: phases.samplingMs / take.track.frames,
-      preparationToFilm: take.duration > 0 ? phases.preparationMs / (1000 * take.duration) : null,
-    };
-    const slow: boolean = timing.msPerFrame > 1000 / FILM_FPS ||
-      (take.duration > 0 && phases.preparationMs + phases.samplingMs > 1000 * take.duration);
-    return { status: slow ? "slow" : "measured", elapsedMs, timing };
+    return completed(start, take.duration, take.track.frames, phases);
   } catch (error: unknown) {
+    if (error instanceof ProfileEntityRefusal) {
+      const first = error.findings[0];
+      return {
+        status: "refused", elapsedMs: performance.now() - start, timing: null, reason: error.message,
+        ...(first?.domain === "motion" && { refusal: locate(first) }),
+      };
+    }
     return {
       status: "error", elapsedMs: performance.now() - start, timing: null,
       reason: error instanceof Error ? error.stack ?? error.message : String(error),
@@ -158,7 +227,7 @@ function measure(composition: IPlaygroundComposition): IProfileResult {
 }
 
 const jobs: IJob[] = inventory();
-parentPort!.postMessage(jobs.map(({ composition: _composition, ...item }: IJob): IProfileCase => item));
-parentPort!.on("message", (index: number): void => {
-  parentPort!.postMessage(measure(jobs[index]!.composition!));
+parentPort!.postMessage(jobs.map(({ composition: _composition, prepare: _prepare, ...item }: IJob): IProfileCase => item));
+parentPort!.on("message", async (index: number): Promise<void> => {
+  parentPort!.postMessage(await measure(jobs[index]!));
 });

@@ -83,6 +83,16 @@ function read(played: checkSceneTakes.IPlayed): void {
   const nose = body.surfaces.regions.noseBridge;
   const nosePoint = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(nose);
   const place = AutoMovieMotionHumanPosture.prepareColliderPlacement(body);
+  type Distance = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance>;
+  const probes: Map<IAutoMoviePhysicalShape, Distance[]> = new Map();
+  for (const segment of body.colliders.segments) {
+    if (!LEFT_HAND.test(segment.bone)) continue;
+    for (const shape of segment.shapes)
+      if (!probes.has(shape))
+        probes.set(shape, shell.map((part) =>
+          AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, part),
+        ));
+  }
   const tangle = AutoMovieMotionHumanVerdicts.prepareTangle(body);
   const bonesAt = performance.bones("ivy");
   const propAt = performance.prop("camera");
@@ -115,15 +125,14 @@ function read(played: checkSceneTakes.IPlayed): void {
           LEFT_HAND.test(bone),
       );
     assert(left.length > 0);
-    const gaps: number[] = left.flatMap(
-      ({ pose, shapes }: IAutoMovieMotionHumanColliders.IPlaced): number[] =>
-        shapes.flatMap((shape: IAutoMoviePhysicalShape): number[] =>
-          shell.map((part: IAutoMoviePhysicalShape): number =>
-            AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, part)(pose, frame),
-          ),
-        ),
-    );
-    assert(Math.min(...gaps) <= TOUCH, take.label + " left hand on camera");
+    let gap: number = Infinity;
+    for (const { pose, shapes } of left)
+      for (const shape of shapes) {
+        const distances: Distance[] | undefined = probes.get(shape);
+        assert(distances, take.label + " left-hand collider");
+        for (const distance of distances) gap = Math.min(gap, distance(pose, frame));
+      }
+    assert(gap <= TOUCH, take.label + " left hand on camera");
     for (const pair of tangle(bones))
       if (pair.a === "head" || pair.b === "head")
         assert(pair.depth <= TOUCH, take.label + " " + pair.a + " " + pair.b);

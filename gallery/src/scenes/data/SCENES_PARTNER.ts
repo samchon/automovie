@@ -473,7 +473,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "exercise-grapple-singleLeg",
     [
       person("red", "m1", 0, -2, 0, [
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 7 }),
+        // Let Blue complete the neck roll before Red offers a hand.
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 9 }),
         act("walk", { to: to(0, -0.21), face: 0 }),
         act("handshake", { partner: "blue" }, { anchor: "wr-shake" }),
         act("crouch", { hold: 0.6 }),

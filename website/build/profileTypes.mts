@@ -1,7 +1,14 @@
+import type { IPlaygroundRefusal } from "@automovie/gallery";
+import type { IAutoMovieMotionError } from "@automovie/interface";
+
 /** One trial or scene take. A shared take is timed once for all its motions. */
 export interface IProfileCase {
   id: string;
   motions: string[];
+  /** Present only for a take with a serializable scene and a packed track. */
+  compositionDigest?: string;
+  /** Frames per second on the film clock for executable cases. */
+  fps?: number;
   actionCount?: number;
   missing?: string;
   gap?: "planned-scene" | "unstaged-law" | "fixture";
@@ -17,7 +24,8 @@ export interface IProfileStage {
 export interface IProfileTiming {
   preparationMs: number;
   samplingMs: number;
-  packingMs: number;
+  /** Null for a direct motion law sampled without building a gallery track. */
+  packingMs: number | null;
   frames: number;
   durationSeconds: number;
   msPerFrame: number;
@@ -30,6 +38,8 @@ export interface IProfileResult {
   elapsedMs: number;
   timing: IProfileTiming | null;
   reason?: string;
+  /** The first located refusal. Keep all diagnostics in reason. */
+  refusal?: Pick<IPlaygroundRefusal | IAutoMovieMotionError, "kind" | "act" | "performer" | "instance" | "axis" | "feasible" | "fix">;
   stoppedIn?: IProfileStage["stage"];
   stageElapsedMs?: number;
 }

@@ -48,6 +48,22 @@ function ground(x: number, z: number): IAutoMovieMotionFrameTarget {
   return { type: "surface", under: to(x, z) };
 }
 
+/** Place the burpee's floor contacts about the athlete's lane, in metres. */
+export function workoutBurpee(x: number): SceneBuild.Action {
+  return act("burpee", {
+    count: 4,
+    palms: { left: ground(x + 0.21, 0.49), right: ground(x - 0.21, 0.49) },
+    toes: { left: ground(x + 0.15, -0.96), right: ground(x - 0.15, -0.96) },
+    floor: ground(x, 0.26),
+    footLift: 0.08,
+    crouch: FLOOR_CROUCH, plank: FLOOR_PLANK, bottom: FLOOR_CHEST,
+    timing: {
+      enter: 0.45, stretch: 0.30, lower: 0.25, hold: 0.12, press: 0.25,
+      tuck: 0.30, drive: 0.25, fly: 0.26, absorb: 0.18, return: 0.21,
+    },
+  });
+}
+
 /** Use the study's 1.7 Hz condition with a scene-authored flight duration. */
 const CARDIO_ROPE = {
   count: 16, period: 1 / 1.7, flight: 0.26, enter: 0.7,
@@ -161,7 +177,9 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     ],
     [
       { ...object("bench", "createBench", "flat", 2.4, -0.56, 0), fixed: true },
-      object("pressBar", "createBarbell", "womens", 2.4, 0.32, 0, 0, { load: 0 }),
+      // The rack's rest lies 70 mm in front of its posts, on the bar axis.
+      { ...object("rack", "createRack", "squat", 2.4, 0.35, 0, 0, { rest: 0.9 }), fixed: true },
+      object("pressBar", "createBarbell", "womens", 2.4, 0.28, 0, 0.9, { load: 0 }),
     ],
   ),
   scene(
@@ -293,15 +311,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
             concentricDuration: 0.35,
           },
         }),
-        act("burpee", {
-          count: 4,
-          palms: { left: ground(2.61, 0.49), right: ground(2.19, 0.49) },
-          toes: { left: ground(2.55, -0.96), right: ground(2.25, -0.96) },
-          floor: ground(2.4, 0.26),
-          footLift: 0.08,
-          crouch: FLOOR_CROUCH, plank: FLOOR_PLANK, bottom: FLOOR_CHEST,
-          timing: { enter: 0.45, stretch: 0.30, lower: 0.25, hold: 0.12, press: 0.25, tuck: 0.30, drive: 0.25, fly: 0.26, absorb: 0.18, return: 0.21 },
-        }),
+        workoutBurpee(2.4),
         act("rest", { left: "hip", right: "hip", hold: 1.2 }),
         act("exercise", {
           kind: "highKnees",
@@ -358,11 +368,10 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     "bar-work",
     [
       person("sol", "m1", -0.8, 0, 0, [
-        // The dead hang takes the bar a shoulder's width apart, a quarter
-        // metre either side of its middle along the bar.
+        // Keep the underhand spacing through the transition to chin-ups.
         act("deadHang", {
-          left: grip("barS", 0.25),
-          right: grip("barS", -0.25),
+          left: grip("barS", 0.2),
+          right: grip("barS", -0.2),
           approach: 0.8,
           hold: 1,
         }),
@@ -393,8 +402,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       ]),
     ],
     [
-      { ...object("barS", "createPullUpBar", "gym", -0.8, 0), fixed: true },
-      { ...object("barT", "createPullUpBar", "gym", 0.8, 0), fixed: true },
+      { ...object("barS", "createPullUpBar", "gym", -0.8, 0, 0, 0, { height: 2 }), fixed: true },
+      { ...object("barT", "createPullUpBar", "gym", 0.8, 0, 0, 0, { height: 2 }), fixed: true },
     ],
   ),
   scene(

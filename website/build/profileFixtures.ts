@@ -2,11 +2,14 @@ import { AutoMovieEngineSpace } from "@automovie/engine";
 import { type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
 import type { IAutoMovieMotionFrameTargetWorld, IAutoMovieMotionTarget } from "@automovie/interface";
 
+import { MOTION_SOLO_TRIALS } from "../src/motions/MOTION_SOLO_TRIALS";
+import { profileLoadFixtures } from "./profileLoadFixtures";
+
 const { act, person, mutual, object, seat }: typeof SceneBuild = SceneBuild;
 
 /** Exercise public inputs that need a specific entry pose, prop or partner. */
 export function profileFixtures(): Map<string, IPlaygroundComposition> {
-  const fixtures: Map<string, IPlaygroundComposition> = new Map();
+  const fixtures: Map<string, IPlaygroundComposition> = profileLoadFixtures();
   function solo(action: SceneBuild.Action, ...entry: SceneBuild.Action[]): void {
     fixtures.set(action.name, {
       version: 3,
@@ -87,20 +90,15 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   solo(act("routeWithStop", {
     stop: floor(0, 2), target: floor(2, 2), arrivalFacing: "path", firstSeconds: 8, secondSeconds: 5,
   }));
-  // Preserve the original site trials and independently exercise entries
-  // from the field, workout, waiting room and pool scenes.
-  solo(act("land", { recover: 0.6 }), act("aerialJump", {
-    apex: 0.3, push: 0.672, to: floor(0, 0.5),
-  }));
-  const seated: SceneBuild.Action = act("sitOnFloor", {});
-  solo(act("seatedFold", { enter: 1.1, hold: 1.5, release: 1.1, bend: [28, 15, 12] }), seated);
-  solo(act("hurdlerStretch", {
-    enter: 1.1, hold: 1.5, release: 1.1, side: "right", bend: [22, 12, 10], bent: [38, 18, 116],
-  }), seated);
-  solo(act("pnfHamstring", {
-    side: "right", initial: 70, relaxed: 81,
-    raise: 1.2, acquire: 2.5, contract: 6, deepen: 0.8, hold: 1.8, release: 1.4,
-  }), act("lieDown", { kind: "supine", hold: 0 }));
+  // Replay each entry without the site's opening stand.
+  for (const name of ["land", "seatedFold", "hurdlerStretch", "pnfHamstring", "floating", "treadWater"]) {
+    const actions: readonly IPlaygroundComposition.IAction[] = MOTION_SOLO_TRIALS.get(name)!;
+    fixtures.set(name, {
+      version: 3, seed: name,
+      performers: [{ ...person("a", "m1", 0, 0, 0, []), actions: [...actions] }],
+      mutuals: [],
+    });
+  }
   for (const action of [
     act("goalkeeperDiveRight", {
       feet: "both", push: 0.21, velocity: { x: 2.65, y: 1.36, z: -0.1 }, friction: 0.55, settle: 0.62,
@@ -115,7 +113,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   fixtures.set("crouchWalk", {
     version: 3, seed: "crouchWalk",
     performers: [person("a", "f2", 1, -2.5, 0, [
-      act("crouchWalk", { target: floor(0.8, -0.6), pelvis: -0.05, seconds: 3.5 }),
+      act("crouchWalk", { target: floor(0.8, -0.6), pelvis: -0.05, seconds: 4 }),
     ])],
     mutuals: [],
   });
@@ -124,8 +122,6 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     return act("swim", { kind: "treadWater", count: 2, water });
   }
   solo(act("surfaceInPlace", { kind: "float", water: 1.1, cycles: 2 }), enterPool(1.1));
-  solo(act("floating", { cycles: 3, water: 1.1 }), enterPool(1.1));
-  solo(act("treadWater", { cycles: 1, water: 1.1 }), enterPool(1.1));
   solo(act("butterfly", { cycles: 2, water: 0.8 }), enterPool(0.8));
   solo(act("immersed", { duration: 0.83, water: { surface: 1.2, density: 1500 } }), enterPool(1.2));
   solo(act("turnOver", { to: "supine" }), act("lieDown", { kind: "prone", hold: 0.25 }));
@@ -184,19 +180,26 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
       mutuals: [pair],
     });
 
-  // Reuse the public stage-motion tests' fixed point in empty space.
-  const at: IAutoMovieMotionTarget = {
-    kind: "point", frame: "world", at: { x: 0, y: 0.9, z: 0.5 },
-  };
+  // The strike row tests distinguish upper, trunk and floor contacts.
+  function goal(y: number, z: number): IAutoMovieMotionTarget {
+    return { kind: "point", frame: "world", at: { x: 0, y, z } };
+  }
+  const upper: IAutoMovieMotionTarget = goal(1.6, 0.5);
+  const trunk: IAutoMovieMotionTarget = goal(1, 0.8);
+  const low: IAutoMovieMotionTarget = goal(0.05, 0.4);
   for (const name of [
     "chainPunch", "rearChainPunch", "backfist", "hammerfist", "palmHeel",
     "horizontalElbow", "risingElbow", "descendingElbow", "spinningElbow",
-    "spinningBackfist", "headbutt", "sideKick", "backKick", "hookKick",
-    "crescentKick", "meiaLuaDeFrente", "armada", "axeKick", "stomp",
-    "legSweep", "spinningHookKick", "jumpingSideKick", "pushKick", "leadKnee", "rearKnee",
-  ] as const)
-    solo(act(name, { at }));
-  solo(act("closeStrike", { at, technique: "horizontalElbow" }));
-  solo(act("footStrike", { at, technique: "side" }));
+    "spinningBackfist", "headbutt",
+  ] as const) solo(act(name, { at: upper }));
+  for (const name of [
+    "sideKick", "backKick", "hookKick", "crescentKick", "meiaLuaDeFrente", "armada",
+    "axeKick", "spinningHookKick", "jumpingSideKick", "pushKick", "leadKnee", "rearKnee",
+  ] as const) solo(act(name, { at: trunk }));
+  solo(act("stagePalmStrike", { at: upper }));
+  solo(act("stageHeadbutt", { at: upper }));
+  for (const name of ["stomp", "legSweep"] as const) solo(act(name, { at: low }));
+  solo(act("closeStrike", { at: upper, technique: "horizontalElbow" }));
+  solo(act("footStrike", { at: trunk, technique: "side" }));
   return fixtures;
 }

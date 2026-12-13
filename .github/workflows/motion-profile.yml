@@ -8,6 +8,8 @@ on:
       - "gallery/src/**"
       - "website/src/motions/**"
       - "website/build/profile*"
+      - "website/build/profile*/**"
+      - "website/src/scenes/internal/scene-take-key/**"
       - "website/package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
