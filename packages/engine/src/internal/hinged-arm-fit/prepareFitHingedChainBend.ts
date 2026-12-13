@@ -9,7 +9,7 @@ import type {
 
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
+import { kinematicsPrepareFitHingedChainCandidate } from "../motion-kinematics/kinematicsPrepareFitHingedChainCandidate";
 import { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
 import { AutoMovieEnginePlantResidualEpsilon } from "../../motion/AutoMovieEnginePlantResidualEpsilon";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "../motion-chain/prepare-chain-fit/IWorkspace";
@@ -57,13 +57,14 @@ export function prepareFitHingedChainBend(
   const effectorOf: (lower: IAutoMovieChainBone) => IAutoMovieVector3 =
     AutoMovieEngineMotionPlanting.prepareResolvePreparedChainEffector(prepared);
   const candidateOf: ReturnType<
-    typeof AutoMovieEngineMotionKinematics.prepareFitHingedChainCandidate
-  > = AutoMovieEngineMotionKinematics.prepareFitHingedChainCandidate(
+    typeof kinematicsPrepareFitHingedChainCandidate
+  > = kinematicsPrepareFitHingedChainCandidate(
     source,
     prepared,
     axes,
     source.effectorRotation,
     rig,
+    workspace.stage.candidate,
   );
   return (
     props: IAutoMovieFitChainToTargetProps,

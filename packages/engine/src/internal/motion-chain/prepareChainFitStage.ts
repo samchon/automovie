@@ -8,6 +8,7 @@ import type {
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { prepareAdmitPreparedSkeletonPoseSource } from "../kinematics/forward-kinematics/prepareAdmitPreparedSkeletonPoseSource";
+import { prepareHingedCandidateModel } from "../motion-kinematics/prepareHingedCandidateModel";
 import { plantingPrepareChainRigConstants } from "../motion-planting/plantingPrepareChainRigConstants";
 import type { IStage } from "./prepare-chain-fit/IStage";
 import { prepareChainBoneDemand } from "./prepareChainBoneDemand";
@@ -45,6 +46,9 @@ export function prepareChainFitStage(
     plantingPrepareChainRigConstants(props, geometry);
   return {
     constants,
+    candidate: geometry?.lowerDomain.constraint?.abduction === null
+      ? prepareHingedCandidateModel(props, geometry, constants)
+      : undefined,
     swivel:
       geometry === null
         ? null
