@@ -43,6 +43,7 @@ export function plan(
         entity: (id: string): IAutoMovieMotionEntityReader => {
           if (!reads.includes(id))
             throw createHumanMotionAbort({
+              structural: true,
               kind: "participant",
               axis: "reads",
               value: id,

@@ -61,7 +61,9 @@ test("refuses at the second it writes a bone outside its channels", () => {
   assert.throws(
     (): unknown => part.write(POSE, 0.75),
     (error: unknown): boolean =>
+      error instanceof Error &&
       isHumanMotionAbort(error) &&
+      error.structural &&
       error.kind === "parameter" &&
       error.axis === "delta" &&
       error.value === "spine",

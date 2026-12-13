@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 import { findHumanPerson } from "../action-placement/findHumanPerson";
 import { findHumanProp } from "../action-placement/findHumanProp";
+import { HumanPerformanceState } from "./HumanPerformanceState";
 import type { IHumanPerformanceState } from "./IHumanPerformanceState";
 
 // The constructor owns the cast and the props, so it fills their index once,
@@ -59,6 +61,27 @@ test("reads one prepared slot per lookup, wherever the subject sits", async () =
   assert.equal(findHumanPerson(view, "nobody"), undefined);
   // One slot per found subject, and an absent one reads slot -1 only.
   assert.deepEqual(reads, { people: 2, props: 5 });
+});
+
+test("rejects duplicate performer subject ids as a structural Error", async () => {
+  const { state } = await standingPerformanceState();
+  const duplicate = state.performers[0]!;
+  assert.throws(
+    (): unknown =>
+      new HumanPerformanceState({
+        seed: "duplicate-performer",
+        performers: [duplicate, duplicate],
+        composition: { type: "sequence", parts: [] },
+      }),
+    (error: unknown): boolean =>
+      error instanceof Error &&
+      isHumanMotionAbort(error) &&
+      error.structural &&
+      error.kind === "participant" &&
+      error.performer === duplicate.subject &&
+      error.axis === "performers" &&
+      error.value === duplicate.subject,
+  );
 });
 
 function counted<T>(

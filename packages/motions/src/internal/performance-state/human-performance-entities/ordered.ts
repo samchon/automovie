@@ -37,6 +37,7 @@ export function ordered(
     (entity: Pick<IAutoMovieMotionHumanPerformance.IEntity, "id" | "reads">, i: number): void => {
       if (seen.has(entity.id) || taken.has(entity.id))
         throw createHumanMotionAbort({
+          structural: true,
           kind: "parameter",
           axis: `entities[${i}].id`,
           value: entity.id,
@@ -52,6 +53,7 @@ export function ordered(
         if (placed.has(read)) continue;
         if (!seen.has(read))
           throw createHumanMotionAbort({
+            structural: true,
             kind: "participant",
             axis: `entities[${i}].reads`,
             value: read,
@@ -80,6 +82,7 @@ export function ordered(
     );
     if (next === -1)
       throw createHumanMotionAbort({
+        structural: true,
         kind: "participant",
         axis: "reads",
         value: ids.filter(

@@ -38,6 +38,7 @@ export function humanJointsAdd(
       ][]) {
         if (!humanChannelCovers(channels, bone))
           throw createHumanMotionAbort({
+            structural: true,
             kind: "parameter",
             axis: "delta",
             value: bone,

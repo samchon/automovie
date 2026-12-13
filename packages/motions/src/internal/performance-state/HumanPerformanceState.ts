@@ -357,6 +357,7 @@ export class HumanPerformanceState implements IHumanPerformanceState {
       const subject: string = performer.subject;
       if (indexed.people.has(subject))
         throw createHumanMotionAbort({
+            structural: true,
             kind: "participant",
             performer: subject,
             axis: "performers",
@@ -488,7 +489,7 @@ export class HumanPerformanceState implements IHumanPerformanceState {
           if (prepared.success) preparedLayers.push(prepared.value);
           else this.diagnostics.push(...prepared.errors);
         } catch (error) {
-          if (!(isHumanMotionAbort(error))) throw error;
+          if (!isHumanMotionAbort(error) || error.structural) throw error;
           recordHumanRefusal(this, error);
         }
       }
@@ -499,14 +500,14 @@ export class HumanPerformanceState implements IHumanPerformanceState {
     try {
       humanPerformanceBondsAttach(this);
     } catch (error) {
-      if (!(isHumanMotionAbort(error))) throw error;
+      if (!isHumanMotionAbort(error) || error.structural) throw error;
       recordHumanRefusal(this, error);
     }
     let strikes: IAutoMovieMotionHumanPerformanceState.IStrike[] = [];
     try {
       strikes = arrestHumanStrikes(this);
     } catch (error) {
-      if (!(isHumanMotionAbort(error))) throw error;
+      if (!isHumanMotionAbort(error) || error.structural) throw error;
       recordHumanRefusal(this, error);
     }
     this.strikes = strikes;
@@ -552,7 +553,7 @@ export class HumanPerformanceState implements IHumanPerformanceState {
       try {
         this.hits = prepareHumanPerformance(this);
       } catch (error) {
-        if (!(isHumanMotionAbort(error))) throw error;
+        if (!isHumanMotionAbort(error) || error.structural) throw error;
         recordHumanRefusal(this, error);
         this.hits = [];
       }

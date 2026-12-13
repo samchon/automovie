@@ -3,15 +3,16 @@ import { describe, test } from "vitest";
 import { ordered } from "./ordered";
 import { isHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-/** The refusal `run` throws. */
+/** The structural refusal `run` throws. */
 function refusal(run: () => unknown): HumanMotionAbort {
   try {
     run();
   } catch (error) {
-    if (isHumanMotionAbort(error)) return error;
+    if (error instanceof Error && isHumanMotionAbort(error) && error.structural)
+      return error;
     throw error;
   }
-  assert.fail("expected a refusal");
+  assert.fail("expected a structural refusal");
 }
 
 const PEOPLE = {

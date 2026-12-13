@@ -7314,7 +7314,71 @@ describe("perform entities", () => {
     assert.ok(nclose(led.posture("rider")(2).root.x, 1, 1e-9), "the rider holds the entered position at film second 2");
     assert.ok(trailerX !== undefined && nclose(trailerX, 1, 1e-9), "the trailer reads the cart at the rider's position");
 
-    const reading: IAutoMovieMotionError | undefined = take([ledCart], ["cart"]).errors[0];
+    const readingResult = AutoMovieMotionHumanPerformance.prepare({
+      seed: "entity-cues",
+      performers: [
+        {
+          subject: "rider",
+          body: rider,
+          at: { x: 1, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject("rider")
+        .play({ name: "leadIn", params: {}, template: holdEnteredRoot })
+        .play({
+          name: "wave",
+          params: {},
+          reads: ["cart"],
+          template(context): IAutoMovieMotionHumanPrepared {
+            context.entity!("cart").root(context.offset);
+            return holdEnteredRoot(context);
+          },
+        }).node,
+      entities: [ledCart],
+    });
+    assert.equal(readingResult.success, false, "reading a performer-led entity returns a recoverable refusal");
+    assert.equal(readingResult.value.segments("rider").length, 1, "playable fallback preserves prior placed segments");
+    assert.ok(Number.isFinite(readingResult.value.posture("rider")(0).root.x), "fallback posture stays finite");
+    assert.ok(Number.isFinite(readingResult.value.pose("rider")(0).root?.translation.x ?? Number.NaN), "fallback pose stays finite");
+    const reading: IAutoMovieMotionError | undefined = readingResult.errors[0];
+
+    const undeclaredResult = AutoMovieMotionHumanPerformance.prepare({
+      seed: "entity-cues",
+      performers: [
+        {
+          subject: "rider",
+          body: rider,
+          at: { x: 1, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject("rider")
+        .play({ name: "leadIn", params: {}, template: holdEnteredRoot })
+        .play({
+          name: "wave",
+          params: {},
+          reads: [],
+          template(context): IAutoMovieMotionHumanPrepared {
+            context.entity!("horse").root(context.offset);
+            return holdEnteredRoot(context);
+          },
+        }).node,
+      entities: [horse],
+    });
+    assert.equal(undeclaredResult.success, false, "undeclared action entity read returns a recoverable refusal");
+    assert.equal(undeclaredResult.value.segments("rider").length, 1, "playable fallback keeps leadIn when wave refuses");
+    assert.ok(Number.isFinite(undeclaredResult.value.posture("rider")(0).root.x), "undeclared read fallback posture stays finite");
+    assert.ok(Number.isFinite(undeclaredResult.value.pose("rider")(0).root?.translation.x ?? Number.NaN), "undeclared read fallback pose stays finite");
+    const undeclared: IAutoMovieMotionError | undefined = undeclaredResult.errors[0];
+    assert.deepStrictEqual(
+      [undeclared?.kind, undeclared?.axis, undeclared?.value, undeclared?.performer, undeclared?.act, undeclared?.feasible],
+      ["participant", "reads", "horse", "rider", "wave", { kind: "alternatives", values: [] }],
+      "undeclared action entity read locates the authored finding with alternatives",
+    );
+
     const shifting: IAutoMovieMotionError | undefined =
       take([horse], ["horse"], (context) => [
         {
@@ -7351,6 +7415,8 @@ describe("perform entities", () => {
         [],
       ),
     );
+    for (const structural of [stray, loop, unknown, twice, sneaky])
+      assert.ok(structural instanceof Error && structural.structural, "structural entity-graph faults throw Error with structural=true");
     assert.deepStrictEqual([
         [reading?.kind, reading?.axis],
         [shifting?.kind, shifting?.axis],
