@@ -78,7 +78,7 @@ The largest share error over vertices whose family weight reaches each bound:
 | Foot | 0.0794 | 0.0733 | 0.0494 |
 | Upper chest | 0.1614 | 0.1524 | 0.1524 |
 
-Measured by `shareArgmax.ts` over the same rows and rounded table as the fit.
+Measured by `shareArgmax.ts` (SHA-256 `d7cfd82e02d735964966af06bd056019fddbda529c3817e380ea2e18e839fa45`), a local script outside the repository, over the same rows and rounded table as the fit.
 
 ## Pose examples
 
