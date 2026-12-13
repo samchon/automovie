@@ -69,6 +69,22 @@ Every SDK case recorded 0 errors on both revisions and exact 0.0 order-independe
 | `12_timeEval` 300 reads `sdk:carry_walk` (250.6 / 252 ms) | `8_collisionClearance` 141.7 ms (56.2%); `11_allocGC` 91.7 ms (36.4%); `7_fkTransforms` 14.7 ms (5.8%) |
 | `12_timeEval` 300 reads `sdk:compose` (85.8 / 87 ms) | `8_collisionClearance` 53.7 ms (61.7%: `compose-human-segment/prepareDisplay.ts`); `11_allocGC` 24.9 ms (28.6%); `7_fkTransforms` 3.3 ms |
 
+### Full public primitive and template coverage audit (`49131861870`, beyond the 14 candidates)
+
+Static inventory of public callables at current head: `packages/engine/src/motion` (230), `packages/motions/src/authoring` (292), `packages/motions/src/{entity,legged}` (33: 25 entity, 8 legged), `packages/motions/src/<human templates>` across 29 domain folders excluding `internal` (589), and `gallery/src` (133 files).
+
+Cross-referencing all 1,030 profile rows of `49131861870` (594 timed) isolates every successful path above 100 ms:
+
+| Row class | Total / timed / refused | > 100 ms / > 500 ms / > 1 s / > 5 s | Notable outliers beyond mat/plank |
+| --- | ---: | ---: | --- |
+| `trial` | 144 / 131 / 13 | 97 / 53 / 28 / 2 | `trial:crawl` 15.60 s (5.50 ms/f sample), `trial:gestureClap` 9.25 s, `trial:ballSport` 4.82 s, `trial:checkPhone` 3.48 s, `trial:mountainClimber` 2.47 s, `trial:sunSalutation` 2.05 s, `trial:gestureRubHands` 2.04 s, `trial:blowNose` 2.03 s, `trial:bearCrawl` 2.01 s (4.22 ms/f sample), `trial:applyCream` 1.75 s, `trial:volleyDig` 1.58 s, `trial:volleySet` 1.51 s, `trial:countTwo..Five` 1.01–1.45 s, `trial:aSkip` 1.38 s, `trial:airQuotes` 1.34 s, `trial:gestureStopPalm` 1.25 s, `trial:applyLipstick` 1.21 s, `trial:kneelSit` 1.16 s, `trial:fanSelf` 1.08 s, `trial:crossedFingers` 1.05 s, `trial:gestureCheer` 1.02 s |
+| `fixture` | 104 / 79 / 25 | 45 / 16 / 10 / 1 | `fixture:holdHandles` 5.31 s (slow), `fixture:cry` 3.70 s, `fixture:whisper` 2.82 s, `fixture:climbLadderAccess` 2.28 s (369 ms sample), `fixture:rise` 1.47 s, `fixture:shift` 1.15 s, `fixture:crawlDown` 1.13 s (6.26 ms/f sample), `fixture:seatedHeelBounce` 1.12 s, `fixture:dropObject` 1.11 s, `fixture:seatedTransitionsSit` 1.08 s |
+| `human` | 64 / 41 / 23 | 14 / 5 / 4 / 0 | `human:monkeyTraverse` 3.35 s, `human:unicycle` 1.96 s, `human:separatingZip` 1.44 s, `human:rideElephant` 1.37 s, `human:holdInfant` 0.75 s |
+| `entity` | 37 / 37 / 0 | 4 / 1 / 0 / 0 | `AutoMovieMotionProp.goals` 0.85 s, `AutoMovieMotionLegged.imprint` 0.21 s, `AutoMovieMotionProp.toppled` 0.18 s, `AutoMovieMotionProp.bake` 0.13 s |
+| `scene` | 670 / 306 / 333 (25 timeout) | 260 / n/a / 216 / 89 | Worst per-frame sampling: `mat-work:0` 3.95 ms/f (2.39 s), `mat-work:1` 3.52 ms/f (2.13 s), `street-corner:0` 2.88 ms/f (1.19 s) |
+
+Static template-to-primitive waste sites identified by `verification`: nine `prior(t)`/`base.posture(t)`/`source.posture(t)` recomputation sites (`human-gesture/gesturePlanned.ts` 3×, `gesture-vocabulary/phrases/gesture-hands/planned.ts`, `apparel/hands/prepareHumanMaterialThread.ts`, `prepareHumanThreadSleeve.ts`, `footwear/prepareWardrobeFoot.ts`, `striking-blade/planStrikingBlade.ts`, `arm-pose-planning/motionHumanArmPlannedSolve.ts`, `object-affordances/operation/operateCorrection.ts`, `surface-glide/planSnowGlide.ts`), plus per-sample elbow-swivel search in `prepareCrawlPalms.ts:90` causing 4.22–6.26 ms/f crawl sampling and `trial:crawl`'s 15.60 s preparation.
+
 ## PR #5016 checkpoint (historical December 13 probes)
 
 [6e5eef9ea8](https://github.com/samchon/automovie/commit/6e5eef9ea8) is the source checkpoint for the [new plan](plan.md). No matched before-and-after CI run for that checkpoint is established here. Keep three kinds of evidence separate.
