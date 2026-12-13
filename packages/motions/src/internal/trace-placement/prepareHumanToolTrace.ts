@@ -24,6 +24,7 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import type { IHumanLimbTrackKeys } from "../prepared-tracks/IHumanLimbTrackKeys";
 import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
@@ -32,6 +33,7 @@ import { humanTracePathLayout } from "../trace-timing/humanTracePathLayout";
 import type { IToolTrace } from "./prepare-human-tool-trace/IToolTrace";
 import type { IToolTraceGoal } from "./prepare-human-tool-trace/IToolTraceGoal";
 import { heldTip } from "./prepare-human-tool-trace/heldTip";
+import { prepareFixedToolCourse } from "./prepare-human-tool-trace/prepareFixedToolCourse";
 import { prepareToolTraceElbow } from "./prepare-human-tool-trace/prepareToolTraceElbow";
 import { prepareToolTracePosition } from "./prepare-human-tool-trace/prepareToolTracePosition";
 import { prepareToolTraceTimes } from "./prepare-human-tool-trace/prepareToolTraceTimes";
@@ -194,7 +196,7 @@ export function prepareHumanToolTrace(
       },
     });
   }
-  const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
+  const course: IHumanLimbTrackKeys = {
     start,
     end,
     body: context.body,
@@ -204,7 +206,11 @@ export function prepareHumanToolTrace(
     position: prepareToolTracePosition,
     command: props.command,
     ...(context.work === undefined ? {} : { work: context.work }),
-  });
+  };
+  const track: ReturnType<typeof prepareHumanLimbTrackResult> =
+    frame.type === "world" && openingBend !== undefined && assemble === undefined
+      ? prepareFixedToolCourse(course, posture, localTip, lever)
+      : prepareHumanLimbTrackResult(course);
   if (!track.success) return withContactWarnings(track, { warnings });
   return withContactWarnings({ ...track, value: prepareHumanPart({
     tracks: [track.value],

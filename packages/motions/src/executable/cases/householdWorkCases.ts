@@ -24,6 +24,7 @@ import { AutoMovieMotionHumanStandingTransitions } from "../../everyday/AutoMovi
 import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
+import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -99,22 +100,26 @@ export function householdWorkCases(
     AutoMovieEngineQuaternion.rotateVector(leftTurn, ready),
   );
   function present(
-    needle: IAutoMovieMotionHumanProp,
+    tool: IAutoMovieMotionHumanProp,
     position: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
   ): AutoMovieMotionHumanHandling.IBringHand {
     return {
-      prop: needle.subject,
+      prop: tool.subject,
       site: "tip",
       target: {
         type: "world",
         transform: {
           position,
-          rotation: AutoMovieEngineQuaternion.multiply(rotation, siteRotation(needle, "tip")),
+          rotation: AutoMovieEngineQuaternion.multiply(rotation, siteRotation(tool, "tip")),
         },
       },
     };
   }
+  const tilt: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  const hoe: IAutoMovieMotionHumanProp = slim("tool", right, 1.1, 0.016, "tip", tilt(140));
+  const raised: IAutoMovieVector3 = { x: -0.15, y: 0.15, z: 1 };
   const brick: IAutoMovieMotionHumanProp = slim(
     "tool",
     right,
@@ -169,11 +174,28 @@ export function householdWorkCases(
     },
     {
       row: "hoe",
-      // The hoe rests on a rack sloping 50 degrees down ahead, so the hand
-      // that takes it keeps its blade toward the bed.
-      props: [slim("tool", right, 1.1, 0.016, "tip", AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(140))],
+      // Take the shaft from its rack, step beside the bed so the pull
+      // clears the hip, then present the blade above the first cut.
+      props: [hoe],
       chain: (c) =>
-        take(stand(c), "tool", "grip", "right").play({
+        stand(c).play({
+          name: "pickUp",
+          template: AutoMovieMotionHumanHandling.pickUp,
+          params: { prop: "tool", handle: "grip", hand: "right", use: { tip: "tip", line: "forearm" } },
+        }).play({
+          name: "walk",
+          template: AutoMovieMotionHumanGait.walk,
+          params: {
+            to: { x: m.shoulderHalfWidth, y: 0, z: right.z },
+            facing: { type: "yaw", yaw: 0 },
+          },
+        }).play({
+          name: "bring",
+          template: AutoMovieMotionHumanHandling.bring,
+          // Provisional working stance: shaft 60 degrees below horizontal,
+          // handle turned a quarter turn so the gripping face points inward.
+          params: { hands: { right: present(hoe, raised, AutoMovieEngineQuaternion.multiply(tilt(150), turn(90))) } },
+        }).play({
           name: "hoeBed",
           template: AutoMovieMotionHumanTasks.hoeBed,
           params: {
@@ -391,6 +413,7 @@ export function householdWorkCases(
         }),
       verdicts: [
         ...everydayVerdicts.standard(performance, "a", who.body),
+        ...(row === "hoe" ? hoeVerdicts(performance, hoe, raised) : []),
         ...(row === "knit" ? needleVerdicts(performance, resting, working, crossing) : []),
       ],
     });
@@ -479,6 +502,46 @@ export function householdWorkCases(
       });
   }
   return out;
+}
+
+/** Measure the blade at each beat and along each segment, including the entry blend. */
+function hoeVerdicts(
+  performance: IAutoMovieMotionHumanPerformance.IView,
+  hoe: IAutoMovieMotionHumanProp,
+  raised: IAutoMovieVector3,
+): IMotionCaptureCase.IVerdict[] {
+  const stroke: ReturnType<typeof performance.prop> = performance.prop(hoe.subject);
+  const blade: IAutoMovieVector3 = near(hoe, { x: 0, y: 0, z: 0 });
+  // Pickup also publishes "lifted". Read only the working stroke's clock.
+  const segment: ReturnType<typeof performance.segments>[number] = performance.segments("a").at(-1)!;
+  const clock: Parameters<typeof FamilyCaseKit.event>[0] = { segments: () => [segment] };
+  const marks: readonly (readonly [number, IAutoMovieVector3])[] = [
+    [segment.offset, raised],
+    [FamilyCaseKit.event(clock, "bite"), { x: -0.15, y: 0, z: 1 }],
+    [FamilyCaseKit.event(clock, "pullEnd"), { x: -0.15, y: 0, z: 0.8 }],
+    [FamilyCaseKit.event(clock, "lifted"), { x: -0.15, y: 0.1, z: 0.78 }],
+  ];
+  function shown(time: number): IAutoMovieVector3 {
+    return AutoMovieEngineRigidTransform.preparePoint(stroke(time))(blade);
+  }
+  let miss: number = 0;
+  let drift: number = 0;
+  for (const [i, [time, point]] of marks.entries()) {
+    miss = Math.max(miss, AutoMovieEngineVector3.distance(shown(time), point));
+    if (i === 0) continue;
+    const [start, from] = marks[i - 1]!;
+    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, from);
+    const square: number = AutoMovieEngineVector3.dot(delta, delta);
+    for (let frame: number = 1; start + frame / 24 < time; ++frame) {
+      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(shown(start + frame / 24), from);
+      const u: number = Math.max(0, Math.min(1, AutoMovieEngineVector3.dot(offset, delta) / square));
+      drift = Math.max(drift, AutoMovieEngineVector3.distance(offset, AutoMovieEngineVector3.scale(delta, u)));
+    }
+  }
+  return [
+    everydayVerdicts.within("blade reaches all four marks", miss, AutoMovieEngineFilmTolerance.SITE, "mm"),
+    everydayVerdicts.within("blade stays on the stroke", drift, AutoMovieEngineFilmTolerance.SITE, "mm"),
+  ];
 }
 
 /** Check both displayed tips against the fixed work point and the stitch marks. */
