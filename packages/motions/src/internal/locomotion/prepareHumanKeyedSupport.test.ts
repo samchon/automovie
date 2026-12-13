@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBody,
@@ -17,6 +22,9 @@ import {
   AutoMovieMotionHumanStretching,
 } from "../../index";
 import { MAT_POSES } from "../exercise-floor/MAT_POSES";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { humanBearingPlane } from "../collider-placement/humanBearingPlane";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
@@ -50,6 +58,8 @@ describe("prepareHumanKeyedSupport fixed-cycle reuse, self-contacts, and forearm
     const readBurpee = AutoMovieMotionHumanEvaluator.prepareRead(body, burpeePlan);
     const chest1: number = burpeePlan.events.find((e) => e.name === "chest1")!.time;
     const chest2: number = burpeePlan.events.find((e) => e.name === "chest2")!.time;
+    const palms1: number = burpeePlan.events.find((e) => e.name === "palms1")!.time;
+    const plank1: number = burpeePlan.events.find((e) => e.name === "plank1")!.time;
     assert.ok(
       AutoMovieEngineVector3.distance(
         readBurpee(chest1, [], undefined).root,
@@ -57,6 +67,32 @@ describe("prepareHumanKeyedSupport fixed-cycle reuse, self-contacts, and forearm
       ) <= AutoMovieEngineFilmTolerance.REFINEMENT,
       "repeated burpee chest-down keys must coincide",
     );
+    const resolve = prepareResolveHumanPosture(body);
+    const frames = preparePoseBones(body);
+    const leftPalm = humanBearingPlane(body, body.surfaces.regions.palmLeft);
+    const rightPalm = humanBearingPlane(body, body.surfaces.regions.palmRight);
+    for (const sampleTime of [palms1, plank1, chest1]) {
+      const samplePosture = readBurpee(sampleTime, [], undefined);
+      const sampleBones = frames(resolve(samplePosture).pose);
+      for (const [surface, target] of [
+        [leftPalm, { x: 0.21, y: 0, z: 0.51 }],
+        [rightPalm, { x: -0.21, y: 0, z: 0.51 }],
+      ] as const) {
+        const bone = sampleBones[AutoMovieEngineBoneIndex[surface.bone]]!;
+        const palmWorld = AutoMovieEngineVector3.add(
+          bone.worldPosition,
+          AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, surface.point),
+        );
+        assert.ok(
+          AutoMovieEngineVector3.distance(palmWorld, target) <= AutoMovieEngineFilmTolerance.SITE,
+          `${surface.bone} must stay on its floor anchor at ${sampleTime} s`,
+        );
+      }
+    }
+    const forwardPlank = { ...readBurpee(plank1, [], undefined).root };
+    readBurpee(chest2, [], undefined);
+    readBurpee(palms1, [], undefined);
+    assert.deepEqual(readBurpee(plank1, [], undefined).root, forwardPlank);
 
     // 2. Quadriceps stretch resolves self-contact on both sides.
     for (const side of ["left", "right"] as const) {

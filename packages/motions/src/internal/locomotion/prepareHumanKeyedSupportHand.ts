@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -31,15 +32,33 @@ export function prepareHumanKeyedSupportHand(
   const side: AutoMovieHumanSide = contact.window.part === "leftHand" ? "left" : "right";
   // A grip socket anchors a point, while a planted palm holds its frame.
   // As with a heel pivot, subtract the rotated local offset at playback,
-  // not just at the keys where the arm is fitted.
+  // not just at the keys where the arm is fitted. When a planted palm's
+  // body-fitted orientation pivots about the support normal across keys
+  // (e.g., crouch-to-plank transfer), retain each key's fitted flat palm
+  // rotation and pivot about the fixed anchor so the palm never slips and
+  // the wrist stays inside anatomical ROM.
   const grip: boolean = contact.gripSocket === true;
-  // A second independent arm fit can choose the opposite elbow swivel
-  // on adjacent keys. Keep the arm that the body fit put on this grip.
-  const seed: ReturnType<typeof prepareReadHumanLimbSeed> | undefined =
-    grip ? prepareReadHumanLimbSeed(context.body, `${side}Arm`) : undefined;
   const anchor: IAutoMovieVector3 = contact.fixed!.position;
   const local: IAutoMovieVector3 = contact.frame.point;
-  let first: IAutoMovieResolvedBone | undefined;
+  const entries = keys.map((key: IKey) => {
+    const posed: IAutoMoviePose = pose(key);
+    const resolved: IAutoMovieResolvedBones = bones(posed);
+    const hand: IAutoMovieResolvedBone = resolved[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+    return { key, posed, resolved, hand };
+  });
+  const first: IAutoMovieResolvedBone | undefined = entries[0]?.hand;
+  const pivotPalm: boolean =
+    grip ||
+    (first !== undefined &&
+      entries.some(
+        ({ hand }): boolean =>
+          AutoMovieEngineQuaternion.angle(first.worldRotation, hand.worldRotation) >
+          AutoMovieEngineFilmTolerance.SITE_ATTITUDE * AutoMovieEngineQuaternion.DEG2RAD,
+      ));
+  // A second independent arm fit can choose the opposite elbow swivel
+  // on adjacent keys. Keep the arm that the body fit put on this contact.
+  const seed: ReturnType<typeof prepareReadHumanLimbSeed> | undefined =
+    pivotPalm ? prepareReadHumanLimbSeed(context.body, `${side}Arm`) : undefined;
   const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
     body: context.body,
     limb: `${side}Arm`,
@@ -47,23 +66,19 @@ export function prepareHumanKeyedSupportHand(
     end: contact.end,
     command: "AutoMovieMotionHumanBase.support",
     ...(context.work === undefined ? {} : { work: context.work }),
-    ...(grip ? {
+    ...(pivotPalm ? {
       position: (): IAutoMovieMotionHumanPreparedCurve => prepareHumanCurve({
         type: "vector", keys: [{ type: "stop", time: contact.start, value: anchor }],
       }),
     } : {}),
-    keys: keys.map((key: IKey): IHumanLimbKey => {
-      const posed: IAutoMoviePose = pose(key);
-      const resolved: IAutoMovieResolvedBones = bones(posed);
-      const hand: IAutoMovieResolvedBone = resolved[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+    keys: entries.map(({ key, posed, resolved, hand }): IHumanLimbKey => {
       const fitted: ReturnType<NonNullable<typeof seed>> | undefined = seed?.(posed);
-      first ??= hand;
-      const { worldRotation: rotation }: IAutoMovieResolvedBone = grip ? hand : first;
+      const { worldRotation: rotation }: IAutoMovieResolvedBone = pivotPalm ? hand : first!;
       return {
         time: key.time,
         type: key.type,
         pose: posed,
-        ...(fitted !== undefined && fitted !== null ? { fitted } : grip ? { retainFittedWrist: true } : { fixedWrist: true }),
+        ...(fitted !== undefined && fitted !== null ? { fitted } : pivotPalm ? { retainFittedWrist: true } : { fixedWrist: true }),
         goal: {
           point: AutoMovieEngineVector3.subtract(anchor, AutoMovieEngineQuaternion.rotateVector(rotation, local)),
           bend: resolved[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
@@ -75,5 +90,5 @@ export function prepareHumanKeyedSupportHand(
       };
     }),
   });
-  return grip && track.success ? { ...track, value: { ...track.value, pivot: local } } : track;
+  return pivotPalm && track.success ? { ...track, value: { ...track.value, pivot: local } } : track;
 }
