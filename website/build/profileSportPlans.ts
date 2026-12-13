@@ -129,6 +129,22 @@ function climbing(cases: HumanCases): void {
   });
 }
 
+function footAt(
+  bones: IAutoMovieResolvedBones,
+  side: AutoMovieHumanSide,
+  planted: boolean,
+): IAutoMovieMotionHumanEntryState.IFoot {
+  const b = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+  return {
+    ankle: b.worldPosition,
+    rotation: b.worldRotation,
+    planted,
+    velocity: origin.position,
+    acceleration: origin.position,
+    spin: origin.position,
+  };
+}
+
 function directContext<P extends object>(options: {
   seed: string;
   body: IAutoMovieMotionHumanBody;
@@ -150,13 +166,11 @@ function directContext<P extends object>(options: {
     body,
     params,
     skill: {
+      p,
       seed,
-      level: "trained",
-      overall: p,
       axes: {
-        timing: p, reach: p, stability: p, fluidity: p, dexterity: p,
-        balance: p, guard: p, power: p, speed: p, recovery: p,
-        reaction: p, anticipation: p, sequencing: p,
+        timing: p, path: p, balance: p, guard: p, power: p,
+        speed: p, recovery: p, reaction: p, anticipation: p, sequencing: p,
       },
     },
     entry: {
@@ -228,10 +242,6 @@ function footwork(cases: HumanCases): void {
         composition: { type: "sequence", parts: [] },
       }));
       const entryBones = film.bones("a")(0);
-      const foot = (side: AutoMovieHumanSide) => {
-        const b = entryBones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-        return { ankle: b.worldPosition, rotation: b.worldRotation, planted: true };
-      };
       const socketAt = (socket: IAutoMovieHumanoidSurfaces.IFrame): IAutoMovieVector3 =>
         AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
           entryBones[AutoMovieEngineBoneIndex[socket.bone]]!,
@@ -265,7 +275,7 @@ function footwork(cases: HumanCases): void {
         pose: film.pose("a")(0),
         posture: entryPosture,
         base: { kind: "standing" },
-        feet: { left: foot("left"), right: foot("right") },
+        feet: { left: footAt(entryBones, "left", true), right: footAt(entryBones, "right", true) },
         supports: [
           { part: "leftFoot", kind: "plant", support: { kind: "prop", subject: "dock" } },
           { part: "rightFoot", kind: "plant", support: { kind: "prop", subject: "dock" } },
@@ -308,10 +318,6 @@ function footwork(cases: HumanCases): void {
       };
       const entryPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(hangingPosture);
       const bones = body.poseResolution.resolveMap(entryPose);
-      const foot = (side: AutoMovieHumanSide) => {
-        const b = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-        return { ankle: b.worldPosition, rotation: b.worldRotation, planted: false };
-      };
       const context = directContext({
         seed: "dropFromBranch",
         body,
@@ -319,15 +325,18 @@ function footwork(cases: HumanCases): void {
         pose: entryPose,
         posture: hangingPosture,
         base: { kind: "hanging" },
-        feet: { left: foot("left"), right: foot("right") },
+        feet: { left: footAt(bones, "left", false), right: footAt(bones, "right", false) },
         supports: [
           { part: "leftHand", kind: "grip", support: { kind: "prop", subject: "tree", point: "bough" } },
           { part: "rightHand", kind: "grip", support: { kind: "prop", subject: "tree", point: "bough" } },
         ],
       });
       const plan = admitted(AutoMovieMotionHumanLadderTreeClimb.dropFromBranch(context));
-      const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
-      return { duration: plan.end, read };
+      const evaluate = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+      return {
+        duration: plan.end,
+        read: (time: number) => evaluate(time, [], undefined, hangingPosture),
+      };
     },
   });
   cases.set("lieOnSurface", {
@@ -350,10 +359,6 @@ function footwork(cases: HumanCases): void {
       }));
       const standPosture = standing.posture("a")(0);
       const standBones = standing.bones("a")(0);
-      const foot = (bones: IAutoMovieResolvedBones, side: AutoMovieHumanSide) => {
-        const b = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-        return { ankle: b.worldPosition, rotation: b.worldRotation, planted: true };
-      };
       const standContext = directContext({
         seed: "lieOnSurface",
         body,
@@ -361,7 +366,7 @@ function footwork(cases: HumanCases): void {
         pose: standing.pose("a")(0),
         posture: standPosture,
         base: { kind: "standing" },
-        feet: { left: foot(standBones, "left"), right: foot(standBones, "right") },
+        feet: { left: footAt(standBones, "left", true), right: footAt(standBones, "right", true) },
         supports: [
           { part: "leftFoot", kind: "plant", support: { kind: "ground" } },
           { part: "rightFoot", kind: "plant", support: { kind: "ground" } },
@@ -381,7 +386,7 @@ function footwork(cases: HumanCases): void {
         pose: seatedPose,
         posture: seatedPosture,
         base: { kind: "seated" },
-        feet: { left: foot(seatedBones, "left"), right: foot(seatedBones, "right") },
+        feet: { left: footAt(seatedBones, "left", true), right: footAt(seatedBones, "right", true) },
         supports: [
           { part: "seat", kind: "seat", support: { kind: "prop", subject: "bed", point: "rightSide" } },
           { part: "leftFoot", kind: "plant", support: { kind: "ground" } },
@@ -390,8 +395,11 @@ function footwork(cases: HumanCases): void {
         props: [bed],
       });
       const plan = admitted(AutoMovieMotionHumanFloor.lieOnSurface(lieContext));
-      const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
-      return { duration: plan.end, read };
+      const evaluate = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+      return {
+        duration: plan.end,
+        read: (time: number) => evaluate(time, [], undefined, seatedPosture),
+      };
     },
   });
   stage(cases, act("trampolineBounce", {
@@ -456,10 +464,6 @@ function footwork(cases: HumanCases): void {
       };
       const entryPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(seated);
       const bones = body.poseResolution.resolveMap(entryPose);
-      const foot = (side: AutoMovieHumanSide) => {
-        const b = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-        return { ankle: b.worldPosition, rotation: b.worldRotation, planted: false };
-      };
       const on: NonNullable<IAutoMovieMotionHumanSupport.IRow["on"]> = {
         kind: "prop", subject: "table", point: "front",
       };
@@ -470,7 +474,7 @@ function footwork(cases: HumanCases): void {
         pose: entryPose,
         posture: seated,
         base: { kind: "seated" },
-        feet: { left: foot("left"), right: foot("right") },
+        feet: { left: footAt(bones, "left", false), right: footAt(bones, "right", false) },
         supports: [
           { part: "seat", kind: "seat", support: on },
           { part: "leftHand", kind: "plant", support: on },
@@ -482,8 +486,11 @@ function footwork(cases: HumanCases): void {
         }),
       });
       const plan = admitted(AutoMovieMotionHumanTerrain.slideOff(context));
-      const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
-      return { duration: plan.end, read };
+      const evaluate = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+      return {
+        duration: plan.end,
+        read: (time: number) => evaluate(time, [], undefined, seated),
+      };
     },
   });
   cases.set("floorHold", {
@@ -500,6 +507,7 @@ function footwork(cases: HumanCases): void {
         composition: { type: "sequence", parts: [] },
       }));
       const basePosture = standing.posture("a")(0);
+      const baseBones = standing.bones("a")(0);
       const plankPosture: IAutoMovieMotionHumanPosture = {
         ...basePosture,
         pitch: 68,
@@ -520,10 +528,7 @@ function footwork(cases: HumanCases): void {
         pose: standing.pose("a")(0),
         posture: basePosture,
         base: { kind: "standing" },
-        feet: {
-          left: { ankle: origin.position, rotation: origin.rotation, planted: true },
-          right: { ankle: origin.position, rotation: origin.rotation, planted: true },
-        },
+        feet: { left: footAt(baseBones, "left", true), right: footAt(baseBones, "right", true) },
         supports: [],
       });
       const rest = admitted(AutoMovieMotionHumanPose.prepareRest(baseContext, {
@@ -551,10 +556,6 @@ function footwork(cases: HumanCases): void {
         };
       }
       const { regions, sockets } = body.surfaces;
-      const foot = (side: AutoMovieHumanSide) => {
-        const b = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-        return { ankle: b.worldPosition, rotation: b.worldRotation, planted: true };
-      };
       const params: AutoMovieMotionHumanWorkout.IFloorHold = {
         kind: "plank",
         approach: 0.25,
@@ -569,11 +570,14 @@ function footwork(cases: HumanCases): void {
         pose: entryPose,
         posture: grounded,
         base: { kind: "leaning" },
-        feet: { left: foot("left"), right: foot("right") },
+        feet: { left: footAt(bones, "left", true), right: footAt(bones, "right", true) },
         supports: [],
       })));
-      const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
-      return { duration: plan.end, read };
+      const evaluate = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+      return {
+        duration: plan.end,
+        read: (time: number) => evaluate(time, [], undefined, grounded),
+      };
     },
   });
 }

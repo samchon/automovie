@@ -159,7 +159,14 @@ export function combat(cases: HumanCases): void {
         const entryBones = standing.bones("a")(0);
         const foot = (side: AutoMovieHumanSide) => {
           const b = entryBones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-          return { ankle: b.worldPosition, rotation: b.worldRotation, planted: true };
+          return {
+            ankle: b.worldPosition,
+            rotation: b.worldRotation,
+            planted: true,
+            velocity: origin.position,
+            acceleration: origin.position,
+            spin: origin.position,
+          };
         };
         const weapon = stock(propName, producer, pose(-0.25, 0.9, 0.2), { kind });
         const p = 2 / 3;
@@ -169,13 +176,11 @@ export function combat(cases: HumanCases): void {
           body,
           params,
           skill: {
+            p,
             seed: name,
-            level: "trained",
-            overall: p,
             axes: {
-              timing: p, reach: p, stability: p, fluidity: p, dexterity: p,
-              balance: p, guard: p, power: p, speed: p, recovery: p,
-              reaction: p, anticipation: p, sequencing: p,
+              timing: p, path: p, balance: p, guard: p, power: p,
+              speed: p, recovery: p, reaction: p, anticipation: p, sequencing: p,
             },
           },
           entry: {
@@ -191,7 +196,6 @@ export function combat(cases: HumanCases): void {
             ],
             base: { kind: "standing" },
             holds: { right: propName },
-            carried: { right: origin },
             ...(siteId === undefined ? {} : { holdSites: { right: { site: siteId } } }),
             uses: {},
           },
@@ -214,8 +218,11 @@ export function combat(cases: HumanCases): void {
           }),
         };
         const plan = admitted(AutoMovieMotionHumanMelee[name](context));
-        const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
-        return { duration: plan.end, read };
+        const evaluate = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+        return {
+          duration: plan.end,
+          read: (time: number) => evaluate(time, [], undefined, entryPosture),
+        };
       },
     });
   }
