@@ -77,7 +77,11 @@ export function findStrideFoothold(
     const rejected = admitKernelResult(nominal);
     return {
       ...rejected,
-      errors: rejected.errors.map((error) => ({ ...error, location: { point: near } })),
+      errors: rejected.errors.map((error) => ({
+        ...error,
+        reason: `no holding foothold found at the sampled sites within ${radius} m (${error.reason})`,
+        location: { point: near },
+      })),
     };
   }
   const slips: boolean = nominal.value.slips;

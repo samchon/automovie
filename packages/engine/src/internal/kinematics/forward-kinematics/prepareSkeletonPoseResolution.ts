@@ -18,7 +18,6 @@ import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedRigReaders } from "./IPreparedRigReaders";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { indexSkeletonTopology } from "./indexSkeletonTopology";
-import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
 import { prepareNeutralChildDirection } from "./prepareNeutralChildDirection";
 import { preparePoseBones } from "./preparePoseBones";
 import { preparePoseDemand } from "./preparePoseDemand";
@@ -41,15 +40,11 @@ export function prepareSkeletonPoseResolution(
     topology,
   );
   const complete: IPreparedPoseDemand = preparePoseDemand(rig);
-  // The rig has validated its axes. Admission alone reads every authored
-  // field in order without converting a joint whose frame nobody requests.
-  const admitJoints: ReturnType<typeof prepareAdmitPreparedJoints> =
-    prepareAdmitPreparedJoints(rig, []);
   const wholeDemand: Pick<
     IAutoMovieSkeletonPoseResolution.IBoneDemand,
     "resolve" | "map"
   > = prepareResolvePoseBoneDemand(rig, complete);
-  const empty: Float64Array = new Float64Array(0);
+  const rigRows: Int32Array = rig.rows;
   const resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBone[] =
     wholeDemand.resolve;
   const resolveMap: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
@@ -85,8 +80,20 @@ export function prepareSkeletonPoseResolution(
     resolve,
     resolveMap,
     admits: resolveMap,
+    // The rig has validated its axes. Admission alone reads and coerces every
+    // authored rig joint angle in order without converting unrequested frames.
     admit: (pose: IAutoMoviePose): void => {
-      admitJoints(pose.joints, empty);
+      const joints: readonly IAutoMovieJointPose[] = pose.joints;
+      for (let i: number = 0; i < joints.length; ++i) {
+        const joint: IAutoMovieJointPose = joints[i]!;
+        const bone: number = BONE_INDEX[joint.bone];
+        const { flexion, abduction, twist }: IAutoMovieJointPose = joint;
+        if ((rigRows[bone] ?? -1) >= 0) {
+          if (flexion !== null) Number(flexion);
+          if (abduction !== null) Number(abduction);
+          if (twist !== null) Number(twist);
+        }
+      }
     },
     rests: resolve,
     demand: prepareBones,
