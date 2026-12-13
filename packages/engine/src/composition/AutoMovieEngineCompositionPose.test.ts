@@ -294,6 +294,7 @@ describe("AutoMovieEngineCompositionPose relational goals", (): void => {
     const freeze = prepareReach("freeze");
     const track = prepareReach("track");
     assert.ok(freeze.success && track.success);
+    assert.deepEqual(targetReads, [1], "prepare binds only the frozen target");
     const frozenResult = freeze.value(1.5);
     const trackedResult = track.value(1.5);
     assert.ok(frozenResult.success && trackedResult.success);

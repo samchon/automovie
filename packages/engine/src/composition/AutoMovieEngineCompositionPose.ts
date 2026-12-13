@@ -310,7 +310,10 @@ export namespace AutoMovieEngineCompositionPose {
             weight,
           }
         : undefined;
-    let frozenPoint: IAutoMovieVector3 | undefined;
+    const frozenPoint: IAutoMovieVector3 | undefined =
+      input.goal.lock === "freeze" && start < end && target !== undefined && region !== undefined
+        ? readRegion(target, region, start)
+        : undefined;
     let preparedSupport: Pick<IAutoMovieResolveRelationalGoal.ISupport, "bone" | "minimum" | "maximum"> | undefined;
     let preparedFit: ReturnType<typeof prepareFitPhysicalWholeBodyTarget> | undefined;
     const value = (t: number): IAutoMovieResolveRelationalGoal.Outcome => {
@@ -353,9 +356,7 @@ export namespace AutoMovieEngineCompositionPose {
                 },
           )],
         };
-      const point: IAutoMovieVector3 = input.goal.lock === "freeze"
-        ? (frozenPoint ??= readRegion(target, region, start))
-        : readRegion(target, region, t);
+      const point: IAutoMovieVector3 = frozenPoint ?? readRegion(target, region, t);
       const support: IAutoMovieResolveRelationalGoal.ISupport =
         performer.support(t);
       const held: IAutoMovieRigidTransform = prior[support.bone]!;
