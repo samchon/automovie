@@ -86,20 +86,21 @@ export function prepareRenderContact(
       if (weights === undefined) continue;
       const local: number[] = [];
       const full: number[] = [];
-      targets.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
-        const index: number | undefined =
-          mesh.morphTargetDictionary?.[target.name];
-        if (index === undefined) return;
+      const sources: readonly number[] | undefined =
+        mesh.geometry.userData.automovieSourceTargets;
+      for (let index: number = 0; index < weights.length; ++index) {
+        const i: number = sources?.[index] ?? index;
+        const target: IAutoMovieMeshMorphTarget = targets[i]!;
         if (target.driver === null || target.driver === undefined) {
           if (!found.has(i)) {
             expressions.push([weights, index, i]);
             found.add(i);
           }
-          return;
+          continue;
         }
         local.push(index);
         full.push(i);
-      });
+      }
       if (local.length !== 0)
         slots.push([weights, local, full]);
     }

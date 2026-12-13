@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import * as THREE from "three";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieImplicitRegion,
@@ -6,6 +7,8 @@ import type {
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
+import { applyExpressionMorphTargets } from "../skeletal-pose/applyExpressionMorphTargets";
+import { applyMorphWeights } from "../skeletal-pose/applyMorphWeights";
 import { buildGeometry } from "./buildGeometry";
 import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
 
@@ -49,6 +52,30 @@ function strip(targets: IAutoMovieMeshMorphTarget[]): IAutoMovieMesh {
     },
     targets,
   };
+}
+
+/** Only vertex zero at the near end of the strip can be projected. */
+function contactStrip(targets: IAutoMovieMeshMorphTarget[]): IAutoMovieMesh {
+  const mesh: IAutoMovieMesh = strip(targets);
+  mesh.contact = {
+    regions: [0, 1].map(
+      (x: number): IAutoMovieImplicitRegion => ({
+        centres: [x, 0, 0],
+        alphas: [0],
+        betas: [0, 0, 0],
+        bounds: [x - 1, -1, -1, x + 1, 1, 1],
+        radius: 1,
+      }),
+    ),
+    carriers: ["hips", "spine"],
+    vertexRegions: Array.from(
+      { length: 12 },
+      (_: unknown, i: number): number => (i === 0 ? 0 : -1),
+    ),
+    pairs: [[0, 1]],
+    clearance: 0,
+  };
+  return mesh;
 }
 
 /** Each vertex of a piece as its source vertex, found by rest position. */
@@ -150,7 +177,7 @@ describe("splitMeshMorphRegions", (): void => {
    * @evidence contracts/development/testing.md#independent-expectations The original end vertices move in opposite directions. The other corners in each drawn triangle have zero displacement.
    */
   test("preserves a shape that spans the contact boundary", (): void => {
-    const mesh: IAutoMovieMesh = strip([
+    const mesh: IAutoMovieMesh = contactStrip([
       {
         name: "ends",
         indices: [0, 11],
@@ -158,24 +185,6 @@ describe("splitMeshMorphRegions", (): void => {
         normals: null,
       },
     ]);
-    mesh.contact = {
-      regions: [0, 1].map(
-        (x: number): IAutoMovieImplicitRegion => ({
-          centres: [x, 0, 0],
-          alphas: [0],
-          betas: [0, 0, 0],
-          bounds: [x - 1, -1, -1, x + 1, 1, 1],
-          radius: 1,
-        }),
-      ),
-      carriers: ["hips", "spine"],
-      vertexRegions: Array.from(
-        { length: 12 },
-        (_: unknown, i: number): number => (i === 0 ? 0 : -1),
-      ),
-      pairs: [[0, 1]],
-      clearance: 0,
-    };
     const pieces: IAutoMovieMesh[] = splitMeshMorphRegions(mesh);
     assert.equal(pieces.length, 3);
     for (const piece of pieces.slice(1)) {
@@ -188,6 +197,84 @@ describe("splitMeshMorphRegions", (): void => {
       assert.deepEqual(drawn(piece, "position", 0), expected);
       assert.equal(piece.targets![0]!.indices?.length, 1);
     }
+  });
+
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation A contact split drops unsupported texture layers without changing the sampled shape.
+   * @evidence contracts/development/testing.md#behavioral-verification Play source-order weights and named expressions through actual Three meshes, including a shorter second motion sample.
+   * @evidence contracts/development/testing.md#independent-expectations At the far corner the second and third channels sum to −0.5 + 3 × 0.25. The first channel only turns a normal at the near corner.
+   */
+  test("keeps source indices when a piece omits the first or last layer", (): void => {
+    const mesh: IAutoMovieMesh = contactStrip([
+      { name: "near", indices: [0], positions: [0, 0, 0], normals: [1, 0, 0] },
+      { name: "ends", indices: [0, 11], positions: [0, 0, 1, 0, 0, -1], normals: null },
+      { name: "far", indices: [11], positions: [0, 0, 3], normals: null },
+    ]);
+    const pieces: IAutoMovieMesh[] = splitMeshMorphRegions(mesh);
+    assert.equal(pieces.length, 3);
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const point: THREE.Vector3 = new THREE.Vector3();
+    try {
+      for (const piece of pieces.slice(1)) {
+        const source: number[] = sourcesOf(piece);
+        const geometry: THREE.BufferGeometry = buildGeometry({ type: "mesh", mesh: piece });
+        try {
+          const drawn: THREE.Mesh = new THREE.Mesh(geometry, material);
+          function check(near: number, far: number): void {
+            for (const [local, v] of source.entries()) {
+              drawn.getVertexPosition(local, point);
+              const expected: number = v === 0 ? near : v === 11 ? far : 0;
+              assert.ok(Math.abs(point.z - expected) < 1e-7, `corner ${v} at ${point.z}, expected ${expected}`);
+            }
+          }
+          applyMorphWeights(drawn, [1, 0.5, 0.25]);
+          check(0.5, 0.25);
+          applyMorphWeights(drawn, [0, 0.25]);
+          check(0.25, 0.5);
+          applyExpressionMorphTargets(drawn, new Map([["ends", 1], ["far", 0]]));
+          check(1, -1);
+          assert.equal(geometry.morphAttributes.position!.length, 2);
+          if (source.includes(0)) {
+            const normal: number = geometry.morphAttributes.normal![0]!.getX(source.indexOf(0));
+            assert.ok(Math.abs(normal - 1) < 1e-7);
+          } else assert.equal(geometry.morphAttributes.normal, undefined);
+        } finally {
+          geometry.dispose();
+        }
+      }
+    } finally {
+      material.dispose();
+    }
+  });
+
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation Attribute copies on either side of a contact split share the same sparse deltas.
+   * @evidence contracts/development/testing.md#behavioral-verification Upload a shape with progressively larger offsets at four corners. Read the generated position and normal layers in both draws.
+   * @evidence contracts/development/testing.md#independent-expectations The contact triangle contains corners zero and six from the shape, skipping the intervening offset at four. The next triangle contains six again. Missing entries have zero displacement.
+   */
+  test("keeps sparse triples aligned across gaps and a shared corner", (): void => {
+    const pieces: IAutoMovieMesh[] = splitMeshMorphRegions(contactStrip([{
+      name: "bend",
+      indices: [0, 4, 6, 11],
+      positions: [0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 0, 4],
+      normals: [0.1, 0, 0, 0.2, 0, 0, 0.3, 0, 0, 0.4, 0, 0],
+    }]));
+    let seam: number = 0;
+    for (const piece of pieces) {
+      if (!piece.targets) continue;
+      const geometry: THREE.BufferGeometry = buildGeometry({ type: "mesh", mesh: piece });
+      try {
+        for (const [i, vertex] of sourcesOf(piece).entries()) {
+          const z: number = vertex === 0 ? 1 : vertex === 4 ? 2 : vertex === 6 ? 3 : vertex === 11 ? 4 : 0;
+          if (vertex === 6) ++seam;
+          assert.ok(Math.abs(geometry.morphAttributes.position![0]!.getZ(i) - z) < 1e-7);
+          assert.ok(Math.abs(geometry.morphAttributes.normal![0]!.getX(i) - z / 10) < 1e-7);
+        }
+      } finally {
+        geometry.dispose();
+      }
+    }
+    assert.equal(seam, 2);
   });
 
   test("returns a mesh unsplit without targets or when one piece holds every triangle", (): void => {
@@ -228,6 +315,24 @@ describe("splitMeshMorphRegions", (): void => {
     assert.equal(pieces[2]!.targets![0]!.name, "b");
     assert.equal(pieces[1]!.targets![0]!.normals, null);
     assert.equal(pieces[2]!.targets![0]!.normals, null);
+    const geometry: THREE.BufferGeometry = buildGeometry({ type: "mesh", mesh: pieces[2]! });
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    try {
+      const right: THREE.Mesh = new THREE.Mesh(geometry, material);
+      const point: THREE.Vector3 = new THREE.Vector3();
+      const corner: number = sourcesOf(pieces[2]!).indexOf(11);
+      // Only the second source channel moves this end. A short sample
+      // omitting that channel must preserve its previous value.
+      applyMorphWeights(right, [0, 0.5]);
+      right.getVertexPosition(corner, point);
+      assert.ok(Math.abs(point.z - 0.25) < 1e-7);
+      applyMorphWeights(right, [1]);
+      right.getVertexPosition(corner, point);
+      assert.ok(Math.abs(point.z - 0.25) < 1e-7);
+    } finally {
+      geometry.dispose();
+      material.dispose();
+    }
     assert.deepEqual(
       drawn(pieces[1]!, "position", 0),
       [0, 0, 0.25, 0, 0, 0, 0, 0, 0],

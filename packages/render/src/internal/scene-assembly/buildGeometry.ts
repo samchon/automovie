@@ -103,6 +103,8 @@ export function buildGeometry(
         const targets: IAutoMovieMeshMorphTarget[] = mesh.targets;
         const length: number = mesh.positions.length;
         geo.morphTargetsRelative = true;
+        if (mesh.sourceTargets !== undefined)
+          geo.userData.automovieSourceTargets = mesh.sourceTargets;
         geo.morphAttributes.position = targets.map(
           (target: IAutoMovieMeshMorphTarget): THREE.Float32BufferAttribute => {
             const attribute: THREE.Float32BufferAttribute = morphAttribute(

@@ -22,10 +22,10 @@ import type { IMorphRegion } from "./IMorphRegion";
  * Every piece copies each of its vertices whole: position, normal (taken from
  * the whole mesh, area weighted there when absent, so no shading seam
  * appears), UV, colour, relief weight, skin binding and physical vertex
- * identity. Each region piece carries each target of its region, restricted
- * to the piece's vertices, under the same name and driver. A mesh without
- * indices or without either morphs or contact, or whose triangles form one
- * piece, returns itself alone.
+ * identity. Retained morphs keep their name, driver and source channel for
+ * indexed playback. A sparse morph without entries on a contact subpiece
+ * consumes no texture layer there. Leave a mesh intact when it lacks
+ * triangle indices, has neither morphs nor contact, or has one piece.
  *
  * For V vertices, F triangles, M targets of which T are dense, N sparse
  * entries and P contact pairs, the scans cost O(V + F + M + T V + N + P)
@@ -84,14 +84,14 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
   // Group by final representative once, as in NetworkX UnionFind.to_sets.
   // Preserve source order within each group for the render weight indices.
   // https://github.com/networkx/networkx/blob/4fa222d2fb157e1b7f8c753c9f92e5907d1ddeb4/networkx/utils/union_find.py#L66-L82
-  const regions: IAutoMovieMeshMorphTarget[][] = [];
+  const regions: number[][] = [];
   for (let t: number = 0; t < targets.length; ++t) {
     const root: number = find(t);
     if (regionOfRoot[root] === -1) {
       regionOfRoot[root] = regions.length;
       regions.push([]);
     }
-    regions[regionOfRoot[root]!]!.push(targets[t]!);
+    regions[regionOfRoot[root]!]!.push(t);
   }
   // Treat contact as a second support bit. It must never connect otherwise
   // disjoint regions into a single texture covering every expression.
@@ -161,10 +161,19 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
         pieceIndices[corner++] = local[indices[3 * face + i]!]!;
     }
     const pieceTargets: IAutoMovieMeshMorphTarget[] = [];
+    const sources: number[] = [];
     if (piece % offset !== 0)
-      for (const target of regions[(piece % offset) - 1]!)
-        pieceTargets.push(restrictTarget(target, local, kept));
-    pieces.push(gatherPiece(mesh, normals, kept, pieceIndices, pieceTargets));
+      for (const t of regions[(piece % offset) - 1]!) {
+        const target: IAutoMovieMeshMorphTarget | undefined =
+          restrictTarget(targets[t]!, local, kept);
+        if (target === undefined) continue;
+        pieceTargets.push(target);
+        sources.push(t);
+      }
+    const region: IMorphRegion = gatherPiece(mesh, normals, kept, pieceIndices, pieceTargets);
+    if (sources.length > 0 && sources.length < targets.length)
+      region.sourceTargets = sources;
+    pieces.push(region);
     for (const v of kept) local[v] = -1;
   }
   return pieces;
@@ -227,7 +236,7 @@ function restrictTarget(
   target: IAutoMovieMeshMorphTarget,
   local: Int32Array,
   kept: readonly number[],
-): IAutoMovieMeshMorphTarget {
+): IAutoMovieMeshMorphTarget | undefined {
   const source: readonly number[] | null = target.indices ?? null;
   if (source === null)
     return {
@@ -236,13 +245,32 @@ function restrictTarget(
       normals: target.normals === null ? null : gather(target.normals, kept, 3),
     };
   const indices: number[] = [];
-  for (const v of source) if (local[v] !== -1) indices.push(local[v]!);
+  // Keep the identity prefix implicit until a surviving entry crosses
+  // a gap. A target retained in full needs no second index list.
+  let entries: number[] | undefined;
+  for (let k: number = 0; k < source.length; ++k) {
+    const v: number = local[source[k]!]!;
+    if (v === -1) continue;
+    if (k !== indices.length) {
+      entries ??= Array.from(
+        { length: indices.length },
+        (_: unknown, i: number): number => i,
+      );
+      entries.push(k);
+    }
+    indices.push(v);
+  }
+  if (indices.length === 0) return undefined;
   if (indices.length === source.length) return { ...target, indices };
-  // A contact boundary may divide one static morph across both pieces.
-  const entries: number[] = [];
-  source.forEach((v: number, k: number): void => {
-    if (local[v] !== -1) entries.push(k);
-  });
+  if (entries === undefined) {
+    const length: number = 3 * indices.length;
+    return {
+      ...target,
+      indices,
+      positions: target.positions.slice(0, length),
+      normals: target.normals?.slice(0, length) ?? null,
+    };
+  }
   return {
     ...target,
     indices,

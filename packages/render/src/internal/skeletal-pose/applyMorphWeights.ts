@@ -8,40 +8,32 @@ import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 
 /**
- * Write a sampled `weights` vector onto every morphable mesh under `object`.
+ * Apply a sampled node weights track in source channel order.
  *
- * The fourth node path was the last one this helper dropped in silence (#1357):
- * the artifact gate accepts a `weights` track, `resolveFrame` interpolates it
- * into its `weights` output, and the render left the mesh at whatever it
- * already had, so a committed clip that morphs a prop validated clean and
- * changed nothing on screen. Same class as `scale` before #1049.
- *
- * The vector is INDEXED, not named: entry `i` drives morph target `i`, the glTF
- * order the mesh was built or imported with. That is the only convention
- * available here, because a track addresses a node rather than a channel name,
- * and it is deliberately different from applyExpression, which drives
- * semantic ARKit/preset channels BY NAME on an expression sink.
- *
- * A mesh with no morph targets is skipped, and a vector longer than a mesh's
- * influence array writes the entries that exist: a clip authored against one
- * model must not throw when a host swaps in another, the same tolerance the
- * unresolved-node case above already has.
+ * A clip addresses a node, so each descendant geometry reads the
+ * corresponding channels from the same vector. Regional draws keep
+ * source indices in increasing order. Leave missing trailing channels
+ * at their previous values and ignore extra samples on a shorter host.
+ * Named expressions use applyExpressionMorphTargets separately.
  */
 export function applyMorphWeights(
   object: THREE.Object3D,
   value: number[],
 ): void {
   object.traverse((child: THREE.Object3D): void => {
-    const influences: number[] | undefined =
-      isMesh(child) || isLine(child) || isPoints(child)
-        ? child.morphTargetInfluences
-        : undefined;
+    if (!isMesh(child) && !isLine(child) && !isPoints(child)) return;
+    const influences: number[] | undefined = child.morphTargetInfluences;
     if (influences === undefined) return;
+    const sources: readonly number[] | undefined =
+      child.geometry.userData.automovieSourceTargets;
     const count: number = Math.min(influences.length, value.length);
     let changed: boolean = false;
     for (let i: number = 0; i < count; ++i) {
-      changed ||= influences[i] !== value[i];
-      influences[i] = value[i]!;
+      const source: number = sources?.[i] ?? i;
+      if (source >= value.length) break;
+      const weight: number = value[source]!;
+      changed ||= influences[i] !== weight;
+      influences[i] = weight;
     }
     if (!changed) return;
     if (isAutoMovieSkinnedMesh(child)) child.invalidatePose();
