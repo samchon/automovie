@@ -53,13 +53,15 @@ test("closes seeds at any second without reading the posture again", () => {
   assert.equal(reads.length, prepared);
 });
 
-test("prescribes prepared leg seeds and skips leg continuation when legsStill covers the act", () => {
+test("continues prepared leg seeds and skips leg continuation when legsStill covers the act", () => {
   const reads: number[] = [];
   const fitted: ReturnType<typeof prepareHumanLimbSeeds> = prepareHumanLimbSeeds(act(reads));
   const { near } = requireMotionValue(fitted);
   const sample = near(0.5);
-  assert.equal(sample.leftLeg?.prescribed, true);
-  assert.equal(sample.rightLeg?.prescribed, true);
+  assert.ok(sample.leftLeg !== undefined);
+  assert.equal(sample.leftLeg.prescribed, undefined);
+  assert.ok(sample.rightLeg !== undefined);
+  assert.equal(sample.rightLeg.prescribed, undefined);
   assert.equal(sample.leftArm, undefined);
   assert.equal(sample.rightArm, undefined);
 

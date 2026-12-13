@@ -62,15 +62,20 @@ export function prepareHumanLimbSeeds(
     if (limbs.rightArm !== undefined) hasRightArm = true;
     if (hasLeftLeg && hasRightLeg && hasLeftArm && hasRightArm) break;
   }
+  let extraEventPostures: Map<number, IAutoMovieMotionHumanPosture> | undefined;
   if (
     act.share !== false &&
     (!hasLeftLeg || !hasRightLeg || !hasLeftArm || !hasRightArm)
   ) {
+    const seen: Set<number> = new Set(times);
     for (let i: number = 0; i < act.events.length; ++i) {
       const eventTime: number = act.events[i]!.time;
-      if (eventTime < 0 || eventTime > act.end) continue;
-      const limbs: IAutoMovieMotionHumanPosture["limbs"] =
-        act.posture(eventTime).limbs;
+      if (eventTime < 0 || eventTime > act.end || seen.has(eventTime)) continue;
+      seen.add(eventTime);
+      const sampled: IAutoMovieMotionHumanPosture = act.posture(eventTime);
+      extraEventPostures ??= new Map();
+      extraEventPostures.set(eventTime, sampled);
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = sampled.limbs;
       if (limbs.leftLeg !== undefined) hasLeftLeg = true;
       if (limbs.rightLeg !== undefined) hasRightLeg = true;
       if (limbs.leftArm !== undefined) hasLeftArm = true;
@@ -102,11 +107,16 @@ export function prepareHumanLimbSeeds(
   if (activeArms.length !== 0 || act.share === false) {
     const solvedLimbs: readonly AutoMovieHumanLimb[] =
       activeArms.length !== 0 ? activeArms : ["leftArm", "rightArm"];
+    const readPosture: IHumanFitted["posture"] =
+      extraEventPostures === undefined
+        ? act.posture
+        : (t: number): IAutoMovieMotionHumanPosture =>
+            extraEventPostures.get(t) ?? act.posture(t);
     const solved: ReturnType<typeof trajectoryLimbSwivelsSwivels> =
       trajectoryLimbSwivelsSwivels({
         entry: entered(act, solvedLimbs),
         body: act.body,
-        posture: act.posture,
+        posture: readPosture,
         ...(act.share === false ? {} : { grid }),
         ...(legs === emptyLegs ? {} : { legSeeds: legs }),
         limbs: solvedLimbs,
@@ -115,9 +125,12 @@ export function prepareHumanLimbSeeds(
           (event: IAutoMovieMotionEvent): number => event.time,
         ),
       });
+    extraEventPostures?.clear();
     if (!solved.success) return solved;
     arms = solved.value;
     solvedWarnings = solved.warnings;
+  } else {
+    extraEventPostures?.clear();
   }
   function near(
     requested: number,
