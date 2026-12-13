@@ -1,10 +1,12 @@
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionError,
@@ -21,6 +23,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
@@ -29,6 +32,10 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareArm as auditArmTangle } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
+import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import type { IPickUpLift } from "./IPickUpLift";
 import { planCalibratedPickUpGrasp } from "./planCalibratedPickUpGrasp";
 import { resolvePickUpLift } from "./resolvePickUpLift";
@@ -263,28 +270,119 @@ export function preparePickUp(
       ];
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
+  const gripped: ReturnType<typeof gripOn> = gripOn(
+    context,
+    {
+      phases,
+      target: grip,
+      side,
+      time: "gripClosed",
+      ...(params.along === undefined ? {} : { along: params.along }),
+      ...(params.use === undefined ? {} : { use: params.use }),
+      stages,
+    },
+    context.params.use === undefined,
+    true,
+  );
+  // Escalate an obstructed direct grip approach (for example from a crossed-arm
+  // entry such as brace) to the arm-trajectory planner only when the cheap
+  // keyed reach actually clips the performer's own body.
+  if (
+    gripped.success &&
+    context.carrier === undefined &&
+    context.entry.base.kind === "standing"
+  ) {
+    const closeAt: number = phases.time("gripClosed");
+    if (closeAt > 0) {
+      const sample: ReturnType<typeof prepareHumanBeneathObservation> =
+        prepareHumanBeneathObservation(
+          AutoMovieMotionHumanAuthoring.over(context, [base, gripped.value]),
+          phases.end,
+        );
+      const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+        prepareAssembleHumanPosture(context.body);
+      const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+        context.body,
+      );
+      const mine: readonly boolean[] =
+        side === "left"
+          ? context.body.tangle.arms.left
+          : context.body.tangle.arms.right;
+      const segments: AutoMovieHumanoidBone[] = [];
+      const obstacles: AutoMovieHumanoidBone[] = [];
+      for (let index: number = 0; index < context.body.tangle.parts.length; ++index)
+        (mine[index] ? segments : obstacles).push(
+          context.body.tangle.parts[index]!.bone,
+        );
+      const tangle: ReturnType<typeof auditArmTangle> = auditArmTangle(
+        context.body,
+        side,
+        {
+          segments,
+          obstacles,
+          allowance: AutoMovieEngineFilmTolerance.SELF,
+        },
+      );
+      let obstructed: boolean = false;
+      for (const ratio of [0.25, 0.5, 0.75]) {
+        const observed: ReturnType<typeof sample> = sample(closeAt * ratio);
+        if (!observed.success) break;
+        if (
+          tangle(
+            bones(assemble(observed.value).pose),
+            undefined,
+            (degrees: number): boolean => degrees > 0,
+          ) > 0
+        ) {
+          obstructed = true;
+          break;
+        }
+      }
+      if (obstructed) {
+        const cleared: ReturnType<typeof planCalibratedPickUpGrasp> =
+          planCalibratedPickUpGrasp(context, side, liftPlan, true);
+        if (cleared.success && cleared.value !== undefined) {
+          const placed: ReturnType<typeof readHumanActionPlan> =
+            readHumanActionPlan(cleared.value, context);
+          const clearedWarnings: readonly IAutoMovieMotionError[] = [
+            ...warnings,
+            ...(cleared.warnings ?? []),
+            ...(placed.warnings ?? []),
+          ];
+          if (placed.success) {
+            const plan: typeof placed.value = placed.value;
+            const pickup: ReturnType<
+              typeof AutoMovieMotionHumanPhases.sequenceResult<"pickup">
+            > = AutoMovieMotionHumanPhases.sequenceResult(context, {
+              phases: [
+                { name: "pickup", length: plan.end, fixed: true, event: false },
+              ],
+            });
+            if (pickup.success)
+              return withContactWarnings(
+                {
+                  ...pickup,
+                  value: {
+                    phases: pickup.value,
+                    base: prepareHumanPlan(plan),
+                    parts: [],
+                    decisive: "gripClosed",
+                  },
+                },
+                { warnings: clearedWarnings },
+              );
+          }
+        }
+      }
+    }
+  }
   const value: IAutoMovieMotionHumanAuthoring.IPrepareResult = {
     phases,
     base: {
       ...base,
       defaults: [...base.defaults, ...liftPlan.defaults, loading.use],
     },
-    parts: [
-      gripOn(
-        context,
-        {
-          phases,
-          target: grip,
-          side,
-          time: "gripClosed",
-          ...(params.along === undefined ? {} : { along: params.along }),
-          ...(params.use === undefined ? {} : { use: params.use }),
-          stages,
-        },
-        context.params.use === undefined,
-        true,
-      ),
-    ],
+    parts: [gripped],
     decisive: "gripClosed",
   };
   return withContactWarnings({ ...clock, value }, { warnings: findings });

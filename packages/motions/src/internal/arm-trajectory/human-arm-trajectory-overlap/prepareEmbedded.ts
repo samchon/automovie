@@ -227,11 +227,11 @@ export function prepareEmbedded(
       fixed,
       parts,
     }: IFrameEmbeddedStatic = staticByWaypoint[k]!;
-    // A turning hand or forearm can sweep over a body corner between two
-    // samples. Keep the forward cast's spatial reserve on the reverse
-    // reading too, except at authored sites and transport endpoints.
-    const free: boolean =
-      k > 0 && k < c.n - 1 && c.sites[a]![k] === undefined;
+    // A turning hand or forearm can sweep over a non-rested body corner between
+    // two samples during both free transports and moving holds. Keep the
+    // forward cast's spatial reserve on non-rested reverse readings at every
+    // interior moving frame.
+    const free: boolean = !c.still && k > 0 && k < c.n - 1;
     const reserve: number = free ? AutoMovieEngineFilmTolerance.REFINEMENT : 0;
     const exact: (index: number) => boolean = solidAt(k);
     // Each external solid's convex distance to each of the arm's shapes.
@@ -381,7 +381,7 @@ export function prepareEmbedded(
             out[places[row + j]!];
           const depth: number = c.inside(a, k, i, j);
           const allowance: number =
-            free && depth < 0 ? Math.min(0, depth + reserve) : depth;
+            !rested && free && depth < 0 ? Math.min(0, depth + reserve) : depth;
 
           // Bounded as `deepest`: the bounding sphere and the hull's box
           // bound the distance from below, and a corner they show no deeper

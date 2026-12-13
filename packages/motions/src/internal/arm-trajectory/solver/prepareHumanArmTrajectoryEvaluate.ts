@@ -170,7 +170,7 @@ export function prepareHumanArmTrajectoryEvaluate(
       const deepestAt = humanArmTrajectoryPairsPrepareDeepest(
         c,
         a,
-        cut,
+        native ? Math.max(cut, HUMAN_ARM_TRAJECTORY_CHECK) : cut,
         readInnerIndices,
       );
       const embeddedAt = prepareEmbedded(c, a, cut, readInnerIndices);

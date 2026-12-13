@@ -25,6 +25,7 @@ export function planCalibratedPickUpGrasp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
   side: AutoMovieHumanSide,
   lift: IPickUpLift,
+  clearSelf: boolean = false,
 ): ReturnType<typeof planPickUpGrasp> {
   const { params, entry }: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams> = context;
   if (
@@ -70,6 +71,12 @@ export function planCalibratedPickUpGrasp(
   const warnings: readonly IAutoMovieMotionError[] = [...(material.warnings ?? []), ...(target.warnings ?? [])];
   if (Math.abs(target.value.width - 2 * prop.shapes[0].radius) >= 1e-8)
     return { success: true, value: undefined, ...(warnings.length === 0 ? {} : { warnings }) };
-  const plan: ReturnType<typeof planPickUpGrasp> = planPickUpGrasp(context, side, lift, { type: "stationary", target: target.value });
+  const plan: ReturnType<typeof planPickUpGrasp> = planPickUpGrasp(
+    context,
+    side,
+    lift,
+    { type: "stationary", target: target.value },
+    clearSelf,
+  );
   return warnings.length === 0 ? plan : { ...plan, warnings: [...warnings, ...(plan.warnings ?? [])] };
 }

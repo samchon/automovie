@@ -556,9 +556,9 @@ export function recourse(
         const liveGripWrist: boolean =
           !fixedWrist &&
           goal.track === "live" &&
+          leaveTime > reachTime &&
           goal.effector.type === "hand" &&
-          goal.effector.surface !== undefined &&
-          goal.effector.surface !== "wrist";
+          goal.effector.surface === "grip";
         const wrist: ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>> | undefined =
           fixedWrist || liveGripWrist
             ? observeHumanReach(trajectory.read, posture, sampleTime)

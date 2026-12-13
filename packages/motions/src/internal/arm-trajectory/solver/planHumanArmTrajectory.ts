@@ -223,17 +223,16 @@ export function planHumanArmTrajectory(
     if (path.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
       return solved(solvedAt(path.x));
     // Try closed-form TOPP-RA transport retiming first when it can satisfy
-    // the pace bound within the existing span (zero SQP solves on clear
-    // gestures and reaches). Fall back to local pace repair only when TOPP-RA
-    // cannot fit the existing geometric path inside the span.
+    // the pace bound within the existing span without introducing placement
+    // obstructions (zero SQP solves on clear gestures and reaches). Fall back
+    // to local pace repair on the already-clear path before escalating.
     const retimed: IHumanArmTrajectoryTransports =
       prepareHumanArmTrajectoryTransports(fine)(path);
+    let retimedEvaluation: IHumanArmTrajectoryModelEvaluation | undefined;
     if (retimed.success && retimed.ratio <= 1 && retimed.x !== path.x) {
-      const evaluation: IHumanArmTrajectoryModelEvaluation = evaluate(retimed.x);
-      if (evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
+      retimedEvaluation = evaluate(retimed.x);
+      if (retimedEvaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
         return solved(solvedAt(retimed.x));
-      if (evaluation.placement.value > HUMAN_ARM_TRAJECTORY_TOLERANCE)
-        return { x: retimed.x, evaluation };
     }
     // A fixed cue has no later clock. A free layout can also remove a
     // local speed peak without stretching the whole action. Once we have
@@ -260,7 +259,10 @@ export function planHumanArmTrajectory(
     }
     if (!retimed.success) return slower(path);
     if (retimed.ratio > 1) return slower(path, span * retimed.ratio);
-    return slower(path);
+    if (retimedEvaluation === undefined) return slower(path);
+    if (retimedEvaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
+      return slower({ x: retimed.x, evaluation: retimedEvaluation });
+    return { x: retimed.x, evaluation: retimedEvaluation };
   }
   if (initialEvaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
     // A fixed cue cannot move in time. A detour between authored knots
