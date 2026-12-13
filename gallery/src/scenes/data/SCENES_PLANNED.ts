@@ -28,6 +28,7 @@ import { SCENE_LINE_VOLLEY } from "./SCENE_LINE_VOLLEY";
 import { SCENE_MOUNTED_ARCHERY } from "./SCENE_MOUNTED_ARCHERY";
 import { SCENE_SHOVE_AND_TOPPLE } from "./SCENE_SHOVE_AND_TOPPLE";
 import { SCENE_SIEGE } from "./SCENE_SIEGE";
+import { SCENE_THROWING_WEAPONS } from "./SCENE_THROWING_WEAPONS";
 import { SCENE_TUG_OF_WAR } from "./SCENE_TUG_OF_WAR";
 import { TAKE_OFF } from "./TAKE_OFF";
 
@@ -39,7 +40,6 @@ const {
   mutual,
   object,
   person,
-  planned,
   scene,
   seat,
   sheathed,
@@ -587,20 +587,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
   SCENE_CHARIOT_DRIVE,
   SCENE_CHARIOT,
   rowing(),
-  planned(
-    {
-      id: "throwing-weapons",
-      title: "Throwing weapons",
-      summary:
-        "A javelin, a spear, a knife, a grenade, a stone and a sling, each thrown and flying to its mark.",
-      setting: "combat",
-      needs: [4955],
-    },
-    {
-      cast: "four throwers; a javelin, a spear, a knife, a grenade, a stone, a sling",
-      pieces: "throws that launch a prop, and its flight",
-    },
-  ),
+  SCENE_THROWING_WEAPONS,
   SCENE_BREAKAWAY,
   scene(
     {
