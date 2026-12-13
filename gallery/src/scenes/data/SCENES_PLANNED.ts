@@ -24,6 +24,7 @@ import { SCENE_CHARIOT_DRIVE } from "./SCENE_CHARIOT_DRIVE";
 import { SCENE_CLOTH_AND_ROPE } from "./SCENE_CLOTH_AND_ROPE";
 import { SCENE_COLUMN_TO_SQUARE } from "./SCENE_COLUMN_TO_SQUARE";
 import { SCENE_FINGERS } from "./SCENE_FINGERS";
+import { SCENE_LINE_VOLLEY } from "./SCENE_LINE_VOLLEY";
 import { SCENE_MOUNTED_ARCHERY } from "./SCENE_MOUNTED_ARCHERY";
 import { SCENE_SHOVE_AND_TOPPLE } from "./SCENE_SHOVE_AND_TOPPLE";
 import { SCENE_SIEGE } from "./SCENE_SIEGE";
@@ -414,21 +415,7 @@ function heard(): SceneBuild.Action {
  * #4948). Each becomes a composed record when its commands land.
  */
 export const SCENES_PLANNED: readonly IScene[] = [
-  planned(
-    {
-      id: "line-volley",
-      title: "Line volley, elite against militia",
-      summary:
-        "A battalion marches in step to the drum, halts, makes ready, presents and fires: tight for the elite, ragged for the militia, five misfires chosen by the seed.",
-      setting: "troops",
-      needs: [4949],
-    },
-    {
-      cast: "120 soldiers, an officer and a drummer; muskets",
-      pieces:
-        "ensemble, line formation, drum cadence, command track with drawn latency, make ready, present, fire",
-    },
-  ),
+  SCENE_LINE_VOLLEY,
   SCENE_COLUMN_TO_SQUARE,
   scene(
     {

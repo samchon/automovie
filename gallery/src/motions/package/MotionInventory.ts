@@ -470,6 +470,12 @@ export namespace MotionInventory {
       fire: "fire",
       surrender: "surrender",
     },
+    AutoMovieMotionHumanRifle: {
+      makeReady: "makeReady",
+      presentRifle: "presentRifle",
+      fireRifle: "fireRifle",
+      misfireRifle: "misfireRifle",
+    },
     AutoMovieMotionHumanFloor: {
       crawlDown: "crawlDown",
       crawl: "crawl",

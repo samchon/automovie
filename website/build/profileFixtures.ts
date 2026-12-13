@@ -391,5 +391,28 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     objects: [gunObj],
     mutuals: [],
   });
+
+  const rifleTarget: IAutoMovieMotionTarget = { kind: "point", frame: "world", at: { x: 0, y: 1.45, z: 10 } };
+  const rifleObj = object("rifle", "createStagePercussionRifle", undefined, -0.18, 0.02, 0, 0.98);
+  const pickRifle = act("pickUp", {
+    prop: "rifle",
+    handle: "grip",
+    hand: "right",
+    lift: 0,
+    use: { tip: "muzzle", line: "forearm" },
+  });
+  for (const action of [
+    act("makeReady", { rifle: "rifle", hand: "right", target: rifleTarget, hold: 0.4 }),
+    act("presentRifle", { rifle: "rifle", hand: "right", target: rifleTarget, hold: 0.5 }),
+    act("fireRifle", { rifle: "rifle", hand: "right", target: rifleTarget, outcome: "fire" }),
+    act("misfireRifle", { rifle: "rifle", hand: "right", target: rifleTarget }),
+  ])
+    fixtures.set(action.name, {
+      version: 3,
+      seed: action.name,
+      performers: [person("a", "m1", 0, 0, 0, [pickRifle, action])],
+      objects: [rifleObj],
+      mutuals: [],
+    });
   return fixtures;
 }
