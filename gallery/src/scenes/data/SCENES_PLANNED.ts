@@ -950,7 +950,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
         act("floating", { cycles: 2, water: WATER }),
       ]),
       person("vic", "m1", 0.6, 0, 0, [
-        act("treadWater", { cycles: 2, water: WATER }),
+        // Start on the surface. Later in-place strokes inherit immersion.
+        act("swim", { kind: "treadWater", count: 2, water: WATER }),
         act("floating", { cycles: 3, water: WATER }),
         act("treadWater", { cycles: 1, water: WATER }),
       ]),
@@ -1448,7 +1449,7 @@ function dinner(): IScene {
       ]),
       person("dee", "f2", 0.36, 0.63, 180, [
         act("everydaySit", { seat: seat("seatD"), hold: 0.6 }),
-        act("pickUp", { prop: "mug", handle: "handle" }),
+        act("pickUp", { prop: "mug", handle: "handle", use: SceneBuild.DRINK_USE }),
         act("handToFace", { kind: "drink", prop: "mug", strokeSeconds: 1.71, hold: 0 }),
         act("putDown", { prop: "mug", to: { x: 0.27, y: table, z: 0.27 } }),
       ]),
@@ -1466,7 +1467,7 @@ function dinner(): IScene {
         rotation: ready.rotation,
       },
       object("morsel", "createFoodPortion", "morsel", morsel.x, morsel.z, 0, morsel.y),
-      object("mug", "createDrinkware", "mug", 0.27, 0.27, 180, table),
+      object("mug", "createDrinkware", "mug", 0.27, 0.27, 0, table),
       object("lamp", "createLight", "tableLamp", 0.46, 0.02, 0, table),
     ],
   );

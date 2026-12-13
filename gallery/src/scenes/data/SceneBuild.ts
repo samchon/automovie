@@ -146,6 +146,13 @@ export namespace SceneBuild {
     };
   }
 
+  /** Keep the mug upright and admit the grip with its lip at the mouth. */
+  export const DRINK_USE: IAutoMovieMotionHumanGraspUse.IUse = {
+    tip: "lip",
+    at: "mouth",
+    line: "square",
+  };
+
   /**
    * How a blade is taken up for its use, as the package's own blade tests take
    * it: its point the working tip, its line rising across the palm as a cutting

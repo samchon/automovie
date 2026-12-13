@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionTarget } from "@automovie/interface";
+import type { IAutoMovieMotionTarget, IAutoMovieVector3 } from "@automovie/interface";
 import type {
   AutoMovieMotionHumanReaction,
   AutoMovieMotionHumanSeatedTransitions,
@@ -13,6 +13,10 @@ const { act, at, object, person, scene, seat, to, worn }: typeof SceneBuild =
 
 /** A dining table's top above the floor, metres: the middle of its band. */
 const DINING_TOP: number = 0.736;
+
+/** Each diner returns the mug to its place on the right of the setting. */
+const ANA_MUG: IAutoMovieVector3 = { x: -0.45, y: DINING_TOP, z: 1.62 };
+const BEN_MUG: IAutoMovieVector3 = { x: 0.45, y: DINING_TOP, z: 1.38 };
 
 /** A desk's top above the floor, metres: the middle of its band. */
 const DESK_TOP: number = 0.74;
@@ -158,11 +162,11 @@ export const SCENES_DAILY: readonly IScene[] = [
     [
       person("ana", "f1", -0.66, 1.5, 90, [
         act("everydaySit", { seat: seat("chairA"), hold: 1 }),
-        act("pickUp", { prop: "mugA", handle: "handle" }),
+        act("pickUp", { prop: "mugA", handle: "handle", use: SceneBuild.DRINK_USE }),
         act("handToFace", { kind: "drink", prop: "mugA", strokeSeconds: 1.71, hold: 0 }),
         act("putDown", {
           prop: "mugA",
-          to: { x: -0.45, y: DINING_TOP, z: 1.62 },
+          to: ANA_MUG,
         }),
         act("gesture", { kind: "nod" }),
         act("handOnHeart"),
@@ -170,11 +174,11 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("ben", "m1", 0.66, 1.5, 270, [
         act("everydaySit", { seat: seat("chairB"), hold: 1 }),
         act("checkPhone", { hold: 2 }),
-        act("pickUp", { prop: "mugB", handle: "handle" }),
+        act("pickUp", { prop: "mugB", handle: "handle", use: SceneBuild.DRINK_USE }),
         act("handToFace", { kind: "drink", prop: "mugB", strokeSeconds: 1.71, hold: 0 }),
         act("putDown", {
           prop: "mugB",
-          to: { x: 0.45, y: DINING_TOP, z: 1.38 },
+          to: BEN_MUG,
         }),
       ]),
       person("cal", "m2", 3, -1, 0, [
@@ -187,8 +191,9 @@ export const SCENES_DAILY: readonly IScene[] = [
       object("table", "createTable", "dining", 0, 1.5),
       object("chairA", "createSeat", "dining", -0.9, 1.5, 90),
       object("chairB", "createSeat", "dining", 0.9, 1.5, 270),
-      object("mugA", "createDrinkware", "mug", -0.45, 1.5, 180, DINING_TOP),
-      object("mugB", "createDrinkware", "mug", 0.45, 1.5, 0, DINING_TOP),
+      // The +Z lip faces the diner and the +X handle opens to the right.
+      object("mugA", "createDrinkware", "mug", ANA_MUG.x, ANA_MUG.z, 270, ANA_MUG.y),
+      object("mugB", "createDrinkware", "mug", BEN_MUG.x, BEN_MUG.z, 90, BEN_MUG.y),
     ],
   ),
   scene(
