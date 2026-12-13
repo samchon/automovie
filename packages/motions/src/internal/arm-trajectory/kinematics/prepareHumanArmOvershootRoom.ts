@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanShapeFraming } from "../../pose-clearance/prepareHumanShapeFraming";
+import { type prepareHumanArmObstacleShapes, prepareObstacleShape } from "./prepareHumanArmObstacleShapes";
 import type { IHumanArmOvershootRoom } from "./IHumanArmOvershootRoom";
 import type { IHumanArmOvershootRoomShape } from "./IHumanArmOvershootRoomShape";
 
@@ -18,12 +18,14 @@ import type { IHumanArmOvershootRoomShape } from "./IHumanArmOvershootRoomShape"
  * Parameter others: Another body's colliders the wrist has no goal on.
  * Parameter rests: Another body's colliders the goal lays the hand on.
  * Parameter side: The arm.
+ * Parameter readers: Shape-local readers of the fixed body profile.
  * Returns: The reader of the room at the trunk's colliders.
  */
 export function prepareHumanArmOvershootRoom(
   others: readonly IAutoMovieMotionHumanColliders.IFramed[],
   rests: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   side: AutoMovieHumanSide,
+  readers?: ReturnType<typeof prepareHumanArmObstacleShapes>,
 ): (
   shapes: readonly IAutoMovieMotionHumanColliders.IPlaced[],
 ) => IHumanArmOvershootRoom {
@@ -59,7 +61,7 @@ export function prepareHumanArmOvershootRoom(
           ? { x: 0, y: 0, z: 0 }
           : AutoMovieEngineQuaternion.rotateVector(chest.pose.rotation, out),
       present,
-      shapes: [...framed(shapes, false, false), ...beside],
+      shapes: [...framed(shapes, false, false, readers), ...beside],
     };
   };
 }
@@ -71,6 +73,7 @@ function framed(
   segments: readonly IAutoMovieMotionHumanColliders.IFramed[],
   free: boolean,
   rest: boolean,
+  readers?: ReturnType<typeof prepareHumanArmObstacleShapes>,
 ): IHumanArmOvershootRoomShape[] {
   return segments.flatMap(
     (
@@ -79,13 +82,18 @@ function framed(
       segment.shapes.map(
         (
           shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-        ): IHumanArmOvershootRoomShape => ({
-          pose: segment.pose,
-          shape,
-          free,
-          rest,
-          framed: prepareHumanShapeFraming(shape)(segment.pose),
-        }),
+        ): IHumanArmOvershootRoomShape => {
+          const model: ReturnType<typeof prepareObstacleShape> =
+            readers?.get(shape) ?? prepareObstacleShape(shape);
+          return {
+            pose: segment.pose,
+            shape,
+            free,
+            rest,
+            framed: model.frame(segment.pose),
+            distance: model.distance(segment.pose),
+          };
+        },
       ),
   );
 }

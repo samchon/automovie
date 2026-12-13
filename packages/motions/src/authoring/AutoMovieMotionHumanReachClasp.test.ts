@@ -16,6 +16,7 @@ import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 
@@ -156,7 +157,7 @@ describe("AutoMovieMotionHumanReach.openPalmReturn clasp", () => {
     const relax: number = phases.time("relax");
     for (const t of [ready, relax])
       assert.ok(
-        vclose(palm(t), frame.position, 0.005),
+        vclose(palm(t), frame.position, AutoMovieEngineFilmTolerance.SITE),
         `palm on the target at ${t} s: ${JSON.stringify(palm(t))}`,
       );
     const peak: number = Math.sin((3 * Math.PI) / 8) ** 2 * amplitude;
@@ -199,7 +200,10 @@ describe("AutoMovieMotionHumanReach.openPalmReturn clasp", () => {
       const site: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint({
         position: wrist.worldPosition, rotation: wrist.worldRotation,
       })(body.surfaces.sockets.palmRight.point);
-      assert.ok(vclose(site, frame.position, 0.005), `palm at rest at ${t}`);
+      assert.ok(
+        vclose(site, frame.position, AutoMovieEngineFilmTolerance.SITE),
+        `palm at rest at ${t}`,
+      );
       assert.ok(nclose(held.joints.rightIndexProximal![0], 40, 1e-6));
     }
     for (const invalid of [

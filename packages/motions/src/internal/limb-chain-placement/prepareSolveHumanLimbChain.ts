@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmObstacles } from "../arm-clearance/HumanArmClearance";
+import { prepareHumanArmObstacleShapes } from "../arm-trajectory/kinematics/prepareHumanArmObstacleShapes";
 import { prepareHumanArmOvershoot } from "../arm-trajectory/kinematics/prepareHumanArmOvershoot";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
@@ -70,6 +71,8 @@ export function prepareSolveHumanLimbChain(
   const fit = prepareHumanLimbFit(body, chain);
   const pass = preparePass(policy, arm);
   const contact = prepareFitHumanLimbContact(side, !arm);
+  const readers: ReturnType<typeof prepareHumanArmObstacleShapes> | undefined =
+    arm ? prepareHumanArmObstacleShapes(body, side) : undefined;
   const aloneObstacles = arm ? prepareHumanArmObstacles(body, []) : undefined;
   const besideObstacles = arm
     ? prepareHumanArmObstacles(body, [side === "left" ? "right" : "left"])
@@ -118,6 +121,7 @@ export function prepareSolveHumanLimbChain(
                 ],
             true,
             goal.rests ?? [],
+            readers,
           )(trunk, rival, goal.bend);
     const fitter: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace =
       // The chain is placed under this pose from the frame of its root's

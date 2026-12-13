@@ -1,7 +1,7 @@
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -14,6 +14,7 @@ import type { IHumanShapeFramingFramed } from "../../pose-clearance/IHumanShapeF
 import { prepareHumanShapeFramingBeyond } from "../../pose-clearance/prepareHumanShapeFramingBeyond";
 import type { IHumanArmOvershootRoom } from "./IHumanArmOvershootRoom";
 import type { IHumanArmOvershootRoomShape } from "./IHumanArmOvershootRoomShape";
+import type { prepareHumanArmObstacleShapes } from "./prepareHumanArmObstacleShapes";
 import { prepareHumanArmOvershootRoom } from "./prepareHumanArmOvershootRoom";
 
 /**
@@ -30,6 +31,7 @@ import { prepareHumanArmOvershootRoom } from "./prepareHumanArmOvershootRoom";
  * depth in the trunk's shapes; a carried arm between its ends has none.
  * Parameter rests: Placed colliders of another body the goal lays the hand on (the
  * partner's segment a palm rests on); none when absent.
+ * Parameter readers: Profile geometry bound for repeated limb placements.
  * Returns: The reader at the trunk's placed colliders, the world point the other
  * arm's goal will put its wrist at, while that arm is still to be fitted (the
  * plane keeps that arm's room only when it lies on this arm's side; absent, the
@@ -45,13 +47,14 @@ export function prepareHumanArmOvershoot(
   others: readonly IAutoMovieMotionHumanColliders.IFramed[] = [],
   goal: boolean = true,
   rests: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
+  readers?: ReturnType<typeof prepareHumanArmObstacleShapes>,
 ): (
   shapes: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   rival?: IAutoMovieVector3,
   hint?: IAutoMovieVector3,
 ) => (elbow: IAutoMovieVector3, wrist: IAutoMovieVector3) => number {
   const roomOf: ReturnType<typeof prepareHumanArmOvershootRoom> =
-    prepareHumanArmOvershootRoom(others, rests, side);
+    prepareHumanArmOvershootRoom(others, rests, side, readers);
   const radius: number = body.measure.forearmRadius;
   const upperArm: number = body.measure.upperArm;
   const samples: ISample[] = Array.from(
@@ -148,9 +151,7 @@ function prepareCandidates(
   const shapes: readonly IShapeReader[] = room.shapes.map(
     (shape: IHumanArmOvershootRoomShape): IShapeReader => ({
       shape,
-      distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(
-        shape.pose,
-      ),
+      distance: shape.distance,
       beyond: prepareHumanShapeFramingBeyond(shape.framed),
     }),
   );

@@ -150,14 +150,17 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
     body,
     humanHandFrameBones(body, side, "palm"),
   );
+  // A clasp closes around the anatomical site. Only a flat strike bears
+  // against a support plane through the heel of the hand.
+  const contactShape: "flat" | "relaxed" = clasp === undefined ? "flat" : "relaxed";
   const palm: ReturnType<typeof humanHandPreparePoint> =
-    humanHandPreparePoint(body, side, "palm", "flat");
+    humanHandPreparePoint(body, side, "palm", contactShape);
   const flattened: IAutoMoviePose = assemble(flat).pose;
   /** The arm's angles with the open palm on a target, refused beyond reach. */
   function fitAt(target: IAutoMovieRigidTransform, axis: string): IAutoMovieResult<Joints, IAutoMovieMotionError, null> {
     const planned: ReturnType<typeof prepareHumanReachTrajectoryArmResult> = prepareHumanReachTrajectoryArmResult(context, {
       side,
-      shape: "flat",
+      shape: contactShape,
       goal: {
         effector: { type: "hand", side, surface: "palm" },
         target: { type: "world", transform: target },
