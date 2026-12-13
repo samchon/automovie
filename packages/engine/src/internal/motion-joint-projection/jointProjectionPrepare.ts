@@ -527,6 +527,12 @@ export function jointProjectionPrepare(
               props,
               liveClamp,
               requested,
+              MODULE_DOT_SCRATCH[0]!,
+              MODULE_DOT_SCRATCH[1]!,
+              MODULE_DOT_SCRATCH[2]!,
+              MODULE_DOT_SCRATCH[3]!,
+              refRig0,
+              refRig1,
             );
           }
         } finally {

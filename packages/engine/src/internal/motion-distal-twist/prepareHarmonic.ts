@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { Harmonic } from "./Harmonic";
 import type { IHarmonic } from "./IHarmonic";
 
@@ -13,14 +12,26 @@ import type { IHarmonic } from "./IHarmonic";
 export function prepareHarmonic(
   u: IAutoMovieVector3,
 ): (n: IAutoMovieVector3) => IHarmonic {
+  const ux: number = u.x;
+  const uy: number = u.y;
+  const uz: number = u.z;
   return (n: IAutoMovieVector3): IHarmonic => {
-    const axial: number = AutoMovieEngineVector3.dot(n, u);
+    const nx: number = n.x;
+    const ny: number = n.y;
+    const nz: number = n.z;
+    const axial: number = nx * ux + ny * uy + nz * uz;
     return (x: IAutoMovieVector3): Harmonic => {
-      const along: number = axial * AutoMovieEngineVector3.dot(u, x);
+      const xx: number = x.x;
+      const xy: number = x.y;
+      const xz: number = x.z;
+      const along: number = axial * (ux * xx + uy * xy + uz * xz);
+      const cx: number = uy * xz - uz * xy;
+      const cy: number = uz * xx - ux * xz;
+      const cz: number = ux * xy - uy * xx;
       return [
         along,
-        AutoMovieEngineVector3.dot(n, x) - along,
-        -AutoMovieEngineVector3.dot(n, AutoMovieEngineVector3.cross(u, x)),
+        nx * xx + ny * xy + nz * xz - along,
+        -(nx * cx + ny * cy + nz * cz),
       ];
     };
   };

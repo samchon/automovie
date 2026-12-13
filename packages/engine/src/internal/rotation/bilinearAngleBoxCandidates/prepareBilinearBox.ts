@@ -127,6 +127,149 @@ export function prepareBilinearBox(
     };
   }
 
+  if (
+    tightX &&
+    tightY &&
+    xMin < xMax &&
+    yMin < yMax &&
+    xMax - xMin < 180 &&
+    yMax - yMin < 180 &&
+    Math.abs(xMin) <= 1024 &&
+    Math.abs(xMax) <= 1024 &&
+    Math.abs(yMin) <= 1024 &&
+    Math.abs(yMax) <= 1024
+  ) {
+    // Specialized narrow-span 2-DOF box (all anatomical human 2-DOF joints):
+    // spans < 180 deg guarantee xMin, xMax, yMin, yMax, anchorX, anchorY lift
+    // to themselves without modular shifting, and corners are mutually distinct.
+    const x0Cos: number = xEnds[0]!.cosine;
+    const x0Sin: number = xEnds[0]!.sine;
+    const x1Cos: number = xEnds[1]!.cosine;
+    const x1Sin: number = xEnds[1]!.sine;
+    const y0Cos: number = yEnds[0]!.cosine;
+    const y0Sin: number = yEnds[0]!.sine;
+    const y1Cos: number = yEnds[1]!.cosine;
+    const y1Sin: number = yEnds[1]!.sine;
+    return (
+      m00: number,
+      m01: number,
+      m10: number,
+      m11: number,
+      referenceX: number,
+      referenceY: number,
+      into?: number[],
+    ): number[] | null => {
+      const anchorX: number =
+        referenceX < xMin ? xMin : referenceX > xMax ? xMax : referenceX;
+      const anchorY: number =
+        referenceY < yMin ? yMin : referenceY > yMax ? yMax : referenceY;
+      const points: number[] = into ?? [];
+      points.length = 0;
+      points.push(anchorX, anchorY);
+      const scale: number = Math.max(
+        Math.abs(m00),
+        Math.abs(m01),
+        Math.abs(m10),
+        Math.abs(m11),
+      );
+      if (scale === 0) return points;
+      const invScale: number = 1 / scale;
+      const a: number = m00 * invScale;
+      const b: number = m01 * invScale;
+      const c: number = m10 * invScale;
+      const d: number = m11 * invScale;
+
+      const rotationPhase: number = Math.atan2(c - b, a + d);
+      const reflectionPhase: number = Math.atan2(c + b, a - d);
+      const svdX: number | null = liftTightX(
+        anchorX,
+        (rotationPhase + reflectionPhase) * RAD2DEG,
+      );
+      if (svdX !== null) {
+        const svdY: number | null = liftTightY(
+          anchorY,
+          (reflectionPhase - rotationPhase) * RAD2DEG,
+        );
+        if (svdY !== null && (svdX !== anchorX || svdY !== anchorY))
+          points.push(svdX, svdY);
+      }
+
+      // Four mutually distinct corners: only check against existing 1-2 entries.
+      const preCornerLen: number = points.length;
+      if (
+        (xMin !== anchorX || yMin !== anchorY) &&
+        (preCornerLen === 2 || xMin !== points[2] || yMin !== points[3])
+      )
+        points.push(xMin, yMin);
+      if (
+        (xMin !== anchorX || yMax !== anchorY) &&
+        (preCornerLen === 2 || xMin !== points[2] || yMax !== points[3])
+      )
+        points.push(xMin, yMax);
+      if (
+        (xMax !== anchorX || yMin !== anchorY) &&
+        (preCornerLen === 2 || xMax !== points[2] || yMin !== points[3])
+      )
+        points.push(xMax, yMin);
+      if (
+        (xMax !== anchorX || yMax !== anchorY) &&
+        (preCornerLen === 2 || xMax !== points[2] || yMax !== points[3])
+      )
+        points.push(xMax, yMax);
+
+      // x = xMin boundary
+      let A: number = a * x0Cos + c * x0Sin;
+      let B: number = b * x0Cos + d * x0Sin;
+      if (A !== 0 || B !== 0)
+        appendTightPair(
+          points,
+          xMin,
+          liftTightY(anchorY, 2 * Math.atan2(B, A) * RAD2DEG),
+        );
+      appendTightPair(points, xMin, anchorY);
+
+      // x = xMax boundary
+      A = a * x1Cos + c * x1Sin;
+      B = b * x1Cos + d * x1Sin;
+      if (A !== 0 || B !== 0)
+        appendTightPair(
+          points,
+          xMax,
+          liftTightY(anchorY, 2 * Math.atan2(B, A) * RAD2DEG),
+        );
+      appendTightPair(points, xMax, anchorY);
+
+      // y = yMin boundary
+      A = a * y0Cos + b * y0Sin;
+      B = c * y0Cos + d * y0Sin;
+      if (A !== 0 || B !== 0)
+        appendTightPair(
+          points,
+          liftTightX(anchorX, 2 * Math.atan2(B, A) * RAD2DEG),
+          yMin,
+        );
+      appendTightPair(points, anchorX, yMin);
+
+      // y = yMax boundary
+      A = a * y1Cos + b * y1Sin;
+      B = c * y1Cos + d * y1Sin;
+      if (A !== 0 || B !== 0)
+        appendTightPair(
+          points,
+          liftTightX(anchorX, 2 * Math.atan2(B, A) * RAD2DEG),
+          yMax,
+        );
+      appendTightPair(points, anchorX, yMax);
+
+      if (
+        !appendTightFamily(points, 1, rotMin, rotMax, anchorX, anchorY, rotationPhase) ||
+        !appendTightFamily(points, -1, refMin, refMax, anchorX, anchorY, reflectionPhase)
+      )
+        return null;
+      return points;
+    };
+  }
+
   if (tightX && tightY) {
     return (
       m00: number,

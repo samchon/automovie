@@ -41,6 +41,11 @@ interface IScoreScratch {
   value: Float64Array;
   error: Float64Array;
   distance: Float64Array;
+  screenF: Float64Array;
+  screenA: Float64Array;
+  screenT: Float64Array;
+  screenNull: Uint8Array;
+  screenApprox: Float64Array;
   qBuf: Float64Array;
   bones: AutoMovieHumanoidBone[] | undefined;
   joints: (IAutoMovieJointPose | undefined)[] | undefined;
@@ -60,6 +65,11 @@ function createScratch(capacity: number): IScoreScratch {
     value: new Float64Array(capacity),
     error: new Float64Array(capacity),
     distance: new Float64Array(capacity),
+    screenF: new Float64Array(capacity),
+    screenA: new Float64Array(capacity),
+    screenT: new Float64Array(capacity),
+    screenNull: new Uint8Array(capacity),
+    screenApprox: new Float64Array(capacity),
     qBuf: new Float64Array(4),
     bones: undefined,
     joints: undefined,
@@ -69,8 +79,10 @@ function createScratch(capacity: number): IScoreScratch {
 let sharedScratch: IScoreScratch = createScratch(32);
 let sharedBusy: boolean = false;
 
+const HALF_DEG2RAD: number = DEG2RAD * 0.5;
 const ONE_MINUS_GAMMA: number = 1 - GAMMA;
 const ERROR_FLOOR: number = 4 * Number.MIN_VALUE;
+const SCREEN_MARGIN: number = 1e-9;
 
 /**
  * Rank the analytic box projector's admitted candidates under the
@@ -274,13 +286,26 @@ export function prepareJointProjectionScores(
     return trigCache;
   }
 
-  // Cached rig-angle box endpoints per composition axis for pinning slots A/B.
+  // Cached rig-angle box endpoints per composition axis for pinning slots A/B,
+  // plus precomputed half-angle cos/sin for mobile axes 0 and 1 (bilinear screen).
   let b1Min: number = NaN;
   let b1Max: number = NaN;
   let b2Min: number = NaN;
   let b2Max: number = NaN;
   let b3Min: number = NaN;
   let b3Max: number = NaN;
+  let m0Min: number = NaN;
+  let m0Max: number = NaN;
+  let m0MinCos: number = 1;
+  let m0MinSin: number = 0;
+  let m0MaxCos: number = 1;
+  let m0MaxSin: number = 0;
+  let m1Min: number = NaN;
+  let m1Max: number = NaN;
+  let m1MinCos: number = 1;
+  let m1MinSin: number = 0;
+  let m1MaxCos: number = 1;
+  let m1MaxSin: number = 0;
 
   // Cached unpacked native box clamp metadata keyed by liveClamp identity.
   let cachedClamp: IJointClamp | undefined;
@@ -361,6 +386,33 @@ export function prepareJointProjectionScores(
         b2Max = order === 1 ? rfMax : raMax;
         b3Min = order === 2 ? rfMin : rtMin;
         b3Max = order === 2 ? rfMax : rtMax;
+
+        const r0a: number = slot0 === 0 ? rfMin : slot0 === 1 ? raMin : rtMin;
+        const r0b: number = slot0 === 0 ? rfMax : slot0 === 1 ? raMax : rtMax;
+        m0Min = r0a <= r0b ? r0a : r0b;
+        m0Max = r0a <= r0b ? r0b : r0a;
+        if (Number.isFinite(m0Min)) {
+          m0MinCos = Math.cos(m0Min * HALF_DEG2RAD);
+          m0MinSin = Math.sin(m0Min * HALF_DEG2RAD);
+        }
+        if (Number.isFinite(m0Max)) {
+          m0MaxCos = Math.cos(m0Max * HALF_DEG2RAD);
+          m0MaxSin = Math.sin(m0Max * HALF_DEG2RAD);
+        }
+        if (hasSecond) {
+          const r1a: number = slot1 === 0 ? rfMin : slot1 === 1 ? raMin : rtMin;
+          const r1b: number = slot1 === 0 ? rfMax : slot1 === 1 ? raMax : rtMax;
+          m1Min = r1a <= r1b ? r1a : r1b;
+          m1Max = r1a <= r1b ? r1b : r1a;
+          if (Number.isFinite(m1Min)) {
+            m1MinCos = Math.cos(m1Min * HALF_DEG2RAD);
+            m1MinSin = Math.sin(m1Min * HALF_DEG2RAD);
+          }
+          if (Number.isFinite(m1Max)) {
+            m1MaxCos = Math.cos(m1Max * HALF_DEG2RAD);
+            m1MaxSin = Math.sin(m1Max * HALF_DEG2RAD);
+          }
+        }
       }
       return;
     }
@@ -961,6 +1013,12 @@ export function prepareJointProjectionScores(
     initialNative: boolean,
     admitFn: IJointProjectionClamp["admit"] | undefined,
     requested: boolean,
+    m00?: number,
+    m01?: number,
+    m10?: number,
+    m11?: number,
+    refRig0?: number,
+    refRig1?: number,
   ): IJointProjectionEvaluation {
     const maxCandidates: number = 1 + (pairs.length >> 1);
     let buf: IScoreScratch;
@@ -981,6 +1039,377 @@ export function prepareJointProjectionScores(
     const origin1: number = hasSecond
       ? ((slot1 === 0 ? refF : slot1 === 1 ? refA : refT) ?? zero1)
       : 0;
+
+    // Two-stage bilinear screening fast path: when the bilinear dot matrix M
+    // is supplied for unit clinical axes and a plain box clamp without flexed
+    // ceilings, evaluate |c0*(m00*c1 + m01*s1) + s0*(m10*c1 + m11*s1)| in 6
+    // flops (using precomputed corner cos/sin) and run exact quaternion
+    // composition only on finalists within SCREEN_MARGIN (1e-9) of the best
+    // score — bit-for-bit identical to scoring every candidate.
+    if (
+      m00 !== undefined &&
+      hasBasis &&
+      a1 &&
+      a2 &&
+      a3 &&
+      unit1 &&
+      unit2 &&
+      unit3 &&
+      pairs.length >= 4
+    ) {
+      if (initialClamp !== cachedClamp) refreshClampCache(initialClamp);
+      if (
+        cachedIsPlainBox &&
+        !cachedIsNull &&
+        cachedACeiling === null &&
+        cachedTCeiling === null
+      ) {
+        const refR0: number = refRig0!;
+        const refR1: number = refRig1!;
+        const refC0: number = Math.cos(refR0 * HALF_DEG2RAD);
+        const refS0: number = Math.sin(refR0 * HALF_DEG2RAD);
+        let refC1: number = 1;
+        let refS1: number = 0;
+        if (hasSecond) {
+          refC1 = Math.cos(refR1 * HALF_DEG2RAD);
+          refS1 = Math.sin(refR1 * HALF_DEG2RAD);
+        }
+        const mm01: number = m01!;
+        const mm10: number = m10!;
+        const mm11: number = m11!;
+        const refApprox: number = hasSecond
+          ? Math.abs(
+              refC0 * (m00 * refC1 + mm01 * refS1) +
+                refS0 * (mm10 * refC1 + mm11 * refS1),
+            )
+          : Math.abs(refC0 * m00 + refS0 * mm10);
+        let bestApprox: number = refApprox;
+        const screenF: Float64Array = buf.screenF;
+        const screenA: Float64Array = buf.screenA;
+        const screenT: Float64Array = buf.screenT;
+        const screenNull: Uint8Array = buf.screenNull;
+        const screenApprox: Float64Array = buf.screenApprox;
+        const pairsLen: number = pairs.length;
+        let screenCount: number = 0;
+        let bailedAt: number = -1;
+        let bailedClamp: IJointClamp | undefined;
+
+        for (let pair: number = 0; pair < pairsLen; pair += 2) {
+          const liveClamp: IJointClamp = props.clamp;
+          if (liveClamp !== cachedClamp) {
+            bailedAt = pair;
+            bailedClamp = liveClamp;
+            break;
+          }
+          let cf: number | null = refF;
+          let ca: number | null = refA;
+          let ct: number | null = refT;
+          const r0: number = pairs[pair]!;
+          const v0: number = hasFrame0 ? sign0 * r0 + neutral0 : r0;
+          if (slot0 === 0) cf = v0;
+          else if (slot0 === 1) ca = v0;
+          else ct = v0;
+          let r1: number = 0;
+          let v1: number = 0;
+          if (hasSecond) {
+            r1 = pairs[pair + 1]!;
+            v1 = hasFrame1 ? sign1 * r1 + neutral1 : r1;
+            if (slot1 === 0) cf = v1;
+            else if (slot1 === 1) ca = v1;
+            else ct = v1;
+          }
+          if (cf !== null)
+            cf = cachedFNull
+              ? 0
+              : cf < cachedFMin
+                ? cachedFMin
+                : cf > cachedFMax
+                  ? cachedFMax
+                  : cf;
+          if (ca !== null)
+            ca = cachedANull
+              ? 0
+              : ca < cachedAMin
+                ? cachedAMin
+                : ca > cachedAMax
+                  ? cachedAMax
+                  : ca;
+          if (ct !== null)
+            ct = cachedTNull
+              ? 0
+              : ct < cachedTMin
+                ? cachedTMin
+                : ct > cachedTMax
+                  ? cachedTMax
+                  : ct;
+
+          const clamped0: number | null =
+            slot0 === 0 ? cf : slot0 === 1 ? ca : ct;
+          const ar0: number =
+            clamped0 === v0
+              ? r0
+              : clamped0 === null
+                ? 0
+                : hasFrame0
+                  ? (clamped0 - neutral0) / sign0
+                  : clamped0;
+          let c0: number;
+          let s0: number;
+          if (ar0 === m0Min) {
+            c0 = m0MinCos;
+            s0 = m0MinSin;
+          } else if (ar0 === m0Max) {
+            c0 = m0MaxCos;
+            s0 = m0MaxSin;
+          } else if (ar0 === refR0) {
+            c0 = refC0;
+            s0 = refS0;
+          } else {
+            const h0: number = ar0 * HALF_DEG2RAD;
+            c0 = Math.cos(h0);
+            s0 = Math.sin(h0);
+          }
+
+          let approx: number;
+          if (hasSecond) {
+            const clamped1: number | null =
+              slot1 === 0 ? cf : slot1 === 1 ? ca : ct;
+            const ar1: number =
+              clamped1 === v1
+                ? r1
+                : clamped1 === null
+                  ? 0
+                  : hasFrame1
+                    ? (clamped1 - neutral1) / sign1
+                    : clamped1;
+            let c1: number;
+            let s1: number;
+            if (ar1 === m1Min) {
+              c1 = m1MinCos;
+              s1 = m1MinSin;
+            } else if (ar1 === m1Max) {
+              c1 = m1MaxCos;
+              s1 = m1MaxSin;
+            } else if (ar1 === refR1) {
+              c1 = refC1;
+              s1 = refS1;
+            } else {
+              const h1: number = ar1 * HALF_DEG2RAD;
+              c1 = Math.cos(h1);
+              s1 = Math.sin(h1);
+            }
+            approx = Math.abs(
+              c0 * (m00 * c1 + mm01 * s1) + s0 * (mm10 * c1 + mm11 * s1),
+            );
+          } else {
+            approx = Math.abs(c0 * m00 + s0 * mm10);
+          }
+
+          screenF[screenCount] = cf === null ? 0 : cf;
+          screenA[screenCount] = ca === null ? 0 : ca;
+          screenT[screenCount] = ct === null ? 0 : ct;
+          screenNull[screenCount] =
+            (cf === null ? 1 : 0) |
+            (ca === null ? 2 : 0) |
+            (ct === null ? 4 : 0);
+          screenApprox[screenCount] = approx;
+          if (approx > bestApprox) bestApprox = approx;
+          ++screenCount;
+        }
+
+        if (bailedAt < 0) {
+          const cutoff: number = bestApprox - SCREEN_MARGIN;
+          const candF: Float64Array = buf.f;
+          const candA: Float64Array = buf.a;
+          const candT: Float64Array = buf.t;
+          const candNull: Uint8Array = buf.nullMask;
+          const candErr: Float64Array = buf.error;
+          let count: number = 0;
+          let maxVal: number = -1;
+          let maxErr: number = 0;
+
+          if (!(refApprox < cutoff)) {
+            maxVal = composeAndScoreIntoSlot(
+              buf,
+              0,
+              localX,
+              localY,
+              localZ,
+              localW,
+              refF,
+              refA,
+              refT,
+              referenceObj,
+              0,
+              requested,
+              true,
+            );
+            maxErr = candErr[0]!;
+            count = 1;
+          }
+
+          for (let i: number = 0; i < screenCount; ++i) {
+            if (screenApprox[i]! < cutoff) continue;
+            const mask: number = screenNull[i]!;
+            const fv: number = screenF[i]!;
+            const av: number = screenA[i]!;
+            const tv: number = screenT[i]!;
+            let duplicate: boolean = false;
+            for (let k: number = 0; k < count; ++k) {
+              if (candNull[k] !== mask) continue;
+              if ((mask & 1) === 0 && !sameDouble(candF[k]!, fv)) continue;
+              if ((mask & 2) === 0 && !sameDouble(candA[k]!, av)) continue;
+              if ((mask & 4) === 0 && !sameDouble(candT[k]!, tv)) continue;
+              duplicate = true;
+              break;
+            }
+            if (duplicate) continue;
+            const cf: number | null = (mask & 1) !== 0 ? null : fv;
+            const ca: number | null = (mask & 2) !== 0 ? null : av;
+            const ct: number | null = (mask & 4) !== 0 ? null : tv;
+            const d0: number =
+              ((slot0 === 0 ? cf : slot0 === 1 ? ca : ct) ?? zero0) - origin0;
+            let distance: number = d0 * d0;
+            if (hasSecond) {
+              const d1: number =
+                ((slot1 === 0 ? cf : slot1 === 1 ? ca : ct) ?? zero1) - origin1;
+              distance += d1 * d1;
+            }
+            const val: number = composeAndScoreIntoSlot(
+              buf,
+              count,
+              localX,
+              localY,
+              localZ,
+              localW,
+              cf,
+              ca,
+              ct,
+              undefined,
+              distance,
+              requested,
+              false,
+            );
+            if (val > maxVal) {
+              maxVal = val;
+              maxErr = candErr[count]!;
+            }
+            ++count;
+          }
+
+          const result: IJointProjectionEvaluation = finishSelection(
+            buf,
+            count,
+            maxVal,
+            maxErr,
+            refBone,
+            undefined,
+            requested,
+            false,
+          );
+          if (borrowed) sharedBusy = false;
+          return result;
+        }
+
+        // Mid-loop clamp switch: materialize already-screened candidates and
+        // delegate remaining pairs from bailedAt to continueGeneral.
+        const candF: Float64Array = buf.f;
+        const candA: Float64Array = buf.a;
+        const candT: Float64Array = buf.t;
+        const candNull: Uint8Array = buf.nullMask;
+        const candErr: Float64Array = buf.error;
+        let maxVal: number = composeAndScoreIntoSlot(
+          buf,
+          0,
+          localX,
+          localY,
+          localZ,
+          localW,
+          refF,
+          refA,
+          refT,
+          referenceObj,
+          0,
+          requested,
+          true,
+        );
+        let maxErr: number = candErr[0]!;
+        let count: number = 1;
+        for (let i: number = 0; i < screenCount; ++i) {
+          const mask: number = screenNull[i]!;
+          const fv: number = screenF[i]!;
+          const av: number = screenA[i]!;
+          const tv: number = screenT[i]!;
+          let duplicate: boolean = false;
+          for (let k: number = 0; k < count; ++k) {
+            if (candNull[k] !== mask) continue;
+            if ((mask & 1) === 0 && !sameDouble(candF[k]!, fv)) continue;
+            if ((mask & 2) === 0 && !sameDouble(candA[k]!, av)) continue;
+            if ((mask & 4) === 0 && !sameDouble(candT[k]!, tv)) continue;
+            duplicate = true;
+            break;
+          }
+          if (duplicate) continue;
+          const cf: number | null = (mask & 1) !== 0 ? null : fv;
+          const ca: number | null = (mask & 2) !== 0 ? null : av;
+          const ct: number | null = (mask & 4) !== 0 ? null : tv;
+          const d0: number =
+            ((slot0 === 0 ? cf : slot0 === 1 ? ca : ct) ?? zero0) - origin0;
+          let distance: number = d0 * d0;
+          if (hasSecond) {
+            const d1: number =
+              ((slot1 === 0 ? cf : slot1 === 1 ? ca : ct) ?? zero1) - origin1;
+            distance += d1 * d1;
+          }
+          const val: number = composeAndScoreIntoSlot(
+            buf,
+            count,
+            localX,
+            localY,
+            localZ,
+            localW,
+            cf,
+            ca,
+            ct,
+            undefined,
+            distance,
+            requested,
+            false,
+          );
+          if (val > maxVal) {
+            maxVal = val;
+            maxErr = candErr[count]!;
+          }
+          ++count;
+        }
+        return continueGeneral(
+          buf,
+          borrowed,
+          bailedAt,
+          bailedClamp,
+          count,
+          maxVal,
+          maxErr,
+          localX,
+          localY,
+          localZ,
+          localW,
+          refBone,
+          refF,
+          refA,
+          refT,
+          origin0,
+          origin1,
+          referenceObj,
+          pairs,
+          props,
+          initialClamp,
+          initialNative,
+          admitFn,
+          requested,
+        );
+      }
+    }
 
     // If custom compose (no basis & no composeInto) could re-enter or throw, run under general try/finally.
     if (!hasBasis && composeInto === undefined) {
@@ -1255,6 +1684,12 @@ export function prepareJointProjectionScores(
     props: Pick<AutoMovieEngineMotionJointProjection.IProps, "clamp">,
     initialClamp: IJointClamp,
     requested: boolean,
+    m00?: number,
+    m01?: number,
+    m10?: number,
+    m11?: number,
+    refRig0?: number,
+    refRig1?: number,
   ): IJointProjectionEvaluation =>
     runScore(
       localX,
@@ -1272,6 +1707,12 @@ export function prepareJointProjectionScores(
       true,
       undefined,
       requested,
+      m00,
+      m01,
+      m10,
+      m11,
+      refRig0,
+      refRig1,
     );
 
   return scorer;
