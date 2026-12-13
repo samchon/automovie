@@ -1,6 +1,40 @@
 # What the motion profiles establish
 
-The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs. Use the verified first-pass CI run on `22f5fc378e` below to compare against the `6e5eef9ea8` product baseline. Keep `6e5eef9ea8` and the earlier `b8e97626e7` run strictly separated as historical checkpoints.
+The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs. Use the verified second-pass CI run on `a4d0fae56b` below alongside the first-pass `22f5fc378e` run to compare against the `6e5eef9ea8` product baseline. Keep `6e5eef9ea8`, `22f5fc378e`, `7c10358af6` and the earlier `b8e97626e7` run strictly separated as distinct checkpoints.
+
+## Verified second-pass CI run on `a4d0fae56b` (`motion-profile` 49151053024)
+
+[Motion profile 49151053024](https://github.com/samchon/automovie/actions/runs/49151053024) ran on head `a4d0fae56b` (after all six implementation scopes landed). Companion checks on `a4d0fae56b`: [build 49151052983](https://github.com/samchon/automovie/actions/runs/49151052983), [test-build 49151053072](https://github.com/samchon/automovie/actions/runs/49151053072) and [e2e 49151052967](https://github.com/samchon/automovie/actions/runs/49151052967) passed; `test-run` `49151053001` and `website` `49151052959` are still running.
+
+| Metric | Baseline `6e5eef9ea8` (49115520550) | First pass `22f5fc378e` (49131861870) | Second pass `a4d0fae56b` (49151053024) | Delta vs prod / Pass 1 |
+| --- | ---: | ---: | ---: | --- |
+| Total rows | 1,038 | 1,030 | 1,029 | Action consolidation |
+| Measured (within budget) | 439 | 571 | 632 | +193 vs prod, +61 vs Pass 1 |
+| Slow | 32 | 23 | 22 | -10 vs prod, -1 vs Pass 1 |
+| Refused | 385 | 394 | 352 | -33 vs prod, -42 vs Pass 1 |
+| Timeout | 26 | 25 | 17 | -9 vs prod, -8 vs Pass 1 |
+| Error | 2 | 0 | 0 | Zero uncaught errors |
+| Missing | 154 | 17 | 6 | 0 missing fixtures (6 planned scenes only) |
+
+Matched CI aggregates: across 464 matched timed rows (`6e5eef9ea8 → a4d0fae56b`), preparation fell 1,571.5 → 890.4 s (1.76×, 395 faster / 69 slower) and sampling fell 71.3 → 58.0 s (1.23×). Across 592 matched timed rows (`22f5fc378e → a4d0fae56b`), preparation fell 1,399.1 → 1,093.5 s (1.28×, 434 faster / 158 slower) and sampling fell 77.2 → 63.8 s (1.21×). Status transitions from `22f5fc378e` to `a4d0fae56b`: +46 improved (`refused → timed`) and 2 regressed (`trial:backSalto` routed to `timing`, `scene:a-bicycle-ride:2` routed to `limbs`).
+
+| CI row | `6e5eef9ea8` (49115520550) | `22f5fc378e` (49131861870) | `a4d0fae56b` (49151053024) | Speedup vs prod / notes |
+| --- | ---: | ---: | ---: | --- |
+| `trial:crawl` | 17.09 s / 927 ms (slow) | 15.60 s / 803 ms (slow) | 0.52 s / 50 ms (measured) | 32.9× prep, 18.5× samp |
+| `trial:inchworm` | 29.65 s | 3.16 s | 0.91 s | 32.6× prep |
+| `trial:sidePlank` | 23.48 s | 3.00 s | 1.19 s | 19.7× prep |
+| `trial:pushUp` | 21.44 s | 2.51 s | 1.22 s | 17.6× prep |
+| `trial:plank` | 16.30 s | 1.94 s | 1.14 s | 14.3× prep |
+| `trial:bearCrawl` | 2.46 s / 774 ms | 2.01 s / 629 ms | 0.50 s / 75 ms | 4.9× prep, 10.3× samp |
+| `fixture:crawlDown` | 0.70 s / 188 ms | 1.13 s / 307 ms | 0.29 s / 22 ms | 14.0× samp vs Pass 1 |
+| `fixture:holdHandles` | n/a | 5.31 s (slow) | 1.93 s (measured) | 2.75× vs Pass 1 |
+| `trial:gestureClap` | 13.71 s | 9.25 s | 4.90 s | 2.80× prep |
+| `scene:mat-work:2` | 45.60 s / 1,519 ms | 8.99 s / 1,284 ms | 6.32 s / 509 ms | 7.22× prep, 2.98× samp |
+| `scene:talking-hands:0` | 11.89 s | 16.99 s (slow) | 7.13 s (measured) | 2.38× vs Pass 1 (regression fixed) |
+| `scene:charades:0` | 8.27 s | 12.09 s (slow) | 4.50 s (measured) | 2.69× vs Pass 1 (regression fixed) |
+| `scene:rehearsing-reactions:0` | 14.52 s | 12.30 s | 7.64 s | 1.90× prep |
+| `scene:wine-toast:2` | 38.84 s | 15.48 s | 14.33 s | 2.71× prep |
+| `entity:AutoMovieMotionLegged.imprint` | n/a | 0.21 s | 0.13 s | 1.62× vs Pass 1 |
 
 ## Verified first-pass CI run on 22f5fc378e
 
