@@ -35,6 +35,32 @@ Measured by `verification` with 0 concurrent processes (`start = 0, end = 0`), a
 | `sdk:gesture_clap` (4,943 ms) | `1_setupInit` 2,697 ms (`admit` 250 ms, `probeGjkExactCoords` 203 ms, `prepareHumanArmTrajectoryLinks` 151 ms); `8_collisionClearance` 1,202 ms; `11_allocGC` 432 ms; `2_placement` 255 ms; `4_localIK` 150 ms; `9_contactValidation` 105 ms; `7_fkTransforms` 93 ms |
 | `sdk:compose` (774 ms) | `1_setupInit` 405 ms (`prepareHumanArmOvershoot` 24 ms, `probeGjkExactCoords` 21 ms); `8_collisionClearance` 129 ms; `4_localIK` 63 ms; `11_allocGC` 60 ms; `3_wholeBodyFit` 41 ms; `2_placement` 33 ms; `9_contactValidation` 18 ms; `7_fkTransforms` 17 ms |
 
+### Final Part 2: composite takes and V8 profiles (`6e5eef9ea8` vs `22f5fc378e` vs `a4d0fae56b`)
+
+Measured by `verification` with alternating matched pairs, warmed JIT and `keepNames: false`; concurrent host processes were `start = 3 / end = 5` (disclosed contention across the paired run). All 8 timed composite takes are faster than both `6e5eef9ea8` and `22f5fc378e` with zero timing regressions (`wine-toast:2` and `powder-room:0` Batch B regressions resolved); `a-bicycle-ride:2` remains an open functional refusal (`rider.bikeTransfer#1 rightUpperLeg 90.8 mm in rightLowerArm`) routed to `limbs`.
+
+| Composite take (frames) | `6e5eef9ea8` prep (samp) | `22f5fc378e` prep (samp) | `a4d0fae56b` prep (samp, ms/f) | vs prod / vs pass1 |
+| --- | ---: | ---: | ---: | ---: |
+| `mat-work:2` (606 f) | 55.56 s (2,391 ms) | 13.87 s (1,741 ms) | 8.68 s (644 ms, 1.06 ms/f) | 6.40× / 1.60× (samp 3.71× / 2.70×) |
+| `rehearsing-reactions:0` (387 f) | 22.49 s (562 ms) | 21.22 s (493 ms) | 9.11 s (437 ms, 1.13 ms/f) | 2.47× / 2.33× |
+| `talking-hands:0` (363 f) | 21.35 s (681 ms) | 20.07 s (699 ms) | 8.65 s (492 ms, 1.36 ms/f) | 2.47× / 2.32× |
+| `charades:0` (291 f) | 13.85 s (619 ms) | 13.32 s (523 ms) | 5.96 s (460 ms, 1.58 ms/f) | 2.32× / 2.24× |
+| `wine-toast:2` (89 f) | 50.67 s (79 ms) | 26.82 s (51 ms) | 24.05 s (56 ms, 0.63 ms/f) | 2.11× / 1.12× |
+| `street-corner:0` (414 f) | 18.06 s (1,914 ms) | 14.52 s (1,679 ms) | 12.02 s (1,259 ms, 3.04 ms/f) | 1.50× / 1.21× |
+| `driving-a-screw:0` (127 f) | 21.40 s (600 ms) | 21.46 s (665 ms) | 17.76 s (502 ms, 3.95 ms/f) | 1.20× / 1.21× |
+| `powder-room:0` (346 f) | 14.10 s (297 ms) | 14.29 s (409 ms) | 13.45 s (291 ms, 0.84 ms/f) | 1.05× / 1.06× |
+| `victory-lap:1` | error (41.90 s) | refused (100.72 s) | refused (53.58 s) | 1.88× faster refusal |
+| `a-bicycle-ride:2` (426 f) | 57.16 s | 31.14 s | refused (25.15 s) | open reg (`bikeTransfer#1` leg-arm 90.8 mm) |
+
+12-category self V8 breakdown on `a4d0fae56b` (ex-inspector, `keepNames: false`):
+
+| Composite take (active ms) | Top exclusive categories and hottest functions |
+| --- | --- |
+| `mat-work:2` (12,105 ms) | `3_wholeBodyFit` 3,925 ms (`solveDirection` 858 ms, anon 557 ms, `factorHumanQuadraticBand` 331 ms); `1_setupInit` 3,789 ms; `8_collisionClearance` 1,622 ms (`half5` 694 ms); `11_allocGC` 786 ms; `7_fkTransforms` 622 ms; `2_placement` 517 ms; `6_retriesRecovery` 259 ms; `4_localIK` 234 ms; `5_targetSearch` 172 ms; `9_contactValidation` 123 ms; `10_curveGen` 57 ms |
+| `wine-toast:2` (28,891 ms) | `1_setupInit` 12,480 ms; `8_collisionClearance` 10,066 ms (`runScore` 1,997 ms, `prepareBilinearBox` 1,648 ms, `prepareSolveProjection` 1,071 ms; `composeAndScoreIntoSlot` 4,155 ms gone); `2_placement` 2,172 ms; `7_fkTransforms` 1,571 ms (`rF` 939 ms); `11_allocGC` 1,215 ms; `4_localIK` 843 ms; `5_targetSearch` 378 ms |
+| `talking-hands:0` (10,543 ms) | `1_setupInit` 4,408 ms; `8_collisionClearance` 2,749 ms (`prepareLinks` 334 ms, `prepareHumanArmSweepHalfStepTravel` 271 ms, `prepareBodyContacts` 261 ms; all four hull/contact hotspots gone); `11_allocGC` 956 ms; `4_localIK` 780 ms; `2_placement` 629 ms; `3_wholeBodyFit` 504 ms; `7_fkTransforms` 287 ms; `9_contactValidation` 170 ms |
+| `street-corner:0` (15,405 ms) | `1_setupInit` 7,534 ms; `8_collisionClearance` 3,028 ms (`scoreDirection` 268 ms, `prepareBodyContacts` 252 ms, `preparePhysicalShapeBounds` 239 ms, `prepareEmbedded` 228 ms); `2_placement` 1,284 ms; `11_allocGC` 1,229 ms; `4_localIK` 1,079 ms; `7_fkTransforms` 615 ms; `10_curveGen` 244 ms |
+
 ## Uncontended quiet-CPU second-pass interim Batch A (`22f5fc378e` vs `ee462ce2f4`)
 
 Measured by `verification` across Batch A Part 1 (4 concurrent processes) and Part 2 (0 concurrent processes, uncontended), pre-`e63934a13f` body setup and pre-`brace` commits, with `orderDiff = 0.0e+0` byte-identical across all 11 SDK runs:

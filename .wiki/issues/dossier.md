@@ -2,6 +2,8 @@
 
 ## Live reconciliation (2026-12-14, against `test-run` `49131861766` and `7c10358af6` CI)
 
+Standing closure policy (user order, 2026-12-14 04:15 KST): close every conquered issue with verified evidence immediately before PR merge rather than waiting for `origin/master` merge, while keeping unverified, failing-CI, tracker and excluded realistic-human issues strictly open.
+
 Audited and updated by `verification` across GitHub open issues vs this dossier's 295 unique references and verified CI runs (`test-run` `49131861766`, `build` `49146865884`, `test-build` `49146865975`, `e2e` `49146866030`):
 
 - Open GitHub count: 167 remaining after closing 16 proven-resolved issues (`183 → 167`; 6 issues filed after December 10 outside this dossier remain open: `#5118–#5122` excluded realistic-human F1/Luna and `#5117` structured-result migration; all 27 excluded realistic-human issues remain open and untouched).
