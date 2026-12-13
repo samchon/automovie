@@ -18,7 +18,7 @@ import { prepareSamplePose } from "../keyframes/motionSampling";
 import type { IAuthoredMotion } from "./IAuthoredMotion";
 import type { IBeatSnapshotContext } from "./IBeatSnapshotContext";
 import type { IPerformanceEntry } from "./IPerformanceEntry";
-import { actorAt } from "./actorAt";
+import { prepareActorAt } from "./actorAt";
 import { translatedNodes } from "./translatedNodes";
 
 interface IPreparedBeatSnapshot {
@@ -153,7 +153,7 @@ export function prepareBeatSnapshot(
     return { success: false, value: null, errors };
 
   let objects: ISampleClipSequence | undefined;
-  let bakedNodes: ReadonlySet<string> | undefined;
+  let actors: ReturnType<typeof prepareActorAt>[] | undefined;
   const value: IPreparedBeatSnapshot = {
     unresolvedNodes,
     sample: (instant) => {
@@ -163,9 +163,17 @@ export function prepareBeatSnapshot(
       // Consecutive baked actors with the same velocity window share its sample.
       let sampledAt: number = instant;
       let sampledChannels: ReturnType<typeof sequence.sample> = channels;
-      const context: IBeatSnapshotContext = {
+      if (actors === undefined) {
+        const bakedNodes: ReadonlySet<string> = translatedNodes(props.shot.objectMotions);
+        actors = nodes.map((node: IAutoMovieSceneNode): ReturnType<typeof prepareActorAt> =>
+          prepareActorAt({
+            keys: sequence.keys, bakedNodes, motionById, performanceByNode,
+            mountByNode, plantsByNode,
+          }, node),
+        );
+      }
+      const context: Pick<IBeatSnapshotContext, "instant" | "channels" | "channelsAt"> = {
         instant,
-        keys: sequence.keys,
         channels,
         channelsAt: (time: number): ReturnType<typeof sequence.sample> => {
           if (time !== sampledAt) {
@@ -174,17 +182,12 @@ export function prepareBeatSnapshot(
           }
           return sampledChannels;
         },
-        bakedNodes: (bakedNodes ??= translatedNodes(props.shot.objectMotions)),
-        motionById,
-        performanceByNode,
-        mountByNode,
-        plantsByNode,
       };
       return {
         beat: props.beat,
         shot: props.shot.id,
-        actors: nodes.map(
-          (node: IAutoMovieSceneNode): IAutoMovieBeatEndActorState => actorAt(context, node),
+        actors: actors.map(
+          (read: ReturnType<typeof prepareActorAt>): IAutoMovieBeatEndActorState => read(context),
         ),
       };
     },

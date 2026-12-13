@@ -8,6 +8,7 @@ import { AutoMovieEngineVelocityDt } from "../../film/AutoMovieEngineVelocityDt"
 import { prepareMirrorClipTime } from "../keyframes/normalizeClipTime";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic";
 import { scale } from "../vectors/vector3";
+import { prepareRootVelocityOfWorldRootAt } from "./prepareRootVelocityOfWorldRootAt";
 import { velocityOver } from "./velocityOver";
 
 /**
@@ -31,55 +32,35 @@ import { velocityOver } from "./velocityOver";
  *
  * @param node Scene node whose staged transform the root is folded through.
  * @param clip Motion the node plays.
- * @param localTime Clip-local seconds the velocity is measured at.
- * @returns World velocity in metres per second.
+ * @returns The world velocity reader on clip-local seconds.
  */
-export function rootVelocityOf(
+export function prepareRootVelocityOf(
   node: IAutoMovieSceneNode,
   clip: IAutoMovieMotion,
-  localTime: number,
-): IAutoMovieVector3 {
-  if (clip.loop === "repeat" && clip.duration > 0) {
-    const phase: number = positiveModulo(localTime, clip.duration);
-    if (phase >= AutoMovieEngineVelocityDt)
-      return velocityOver(node, clip, phase - AutoMovieEngineVelocityDt, phase);
-    if (phase > 0) return velocityOver(node, clip, 0, phase);
-    const unlooped: IAutoMovieMotion = { ...clip, loop: "none" };
-    return velocityOver(
-      node,
-      unlooped,
-      Math.max(0, clip.duration - AutoMovieEngineVelocityDt),
-      clip.duration,
-    );
-  }
-  if (clip.loop === "mirror" && clip.duration > 0 && localTime > 0) {
-    const { time, reversedFromLeft } = prepareMirrorClipTime(clip.duration)(
-      localTime,
-    );
-    const unlooped: IAutoMovieMotion = { ...clip, loop: "none" };
-    if (!reversedFromLeft)
-      return velocityOver(
-        node,
-        unlooped,
-        Math.max(0, time - AutoMovieEngineVelocityDt),
-        time,
-      );
-    return scale(
-      velocityOver(
-        node,
-        unlooped,
-        time,
-        Math.min(clip.duration, time + AutoMovieEngineVelocityDt),
-      ),
-      -1,
-    );
-  }
-  if (localTime > clip.duration) return { x: 0, y: 0, z: 0 };
-  const t1: number = Math.min(Math.max(localTime, 0), clip.duration);
-  return velocityOver(
-    node,
-    clip,
-    Math.max(0, t1 - AutoMovieEngineVelocityDt),
-    t1,
-  );
+): (localTime: number) => IAutoMovieVector3 {
+  // Each window below is already confined to one leg. Sampling the closed
+  // leg keeps its closing key distinct from a repeat's next opening key.
+  const rootAt: (t: number) => IAutoMovieVector3 =
+    prepareRootVelocityOfWorldRootAt(node, { ...clip, loop: "none" });
+  const duration: number = clip.duration;
+  const repeat: boolean = clip.loop === "repeat" && duration > 0;
+  const mirror: ReturnType<typeof prepareMirrorClipTime> | null =
+    clip.loop === "mirror" && duration > 0 ? prepareMirrorClipTime(duration) : null;
+  return (localTime: number): IAutoMovieVector3 => {
+    let end: number;
+    if (repeat) end = positiveModulo(localTime, duration) || duration;
+    else if (mirror !== null && localTime > 0) {
+      const { time, reversedFromLeft } = mirror(localTime);
+      if (reversedFromLeft)
+        return scale(
+          velocityOver(rootAt, time, Math.min(duration, time + AutoMovieEngineVelocityDt)),
+          -1,
+        );
+      end = time;
+    } else {
+      if (localTime > duration) return { x: 0, y: 0, z: 0 };
+      end = Math.max(localTime, 0);
+    }
+    return velocityOver(rootAt, Math.max(0, end - AutoMovieEngineVelocityDt), end);
+  };
 }
