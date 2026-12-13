@@ -22,9 +22,9 @@ import { HUMAN_EYE_TURN } from "./HUMAN_EYE_TURN";
 import { HUMAN_LID_OUTER } from "./HUMAN_LID_OUTER";
 import type { IHumanLidSample } from "./IHumanLidSample";
 import type { IHumanLidShift } from "./IHumanLidShift";
+import type { IHumanLidSurface } from "./IHumanLidSurface";
 import type { IHumanLidTargetInput } from "./IHumanLidTargetInput";
 import { blendHumanSkinMotions } from "./blendHumanSkinMotions";
-import { projectHumanLidMargins } from "./projectHumanLidMargins";
 
 /**
  * The lids' and the gaze's skin targets: what the lid helpers' turn about the
@@ -46,7 +46,9 @@ import { projectHumanLidMargins } from "./projectHumanLidMargins";
  * with a lowered gaze and with a squint. Each key stores the residual
  * shift by the inverse of the skinning's linear part at its key, and a
  * piecewise-linear driver of the helper's or the eye's angle raises it from
- * zero at the neighbouring keys to one at its own, the last key holding.
+ * zero at the neighbouring keys to one at its own, the last key holding. The
+ * cheek's raise turns the lower lid as the squint does, so the squint's keys,
+ * driven by the lower lid's angle, serve it too.
  *
  * MakeHuman's lid and gaze targets carried from HM08 move the lid band as
  * translations that cut through the globe, by up to 4.2 mm at the blink on
@@ -100,8 +102,6 @@ export function prepareHumanLidTargets(
     const near: Map<number, [gap: number, conform: number, radial: boolean]> = new Map();
     const face: Map<number, number> = new Map();
     const shares: Map<number, [number, number]> = new Map();
-    let peakUpper: number = 0;
-    let peakLower: number = 0;
     side.vertices.forEach((v: number, i: number): void => {
       const gap: number = side.gaps[i]!;
       const conform: number = 1 - fade(gap);
@@ -114,8 +114,6 @@ export function prepareHumanLidTargets(
         else if (b === lowerSlot) pair[1] += input.weights[s]!;
       }
       if (pair[0] + pair[1] > 0) shares.set(v, pair);
-      peakUpper = Math.max(peakUpper, pair[0]);
-      peakLower = Math.max(peakLower, pair[1]);
       face.set(v, bound ? 0 : 1 - conform);
     });
     // Keep the carried target sparse. Outside this eye's band every vertex
@@ -139,8 +137,10 @@ export function prepareHumanLidTargets(
       return field;
     }
 
-    const upperThreshold: number = side.marginShare * peakUpper;
-    const lowerThreshold: number = side.marginShare * peakLower;
+    // Every realized skin is indexed and every constructed pocket has both
+    // margins, so each of its sides carries a lid surface (`weighHumanLids`).
+    // A side bound without an aperture keeps its samples where they are placed.
+    const surface: IHumanLidSurface | undefined = side.surface;
     const upperIndex: number = helpers.findIndex(
       (helper: IAutoMovieHelperBone): boolean => helper.bone === side.upper,
     );
@@ -224,9 +224,6 @@ export function prepareHumanLidTargets(
       // The joint stop's signed sum can differ by roundoff in degrees.
       const closed: boolean = closing >= side.contact - 1e-10;
       const candidates: Set<number> = new Set(near.keys());
-      if (closed && side.surface === undefined && side.margins !== undefined)
-        for (const arc of side.margins)
-          for (const v of arc) candidates.add(v);
       if (faceShift !== null)
         for (const v of faceShift.keys()) candidates.add(v);
       const samples: Map<number, IHumanLidSample> = new Map();
@@ -251,8 +248,8 @@ export function prepareHumanLidTargets(
           posed: [posed[0]!, posed[1]!, posed[2]!],
         });
       }
-      projectHumanLidMargins(
-        side, upperThreshold, lowerThreshold, samples, radius,
+      surface?.project(
+        samples, radius,
         closed ? 1 : closing / side.contact, (upperAngle + lowerAngle) * Math.PI / 360,
         direct,
       );
@@ -300,8 +297,9 @@ export function prepareHumanLidTargets(
     }
 
 
-    // The lid channels keep the face beyond the lids, at rest.
-    for (const channel of ["eyeBlink", "eyeWide", "eyeSquint"]) {
+    // The lid channels, the cheek's raise among them, keep the face beyond
+    // the lids, at rest.
+    for (const channel of ["eyeBlink", "eyeWide", "eyeSquint", "cheekSquint"]) {
       const name: string = `${channel}${suffix}`;
       const field: Map<number, AutoMovieVector3Tuple> = carried(name);
       const moved: number[] = [];

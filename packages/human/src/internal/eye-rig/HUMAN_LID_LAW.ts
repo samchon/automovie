@@ -11,8 +11,10 @@ import type { IHumanLidLaw } from "./IHumanLidLaw";
  * SKM_Face.dna (docs/sources/metahuman-face-rig.md). Read rotations and
  * translations of `FACIAL_L_EyelidUpperA`, `FACIAL_L_EyelidLowerA`,
  * `FACIAL_R_EyelidUpperA` and `FACIAL_R_EyelidLowerA` relative to their rest
- * at `CTRL_L_eye_blink` (`eyeBlink*`), `CTRL_L_eye_eyelidU` up (`eyeWiden*`)
- * and `CTRL_L_eye_squintInner` (`eyeSquintInner*`) at one, decomposed on these
+ * at `CTRL_L_eye_blink` (`eyeBlink*`), `CTRL_L_eye_eyelidU` up (`eyeWiden*`),
+ * `CTRL_L_eye_squintInner` (`eyeSquintInner*`) and `CTRL_L_eye_cheekRaise`
+ * (`eyeCheekRaise*`, which ARKit's `cheekSquint*` drives at one in
+ * MetaHuman's ARKit mapping) at one, decomposed on these
  * axes; the decomposition reproduces each rotation within 1e-15 and halves at
  * the control's half, so each row is linear in its channel. The rows average
  * the left lids with the mirrored right ones, which agree within 1.1 degrees.
@@ -50,6 +52,17 @@ export const HUMAN_LID_LAW: IHumanLidLaw = {
         abduction: 0.035,
         twist: -6.61,
         slide: { x: 0.316, y: -0.044, z: 0.023 },
+      },
+    },
+    // The cheek's raise lifts the lower lid as the squint does, and turns it
+    // outward instead of inward.
+    cheek: {
+      upper: { flexion: 6.224, abduction: -1.613, twist: -1.72, slide: null },
+      lower: {
+        flexion: -11.808,
+        abduction: 5.206,
+        twist: -3.893,
+        slide: { x: 0.236, y: -0.053, z: 0.006 },
       },
     },
   },

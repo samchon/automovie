@@ -861,7 +861,8 @@ export function prepareHumanSkin(
  * The carried lid and gaze targets the lid helpers and their correctives
  * replace.
  */
-const LID_TARGETS: RegExp = /^eye(Blink|Wide|Squint|Look(Up|Down|In|Out))(Left|Right)$/;
+const LID_TARGETS: RegExp =
+  /^(eye(Blink|Wide|Squint|Look(Up|Down|In|Out))|cheekSquint)(Left|Right)$/;
 
 /**
  * Vertex tint that turns the skin material into oral mucosa, linear RGB.

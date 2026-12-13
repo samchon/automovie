@@ -302,9 +302,7 @@ export function deriveHumanLidRig(input: {
       radius,
       contact,
       equator,
-      columnWidth: width,
       marginGap,
-      marginShare: MARGIN_SHARE,
       margins,
       vertices,
       gaps,
@@ -327,6 +325,7 @@ const CHANNELS: Record<keyof IHumanLidLaw["channels"], string> = {
   blink: "eyeBlink",
   wide: "eyeWide",
   squint: "eyeSquint",
+  cheek: "cheekSquint",
 };
 
 /**

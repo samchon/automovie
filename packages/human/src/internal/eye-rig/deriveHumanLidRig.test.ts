@@ -34,14 +34,12 @@ import type { IHumanLidRig } from "./IHumanLidRig";
 import type { IHumanLidSample } from "./IHumanLidSample";
 import type { IHumanLidShift } from "./IHumanLidShift";
 import { blendHumanSkinMotions } from "./blendHumanSkinMotions";
-import { closeHumanLidMargins } from "./closeHumanLidMargins";
 import { deriveHumanLidMargins } from "./deriveHumanLidMargins";
 import { deriveHumanLidRig } from "./deriveHumanLidRig";
 import { extendHumanLidShares } from "./extendHumanLidShares";
 import { prepareHumanLidChords } from "./prepareHumanLidChords";
 import { prepareHumanLidSurface } from "./prepareHumanLidSurface";
 import { prepareHumanLidTargets } from "./prepareHumanLidTargets";
-import { projectHumanLidMargins } from "./projectHumanLidMargins";
 import { weighHumanLids } from "./weighHumanLids";
 
 /** A synthetic globe radius, metres. */
@@ -274,7 +272,8 @@ describe("deriveHumanLidRig", (): void => {
         point, posed: [...point], gap, upper: rig.upper[i]!, lower: rig.lower[i]!, conform: 1,
       });
     });
-    projectHumanLidMargins(side, 0.1, 0.1, samples, (): number => RADIUS, 1, 0, new Map());
+    assert.ok(side.surface, "the pocket binds no lid surface");
+    side.surface.project(samples, (): number => RADIUS, 1, 0, new Map());
     const edge: AutoMovieVector3Tuple = samples.get(1)!.point;
     const next: AutoMovieVector3Tuple = samples.get(4)!.point;
     assert.ok(next[1] > edge[1], "the lining folded over the closed upper edge");
@@ -680,30 +679,6 @@ describe("deriveHumanLidRig", (): void => {
     assert.ok(nclose(upper[2]!, 0.1, 1e-9));
   });
 
-  test("an extra sample keeps its arc fraction on an uneven posterior edge", (): void => {
-    const samples: Map<number, IHumanLidSample> = new Map();
-    // Two straight projected edges, the upper split a tenth of the way
-    // from the canthus to the centre. All points lie in one depth plane.
-    for (const [y, z] of [[0, -0.003], [0.0002, -0.0027], [0.002, 0], [0, 0.003], [-0.002, 0]] as const)
-      samples.set(samples.size, {
-        point: [RADIUS, y, z],
-        posed: [RADIUS, y, z],
-        gap: Math.hypot(RADIUS, y, z) - RADIUS,
-        upper: Number(y > 0),
-        lower: Number(y < 0),
-        conform: 1,
-      });
-    const seam: Map<number, [number, number]> = closeHumanLidMargins(
-      [[0, 1, 2, 3], [0, 4, 3]],
-      samples,
-    );
-    assert.ok(nclose(seam.get(1)![1], -0.0027, 1e-12), `moved to ${seam.get(1)![1]}`);
-    // Both centre samples must coincide with the midpoint of the canthi.
-    for (const v of [2, 4])
-      for (const coordinate of seam.get(v)!)
-        assert.ok(nclose(coordinate, 0, 1e-12));
-  });
-
   test("the posterior boundary follows both arches of the pocket and excludes the shelf", (): void => {
     const { margins } = deriveHumanLidMargins({
       owners: ["eye.pocket", "eyelid.eye.pocket"],
@@ -716,35 +691,6 @@ describe("deriveHumanLidRig", (): void => {
     });
     assert.deepEqual(margins.get(1), [[0, 1, 2, 3], [0, 4, 3]]);
     assert.equal(margins.has(-1), false);
-  });
-
-  test("a full blink closes the posterior edge behind the margin shelf", (): void => {
-    const { lids } = syntheticLids();
-    const side = {
-      ...lids.sides[0]!,
-      margins: [[0, 1, 2, 3], [0, 4, 3]] as const,
-    };
-    const samples: Map<number, IHumanLidSample> = new Map();
-    function add(y: number, z: number, gap: number, upper: number, lower: number): void {
-      const x: number = Math.sqrt((RADIUS + gap) ** 2 - y * y - z * z);
-      samples.set(samples.size, {
-        point: [x, y, z], posed: [x, y, z], gap, upper, lower, conform: 1,
-      });
-    }
-    // A denser upper edge between two canthi and a shelf already touching
-    // in front of both posterior edges at the middle of the aperture.
-    add(0, -0.002, 0.00003, 0, 0);
-    add(0.0003, -0.001, 0.00003, 0.5, 0);
-    add(0.0006, 0, 0.00003, 1, 0);
-    add(0, 0.002, 0.00003, 0, 0);
-    add(-0.0006, 0, 0.00003, 0, 1);
-    add(0, 0, 0.0008, 1, 0);
-    add(0, 0, 0.0008, 0, 1);
-    projectHumanLidMargins(side, 0.1, 0.1, samples, (): number => RADIUS, 1, 0, new Map());
-    for (const [v, sample] of samples) {
-      assert.ok(Math.abs(sample.point[1]) < 1e-9, `posterior gap at vertex ${v}`);
-      assert.ok(nclose(Math.hypot(...sample.point), RADIUS + sample.gap, 1e-9));
-    }
   });
 
   test("a missing lid binding leaves the skin without a lid rig", (): void => {
@@ -781,7 +727,7 @@ describe("deriveHumanLidRig", (): void => {
     }
   });
 
-  test("a full blink and squint slide the lid origins by the measured millimetres on a reference-size globe", (): void => {
+  test("a full blink, squint and cheek raise slide the lid origins by the measured millimetres on a reference-size globe", (): void => {
     const { rig, restBones, lids } = syntheticLids();
     const skeleton: IAutoMovieSkeleton = {
       ...rig.skeleton,
@@ -799,6 +745,7 @@ describe("deriveHumanLidRig", (): void => {
       for (const [channel, bone, row] of [
         ["eyeBlink", side.upper, HUMAN_LID_LAW.channels.blink.upper],
         ["eyeSquint", side.lower, HUMAN_LID_LAW.channels.squint.lower],
+        ["cheekSquint", side.lower, HUMAN_LID_LAW.channels.cheek.lower],
       ] as const) {
         const name: string = channel + (left ? "Left" : "Right");
         const pose: IAutoMoviePose = add(
@@ -1113,35 +1060,38 @@ describe("deriveHumanLidRig", (): void => {
       for (const gaze of [-25, 0, 20, 35])
         for (const blink of levels)
           for (const squint of levels)
-            for (const wide of levels) {
-              const weight = (channel: string): number =>
-                channel.startsWith("eyeBlink")
-                  ? blink
-                  : channel.startsWith("eyeSquint")
-                    ? squint
-                    : wide;
-              const joints: IAutoMovieJointPose[] = [
-                { bone: side.eye, flexion: gaze, abduction: null, twist: 0 },
-              ];
-              const pose: IAutoMoviePose = follow(
-                add(
-                  { skeleton: skeleton.id, root: null, joints },
-                  lids.expressionJoints.map((row: IAutoMovieExpressionJoint): number => weight(row.channel)),
-                ),
-              );
-              const angle = (bone: AutoMovieSkinHelperBone): number =>
-                (pose.helpers ?? []).filter((h) => h.bone === bone).at(-1)?.flexion ?? 0;
-              const closing: number = angle(side.upper) - angle(side.lower);
-              assert.ok(
-                closing <= side.contact + 1e-9,
-                `${side.eye} closes ${closing} past ${side.contact} at gaze ${gaze}, blink ${blink}, squint ${squint}, wide ${wide}`,
-              );
-              if (gaze === 0 && blink === 1 && squint === 0 && wide === 0)
-                assert.ok(
-                  Math.abs(closing - side.contact) < 1e-9,
-                  `${side.eye} blink closes ${closing}, contact ${side.contact}`,
+            for (const wide of levels)
+              for (const cheek of levels) {
+                const weight = (channel: string): number =>
+                  channel.startsWith("eyeBlink")
+                    ? blink
+                    : channel.startsWith("eyeSquint")
+                      ? squint
+                      : channel.startsWith("cheekSquint")
+                        ? cheek
+                        : wide;
+                const joints: IAutoMovieJointPose[] = [
+                  { bone: side.eye, flexion: gaze, abduction: null, twist: 0 },
+                ];
+                const pose: IAutoMoviePose = follow(
+                  add(
+                    { skeleton: skeleton.id, root: null, joints },
+                    lids.expressionJoints.map((row: IAutoMovieExpressionJoint): number => weight(row.channel)),
+                  ),
                 );
-            }
+                const angle = (bone: AutoMovieSkinHelperBone): number =>
+                  (pose.helpers ?? []).filter((h) => h.bone === bone).at(-1)?.flexion ?? 0;
+                const closing: number = angle(side.upper) - angle(side.lower);
+                assert.ok(
+                  closing <= side.contact + 1e-9,
+                  `${side.eye} closes ${closing} past ${side.contact} at gaze ${gaze}, blink ${blink}, squint ${squint}, wide ${wide}, cheek ${cheek}`,
+                );
+                if (gaze === 0 && blink === 1 && squint === 0 && wide === 0 && cheek === 0)
+                  assert.ok(
+                    Math.abs(closing - side.contact) < 1e-9,
+                    `${side.eye} blink closes ${closing}, contact ${side.contact}`,
+                  );
+              }
   });
 });
 

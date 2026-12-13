@@ -47,13 +47,11 @@ export namespace IHumanLidRig {
     /** The globe's radius along a rest-frame direction from its centre. */
     radius: (x: number, y: number, z: number) => number;
 
-    /** Equatorial radius and rest margin sampling dimensions, metres. */
+    /** Equatorial radius, metres. */
     equator: number;
-    columnWidth: number;
-    marginGap: number;
 
-    /** Least fraction of a lid's peak share that defines its margin. */
-    marginShare: number;
+    /** Greatest rest clearance off the globe of a margin sample, metres. */
+    marginGap: number;
 
     /** Upper then lower posterior edge, each from minimum to maximum Z. */
     margins: readonly [readonly number[], readonly number[]] | undefined;

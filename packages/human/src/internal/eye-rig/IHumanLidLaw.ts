@@ -15,7 +15,10 @@ export interface IHumanLidLaw {
   globe: number;
 
   /** Each lid channel's turn of both lids at one. */
-  channels: Record<"blink" | "wide" | "squint", IHumanLidLaw.IChannel>;
+  channels: Record<
+    "blink" | "wide" | "squint" | "cheek",
+    IHumanLidLaw.IChannel
+  >;
 
   /** The terms each lid follows the eye by. */
   follow: Record<"upper" | "lower", IAutoMovieHelperFollowTerm[]>;
