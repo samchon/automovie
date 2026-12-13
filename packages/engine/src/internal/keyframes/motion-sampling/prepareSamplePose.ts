@@ -16,5 +16,6 @@ export function prepareSamplePose(
     motion,
     preparePoseAtKey(motion),
     prepareInterpolatePose(motion.skeleton),
+    "snapshot",
   );
 }

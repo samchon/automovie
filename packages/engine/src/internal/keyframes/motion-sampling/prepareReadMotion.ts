@@ -25,9 +25,19 @@ export function prepareReadMotion<T>(
     hi: IAutoMovieKeyframe,
     index: number,
   ) => (u: number) => T,
+  pose: "borrow" | "snapshot" = "borrow",
 ): (t: number, cursor?: ISegmentCursor) => T {
-  const frames: readonly IAutoMovieKeyframe[] = motion.keyframes.map(
-    (key: IAutoMovieKeyframe): IAutoMovieKeyframe => ({ ...key }),
+  const keys: readonly IAutoMovieKeyframe[] = motion.keyframes;
+  // A pose interval and its exact keys must share one read of each joint
+  // array and root. A singleton has no interval, and a root or axis reader
+  // needs only its own channels.
+  const snapshot: boolean = pose === "snapshot" && keys.length > 1;
+  const frames: readonly IAutoMovieKeyframe[] = keys.map(
+    (key: IAutoMovieKeyframe): IAutoMovieKeyframe => {
+      const frame: IAutoMovieKeyframe = { ...key };
+      if (snapshot) frame.pose = { ...frame.pose };
+      return frame;
+    },
   );
   if (frames.length === 0)
     throw new Error(`motion "${motion.id}" must have keyframes to sample`);

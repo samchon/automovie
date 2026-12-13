@@ -1,3 +1,4 @@
+import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -24,14 +25,19 @@ const authored: readonly IAutoMovieJointPose[][] = [
 describe("native motion pose sampling", () => {
   for (const mode of ["pose", "motion"] as const)
     test(`indexes each participating key once while preserving ${mode} output and endpoint ownership`, () => {
-      const reads = [0, 0, 0];
-      const motion = fixture(reads);
-      const read = prepare(mode, motion);
-      const prepared = reads.slice();
-      const cases = [
+      const reads: number[] = [0, 0, 0];
+      const motion: IAutoMovieMotion = fixture(reads);
+      const read: ReturnType<typeof prepare> = prepare(mode, motion);
+      const prepared: number[] = reads.slice();
+      // A step inside the outgoing interval blends at zero. At the key
+      // itself the authored sparse pose owns the sample, including duplicates.
+      const step: IAutoMovieMotion = fixture([0, 0, 0]);
+      step.keyframes[1]!.easing = "step";
+      const held: ReturnType<typeof prepare> = prepare(mode, step);
+      const cases: readonly (readonly [number, readonly IAutoMovieJointPose[], number, number, number])[] = [
         [0.5, [joint("head", 20), joint("leftHand", null, 8), joint("rightHand", 20)], 2, 1.5, 0.5],
         [
-          1,
+          1.25,
           [joint("rightHand", 40), joint("head", 10), joint("leftHand", null, -4), joint("spine", 0)],
           4,
           2,
@@ -44,31 +50,53 @@ describe("native motion pose sampling", () => {
           3,
           0.5,
         ],
-      ] as const;
+      ];
       for (const i of [2, 0, 1, 0, 2]) {
         const [time, joints, x, scale, expression] = cases[i]!;
-        const result = read(time);
+        const result: IAutoMovieMotionSample = i === 1 ? held(time) : read(time);
         assert.equal(result.pose.skeleton, "rig");
-        assert.deepEqual(result.pose.joints, joints);
-        assert.deepEqual(result.pose.root, root(x, scale));
-        if (mode === "motion")
-          assert.deepEqual(result.expression, { preset: "happy", intensity: expression, blendshapes: null });
+        // The half and zero blends here have exact binary representations.
+        assert.equal(result.pose.joints.length, joints.length);
+        for (const [index, expected] of joints.entries()) {
+          const actual: IAutoMovieJointPose = result.pose.joints[index]!;
+          assert.equal(actual.bone, expected.bone);
+          for (const axis of ["flexion", "abduction", "twist"] as const) {
+            const angle: number | null = expected[axis];
+            if (angle === null) assert.equal(actual[axis], null);
+            else assert.ok(actual[axis] !== null && nclose(actual[axis], angle, 0));
+          }
+        }
+        const target: IAutoMovieTransform = root(x, scale);
+        assert.ok(vclose(result.pose.root!.translation, target.translation, 0));
+        assert.ok(vclose(result.pose.root!.scale, target.scale, 0));
+        for (const axis of ["x", "y", "z", "w"] as const)
+          assert.ok(nclose(result.pose.root!.rotation[axis], target.rotation[axis], 0));
+        if (mode === "motion") {
+          assert.equal(result.expression!.preset, "happy");
+          assert.ok(nclose(result.expression!.intensity, expression, 0));
+          assert.equal(result.expression!.blendshapes, null);
+        }
+        const middle: IAutoMovieMotionSample = read(1);
+        assert.equal(middle.pose.skeleton, "rig");
+        assert.equal(middle.pose.joints, authored[1]);
+        assert.equal(middle.pose.root, motion.keyframes[1]!.pose.root);
+        if (mode === "motion") assert.equal(middle.expression, motion.keyframes[1]!.expression);
       }
       assert.deepEqual(reads, prepared, "interior seeks only use the prepared indexes");
-      const first = read(0);
-      const last = read(2);
+      const first: IAutoMovieMotionSample = read(0);
+      const last: IAutoMovieMotionSample = read(2);
       assert.equal(first.pose.joints, authored[0]);
       assert.equal(last.pose.joints, authored[2]);
       assert.equal(first.pose.root, null);
       assert.equal(last.pose.root, motion.keyframes[2]!.pose.root);
-      assert.deepEqual(reads, [prepared[0]! + 1, prepared[1], prepared[2]! + 1]);
+      assert.deepEqual(reads, prepared, "endpoints reuse the same joint arrays");
       assert.deepEqual(prepared, [1, 1, 1], "each participating key contributes one joint array");
     });
 
   test("does not index a singleton key and borrows its pose when sampled", () => {
-    const reads = [0, 0, 0];
-    const motion = fixture(reads);
-    const read = prepare("pose", { ...motion, keyframes: motion.keyframes.slice(0, 1) });
+    const reads: number[] = [0, 0, 0];
+    const motion: IAutoMovieMotion = fixture(reads);
+    const read: ReturnType<typeof prepare> = prepare("pose", { ...motion, keyframes: motion.keyframes.slice(0, 1) });
     assert.deepEqual(reads, [0, 0, 0]);
     assert.equal(read(1).pose.joints, authored[0]);
     assert.deepEqual(reads, [1, 0, 0]);
@@ -80,8 +108,8 @@ function prepare(
   motion: IAutoMovieMotion,
 ): (t: number) => IAutoMovieMotionSample {
   if (mode === "motion") return Sampling.prepareSampleMotion(motion);
-  const read = Sampling.prepareSamplePose(motion);
-  return (t) => ({ pose: read(t), expression: null });
+  const read: ReturnType<typeof Sampling.prepareSamplePose> = Sampling.prepareSamplePose(motion);
+  return (t: number): IAutoMovieMotionSample => ({ pose: read(t), expression: null });
 }
 
 function fixture(reads: number[]): IAutoMovieMotion {
@@ -90,7 +118,7 @@ function fixture(reads: number[]): IAutoMovieMotion {
     skeleton: "rig",
     loop: "none",
     duration: 2,
-    keyframes: authored.map((joints, time): IAutoMovieKeyframe => ({
+    keyframes: authored.map((joints: IAutoMovieJointPose[], time: number): IAutoMovieKeyframe => ({
       time,
       bezier: null,
       easing: "linear",

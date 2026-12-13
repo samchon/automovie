@@ -23,5 +23,6 @@ export function prepareSampleMotion(
     motion,
     prepareMotionSample(motion),
     prepareInterpolateKeys(motion),
+    "snapshot",
   );
 }
