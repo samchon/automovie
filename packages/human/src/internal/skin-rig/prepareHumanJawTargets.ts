@@ -419,7 +419,7 @@ export function prepareHumanJawTargets(
     const active: boolean = channel === open || speech;
     if (active && paths === undefined)
       paths = mouth && lipContact && rimSides?.some((side: number): boolean => side !== 0)
-        ? prepareHumanLipOpening(mouth, rimSides, lipContact, positions, lining, includeLip)
+        ? prepareHumanLipOpening(mouth, rimSides, lipContact, positions, lining, includeLip, pivot)
         : null;
     const whole: boolean = active || coupled;
     const vertices: number[] = whole ? [...weighed] : weighed.slice(0, common);

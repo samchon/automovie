@@ -949,7 +949,9 @@ describe("prepareHumanJawTargets", (): void => {
       front, height, 0,
       front, height, -width,
       front, height, width,
-      front, chinY, 0,
+      // Protrude the chin 8 mm ahead of the incisor to verify exact rigid 2D
+      // rotation about `jaw.pivot` on both X and Y (no omitted -(x - x_inc)*sin).
+      front + 0.008, chinY, 0,
     ];
     const target: IAutoMovieMeshMorphTarget = prepareHumanJawTargets({
       jaw: JAW,
@@ -975,14 +977,14 @@ describe("prepareHumanJawTargets", (): void => {
     );
     const chinPosed: number[] = about(OPEN, [0, 0, 0], chinMoved);
     const chinRigid: number[] = about(OPEN, [0, 0, 0], positions.slice(12, 15));
-    // With full rigid rotation over `h` and lower-lip lag faded to zero by
-    // `-mouth.lower`, the chin tracks the rigid mandible in both X and Y
-    // without bulging forward or popping upward relative to the attached gum.
+    // Below `-mouth.lower`, lower-lip lag has faded to zero and the chin tracks
+    // the exact rigid mandible turn about `jaw.pivot` in both X and Y, matching
+    // the attached lower gum with zero step regardless of chin protrusion.
     const bulgeMm: number = (chinPosed[0]! - chinRigid[0]!) * 1000;
     const liftMm: number = (chinPosed[1]! - chinRigid[1]!) * 1000;
     assert.ok(
-      Math.abs(bulgeMm) < 0.5 && Math.abs(liftMm) < 0.5,
-      `chin offset (${bulgeMm.toFixed(3)}, ${liftMm.toFixed(3)}) mm relative to rigid mandible`,
+      Math.abs(bulgeMm) < 1e-6 && Math.abs(liftMm) < 1e-6,
+      `chin offset (${bulgeMm.toFixed(6)}, ${liftMm.toFixed(6)}) mm relative to rigid mandible`,
     );
   });
 

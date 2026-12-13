@@ -51,9 +51,10 @@ export const HUMAN_MOUTH_PRIOR_TONGUE: IHumanMouthTongueLaw = {
     0.321259, 0.10462, 0.045536, 0.193688, 0.280964, 0.355525, 0.439084, 0.522644,
     0.656531, 0.860359, 0.949606, 0.986437, 0.977318, 0.931789, 0.87137, 0.862954,
   ],
-  // Measured across all 16 shares over Ada.dna's full floor-to-dorsum height
-  // (28.34 mm; previous 22.25 mm cut shifted centre up to 0.70..0.75 and
-  // shoulderUp up to 0.52, flattening the dorsal dome by 2x).
+  // Measured across all 16 shares over Ada.dna's full 28.34 mm floor-to-dorsum
+  // span: `centre` is the exact widest-margin level beside the lower arch, and
+  // `shoulderUp` is the chained free-dorsal conic fit (u <= 0.75, excluding the
+  // concave mouth-floor sulcus flare; avoids both boxy >0.5 and gabled <0.28).
   centre: [
     0.455, 0.478, 0.549, 0.581, 0.592, 0.577, 0.557, 0.534, 0.517, 0.499, 0.482,
     0.471, 0.461, 0.452, 0.454, 0.459,
@@ -63,8 +64,8 @@ export const HUMAN_MOUTH_PRIOR_TONGUE: IHumanMouthTongueLaw = {
     0.782, 0.701, 0.596, 0.471, 0.309,
   ],
   shoulderUp: [
-    0.26, 0.28, 0.24, 0.23, 0.23, 0.26, 0.26, 0.27, 0.28, 0.32, 0.36, 0.34,
-    0.37, 0.4, 0.37, 0.29,
+    0.305, 0.31, 0.295, 0.285, 0.285, 0.31, 0.33, 0.335, 0.35, 0.375, 0.415,
+    0.405, 0.43, 0.46, 0.465, 0.46,
   ],
   shoulderDown: [
     0.137, 0.137, 0.137, 0.058, 0.036, 0.058, 0.105, 0.152, 0.136, 0.144, 0.436,

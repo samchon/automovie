@@ -145,8 +145,15 @@ test("keeps a rounded Ada.dna dorsal dome with aspect ratio below 2 across the m
       `share ${s.share} flattened dorsum aspect ${(s.half / s.up).toFixed(2)} >= 2.0 (half=${s.half.toFixed(2)}, up=${s.up.toFixed(2)})`,
     );
     assert.ok(
-      s.shoulderUp <= 0.42,
-      `share ${s.share} boxy dorsal shoulder ${s.shoulderUp} > 0.42`,
+      s.shoulderUp >= 0.28 && s.shoulderUp <= 0.42,
+      `share ${s.share} dorsal shoulder ${s.shoulderUp} outside [0.28, 0.42]`,
+    );
+  }
+  for (const s of sections) {
+    if (s.share < 0.71 || s.share > 0.98) continue;
+    assert.ok(
+      s.shoulderUp >= 0.4,
+      `share ${s.share} anterior blade shoulder ${s.shoulderUp} < 0.40 (pinched gable)`,
     );
   }
 });

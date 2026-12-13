@@ -37,6 +37,7 @@ export function prepareHumanLipOpening(
   positions: ArrayLike<number>,
   lining: Uint8Array,
   include: (v: number) => void,
+  pivot: readonly number[] = [mouth.jaw[0] / 1000, mouth.jaw[1] / 1000, 0],
 ): (motion: IHumanJawRig.IMotion, carried: Float64Array) => (v: number, rest: readonly number[], turned: readonly number[], soft: Float64Array) => void {
   let upperCentre: number = -1;
   let lowerCentre: number = -1;
@@ -58,7 +59,6 @@ export function prepareHumanLipOpening(
   interface ISample {
     upper: boolean;
     weight: number;
-    turn: number;
     lag: number;
     lateral: number;
     corner: number;
@@ -124,13 +124,9 @@ export function prepareHumanLipOpening(
       corner,
       // Fade the lower lip's soft-tissue lag smoothly to zero across the lower
       // vermilion height (`0 >= h >= -height`) so the sublabial hollow and chin
-      // pad follow the exact rigid mandible turn without creating an M-wave
-      // step against the attached lower gum or rigid chin.
+      // pad follow the exact rigid mandible turn about `pivot` with 0.000 mm
+      // discrepancy against both the attached lower gum and rigid chin.
       lag: upper ? 1 : fade(Math.min(1, Math.max(0, -h / height))),
-      // Carry the full vertical lever arm `h` below the lower rim so the chin
-      // tracks the mandible's rigid rotation all the way to menton instead of
-      // clamping at `-height` and folding a horizontal crease across the chin.
-      turn: upper ? 0 : ((1 - corner) * h) / 1000,
     });
     include(v);
   }
@@ -161,23 +157,37 @@ export function prepareHumanLipOpening(
       cornerZ = (carried[3 * right + 2]! - carried[3 * left + 2]!) / 2;
     }
     const rad: number = opening ? (motion.flexion * Math.PI) / 180 : 0;
-    const tiltSin: number = Math.sin(rad);
-    const tiltCos: number = Math.cos(rad) - 1;
+    const rotSin: number = Math.sin(rad);
+    const rotCos: number = Math.cos(rad) - 1;
+    const pivotX: number = pivot[0]!;
+    const pivotY: number = pivot[1]!;
     const upperDX: number = cornerX - upperX;
     const upperDY: number = cornerY - upperY;
 
     return (v: number, rest: readonly number[], turned: readonly number[], soft: Float64Array): void => {
       const row: ISample | undefined = samples.get(v);
       if (!row) return;
-      const baseX: number = opening ? retreat + row.lag * (lowerX - retreat) : lowerX;
-      const baseY: number = opening ? fall + row.lag * (lowerY - fall) : lowerY;
+      let baseX: number = lowerX;
+      let baseY: number = lowerY;
+      if (opening && !row.upper) {
+        // Exact 2D rigid mandible rotation about `pivot` (-Z flexion): matches
+        // `placeJaw(1)` on both X and Y regardless of chin protrusion (x - x_inc)
+        // or sublabial height (y - y_inc), eliminating the vertical squish step
+        // where the attached lower gum hands off to the chin pad.
+        const rx: number = rest[0]! - pivotX;
+        const ry: number = rest[1]! - pivotY;
+        const rigidX: number = rx * rotCos + ry * rotSin;
+        const rigidY: number = -rx * rotSin + ry * rotCos;
+        baseX = rigidX + row.lag * (lowerX - rigidX);
+        baseY = rigidY + row.lag * (lowerY - rigidY);
+      }
       const displacement: number[] = [
         row.upper
           ? upperX + row.corner * upperDX
-          : baseX + row.corner * (cornerX - baseX) + tiltSin * row.turn,
+          : baseX + row.corner * (cornerX - baseX),
         row.upper
           ? upperY + row.corner * upperDY
-          : baseY + row.corner * (cornerY - baseY) + tiltCos * row.turn,
+          : baseY + row.corner * (cornerY - baseY),
         cornerZ * row.lateral,
       ];
       for (let k: number = 0; k < 3; ++k) {
