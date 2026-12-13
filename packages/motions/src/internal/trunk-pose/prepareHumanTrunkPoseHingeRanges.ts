@@ -87,12 +87,37 @@ export function prepareHumanTrunkPoseHingeRanges(
             2 -
           AutoMovieEngineVector3.dot(d, along);
         const r: number = Math.hypot(a, b);
+        const acrossLen: number = AutoMovieEngineVector3.length(across);
+        const dAlong: number = AutoMovieEngineVector3.dot(d, hip.axis);
+        const sAlong: number = AutoMovieEngineVector3.dot(s, hip.axis);
+        const dAcrossLen: number =
+          acrossLen > 0
+            ? r / acrossLen
+            : AutoMovieEngineVector3.length(
+                AutoMovieEngineVector3.subtract(
+                  d,
+                  AutoMovieEngineVector3.scale(hip.axis, dAlong),
+                ),
+              );
+        const minGap: number = Math.hypot(
+          dAlong - sAlong,
+          dAcrossLen - acrossLen,
+        );
 
         // Every pitch reaches when even the farthest turn does.
         if (k <= -r) continue;
         const centre: number = Math.atan2(b, a);
+        // Guard exact-tangency float64 cancellation (|s|^2 + |d|^2 - 2 d.along - 2r
+        // can overshoot 0 by a few ULPs when arm is small, e.g. 1 mm headbutt).
+        const tangentEpsilon: number = 1e-12;
         const shared: readonly IInterval[] =
-          k > r ? [] : intersect(admitted, centre, Math.acos(k / r));
+          minGap > arm + tangentEpsilon
+            ? []
+            : intersect(
+                admitted,
+                centre,
+                r > 0 ? Math.acos(Math.min(1, Math.max(-1, k / r))) : 0,
+              );
         if (shared.length === 0) {
           const closest: number = admitted.reduce(
             (most: number, bounds: IInterval): number => {
