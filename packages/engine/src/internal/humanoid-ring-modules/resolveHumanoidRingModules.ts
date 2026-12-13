@@ -11,6 +11,7 @@ import {
   cross as crossVector3,
   dot,
   length as lengthVector3,
+  normalize,
   prepareLerp,
   scale,
   subtract,
@@ -188,7 +189,7 @@ export function resolveHumanoidRingModules(
     Math.abs(leftThigh.position[2] - rightThigh.position[2]) / 2 -
     thighRadius;
   // Shared flat caps separate as soon as their carriers pitch. Extend
-  // the lower module into the upper one on the inscribed joint sphere,
+  // the lower module into the upper one on the joint ellipsoid,
   // keeping the waist overlap on the pelvis clear of the flexing thigh.
   add(
     hips,
@@ -200,7 +201,7 @@ export function resolveHumanoidRingModules(
       },
       hipRing,
       lumbarRing,
-      hingeBevel(lumbarRing.centre, UP, Math.min(lumbarRing.depth, lumbarRing.breadth), 1),
+      hingeBevel(lumbarRing.centre, UP, lumbarRing.depth, 1, lumbarRing.breadth),
     ],
     UP,
     null,
@@ -211,7 +212,7 @@ export function resolveHumanoidRingModules(
     [
       lumbarRing,
       chestRing,
-      hingeBevel(chestRing.centre, UP, Math.min(chestRing.depth, chestRing.breadth), 1),
+      hingeBevel(chestRing.centre, UP, chestRing.depth, 1, chestRing.breadth),
     ],
     UP,
     null,
@@ -344,20 +345,29 @@ export function resolveHumanoidRingModules(
         `The palm of ${hand.bone} has no length to its fingers`,
       );
     const palmDirection: IAutoMovieVector3 = scale(toward, 1 / reach);
-    const farthest: number = Math.max(
-      ...roots.map(
-        (root: IAutoMovieResolveHumanoidRingModules.IBone): number =>
-          dot(subtract(at(root), wristCentre), palmDirection),
-      ),
-    );
-    const knuckles: IAutoMovieVector3 = addVector3(
-      wristCentre,
-      scale(palmDirection, farthest),
-    );
     const across: IAutoMovieVector3 = subtract(at(roots[0]!), at(roots[3]!));
-    const width: number =
-      lengthVector3(across) / 2 +
-      Math.max(roots[0]!.radius, roots[3]!.radius);
+    // Project onto the palm plane before measuring the row (three.js
+    // r187 Vector3.projectOnPlane, MIT). Each finger contributes its own
+    // radius to both support limits, independently of its forward reach.
+    const row: IAutoMovieVector3 = normalize(
+      addScaled(across, palmDirection, -dot(across, palmDirection)),
+    );
+    let farthest: number = 0;
+    let low: number = Infinity;
+    let high: number = -Infinity;
+    for (const root of roots) {
+      const offset: IAutoMovieVector3 = subtract(at(root), wristCentre);
+      const lateral: number = dot(offset, row);
+      farthest = Math.max(farthest, dot(offset, palmDirection));
+      low = Math.min(low, lateral - root.radius);
+      high = Math.max(high, lateral + root.radius);
+    }
+    const knuckles: IAutoMovieVector3 = addScaled(
+      addScaled(wristCentre, palmDirection, farthest),
+      row,
+      (low + high) / 2,
+    );
+    const width: number = (high - low) / 2;
     const wrist: number = Math.min(
       hand.radius,
       boneAt(`${side}LowerArm`).radius,

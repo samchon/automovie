@@ -59,6 +59,26 @@ function buildActorTrack(
 }
 
 describe("buildInstancedPolygonActors", (): void => {
+  test("uploads the chest ring's physical depth for GPU compression", (): void => {
+    const drawing: ReturnType<typeof buildHumanPolygon> = buildHumanPolygon(fixture);
+    const order: string[] = [...drawing.parts.keys()];
+    const batch: ReturnType<typeof buildInstancedPolygonActors> = buildInstancedPolygonActors([
+      { id: "one", geometryKey: "body", opening: fixture, track: buildActorTrack(0, 2, order) },
+    ]);
+    try {
+      const positions: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
+        drawing.parts.get("chest")!.geometry.getAttribute("position");
+      const depth: number = positions.getX(0) - positions.getX(4);
+      const attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
+        batch.mesh.geometry.getAttribute("automovieTrackChest");
+      // Opposing ring vertices and depth are uploaded as float32 metres.
+      assert.ok(Math.abs(attribute.getY(0) - depth) < 1e-7);
+    } finally {
+      batch.dispose();
+      drawing.dispose();
+    }
+  });
+
   test("batches 1, 10, 100 and 300 uniform actors into one InstancedMesh draw call with zero CPU part writes", (): void => {
     const sampleDrawing = buildHumanPolygon(fixture);
     const order: string[] = [...sampleDrawing.parts.keys()];

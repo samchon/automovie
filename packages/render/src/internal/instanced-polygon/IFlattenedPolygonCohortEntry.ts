@@ -8,7 +8,7 @@ export interface IFlattenedPolygonCohortEntry {
   /** Owned material cloned for shader patching. */
   readonly material: THREE.Material;
 
-  /** Chest girth depth in metres, or 0 when the skeleton has no chest bone. */
+  /** Front-to-back extent of the uncompressed chest pivot ring in metres. */
   readonly chestDepth: number;
 
   /** Filtered emitted bone order used to assign `automoviePart` ordinals. */

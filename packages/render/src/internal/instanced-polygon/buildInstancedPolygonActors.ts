@@ -1,7 +1,4 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanBindBone,
-} from "@automovie/interface";
+import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import * as THREE from "three";
 
 import { buildHumanPolygon } from "../polygon-body/buildHumanPolygon";
@@ -86,12 +83,6 @@ export function buildInstancedPolygonActors(
           actor.opening,
         );
         try {
-          const chestBone: IAutoMovieHumanBindBone | undefined =
-            actor.opening.bones.find(
-              (b: IAutoMovieHumanBindBone): boolean => b.bone === "chest",
-            );
-          const chestDepth: number =
-            chestBone === undefined ? 0 : 2 * chestBone.radius;
           const flattened: ReturnType<typeof flattenPolygonParts> =
             flattenPolygonParts(
               drawing.parts,
@@ -103,7 +94,7 @@ export function buildInstancedPolygonActors(
           flattenedByKey.set(key, {
             geometry: ownedGeometry,
             material: ownedMaterial,
-            chestDepth,
+            chestDepth: drawing.chestDepth,
             order: filteredOrder,
           });
         } finally {

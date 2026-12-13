@@ -69,10 +69,7 @@ export function buildHumanPolygon(
       throw new Error(`Invalid polygon skeleton bone: ${bone.bone}`);
     bones.set(bone.bone, bone);
   }
-  // The chest's depth a compression flattens, its girth ring's diameter.
-  const chest: IAutoMovieHumanBindBone | undefined = bones.get("chest");
-  const chestDepth: number | undefined =
-    chest === undefined ? undefined : 2 * chest.radius;
+  let chestDepth: number = 0;
   const required: string[] = [...bones.keys()];
   // Admit custom non-emitted joints before acquiring drawing materials.
   const placements: ReadonlyMap<string, IAutoMovieHumanBonePlacement> =
@@ -165,6 +162,9 @@ export function buildHumanPolygon(
     breadth?: THREE.Vector3,
     topPole?: [number, number, number],
   ): THREE.Group {
+    // Compression acts at the chest pivot. Its elliptical section preserves
+    // the bind circle's area, so the circle diameter overstates its depth.
+    if (bone.bone === "chest") chestDepth = 2 * rings[0]!.depth;
     const placement: IAutoMovieHumanBonePlacement | undefined = placements.get(
       bone.bone,
     );
@@ -312,6 +312,7 @@ export function buildHumanPolygon(
     },
   );
   const drawing: IHumanPolygonDrawing = {
+    chestDepth,
     object,
     surface,
     sections,

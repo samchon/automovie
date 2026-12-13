@@ -18,7 +18,6 @@ import type { IHumanPolygonRingVertex } from "./IHumanPolygonRingVertex";
 import type { IHumanPolygonSection } from "./IHumanPolygonSection";
 import type { IHumanPolygonTopology } from "./IHumanPolygonTopology";
 import { capHumanPolygonRing } from "./capHumanPolygonRing";
-import { readHumanPolygonPosition } from "./readHumanPolygonPosition";
 import { zipHumanPolygonRings } from "./zipHumanPolygonRings";
 
 /**
@@ -79,6 +78,7 @@ export function buildHumanPolygonModule(
   }
   const positions: number[] = [];
   const indices: number[] = [];
+  const edges: number[] = [];
   // These helpers only connect indices; registered positions stay in metres.
   const mesh: IHumanPolygonTopology = { positions, indices };
   const diagnostic: THREE.Group = new THREE.Group();
@@ -91,7 +91,7 @@ export function buildHumanPolygonModule(
   for (const ring of rings) {
     if (ring.depth <= 0 || ring.breadth <= 0)
       throw new Error(`Invalid polygon section: ${bone.bone}`);
-    const loop: THREE.Vector3[] = [];
+    const start: number = positions.length / 3;
     if (ring.points !== undefined && ring.points.length !== sides)
       throw new Error(
         `Polygon sections require the same display point count: ${bone.bone}`,
@@ -104,17 +104,10 @@ export function buildHumanPolygonModule(
               .clone()
               .addScaledVector(u, Math.cos(angle) * ring.depth)
               .addScaledVector(v, Math.sin(angle) * ring.breadth)
-          : ring.points[i]!.clone();
-      p.x -= boneX;
-      p.y -= boneY;
-      p.z -= boneZ;
-      positions.push(p.x, p.y, p.z);
-      loop.push(p);
+          : ring.points[i]!;
+      positions.push(p.x - boneX, p.y - boneY, p.z - boneZ);
+      edges.push(start + i, start + ((i + 1) % sides));
     }
-    const lines: THREE.BufferGeometry =
-      new THREE.BufferGeometry().setFromPoints(loop);
-    geometries.push(lines);
-    diagnostic.add(new THREE.LineLoop(lines, lineMaterial));
   }
 
   /**
@@ -315,24 +308,24 @@ export function buildHumanPolygonModule(
     if (!reverse)
       for (let i: number = start; i < indices.length; i += 3)
         [indices[i + 1], indices[i + 2]] = [indices[i + 2]!, indices[i + 1]!];
-    const spokes: THREE.BufferGeometry =
-      new THREE.BufferGeometry().setFromPoints(
-        ring.flatMap((index: number): THREE.Vector3[] => [
-          new THREE.Vector3(...readHumanPolygonPosition(mesh, index)),
-          pole,
-        ]),
-      );
-    geometries.push(spokes);
-    diagnostic.add(new THREE.LineSegments(spokes, lineMaterial));
+    for (const index of ring) edges.push(index, apex);
   }
   const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(positions, 3),
-  );
+  const vertices: THREE.Float32BufferAttribute = new THREE.Float32BufferAttribute(positions, 3);
+  geometry.setAttribute("position", vertices);
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   geometries.push(geometry);
+  // As in three.js r187 BoxHelper (MIT), index independent line segments
+  // in one draw. The module owns both geometries for the same lifetime.
+  const lines: THREE.BufferGeometry = new THREE.BufferGeometry();
+  lines.setAttribute("position", vertices);
+  lines.setIndex(edges);
+  geometries.push(lines);
+  const outline: THREE.LineSegments = new THREE.LineSegments(lines, lineMaterial);
+  // Only the diagnostic parent moves. Its child stays in the bind frame.
+  outline.matrixAutoUpdate = false;
+  diagnostic.add(outline);
   const part: THREE.Mesh = new THREE.Mesh(geometry, material);
   group.add(part);
   POLYGON_CONTACT_PARTS.set(group, part);

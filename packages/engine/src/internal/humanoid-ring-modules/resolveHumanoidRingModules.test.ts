@@ -100,6 +100,46 @@ for (const [name, part, index, x, y, degrees, direction] of [
   });
 }
 
+test("keeps the trunk's elliptical outline as each joint rounds over", (): void => {
+  const modules: Module[] = resolveHumanoidRingModules(bindBones());
+  for (const name of ["hips", "spine"]) {
+    const rings: Ring[] = modules.find((item: Module): boolean => item.bone === name)!.rings;
+    const joint: Ring = rings.at(-2)!;
+    const bevel: Ring = rings.at(-1)!;
+    // A section of the joint ellipsoid lies one normalized radius from its centre.
+    for (const point of bevel.points)
+      near(Math.hypot(
+        (point.x - joint.centre.x) / joint.depth,
+        (point.y - joint.centre.y) / joint.depth,
+        (point.z - joint.centre.z) / joint.breadth,
+      ), 1);
+  }
+});
+
+test("bounds a staggered knuckle row by its projected finger girths", (): void => {
+  const bones: Bone[] = bindBones();
+  // The mean is directly along +Z from the wrist. The outer knuckles
+  // differ in reach by 20 mm and in radius by 4 mm.
+  for (const [digit, x, z, radius] of [
+    ["Index", 0.036, 0.76, 0.012],
+    ["Middle", 0.012, 0.76, 0.011],
+    ["Ring", -0.012, 0.75, 0.009],
+    ["Little", -0.036, 0.74, 0.008],
+  ] as const) {
+    const name: string = `left${digit}Proximal`;
+    const index: number = bones.findIndex((item: Bone): boolean => item.bone === name);
+    bones[index] = bone(name, "leftHand", [x, 1.37, z], radius, [x, 1.37, 0.82]);
+  }
+  const palm: Module = resolveHumanoidRingModules(bones).find(
+    (item: Module): boolean => item.bone === "leftHand",
+  )!;
+  const row: Ring = palm.rings.at(-1)!;
+  const edges: number[] = row.points.map((point: IAutoMovieVector3): number => point.x);
+  near(Math.min(...edges), -0.044);
+  near(Math.max(...edges), 0.048);
+  near(row.centre.z, 0.76);
+});
+
 test("carries the forefoot through the foremost roots of a staggered toe row", (): void => {
   const bones: Bone[] = bindBones();
   // Equal lateral offsets put the axis along X. The hallux starts 20 mm

@@ -63,6 +63,55 @@ describe("buildHumanPolygon", (): void => {
     }
   });
 
+  test("carries the section loops and crown spokes in one rigid line draw per bone", (): void => {
+    const drawing: ReturnType<typeof buildHumanPolygon> = buildHumanPolygon(fixture);
+    try {
+      for (const [name, part] of drawing.parts) {
+        const section: THREE.Object3D = drawing.bindings.get(name)![1]!;
+        assert.equal(section.children.length, 1, name);
+        const lines: THREE.Object3D = section.children[0]!;
+        assert.ok(lines instanceof THREE.LineSegments);
+        const geometry: THREE.BufferGeometry = lines.geometry;
+        const vertices: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
+          part.geometry.getAttribute("position");
+        assert.equal(geometry.getAttribute("position"), vertices);
+        // Every octagon closes once. The head has one flat cap and a
+        // crown with eight spokes. All other parts have two flat caps.
+        const count: number = vertices.count - 2;
+        const edges: number[] = [];
+        for (let i: number = 0; i < count; ++i)
+          edges.push(i, i % 8 === 7 ? i - 7 : i + 1);
+        if (name === "head")
+          for (let i: number = count - 8; i < count; ++i) edges.push(i, count + 1);
+        assert.deepEqual(Array.from(geometry.index!.array), edges, name);
+      }
+    } finally {
+      drawing.dispose();
+    }
+  });
+
+  test("compresses the actual chest ring by the requested metres with its back fixed", (): void => {
+    const drawing: ReturnType<typeof buildHumanPolygon> = buildHumanPolygon(fixture);
+    try {
+      const chest: THREE.Mesh = drawing.parts.get("chest")!;
+      const positions: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
+        chest.geometry.getAttribute("position");
+      function at(index: number): number {
+        return new THREE.Vector3().fromBufferAttribute(positions, index)
+          .applyMatrix4(chest.matrixWorld).x;
+      }
+      // Opposite vertices of the octagon at the chest pivot. Allow one
+      // float32 rounding step in metre-scale vertex coordinates.
+      const front: number = at(0);
+      const back: number = at(4);
+      drawing.setPose({ posed: fixture.posed, compression: 0.02 });
+      assert.ok(Math.abs(at(0) - (front - 0.02)) < 1e-7);
+      assert.ok(Math.abs(at(4) - back) < 1e-7);
+    } finally {
+      drawing.dispose();
+    }
+  });
+
   test("stages a presented draw before its single world refresh", (): void => {
     const drawing: ReturnType<typeof buildHumanPolygon> = buildHumanPolygon(fixture);
     try {
