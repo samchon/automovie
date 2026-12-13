@@ -1,55 +1,31 @@
-# Anatomy of the body-fit solve
+# Anatomy of a support solve
 
-Every number below is read from code in this checkout unless marked measured (CI) or inferred.
+At [6e5eef9ea8](https://github.com/samchon/automovie/commit/6e5eef9ea8) two preparation paths can invoke the same body fit. Count their inputs before optimizing an iteration. See the [development order](plan.md) and [measurements](rebaseline.md).
 
-## Measured
+## From goals to curves
 
-- CI run 48296022789 on master `fea66c7d4a` (2026-12-09): sprint test "crouches in the runner's own seconds" 94.2 s over 16 `prepareSprintStart` calls, about 5.9 s each; post-#5004 locally 3.57 s each ([rebaseline.md](rebaseline.md)). Both figures include both arms planned through `planHumanArmTrajectory`.
-- Since 6ee83dbbd5 the sprint start keys each arm with `AutoMovieMotionHumanReach.arm` ([prepareSprintStart.ts](../../packages/motions/src/internal/sprint-start/prepareSprintStart.ts)), so one preparation runs one whole-body fit ([sprintStartSetFit.ts](../../packages/motions/src/internal/sprint-start/sprintStartSetFit.ts), one `fit(...)` call) plus closed-form and keyed work. Its cost per preparation is not yet re-measured.
-- The pre-#5004 baseline includes the penalty pathology `8e799e6ca2` fixed: the fit's rows are millimetres but `cntTolerance` was read raw (1e-4 against mm-scaled rows), so every fit escalated to its penalty limit with residuals already met, five merit rounds where one suffices.
+| Owner | Work done once and work that can repeat |
+| --- | --- |
+| [Authored keyed supports](../../packages/motions/src/internal/locomotion/prepareHumanKeyedSupport.ts) | Gather contact boundaries, pose keys, swing times and flights. At a key read settled goals, lifted guides and self contacts separately. A fixed key can reuse an admitted posture and root for the same shape and active fixed contacts without flight, self contact, lift or angle constraints. The new key keeps its own time and stop rule. |
+| [Stance planner](../../packages/motions/src/internal/support-contacts/planSupport.ts) | Resolve the support sequence and keep prior bearing poses as candidate seeds. A repeated set of part names alone establishes no equivalence of target positions or body preference. |
+| [Step planner](../../packages/motions/src/internal/support-contacts/prepareSupportStep.ts) | Separate leaving, kept and arriving contacts. A clearance step can create multiple lift keys and a set-down key. The heel goal now rotates the measured toe-to-heel vector about the lifted toe joint. Measure the resulting path as well as the number of solves. |
+| [Key admission](../../packages/motions/src/internal/support-contacts/prepareSupportKeySolved.ts) | Test the preferred posture, previous support and geometric alternatives. A failed set of simultaneous targets can lead to a holding-only fit, a different seed or a required-point fit. Count each attempt by key, target role and reason. |
+| [Brace](../../packages/motions/src/internal/floor-support/bracing/prepareBrace.ts) | Prepare swing and transfer intervals. With no active balance window the settled pose includes the arms and can be returned directly after set. An explicit balance window can change that pose. |
 
-## The loop nest (per fit)
+## Inside one fit
 
-- Merit escalation: at most `maxMeritCoeffIncreases` 5 rounds, coefficient ×10 from 10 ([HUMAN_SEQUENTIAL_CONVEX_DEFAULTS.ts](../../packages/motions/src/internal/sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS.ts)).
-- Per round, the SQP loop convexifies at most `maxIter` 50 times ([prepareHumanSequentialConvexMinimise.ts](../../packages/motions/src/internal/sequential-convex/prepareHumanSequentialConvexMinimise.ts)).
-- Per convexification, the trust loop solves the QP, shrinking the box ×0.1 per rejected step from 0.1 toward `minTrustBoxSize` 1e-4: at most about 4 solves per convexification; an accepted or expanded step ends the loop after one.
-- Per QP solve, the Mehrotra interior-point run iterates at most 100 times ([prepareHumanQuadraticInteriorRun.ts](../../packages/motions/src/internal/quadratic/prepareHumanQuadraticInteriorRun.ts), `ITERATIONS`, ECOS-cited).
-- Worst case per fit: 5 × 50 × ~4 = about 1000 QP solves. The sco loop exits "converged" on model-merit stagnation (`minApproxImprove` 1e-4) or box collapse, so converging fits end far earlier; the worst case is reached only by solves whose constraints never meet tolerance.
+[Body fit](../../packages/motions/src/internal/body-fit/prepareHumanBodyFitFit.ts) binds the variable set, bounds, Jacobian readers and quadratic curvature. [Merit evaluation](../../packages/motions/src/internal/body-fit/prepareHumanBodyFitMerit.ts) poses the skeleton, reads target errors, floor candidates, active balance rows and self-clearance pairs. Exterior constraints add placement and gap work when requested. Count evaluation of trial poses even when the step is rejected.
 
-## Dimensions (sprint fit)
+The [whole-body variables](../../packages/motions/src/internal/body-fit/variables/HUMAN_FIT_VARIABLES_BODY.ts) include five root coordinates and 34 angular coordinates. The [sprint subset](../../packages/motions/src/internal/sprint-start/SPRINT_SET_VARIABLES.ts) keeps 28 variables. A dense reduced system for that subset says little about the cost of many unrelated support keys. The [pair list](../../packages/motions/src/internal/body-fit/pairs/HumanFitPairs.ts) supplies 14 capsule pairs. Clearance rows can enter or leave as their distances change.
 
-- n = 28 variables: [SPRINT_SET_VARIABLES.ts](../../packages/motions/src/internal/sprint-start/SPRINT_SET_VARIABLES.ts) filters [HUMAN_FIT_VARIABLES_BODY](../../packages/motions/src/internal/body-fit/variables/HUMAN_FIT_VARIABLES_BODY.ts) (39) down to sagittal angles plus root x/y/z and pitch.
-- The QP declares `band: n - 1` — full band — so the reduced-system Cholesky is dense-order, O(n·band²) ≈ 10⁴ multiply-adds at n = 28.
-- The Hessian is constant and diagonal across the whole solve ([prepareHumanBodyFitFit.ts:114](../../packages/motions/src/internal/body-fit/prepareHumanBodyFitFit.ts)); only q and the rows change per convexification.
-- Constraint rows m vary per convexification: touching-contact rows, target and angle rows, balance half-planes, floor clearance rows gated by `NEAR` 0.04 m, the 14 self-collision capsule pairs ([HumanFitPairs.ts](../../packages/motions/src/internal/body-fit/pairs/HumanFitPairs.ts)) gated by miss ≤ NEAR, plus n trust rows. Rows enter and leave as contacts and pairs cross their bands, so consecutive convexifications generally differ in row count and order.
+1. The [sequential convex loop](../../packages/motions/src/internal/sequential-convex/prepareHumanSequentialConvexMinimise.ts) evaluates the closest starting point. [Defaults](../../packages/motions/src/internal/sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS.ts) permit five merit rounds with up to 50 iterations each. The coefficient starts at 10 and multiplies by 10. [Body-fit tolerance](../../packages/motions/src/internal/body-fit/HUMAN_BODY_FIT_SEQUENTIAL_CONVEX.ts) accounts for millimetre scaling.
+2. A rejected trial shrinks the trust box by a factor of 0.1. An accepted trial expands it by 1.5. The initial width is 0.1 and the minimum is 0.0001. Four retries cannot serve as a universal bound because expansion changes the next starting width. Count actual model solves.
+3. The body fit retains its linearization while the evaluated iterate is unchanged. A new penalty can reuse those rows. [Interior box preparation](../../packages/motions/src/internal/quadratic/prepareHumanQuadraticInteriorBox.ts) receives previous preparation data. [Scaled preparation](../../packages/motions/src/internal/quadratic/humanQuadraticPreparationScaled.ts) checks agreement before reuse. Warm points stay local to trust retries. [Scaled solving](../../packages/motions/src/internal/quadratic/solveScaledHumanQuadraticInterior.ts) can repeat a warm attempt cold. Count both.
+4. [The interior run](../../packages/motions/src/internal/quadratic/prepareHumanQuadraticInteriorRun.ts) permits 100 iterations. Record actual iterations, predictor and corrector work, and factorization time. Compare residuals before attributing elapsed time to matrix size.
+5. Some simultaneous hand supports with an unmet primary fit invoke [projected descent](../../packages/motions/src/internal/body-fit/prepareSupportDescent.ts) from the seed. The probe reads signed goals, pair distances and floor heights. Fixed coordinates supply zero columns. [Finite differences](../../packages/engine/src/internal/kinematics/digit-fit/prepareJacobian.ts) can read two more posed residuals per remaining coordinate. The candidate must pass full merit admission.
 
-## One convexification
+The [sparse arm program](../../packages/engine/src/internal/quadratic-program/prepareSparseQuadratic.ts) already handles changes to linear costs when the Hessian and retained constraint values agree. Profile cost changes, pattern changes and numeric rebuilds separately. The [earlier analysis](https://github.com/samchon/automovie/blob/6e5eef9ea8/.wiki/optimization/solve-structure.md) predates these reuse paths.
 
-1. `jacobian.read(at.written, at.bones)`: quaternion prefix chains per joint, analytic.
-2. `stepRows(step)` + `floorRows` + pair/exterior rows: analytic linearised rows from kinematic Jacobians; no finite differences.
-3. `prepareHumanQuadraticInteriorBox(qp, bounds(x, Infinity))`: admission scan O(nnz), then equilibration — ten modified Ruiz passes when no scaling is handed in, one pass when a `fixed` scaling is ([equilibrateHumanQuadraticProgram.ts:181](../../packages/motions/src/internal/quadratic/equilibrateHumanQuadraticProgram.ts)).
-4. The session starts empty per convexification (`let session = {}`), so the first solve of each convexification is cold and the preparation pays full price; the `previous` parameter of `prepareHumanQuadraticInteriorBox` is passed by no caller.
+## Attribute a delay
 
-## One QP solve (one trust box)
-
-1. Bound update: only trust-row endpoints change (`prepareHumanQuadraticInteriorBox` comment, lines 18-21).
-2. `solveScaled`: fixed-variable detection, end liveness scan, then `prepareHumanQuadraticInteriorRun` allocates its workspace (about 20 typed arrays) per solve.
-3. Warm start from the session's last converged point on the same rows, Mehrotra-shifted into the interior ([humanQuadraticInteriorSessionWarm.ts](../../packages/motions/src/internal/quadratic/humanQuadraticInteriorSessionWarm.ts)); a warm solve ending short of `ACCURACY` is re-solved cold ([solveScaledHumanQuadraticInterior.ts:72](../../packages/motions/src/internal/quadratic/solveScaledHumanQuadraticInterior.ts)) — the existing accuracy gate.
-4. Each IP iteration: residual pass O(nnz), assembly of stiffness-weighted row outer products into the band, in-place banded Cholesky with Wright's dependent-pivot skip, predictor and corrector substitutions.
-
-## One exact evaluation
-
-`merit.evaluate(x)` per accepted trial: posture write, full-body forward kinematics and floor reading, target/angle/centre goals, balance half-plane read, 14 capsule-capsule distances, and — only when `exterior` is set — collider placement and gap reads against obstacles ([prepareHumanBodyFitMerit.ts:236](../../packages/motions/src/internal/body-fit/prepareHumanBodyFitMerit.ts), [prepareHumanBodyFitFit.ts:216](../../packages/motions/src/internal/body-fit/prepareHumanBodyFitFit.ts)). The sprint fit sets no exterior.
-
-## Cost distribution: inference, not measurement
-
-No in-process profile exists; the split below is inferred from structure and must be measured before optimization effort is committed.
-
-- Linear algebra per factorization is 10⁴-scale multiply-adds at n = 28 — tens of microseconds worst case. Even 100 IP iterations stay single-digit milliseconds per QP solve. QP time dominates only when solve counts approach the worst case (1000) or IP iteration counts run high; a converging fit of ~20 convexifications × 1-2 solves × 10-30 iterations is tens of milliseconds total.
-- The pre-#5004 sprint figure (5.9 s per preparation) is therefore explained by the arm planning it held and the penalty pathology (five full merit rounds against an unattainable tolerance), not by QP linear algebra. Inferred, not yet measured in-process.
-- Secondary inferred costs: exact evaluations (FK plus collision reads) once per convexification and per accepted step; row assembly with heavy closure/array allocation per convexification; workspace reallocation per QP solve. Their share is unknown.
-- The profile must record per fit: convexification count, solves per convexification, IP iterations per solve, exact-evaluation count, and the wall time of each stage. CI wall time cannot provide this ([motion-baseline.md](../performance/motion-baseline.md), local measurement caveat).
-
-## The arm trajectory solve, for contrast
-
-Same sco loop at `maxIter` 40 ([TRAJECTORY.ts](../../packages/motions/src/internal/arm-trajectory/timing/human-arm-optimiser/TRAJECTORY.ts)), but each linearisation is cached per iterate across merit rounds (`linearisation.point !== x`, [prepareOptimise.ts:222](../../packages/motions/src/internal/arm-trajectory/timing/human-arm-optimiser/prepareOptimise.ts)), rows inactive across the whole box are screened out with outward-rounded activity bounds (HiGHS-cited), and the engine's sparse QP reuses its conic structure and elimination tree across solves while the active-side pattern agrees, redoing numeric equilibration and factorization whenever P, A or q values change ([prepareSparseQuadratic.ts:139](../../packages/engine/src/internal/quadratic-program/prepareSparseQuadratic.ts)). A merit-round penalty change rewrites only epigraph costs in q — yet still forces a full numeric re-prepare, because no q-only update path exists. Its IP caps at 200 iterations.
+Log distinct event goals, solved keys, fallback attempts, convexifications, trust retries, recovery probes and final admissions per action. Separate inclusive stage time from self time. A single support step can account for several fits and several thousand probes before the first frame. To test a recursive playback hypothesis, trace the first isolated seek and then shuffled reads of the same prepared action. Count any invocation of a planner and identify its owner. A high solve count during preparation alone cannot establish replay of earlier frames.

@@ -1,4 +1,35 @@
-# Post-#5004 motion re-baseline and open research threads
+# Motion measurements and comparison limits
+
+## PR #5016 checkpoint
+
+[6e5eef9ea8](https://github.com/samchon/automovie/commit/6e5eef9ea8) is the source checkpoint for the [new plan](plan.md). No matched before-and-after CI run for that checkpoint is established here. Keep three kinds of evidence separate.
+
+| Scope | Preparation | Sampling | What the comparison supports |
+| --- | ---: | ---: | --- |
+| [CI 49112399601](https://github.com/samchon/automovie/actions/runs/49112399601), merge `de441078d0`, 396 completed takes | 1,664.16 s | 73.26 s | Preparation took longer in 387 takes. The sampling column includes some reader setup. |
+| Same CI, four mat-work takes | 187.78 s | See [timed rows](../performance/motion-cost-plan.md) | The whole scene includes several actions. Attribute time once per take. |
+| [Local profile](../performance/motion-cost-candidates.md), `151f8acecb` with concurrent edits, left side plank and wide push-ups | 20.83 s and 10.16 s | 112.06 ms and 84.89 ms for the first 121 reads | Preparation invoked 29 and 23 whole-body minimizations. Another probe recorded none during 242 playback reads per action. |
+
+The [combined artifact](https://github.com/samchon/automovie/actions/runs/49112399601/artifacts/16676281200) contains 357 measured, 39 slow, 396 refused, 21 timed out and 224 missing rows. Stage timings cover only the first two groups. The report failed. Keep elapsed time to failure separate from solver time. Missing rows have no measured duration.
+
+## Support experiments on December 13
+
+On a shared Windows host with Node 24.18.0, bundle the motion sources in memory with esbuild, construct one `m-average` fixture and use a fresh action context per action. Pass a context with `{side: "left", hold: 2}` to `AutoMovieMotionHumanMat.sidePlank`, then a context with `{variant: "wide", count: 2}` to `AutoMovieMotionHumanMat.pushUp`. Exclude fixture creation and evaluator binding. Read the plan at seconds `i / 12` for i from 0 through 120 and sum root heights. The following single observations used changing working trees. Times are milliseconds.
+
+| Local observation, KST | Plank preparation | Plank reads | Push-up preparation | Push-up reads |
+| --- | ---: | ---: | ---: | ---: |
+| 22:07–22:08 before the support residual change, base `c3a8531bf5` | 20,726 | 101 | 10,256 | 71 |
+| 22:12–22:13 with changes committed as `5f2b0e5989` | 17,615 | 99 | 8,538 | 67 |
+| 22:23 in-memory toe pad experiment, including trace output | 12,435 | 88 | 5,830 | 37 |
+| 22:26–22:27 working tree before `6e5eef9ea8`, including heel path changes | 17,882 | 100 | 10,159 | 62 |
+
+The first two observations had matching root-height sums of 28.43399 and 29.63813. The last two differed from those and each other. A matching sum alone cannot establish equivalent poses. The last run also used a different bundle with test modules. Repeat with a fixed harness, separate the pad and heel changes and compare the original target schedule, pose, floor gap and clearance over the whole action. Do not extrapolate the fastest observation to the checkpoint.
+
+The 22:15 diagnostic trace on `9dc346ed4b` found 8,156 signed residual reads in one failed side plank recovery at `lift3Via2`. A later probe found a toe pad about 1.14 mm below the floor while the lowest rigid toe witness lay about 0.25 mm above it at one push-up key. Check that the goal and the floor reader agree on the material point before spending more iterations. At 22:19 the low-table scramble ended with the left ball at 0.424964 m against a 0.425 m top, yet the next gesture reported 12 mm of forearm overlap. Preserve the downstream check. In the 22:26–22:27 working tree, the standing lean reached the wall fixture but missed the counter by 128.0 mm. The brace-to-sit check recorded the spine overlapping the right forearm by 10.028 mm at 2.975 s at 240 Hz. These remain reproduction cases for the checkpoint.
+
+## Historical December 10 measurements
+
+The following record predates the checkpoint. Item numbers refer to the [archived solver plan](https://github.com/samchon/automovie/blob/6e5eef9ea8/.wiki/optimization/plan.md). Use [remaining work](remaining.md) for current decisions.
 
 Measured on `campaign/performance` head `f461907fdd` (post-#5004 `8e799e6ca2`) on 2026-12-10 01:54 to 01:58 +09:00 (`machine-lock.md` slot closed at 01:58). Environment: Windows desktop, Node `v22.21.0`, Vitest `5.1.2`, 17.94 GB free RAM of 31.2 GB, no active `ttsc` watch or concurrent heavy processes.
 
@@ -31,15 +62,15 @@ CI numbers come from [motion-baseline.md](../performance/motion-baseline.md) (ru
 ## Key findings and corrections to prior analysis
 
 - Call-count correction: [prepareSprintStart.test.ts:77-81](../../packages/motions/src/internal/sprint-start/prepareSprintStart.test.ts) invokes `prepareSprintStart` 16 times (2 in `assert.equal`, 2 in `assert.notEqual`, 6 novice, 6 elite). Pre-#5004 CI mean was 5.89 s/prep; post-#5004 local mean is 3.57 s/prep net of body build.
-- At `f461907fdd` `planSprintStart` also pushed both arms through `humanPlacedArm` with `humanArmPlannedTogether`, which `planHumanAction` routes through the two-arm trajectory solver (`planHumanArmTrajectory`). Since 6ee83dbbd5 the sprint start keys its arms with `AutoMovieMotionHumanReach.arm` instead, so the figures above no longer describe HEAD's sprint start.
-- Arm-trajectory solver weight: standalone feasible body-fits measured tens of milliseconds (`prepareHumanBodyFitFit` 13 ms at 4 DOF; `fitAuthoredHumanPose` 66 to 83 ms whole-body), whereas two-arm planned actions without body-fit measured seconds per preparation (`everydayGesture` `palmsUp` roughly 1.7 to 1.8 s/prep net of `humanFixtureBody`, against 214 ms for head-only `nod` including body; `everydayBrace`, which plans both arms via `prepareBraceArms` in [prepareBrace.ts:69-72](../../packages/motions/src/internal/floor-support/bracing/prepareBrace.ts), roughly 1.4 to 1.5 s/prep net of body). The arm planner's weight still governs the actions that plan arms: `AutoMovieMotionHumanTouch.touch` takes about 20 s per preparation (motion-combat, the grappling rows after 9e9668fa00), and gesture and brace plan both arms.
-- Infeasible-solve burn confirmed post-#5004: `fitAuthoredHumanPose` infeasible fits averaged 477 ms vs 66 to 83 ms feasible (5.7x to 7.3x), and `prepareHumanBodyFitFit` infeasible 4-DOF fit took 55 ms vs 13 ms feasible (4.2x). This directly supports Item 1 (fail-fast stagnation detection).
+- At `f461907fdd` `planSprintStart` also pushed both arms through `humanPlacedArm` with `humanArmPlannedTogether`, which `planHumanAction` routes through the two-arm trajectory solver (`planHumanArmTrajectory`). Since 6ee83dbbd5 the sprint start keys its arms with `AutoMovieMotionHumanReach.arm` instead, so the figures above predate that change.
+- Arm-trajectory solver weight: standalone feasible body-fits measured tens of milliseconds (`prepareHumanBodyFitFit` 13 ms at 4 DOF; `fitAuthoredHumanPose` 66 to 83 ms whole-body), whereas two-arm planned actions without body-fit measured seconds per preparation (`everydayGesture` `palmsUp` roughly 1.7 to 1.8 s/prep net of `humanFixtureBody`, against 214 ms for head-only `nod` including body; `everydayBrace`, which plans both arms via `prepareBraceArms` in [prepareBrace.ts:69-72](../../packages/motions/src/internal/floor-support/bracing/prepareBrace.ts), roughly 1.4 to 1.5 s/prep net of body). `AutoMovieMotionHumanTouch.touch` took about 20 s per preparation (motion-combat, the grappling rows after 9e9668fa00), and gesture and brace plan both arms.
+- Infeasible-solve burn confirmed post-#5004: `fitAuthoredHumanPose` infeasible fits averaged 477 ms vs 66 to 83 ms feasible (5.7x to 7.3x), and `prepareHumanBodyFitFit` infeasible 4-DOF fit took 55 ms vs 13 ms feasible (4.2x). These timings motivate profiling refusals. They cannot validate a stopping rule.
 - Uncached fixture noise: [humanFixtureBody.ts:18-23](../../packages/motions/src/internal/test/motions/humanFixtureBody.ts) rebuilds the body and solves quiet stance on every call (roughly 214 to 315 ms warm). `everydayBrace` and `everydayGesture` variation tests call `humanFixtureBody` inside every loop iteration, adding roughly 2.6 to 3.8 s of fixture overhead to their 12-call scatter tests.
 
 ## Measurement caveats and what still needs in-process instrumentation
 
 - Hardware mismatch: local Windows desktop vs CI Ubuntu runner prevents isolating the exact #5004 percentage delta without a post-#5004 CI `test-run.yml` comparison.
-- No stage or iteration counts yet: running unmodified tracked files gives only test-level wall times. An opt-in in-process profiler (Item 0) is still required to split `prepareSprintStart` across `sprintStartSetFit`, `planHumanArmTrajectory` and `prepareHumanPlan`, and per solver to record convexifications, trust-box solves per convexification, IP iterations per solve, exact evaluations, violation escalation sequences (to calibrate Item 1's 1-round vs 2-round stagnation gate and 0.98 ratio), and arm-solver sparsity pattern coincidence rate across convexifications (needed for Item 3's second half).
+- No stage or iteration counts in this December 10 run: running unmodified tracked files gives only test-level wall times. An opt-in in-process profiler (Item 0) is still required to split `prepareSprintStart` across `sprintStartSetFit`, `planHumanArmTrajectory` and `prepareHumanPlan`, and per solver to record convexifications, trust-box solves per convexification, IP iterations per solve, exact evaluations, violation escalation sequences (to calibrate Item 1's 1-round vs 2-round stagnation gate and 0.98 ratio), and arm-solver sparsity pattern coincidence rate across convexifications (needed for Item 3's second half).
 - Three pre-#5004 slowest failed CI cases (172.9 s, 136.2 s, 113.9 s in `motion-baseline.md`) were not run in this compact pass and still need post-#5004 measurement before claiming Item 1's wall-time impact.
 
 ## Remaining open optimization research threads (handover audit)

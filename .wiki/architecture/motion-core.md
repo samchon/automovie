@@ -1,6 +1,26 @@
 # motion-core map
 
-Shared motion machinery `motion-core` owns, and the causes found across it. Verified 2026-12-10 on `campaign/performance` at `481696a63f`. The unverified WIP commits, findings and designs from the 12:59 stop (user order 11) are in [`motion-core-handover.md`](motion-core-handover.md).
+The motion pipeline below was inspected at [`6e5eef9ea8`](https://github.com/samchon/automovie/tree/6e5eef9ea8) on 2026-12-13. The [handover](motion-core-handover.md#evidence-for-the-motion-pipeline) records measurements and remaining questions. The ownership, solver history and issues from [Owned paths](#owned-paths) onward describe the 2026-12-10 investigation at `481696a63f`.
+
+## From a target to a displayed pose
+
+Resolve what must meet and when before choosing how the body gets there. A target may already be known when the expensive work begins. Different elbows, grip turns and paths can reach the same point. The displayed pose must also satisfy contact, joint range, clearance and speed throughout the action.
+
+1. Resolve the end effector and target in their material frames. Record the contact window, orientation or free axes, and whether the target is fixed at an event or follows a moving frame. Read a known partner path at the event time for a single encounter. During sustained contact, bind the shared frame and evaluate it at the requested time.
+2. Place keys at the entry, approach, contact, release and exit events the action uses. Add a via point for a required arc or a demonstrated obstruction. Preserve through-velocity at a passing key and impose rest only where the action stops. A via point constrains where the path goes. A control point may shape a curve without lying on it. Neither requires a change of curvature sign.
+3. Prepare the curve and its timing. For a straight rest-to-rest reach of length `L` over duration `T`, the engine's [minimum-jerk profile](https://github.com/samchon/automovie/blob/6e5eef9ea8/packages/engine/src/internal/keyframes/motion-sampling/prepareMinimumJerk.ts) uses `s(u) = 10u³ − 15u⁴ + 6u⁵` for normalized time `u`. Peak speed is `1.875 L / T`. This gives a direct duration bound for that point. Check rotating tool tips and joint rates separately. [Flash and Hogan](https://pubmed.ncbi.nlm.nih.gov/4020415/) studied unconstrained planar arm movement.
+4. Check the displayed curve between keys as well as at them. Keep authored constraints on contact times. [Arm timing](https://github.com/samchon/automovie/blob/6e5eef9ea8/packages/motions/src/internal/arm-trajectory/timing/prepareHumanArmTrajectoryTiming.ts) pins the hold and retimes transports on a fixed geometric path. Recheck moving obstacles and targets at the changed times. [Pham and Pham](https://arxiv.org/abs/1707.07239) and [toppra](https://github.com/hungpham2511/toppra) separate path geometry from the admissible speed along it.
+5. Bind the final segment coefficients and frame readers. A first query at three seconds must work without asking the caller for earlier poses. A polynomial on a known interval takes constant work per channel. A uniform grid admits direct indexing. Irregular keys can require a binary search, and the number of active channels and dependent frames still matters. Check shuffled, reverse and repeated reads against a fresh preparation.
+
+### Shared and moving targets
+
+For a handshake, [prepareHumanMeetingShare](https://github.com/samchon/automovie/blob/6e5eef9ea8/packages/motions/src/internal/meeting-contacts/prepareHumanMeetingShare.ts) derives both role frames from one meeting and its clock. [The clasp search](https://github.com/samchon/automovie/blob/6e5eef9ea8/packages/motions/src/internal/meeting-contacts/human-clasp/prepareChoose.ts) checks reach at the clasp and both extremes of the pump. With free turns it offers 13 turns per hand, filters each hand, then compares the surviving pairs. The shared target removes reciprocal targeting while leaving up to 169 pairs to compare per call.
+
+When one action reads another, [preparePlaceDemandedHumanPerformer](https://github.com/samchon/automovie/blob/6e5eef9ea8/packages/motions/src/internal/human-performance-reading/preparePlaceDemandedHumanPerformer.ts) can extend the placed prefix during preparation. For a dependency cycle within the same meeting it holds the last placed pose. A cycle outside that meeting yields a participant refusal. Count prefix extensions separately from retries and from calls to a prepared reader. The cycle rule alone gives no bound on the cost of placing a prefix.
+
+### What the comparison implementations establish
+
+[ozz-animation's two-bone IK](https://github.com/guillaumeblanc/ozz-animation/blob/master/src/animation/runtime/ik_two_bone_job.cc) uses a target and a pole vector to determine a bend plane. Use that model to evaluate a direct limb solution when the pole and target are known. A second hand on a rigid camera adds a shared transform and collision constraints. [ozz-animation's sampler](https://github.com/guillaumeblanc/ozz-animation/blob/master/src/animation/runtime/sampling_job.cc) uses a mutable sampling context and optional seek data. Its behaviour on a seek depends on the keys and available index. Measure random access separately from sequential playback.
 
 ## Owned paths
 

@@ -4,7 +4,17 @@ Live knowledge base of the `campaign/performance` campaign (PR #5016). `.gitigno
 
 Every worker keeps its pages current: correct or delete a stale fact the moment it is disproved, and write a finding when it is verified. Write under the [prompting documentation rules](../.agents/skills/prompting/documentation.md). A stale fact in another owner's page goes to that owner as a Cross-owner request.
 
-## Pages and owners
+## Optimization research
+
+Start with the [CI evidence and proposed comparison](ci/motion-profiles.md) for PR #5016. The completed profile locates most measured cost in preparation. Testing whether direct construction can replace repeated target searches requires a matched comparison.
+
+| Question | Measurements | Plan | Owner |
+| --- | --- | --- | --- |
+| Which motion inputs determine targets, contacts and curve keys? | [Motion candidates](performance/motion-cost-candidates.md) | [Motion plan](performance/motion-cost-plan.md) | motioncost |
+| Which engine and playback operations repeat fixed work? | [Engine candidates](performance/engine-cost-candidates.md) | [Engine plan](performance/engine-cost-plan.md) | enginecost |
+| Which constraints still require a solve? | [Solver measurements](optimization/rebaseline.md) | [Optimization plan](optimization/plan.md) | brace |
+
+## Earlier pages and owners
 
 | Page | Holds | Owner |
 | --- | --- | --- |
@@ -18,7 +28,7 @@ Every worker keeps its pages current: correct or delete a stale fact the moment 
 | `architecture/motion-core.md` | Motion-core map, solvers, causes found | motion-core |
 | `architecture/motion-core-handover.md` | Motion-core's uncommitted work, findings, designs and open requests at the 12:59 stop | motion-core |
 | `architecture/render.md` | Per-frame draw path | render-perf |
-| `ci/inventory.md` | CI reds, causes, fixes, campaign-only CI | tests-ci |
+| [CI inventory](ci/inventory.md) | Workflow scope and earlier failures, causes and fixes | verification |
 | `ci/handover.md` | tests-ci's handover at user order 11: finished work, uncommitted changes, accepted issues, warnings | tests-ci |
 | `optimization/plan.md`, `solve-structure.md`, `fail-fast.md`, `rebaseline.md` | Motion solver optimization plan and measurements | motion-core |
 | `oss/solver-speed.md`, `oss/precompute-sampling.md` | Open-source solver and prepare-then-sample studies | motion-core |
@@ -39,7 +49,7 @@ Every worker keeps its pages current: correct or delete a stale fact the moment 
 
 ## Handover
 
-The latest #5117 result migration pause is recorded in [IAutoMovieResult refactor handoff](result-refactor-handoff.md). Start there for the product revision, preserved edits, remaining consumers and CI checks. The campaign handovers below are historical.
+The [IAutoMovieResult refactor handoff](result-refactor-handoff.md) records the #5117 migration pause. The campaign handovers below are historical.
 
 User order 11 (received by the lead at 12:59 KST on 2026-12-10) stopped every worker and had each write its record here. Start from [issues/dossier.md](issues/dossier.md), which holds every issue's owner and state, its section "Handover at the stop" grouping them, and the open requests between owners; then read the owner's record. Every worker and the auditor have a handover page (13:16 KST):
 
@@ -99,7 +109,9 @@ At about 19:43 KST the user ordered the session wound down, since the weekly usa
 
 The lead's thread is `c0700abd-548d-4499-9b46-7c40c776871c`. This machine's previous roster stopped on the rate limit at 04:36 KST; its threads (the same prefix with `e50de406-4f14-4357-bdec-16179f50e8ff` in place of `e4657b82-f918-4f3b-a5c4-6d74431ed6ef`) are read-only records, and so are the other machine's, which stopped at 12:59 (`issues/audit-record.md` § Threads). That previous roster's unpushed work is kept untouched on this machine: branch `backup/performance-local-0436` (a808b08c21, 34 commits on 6cbf03ce90; its child 0a5ed23e60 holds the workers' uncommitted tree at 04:36) and `stash@{0}` (the same tree). Each owner triages its own paths into HEAD; deleting the branch and the stash is the user's decision. The user answered handover §6 at about 14:36 KST, relayed in the lead's brief r4: "여기서는 64기가 램 디바이스라 test ttsc watch 띄워도 됨" (this is a 64 GB device, so the test ttsc watch may run). That relaxes user order 6 on this machine to order A's single shared watch (Standing rules below); the machine-lock slots stand for heavy runs. [issues/dossier.md](issues/dossier.md) § Resumed on the 64 GB machine maps each unverified commit to its result in `test-run` 48471870048.
 
-## Standing rules for every writer
+## Historical working agreements
+
+These instructions applied to the handovers above. Follow the current [repository instructions](../AGENTS.md) and the active user order for research, verification and publication.
 
 - Read open-source sources first from the local corpus `D:/github/contributions` (115 repositories at 11:38 KST on 2026-12-10, among them three.js, trajopt, toppra, ruckig, Clarabel.rs, mujoco_mpc, drake, bullet3, fcl, JoltPhysics, ozz-animation, godot, mpfb2 and makehuman; mujoco, dm_control, pinocchio, glTF and vrm-specification are not there). The handover's `d:/github/samchon/contributions` does not exist.
 - Run type checks in CI. The maintainer stopped the local test watch on 2026-12-12 at 04:56 KST. The earlier watch instructions in this page describe the preceding machine policy. [Current handoff](result-refactor-handoff.md)

@@ -1,24 +1,25 @@
 # CI red inventory
 
-Owner: `tests-ci`. Each red check on PR #5016, its cause, its owner and its verification state. Rewrite the current round on every CI round; delete a row once a green run on a surviving head confirms it. [handover.md](handover.md) holds finished work, decisions and open issues.
+See [Motion profiles](motion-profiles.md) for the December 13 measurements on PR #5016. The rounds below and the [tests-ci handover](handover.md) preserve earlier investigations.
 
 ## Triggers
 
-Every workflow but `release` and `format` filters `pull_request` by paths, and a campaign push touches all of them:
+The pull request workflows select changes by path. See the [workflow files](../../.github/workflows) for exact filters.
 
 | Workflow | Runs on a PR that changes |
 | --- | --- |
 | `build`, `e2e` | `packages/*/src` (tests excluded), configs, lockfile |
 | `test-build`, `test-run` | `packages/*/src`, `gallery/src`, `test/src`, configs, lockfile |
 | `website` | `packages/**`, `gallery/**`, `website/**`, `config/**`, lockfile |
+| [motion-profile](../../.github/workflows/motion-profile.yml) | Package sources and manifests, Gallery sources, website motion and profiler sources, website manifest, lockfile, workspace configuration or the workflow itself |
 
 All except `release` also take `workflow_dispatch` (`gh workflow run <file> --ref campaign/performance`).
 
 ## Reading CI on the campaign branch
 
-GitHub keeps one pending run per concurrency group, so a newer push replaces the pending run of an older head; the in-progress run completes (campaign exception, #5033). A `cancelled` run is queue noise. Only a completed `failure` on a head counts, and it is attributed to the commit set since the previous green head of that workflow (`git log <green>..<red>`), not to the pusher alone.
+At `6e5eef9ea8` the PR workflows cancel superseded runs in the same concurrency group. A cancelled run leaves unfinished checks unverified. For example, [test-run](https://github.com/samchon/automovie/actions/runs/49112399464) and [website](https://github.com/samchon/automovie/actions/runs/49112399475) were cancelled on `b8e97626e7`. Its [build](https://github.com/samchon/automovie/actions/runs/49112399520) and [test-build](https://github.com/samchon/automovie/actions/runs/49112399467) passed. Compare the whole range since the previous green run of the same workflow.
 
-Type and `@ttsc/lint` errors: CI `build` compiles every package, and `test-build`'s step `Type-check the test program` checks the test program, which spans the packages' tests, `gallery/` and `test/`. Read them with `gh run view <run> --repo samchon/automovie --log-failed | grep "error"`. On the 64 GB machine the one shared `pnpm test:types:watch` (root `type.watch.log`, started by tests-ci at 14:43 KST on 2026-12-10 under the user's 14:36 answer) also checks the test program locally; CI stays the final check.
+For type and `@ttsc/lint` errors, inspect the failed steps of [build](../../.github/workflows/build.yml) and [test-build](../../.github/workflows/test-build.yml). The latter checks the test program spanning package tests, Gallery and integration sources.
 
 ## Round 15 (2026-12-10 18:19 KST, head cf983df729)
 

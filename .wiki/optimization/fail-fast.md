@@ -1,41 +1,27 @@
-# Fail-fast stagnation detection
+# When to stop a motion solve
 
-Purpose: end infeasible solves in a fraction of their current cost without touching any converging solve.
+Use this experiment after [resolving contact goals and event poses](plan.md). No plateau ratio has been validated for the [checkpoint solver](../../packages/motions/src/internal/sequential-convex/prepareHumanSequentialConvexMinimise.ts).
 
-## Why
+## Distinguish the causes
 
-- The three slowest measured cases are failed solves: 172.9 s, 136.2 s, 113.9 s ([motion-baseline.md](../performance/motion-baseline.md)).
-- A solve that can never meet `cntTolerance` pays the full worst case: up to 5 merit rounds × 50 convexifications × trust retries ([solve-structure.md](solve-structure.md)).
-- IPOPT's acceptable-tier and dm_control's `progress_thresh` are the OSS precedents for early exit at a bounded, reported degradation level ([solver-speed.md](../oss/solver-speed.md)); here the exit is a refusal, so nothing degrades — the solve only stops paying.
+| Observation | Next action |
+| --- | --- |
+| An immutable starting pose already overlaps an obstacle | Report the starting geometry to the owner of the preceding pose. Changing later tangents cannot move that endpoint. |
+| A required point exceeds a proven reach bound | Retain the measured bound, frame, contact offset and event time. Check whether translation, pivot, a free axis or allowed retiming changes the bound before refusing. |
+| A swing guide competes with a required support | Check the actual holding contacts using the existing [support policy](../../packages/motions/src/internal/support-contacts/prepareSupportKeySolved.ts). Keep authored mandatory constraints and report which target failed. |
+| A second attempt has identical inputs and deterministic output | Share its result within the preparation. Include the active constraints, initial pose, target frames, timing, solver settings and branch preference in the comparison. |
+| A merit round ends with little progress | Record the active rows, physical residuals, box, accepted step and reason for ending. Continue the reference solve for comparison. |
 
-## Where the waste lives
+## Why the previous threshold is unsafe
 
-The outer loop of [prepareHumanSequentialConvexMinimise.ts](../../packages/motions/src/internal/sequential-convex/prepareHumanSequentialConvexMinimise.ts) escalates the merit coefficient ×10 whenever a round ends `converged` with `current.greatest >= cntTolerance` (lines 47-53). A round ends `converged` when the model merit stagnates or the trust box collapses — never because constraints improved past tolerance. Each escalation replays the same stagnation at a higher price, up to five times, before `penaltyIterationLimit` finally reports the failure the first round already knew.
+The [earlier proposal](https://github.com/samchon/automovie/blob/6e5eef9ea8/.wiki/optimization/fail-fast.md) flagged a greatest violation at least 0.98 times the preceding value after a tenfold penalty increase. That scalar can hide a change of limiting contact, two different poses or a later useful step. Even a convex penalty problem can stay at one endpoint for two prices and move at a third. Minimize `150x + p(1 - x)` on `0 ≤ x ≤ 1`. At prices 10 and 100 the optimum is 0 and the violation is 1. At 1,000 the optimum is 1 and the violation vanishes.
 
-## The detector
+The [dm_control IK routine](https://github.com/google-deepmind/dm_control/blob/main/dm_control/utils/inverse_kinematics.py) compares error with the joint update magnitude. Its criterion concerns progress within that algorithm. It supplies no bound on what a subsequent AutoMovie penalty round can achieve. The [solver study](../oss/solver-speed.md) also distinguishes an acceptable approximate solution from a refusal.
 
-One rule, hooking exactly one site: the escalation test in the outer loop.
+## Evidence and evaluation
 
-- Track the exact greatest violation `G` at which each converged round ends.
-- Escalate only while the violation still answers the price: if the previous round ended at `G_prev > cntTolerance` and the round just ended at `G >= 0.98 × G_prev`, the violation did not move under a 10× price increase, so further multiples of the same row weighting cannot move it either — exit at once.
-- Require the plateau twice in a row if one observation proves too weak in practice: a round can end early on box collapse before exhausting what its price buys. Two consecutive converged rounds within 2 % of each other, at prices a decade apart, is structural evidence of a violation local minimiser, not a tradeoff the price can still shift. Decide after the step-0 profile records real escalation sequences; the one-round form saves more, the two-round form is safer.
-- A round ending `scoIterationLimit` or `failed` already returns at once (lines 41-42); the detector changes nothing there.
+[Run 48296022789](../performance/motion-baseline.md) recorded failed tests taking 172.9, 136.2 and 113.9 s. The [December 10 sample](rebaseline.md) measured 477 ms per infeasible whole-body fit and 66 to 83 ms per feasible fit in a different workload. Neither record identifies the number of futile escalations. Check row units first. The #5004 correction converted the tolerance to the same scale as the body-fit rows.
 
-What deliberately is not terminated: any round whose violation still decreases between escalations, and any within-round iteration sequence. Within a round the objective can legitimately improve while violation holds (pull toward the key posture in a nearly feasible region), so a within-round violation plateau is not evidence of futility; sco's own `minApproxImprove` exit already covers within-round merit stagnation.
+For the next run, record the proposed stopping point without ending the reference solve. Include late successes, changing active contacts, near-limit reaches, blocked approaches and recoveries. Record solver termination, final physical feasibility, downstream admission, playable duration and diagnostics independently. A stalled internal solve may still lead to a successful recovery.
 
-The hook sits in the generic loop, so one implementation covers the body fit, the arm trajectory, the reach attitude and the carried-coupling fit at once.
-
-## Honest reporting
-
-- Add `"stagnated"` to `IAutoMovieMotionHumanSequentialConvex.Status` in [IAutoMovieMotionHumanSequentialConvex.ts:174](../../packages/interface/src/motion/IAutoMovieMotionHumanSequentialConvex.ts) rather than reuse `penaltyIterationLimit` — reusing an existing status would report a different ending than the one that happened. An interface addition requires the Evidence selection per the interface package's rules.
-- The returned `x`/`evaluation` remain the last iterate's exact reading; callers still compute feasibility exactly (`merit.holds`, exterior clearance) and still refuse when infeasible. Nothing about output quality changes; only the time to the same refusal shrinks.
-- The status already surfaces verbatim in refusal text (e.g. [sprintStartSetFit.ts:108](../../packages/motions/src/internal/sprint-start/sprintStartSetFit.ts) prints `solved.reason`), so the early exit is visible to the author, never silent.
-- The test is a pure function of the violation sequence — no wall clock, no randomness — so determinism guarantees are untouched.
-
-## Calibration status
-
-No measured distribution of iteration counts or violation sequences exists; the 0.98 plateau ratio is a structural choice, not a fitted one. After the profiling harness lands, validate against recorded runs: every converging solve must end `converged` exactly as before the change, and every solve the detector ends early must be one the unmodified loop ended in `penaltyIterationLimit` or worse. That pair of properties is the correctness gate, checkable by replaying the profiled cases under both versions and diffing statuses and postures.
-
-## Interaction with #5004
-
-The branch's tolerance fix removed the largest artificial instance of escalation replay: pre-fix sprint fits escalated to the penalty limit with residuals already met. The detector remains necessary for genuinely infeasible solves — the three failed cases above are not sprint fits — but its measured effect must be re-baselined on post-fix code.
+Reject a proposed stop that loses a feasible result, shortens an admitted prefix, changes an established refusal or moves a contact outside the original tolerance. Measure total time including later retries. A plateau can suggest another seed or a bounded local repair. An early refusal needs an independently justified impossibility or an explicit exhaustion policy. Preserve the actual termination reason and review any public status addition under [contracts](../../.agents/skills/contracts/SKILL.md).

@@ -1,6 +1,40 @@
 # motion-core handover
 
-Resume from this page, [`motion-core.md`](motion-core.md), the dossier's `### motion-core` section and its Cross-owner requests. The wrap-up section below is the current state. The sections after it are the 13:03 handover's record and designs. Each is still open unless the wrap-up names it.
+Start with the [motion pipeline](motion-core.md#from-a-target-to-a-displayed-pose). The 2026-12-10 wrap-up and earlier sections below are historical records. Their open items, assignments and proposed designs describe that checkout.
+
+## Evidence for the motion pipeline
+
+At [`6e5eef9ea8`](https://github.com/samchon/automovie/tree/6e5eef9ea8) on 2026-12-13 the code supports resolving targets and key poses before constructing the playback curve. The evidence does not establish that unbounded target lookup caused the slow takes. Timings cover entire stages, and several finite searches can run inside one preparation.
+
+### Snapshot from the target to the supporting hand
+
+1. In [Snapshot](https://github.com/samchon/automovie/blob/6e5eef9ea8/gallery/src/scenes/data/SCENES_GESTURES.ts), Fay holds the camera at her nose and aims at Gil. [prepareAimedFaceGrip](https://github.com/samchon/automovie/blob/6e5eef9ea8/packages/motions/src/internal/held-prop/hand-to-face/prepareAimedFaceGrip.ts) reads the target at local time zero. It intersects the lens ray with a sphere about the screen pivot at the target distance. A rotation maps that hit onto the direction to Gil. The screen position then determines the requested wrist position. This calculation has no iterative aim search.
+2. [The face action](https://github.com/samchon/automovie/blob/6e5eef9ea8/packages/motions/src/internal/held-prop/hand-to-face/plan.ts) binds the carried frame once per preparation and passes the aimed grip's point limits to the touch goal. It composes the leading arm first. [planHumanHeldSupport](https://github.com/samchon/automovie/blob/6e5eef9ea8/packages/motions/src/internal/held-prop/planHumanHeldSupport.ts) reads the resulting wrist at support closure. A misplaced leading wrist moves the entire camera even when the second hand meets it exactly.
+3. [The support search](https://github.com/samchon/automovie/blob/6e5eef9ea8/packages/motions/src/internal/held-prop/iterateHeldSupportStations.ts) offers nine tilts and 13 turns at the centre. A handle with positive length adds four stations with nine tilts and 25 turns each. The loop finishes the first station with a valid grip. Its upper bound is `9 × (13 + 4 × 25) = 1,017` wrist candidates per call. This counts candidate combinations, not measured arm solves. The chosen pose still needs a clear approach and return.
+4. [The displayed check](https://github.com/samchon/automovie/blob/6e5eef9ea8/website/build/catalogue/checkSnapshotCamera.ts) compares both grips and the screen to the actual body at support closure, shutter and mid-grip in each shot. It checks the lens against Gil's entry face at closure. The checkpoint also moves Gil's walk cue to the completed beckon. Rerun both geometry and scheduling before claiming either is fixed.
+
+### Measurements and their limits
+
+[CI run 49112399601](https://github.com/samchon/automovie/actions/runs/49112399601) used PR head `b8e97626e7`. Its [motion-profile artifact](https://github.com/samchon/automovie/actions/runs/49112399601/artifacts/16676281200) records merge revision `de441078d0`. All 16 shard jobs finished successfully. The report job failed. Of the 1,037 rows, these cases separate measured time from refusal diagnostics.
+
+| Case | Recorded result | Interpretation |
+| --- | --- | --- |
+| `scene:snapshot:3` | 30,485.54 ms preparation, 355.77 ms sampling over 383 frames and 6.44 ms packing for 15.896 s of film | Preparation took 1.918 times the film duration. The row has no breakdown by solver. |
+| `scene:snapshot:0`, `:1`, `:2` | Gil's walk was scheduled at 12.44, 12.55 and 11.84 s before the preceding stands began at 12.75, 12.92 and 12.11 s respectively | All three rows have null stage timing. Their elapsed times include work before the refusal. |
+| `scene:talking-hands:0` and `:2` | Bob's countFour and Amy's okSign still reported a factor of `1.000` after replanning | The message prints three decimals. Capture the raw factor, requested and available time, group and pinned cues on each attempt. |
+
+A local diagnostic started on the dirty checkout at `9dc346ed4b` at 22:14:50 KST on 2026-12-13. One `PlaygroundPerformance.prepare` call for Snapshot take 0 took 618.749 s and returned a partial take. Gil's walk would start at 9.91 s before the stand at 10.20 s. Four reads of the two photographs' stroke starts and shutters plus diagnostic output took 4.43 ms. The first screen was about 27 mm from the nose. The leading wrist already produced that gap before the second hand closed. Both shot offsets appeared twice in the aim trace. Those observations identify a repeated preparation and a contact error. They give no per-call cost or proof of identical inputs. This was before the checkpoint's grip and cue changes and used a different workload from CI.
+
+### Bounds to record on the next trace
+
+| Owner under `packages/motions/src/internal` | Existing bound or dependency | Count per take |
+| --- | --- | --- |
+| `performance-schedule/prepareHumanScheduleAlignment` | The outer round limit depends logarithmically on the interval and cut tolerance. Bracket solving can call the lead reader again. Saved lead measurements apply only to the same start and unchanged placed prefix. | Lead evaluations, distinct starts, bracket calls and prefix extensions |
+| `action-placement/preparePaceHumanMotion` | The recursive retry is limited by `REPLANS = 2` per refusing group. A fixed group refuses immediately. For a fixed set of G groups the initial attempt plus retries costs at most `1 + 2G` attempts per invocation. The secant estimate is accepted only above the measured step and at most another factor beyond it. | Attempt count by group, actual gain in usable span and first unchanged constraint |
+| `arm-trajectory/readHumanArmFrameGrid` | For finite increasing times, each interval contributes approximately `ceil(30 × seconds)` pieces with rounding at the boundary. Duration and extra knots govern work. A limit on retries leaves grid size uncapped. | Longest span, number of requested knots, generated waypoints and active contact frames |
+| `arm-trajectory/timing/human-arm-optimiser/TRAJECTORY` | The trajectory optimizer sets `maxIter = 40`. Each call may evaluate many geometric constraints. A fresh path or another arm can invoke it again. | Solver calls, iterations, collision pairs and time in clearance, fitting and timing |
+
+Use the trace to choose the first change. Reuse a resolved target only while the frame, time and placed inputs agree. If most time goes into candidate fitting, test a direct wrist and pole solution first and measure how often it needs an alternative. If retiming dominates, derive the duration from the prepared path before rebuilding the action. Compare the same takes and verify both admitted and refused results, displayed contacts, speed, random seeks and total preparation cost. The [motion cost inventory](../performance/motion-cost-candidates.md) tracks the wider investigation.
 
 ## Wrap-up at the user's 19:43 order (2026-12-10, written 19:47 KST)
 
