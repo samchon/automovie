@@ -798,7 +798,7 @@ export const HUMAN_F1_AURICLE_PARAMS: IHumanAuricleParams = {
     exitStartStationMm: 7.8,
     exitEndStationMm: 9.8,
     maxProtrusionFraction: 0.72,
-    medialAxis: [0, 0, -1],
+    medialAxis: humanF1PlacementDirection("auricle.tilt.axis"),
     rows: 32,
     columns: 67,
   },

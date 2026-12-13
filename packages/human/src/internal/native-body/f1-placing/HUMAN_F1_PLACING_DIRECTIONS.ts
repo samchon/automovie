@@ -163,6 +163,10 @@ export const HUMAN_F1_PLACING_DIRECTIONS: Record<string, IAutoMovieHumanF1Placin
     frame: "ear",
     local: [0.09408687512067143, 0.03935402691973933, 0.9947858666543405],
   },
+  "auricle.tilt.axis": {
+    frame: "head",
+    local: [0, 0, -1],
+  },
   "nose.up": {
     frame: "nose",
     local: [0.07974522228289005, 0.996815278536125, 0],
