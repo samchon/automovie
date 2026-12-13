@@ -209,7 +209,7 @@ export function prepareHumanToolTrace(
   };
   const track: ReturnType<typeof prepareHumanLimbTrackResult> =
     frame.type === "world" && openingBend !== undefined && assemble === undefined
-      ? prepareFixedToolCourse(course, posture, localTip, lever)
+      ? prepareFixedToolCourse(course, posture, localTip, lever, context.offset)
       : prepareHumanLimbTrackResult(course);
   if (!track.success) return withContactWarnings(track, { warnings });
   return withContactWarnings({ ...track, value: prepareHumanPart({
