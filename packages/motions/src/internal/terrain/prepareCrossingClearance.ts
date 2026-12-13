@@ -161,7 +161,7 @@ export function prepareCrossingClearance(
             const { fixture, bearing } = barriers[place]!;
             if (!overlap(bounds, barrier.bounds)) continue;
             const allowance: number = bearing(bone, ratio)
-              ? CROSSING_CLEARANCE_DATA_CONTACT
+              ? options.bearingAllowance ?? CROSSING_CLEARANCE_DATA_CONTACT
               : room;
             const gap: number = gapOf(pose, fixture.pose);
             const excess: number = -gap - allowance;
