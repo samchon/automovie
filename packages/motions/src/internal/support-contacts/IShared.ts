@@ -10,6 +10,7 @@ import type { IPrepareSupportHeldLegsReader } from "../locomotion/IPrepareSuppor
 import type { prepareSupportHeldFrames } from "../body-kinematics/prepareSupportHeldFrames";
 import type { PrepareSupportIntervalMaterial } from "../locomotion/PrepareSupportIntervalMaterial";
 import type { Floor } from "./Floor";
+import type { ISupportPinFloor } from "./ISupportPinFloor";
 import type { SupportContactForm } from "./SupportContactForm";
 
 /**
@@ -44,6 +45,13 @@ export interface IShared {
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ) => IAutoMovieResolvedBones
   >;
+  /** Lightweight hip-joint FK reader for closed-form knee-clearance gating. */
+  hipBones?: (
+    posture: IAutoMovieMotionHumanPosture,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+  ) => IAutoMovieResolvedBones;
+  /** Plan-local endpoint `pinFloor` cache keyed by pin/aim signature and posture. */
+  pinFloorCache?: Map<string, Map<IAutoMovieMotionHumanPosture, ISupportPinFloor>>;
   /** Plan-local per-reader deduplication of held-leg endpoint lowest readings. */
   legLowest?: WeakMap<
     IPrepareSupportHeldLegsReader,

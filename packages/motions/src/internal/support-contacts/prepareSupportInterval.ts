@@ -12,7 +12,6 @@ import type {
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
-import { prepareSupportHeldFrames } from "../body-kinematics/prepareSupportHeldFrames";
 import { prepareSupportHeldLegs } from "../body-kinematics/prepareSupportHeldLegs";
 import { prepareHumanColliderMinima } from "../collider-placement/bounds/prepareHumanColliderMinima";
 import type { IPrepareSupportHeldFramesHeldFrames } from "../locomotion/IPrepareSupportHeldFramesHeldFrames";
@@ -28,15 +27,18 @@ import { prepareSupportKeyBlended } from "../locomotion/prepareSupportKeyBlended
 import { prepareSupportLiftTrajectory } from "../locomotion/prepareSupportLiftTrajectory";
 import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
 import type { prepareSupportStationInterval } from "../stationing/prepareSupportStationInterval";
+import { prepareStrikingTrunkBones } from "../striking-body/prepareStrikingTrunkBones";
 import type { Floor } from "./Floor";
 import type { IKey } from "./IKey";
 import type { IPinned } from "./IPinned";
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { ISupportPinFloor } from "./ISupportPinFloor";
 import type { Point } from "./Point";
 import type { SupportContactForm } from "./SupportContactForm";
 import type { SupportContactPlace } from "./SupportContactPlace";
 import { heldLimbs } from "./heldLimbs";
 import { observedPoint } from "./observedPoint";
+import { prepareCachedHeldFrames } from "./prepareCachedHeldFrames";
 import { preparePinned } from "./preparePinned";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { resting } from "./resting";
@@ -92,8 +94,8 @@ export function prepareSupportInterval(
         ).map((limb) => ({ limb })),
       );
   }
-  const framesOf: ReturnType<typeof prepareSupportHeldFrames> =
-    prepareSupportHeldFrames(body, socket, keys === undefined ? undefined : demand);
+  const framesOf: ReturnType<typeof prepareCachedHeldFrames> =
+    prepareCachedHeldFrames(body, socket, keys === undefined ? undefined : demand);
   function legsOf(frames: readonly IPrepareSupportHeldFramesHeldFrames[]): IPrepareSupportHeldLegsReader | null {
     let mask: number = 0;
     for (const { limb } of frames)
@@ -108,6 +110,48 @@ export function prepareSupportInterval(
   const form: SupportContactForm = prepareSupportContactForm(body, false);
   const minima: (bones: IAutoMovieResolvedBones) => number[] =
     prepareHumanColliderMinima(body);
+  const allColliderBones: readonly AutoMovieHumanoidBone[] = body.colliders.bones;
+  const perBoneMinima: (bones: IAutoMovieResolvedBones) => number[] =
+    prepareHumanColliderMinima(
+      body,
+      allColliderBones.map((bone: AutoMovieHumanoidBone): readonly AutoMovieHumanoidBone[] => [bone]),
+    );
+  const allBonesReader = prepareStrikingTrunkBones(body, allColliderBones);
+  const lowBonesByPosture: Map<IAutoMovieMotionHumanPosture, readonly AutoMovieHumanoidBone[]> = new Map();
+  const subsetMinimaCache: Map<string, (bones: IAutoMovieResolvedBones) => number[]> = new Map();
+  function lowBonesOf(posture: IAutoMovieMotionHumanPosture): readonly AutoMovieHumanoidBone[] {
+    let cached: readonly AutoMovieHumanoidBone[] | undefined = lowBonesByPosture.get(posture);
+    if (cached !== undefined) return cached;
+    const bones: IAutoMovieResolvedBones = allBonesReader(posture, project);
+    const lows: number[] = perBoneMinima(bones);
+    const low: AutoMovieHumanoidBone[] = [];
+    for (let i: number = 0; i < allColliderBones.length; ++i)
+      if (lows[i]! < 0.3) low.push(allColliderBones[i]!);
+    cached = low;
+    lowBonesByPosture.set(posture, cached);
+    return cached;
+  }
+  function intervalMinima(
+    aPosture: IAutoMovieMotionHumanPosture,
+    bPosture: IAutoMovieMotionHumanPosture,
+  ): (bones: IAutoMovieResolvedBones) => number[] {
+    const set: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
+    for (const bone of lowBonesOf(aPosture)) set.add(bone);
+    for (const bone of lowBonesOf(bPosture)) set.add(bone);
+    if (set.size === 0 || set.size >= allColliderBones.length) return minima;
+    const ordered: AutoMovieHumanoidBone[] = [...set].sort(
+      (x: AutoMovieHumanoidBone, y: AutoMovieHumanoidBone): number =>
+        x < y ? -1 : x > y ? 1 : 0,
+    );
+    const key: string = ordered.join(",");
+    let cached: ((bones: IAutoMovieResolvedBones) => number[]) | undefined =
+      subsetMinimaCache.get(key);
+    if (cached === undefined) {
+      cached = prepareHumanColliderMinima(body, [ordered]);
+      subsetMinimaCache.set(key, cached);
+    }
+    return cached;
+  }
   const posedByBone: Map<
     AutoMovieHumanoidBone,
     (
@@ -115,6 +159,8 @@ export function prepareSupportInterval(
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ) => IAutoMovieResolvedBones
   > = new Map();
+  const hipBones = prepareStrikingTrunkBones(body, ["leftUpperLeg", "rightUpperLeg"]);
+  const pinFloorCache: Map<string, Map<IAutoMovieMotionHumanPosture, ISupportPinFloor>> = new Map();
   const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const legLowest: WeakMap<
     IPrepareSupportHeldLegsReader,
@@ -135,62 +181,86 @@ export function prepareSupportInterval(
   }> = [];
 
   /**
-   * Adaptive piecewise-linear curve over [0, 1] for smooth non-zero-slope
-   * root paths (`w` is already minimum-jerk eased by `resting()`). Unlike
-   * zero-endpoint-slope minimum-jerk knots, linear segments approximate
-   * smooth linear/arc root motion within film tolerance (1 mm) in 3-5 samples
-   * instead of subdividing to 24 Hz near both endpoints.
+   * Adaptive piecewise-quadratic (3-point Simpson/Lagrange) curve over [0, 1]
+   * for smooth root and held-leg lift paths (`w` is already eased by `resting()`).
+   * Achieves O(h^4) accuracy within film tolerance in 3-5 samples on smooth arcs
+   * (instead of 23-29 piecewise-linear subdivisions), reusing quarter-point probes
+   * as child midpoints whenever a floor-contact kink requires subdivision.
    */
   function sampleAdaptiveLinear(
     sample: (w: number) => readonly number[],
     tolerance: number,
     minStep: number,
+    knownStart?: readonly number[],
+    knownEnd?: readonly number[],
   ): (w: number) => readonly number[] {
-    const u0: readonly number[] = sample(0);
-    const u1: readonly number[] = sample(1);
+    const u0: readonly number[] = knownStart ?? sample(0);
+    const u1: readonly number[] = knownEnd ?? sample(1);
     const dim: number = u0.length;
-    const knots: Array<{ w: number; v: readonly number[] }> = [
-      { w: 0, v: u0 },
-    ];
+    const spans: Array<{
+      wa: number;
+      wb: number;
+      va: readonly number[];
+      vm: readonly number[];
+      vb: readonly number[];
+    }> = [];
     function subdivide(
       wa: number,
       va: readonly number[],
       wb: number,
       vb: readonly number[],
+      knownMid?: readonly number[],
     ): void {
       const wm: number = 0.5 * (wa + wb);
-      const vm: readonly number[] = sample(wm);
-      let worst: number = 0;
+      const vm: readonly number[] = knownMid ?? sample(wm);
+      let linErr: number = 0;
       for (let d: number = 0; d < dim; ++d) {
         const err: number = Math.abs(vm[d]! - 0.5 * (va[d]! + vb[d]!));
-        if (err > worst) worst = err;
+        if (err > linErr) linErr = err;
       }
-      if (worst > tolerance && wb - wa > minStep * 2) {
-        subdivide(wa, va, wm, vm);
-        knots.push({ w: wm, v: vm });
-        subdivide(wm, vm, wb, vb);
-      } else if (worst > tolerance * 0.25) {
-        knots.push({ w: wm, v: vm });
+      if (linErr <= tolerance * 0.5 || wb - wa <= minStep * 2) {
+        spans.push({ wa, wb, va, vm, vb });
+        return;
       }
+      const wq1: number = 0.5 * (wa + wm);
+      const wq3: number = 0.5 * (wm + wb);
+      const vq1: readonly number[] = sample(wq1);
+      const vq3: readonly number[] = sample(wq3);
+      let quadErr: number = 0;
+      for (let d: number = 0; d < dim; ++d) {
+        const p1: number = 0.375 * va[d]! + 0.75 * vm[d]! - 0.125 * vb[d]!;
+        const p3: number = -0.125 * va[d]! + 0.75 * vm[d]! + 0.375 * vb[d]!;
+        const e1: number = Math.abs(vq1[d]! - p1);
+        const e3: number = Math.abs(vq3[d]! - p3);
+        if (e1 > quadErr) quadErr = e1;
+        if (e3 > quadErr) quadErr = e3;
+      }
+      if (quadErr <= tolerance) {
+        spans.push({ wa, wb, va, vm, vb });
+        return;
+      }
+      subdivide(wa, va, wm, vm, vq1);
+      subdivide(wm, vm, wb, vb, vq3);
     }
     subdivide(0, u0, 1, u1);
-    knots.push({ w: 1, v: u1 });
     return (w: number): readonly number[] => {
-      if (w <= 0) return knots[0]!.v;
-      if (w >= 1) return knots[knots.length - 1]!.v;
+      if (w <= 0) return u0;
+      if (w >= 1) return u1;
       let lo: number = 0;
-      let hi: number = knots.length - 1;
-      while (hi - lo > 1) {
+      let hi: number = spans.length - 1;
+      while (lo < hi) {
         const mid: number = (lo + hi) >> 1;
-        if (knots[mid]!.w <= w) lo = mid;
+        if (spans[mid]!.wb < w) lo = mid + 1;
         else hi = mid;
       }
-      const aKnot = knots[lo]!;
-      const bKnot = knots[hi]!;
-      const f: number = (w - aKnot.w) / (bKnot.w - aKnot.w);
+      const sp = spans[lo]!;
+      const u: number = (w - sp.wa) / (sp.wb - sp.wa);
+      const c0: number = (1 - u) * (1 - 2 * u);
+      const c1: number = 4 * u * (1 - u);
+      const c2: number = u * (2 * u - 1);
       const out: number[] = new Array<number>(dim);
       for (let d: number = 0; d < dim; ++d)
-        out[d] = aKnot.v[d]! + (bKnot.v[d]! - aKnot.v[d]!) * f;
+        out[d] = c0 * sp.va[d]! + c1 * sp.vm[d]! + c2 * sp.vb[d]!;
       return out;
     };
   }
@@ -284,7 +354,21 @@ export function prepareSupportInterval(
       prepareSupportKeyBlended(body, a.posture, b.posture);
     const pinned: IPinned = preparePinned(
       body,
-      { blend, floor, lower, bind, framesOf, legsOf, form, minima, posedByBone, legLowest, legSeeds },
+      {
+        blend,
+        floor,
+        lower,
+        bind,
+        framesOf,
+        legsOf,
+        form,
+        minima: hasMaterial ? minima : intervalMinima(a.posture, b.posture),
+        posedByBone,
+        hipBones,
+        pinFloorCache,
+        legLowest,
+        legSeeds,
+      },
       a,
       b,
       pin,
@@ -310,6 +394,10 @@ export function prepareSupportInterval(
     // default-projection `time(t)` reads run in O(1) with zero FK/colliders.
     if (!pinned.material && pinned.sample !== undefined) {
       const sampleAt = pinned.sample;
+      const curveTolerance: number =
+        station !== undefined || pinned.endpoints === undefined
+          ? AutoMovieEngineFilmTolerance.REFINEMENT / 2
+          : AutoMovieEngineFilmTolerance.REFINEMENT;
       const rootCurve: (w: number) => readonly number[] = sampleAdaptiveLinear(
         (w: number): readonly number[] => {
           const bounded: IAutoMovieMotionHumanPosture = pinned.placed(
@@ -319,8 +407,10 @@ export function prepareSupportInterval(
           );
           return [bounded.root.x, bounded.root.y, bounded.root.z];
         },
-        AutoMovieEngineFilmTolerance.REFINEMENT,
+        curveTolerance,
         step,
+        pinned.endpoints?.[0],
+        pinned.endpoints?.[1],
       );
       const liftCurve: ((w: number) => readonly number[]) | undefined =
         pinned.lift === undefined
@@ -335,8 +425,10 @@ export function prepareSupportInterval(
                 });
                 return [pinned.lift!(w, preplaced)];
               },
-              AutoMovieEngineFilmTolerance.REFINEMENT,
+              curveTolerance,
               step,
+              pinned.endpoints === undefined ? undefined : [0],
+              pinned.endpoints === undefined ? undefined : [0],
             );
       let fallbackLifts: IPrepareSupportLiftTrajectoryTrajectory | undefined;
       const write = (

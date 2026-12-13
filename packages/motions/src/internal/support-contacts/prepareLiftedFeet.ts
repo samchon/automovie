@@ -56,6 +56,28 @@ export function prepareLiftedFeet(
         AutoMovieEngineVector3.subtract(heel, toe),
         AutoMovieEngineVector3.subtract(goals[2 * i + 1]!.goal, next),
       );
+      const hipPos: IAutoMovieVector3 =
+        bones[AutoMovieEngineBoneIndex[left ? "leftUpperLeg" : "rightUpperLeg"]]!.worldPosition;
+      const kneePos: IAutoMovieVector3 =
+        bones[AutoMovieEngineBoneIndex[left ? "leftLowerLeg" : "rightLowerLeg"]]!.worldPosition;
+      // Keep the swinging knee pole outside the sagittal midline when lifting
+      // from a deep crouch so the swinging shin clears the planted thigh.
+      const hipsRot: IAutoMovieQuaternion = bones[AutoMovieEngineBoneIndex.hips]!.worldRotation;
+      const bodyLeft: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        hipsRot,
+        { x: 1, y: 0, z: 0 },
+      );
+      const outward: IAutoMovieVector3 = left
+        ? bodyLeft
+        : AutoMovieEngineVector3.scale(bodyLeft, -1);
+      const lateralOffset: number = AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(kneePos, hipPos),
+        outward,
+      );
+      const bend: IAutoMovieVector3 =
+        lateralOffset < 0.04
+          ? AutoMovieEngineVector3.addScaled(kneePos, outward, 0.04 - lateralOffset)
+          : kneePos;
       limbs[left ? "leftLeg" : "rightLeg"] = {
         point: AutoMovieEngineVector3.add(
           next,
@@ -64,7 +86,7 @@ export function prepareLiftedFeet(
           ),
         ),
         rotation: AutoMovieEngineQuaternion.multiply(turn, ankle.worldRotation),
-        bend: bones[AutoMovieEngineBoneIndex[left ? "leftLowerLeg" : "rightLowerLeg"]]!.worldPosition,
+        bend,
       };
     }
     const pose: IAutoMoviePose = resolve({ ...base, limbs }).pose;

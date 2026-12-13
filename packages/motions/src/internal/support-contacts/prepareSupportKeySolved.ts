@@ -1,4 +1,9 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -10,12 +15,15 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BODY_FIT_PRICE } from "../body-fit/HUMAN_BODY_FIT_PRICE";
+import { HUMAN_BODY_FIT_TOLERANCE } from "../body-fit/HUMAN_BODY_FIT_TOLERANCE";
 import type { IHumanBodyFitMeritEvaluation } from "../body-fit/IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "../body-fit/IHumanBodyFitMeritMerit";
 import { HumanFitPairs } from "../body-fit/pairs/HumanFitPairs";
+import { prepareBodyFloorShapes } from "../body-fit/prepareBodyFloorShapes";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
-import { prepareHumanBodyFitMerit } from "../body-fit/prepareHumanBodyFitMerit";
 import { prepareRaisedKneeSupport } from "../body-fit/prepareRaisedKneeSupport";
+import { prepareFastSupportMerit } from "./prepareFastSupportMerit";
+import { supportContactOnFloor } from "./supportContactOnFloor";
 import { HUMAN_FIT_VARIABLES_BODY } from "../body-fit/variables/HUMAN_FIT_VARIABLES_BODY";
 import { prepareHumanFitVariablesVector } from "../body-fit/variables/prepareHumanFitVariablesVector";
 import { prepareSupportKeyHeels } from "../body-kinematics/prepareSupportKeyHeels";
@@ -60,10 +68,12 @@ export function prepareSupportKeySolved(
     ? SUPPORT_KEY_BRACED
     : HUMAN_FIT_VARIABLES_BODY;
   const pairs: ReturnType<typeof HumanFitPairs> = HumanFitPairs(body);
+  const bodyShapes: ReturnType<typeof prepareBodyFloorShapes> =
+    prepareBodyFloorShapes(body);
   const vector: ReturnType<typeof prepareHumanFitVariablesVector> =
     prepareHumanFitVariablesVector(variables);
   const directFloor: ReturnType<typeof prepareDirectFloorSupport> =
-    prepareDirectFloorSupport(body, variables, vector);
+    prepareDirectFloorSupport(body, variables, vector, pairs, bodyShapes);
   let pairedFloorReader: ReturnType<typeof preparePairedFloorSupport> | undefined;
   let raisedKneeReader: ReturnType<typeof prepareRaisedKneeSupport> | undefined;
   let seedOfReader: ReturnType<typeof prepareSupportSeed> | undefined;
@@ -165,28 +175,95 @@ export function prepareSupportKeySolved(
     // placed preference before the one SQP solve. This is a seed selection,
     // not a retry: both candidates are measured on the same full merit rows.
     const key: Float64Array = vector(preferred);
-    const merit: IHumanBodyFitMeritMerit = prepareHumanBodyFitMerit({
+    const allFloor: boolean = points.every(
+      (point: ContactPoint): boolean => point === null || supportContactOnFloor(point),
+    );
+    const merit: IHumanBodyFitMeritMerit = prepareFastSupportMerit(
       body,
-      posture: preferred,
+      bodyShapes,
       variables,
+      preferred,
       targets,
-      angles: [],
       bearing,
       pairs,
       key,
-      price: HUMAN_BODY_FIT_PRICE,
-      tolerance: AutoMovieEngineFilmTolerance.REFINEMENT,
-      angleTolerance:
-        (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
-    });
+      HUMAN_BODY_FIT_PRICE,
+      allFloor ? AutoMovieEngineFilmTolerance.REFINEMENT : HUMAN_BODY_FIT_TOLERANCE,
+      allFloor
+        ? (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180
+        : HUMAN_BODY_FIT_TOLERANCE,
+    );
+    let repeatedSeed:
+      | {
+          posture: IAutoMovieMotionHumanPosture;
+          evaluation: IHumanBodyFitMeritEvaluation;
+        }
+      | undefined;
     if (repeated !== undefined && repeated !== preferred) {
-      const previousShape: IHumanBodyFitMeritEvaluation = merit.evaluate(vector(repeated));
+      const previousShape: IHumanBodyFitMeritEvaluation = merit.evaluate(
+        vector(repeated),
+      );
       if (merit.holds(previousShape.misses))
-        return { success: true, value: repeated };
+        return {
+          success: true,
+          value: admittedSupportPosture(repeated, previousShape.r.written),
+        };
+      repeatedSeed = { posture: repeated, evaluation: previousShape };
+      if (allFloor && swings.length === 0) {
+        let sumX: number = 0;
+        let sumZ: number = 0;
+        let anchoredCount: number = 0;
+        for (let k: number = 0; k < contacts.length; ++k) {
+          const point: ContactPoint = points[k]!;
+          if (point === null) continue;
+          const target: IAutoMovieMotionHumanBodyFitTypes.ITarget =
+            forms[k]!.target;
+          const bone =
+            previousShape.r.bones[AutoMovieEngineBoneIndex[target.bone]]!;
+          const actual =
+            target.point === undefined
+              ? bone.worldPosition
+              : AutoMovieEngineVector3.add(
+                  bone.worldPosition,
+                  AutoMovieEngineQuaternion.rotateVector(
+                    bone.worldRotation,
+                    target.point,
+                  ),
+                );
+          sumX += point.x - actual.x;
+          sumZ += point.z - actual.z;
+          ++anchoredCount;
+        }
+        if (anchoredCount > 0) {
+          const dx: number = sumX / anchoredCount;
+          const dz: number = sumZ / anchoredCount;
+          const shifted: IAutoMovieMotionHumanPosture = {
+            ...repeated,
+            root: {
+              x: repeated.root.x + dx,
+              y: repeated.root.y,
+              z: repeated.root.z + dz,
+            },
+          };
+          const shiftedEval: IHumanBodyFitMeritEvaluation = merit.evaluate(
+            vector(shifted),
+          );
+          if (merit.holds(shiftedEval.misses))
+            return {
+              success: true,
+              value: admittedSupportPosture(shifted, shiftedEval.r.written),
+            };
+          if (shiftedEval.violation < previousShape.violation)
+            repeatedSeed = { posture: shifted, evaluation: shiftedEval };
+        }
+      }
     }
     const stated: IHumanBodyFitMeritEvaluation = merit.evaluate(key);
     if (merit.holds(stated.misses))
-      return { success: true, value: admittedSupportPosture(preferred, stated.r.written) };
+      return {
+        success: true,
+        value: admittedSupportPosture(preferred, stated.r.written),
+      };
     let directSeed: IAutoMovieMotionHumanPosture | undefined;
     let directViolation: number = Infinity;
     const direct: ReturnType<typeof directFloor> = directFloor(
@@ -199,6 +276,10 @@ export function prepareSupportKeySolved(
       targets,
       swings,
       merit,
+      stated,
+      bearing,
+      key,
+      repeatedSeed,
     );
     if (direct !== undefined) {
       if (direct.admitted)

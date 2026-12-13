@@ -26,6 +26,12 @@ export interface IPinned {
   ) => IAutoMovieMotionHumanPosture;
 
   /**
+   * Known endpoint root positions `[start, end]` for non-elevated stationary
+   * intervals, avoiding redundant endpoint `placed(0)` / `placed(1)` reads.
+   */
+  endpoints?: readonly [readonly number[], readonly number[]];
+
+  /**
    * Whether a moving material carries one of its contacts.
    */
   material: boolean;

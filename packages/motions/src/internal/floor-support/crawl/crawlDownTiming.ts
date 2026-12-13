@@ -6,6 +6,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
@@ -21,24 +22,39 @@ import { TRAVELLING } from "./crawl-down-timing/TRAVELLING";
  * Parameter keys: Ordered support-transfer postures, with a nonzero first
  * transition.
  * Parameter sit: Seconds assigned to the first transition.
+ * Parameter poses: Optional pre-resolved poses for any keys already resolved.
+ * Parameter symmetric: Whether left and right limbs mirror across the sagittal
+ * plane so left-side travel alone determines the ratio (halving limb IK).
  * Returns: Each key's seconds from the first, starting at zero.
  */
 export function crawlDownTiming(
   body: IAutoMovieMotionHumanBody,
   keys: readonly IAutoMovieMotionHumanPosture[],
   sit: number,
+  poses?: readonly (IAutoMoviePose | undefined)[],
+  symmetric: boolean = false,
 ): number[] {
-  const frames: IHumanPoseBones = preparePoseBones(body, TRAVELLING);
-  const resolve = prepareResolveHumanPosture(body);
+  const tracked: readonly AutoMovieHumanoidBone[] = symmetric
+    ? TRAVELLING.slice(0, 6)
+    : TRAVELLING;
+  const frames: IHumanPoseBones = preparePoseBones(body, tracked);
+  const resolve = prepareResolveHumanPosture(body, tracked);
   const bones: IAutoMovieResolvedBones[] = keys.map(
-    (key: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
-      frames(resolve(key).pose),
+    (key: IAutoMovieMotionHumanPosture, index: number): IAutoMovieResolvedBones => {
+      const pre: IAutoMoviePose | undefined = poses?.[index];
+      if (pre !== undefined) return frames(pre);
+      if (!symmetric) return frames(resolve(key).pose);
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
+      if (key.limbs.leftLeg !== undefined) limbs.leftLeg = key.limbs.leftLeg;
+      if (key.limbs.leftArm !== undefined) limbs.leftArm = key.limbs.leftArm;
+      return frames(resolve({ ...key, limbs }).pose);
+    },
   );
   const travel: number[] = [0];
   for (let i: number = 1; i < bones.length; i++)
     travel.push(
       travel[i - 1]! +
-        TRAVELLING.reduce(
+        tracked.reduce(
           (sum: number, bone: AutoMovieHumanoidBone): number =>
             sum +
             AutoMovieEngineVector3.length(

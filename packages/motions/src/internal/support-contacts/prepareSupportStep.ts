@@ -219,6 +219,7 @@ export function prepareSupportStep(
         stance.prefer !== undefined,
         undefined,
         bearingTime,
+        props.repeated,
       );
     }
     // The set-down key places each
@@ -377,8 +378,20 @@ export function prepareSupportStep(
               : foot.level(toeGoal.goal),
         );
       }
+      // Lifting straight up from a deep crouch hits the hip ROM ceiling if
+      // `liftFeet` tries to lift with pelvis locked; hand `boundary` directly
+      // to the reduced-DOF swing closure so we skip a discarded 2-bone IK pass.
+      const deepCrouchLift: boolean =
+        boundary !== undefined &&
+        l === 0 &&
+        (boundary.joints.leftLowerLeg?.[0] ?? 0) >= 35 &&
+        (boundary.joints.rightLowerLeg?.[0] ?? 0) >= 35;
       const fitted: ReturnType<SupportKeySolve> = solve(
-        boundary === undefined ? preferred : liftFeet(boundary, edge!, cleared, swings),
+        boundary === undefined
+          ? preferred
+          : deepCrouchLift
+            ? boundary
+            : liftFeet(boundary, edge!, cleared, swings),
         start,
         kept,
         oldPlace,

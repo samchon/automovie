@@ -24,12 +24,15 @@ import type {
 import { prepareReadHumanJacobian } from "../arm-trajectory/kinematics/prepareReadHumanJacobian";
 import { HUMAN_BODY_FIT_BAND } from "../body-fit/HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "../body-fit/HUMAN_BODY_FIT_MM";
+import { HUMAN_BODY_FIT_PRICE } from "../body-fit/HUMAN_BODY_FIT_PRICE";
+import type { HumanFloorBearing } from "../body-fit/HumanFloorBearing";
 import type { IHumanBodyFitMeritEvaluation } from "../body-fit/IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "../body-fit/IHumanBodyFitMeritMerit";
 import { HumanFitPairs } from "../body-fit/pairs/HumanFitPairs";
 import type { IHumanFitPairsPair } from "../body-fit/pairs/IHumanFitPairsPair";
 import { prepareHumanFitPairRow } from "../body-fit/pairs/prepareHumanFitPairRow";
 import { prepareHumanBodyFitRows } from "../body-fit/prepareHumanBodyFitRows";
+import { prepareBodyFloorShapes } from "../body-fit/prepareBodyFloorShapes";
 import { prepareHumanBodyFitRowsLow } from "../body-fit/prepareHumanBodyFitRowsLow";
 import { prepareSupportDescent } from "../body-fit/prepareSupportDescent";
 import { prepareSupportJacobian } from "../body-fit/prepareSupportJacobian";
@@ -42,6 +45,7 @@ import type { ContactPoint } from "./ContactPoint";
 import type { IDirectFloorSupport } from "./IDirectFloorSupport";
 import type { ISupportContactForm } from "./ISupportContactForm";
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
+import { prepareFastSupportMerit } from "./prepareFastSupportMerit";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 
 /**
@@ -69,6 +73,8 @@ export function prepareDirectFloorSupport(
   body: IAutoMovieMotionHumanBody,
   variables: readonly IAutoMovieMotionHumanJacobian.IVariable[],
   vector: ReturnType<typeof prepareHumanFitVariablesVector>,
+  sharedPairs?: readonly IHumanFitPairsPair[],
+  sharedShapes?: ReturnType<typeof prepareBodyFloorShapes>,
 ): (
   preferred: IAutoMovieMotionHumanPosture,
   from: IAutoMovieMotionHumanPosture,
@@ -79,9 +85,18 @@ export function prepareDirectFloorSupport(
   targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[],
   swings: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[],
   merit: IHumanBodyFitMeritMerit,
+  stated?: IHumanBodyFitMeritEvaluation,
+  bearing?: readonly HumanFloorBearing[],
+  key?: Float64Array,
+  repeatedSeed?: {
+    posture: IAutoMovieMotionHumanPosture;
+    evaluation: IHumanBodyFitMeritEvaluation;
+  },
 ) => IDirectFloorSupport | undefined {
+  const bodyShapes: ReturnType<typeof prepareBodyFloorShapes> =
+    sharedShapes ?? prepareBodyFloorShapes(body);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
+    bodyShapes.resolve;
   const refinement: number = AutoMovieEngineFilmTolerance.REFINEMENT;
   const angleRefinement: number =
     (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180;
@@ -96,27 +111,39 @@ export function prepareDirectFloorSupport(
   );
   const bounds: ReturnType<typeof prepareHumanFitVariablesBounds> =
     prepareHumanFitVariablesBounds(variables);
-  const pairs: IHumanFitPairsPair[] = HumanFitPairs(body);
-  const jacobian: ReturnType<typeof prepareReadHumanJacobian> =
-    prepareReadHumanJacobian(body, variables);
-  const low: ReturnType<typeof prepareHumanBodyFitRowsLow> =
-    prepareHumanBodyFitRowsLow(units, body.colliders.bones, jacobian.moves);
-  const pairRows: readonly ReturnType<typeof prepareHumanFitPairRow>[] =
-    pairs.map((pair: IHumanFitPairsPair) =>
-      prepareHumanFitPairRow(
-        { units, index },
-        jacobian.moves,
-        pair,
-        HUMAN_BODY_FIT_BAND,
-        HUMAN_BODY_FIT_MM,
-      ),
-    );
-  const limbDescent: ReturnType<typeof prepareSupportDescent> =
-    prepareSupportDescent(
-      units,
-      bounds,
-      prepareSupportJacobian(n, jacobian, low, pairRows),
-    );
+  const pairs: readonly IHumanFitPairsPair[] = sharedPairs ?? HumanFitPairs(body);
+  let descentTools:
+    | {
+        jacobian: ReturnType<typeof prepareReadHumanJacobian>;
+        low: ReturnType<typeof prepareHumanBodyFitRowsLow>;
+        limbDescent: ReturnType<typeof prepareSupportDescent>;
+      }
+    | undefined;
+  function getDescentTools() {
+    if (descentTools !== undefined) return descentTools;
+    const jacobian: ReturnType<typeof prepareReadHumanJacobian> =
+      prepareReadHumanJacobian(body, variables);
+    const low: ReturnType<typeof prepareHumanBodyFitRowsLow> =
+      prepareHumanBodyFitRowsLow(units, body.colliders.bones, jacobian.moves);
+    const pairRows: readonly ReturnType<typeof prepareHumanFitPairRow>[] =
+      pairs.map((pair: IHumanFitPairsPair) =>
+        prepareHumanFitPairRow(
+          { units, index },
+          jacobian.moves,
+          pair,
+          HUMAN_BODY_FIT_BAND,
+          HUMAN_BODY_FIT_MM,
+        ),
+      );
+    const limbDescent: ReturnType<typeof prepareSupportDescent> =
+      prepareSupportDescent(
+        units,
+        bounds,
+        prepareSupportJacobian(n, jacobian, low, pairRows),
+      );
+    descentTools = { jacobian, low, limbDescent };
+    return descentTools;
+  }
 
   return (
     preferred: IAutoMovieMotionHumanPosture,
@@ -128,6 +155,13 @@ export function prepareDirectFloorSupport(
     targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[],
     swings: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[],
     merit: IHumanBodyFitMeritMerit,
+    stated?: IHumanBodyFitMeritEvaluation,
+    bearing?: readonly HumanFloorBearing[],
+    key?: Float64Array,
+    repeatedSeed?: {
+      posture: IAutoMovieMotionHumanPosture;
+      evaluation: IHumanBodyFitMeritEvaluation;
+    },
   ): IDirectFloorSupport | undefined => {
     if (contacts.length < 2) return undefined;
     for (let k: number = 0; k < contacts.length; ++k) {
@@ -137,35 +171,93 @@ export function prepareDirectFloorSupport(
       if (forms[k]!.target.rotation !== undefined) return undefined;
     }
 
-    // For a lifted-foot swing key, the preceding stance already holds the
-    // kept supports; close ONLY the swinging limb + bearing limbs via reduced-DOF
-    // analytic Cholesky LM before invoking whole-body fitting.
+    /**
+     * Run reduced-DOF LM against an active-segment floor merit (~6-10 low/bearing
+     * segments instead of all 35), then verify the converged pose ONCE against
+     * the full body-fit merit before admitting it.
+     */
+    function runFastDescent(
+      limbDescent: ReturnType<typeof prepareSupportDescent>,
+      stepRows: ReturnType<typeof prepareHumanBodyFitRows>,
+      startVec: Float64Array,
+      startEval: IHumanBodyFitMeritEvaluation,
+      limits: readonly IAutoMovieMotionHumanQuadraticProgram.IRow[],
+    ): IHumanBodyFitMeritEvaluation | undefined {
+      if (bearing === undefined || key === undefined) {
+        const direct = limbDescent(merit, startVec, stepRows, targets, startEval, limits);
+        return direct !== undefined && merit.holds(direct.misses) ? direct : undefined;
+      }
+      const fastMerit: IHumanBodyFitMeritMerit = prepareFastSupportMerit(
+        body,
+        bodyShapes,
+        variables,
+        preferred,
+        targets,
+        bearing,
+        pairs,
+        key,
+        HUMAN_BODY_FIT_PRICE,
+        refinement,
+        angleRefinement,
+        startEval,
+      );
+      const fastClosed: IHumanBodyFitMeritEvaluation | undefined = limbDescent(
+        fastMerit,
+        startVec,
+        stepRows,
+        targets,
+        undefined,
+        limits,
+      );
+      if (fastClosed === undefined) return undefined;
+      const fullVec: Float64Array = vector(fastClosed.r.written);
+      const fullEval: IHumanBodyFitMeritEvaluation = merit.evaluate(fullVec);
+      if (merit.holds(fullEval.misses)) return fullEval;
+      // If a previously high non-bearing segment dipped below y=0 during descent,
+      // finish from that warm start against the full merit.
+      const polished: IHumanBodyFitMeritEvaluation | undefined = limbDescent(
+        merit,
+        fullVec,
+        stepRows,
+        targets,
+        fullEval,
+        bounds(fullVec, Infinity).map((row, i) =>
+          limits[i]!.l === 0 && limits[i]!.u === 0 ? { ...row, l: 0, u: 0 } : row,
+        ),
+      );
+      return polished !== undefined && merit.holds(polished.misses) ? polished : undefined;
+    }
+
+    // For a lifted-limb swing key, the preceding stance already holds the
+    // kept supports; close ONLY the swinging limb + bearing limbs via compact
+    // reduced-DOF analytic Cholesky LM before invoking whole-body fitting.
     if (swings.length > 0) {
-      const swingBones: Set<string> = new Set<string>();
+      const movedBones: Set<string> = new Set<string>();
       for (const swing of swings) {
         if (swing.bone.startsWith("leftFoot") || swing.bone.startsWith("leftToes")) {
-          swingBones.add("leftUpperLeg");
-          swingBones.add("leftLowerLeg");
-          swingBones.add("leftFoot");
-          swingBones.add("leftToes");
+          movedBones.add("leftUpperLeg");
+          movedBones.add("leftLowerLeg");
+          movedBones.add("leftFoot");
+          movedBones.add("leftToes");
         } else if (swing.bone.startsWith("rightFoot") || swing.bone.startsWith("rightToes")) {
-          swingBones.add("rightUpperLeg");
-          swingBones.add("rightLowerLeg");
-          swingBones.add("rightFoot");
-          swingBones.add("rightToes");
+          movedBones.add("rightUpperLeg");
+          movedBones.add("rightLowerLeg");
+          movedBones.add("rightFoot");
+          movedBones.add("rightToes");
         } else if (swing.bone.startsWith("leftHand")) {
-          swingBones.add("leftShoulder");
-          swingBones.add("leftUpperArm");
-          swingBones.add("leftLowerArm");
-          swingBones.add("leftHand");
+          movedBones.add("leftShoulder");
+          movedBones.add("leftUpperArm");
+          movedBones.add("leftLowerArm");
+          movedBones.add("leftHand");
         } else if (swing.bone.startsWith("rightHand")) {
-          swingBones.add("rightShoulder");
-          swingBones.add("rightUpperArm");
-          swingBones.add("rightLowerArm");
-          swingBones.add("rightHand");
+          movedBones.add("rightShoulder");
+          movedBones.add("rightUpperArm");
+          movedBones.add("rightLowerArm");
+          movedBones.add("rightHand");
         }
       }
-      if (swingBones.size === 0) return undefined;
+      if (movedBones.size === 0) return undefined;
+      const swingBones: Set<string> = new Set<string>(movedBones);
       for (const contact of contacts) {
         if (contact.part === "leftHand" || contact.part === "rightHand") {
           const s: AutoMovieHumanSide = contact.part === "leftHand" ? "left" : "right";
@@ -181,6 +273,11 @@ export function prepareDirectFloorSupport(
           swingBones.add(`${s}Toes`);
         } else return undefined;
       }
+      const prefEval: IHumanBodyFitMeritEvaluation =
+        stated ?? merit.evaluate(vector(preferred));
+      if (merit.holds(prefEval.misses))
+        return { posture: prefEval.r.written, evaluation: prefEval, admitted: true };
+      const { jacobian, low, limbDescent } = getDescentTools();
       const stepRows: ReturnType<typeof prepareHumanBodyFitRows> =
         prepareHumanBodyFitRows(
           { body, units, index, targets, angles: [] },
@@ -192,37 +289,17 @@ export function prepareDirectFloorSupport(
         Math.abs(preferred.roll - from.roll) > 1 ||
         Math.abs(preferred.roll) > 15 ||
         Math.abs(from.roll) > 15;
-      const fromEval: IHumanBodyFitMeritEvaluation = merit.evaluate(vector(from));
-      if (merit.holds(fromEval.misses))
-        return { posture: fromEval.r.written, evaluation: fromEval, admitted: true };
-      const prefEval: IHumanBodyFitMeritEvaluation | undefined =
-        preferred === from ? undefined : merit.evaluate(vector(preferred));
-      if (prefEval !== undefined && merit.holds(prefEval.misses))
-        return { posture: prefEval.r.written, evaluation: prefEval, admitted: true };
-      const orderedSeeds: ReadonlyArray<{
-        posture: IAutoMovieMotionHumanPosture;
-        evaluation: IHumanBodyFitMeritEvaluation;
-      }> =
-        prefEval !== undefined && prefEval.violation < fromEval.violation
-          ? [
-              { posture: preferred, evaluation: prefEval },
-              { posture: from, evaluation: fromEval },
-            ]
-          : prefEval !== undefined
-            ? [
-                { posture: from, evaluation: fromEval },
-                { posture: preferred, evaluation: prefEval },
-              ]
-            : [{ posture: from, evaluation: fromEval }];
+      const crouchSwing: boolean =
+        (preferred.joints.leftLowerLeg?.[0] ?? 0) >= 35 &&
+        (preferred.joints.rightLowerLeg?.[0] ?? 0) >= 35;
       const trySwing = (
-        seedEntry: {
-          posture: IAutoMovieMotionHumanPosture;
-          evaluation: IHumanBodyFitMeritEvaluation;
-        },
+        seedPosture: IAutoMovieMotionHumanPosture,
+        startEval: IHumanBodyFitMeritEvaluation,
         includeTrunk: boolean,
+        movedOnly: boolean = false,
       ): IHumanBodyFitMeritEvaluation | undefined => {
-        const startVec: Float64Array = vector(seedEntry.posture);
-        const startEval: IHumanBodyFitMeritEvaluation = seedEntry.evaluation;
+        const activeSet: ReadonlySet<string> = movedOnly ? movedBones : swingBones;
+        const startVec: Float64Array = vector(seedPosture);
         const rawLimits: IAutoMovieMotionHumanQuadraticProgram.IRow[] = bounds(
           startVec,
           Infinity,
@@ -233,37 +310,104 @@ export function prepareDirectFloorSupport(
             i: number,
           ): IAutoMovieMotionHumanQuadraticProgram.IRow => {
             const v: IAutoMovieMotionHumanJacobian.IVariable = variables[i]!;
-            if (v.kind === "place") return row;
+            if (v.kind === "place")
+              return movedOnly ? { ...row, l: 0, u: 0 } : row;
             if (v.kind === "heading")
-              return v.axis === "yaw" && !allowYaw ? { ...row, l: 0, u: 0 } : row;
+              return movedOnly || (v.axis === "yaw" && !allowYaw)
+                ? { ...row, l: 0, u: 0 }
+                : row;
             if (
+              !movedOnly &&
               includeTrunk &&
               (v.bone === "spine" || v.bone === "chest") &&
               (v.axis === 0 || allowRoll)
             )
               return row;
-            return swingBones.has(v.bone) ? row : { ...row, l: 0, u: 0 };
+            if (!activeSet.has(v.bone)) return { ...row, l: 0, u: 0 };
+            // In a deep crouch lift, keep hips from crossing further inward
+            // while keeping 0 feasible in the local box.
+            if (
+              crouchSwing &&
+              (v.bone === "leftUpperLeg" || v.bone === "rightUpperLeg") &&
+              v.axis === 1
+            ) {
+              const minDelta: number = Math.min(0, (-2 - startVec[i]!) / units[i]!);
+              if (minDelta <= row.u) return { ...row, l: Math.max(row.l, minDelta) };
+            }
+            return row;
           },
         );
-        const closed: IHumanBodyFitMeritEvaluation | undefined = limbDescent(
-          merit,
-          startVec,
-          stepRows,
-          targets,
-          startEval,
-          swingLimits,
-        );
-        return closed !== undefined && merit.holds(closed.misses)
-          ? closed
-          : undefined;
+        return runFastDescent(limbDescent, stepRows, startVec, startEval, swingLimits);
       };
-      let solvedSwing: IHumanBodyFitMeritEvaluation | undefined;
-      for (const includeTrunk of [false, true]) {
-        for (const seedEntry of orderedSeeds) {
-          solvedSwing = trySwing(seedEntry, includeTrunk);
-          if (solvedSwing !== undefined) break;
+      // When the kept supports already hold on `preferred` (for instance after
+      // `prepareLiftedFeet` lifts one foot from an admitted floor stance), close
+      // ONLY the swinging limb's ~7 DOFs first before unlocking root/kept/trunk.
+      let keptHold: boolean = !allowYaw;
+      if (keptHold) {
+        for (let k: number = 0; k < contacts.length; ++k) {
+          const floorGap: number = prefEval.r.parts[floors[k]!]!;
+          if (Math.abs(floorGap) > refinement) {
+            keptHold = false;
+            break;
+          }
+          const goalMiss: readonly number[] = prefEval.misses.goals[k]!;
+          if (goalMiss.some((m: number): boolean => Math.abs(m) > refinement)) {
+            keptHold = false;
+            break;
+          }
         }
-        if (solvedSwing !== undefined) break;
+      }
+      // `preferred` already carries the lifted two-bone seed (`prepareLiftedFeet`)
+      // when stepping across the floor. When `liftFeet` landed within 15 mm of
+      // the swing targets, try 7-DOF swinging-limb-only closure first (~3 ms).
+      // When `liftFeet` missed by > 15 mm (e.g., hip hit ROM ceiling in a deep
+      // crouch), descend directly from the admitted `from` stance (~7 ms)
+      // instead of wasting 50 iterations at a ROM-jammed seed.
+      let maxSwingMiss: number = 0;
+      const swingStart: number = targets.length - swings.length;
+      for (let t: number = swingStart; t < targets.length; ++t) {
+        const gm: readonly number[] = prefEval.misses.goals[t]!;
+        for (let j: number = 0; j < gm.length; ++j) {
+          const a: number = Math.abs(gm[j]!);
+          if (a > maxSwingMiss) maxSwingMiss = a;
+        }
+      }
+      const deepHipSwing: boolean =
+        crouchSwing ||
+        (preferred.joints.leftUpperLeg?.[0] ?? 0) >= 100 ||
+        (preferred.joints.rightUpperLeg?.[0] ?? 0) >= 100;
+      let solvedSwing: IHumanBodyFitMeritEvaluation | undefined;
+      if (maxSwingMiss <= 0.015) {
+        if (keptHold) solvedSwing = trySwing(preferred, prefEval, false, true);
+        if (solvedSwing === undefined)
+          solvedSwing = trySwing(preferred, prefEval, deepHipSwing, false);
+        if (solvedSwing === undefined && !deepHipSwing)
+          solvedSwing = trySwing(preferred, prefEval, true, false);
+        if (solvedSwing === undefined && preferred !== from) {
+          const fromEval: IHumanBodyFitMeritEvaluation = merit.evaluate(vector(from));
+          if (merit.holds(fromEval.misses))
+            return { posture: fromEval.r.written, evaluation: fromEval, admitted: true };
+          solvedSwing =
+            trySwing(from, fromEval, deepHipSwing, false) ??
+            (deepHipSwing ? undefined : trySwing(from, fromEval, true, false));
+        }
+      } else {
+        let fromEval: IHumanBodyFitMeritEvaluation | undefined;
+        if (preferred !== from) {
+          fromEval = merit.evaluate(vector(from));
+          if (merit.holds(fromEval.misses))
+            return { posture: fromEval.r.written, evaluation: fromEval, admitted: true };
+          solvedSwing =
+            trySwing(from, fromEval, deepHipSwing, false) ??
+            (deepHipSwing ? undefined : trySwing(from, fromEval, true, false));
+        }
+        if (
+          solvedSwing === undefined &&
+          (fromEval === undefined || prefEval.violation < fromEval.violation)
+        )
+          solvedSwing =
+            trySwing(preferred, prefEval, deepHipSwing, false) ??
+            (deepHipSwing ? undefined : trySwing(preferred, prefEval, true, false));
       }
       if (solvedSwing !== undefined)
         return {
@@ -318,8 +462,9 @@ export function prepareDirectFloorSupport(
     /** Translate root to match anchored horizontal contacts and level lowest bearing. */
     function alignRoot(
       candidate: IAutoMovieMotionHumanPosture,
+      preEvaluated?: IHumanBodyFitMeritEvaluation,
     ): { posture: IAutoMovieMotionHumanPosture; evaluation: IHumanBodyFitMeritEvaluation } {
-      const ev0: IHumanBodyFitMeritEvaluation = merit.evaluate(vector(candidate));
+      const ev0: IHumanBodyFitMeritEvaluation = preEvaluated ?? merit.evaluate(vector(candidate));
       const bones: IAutoMovieResolvedBones = ev0.r.bones;
       let dx: number = 0;
       let dz: number = 0;
@@ -331,6 +476,28 @@ export function prepareDirectFloorSupport(
         dx += goal.x - actual.x;
         dz += goal.z - actual.z;
         ++anchored;
+      }
+      if (anchored === 0) {
+        for (let t: number = contacts.length; t < targets.length; ++t) {
+          const target: IAutoMovieMotionHumanBodyFitTypes.ITarget = targets[t]!;
+          if (
+            target.axes !== undefined &&
+            !target.axes.includes("x") &&
+            !target.axes.includes("z")
+          )
+            continue;
+          const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[target.bone]]!;
+          const actual: IAutoMovieVector3 =
+            target.point === undefined
+              ? bone.worldPosition
+              : AutoMovieEngineVector3.add(
+                  bone.worldPosition,
+                  AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, target.point),
+                );
+          dx += target.goal.x - actual.x;
+          dz += target.goal.z - actual.z;
+          ++anchored;
+        }
       }
       let lowest: number = Infinity;
       for (let i: number = 0; i < ev0.r.heights.length; ++i)
@@ -557,7 +724,7 @@ export function prepareDirectFloorSupport(
     // Stage 1: Exact 1-DOF tilt alignment (up to 3 passes) for extended
     // straight-leg hand+foot planks; skip tilt for standing-only or half-plank
     // stances where one knee is deeply bent.
-    let current = alignRoot(preferred);
+    let current = alignRoot(preferred, stated);
     if (merit.holds(current.evaluation.misses))
       return { posture: current.posture, evaluation: current.evaluation, admitted: true };
 
@@ -589,6 +756,51 @@ export function prepareDirectFloorSupport(
       current = dropHoveringFeet(current);
       if (merit.holds(current.evaluation.misses))
         return { posture: current.posture, evaluation: current.evaluation, admitted: true };
+    } else if (bothBent && upperIndices.length > 0 && lowerIndices.length > 0) {
+      // Stage 1b: Closed-form crouch lowering seed when both knees are bent and
+      // the palms hover above the floor (e.g., `MAT_POSES.crouch` starts ~20 cm
+      // high). Lowering pitch, spine, knee and ankle flexion geometrically brings
+      // all four bearings within ~2 cm of y=0 before reduced-DOF LM closes in
+      // 3-5 iterations instead of falling back to 39-DOF SQP.
+      const upper = groupStats(current.evaluation, upperIndices, false);
+      const lower = groupStats(current.evaluation, lowerIndices, false);
+      const gap: number = upper.y - lower.y;
+      if (
+        Number.isFinite(gap) &&
+        gap > 0.04 &&
+        upperIndices.every((k: number): boolean => points[k] === null) &&
+        (preferred.joints.leftUpperArm?.[0] ?? 0) >= 0
+      ) {
+        const lHip = current.posture.joints.leftUpperLeg ?? [0, 0, 0];
+        const rHip = current.posture.joints.rightUpperLeg ?? [0, 0, 0];
+        const lKnee = current.posture.joints.leftLowerLeg ?? [0, 0, 0];
+        const rKnee = current.posture.joints.rightLowerLeg ?? [0, 0, 0];
+        const lFoot = current.posture.joints.leftFoot ?? [0, 0, 0];
+        const rFoot = current.posture.joints.rightFoot ?? [0, 0, 0];
+        const spine = current.posture.joints.spine ?? [0, 0, 0];
+        const deltaPitch: number = Math.min(14, gap * 58);
+        const lArm = current.posture.joints.leftUpperArm ?? [0, 0, 0];
+        const rArm = current.posture.joints.rightUpperArm ?? [0, 0, 0];
+        const dropped = alignRoot({
+          ...current.posture,
+          pitch: current.posture.pitch + deltaPitch,
+          joints: {
+            ...current.posture.joints,
+            spine: [Math.min(35, spine[0] + gap * 155), spine[1], spine[2]],
+            leftUpperArm: [lArm[0] - deltaPitch * 0.5, lArm[1], lArm[2]],
+            rightUpperArm: [rArm[0] - deltaPitch * 0.5, rArm[1], rArm[2]],
+            leftUpperLeg: [Math.min(118, lHip[0] + gap * 42), lHip[1], lHip[2]],
+            rightUpperLeg: [Math.min(118, rHip[0] + gap * 42), rHip[1], rHip[2]],
+            leftLowerLeg: [Math.min(125, lKnee[0] + gap * 80), lKnee[1], lKnee[2]],
+            rightLowerLeg: [Math.min(125, rKnee[0] + gap * 80), rKnee[1], rKnee[2]],
+            leftFoot: [Math.min(35, lFoot[0] + gap * 45), lFoot[1], lFoot[2]],
+            rightFoot: [Math.min(35, rFoot[0] + gap * 45), rFoot[1], rFoot[2]],
+          },
+        });
+        current = dropped;
+        if (merit.holds(current.evaluation.misses))
+          return { posture: current.posture, evaluation: current.evaluation, admitted: true };
+      }
     }
 
     // Stage 2b: Reduced-DOF analytic Cholesky LM over ONLY the bearing limbs'
@@ -596,7 +808,12 @@ export function prepareDirectFloorSupport(
     // spine/chest/neck/head, free limbs, and bent push-up elbows locked so the
     // plank line stays straight and push-up depth is preserved.
     const activeBones: Set<string> = new Set<string>();
-    let hasAnchored: boolean = false;
+    let hasAnchored: boolean = targets.some(
+      (target: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>
+        target.axes === undefined ||
+        target.axes.includes("x") ||
+        target.axes.includes("z"),
+    );
     for (let k: number = 0; k < contacts.length; ++k) {
       if (points[k] !== null) hasAnchored = true;
       const part: ISupportContactPlaced["part"] = contacts[k]!.part;
@@ -613,6 +830,7 @@ export function prepareDirectFloorSupport(
         const goalMiss: readonly number[] = current.evaluation.misses.goals[k]!;
         const missesFoot: boolean =
           lateral ||
+          (bothBent && upperIndices.length > 0) ||
           points[k] !== null ||
           Math.abs(floorGap) > refinement / 2 ||
           goalMiss.some((v: number): boolean => Math.abs(v) > angleRefinement / 2);
@@ -625,21 +843,27 @@ export function prepareDirectFloorSupport(
     }
 
     if (activeBones.size > 0) {
+      const { jacobian, low, limbDescent } = getDescentTools();
       // For deep two-knee crouches with unanchored hands (e.g., mat crouch),
       // keep hands near the authored shoulder-front line by unlocking spine/chest
-      // flexion and bounding pitch to +/-8 deg so hands never drift +40 cm forward
+      // flexion and bounding pitch to +/-10 deg so hands never drift +40 cm forward
       // into unreachable decline push-up positions.
       const unanchoredHands: boolean =
         bothBent &&
         upperIndices.some((k: number): boolean => points[k] === null);
-      const seedVec: Float64Array = vector(current.posture);
+      const hasBentElbow: boolean =
+        (preferred.joints.leftLowerArm?.[0] ?? 0) > 40 ||
+        (preferred.joints.rightLowerArm?.[0] ?? 0) > 40;
+      const bestStart =
+        repeatedSeed !== undefined &&
+        repeatedSeed.evaluation.violation < current.evaluation.violation
+          ? repeatedSeed
+          : current;
+      const seedVec: Float64Array = vector(bestStart.posture);
       const rawLimits: IAutoMovieMotionHumanQuadraticProgram.IRow[] = bounds(
         seedVec,
         Infinity,
       );
-      const hasBentElbow: boolean =
-        (preferred.joints.leftLowerArm?.[0] ?? 0) > 40 ||
-        (preferred.joints.rightLowerArm?.[0] ?? 0) > 40;
       const makeReducedLimits = (
         shallowerDeg: number,
       ): IAutoMovieMotionHumanQuadraticProgram.IRow[] =>
@@ -656,7 +880,14 @@ export function prepareDirectFloorSupport(
             if (v.kind === "heading") {
               const allowAxis: boolean = lateral ? v.axis === "roll" : v.axis === "pitch";
               if (!allowAxis) return { ...row, l: 0, u: 0 };
-              const tiltBand: number = (unanchoredHands ? 8 : 12) / units[i]!;
+              const tiltBand: number =
+                (unanchoredHands
+                  ? 18
+                  : bothStraight && !hasBentElbow
+                    ? 3
+                    : hasBentElbow
+                      ? 15
+                      : 12) / units[i]!;
               return {
                 ...row,
                 l: Math.max(row.l, -tiltBand),
@@ -671,8 +902,8 @@ export function prepareDirectFloorSupport(
               return row;
             if (!activeBones.has(v.bone)) return { ...row, l: 0, u: 0 };
             // Keep intentionally bent push-up elbows near or deeper than authored
-            // flexion so bottom stances retain full shoulder drop while letting
-            // wide-stance wrists settle onto the mat.
+            // flexion so bottom stances retain full shoulder drop, and keep
+            // straight plank elbows near full extension so push-up tops stay high.
             if (
               (v.bone === "leftLowerArm" || v.bone === "rightLowerArm") &&
               v.axis === 0
@@ -680,11 +911,18 @@ export function prepareDirectFloorSupport(
               const authored: number = preferred.joints[v.bone]?.[0] ?? 0;
               if (authored > 40) {
                 const shallower: number = shallowerDeg / units[i]!;
-                const deeper: number = 10 / units[i]!;
+                const deeper: number = 15 / units[i]!;
                 return {
                   ...row,
                   l: Math.max(row.l, -shallower),
                   u: Math.min(row.u, deeper),
+                };
+              }
+              if (bothStraight && authored < 15) {
+                const maxBend: number = Math.max(0, 3 - seedVec[i]!) / units[i]!;
+                return {
+                  ...row,
+                  u: Math.min(row.u, maxBend),
                 };
               }
             }
@@ -703,30 +941,27 @@ export function prepareDirectFloorSupport(
           jacobian.moves,
           low,
         );
-      let closed: IHumanBodyFitMeritEvaluation | undefined = limbDescent(
-        merit,
-        seedVec,
+      let closed: IHumanBodyFitMeritEvaluation | undefined = runFastDescent(
+        limbDescent,
         stepRows,
-        targets,
-        current.evaluation,
+        seedVec,
+        bestStart.evaluation,
         makeReducedLimits(2),
       );
       if (closed === undefined && hasBentElbow)
         closed =
-          limbDescent(
-            merit,
-            seedVec,
+          runFastDescent(
+            limbDescent,
             stepRows,
-            targets,
-            current.evaluation,
+            seedVec,
+            bestStart.evaluation,
             makeReducedLimits(6),
           ) ??
-          limbDescent(
-            merit,
-            seedVec,
+          runFastDescent(
+            limbDescent,
             stepRows,
-            targets,
-            current.evaluation,
+            seedVec,
+            bestStart.evaluation,
             makeReducedLimits(12),
           );
       if (closed !== undefined && merit.holds(closed.misses)) {
@@ -736,7 +971,7 @@ export function prepareDirectFloorSupport(
         if (unanchoredHands) {
           const handIndex: number = upperIndices[0]!;
           const beforePt: IAutoMovieVector3 = contactPoint(
-            current.evaluation.r.bones,
+            (stated ?? current.evaluation).r.bones,
             handIndex,
           );
           const afterPt: IAutoMovieVector3 = contactPoint(
@@ -747,7 +982,7 @@ export function prepareDirectFloorSupport(
             { x: afterPt.x - beforePt.x, y: 0, z: afterPt.z - beforePt.z },
             forward,
           );
-          if (forwardDrift > 0.1) return undefined;
+          if (forwardDrift > 0.12) return undefined;
         }
         return {
           posture: closed.r.written,

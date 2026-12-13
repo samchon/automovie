@@ -46,7 +46,7 @@ export function kneelHands(scope: IKneelHandScope): IKneelHands {
   const handDown: ReturnType<typeof prepareMotionClock> = prepareMotionClock(
     clock,
     reach,
-    half ? phases[1]!.name : contact,
+    contact,
   );
   const handUp: ReturnType<typeof prepareMotionClock> | undefined =
     firstUp === undefined

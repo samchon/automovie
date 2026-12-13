@@ -30,6 +30,7 @@ export function prepareSupportJacobian(
   evaluation: IHumanBodyFitMeritEvaluation,
   rows: ReturnType<typeof prepareHumanBodyFitRows>,
   active?: readonly number[],
+  witnesses?: readonly number[],
 ) => number[][] {
   const zeroFull: number[] = new Array<number>(n).fill(0);
   function unscale(
@@ -47,6 +48,7 @@ export function prepareSupportJacobian(
     evaluation: IHumanBodyFitMeritEvaluation,
     rows: ReturnType<typeof prepareHumanBodyFitRows>,
     active?: readonly number[],
+    witnesses?: readonly number[],
   ): number[][] => {
     const zero: number[] =
       active === undefined ? zeroFull : new Array<number>(active.length).fill(0);
@@ -65,6 +67,16 @@ export function prepareSupportJacobian(
     for (const { row } of rows(step)) result.push(unscale(row.coef, active));
     for (const [i, gap] of gaps.entries())
       result.push(gap.distance < 0 ? unscale(pairs[i]!(step, gap).row.coef, active) : zero);
+    if (witnesses !== undefined) {
+      const touchingSet: Set<number> = new Set<number>(touching);
+      for (let k: number = 0; k < witnesses.length; ++k) {
+        const c: number = witnesses[k]!;
+        result.push(
+          at.heights[c]! < 0 || touchingSet.has(c) ? unscale(low(step, c), active) : zero,
+        );
+      }
+      return result;
+    }
     const offset: number = result.length;
     for (let i: number = 0; i < at.heights.length; ++i)
       result.push(at.heights[i]! < 0 ? unscale(low(step, i), active) : zero);

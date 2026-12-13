@@ -258,29 +258,64 @@ export function crawlDown(props: ICrawlDownProps): ICrawlDescentInput {
           ) - reach
         );
       }
-      if (short(CRAWL_MAX_TRUNK_PITCH) > 0) return CRAWL_MAX_TRUNK_PITCH / props.pitch;
-      return (
-        AutoMovieEngineMath.bracketedRoot(
-          short,
-          0,
-          CRAWL_MAX_TRUNK_PITCH,
-          ((HUMAN_BALANCE_TOLERANCE / trunk) * 180) / Math.PI,
-        ) / props.pitch
-      );
+      const fHi0: number = short(CRAWL_MAX_TRUNK_PITCH);
+      if (fHi0 > 0) return CRAWL_MAX_TRUNK_PITCH / props.pitch;
+      const fLo0: number = short(0);
+      if (fLo0 <= 0) return 0;
+      const tolDeg: number = ((HUMAN_BALANCE_TOLERANCE / trunk) * 180) / Math.PI;
+      let lo: number = 0;
+      let hi: number = CRAWL_MAX_TRUNK_PITCH;
+      let fLo: number = fLo0;
+      let fHi: number = fHi0;
+      for (let iter: number = 0; iter < 12 && hi - lo > tolDeg; ++iter) {
+        const denom: number = fLo - fHi;
+        const secant: number =
+          denom > 1e-9 ? lo + ((hi - lo) * fLo) / denom : 0.5 * (lo + hi);
+        const margin: number = (hi - lo) * 0.1;
+        const mid: number =
+          secant > lo + margin && secant < hi - margin
+            ? secant
+            : 0.5 * (lo + hi);
+        const fMid: number = short(mid);
+        if (Math.abs(fMid) <= HUMAN_BALANCE_TOLERANCE) return mid / props.pitch;
+        if (fMid > 0) {
+          lo = mid;
+          fLo = fMid;
+        } else {
+          hi = mid;
+          fHi = fMid;
+        }
+      }
+      return (0.5 * (lo + hi)) / props.pitch;
     }
 
     // The hips sit back no further than the legs still bring each knee
     // onto its place within the foot's bearing height, at the lean the
-    // trunk has there.
-    function furthest(lean: (back: number) => number): number {
+    // trunk has there. For symmetric crawl tucks, checking one leg suffices
+    // (halving leg IK solves).
+    const symmetricLegs: boolean =
+      Math.abs(tucked.left.at.y - tucked.right.at.y) < 1e-6 &&
+      Math.abs(tucked.left.at.z - tucked.right.at.z) < 1e-6 &&
+      Math.abs(crawling.limbs.leftLeg!.bend.y - crawling.limbs.rightLeg!.bend.y) < 1e-6;
+    const checkSides: readonly AutoMovieHumanSide[] = symmetricLegs
+      ? ["left"]
+      : sides;
+    function furthest(
+      lean: (back: number) => number,
+      upper: number = deepest,
+    ): number {
       function lands(back: number): boolean {
-        const posture: IAutoMovieMotionHumanPosture = at(
-          back,
-          lean(back),
-          false,
-        );
+        const raw: IAutoMovieMotionHumanPosture = at(back, lean(back), false);
+        const posture: IAutoMovieMotionHumanPosture = symmetricLegs
+          ? {
+              ...raw,
+              limbs: raw.limbs.leftLeg === undefined
+                ? {}
+                : { leftLeg: raw.limbs.leftLeg },
+            }
+          : raw;
         const bones: ReturnType<typeof read.knees> = read.knees(posture);
-        return sides.every(
+        return checkSides.every(
           (side): boolean =>
             AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(
@@ -291,19 +326,19 @@ export function crawlDown(props: ICrawlDownProps): ICrawlDescentInput {
             ) <= HUMAN_FOOT_BEARING,
         );
       }
-      if (lands(deepest)) return deepest;
+      if (lands(upper)) return upper;
       return AutoMovieEngineMath.bracketedBisection(
         lands,
         0,
-        deepest,
-        HUMAN_BALANCE_TOLERANCE,
+        upper,
+        HUMAN_BALANCE_TOLERANCE * 2,
         "lower",
       );
     }
 
     // The hips sit back as far as the knees can still reach the floor.
     const satBack: number = furthest((): number => 0);
-    const leantBack: number = Math.min(satBack, furthest(leanAt));
+    const leantBack: number = furthest(leanAt, satBack);
     const lean: number = leanAt(leantBack);
     const leant: IAutoMovieMotionHumanPosture = at(leantBack, lean);
     const solved: ReturnType<typeof read.pose> = read.pose(leant);
@@ -361,10 +396,19 @@ export function crawlDown(props: ICrawlDownProps): ICrawlDescentInput {
       satBack,
       0,
     );
+    const symmetricArms: boolean =
+      symmetricLegs &&
+      Math.abs(crawling.limbs.leftArm!.point.y - crawling.limbs.rightArm!.point.y) < 1e-6 &&
+      Math.abs(crawling.limbs.leftArm!.point.z - crawling.limbs.rightArm!.point.z) < 1e-6 &&
+      Math.abs(holding.left.upper[0] - holding.right.upper[0]) < 1e-6 &&
+      Math.abs(holding.left.upper[1] - holding.right.upper[1]) < 1e-6 &&
+      Math.abs(holding.left.lower[0] - holding.right.lower[0]) < 1e-6;
     const ends: number[] = crawlDownTiming(
       body,
       [stood, armed(sitting, 0), leant, crawling],
       props.sit,
+      [undefined, undefined, solved, undefined],
+      symmetricArms,
     );
     return {
       satBalance: sat,

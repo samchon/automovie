@@ -170,30 +170,41 @@ export function prepareHumanBodyFitFit(
     const supportTolerance: Pick<
       Parameters<typeof prepareHumanBodyFitMerit>[0],
       "tolerance" | "angleTolerance"
-    > = mode === "support"
+    > = mode === "support" && targets.every((t): boolean => t.frame === undefined)
       ? {
           tolerance: AutoMovieEngineFilmTolerance.REFINEMENT,
           angleTolerance:
             (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
         }
       : {};
-    // Exclude any self-collision capsule pair whose two capsules literally
-    // terminate at an authored self-contact target's `bone` and `on` segment
-    // (e.g., hand grasping same-side ankle in a quadriceps stretch).
+    // Exclude any self-collision capsule pair whose two capsules belong to an
+    // authored self-contact target's `bone` (including its distal toe segment
+    // when a foot sole presses against an inner thigh) and `on` segment.
     const hasSelfContact: boolean = targets.some(
       (t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean => t.on !== undefined,
     );
     const activePairs: readonly IHumanFitPairsPair[] = hasSelfContact
       ? pairs.filter(
           (pair: IHumanFitPairsPair): boolean =>
-            !targets.some(
-              (t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>
-                t.on !== undefined &&
-                (((pair.a.bone === t.bone || pair.a.end === t.bone) &&
-                  (pair.b.bone === t.on || pair.b.end === t.on)) ||
-                  ((pair.b.bone === t.bone || pair.b.end === t.bone) &&
-                    (pair.a.bone === t.on || pair.a.end === t.on))),
-            ),
+            !targets.some((t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean => {
+              if (t.on === undefined) return false;
+              const distal: string | undefined =
+                t.bone === "leftFoot"
+                  ? "leftToes"
+                  : t.bone === "rightFoot"
+                    ? "rightToes"
+                    : undefined;
+              const matchesBone = (seg: IHumanFitPairsPair["a"]): boolean =>
+                seg.bone === t.bone ||
+                seg.end === t.bone ||
+                (distal !== undefined && (seg.bone === distal || seg.end === distal));
+              const matchesOn = (seg: IHumanFitPairsPair["a"]): boolean =>
+                seg.bone === t.on || seg.end === t.on;
+              return (
+                (matchesBone(pair.a) && matchesOn(pair.b)) ||
+                (matchesBone(pair.b) && matchesOn(pair.a))
+              );
+            }),
         )
       : pairs;
     const activePairRows: readonly ReturnType<typeof prepareHumanFitPairRow>[] =
@@ -520,11 +531,14 @@ export function prepareHumanBodyFitFit(
           ),
         ),
       evaluate,
-      // Early-admit in support mode only when descending from the authored
-      // `posture` (`seed === key`). When `start` differs from `posture` (e.g.,
-      // lifting a free arm/leg in bird-dog while remaining contacts already
-      // hold), SQP must still minimise `||x - key||^2` toward `posture`.
-      ...(mode === "support" && exterior === undefined && seed === key
+      // Early-admit in support mode only for floor-plan solves (`frame === undefined`)
+      // descending from the authored `posture` (`seed === key`). Keyed-support
+      // solves (`frame !== undefined`, e.g. burpee crouch->plank) must keep
+      // minimising `||x - key||^2` so palm rotations remain consistent across keys.
+      ...(mode === "support" &&
+      exterior === undefined &&
+      seed === key &&
+      targets.every((t): boolean => t.frame === undefined)
         ? { admitted: (e: IEvaluation): boolean => merit.holds(e.misses) }
         : {}),
       convexify: (

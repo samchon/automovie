@@ -1,8 +1,12 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -40,7 +44,21 @@ import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
  */
 export function preparePinned(
   body: IAutoMovieMotionHumanBody,
-  { blend, floor, lower, bind, framesOf, legsOf, form, minima, posedByBone, legLowest, legSeeds }: IShared,
+  {
+    blend,
+    floor,
+    lower,
+    bind,
+    framesOf,
+    legsOf,
+    form,
+    minima,
+    posedByBone,
+    hipBones,
+    pinFloorCache,
+    legLowest,
+    legSeeds,
+  }: IShared,
   a: IKey,
   b: IKey,
   pin: ISupportContactPlaced,
@@ -52,6 +70,21 @@ export function preparePinned(
     posture: IAutoMovieMotionHumanPosture,
     projection: IAutoMovieMotionHumanPosture.Projection,
   ) => ISupportPinFloor = prepareSupportPinFloor(body, pin, aimed, form, minima, posedByBone);
+  const pinKey: string = `${pin.identity}|${aimed === null ? "" : `${aimed.x},${aimed.y},${aimed.z}`}`;
+  function readPinFloor(posture: IAutoMovieMotionHumanPosture): ISupportPinFloor {
+    if (pinFloorCache === undefined) return pinFloor(posture, project);
+    let byPosture: Map<IAutoMovieMotionHumanPosture, ISupportPinFloor> | undefined =
+      pinFloorCache.get(pinKey);
+    if (byPosture === undefined) {
+      byPosture = new Map();
+      pinFloorCache.set(pinKey, byPosture);
+    }
+    const cached: ISupportPinFloor | undefined = byPosture.get(posture);
+    if (cached !== undefined) return cached;
+    const value: ISupportPinFloor = pinFloor(posture, project);
+    byPosture.set(posture, value);
+    return value;
+  }
   const point: ReturnType<typeof prepareSupportContactPoints> =
     prepareSupportContactPoints(body, [{ contact: pin, at: aimed }]);
   // The material each contact binds, the pin's first and then each held
@@ -80,8 +113,11 @@ export function preparePinned(
       ? (): readonly IAutoMovieRigidTransform[] => SUPPORT_NO_SITES
       : (t: number): readonly IAutoMovieRigidTransform[] =>
           sites.map((site) => site(t));
+  const pinFloorA: ISupportPinFloor = readPinFloor(a.posture);
+  const pinFloorB: ISupportPinFloor =
+    a.posture === b.posture ? pinFloorA : readPinFloor(b.posture);
   const pinAt: IPoint = prepareRetainedPoint(
-    [pinFloor(a.posture, project).point, pinFloor(b.posture, project).point],
+    [pinFloorA.point, pinFloorB.point],
     materials[0],
   );
   const frames: readonly IPrepareSupportHeldFramesHeldFrames[] = framesOf(
@@ -102,6 +138,13 @@ export function preparePinned(
       elevated && limb.foot,
   );
   const material: boolean = sites.length !== 0;
+  const endpoints: IPinned["endpoints"] =
+    material || elevated
+      ? undefined
+      : [
+          [a.posture.root.x, Math.max(a.posture.root.y, pinFloorA.floor), a.posture.root.z],
+          [b.posture.root.x, Math.max(b.posture.root.y, pinFloorB.floor), b.posture.root.z],
+        ];
   const sample: IPinned["sample"] = material
     ? undefined
     : (s: number, root: IAutoMovieVector3): IAutoMovieMotionHumanPosture => {
@@ -162,7 +205,68 @@ export function preparePinned(
   // their lowest collider is clear (raising the hip with the foot planted
   // raises the knee, so the reading only rises with the root).
   const chains: IPrepareSupportHeldLegsReader | null = legsOf(frames);
-  if (chains === null) return { placed, ...(sample === undefined ? {} : { sample }), material, lift: undefined };
+  if (chains === null)
+    return {
+      placed,
+      ...(sample === undefined ? {} : { sample }),
+      ...(endpoints === undefined ? {} : { endpoints }),
+      material,
+      lift: undefined,
+    };
+  const heldLegSides: readonly ("left" | "right")[] = frames.flatMap(
+    ({ limb }: IPrepareSupportHeldFramesHeldFrames): ("left" | "right")[] =>
+      limb.limb === "leftLeg" ? ["left"] : limb.limb === "rightLeg" ? ["right"] : [],
+  );
+  const thigh: number = body.measure.thigh;
+  const shank: number = body.measure.shank;
+  const shankClearance: number = body.measure.shankRadius + 0.035;
+  /**
+   * Closed-form two-bone knee height along the held leg's authored bend plane:
+   * when the analytic knee joint already clears the floor by a full shank
+   * radius + safety margin, held-leg IK cannot push the shin below the floor,
+   * so swivel seed sweeps and per-midpoint IK refits are skipped completely.
+   */
+  function kneesGuaranteedClear(posture: IAutoMovieMotionHumanPosture): boolean {
+    if (hipBones === undefined || elevated || material) return false;
+    const bones: IAutoMovieResolvedBones = hipBones(
+      { ...posture, limbs: {} },
+      project,
+    );
+    for (const side of heldLegSides) {
+      const legGoal = posture.limbs[`${side}Leg`];
+      if (legGoal === undefined) return false;
+      const hip: IAutoMovieVector3 =
+        bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
+      const ankle: IAutoMovieVector3 = legGoal.point;
+      const dx: number = ankle.x - hip.x;
+      const dy: number = ankle.y - hip.y;
+      const dz: number = ankle.z - hip.z;
+      const d: number = Math.hypot(dx, dy, dz);
+      if (d <= 1e-4) return false;
+      const ux: number = dx / d;
+      const uy: number = dy / d;
+      const uz: number = dz / d;
+      const proj: number = Math.max(
+        -thigh,
+        Math.min(thigh, (d * d + thigh * thigh - shank * shank) / (2 * d)),
+      );
+      const hPerp: number = Math.sqrt(Math.max(0, thigh * thigh - proj * proj));
+      let yKnee: number = hip.y + proj * uy - hPerp;
+      if (legGoal.bend !== undefined) {
+        const bx: number = legGoal.bend.x - hip.x;
+        const by: number = legGoal.bend.y - hip.y;
+        const bz: number = legGoal.bend.z - hip.z;
+        const dotB: number = bx * ux + by * uy + bz * uz;
+        const px: number = bx - dotB * ux;
+        const py: number = by - dotB * uy;
+        const pz: number = bz - dotB * uz;
+        const pLen: number = Math.hypot(px, py, pz);
+        if (pLen > 1e-4) yKnee = hip.y + proj * uy + (hPerp * py) / pLen;
+      }
+      if (yKnee <= shankClearance) return false;
+    }
+    return true;
+  }
   // The keys' own held legs may rest within the fit's tolerance under the
   // floor; the bound is theirs carried between them, so the trajectory meets
   // each key as it is instead of lifting it at its instant.
@@ -204,22 +308,32 @@ export function preparePinned(
     byPosture?.set(keyPosture, value);
     return value;
   }
-  const reachFrom: number = readLowest(a.posture);
-  const reachTo: number = a.posture === b.posture ? reachFrom : readLowest(b.posture);
-  // The held legs' fits at the interval's two ends, swept once each; every
-  // fit between them continues the fit from their swivels carried by the
-  // share (IAutoMovieSwivelNear), a refinement in place of a sweep.
-  const from: IAutoMovieMotionHumanResolveHumanPosture.INear = readSeeds(a.posture, 0, a.time);
-  const between: (w: number) => IAutoMovieMotionHumanResolveHumanPosture.INear =
-    a.posture === b.posture && !material
-      ? (): IAutoMovieMotionHumanResolveHumanPosture.INear => from
-      : chains.prepareBetween(from, readSeeds(b.posture, 1, b.time));
+  let lazyBounds:
+    | {
+        reachFrom: number;
+        reachTo: number;
+        between: (w: number) => IAutoMovieMotionHumanResolveHumanPosture.INear;
+      }
+    | undefined;
+  function getLazyBounds() {
+    if (lazyBounds !== undefined) return lazyBounds;
+    const reachFrom: number = readLowest(a.posture);
+    const reachTo: number = a.posture === b.posture ? reachFrom : readLowest(b.posture);
+    const from: IAutoMovieMotionHumanResolveHumanPosture.INear = readSeeds(a.posture, 0, a.time);
+    const between: (w: number) => IAutoMovieMotionHumanResolveHumanPosture.INear =
+      a.posture === b.posture && !material
+        ? (): IAutoMovieMotionHumanResolveHumanPosture.INear => from
+        : chains!.prepareBetween(from, readSeeds(b.posture, 1, b.time));
+    lazyBounds = { reachFrom, reachTo, between };
+    return lazyBounds;
+  }
   const span: number = b.time - a.time;
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return {
     placed,
     ...(sample === undefined ? {} : { sample }),
+    ...(endpoints === undefined ? {} : { endpoints }),
     material,
     // The lift is planned once on the ratio and read by every sample
     // (`prepareSupportLiftTrajectory`): the held legs are fitted at its knots
@@ -234,6 +348,8 @@ export function preparePinned(
       const s: number = material ? share(ratio) : ratio;
       const start: IAutoMovieMotionHumanPosture =
         preplaced ?? placed(s, a.time + ratio * span, project);
+      if (kneesGuaranteedClear(start)) return 0;
+      const { reachFrom, reachTo, between } = getLazyBounds();
       const near: IAutoMovieMotionHumanResolveHumanPosture.INear = between(s);
       const allowed: number = reachFrom + (reachTo - reachFrom) * s;
       let lifted: IAutoMovieMotionHumanPosture = start;

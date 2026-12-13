@@ -365,6 +365,21 @@ export function planSupport(
       // stance's posture and starts from the key before; the set-down
       // places the limb where the stance it arrives at lays it, from the
       // lift, which holds every support but the swinging limb's.
+      const prevMatch: ISupportStepKey | undefined =
+        trajectory === undefined && paired === undefined && stance.prefer !== undefined &&
+        stance.contacts.every((c: ISupportContactPlaced): boolean => c.target === undefined)
+          ? returned.get(stance.prefer)
+          : undefined;
+      const repeatedForStep: IAutoMovieMotionHumanPosture | undefined =
+        prevMatch !== undefined &&
+        prevMatch.contacts.length === stance.contacts.length &&
+        prevMatch.contacts.every((c: ISupportContactPlaced): boolean =>
+          stance.contacts.some(
+            (s: ISupportContactPlaced): boolean => s.part === c.part && s.kind === c.kind,
+          ),
+        )
+          ? prevMatch.posture
+          : undefined;
       const movedStep: ReturnType<typeof step> = step({
         index: i,
         before: before.posture,
@@ -378,6 +393,7 @@ export function planSupport(
         located,
         leaving: preference({ ...stances[i - 1]!, contacts: previous }),
         arriving: prefer,
+        ...(repeatedForStep === undefined ? {} : { repeated: repeatedForStep }),
         time,
         move,
       });

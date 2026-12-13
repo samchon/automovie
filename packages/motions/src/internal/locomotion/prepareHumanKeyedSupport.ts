@@ -262,6 +262,11 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   // A return to a fixed support may have an intervening posture, or repeat in
   // later cycles on distinct contact objects with identical fixed geometry.
   const fixedByShape: Map<IHumanFixedSupportKey["shape"], IHumanFixedSupportKey[]> = new Map();
+  // A planted non-grip hand holds its first-key world rotation through the
+  // contact window (`prepareHumanKeyedSupportHand`). Recording the implied
+  // wrist joint position on first contact ensures subsequent keys keep the
+  // wrist within exact shoulder reach without over-constraining wrist ROM.
+  const firstHandWrist: Map<IHumanKeyedSupportContact, IAutoMovieVector3> = new Map();
   function sameFixedContact(
     a: IHumanKeyedSupportContact,
     b: IHumanKeyedSupportContact,
@@ -359,18 +364,35 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     const goals: readonly IGoal[] = [...settled, ...lifted];
     const targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [
       ...goals.map(({ contact, frame }: IGoal, i: number): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
-        const footPoint: boolean =
+        const rockerFoot: boolean =
           (contact.window.part === "leftFoot" || contact.window.part === "rightFoot") &&
-          !contact.wholeFoot;
+          (contact.window.socket === "heel" || contact.window.socket === "ball");
+        const heldWrist: IAutoMovieVector3 | undefined =
+          i < settled.length ? firstHandWrist.get(contact) : undefined;
+        if (heldWrist !== undefined) {
+          const localGoal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieEngineQuaternion.inverse(frame.rotation),
+            AutoMovieEngineVector3.subtract(heldWrist, frame.position),
+          );
+          return {
+            bone: contact.frame.bone,
+            point: ZERO,
+            goal: localGoal,
+            frame,
+            ...(contact.window.kind !== "pivot"
+              ? { normal: { local: contact.frame.normal, world: INWARD } }
+              : {}),
+          };
+        }
         return {
           bone: contact.frame.bone,
           point: contact.frame.point,
           goal: ZERO,
           frame,
-          // A whole-foot plant or region holds its surface normal against the
-          // support; a named heel, ball or toe rocker contact lets the foot
-          // pitch about that point (long-sit heels, burpee balls/toes).
-          ...(i < settled.length && contact.window.kind !== "pivot" && !footPoint
+          // A whole-foot plant, toe pad or region holds its surface normal
+          // against the support; a named heel or ball rocker contact lets the
+          // foot pitch about that point (long-sit heels, burpee crouch balls).
+          ...(i < settled.length && contact.window.kind !== "pivot" && !rockerFoot
             ? { normal: { local: contact.frame.normal, world: INWARD } }
             : {}),
         };
@@ -491,6 +513,30 @@ export function prepareHumanKeyedSupport<Instant extends string>(
         fix: "adjust the posture or bring its supported parts nearer",
       }], time);
     const root: IKey["root"] = turnHumanPosture(result.posture);
+    const unrecordedHands: readonly IGoal[] = settled.filter(
+      ({ contact }: IGoal): boolean =>
+        contact.fixed !== undefined &&
+        contact.gripSocket !== true &&
+        (contact.window.part === "leftHand" || contact.window.part === "rightHand") &&
+        !firstHandWrist.has(contact),
+    );
+    if (unrecordedHands.length > 0) {
+      const solvedBones: IAutoMovieResolvedBones = frames(resolve(result.posture).pose);
+      for (const { contact } of unrecordedHands) {
+        const handBone: IAutoMovieResolvedBone =
+          solvedBones[AutoMovieEngineBoneIndex[contact.frame.bone]]!;
+        firstHandWrist.set(
+          contact,
+          AutoMovieEngineVector3.subtract(
+            contact.fixed!.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              handBone.worldRotation,
+              contact.frame.point,
+            ),
+          ),
+        );
+      }
+    }
     if (fixed) {
       const bucket: IHumanFixedSupportKey[] = fixedByShape.get(stated?.posture) ?? [];
       bucket.push({ shape: stated?.posture, contacts: active, posture: result.posture, root });
