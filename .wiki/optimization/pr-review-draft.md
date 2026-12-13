@@ -53,7 +53,15 @@ Full source citations, applicability conditions and limits live in [audit-and-al
 
 ## Matched before/after local measurements
 
-Part 1 uncontended quiet-CPU first-pass rebaseline (`6e5eef9ea8` vs `22f5fc378e`, 16:40Z–16:56Z, 0 concurrent Node/Vitest/esbuild processes, matched in-memory bundles, alternating order; full tables and 12-category V8 breakdown in [rebaseline.md](rebaseline.md)):
+Final uncontended quiet-CPU second-pass Part 1 (`22f5fc378e` → `9c6db1a6d5`, 0 concurrent processes, alternating paired runs, `keepNames: false`, `orderDiff = 0`, `replayDiff = 0`, `readRecomp = 0` on all 16 cases; full tables and 12-category V8 profiles in [rebaseline.md](rebaseline.md)):
+
+- Body setup (`m-average`, 1 warm + 3 median): `97.4 → 73.0 ms` (1.34×).
+- Floor and crawl SDK performances (`22f5fc378e` → `9c6db1a6d5` prep med; 300 shuffled reads): `sdk_sidePlank_R1` 3,071.2 → 455.2 ms (6.75× vs Pass 1, 77.4× vs `6e5eef9ea8` 35.24 s; 300 shuf 140.1 → 65.3 ms, 2.15×), `sdk_sidePlank_L2` 3,105.8 → 623.2 ms (4.98×; 300 shuf 131.1 → 59.9 ms, 2.19×), `sdk_pushUp_W2` 2,664.8 → 502.1 ms (5.31×; 300 shuf 146.7 → 79.0 ms, 1.86×), `sdk_pushUp_W1` 2,388.7 → 585.7 ms (4.08× vs Pass 1, 32.8× vs `6e5eef9ea8` 19.22 s; 300 shuf 98.3 → 64.2 ms, 1.53×), `sdk_plank_4` 2,417.3 → 383.3 ms (6.31×; 300 shuf 109.5 → 41.5 ms, 2.64×), `sdk_crawl_1` 31,860.1 → 919.4 ms (34.65×; settle 18,234 → 303.9 ms, 60.0×; 300 shuf 3,320.2 → 118.7 ms, 27.97×), `sdk_bearCrawl_1` 4,114.0 → 625.8 ms (6.57×; 300 shuf 3,155.7 → 91.3 ms, 34.58×).
+- Gesture, gait, mutual and composite SDK performances (`22f5fc378e` → `9c6db1a6d5` prep med; settle; 300 shuffled reads): `sdk_gesture_clap` 12,881.6 → 4,646.8 ms (2.77×; settle 4,211.4 → 27.1 ms, 155.4×; 300 shuf 150.3 → 74.9 ms, 2.01×), `sdk_gesture_palms` 1,509.3 → 641.5 ms (2.35×; settle 781.5 → 17.8 ms, 43.9×), `sdk_gesture_stopPalm` 997.2 → 367.4 ms (2.71×, CLEAN; settle 527.5 → 18.9 ms, 27.9×), `sdk_walk_2m` 138.6 → 80.7 ms (1.72×, < 100 ms, CLEAN; settle 39.9 → 0.1 ms, 399×), `sdk_run` 149.2 → 73.8 ms (2.02×, < 75 ms, CLEAN; 300 shuf 125.5 → 74.0 ms, 1.69×), `sdk_handshake_pair` 324.6 → 239.4 ms (1.36×, CLEAN; settle 38.3 → 1.6 ms, 24×; 300 shuf 6.1 → 4.2 ms, 1.45×), `sdk_compose` 1,914.0 → 817.4 ms (2.34× vs Pass 1, 3.33× vs `6e5eef9ea8` 2.73 s, CLEAN; settle 837.6 → 15.3 ms, 54.7×).
+
+Final Part 2 (10 composite takes + 4 composite V8 profiles on `a4d0fae56b`) is running now; historical interim Batch A (`ee462ce2f4`) and Batch B (`147bc52444`) checkpoints remain archived separately in [rebaseline.md](rebaseline.md).
+
+First-pass quiet-CPU baseline reference (`6e5eef9ea8` vs `22f5fc378e`, 16:40Z–16:56Z, 0 concurrent processes; full tables in [rebaseline.md](rebaseline.md)):
 
 - Body setup (`m-average`): 427.0 → 432.0 ms (0.99×).
 - Single actions (`6e5eef9ea8` → `22f5fc378e` medians): `sidePlank` left 2 s 17,217.6 → 3,365.9 ms (5.12×), `sidePlank` right 1 s 17,334.4 → 3,458.8 ms (5.01×), `pushUp` wide 2 9,776.6 → 3,180.6 ms (3.07×), `pushUp` wide 1 9,948.9 → 3,065.5 ms (3.25×), `walk_2m` 70.0 → 73.6 ms (0.95×), `gesture_palms` 1,160.1 → 1,178.6 ms (0.98×), `gesture_stopPalm` 659.4 → 631.5 ms (1.04×), `gesture_clap` 11,525.3 → 11,445.8 ms (1.01×), `kick_front` 57.2 → 57.5 ms (0.99×), `crawlDown` 482.3 → 480.2 ms (1.00×).

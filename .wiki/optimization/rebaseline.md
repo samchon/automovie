@@ -1,6 +1,41 @@
 # Motion measurements and comparison limits
 
-## Uncontended quiet-CPU second-pass Batch A (`22f5fc378e` vs `ee462ce2f4`)
+## Final uncontended quiet-CPU second-pass benchmark (`22f5fc378e` vs `9c6db1a6d5` / `a4d0fae56b`)
+
+Measured by `verification` with 0 concurrent processes (`start = 0, end = 0`), alternating paired runs, one warm-up plus repeats, `keepNames: false`. Every SDK case recorded `orderDiff = 0`, `replayDiff = 0` and `readRecomp = 0` across forward, reverse and shuffled reads. Part 1 covers body setup and 14 SDK performances (`9c6db1a6d5`); Part 2 composite takes (`a4d0fae56b`) follow below.
+
+### Final Part 1: body setup and SDK performances (`22f5fc378e` → `9c6db1a6d5`)
+
+- Body setup (`m-average`, 1 warm + 3 median): `97.4 → 73.0 ms` (1.34×).
+
+| SDK case | n | Prep `22f5fc378e` med (max) ms | Prep `9c6db1a6d5` med (max) ms | vs Pass 1 (vs prod `6e5eef9ea8`) | Settle `base → curr` ms (speedup) | 300 shuf `base → curr` ms (speedup) |
+| --- | ---: | ---: | ---: | --- | ---: | ---: |
+| `sdk_sidePlank_R1` | 3 | 3,071.2 (3,228.9) | 455.2 (616.6) | 6.75× (77.4× vs 35.24 s) | 100.3 → 41.6 (2.41×) | 140.1 → 65.3 (2.15×) |
+| `sdk_sidePlank_L2` | 3 | 3,105.8 (3,238.4) | 623.2 (678.8) | 4.98× | 103.8 → 62.0 (1.67×) | 131.1 → 59.9 (2.19×) |
+| `sdk_pushUp_W2` | 3 | 2,664.8 (2,936.9) | 502.1 (530.0) | 5.31× | 80.1 → 41.9 (1.91×) | 146.7 → 79.0 (1.86×) |
+| `sdk_pushUp_W1` | 3 | 2,388.7 (2,707.9) | 585.7 (772.4) | 4.08× (32.8× vs 19.22 s) | 58.2 → 36.9 (1.58×) | 98.3 → 64.2 (1.53×) |
+| `sdk_plank_4` | 3 | 2,417.3 (2,488.5) | 383.3 (542.0) | 6.31× | 54.1 → 33.1 (1.63×) | 109.5 → 41.5 (2.64×) |
+| `sdk_crawl_1` | 2 | 31,860.1 (32,481.9) | 919.4 (992.0) | 34.65× | 18,234.0 → 303.9 (60.0×) | 3,320.2 → 118.7 (27.97×) |
+| `sdk_bearCrawl_1` | 3 | 4,114.0 (4,405.0) | 625.8 (688.9) | 6.57× | 3,949.5 → 466.7 (8.46×) | 3,155.7 → 91.3 (34.58×) |
+| `sdk_gesture_clap` | 2 | 12,881.6 (13,149.9) | 4,646.8 (4,713.7) | 2.77× | 4,211.4 → 27.1 (155.4×) | 150.3 → 74.9 (2.01×) |
+| `sdk_gesture_palms` | 3 | 1,509.3 (1,595.7) | 641.5 (724.7) | 2.35× | 781.5 → 17.8 (43.9×) | 138.8 → 104.1 (1.33×) |
+| `sdk_gesture_stopPalm` | 3 | 997.2 (1,074.1) | 367.4 (370.5) | 2.71× (CLEAN) | 527.5 → 18.9 (27.9×) | 168.1 → 94.4 (1.78×) |
+| `sdk_walk_2m` | 5 | 138.6 (163.6) | 80.7 (98.3) | 1.72× (< 100 ms, CLEAN) | 39.9 → 0.1 (399×) | 36.7 → 37.5 (0.98×) |
+| `sdk_run` | 5 | 149.2 (186.4) | 73.8 (94.2) | 2.02× (< 75 ms, CLEAN) | 95.2 → 25.4 (3.75×) | 125.5 → 74.0 (1.69×) |
+| `sdk_handshake_pair` | 5 | 324.6 (337.0) | 239.4 (296.2) | 1.36× (CLEAN) | 38.3 → 1.6 (24×) | 6.1 → 4.2 (1.45×) |
+| `sdk_compose` | 3 | 1,914.0 (2,152.9) | 817.4 (892.9) | 2.34× (3.33× vs 2.73 s, CLEAN) | 837.6 → 15.3 (54.7×) | 54.5 → 54.3 (1.00×) |
+
+12-category self V8 breakdown on `9c6db1a6d5` (ex-inspector, `keepNames: false`):
+
+| SDK case (active ms) | Top exclusive categories and hottest functions |
+| --- | --- |
+| `sdk:sidePlank_L2` (734 ms) | `3_wholeBodyFit` 244 ms (33.3%); `1_setupInit` 203 ms; `11_allocGC` 60 ms; `8_collisionClearance` 59 ms; `7_fkTransforms` 41 ms; `2_placement` 40 ms; `6_retriesRecovery` 38 ms; `5_targetSearch` 19 ms; `4_localIK` 12 ms; `9_contactValidation` 11 ms; `10_curveGen` 6 ms |
+| `sdk:pushUp_W2` (474 ms) | `1_setupInit` 184 ms; `3_wholeBodyFit` 121 ms (25.5%, `solveScaled` 57 ms); `8_collisionClearance` 45 ms (`half5` 13 ms); `2_placement` 37 ms; `7_fkTransforms` 33 ms; `5_targetSearch` 20 ms; `11_allocGC` 19 ms; `4_localIK` 8 ms; `9_contactValidation` 6 ms; `10_curveGen` 2 ms; `6_retriesRecovery` 1 ms |
+| `sdk:crawl_1` (1,237 ms) | `1_setupInit` 489 ms; `8_collisionClearance` 209 ms (`runScore` 49 ms, `prepareBilinearBox` 30 ms); `4_localIK` 197 ms (`prepareSwivelReadingRange` 40 ms); `2_placement` 174 ms; `7_fkTransforms` 64 ms; `11_allocGC` 61 ms; `3_wholeBodyFit` 30 ms |
+| `sdk:gesture_clap` (4,943 ms) | `1_setupInit` 2,697 ms (`admit` 250 ms, `probeGjkExactCoords` 203 ms, `prepareHumanArmTrajectoryLinks` 151 ms); `8_collisionClearance` 1,202 ms; `11_allocGC` 432 ms; `2_placement` 255 ms; `4_localIK` 150 ms; `9_contactValidation` 105 ms; `7_fkTransforms` 93 ms |
+| `sdk:compose` (774 ms) | `1_setupInit` 405 ms (`prepareHumanArmOvershoot` 24 ms, `probeGjkExactCoords` 21 ms); `8_collisionClearance` 129 ms; `4_localIK` 63 ms; `11_allocGC` 60 ms; `3_wholeBodyFit` 41 ms; `2_placement` 33 ms; `9_contactValidation` 18 ms; `7_fkTransforms` 17 ms |
+
+## Uncontended quiet-CPU second-pass interim Batch A (`22f5fc378e` vs `ee462ce2f4`)
 
 Measured by `verification` across Batch A Part 1 (4 concurrent processes) and Part 2 (0 concurrent processes, uncontended), pre-`e63934a13f` body setup and pre-`brace` commits, with `orderDiff = 0.0e+0` byte-identical across all 11 SDK runs:
 
