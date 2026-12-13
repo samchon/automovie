@@ -54,45 +54,70 @@ export function prepareHumanArmSweepHalfStepTravel(
       prepareHumanArmSweepHalfStepPoint(frames[g]!),
   );
   const shapes: Float64Array = new Float64Array(frame.shapes.length);
-  for (const g of path) {
-    const on: IAutoMovieMotionHumanArmGeometry.IFrame = frames[g]!;
-    frame.shapes.forEach(
-      (now: IAutoMovieMotionHumanArmGeometry.IShape, s: number): void => {
-        const then: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
-          on.shapes[s];
-        // A shape that is not the same segment there is read as still,
-        // as `prepareCarry` carries it.
-        const moved: number =
-          then === undefined ||
-          then.bone !== now.bone ||
-          then.part !== now.part
-            ? 0
-            : AutoMovieEngineVector3.distance(now.centre, then.centre) +
-              now.radius *
-                2 *
-                Math.sin(
-                  AutoMovieEngineQuaternion.angle(now.pose.rotation, then.pose.rotation) / 2,
-                );
-        shapes[s] = Math.max(shapes[s]!, moved);
-      },
-    );
+  for (let pIdx: number = 0; pIdx < path.length; ++pIdx) {
+    const on: IAutoMovieMotionHumanArmGeometry.IFrame = frames[path[pIdx]!]!;
+    // An identical frame has zero obstacle motion over this step.
+    if (on === frame) continue;
+    const nowShapes: readonly IAutoMovieMotionHumanArmGeometry.IShape[] =
+      frame.shapes;
+    const onShapes: readonly IAutoMovieMotionHumanArmGeometry.IShape[] =
+      on.shapes;
+    for (let s: number = 0; s < nowShapes.length; ++s) {
+      const now: IAutoMovieMotionHumanArmGeometry.IShape = nowShapes[s]!;
+      const then: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
+        onShapes[s];
+      // A shape that is not the same segment there is read as still,
+      // as `prepareCarry` carries it.
+      if (
+        then === undefined ||
+        then.bone !== now.bone ||
+        then.part !== now.part
+      )
+        continue;
+      const moved: number =
+        AutoMovieEngineVector3.distance(now.centre, then.centre) +
+        now.radius *
+          2 *
+          Math.sin(
+            AutoMovieEngineQuaternion.angle(
+              now.pose.rotation,
+              then.pose.rotation,
+            ) / 2,
+          );
+      if (moved > shapes[s]!) shapes[s] = moved;
+    }
   }
   return (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     near: IHumanArmSweepStepNear,
-  ): IHumanArmSweepStepTravel => ({
-    probes: Float64Array.from(
-      placed.probes,
-      ([from]: readonly [IAutoMovieVector3, number], i: number): number =>
-        near.path.reduce(
-          (most: number, on: IHumanArmSweepHalfStep, s: number): number =>
-            Math.max(
-              most,
-              AutoMovieEngineVector3.distance(from, points[s]!(on.placed, i)),
-            ),
-          0,
-        ),
-    ),
-    shapes,
-  });
+  ): IHumanArmSweepStepTravel => {
+    const placedProbes: IAutoMovieMotionHumanArmGeometry.IPlaced["probes"] =
+      placed.probes;
+    const probeCount: number = placedProbes.length;
+    const probes: Float64Array = new Float64Array(probeCount);
+    const steps: readonly IHumanArmSweepHalfStep[] = near.path;
+    const stepCount: number = steps.length;
+    for (let i: number = 0; i < probeCount; ++i) {
+      const from: IAutoMovieVector3 = placedProbes[i]![0];
+      const fx: number = from.x;
+      const fy: number = from.y;
+      const fz: number = from.z;
+      let mostSq: number = 0;
+      for (let s: number = 0; s < stepCount; ++s) {
+        const onPlaced: IAutoMovieMotionHumanArmGeometry.IPlaced =
+          steps[s]!.placed;
+        const known: readonly [IAutoMovieVector3, number] | undefined =
+          onPlaced.probes[i];
+        const to: IAutoMovieVector3 =
+          known !== undefined ? known[0] : points[s]!(onPlaced, i);
+        const dx: number = fx - to.x;
+        const dy: number = fy - to.y;
+        const dz: number = fz - to.z;
+        const sq: number = dx * dx + dy * dy + dz * dz;
+        if (sq > mostSq) mostSq = sq;
+      }
+      probes[i] = Math.sqrt(mostSq);
+    }
+    return { probes, shapes };
+  };
 }

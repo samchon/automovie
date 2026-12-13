@@ -53,6 +53,7 @@ export function reachPrepareArm<Instant extends string>(
       ? movingReachSite(context, props)
       : undefined;
   const onRoot: boolean =
+    props.beneath !== undefined &&
     observation === undefined &&
     props.keep === undefined &&
     movingSite === undefined &&
@@ -156,7 +157,7 @@ export function reachPrepareArm<Instant extends string>(
     (single.goal.target.type === "world" ||
       (single.goal.track === "frozen" &&
         recruits.length === 0 &&
-        !context.beneath?.length));
+        !fitting.beneath?.length));
   const fixedGoal: boolean =
     single?.type === "goal" && single.touch !== true &&
     staticTarget && single.goal.effector.type === "hand" &&

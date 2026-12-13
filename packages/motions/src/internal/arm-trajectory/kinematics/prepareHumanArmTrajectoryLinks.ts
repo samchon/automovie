@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineVector3,
   type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 import type {
@@ -9,8 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
-import { type IPlacedHumanArmColliders } from "../../arm-shape/HumanArmShapes";
-import { prepareHumanArmLinkShapes } from "../clearance/prepareHumanArmLinkShapes";
+import {
+  preparePlacedHumanArmColliders,
+  type IPlacedHumanArmColliders,
+} from "../../arm-shape/HumanArmShapes";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type {
   HumanArmTrajectoryLinksOwner,
@@ -28,7 +29,7 @@ import type {
  * the arm placed there, with its collider probes.
  */
 export function prepareHumanArmTrajectoryLinks(
-  c: IHumanArmTrajectoryModelContext,
+  c: Pick<IHumanArmTrajectoryModelContext, "frames" | "setups" | "placeColliders">,
   a: number,
   k: number,
 ): (
@@ -36,54 +37,148 @@ export function prepareHumanArmTrajectoryLinks(
   colliders?: IPlacedHumanArmColliders,
 ) => IHumanArmTrajectoryLinksLink[] {
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-  const shapes: ReturnType<typeof prepareHumanArmLinkShapes> =
-    prepareHumanArmLinkShapes(frame);
+  const fallbackColliders: ReturnType<typeof preparePlacedHumanArmColliders> =
+    c.placeColliders?.(frame) ?? preparePlacedHumanArmColliders(frame);
+  // Precompute each part's collider shape indices once per frame so GJK convex
+  // solids are materialized on demand within one call only for links that fail
+  // sphere/AABB screens.
+  const partShapeIndices: (number[] | undefined)[] = [];
+  let shapeCursor: number = 0;
+  for (let ci: number = 0; ci < frame.colliders.length; ++ci) {
+    const collider: IAutoMovieMotionHumanArmGeometry.IFrameCollider =
+      frame.colliders[ci]!;
+    const count: number = collider.shapes.length;
+    if (count !== 0) {
+      let list: number[] | undefined = partShapeIndices[collider.part];
+      if (list === undefined) {
+        list = [];
+        partShapeIndices[collider.part] = list;
+      }
+      for (let s: number = 0; s < count; ++s) list.push(shapeCursor + s);
+    }
+    shapeCursor += count;
+  }
   // Each part's probes, segment and offset belong to the frame, grouped once
   // (`grouped`); a placement reads only the sphere about its probes.
   const groups: readonly IGroup[] = grouped(frame, c.setups[a]!.body.tangle);
+  const groupCount: number = groups.length;
   return (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     colliders?: IPlacedHumanArmColliders,
   ): IHumanArmTrajectoryLinksLink[] => {
+    const placedProbes: IAutoMovieMotionHumanArmGeometry.IPlaced["probes"] =
+      placed.probes;
     // A placement without its collider probes has no parts.
-    if (placed.probes.length <= HUMAN_ARM_SURFACE_PROBE) return [];
-    const solids: readonly (
-      | AutoMovieEnginePhysicsGjkTypes.ISolid[]
-      | undefined
-    )[] = shapes(placed, colliders);
-    return groups.map((group: IGroup): IHumanArmTrajectoryLinksLink => {
+    if (placedProbes.length <= HUMAN_ARM_SURFACE_PROBE) return [];
+    const holder: IColliderHolder = {
+      colliders,
+      placed,
+      fallback: fallbackColliders,
+    };
+    const out: IHumanArmTrajectoryLinksLink[] = new Array<IHumanArmTrajectoryLinksLink>(
+      groupCount,
+    );
+    for (let gi: number = 0; gi < groupCount; ++gi) {
+      const group: IGroup = groups[gi]!;
+      const probes: number[] = group.probes;
+      const count: number = probes.length;
       let x: number = 0;
       let y: number = 0;
       let z: number = 0;
-      for (const probe of group.probes) {
-        const p: IAutoMovieVector3 = placed.probes[probe]![0];
+      for (let pi: number = 0; pi < count; ++pi) {
+        const p: IAutoMovieVector3 = placedProbes[probes[pi]!]![0];
         x += p.x;
         y += p.y;
         z += p.z;
       }
-      const count: number = group.probes.length;
-      const centre: IAutoMovieVector3 = {
-        x: x / count,
-        y: y / count,
-        z: z / count,
-      };
-      let radius: number = 0;
-      for (const probe of group.probes)
-        radius = Math.max(
-          radius,
-          AutoMovieEngineVector3.distance(placed.probes[probe]![0], centre),
-        );
-      return {
-        part: group.part,
-        owner: group.owner,
-        probes: group.probes,
-        centre,
-        radius,
-        offset: group.offset,
-        solids: solids[group.part] ?? [],
-      };
-    });
+      const invCount: number = 1 / count;
+      const cx: number = x * invCount;
+      const cy: number = y * invCount;
+      const cz: number = z * invCount;
+      let maxSq: number = 0;
+      for (let pi: number = 0; pi < count; ++pi) {
+        const p: IAutoMovieVector3 = placedProbes[probes[pi]!]![0];
+        const dx: number = p.x - cx;
+        const dy: number = p.y - cy;
+        const dz: number = p.z - cz;
+        const sq: number = dx * dx + dy * dy + dz * dz;
+        if (sq > maxSq) maxSq = sq;
+      }
+      out[gi] = new LazyLink(
+        group.part,
+        group.owner,
+        probes,
+        cx,
+        cy,
+        cz,
+        Math.sqrt(maxSq),
+        group.offset,
+        partShapeIndices[group.part],
+        holder,
+      );
+    }
+    return out;
   };
+}
+
+interface IColliderHolder {
+  colliders: IPlacedHumanArmColliders | undefined;
+  readonly placed: IAutoMovieMotionHumanArmGeometry.IPlaced;
+  readonly fallback: ReturnType<typeof preparePlacedHumanArmColliders>;
+}
+
+const EMPTY_SOLIDS: AutoMovieEnginePhysicsGjkTypes.ISolid[] = [];
+
+class LazyLink implements IHumanArmTrajectoryLinksLink {
+  public readonly part: number;
+  public readonly owner: HumanArmTrajectoryLinksOwner;
+  public readonly probes: number[];
+  public readonly centre: IAutoMovieVector3;
+  public readonly radius: number;
+  public readonly offset: number;
+  private readonly indices: readonly number[] | undefined;
+  private readonly holder: IColliderHolder;
+  private cached: AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined;
+
+  public constructor(
+    part: number,
+    owner: HumanArmTrajectoryLinksOwner,
+    probes: number[],
+    cx: number,
+    cy: number,
+    cz: number,
+    radius: number,
+    offset: number,
+    indices: readonly number[] | undefined,
+    holder: IColliderHolder,
+  ) {
+    this.part = part;
+    this.owner = owner;
+    this.probes = probes;
+    this.centre = { x: cx, y: cy, z: cz };
+    this.radius = radius;
+    this.offset = offset;
+    this.indices = indices;
+    this.holder = holder;
+  }
+
+  public get solids(): AutoMovieEnginePhysicsGjkTypes.ISolid[] {
+    if (this.cached !== undefined) return this.cached;
+    const indices: readonly number[] | undefined = this.indices;
+    if (indices === undefined || indices.length === 0) {
+      this.cached = EMPTY_SOLIDS;
+      return EMPTY_SOLIDS;
+    }
+    const source: IPlacedHumanArmColliders = (this.holder.colliders ??=
+      this.holder.fallback(this.holder.placed));
+    const list: AutoMovieEnginePhysicsGjkTypes.ISolid[] = new Array(
+      indices.length,
+    );
+    for (let i: number = 0; i < indices.length; ++i)
+      list[i] = source.solid(indices[i]!);
+    this.cached = list;
+    return list;
+  }
 }
 
 /**

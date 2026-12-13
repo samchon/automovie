@@ -120,7 +120,8 @@ export function HumanArmTrajectoryAllowances(
       const frame: IAutoMovieMotionHumanArmGeometry.IFrame = pointFrames[a]!;
       if (
         k > 0 &&
-        sameSurfaceOwners(points[k - 1]!.frames[a]!.surface, frame.surface)
+        (points[k - 1]!.frames[a] === frame ||
+          sameSurfaceOwners(points[k - 1]!.frames[a]!.surface, frame.surface))
       ) {
         row[a] = probeSegments[k - 1]![a]!;
         continue;
@@ -162,7 +163,8 @@ export function HumanArmTrajectoryAllowances(
       if (
         !anyRests &&
         k > 0 &&
-        sameAllowedLayout(points[k - 1]!.frames[a]!, frame)
+        (points[k - 1]!.frames[a] === frame ||
+          sameAllowedLayout(points[k - 1]!.frames[a]!, frame))
       ) {
         row[a] = allowedTable[k - 1]![a]!;
         continue;
@@ -257,12 +259,14 @@ export function HumanArmTrajectoryAllowances(
       if (
         !anyRests &&
         k > 0 &&
-        sameBetweenLayout(
-          points[k - 1]!.frames[a]!.surface,
-          frame.surface,
-          points[k - 1]!.colliders[1 - a] ?? [],
-          theirs,
-        )
+        ((points[k - 1]!.frames[a] === frame &&
+          points[k - 1]!.colliders[1 - a] === point.colliders[1 - a]) ||
+          sameBetweenLayout(
+            points[k - 1]!.frames[a]!.surface,
+            frame.surface,
+            points[k - 1]!.colliders[1 - a] ?? [],
+            theirs,
+          ))
       ) {
         row[a] = betweenTable[k - 1]![a]!;
         continue;
@@ -342,7 +346,12 @@ export function HumanArmTrajectoryAllowances(
       strides[k] = corners;
       // Without authored rests, these depths use the neutral model and
       // the ordered corner/collider owners. The posed points may move.
-      if (!anyRests && k > 0 && sameInsideLayout(armFrames[k - 1]!, frame)) {
+      if (
+        !anyRests &&
+        k > 0 &&
+        (armFrames[k - 1] === frame ||
+          sameInsideLayout(armFrames[k - 1]!, frame))
+      ) {
         tables[k] = tables[k - 1]!;
         continue;
       }

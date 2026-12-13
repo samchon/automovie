@@ -26,11 +26,16 @@ import type {
   IHumanArmTrajectoryAllowancesReaders,
 } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryAllowancesReaders";
 import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
-import { prepareFixedArmCollisionSolid, prepareHumanArmShapeGaps } from "../arm-shape/HumanArmShapes";
+import {
+  prepareFixedArmCollisionSolid,
+  prepareHumanArmShapeGaps,
+  preparePlacedHumanArmColliders,
+} from "../arm-shape/HumanArmShapes";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
 import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
 import type { IHumanArmHeld } from "./kinematics/IHumanArmHeld";
 import { prepareHumanArmHeld } from "./kinematics/prepareHumanArmHeld";
+import { prepareHumanArmTrajectoryLinks } from "./kinematics/prepareHumanArmTrajectoryLinks";
 
 /**
  * The contexts of one body's arms' problems: each arm's setup, frames and
@@ -202,6 +207,13 @@ export function prepareHumanArmTrajectoryContext(
           );
           framesByBase.set(base, builtFrames);
         }
+        const reused =
+          lastPoint !== undefined &&
+          resting === lastRest &&
+          lastPoint.frames.length === builtFrames.length &&
+          builtFrames.every((frame, a): boolean => frame === lastPoint!.frames[a])
+            ? lastPoint
+            : undefined;
         lastBase = base;
         lastRest = resting;
         lastPoint = waypoint(
@@ -212,6 +224,7 @@ export function prepareHumanArmTrajectoryContext(
               arm: IHumanArmTrajectoryContextProblem["arms"][number],
             ): IHumanArmTrajectoryModelSite | undefined => arm.sites[k],
           ),
+          reused,
         );
         return lastPoint;
       },
@@ -248,6 +261,69 @@ export function prepareHumanArmTrajectoryContext(
         frames,
         sites,
       });
+    // Bind placed-collider and link-group readers once per unique frame of
+    // this trajectory context so evaluators, sweeps, and contact circles share
+    // the prepared geometry without rebuilding it per waypoint or per search.
+    const collidersByFrame: Map<
+      IAutoMovieMotionHumanArmGeometry.IFrame,
+      ReturnType<typeof preparePlacedHumanArmColliders>
+    > = new Map();
+    for (let a: number = 0; a < frames.length; ++a) {
+      const armFrames: readonly IAutoMovieMotionHumanArmGeometry.IFrame[] =
+        frames[a]!;
+      for (let k: number = 0; k < armFrames.length; ++k) {
+        const frame: IAutoMovieMotionHumanArmGeometry.IFrame = armFrames[k]!;
+        if (!collidersByFrame.has(frame))
+          collidersByFrame.set(frame, preparePlacedHumanArmColliders(frame));
+      }
+    }
+    const placeColliders = (
+      frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+    ): ReturnType<typeof preparePlacedHumanArmColliders> =>
+      collidersByFrame.get(frame) ?? preparePlacedHumanArmColliders(frame);
+    const linksByArmFrame: Map<
+      IAutoMovieMotionHumanArmGeometry.IFrame,
+      ReturnType<typeof prepareHumanArmTrajectoryLinks>
+    >[] = frames.map(
+      (
+        armFrames: readonly IAutoMovieMotionHumanArmGeometry.IFrame[],
+        a: number,
+      ): Map<
+        IAutoMovieMotionHumanArmGeometry.IFrame,
+        ReturnType<typeof prepareHumanArmTrajectoryLinks>
+      > => {
+        const table: Map<
+          IAutoMovieMotionHumanArmGeometry.IFrame,
+          ReturnType<typeof prepareHumanArmTrajectoryLinks>
+        > = new Map();
+        for (let k: number = 0; k < armFrames.length; ++k) {
+          const frame: IAutoMovieMotionHumanArmGeometry.IFrame = armFrames[k]!;
+          if (!table.has(frame))
+            table.set(
+              frame,
+              prepareHumanArmTrajectoryLinks(
+                { frames, setups, placeColliders },
+                a,
+                k,
+              ),
+            );
+        }
+        return table;
+      },
+    );
+    const linksOf = (
+      a: number,
+      frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+    ): ReturnType<typeof prepareHumanArmTrajectoryLinks> => {
+      const existing = linksByArmFrame[a]?.get(frame);
+      if (existing !== undefined) return existing;
+      const k: number = frames[a]!.indexOf(frame);
+      return prepareHumanArmTrajectoryLinks(
+        { frames, setups, placeColliders },
+        a,
+        k < 0 ? 0 : k,
+      );
+    };
     const { material }: IHumanArmTrajectoryContextProblem = problem;
     return {
       ...(material === undefined
@@ -297,6 +373,8 @@ export function prepareHumanArmTrajectoryContext(
       partContacts,
       gap: prepareHumanArmShapeGaps(frames, reachable),
       fixedSolid: prepareFixedArmCollisionSolid(),
+      placeColliders,
+      linksOf,
       frames,
       sites,
       rest,

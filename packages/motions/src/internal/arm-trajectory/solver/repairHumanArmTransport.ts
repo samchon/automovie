@@ -46,6 +46,11 @@ export function repairHumanArmTransport(
   const played: number[][][] = prepareReadHumanArmKnots(knots.times, local.times)(
     answer.x, answer.rates,
   );
-  return prepareHumanArmTrajectoryEvaluate(local)(played).worst.value <=
-    HUMAN_ARM_TRAJECTORY_TOLERANCE ? played : undefined;
+  return prepareHumanArmTrajectoryEvaluate(
+    local,
+    undefined,
+    HUMAN_ARM_TRAJECTORY_TOLERANCE,
+  )(played).worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
+    ? played
+    : undefined;
 }

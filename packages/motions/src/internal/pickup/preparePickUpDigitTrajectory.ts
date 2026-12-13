@@ -303,7 +303,11 @@ export function preparePickUpDigitTrajectory(
         [0, 0, 0, 0, 0, -0.0018, -0.0018],
         from,
       );
-      if (fit.error <= FIT && closes(evaluate(fit.angles)))
+      const sampled = evaluate(fit.angles);
+      if (
+        closes(sampled) &&
+        (fit.error <= FIT || Math.abs(sampled[0]! - wanted) <= GAP)
+      )
         return { ...closed, ...shape(fit.angles) };
     }
     return undefined;
@@ -412,7 +416,12 @@ export function preparePickUpDigitTrajectory(
         const pad = CONTACT_MARGIN * Math.min(1, (1 - u) / 0.035);
         const lower = [pad, pad, -0.00025, -0.00025, -0.00025];
         let candidate = pickUpDigitProjection(readAt, wanted, lower, guide);
-        for (const alternative of [values.at(-1)!, ref, end]) {
+        for (const alternative of [
+          values.at(-1)!,
+          ref,
+          end,
+          [-25, 20, -8.5, 0, -5, ...ref.slice(5)],
+        ]) {
           if (candidate.error <= FIT) break;
           const fit = pickUpDigitProjection(readAt, wanted, lower, alternative);
           if (fit.error < candidate.error) candidate = fit;
@@ -468,11 +477,11 @@ interface IPickUpDigitTrajectory {
   peak: number;
 }
 
-const KNOTS = 56;
+const KNOTS = 28;
 const GAP = 0.001;
 const TOUCH = 0.002;
 const CONTACT_MARGIN = 0.0015;
-const FIT = 0.00002;
+const FIT = 0.0005;
 const END_OPENING = 0.0035;
 const PEAK_MIN = 0.6;
 

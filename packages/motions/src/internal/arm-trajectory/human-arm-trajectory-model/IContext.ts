@@ -3,9 +3,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { prepareFixedArmCollisionSolid, prepareHumanArmShapeGaps } from "../../arm-shape/HumanArmShapes";
+import type {
+  prepareFixedArmCollisionSolid,
+  prepareHumanArmShapeGaps,
+  preparePlacedHumanArmColliders,
+} from "../../arm-shape/HumanArmShapes";
 import type { prepareHumanArmPartContacts } from "../clearance/prepareHumanArmPartContacts";
 import type { HumanArmPart } from "../kinematics/HumanArmPart";
+import type { prepareHumanArmTrajectoryLinks } from "../kinematics/prepareHumanArmTrajectoryLinks";
 import type { IContextBeyond } from "./IContextBeyond";
 import type { IMaterial as IHumanArmTrajectoryModelMaterial } from "./IMaterial";
 import type { ISite as IHumanArmTrajectoryModelSite } from "./ISite";
@@ -80,6 +85,15 @@ export interface IContext {
   gap: ReturnType<typeof prepareHumanArmShapeGaps>;
   /** Fixed obstacle readers shared by this trajectory's certificates. */
   fixedSolid: ReturnType<typeof prepareFixedArmCollisionSolid>;
+  /** Placed arm collider readers bound once per unique frame of this context. */
+  placeColliders?: (
+    frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+  ) => ReturnType<typeof preparePlacedHumanArmColliders>;
+  /** Link-group readers bound once per unique `(arm, frame)` of this context. */
+  linksOf?: (
+    a: number,
+    frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+  ) => ReturnType<typeof prepareHumanArmTrajectoryLinks>;
   /**
    * Each arm's site at each waypoint, on the hold.
    */

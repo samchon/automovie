@@ -237,7 +237,8 @@ export function humanInteractionMeshAdapt(
     prepareBalanceHumanInteractionMeshStep(x.length);
   // The loop gate reads only feasibility, independent of either
   // stiffness. Its first model evaluates the energy with its own weights.
-  for (let round: number = 0; round < x.length && !feasible(current); round++) {
+  const maxRounds: number = Math.max(x.length, 240);
+  for (let round: number = 0; round < maxRounds && !feasible(current); round++) {
     const { evaluation, terms, near }: IInteractionMeshModel = evaluate.model(
       x,
       penalty,

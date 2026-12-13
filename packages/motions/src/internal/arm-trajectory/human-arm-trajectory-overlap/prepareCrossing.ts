@@ -52,6 +52,7 @@ import { prepareCentres } from "./prepareCentres";
 export function prepareCrossing(
   c: IHumanArmTrajectoryModelContext,
   cut: number = Infinity,
+  only?: readonly number[],
 ): (
   k: number,
 ) => (
@@ -62,6 +63,75 @@ export function prepareCrossing(
 ) => IHumanArmTrajectoryOverlapCrossing[] {
   const floor: number = cut / 1000;
   const certifies: boolean = floor < Infinity;
+  const maxZeroFloor: number = Math.max(0, floor);
+  // Precompute all certifiers and deduplicated per-frame arm readers once
+  // inside `prepareCrossing`; local dedup tables are discarded before return.
+  const certifiers: Map<
+    number,
+    ReturnType<typeof prepareHumanLinkCertificateCertify>
+  > = new Map();
+  if (certifies) {
+    certifiers.set(0, prepareHumanLinkCertificateCertify(0));
+    for (let a: number = 0; a < 2; ++a) {
+      const tangleParts = c.setups[a]!.body.tangle.parts;
+      for (let p: number = 0; p < tangleParts.length; ++p) {
+        const offset: number = tangleParts[p]!.offset;
+        if (!certifiers.has(offset))
+          certifiers.set(offset, prepareHumanLinkCertificateCertify(offset));
+      }
+    }
+  }
+  const armsByFrames: Map<
+    IAutoMovieMotionHumanArmGeometry.IFrame,
+    Map<IAutoMovieMotionHumanArmGeometry.IFrame, readonly ICrossingArm[]>
+  > = new Map();
+  const waypointCount: number = c.times.length;
+  const indices: readonly number[] =
+    only ??
+    Array.from({ length: waypointCount }, (_: unknown, i: number): number => i);
+  const armsByWaypoint: (readonly ICrossingArm[] | undefined)[] = new Array(
+    waypointCount,
+  );
+  for (let idx: number = 0; idx < indices.length; ++idx) {
+    const k: number = indices[idx]!;
+    const frame0: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[0]![k]!;
+    const frame1: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[1]![k]!;
+    let innerMap = armsByFrames.get(frame0);
+    if (innerMap === undefined) {
+      innerMap = new Map();
+      armsByFrames.set(frame0, innerMap);
+    }
+    let built: readonly ICrossingArm[] | undefined = innerMap.get(frame1);
+    if (built === undefined) {
+      built = [0, 1].map((a: number): ICrossingArm => {
+        const frame: IAutoMovieMotionHumanArmGeometry.IFrame =
+          a === 0 ? frame0 : frame1;
+        const other: IAutoMovieMotionHumanArmGeometry.IFrame =
+          a === 0 ? frame1 : frame0;
+        return {
+          frame,
+          place:
+            c.placeColliders?.(other) ?? preparePlacedHumanArmColliders(other),
+          owners: HumanArmTrajectoryShapeOwners(other.colliders),
+          bounds: boundsOf(frame),
+          centres: prepareCentres(frame),
+          links:
+            c.linksOf?.(a, frame) ?? prepareHumanArmTrajectoryLinks(c, a, k),
+        };
+      });
+      innerMap.set(frame1, built);
+    }
+    armsByWaypoint[k] = built;
+  }
+  const certifierTable: ReadonlyMap<
+    number,
+    ReturnType<typeof prepareHumanLinkCertificateCertify>
+  > = certifiers;
+  function certifierFor(
+    offset: number,
+  ): ReturnType<typeof prepareHumanLinkCertificateCertify> | undefined {
+    return certifierTable.get(offset);
+  }
   return (
     k: number,
   ): ((
@@ -70,38 +140,7 @@ export function prepareCrossing(
     excess?: IHumanArmExcess,
     colliders?: readonly IPlacedHumanArmColliders[],
   ) => IHumanArmTrajectoryOverlapCrossing[]) => {
-    const arms: readonly ICrossingArm[] = [0, 1].map(
-      (a: number): ICrossingArm => {
-        const frame: IAutoMovieMotionHumanArmGeometry.IFrame =
-          c.frames[a]![k]!;
-        const other: IAutoMovieMotionHumanArmGeometry.IFrame =
-          c.frames[1 - a]![k]!;
-        return {
-          frame,
-          place: preparePlacedHumanArmColliders(other),
-          owners: HumanArmTrajectoryShapeOwners(other.colliders),
-          bounds: boundsOf(frame),
-          centres: prepareCentres(frame),
-          links: prepareHumanArmTrajectoryLinks(c, a, k),
-        };
-      },
-    );
-    const certifiers: Map<
-      number,
-      ReturnType<typeof prepareHumanLinkCertificateCertify>
-    > = new Map();
-    function certifierFor(
-      offset: number,
-    ): ReturnType<typeof prepareHumanLinkCertificateCertify> {
-      let reader:
-        | ReturnType<typeof prepareHumanLinkCertificateCertify>
-        | undefined = certifiers.get(offset);
-      if (reader === undefined) {
-        reader = prepareHumanLinkCertificateCertify(offset);
-        certifiers.set(offset, reader);
-      }
-      return reader;
-    }
+    const arms: readonly ICrossingArm[] = armsByWaypoint[k]!;
     return (
       first: IAutoMovieMotionHumanArmGeometry.IPlaced,
       second: IAutoMovieMotionHumanArmGeometry.IPlaced,
@@ -140,7 +179,7 @@ export function prepareCrossing(
             const shape: IAutoMovieMotionHumanArmGeometry.IShape = theirs[i]!;
             const sc: IAutoMovieVector3 = shape.centre;
             const gap: number =
-              Math.hypot(ocx - sc.x, ocy - sc.y, ocz - sc.z) -
+              distance3(ocx - sc.x, ocy - sc.y, ocz - sc.z) -
               shape.radius -
               oRad;
             spaced[baseIdx + i] = gap;
@@ -169,10 +208,11 @@ export function prepareCrossing(
             places[
               segment === "upperArm" ? 0 : segment === "lowerArm" ? 1 : 2
             ]!;
-          const certifyLink =
-            certifies && link.solids.length !== 0
-              ? certifierFor(link.offset)
-              : undefined;
+          const certifyLink = certifies ? certifierFor(link.offset) : undefined;
+          const lcx: number = link.centre.x;
+          const lcy: number = link.centre.y;
+          const lcz: number = link.centre.z;
+          const lr: number = link.radius;
           for (let i: number = 0; i < theirCount; ++i) {
             const shape: IAutoMovieMotionHumanArmGeometry.IShape = theirs[i]!;
             if (screened[baseIdx + i] === 0) {
@@ -202,18 +242,49 @@ export function prepareCrossing(
             );
 
             // The link pair's certificate: every allowance is no more than
-            // zero, so a bound past the cut leaves every probe beyond it.
+            // zero, so a sphere or box bound past the cut leaves every probe beyond it.
             if (certifies && !rested) {
+              const linkApart: number =
+                distance3(
+                  lcx - shape.centre.x,
+                  lcy - shape.centre.y,
+                  lcz - shape.centre.z,
+                ) -
+                lr -
+                shape.radius;
+              if (linkApart > floor) {
+                if (row[i]! < 0)
+                  keep(out, row, i, {
+                    a,
+                    probe: link.probes[0]!,
+                    shape,
+                    owner: owners[i]!,
+                    bone: shape.bone,
+                    short: -1000 * linkApart,
+                    rested: false,
+                  });
+                if (excess !== undefined)
+                  note(
+                    excess,
+                    HUMAN_ARM_EXCESS_CROSSING,
+                    -1000 * Math.max(linkApart, spaced[baseIdx + i]!),
+                  );
+                continue;
+              }
               const gap: number = humanArmTrajectoryBoxGap(
                 (probeBox ??= humanArmTrajectoryProbeBox(own, link.probes)),
                 (bounds[i] ??= humanArmTrajectoryShapeBox(shape)),
               );
-              const least: number =
-                gap > Math.max(0, floor)
-                  ? gap
-                  : certifyLink === undefined
+              let least: number;
+              if (gap > maxZeroFloor) least = gap;
+              else if (certifyLink === undefined) least = -Infinity;
+              else {
+                const solids = link.solids;
+                least =
+                  solids.length === 0
                     ? -Infinity
-                    : certifyLink(link.solids, other.solid(i), floor);
+                    : certifyLink(solids, other.solid(i), floor);
+              }
               if (least > floor) {
                 if (row[i]! < 0)
                   keep(out, row, i, {
@@ -247,7 +318,7 @@ export function prepareCrossing(
               const [p, r]: readonly [IAutoMovieVector3, number] =
                 own.probes[probe]!;
               const apart: number =
-                Math.hypot(p.x - scx, p.y - scy, p.z - scz) - sRad - r;
+                distance3(p.x - scx, p.y - scy, p.z - scz) - sRad - r;
               if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
                 if (excess !== undefined)
                   note(excess, HUMAN_ARM_EXCESS_CROSSING, -1000 * apart);
@@ -307,4 +378,12 @@ export function prepareCrossing(
       return out;
     };
   };
+}
+
+/** Exact Euclidean norm matching AutoMovieEngineVector3.distance. */
+function distance3(dx: number, dy: number, dz: number): number {
+  const largest: number = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
+  return largest > 0 && (largest < 2 ** -511 || largest > 2 ** 511)
+    ? Math.hypot(dx, dy, dz)
+    : Math.sqrt(dx * dx + dy * dy + dz * dz);
 }

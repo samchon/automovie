@@ -45,7 +45,11 @@ export function certifyHumanArmTracks(
         prepareEncodeHumanArm(setup),
     );
   const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
-    prepareHumanArmTrajectoryEvaluate(context);
+    prepareHumanArmTrajectoryEvaluate(
+      context,
+      undefined,
+      HUMAN_ARM_TRAJECTORY_TOLERANCE,
+    );
   const coordinates: number[][][] = tracks.map(
     (track, arm): number[][] =>
       context.times.map((t, index): number[] =>

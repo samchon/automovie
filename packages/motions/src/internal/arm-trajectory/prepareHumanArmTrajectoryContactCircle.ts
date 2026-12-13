@@ -163,16 +163,19 @@ export function prepareHumanArmTrajectoryContactCircle(
   // The pairs, the embedded corners and the sweep this interval reads.
   const deepest: ReturnType<
     ReturnType<typeof humanArmTrajectoryPairsPrepareDeepest>
-  > = humanArmTrajectoryPairsPrepareDeepest(c, a, refuses)(k);
+  > = humanArmTrajectoryPairsPrepareDeepest(c, a, refuses, [k])(k);
   const embedded: ReturnType<
     ReturnType<typeof prepareEmbedded>
-  > = prepareEmbedded(c, a, refuses)(k);
+  > = prepareEmbedded(c, a, refuses, [k])(k);
   const links:
     | ReturnType<ReturnType<typeof humanArmTrajectorySweepPrepareLinks>>
     | undefined =
     from === undefined
       ? undefined
-      : humanArmTrajectorySweepPrepareLinks(c, a)(interval, [interval + 1]);
+      : humanArmTrajectorySweepPrepareLinks(c, a, [interval, interval + 1])(
+          interval,
+          [interval + 1],
+        );
   // A swivel about the shoulder-to-contact axis carries the elbow on a
   // circle (Tolani, Goswami and Badler 2000, section 3.2), so a candidate's
   // elbow lies at least the chord 2 r sin(offset / 2) from the branch's
@@ -250,10 +253,17 @@ export function prepareHumanArmTrajectoryContactCircle(
     }
     // The hand as it stood, and as the site asks it, turned to the twist it
     // stood at by the site's free turns (`prepareHumanContactFreedomHeld`).
-    const hands: IAutoMovieQuaternion[] =
+    // Avoid sweeping an identical second hand circle when the incoming hand
+    // already matches the site's held rotation.
+    const askedHand: IAutoMovieQuaternion | undefined =
       site.rotation === undefined
+        ? undefined
+        : held(site.rotation, chainBefore.hand);
+    const hands: IAutoMovieQuaternion[] =
+      askedHand === undefined ||
+      humanArmTrajectoryPairsAngle(chainBefore.hand, askedHand) <= 1e-6
         ? [chainBefore.hand]
-        : [chainBefore.hand, held(site.rotation, chainBefore.hand)];
+        : [chainBefore.hand, askedHand];
     const branches: IBranch[] = [
       ...branchesOf(
         swivel.chain(link),
@@ -321,7 +331,7 @@ export function prepareHumanArmTrajectoryContactCircle(
     function check(
       branch: IBranch,
       swivel: number,
-      lastClamped?: { value: readonly number[] | undefined },
+      lastClampedFailed?: { value: readonly number[] | undefined },
     ): number[] | undefined {
       const unranged: number[] = raw(branch, swivel);
       const inRange: number[] = ranged(unranged);
@@ -330,13 +340,21 @@ export function prepareHumanArmTrajectoryContactCircle(
         inRange[1] === unranged[1] &&
         inRange[2] === unranged[2];
       if (unchanged) {
-        if (lastClamped !== undefined) lastClamped.value = undefined;
+        if (lastClampedFailed !== undefined)
+          lastClampedFailed.value = undefined;
         if (beyond(branch, swivel)) return undefined;
-      } else if (lastClamped !== undefined) {
-        // Out-of-ROM shoulder steps clamp onto the same joint limit boundary
-        // (Shimizu et al. 2008). Skip duplicate clamped evaluations.
-        if (sameCoordinates(lastClamped.value, inRange)) return undefined;
-        lastClamped.value = inRange;
+      } else if (
+        lastClampedFailed !== undefined &&
+        sameCoordinates(lastClampedFailed.value, inRange)
+      ) {
+        // Out-of-ROM shoulder steps that clamp onto the same failing joint
+        // limit boundary repeat an identical refusal (Shimizu et al. 2008).
+        return undefined;
+      }
+      function reject(): undefined {
+        if (!unchanged && lastClampedFailed !== undefined)
+          lastClampedFailed.value = inRange;
+        return undefined;
       }
       let q: number[] = inRange;
       let chain: ReturnType<typeof resolve>;
@@ -352,7 +370,7 @@ export function prepareHumanArmTrajectoryContactCircle(
       if (
         AutoMovieEngineVector3.distance(palm, slid(palm, chain.hand)) > reach
       )
-        return undefined;
+        return reject();
       // A site that declares its contact's freedom holds the hand's frame in
       // every other turn (`HumanArmTrajectoryTerms.TURN`), and the swivel is the
       // arm's one freedom: a candidate whose wrist its range turns off the asked
@@ -367,7 +385,7 @@ export function prepareHumanArmTrajectoryContactCircle(
           held(site.rotation, chain.hand),
         ) > AutoMovieEngineRomTolerance
       )
-        return undefined;
+        return reject();
       // The elbow and wrist probes are the joint origins. Check their exact
       // steps before placing the surface probes needed by the collision test.
       if (
@@ -375,7 +393,7 @@ export function prepareHumanArmTrajectoryContactCircle(
         (1000 * stepped(prior.elbow, chain.elbow) > limit ||
           1000 * stepped(prior.wrist, chain.wrist) > limit)
       )
-        return undefined;
+        return reject();
       const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = geometryAt(
         chain,
       );
@@ -388,7 +406,7 @@ export function prepareHumanArmTrajectoryContactCircle(
           ) >
           limit
       )
-        return undefined;
+        return reject();
 
       const start: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
         prior === undefined ? undefined : forward ? prior : placed;
@@ -398,9 +416,9 @@ export function prepareHumanArmTrajectoryContactCircle(
       // A pair refuses only past the skin and the tolerance, so a pair whose
       // bounding sphere shows it short of that is left unread (`refuses`).
       for (const pair of deepest(placed, rejectsPair))
-        if (rejectsPair(pair.short)) return undefined;
-      for (const pair of embedded(placed))
-        if (rejectsPair(pair.short)) return undefined;
+        if (rejectsPair(pair.short)) return reject();
+      for (const pair of embedded(placed, undefined, undefined, rejectsPair))
+        if (rejectsPair(pair.short)) return reject();
       // One frame step, its colliders' cast, as the frame grid reads it.
       if (start !== undefined && end !== undefined) {
         const step: IAutoMovieMotionHumanArmGeometry.IPlaced[] = [];
@@ -415,15 +433,19 @@ export function prepareHumanArmTrajectoryContactCircle(
             1000 * (sweep.lower - sweep.clear) >
             HUMAN_ARM_TRAJECTORY_TOLERANCE
           )
-            return undefined;
+            return reject();
       }
-      return accept === undefined || accept(q) ? q : undefined;
+      if (accept !== undefined && !accept(q)) return reject();
+      if (lastClampedFailed !== undefined) lastClampedFailed.value = undefined;
+      return q;
     }
     function search(candidates: readonly IBranch[]): number[][] {
       if (from === undefined) {
         // A terminal site's circular runs can be disconnected. A midpoint of
         // each sampled run leaves the largest angular interval to its ends,
         // and each retained center still undergoes actual FK and sweep checks.
+        // Order each branch's components so exact-disc runs nearest `branch.center`
+        // are tried before distant clamped runs that only pass via `reach` slack.
         const out: number[][] = [];
         for (const branch of candidates) {
           const samples: (number[] | undefined)[] = [];
@@ -442,6 +464,8 @@ export function prepareHumanArmTrajectoryContactCircle(
             out.push(samples[0]!);
             continue;
           }
+          const branchRuns: { q: number[]; withinDisc: boolean; dist: number }[] =
+            [];
           let run: number = 0;
           for (let j: number = 1; j <= samples.length; ++j) {
             const i: number = (gap + j) % samples.length;
@@ -449,15 +473,29 @@ export function prepareHumanArmTrajectoryContactCircle(
               ++run;
               continue;
             }
-            if (run > 0)
-              out.push(
-                samples[
-                  (i - 1 - Math.floor((run - 1) / 2) + samples.length) %
-                    samples.length
-                ]!,
-              );
+            if (run > 0) {
+              const mid: number =
+                (i - 1 - Math.floor((run - 1) / 2) + samples.length) %
+                samples.length;
+              const q: number[] = samples[mid]!;
+              const chain: ReturnType<typeof resolve> = resolve(q);
+              const palm: IAutoMovieVector3 = pad(chain);
+              const withinDisc: boolean =
+                AutoMovieEngineVector3.distance(palm, slid(palm, chain.hand)) <=
+                site.disc;
+              const dist: number = Math.min(mid, samples.length - mid);
+              branchRuns.push({ q, withinDisc, dist });
+            }
             run = 0;
           }
+          branchRuns.sort((a, b): number =>
+            a.withinDisc !== b.withinDisc
+              ? a.withinDisc
+                ? -1
+                : 1
+              : a.dist - b.dist,
+          );
+          for (const entry of branchRuns) out.push(entry.q);
         }
         return out;
       }

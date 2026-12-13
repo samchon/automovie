@@ -178,7 +178,12 @@ export function prepareLaidHumanArmTrajectory(
     context = { ...canonical, speed };
   }
   const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
-    earlier?.evaluate ?? prepareHumanArmTrajectoryEvaluate(context);
+    earlier?.evaluate ??
+    prepareHumanArmTrajectoryEvaluate(
+      context,
+      undefined,
+      HUMAN_ARM_TRAJECTORY_TOLERANCE,
+    );
 
   // The earlier reading shares this exact clock, pace and geometry. Mark
   // any changed coordinate so evaluation also rereads the adjacent sweep

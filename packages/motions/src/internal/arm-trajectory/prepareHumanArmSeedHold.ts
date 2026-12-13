@@ -101,7 +101,11 @@ export function prepareHumanArmSeedHold(
   });
   const frame: ReturnType<typeof prepareFrame> = prepareFrame(point);
   const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
-    prepareHumanArmTrajectoryEvaluate(point);
+    prepareHumanArmTrajectoryEvaluate(
+      point,
+      undefined,
+      HUMAN_ARM_TRAJECTORY_TOLERANCE,
+    );
   const following: ReturnType<typeof prepareFollow> = prepareFollow(point);
   const follow: ReturnType<ReturnType<typeof prepareFollow>> = following(false);
   const approach: ReturnType<ReturnType<typeof prepareFollow>> = following(
@@ -210,7 +214,11 @@ export function prepareHumanArmSeedHold(
     const read: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
       predicted === undefined
         ? evaluate
-        : prepareHumanArmTrajectoryEvaluate(anchored);
+        : prepareHumanArmTrajectoryEvaluate(
+            anchored,
+            undefined,
+            HUMAN_ARM_TRAJECTORY_TOLERANCE,
+          );
     // One deterministic attempt from each seed the caller has, in turn: the
     // configuration it hands, the law's goal arm, the rest. MoveIt's KDL
     // inverse kinematics makes its first attempt from the caller's seed
@@ -315,30 +323,17 @@ export function prepareHumanArmSeedHold(
       given ?? proposed ?? point.rest,
     );
     if (continued !== undefined) return { success: true, value: continued };
-    // For a single arm with a fully fixed contact pose (zero disc, fixed hand
-    // attitude, and not riding another arm), `componentCircles` already swept
-    // the full 1D swivel circle across both branches (Shimizu et al. 2008).
-    // For multi-arm, disc, or free-attitude holds, run the deterministic
-    // restart sequence; unreachable sites were already rejected by the reach
-    // envelope above before constructing any evaluators.
-    const singleFixedCircle: boolean =
-      chosen.length === 1 &&
-      chosen[0] !== undefined &&
-      chosen[0].on === undefined &&
-      chosen[0].disc === 0 &&
-      chosen[0].rotation !== undefined &&
-      chosen[0].freedom?.type === "fixed";
-    const maxRestarts: number = singleFixedCircle
-      ? 0
-      : HUMAN_ARM_SEED_RESTARTS_RESTARTS;
-    if (maxRestarts > 0) {
-      const sampleRestart: ReturnType<typeof prepareHumanArmSeedRestarts> =
-        (restart ??= prepareHumanArmSeedRestarts(point));
-      for (let i: number = 0; i < maxRestarts; ++i) {
-        const tried: IAttempt = attempt(sampleRestart(i));
-        if (tried.admitted !== undefined) return { success: true, value: tried.admitted };
-        closest = nearer(closest, tried.at!);
-      }
+    // Run the deterministic dispersed restart sequence when all local seeds,
+    // swivel components, soft/region solves, and continuation failed. Unreachable
+    // sites were already rejected by the reach envelope above before constructing
+    // any evaluators, while fixed-attitude single-arm holds (such as bicycle
+    // transfer) can still clear tight obstacle corridors from another basin.
+    const sampleRestart: ReturnType<typeof prepareHumanArmSeedRestarts> =
+      (restart ??= prepareHumanArmSeedRestarts(point));
+    for (let i: number = 0; i < HUMAN_ARM_SEED_RESTARTS_RESTARTS; ++i) {
+      const tried: IAttempt = attempt(sampleRestart(i));
+      if (tried.admitted !== undefined) return { success: true, value: tried.admitted };
+      closest = nearer(closest, tried.at!);
     }
     return refuseHumanMotion({
       kind: "reach",
