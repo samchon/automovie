@@ -8,7 +8,10 @@ export interface IRegionSurfaceQuery {
   refit(positions: ArrayLike<number>): void;
   /**
    * Signed geometric distance from posed point `(x, y, z)` to this region's
-   * posed skin: positive outside, negative inside.
+   * posed skin: positive outside, negative inside. When `hit` (length >= 4)
+   * is provided, writes `[nx, ny, nz, isCap]` where `(nx, ny, nz)` is the unit
+   * outward pseudonormal at the closest feature and `isCap` is `1` when the
+   * closest primitive is a synthetic cut-rim cap triangle (`0` for real skin).
    */
   signedDistance(
     x: number,
@@ -21,5 +24,6 @@ export interface IRegionSurfaceQuery {
       z: number,
       out: Float64Array,
     ) => number,
+    hit?: Float64Array,
   ): number;
 }

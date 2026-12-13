@@ -19,7 +19,7 @@ export function readHumanSelfContactRegions(input: {
     IAutoMovieMeshSkin,
     "joints" | "rollHelpers" | "boneIndices" | "weights" | "influences"
   >;
-  helpers?: readonly Pick<IAutoMovieHelperBone, "bone" | "parent">[];
+  helpers?: readonly Pick<IAutoMovieHelperBone, "bone" | "parent" | "twistSwing">[];
   owners: readonly string[];
   coordinates: ArrayLike<number>;
   lining: ReadonlySet<string>;
@@ -44,9 +44,13 @@ export function readHumanSelfContactRegions(input: {
       ],
     ),
   );
-  // Skeleton helpers are parent-first. Follow them to the carrying body bone.
-  for (const helper of input.helpers ?? [])
-    rolled.set(helper.bone, rolled.get(helper.parent) ?? helper.parent);
+  // Skeleton helpers are parent-first. A twist-swing corrective helper rides
+  // the parent bone by half of its source bone's swing and carries the source's
+  // skin; other helpers belong to their carrying body bone.
+  for (const helper of input.helpers ?? []) {
+    const carrier: string = helper.twistSwing?.source ?? helper.parent;
+    rolled.set(helper.bone, rolled.get(carrier) ?? carrier);
+  }
   const jointRegions: number[] = input.skin.joints.map(
     (joint: string): number => number(rolled.get(joint) ?? joint),
   );
@@ -65,17 +69,36 @@ export function readHumanSelfContactRegions(input: {
   const stride: number =
     input.skin.influences ??
     (bodyCount > 0 ? input.skin.boneIndices.length / bodyCount : 4);
+  // Sum weights per contact region across all influence slots so multi-helper
+  // 8-slot rows assign each vertex to its true dominant anatomical region
+  // (keeping the first joint on exact ties).
+  const regionWeights: Float64Array = new Float64Array(regions.length);
+  const touched: number[] = [];
   for (let v: number = 0; v < bodyCount; ++v) {
     if (ownerLining[input.coordinates[3 * v]!] === true) {
       vertexRegions[v] = lining;
       continue;
     }
     const off: number = stride * v;
-    let strongest: number = 0;
-    for (let k: number = 1; k < stride; ++k)
-      if (input.skin.weights[off + k]! > input.skin.weights[off + strongest]!)
-        strongest = k;
-    vertexRegions[v] = jointRegions[input.skin.boneIndices[off + strongest]!]!;
+    touched.length = 0;
+    for (let k: number = 0; k < stride; ++k) {
+      const w: number = input.skin.weights[off + k]!;
+      if (!(w > 0)) continue;
+      const r: number = jointRegions[input.skin.boneIndices[off + k]!]!;
+      if (regionWeights[r] === 0) touched.push(r);
+      regionWeights[r] = regionWeights[r]! + w;
+    }
+    let bestRegion: number = jointRegions[input.skin.boneIndices[off]!]!;
+    let bestWeight: number = -1;
+    for (const r of touched) {
+      const w: number = regionWeights[r]!;
+      if (w > bestWeight) {
+        bestWeight = w;
+        bestRegion = r;
+      }
+      regionWeights[r] = 0;
+    }
+    vertexRegions[v] = bestRegion;
   }
   let at: number = bodyCount;
   for (const part of input.parts) {

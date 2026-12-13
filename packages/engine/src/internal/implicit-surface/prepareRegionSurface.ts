@@ -18,6 +18,7 @@ export function prepareRegionSurface(
   region: number,
   restFieldGrad: (x: number, y: number, z: number, out: Float64Array) => number,
   indices?: ArrayLike<number> | null,
+  restNormals?: ArrayLike<number> | null,
 ): (() => IRegionSurfaceQuery) | null {
   if (members.length === 0) return null;
 
@@ -48,6 +49,7 @@ export function prepareRegionSurface(
         triB,
         triC,
         restFieldGrad,
+        restNormals,
       );
     }
   }
@@ -195,14 +197,19 @@ function prepareTriangleSurface(
   rawB: readonly number[],
   rawC: readonly number[],
   restFieldGrad: (x: number, y: number, z: number, out: Float64Array) => number,
+  restNormals?: ArrayLike<number> | null,
 ): () => IRegionSurfaceQuery {
-  const triCount: number = rawA.length;
-  const triVerts: Int32Array = new Int32Array(3 * triCount);
-  // Orient triangle normals consistently outward against the region's rest
-  // field gradient (-grad f points outward) so CW and CCW meshes agree.
+  const origTriCount: number = rawA.length;
+  // Orient triangle normals consistently outward against rest vertex normals
+  // when available (falling back to -grad f of the rest field) so CW and CCW
+  // meshes agree.
   const restGrad: Float64Array = new Float64Array(3);
   let outwardVote: number = 0;
-  for (let t: number = 0; t < triCount; ++t) {
+  const hasNormals: boolean =
+    restNormals !== undefined &&
+    restNormals !== null &&
+    restNormals.length >= restPositions.length;
+  for (let t: number = 0; t < origTriCount; ++t) {
     const a: number = rawA[t]!;
     const b: number = rawB[t]!;
     const c: number = rawC[t]!;
@@ -218,62 +225,296 @@ function prepareTriangleSurface(
     const nx: number = (by - ay) * (cz - az) - (bz - az) * (cy - ay);
     const ny: number = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
     const nz: number = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
-    restFieldGrad((ax + bx + cx) / 3, (ay + by + cy) / 3, (az + bz + cz) / 3, restGrad);
-    outwardVote += -(nx * restGrad[0]! + ny * restGrad[1]! + nz * restGrad[2]!);
+    if (hasNormals) {
+      outwardVote +=
+        nx * (restNormals![3 * a]! + restNormals![3 * b]! + restNormals![3 * c]!) +
+        ny *
+          (restNormals![3 * a + 1]! +
+            restNormals![3 * b + 1]! +
+            restNormals![3 * c + 1]!) +
+        nz *
+          (restNormals![3 * a + 2]! +
+            restNormals![3 * b + 2]! +
+            restNormals![3 * c + 2]!);
+    } else {
+      restFieldGrad(
+        (ax + bx + cx) / 3,
+        (ay + by + cy) / 3,
+        (az + bz + cz) / 3,
+        restGrad,
+      );
+      outwardVote += -(
+        nx * restGrad[0]! +
+        ny * restGrad[1]! +
+        nz * restGrad[2]!
+      );
+    }
   }
   const orient: number = outwardVote < 0 ? -1 : 1;
-  // Weld coincident rest seam vertices (1 micrometre tolerance) so edge and
+  // Weld coincident rest seam vertices (1 micrometre tolerance) using an
+  // open-addressed integer hash table (zero string allocations) so edge and
   // corner-angle vertex pseudonormals stay continuous across UV/patch seams.
-  const physKey: Map<string, number> = new Map();
-  const triPhys: Int32Array = new Int32Array(3 * triCount);
+  const estVerts: number = Math.max(8, origTriCount);
+  let pCap: number = 16;
+  while (pCap < estVerts * 2) pCap <<= 1;
+  let pMask: number = pCap - 1;
+  let pSlots: Int32Array = new Int32Array(pCap).fill(-1);
+  let pCapArr: number = Math.max(16, origTriCount);
+  let physQX: Int32Array = new Int32Array(pCapArr);
+  let physQY: Int32Array = new Int32Array(pCapArr);
+  let physQZ: Int32Array = new Int32Array(pCapArr);
+  let physRepArr: Int32Array = new Int32Array(pCapArr);
   let physCount: number = 0;
-  function physOf(v: number): number {
-    const key: string = `${Math.round(restPositions[3 * v]! * 1e6)},${Math.round(restPositions[3 * v + 1]! * 1e6)},${Math.round(restPositions[3 * v + 2]! * 1e6)}`;
-    let id: number | undefined = physKey.get(key);
-    if (id === undefined) {
-      id = physCount++;
-      physKey.set(key, id);
-    }
-    return id;
+
+  function hash3(x: number, y: number, z: number): number {
+    return (
+      Math.imul(x, 73856093) ^
+      Math.imul(y, 19349663) ^
+      Math.imul(z, 83492791)
+    );
   }
 
-  const edgeKey: Map<string, number> = new Map();
-  const triEdges: Int32Array = new Int32Array(3 * triCount);
-  let edgeCount: number = 0;
-  function edgeOf(u: number, v: number): number {
-    const key: string = u < v ? `${u}:${v}` : `${v}:${u}`;
-    let id: number | undefined = edgeKey.get(key);
-    if (id === undefined) {
-      id = edgeCount++;
-      edgeKey.set(key, id);
+  function growPhysArrays(need: number): void {
+    const next: number = Math.max(need, pCapArr * 2);
+    const nqx: Int32Array = new Int32Array(next);
+    const nqy: Int32Array = new Int32Array(next);
+    const nqz: Int32Array = new Int32Array(next);
+    const nrep: Int32Array = new Int32Array(next);
+    nqx.set(physQX);
+    nqy.set(physQY);
+    nqz.set(physQZ);
+    nrep.set(physRepArr);
+    physQX = nqx;
+    physQY = nqy;
+    physQZ = nqz;
+    physRepArr = nrep;
+    pCapArr = next;
+  }
+
+  function rehashPhys(): void {
+    pCap <<= 1;
+    pMask = pCap - 1;
+    pSlots = new Int32Array(pCap).fill(-1);
+    for (let id: number = 0; id < physCount; ++id) {
+      let slot: number =
+        hash3(physQX[id]!, physQY[id]!, physQZ[id]!) & pMask;
+      while (pSlots[slot] !== -1) slot = (slot + 1) & pMask;
+      pSlots[slot] = id;
     }
-    return id;
+  }
+
+  function physOf(v: number): number {
+    const qx: number = Math.round(restPositions[3 * v]! * 1e6);
+    const qy: number = Math.round(restPositions[3 * v + 1]! * 1e6);
+    const qz: number = Math.round(restPositions[3 * v + 2]! * 1e6);
+    if (physCount * 2 >= pCap) rehashPhys();
+    let slot: number = hash3(qx, qy, qz) & pMask;
+    for (;;) {
+      const id: number = pSlots[slot]!;
+      if (id === -1) {
+        const nid: number = physCount++;
+        if (nid >= pCapArr) growPhysArrays(nid + 1);
+        physQX[nid] = qx;
+        physQY[nid] = qy;
+        physQZ[nid] = qz;
+        physRepArr[nid] = v;
+        pSlots[slot] = nid;
+        return nid;
+      }
+      if (physQX[id] === qx && physQY[id] === qy && physQZ[id] === qz)
+        return id;
+      slot = (slot + 1) & pMask;
+    }
+  }
+
+  // Open-addressed integer edge table keyed by undirected physical pair
+  // (min(u, v), max(u, v)). Tracks net half-edge balance (+1 for u < v,
+  // -1 for u > v) so open cut-rim boundary half-edges are extracted in O(T)
+  // with zero string allocations, and the same table assigns undirected edge
+  // IDs for Bærentzen & Aanæs edge pseudonormals.
+  let eCap: number = 16;
+  while (eCap < origTriCount * 4) eCap <<= 1;
+  let eMask: number = eCap - 1;
+  let eSlots: Int32Array = new Int32Array(eCap).fill(-1);
+  let eCapArr: number = Math.max(16, origTriCount * 2);
+  let edgeU: Int32Array = new Int32Array(eCapArr);
+  let edgeV: Int32Array = new Int32Array(eCapArr);
+  let edgeBalance: Int32Array = new Int32Array(eCapArr);
+  let edgeCount: number = 0;
+
+  function hash2(u: number, v: number): number {
+    return Math.imul(u, 0x9e3779b1) ^ Math.imul(v, 0x85ebca6b);
+  }
+
+  function growEdgeArrays(need: number): void {
+    const next: number = Math.max(need, eCapArr * 2);
+    const nu: Int32Array = new Int32Array(next);
+    const nv: Int32Array = new Int32Array(next);
+    const nb: Int32Array = new Int32Array(next);
+    nu.set(edgeU);
+    nv.set(edgeV);
+    nb.set(edgeBalance);
+    edgeU = nu;
+    edgeV = nv;
+    edgeBalance = nb;
+    eCapArr = next;
+  }
+
+  function rehashEdges(): void {
+    eCap <<= 1;
+    eMask = eCap - 1;
+    eSlots = new Int32Array(eCap).fill(-1);
+    for (let id: number = 0; id < edgeCount; ++id) {
+      let slot: number = hash2(edgeU[id]!, edgeV[id]!) & eMask;
+      while (eSlots[slot] !== -1) slot = (slot + 1) & eMask;
+      eSlots[slot] = id;
+    }
+  }
+
+  function recordHalfEdge(u: number, v: number, delta: number): number {
+    const lo: number = u < v ? u : v;
+    const hi: number = u < v ? v : u;
+    const sign: number = u < v ? delta : -delta;
+    if (edgeCount * 2 >= eCap) rehashEdges();
+    let slot: number = hash2(lo, hi) & eMask;
+    for (;;) {
+      const id: number = eSlots[slot]!;
+      if (id === -1) {
+        const nid: number = edgeCount++;
+        if (nid >= eCapArr) growEdgeArrays(nid + 1);
+        edgeU[nid] = lo;
+        edgeV[nid] = hi;
+        edgeBalance[nid] = sign;
+        eSlots[slot] = nid;
+        return nid;
+      }
+      if (edgeU[id] === lo && edgeV[id] === hi) {
+        edgeBalance[id] = edgeBalance[id]! + sign;
+        return id;
+      }
+      slot = (slot + 1) & eMask;
+    }
+  }
+
+  // Build consistently outward-CCW skin triangles and collect boundary half-edges.
+  const triVertList: number[] = [];
+  const triPhysList: number[] = [];
+  const triEdgeList: number[] = [];
+  for (let t: number = 0; t < origTriCount; ++t) {
+    const a: number = rawA[t]!;
+    const b: number = orient > 0 ? rawB[t]! : rawC[t]!;
+    const c: number = orient > 0 ? rawC[t]! : rawB[t]!;
+    const pa: number = physOf(a);
+    const pb: number = physOf(b);
+    const pc: number = physOf(c);
+    triVertList.push(a, b, c);
+    triPhysList.push(pa, pb, pc);
+    triEdgeList.push(
+      recordHalfEdge(pa, pb, 1),
+      recordHalfEdge(pb, pc, 1),
+      recordHalfEdge(pc, pa, 1),
+    );
+  }
+
+  // Extract unmatched open cut-rim half-edges and close each boundary loop
+  // (length >= 3) with a virtual centroid fan (-1 - loopId) updated on refit,
+  // guaranteeing Bærentzen & Aanæs (2005) Theorem 1 with zero open-rim sign flips.
+  const boundaryU: number[] = [];
+  const boundaryV: number[] = [];
+  const outNext: Map<number, number[]> = new Map();
+  for (let id: number = 0; id < edgeCount; ++id) {
+    const bal: number = edgeBalance[id]!;
+    if (bal === 0) continue;
+    const u: number = bal > 0 ? edgeU[id]! : edgeV[id]!;
+    const v: number = bal > 0 ? edgeV[id]! : edgeU[id]!;
+    const idxEdge: number = boundaryU.length;
+    boundaryU.push(u);
+    boundaryV.push(v);
+    let arr: number[] | undefined = outNext.get(u);
+    if (arr === undefined) {
+      arr = [];
+      outNext.set(u, arr);
+    }
+    arr.push(idxEdge);
+  }
+  const visitedEdge: Uint8Array = new Uint8Array(boundaryU.length);
+  const capLoops: Int32Array[] = [];
+  for (let e0: number = 0; e0 < boundaryU.length; ++e0) {
+    if (visitedEdge[e0]) continue;
+    const vset: Set<number> = new Set();
+    const loopEdgeIds: number[] = [];
+    const walk: number[] = [e0];
+    visitedEdge[e0] = 1;
+    while (walk.length > 0) {
+      const ei: number = walk.pop()!;
+      loopEdgeIds.push(ei);
+      const u: number = boundaryU[ei]!;
+      const v: number = boundaryV[ei]!;
+      vset.add(u);
+      vset.add(v);
+      for (const nextEi of outNext.get(v) ?? []) {
+        if (!visitedEdge[nextEi]) {
+          visitedEdge[nextEi] = 1;
+          walk.push(nextEi);
+        }
+      }
+    }
+    if (loopEdgeIds.length < 3) continue;
+    const loopId: number = capLoops.length;
+    const capPhys: number = physCount++;
+    const capVert: number = -1 - loopId;
+    capLoops.push(
+      Int32Array.from(vset, (pid: number): number => physRepArr[pid]!),
+    );
+    for (const ei of loopEdgeIds) {
+      const u: number = boundaryU[ei]!;
+      const v: number = boundaryV[ei]!;
+      // Skin half-edge is u -> v; cap triangle (v, u, cap) matches outward CCW.
+      triVertList.push(physRepArr[v]!, physRepArr[u]!, capVert);
+      triPhysList.push(v, u, capPhys);
+      triEdgeList.push(
+        recordHalfEdge(v, u, 0),
+        recordHalfEdge(u, capPhys, 0),
+        recordHalfEdge(capPhys, v, 0),
+      );
+    }
+  }
+
+  const triCount: number = triVertList.length / 3;
+  const triVerts: Int32Array = Int32Array.from(triVertList);
+  const triPhys: Int32Array = Int32Array.from(triPhysList);
+  const triEdges: Int32Array = Int32Array.from(triEdgeList);
+
+  const initCapCoords: Float64Array = new Float64Array(3 * capLoops.length);
+  for (let l: number = 0; l < capLoops.length; ++l) {
+    const verts: Int32Array = capLoops[l]!;
+    let sx: number = 0;
+    let sy: number = 0;
+    let sz: number = 0;
+    for (let i: number = 0; i < verts.length; ++i) {
+      const v: number = verts[i]!;
+      sx += restPositions[3 * v]!;
+      sy += restPositions[3 * v + 1]!;
+      sz += restPositions[3 * v + 2]!;
+    }
+    initCapCoords[3 * l] = sx / verts.length;
+    initCapCoords[3 * l + 1] = sy / verts.length;
+    initCapCoords[3 * l + 2] = sz / verts.length;
   }
 
   const restBounds: Float64Array = new Float64Array(6 * triCount);
   for (let t: number = 0; t < triCount; ++t) {
-    const a: number = rawA[t]!;
-    const b: number = rawB[t]!;
-    const c: number = rawC[t]!;
-    triVerts[3 * t] = a;
-    triVerts[3 * t + 1] = b;
-    triVerts[3 * t + 2] = c;
-    const pa: number = physOf(a);
-    const pb: number = physOf(b);
-    const pc: number = physOf(c);
-    triPhys[3 * t] = pa;
-    triPhys[3 * t + 1] = pb;
-    triPhys[3 * t + 2] = pc;
-    // Edge 0: AB, Edge 1: BC, Edge 2: CA.
-    triEdges[3 * t] = edgeOf(pa, pb);
-    triEdges[3 * t + 1] = edgeOf(pb, pc);
-    triEdges[3 * t + 2] = edgeOf(pc, pa);
-
+    const a: number = triVerts[3 * t]!;
+    const b: number = triVerts[3 * t + 1]!;
+    const c: number = triVerts[3 * t + 2]!;
     const o: number = 6 * t;
     for (let k: number = 0; k < 3; ++k) {
-      const va: number = restPositions[3 * a + k]!;
-      const vb: number = restPositions[3 * b + k]!;
-      const vc: number = restPositions[3 * c + k]!;
+      const va: number =
+        a >= 0 ? restPositions[3 * a + k]! : initCapCoords[3 * (-1 - a) + k]!;
+      const vb: number =
+        b >= 0 ? restPositions[3 * b + k]! : initCapCoords[3 * (-1 - b) + k]!;
+      const vc: number =
+        c >= 0 ? restPositions[3 * c + k]! : initCapCoords[3 * (-1 - c) + k]!;
       restBounds[o + k] = Math.min(va, vb, vc);
       restBounds[o + 3 + k] = Math.max(va, vb, vc);
     }
@@ -283,6 +524,7 @@ function prepareTriangleSurface(
 
   return function instantiate(): IRegionSurfaceQuery {
     const nodeBounds: Float64Array = new Float64Array(6 * bvh.nodeCount);
+    const capCoords: Float64Array = new Float64Array(3 * capLoops.length);
     const faceNormals: Float64Array = new Float64Array(3 * triCount);
     const edgeNormals: Float64Array = new Float64Array(3 * edgeCount);
     const vertNormals: Float64Array = new Float64Array(3 * physCount);
@@ -291,21 +533,45 @@ function prepareTriangleSurface(
     const fallbackGrad: Float64Array = new Float64Array(3);
 
     function refit(positions: ArrayLike<number>): void {
+      for (let l: number = 0; l < capLoops.length; ++l) {
+        const verts: Int32Array = capLoops[l]!;
+        let sx: number = 0;
+        let sy: number = 0;
+        let sz: number = 0;
+        for (let i: number = 0; i < verts.length; ++i) {
+          const v: number = verts[i]!;
+          sx += positions[3 * v]!;
+          sy += positions[3 * v + 1]!;
+          sz += positions[3 * v + 2]!;
+        }
+        capCoords[3 * l] = sx / verts.length;
+        capCoords[3 * l + 1] = sy / verts.length;
+        capCoords[3 * l + 2] = sz / verts.length;
+      }
       edgeNormals.fill(0);
       vertNormals.fill(0);
       for (let t: number = 0; t < triCount; ++t) {
         const a: number = triVerts[3 * t]!;
         const b: number = triVerts[3 * t + 1]!;
         const c: number = triVerts[3 * t + 2]!;
-        const ax: number = positions[3 * a]!;
-        const ay: number = positions[3 * a + 1]!;
-        const az: number = positions[3 * a + 2]!;
-        const bx: number = positions[3 * b]!;
-        const by: number = positions[3 * b + 1]!;
-        const bz: number = positions[3 * b + 2]!;
-        const cx: number = positions[3 * c]!;
-        const cy: number = positions[3 * c + 1]!;
-        const cz: number = positions[3 * c + 2]!;
+        const ax: number =
+          a >= 0 ? positions[3 * a]! : capCoords[3 * (-1 - a)]!;
+        const ay: number =
+          a >= 0 ? positions[3 * a + 1]! : capCoords[3 * (-1 - a) + 1]!;
+        const az: number =
+          a >= 0 ? positions[3 * a + 2]! : capCoords[3 * (-1 - a) + 2]!;
+        const bx: number =
+          b >= 0 ? positions[3 * b]! : capCoords[3 * (-1 - b)]!;
+        const by: number =
+          b >= 0 ? positions[3 * b + 1]! : capCoords[3 * (-1 - b) + 1]!;
+        const bz: number =
+          b >= 0 ? positions[3 * b + 2]! : capCoords[3 * (-1 - b) + 2]!;
+        const cx: number =
+          c >= 0 ? positions[3 * c]! : capCoords[3 * (-1 - c)]!;
+        const cy: number =
+          c >= 0 ? positions[3 * c + 1]! : capCoords[3 * (-1 - c) + 1]!;
+        const cz: number =
+          c >= 0 ? positions[3 * c + 2]! : capCoords[3 * (-1 - c) + 2]!;
 
         const abx: number = bx - ax;
         const aby: number = by - ay;
@@ -327,7 +593,7 @@ function prepareTriangleSurface(
           faceNormals[3 * t + 2] = 0;
           continue;
         }
-        const invN: number = orient / nLen;
+        const invN: number = 1 / nLen;
         const ux: number = nx * invN;
         const uy: number = ny * invN;
         const uz: number = nz * invN;
@@ -400,9 +666,12 @@ function prepareTriangleSurface(
             const t: number = bvh.order[k]!;
             for (let corner: number = 0; corner < 3; ++corner) {
               const v: number = triVerts[3 * t + corner]!;
-              const vx: number = positions[3 * v]!;
-              const vy: number = positions[3 * v + 1]!;
-              const vz: number = positions[3 * v + 2]!;
+              const vx: number =
+                v >= 0 ? positions[3 * v]! : capCoords[3 * (-1 - v)]!;
+              const vy: number =
+                v >= 0 ? positions[3 * v + 1]! : capCoords[3 * (-1 - v) + 1]!;
+              const vz: number =
+                v >= 0 ? positions[3 * v + 2]! : capCoords[3 * (-1 - v) + 2]!;
               if (vx < minX) minX = vx;
               if (vx > maxX) maxX = vx;
               if (vy < minY) minY = vy;
@@ -441,6 +710,7 @@ function prepareTriangleSurface(
         z: number,
         out: Float64Array,
       ) => number,
+      hit?: Float64Array,
     ): number {
       let bestDist2: number = Infinity;
       let bestTri: number = -1;
@@ -466,15 +736,15 @@ function prepareTriangleSurface(
               px,
               py,
               pz,
-              positions[3 * a]!,
-              positions[3 * a + 1]!,
-              positions[3 * a + 2]!,
-              positions[3 * b]!,
-              positions[3 * b + 1]!,
-              positions[3 * b + 2]!,
-              positions[3 * ci]!,
-              positions[3 * ci + 1]!,
-              positions[3 * ci + 2]!,
+              a >= 0 ? positions[3 * a]! : capCoords[3 * (-1 - a)]!,
+              a >= 0 ? positions[3 * a + 1]! : capCoords[3 * (-1 - a) + 1]!,
+              a >= 0 ? positions[3 * a + 2]! : capCoords[3 * (-1 - a) + 2]!,
+              b >= 0 ? positions[3 * b]! : capCoords[3 * (-1 - b)]!,
+              b >= 0 ? positions[3 * b + 1]! : capCoords[3 * (-1 - b) + 1]!,
+              b >= 0 ? positions[3 * b + 2]! : capCoords[3 * (-1 - b) + 2]!,
+              ci >= 0 ? positions[3 * ci]! : capCoords[3 * (-1 - ci)]!,
+              ci >= 0 ? positions[3 * ci + 1]! : capCoords[3 * (-1 - ci) + 1]!,
+              ci >= 0 ? positions[3 * ci + 2]! : capCoords[3 * (-1 - ci) + 2]!,
               closest,
             );
             if (d2 < bestDist2) {
@@ -501,7 +771,15 @@ function prepareTriangleSurface(
         }
       }
 
-      if (bestTri < 0) return Infinity;
+      if (bestTri < 0) {
+        if (hit !== undefined) {
+          hit[0] = 0;
+          hit[1] = 0;
+          hit[2] = 0;
+          hit[3] = 0;
+        }
+        return Infinity;
+      }
       let nx: number;
       let ny: number;
       let nz: number;
@@ -525,6 +803,19 @@ function prepareTriangleSurface(
         nx = -fallbackGrad[0]!;
         ny = -fallbackGrad[1]!;
         nz = -fallbackGrad[2]!;
+      }
+      if (hit !== undefined) {
+        const nLen: number = Math.hypot(nx, ny, nz);
+        if (nLen > 1e-12) {
+          hit[0] = nx / nLen;
+          hit[1] = ny / nLen;
+          hit[2] = nz / nLen;
+        } else {
+          hit[0] = 0;
+          hit[1] = 0;
+          hit[2] = 0;
+        }
+        hit[3] = bestTri >= origTriCount ? 1 : 0;
       }
       const dx: number = px - bestQx;
       const dy: number = py - bestQy;
@@ -737,6 +1028,7 @@ function preparePointSurface(
         z: number,
         out: Float64Array,
       ) => number,
+      hit?: Float64Array,
     ): number {
       let bestDist2: number = Infinity;
       let bestV: number = -1;
@@ -773,19 +1065,41 @@ function preparePointSurface(
           }
         }
       }
-      if (bestV < 0 || fieldGrad === undefined) return Math.sqrt(bestDist2);
+      if (bestV < 0 || fieldGrad === undefined) {
+        if (hit !== undefined) {
+          hit[0] = 0;
+          hit[1] = 0;
+          hit[2] = 0;
+          hit[3] = 0;
+        }
+        return Math.sqrt(bestDist2);
+      }
       const ux: number = positions[3 * bestV]!;
       const uy: number = positions[3 * bestV + 1]!;
       const uz: number = positions[3 * bestV + 2]!;
       fieldGrad(ux, uy, uz, grad);
       const gLen: number = Math.hypot(grad[0]!, grad[1]!, grad[2]!);
-      if (!(gLen > 1e-12)) return Math.sqrt(bestDist2);
+      if (!(gLen > 1e-12)) {
+        if (hit !== undefined) {
+          hit[0] = 0;
+          hit[1] = 0;
+          hit[2] = 0;
+          hit[3] = 0;
+        }
+        return Math.sqrt(bestDist2);
+      }
       // Field increases inward, so `-grad / |grad|` is the outward normal.
       // Return signed height along the outward normal so points over the
       // interior of a coarse face are not falsely rejected by tangential offset.
       const nx: number = -grad[0]! / gLen;
       const ny: number = -grad[1]! / gLen;
       const nz: number = -grad[2]! / gLen;
+      if (hit !== undefined) {
+        hit[0] = nx;
+        hit[1] = ny;
+        hit[2] = nz;
+        hit[3] = 0;
+      }
       return (px - ux) * nx + (py - uy) * ny + (pz - uz) * nz;
     }
 

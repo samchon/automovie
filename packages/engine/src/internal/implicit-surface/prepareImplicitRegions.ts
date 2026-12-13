@@ -72,8 +72,16 @@ export function prepareImplicitRegions(
     (field: IAutoMovieImplicitRegion, r: number): Grid | null =>
       partners[r]!.length === 0 ? null : prepareImplicitGrid(field),
   );
-  const surfaceFactories: ((() => IRegionSurfaceQuery) | null)[] = regions.map(
-    (_: IAutoMovieImplicitRegion, r: number): (() => IRegionSurfaceQuery) | null =>
+  // Lazily prepare per-region watertight surface factories so unused regions
+  // (e.g. face/mouth regions never touching a partner) pay zero build cost.
+  const surfaceBuilt: Uint8Array = new Uint8Array(regionCount);
+  const surfaceFactories: ((() => IRegionSurfaceQuery) | null)[] = new Array<
+    (() => IRegionSurfaceQuery) | null
+  >(regionCount).fill(null);
+  function surfaceFactoryOf(r: number): (() => IRegionSurfaceQuery) | null {
+    if (surfaceBuilt[r]) return surfaceFactories[r]!;
+    surfaceBuilt[r] = 1;
+    const factory: (() => IRegionSurfaceQuery) | null =
       partners[r]!.length === 0
         ? null
         : prepareRegionSurface(
@@ -83,8 +91,280 @@ export function prepareImplicitRegions(
             r,
             grids[r]!,
             input.indices,
-          ),
-  );
+            input.restNormals,
+          );
+    surfaceFactories[r] = factory;
+    return factory;
+  }
+
+  // Lazily initialized rest-pose surfaces for rest-relative PBD penetration
+  // depth bounds (`budget <= min(clearance, signedRest) - signedPosed`).
+  const restSurfaces: (IRegionSurfaceQuery | null)[] = new Array<
+    IRegionSurfaceQuery | null
+  >(regionCount).fill(null);
+  function restSurfaceOf(r: number): IRegionSurfaceQuery | null {
+    let surface: IRegionSurfaceQuery | null = restSurfaces[r]!;
+    if (surface !== null) return surface;
+    const factory: (() => IRegionSurfaceQuery) | null = surfaceFactoryOf(r);
+    if (factory === null) return null;
+    surface = factory();
+    surface.refit(input.restPositions);
+    restSurfaces[r] = surface;
+    return surface;
+  }
+
+  // Lazily cached triangles belonging entirely to one region (used for both
+  // region-scoped geodesic Dijkstra and C0 1-ring edge-chord penetration).
+  const regionTrisCache: (Int32Array | null | undefined)[] = new Array<
+    Int32Array | null | undefined
+  >(regionCount).fill(undefined);
+  function regionTrisOf(r: number): Int32Array | null {
+    const cached: Int32Array | null | undefined = regionTrisCache[r];
+    if (cached !== undefined) return cached;
+    const indices: ArrayLike<number> | null | undefined = input.indices;
+    if (indices === undefined || indices === null || indices.length < 3) {
+      regionTrisCache[r] = null;
+      return null;
+    }
+    const vr: ArrayLike<number> = input.vertexRegions;
+    const tris: number[] = [];
+    for (let t: number = 0; t < indices.length; t += 3) {
+      const a: number = indices[t]!;
+      const b: number = indices[t + 1]!;
+      const c: number = indices[t + 2]!;
+      if (vr[a] === r && vr[b] === r && vr[c] === r) tris.push(a, b, c);
+    }
+    const packed: Int32Array = Int32Array.from(tris);
+    regionTrisCache[r] = packed;
+    return packed;
+  }
+
+  // Region-scoped welded-vertex bounded multi-source Dijkstra geodesic
+  // distance from shared region seams (SciPy csgraph._shortest_path, BSD
+  // 3-Clause; Du et al. SCA 2024 eq. 7; Müller et al. CVPR 2021). Uses open-
+  // addressed integer spatial hashing (zero strings) and returns `null` for
+  // disconnected region pairs (no shared mesh edges -> geodesic = +Infinity).
+  const geodesicCache: Map<number, Map<number, number> | null> = new Map();
+  function geodesicToPartner(
+    selfR: number,
+    partnerR: number,
+  ): Map<number, number> | null {
+    const key: number = selfR * regionCount + partnerR;
+    if (geodesicCache.has(key)) return geodesicCache.get(key)!;
+    const indices: ArrayLike<number> | null | undefined = input.indices;
+    if (indices === undefined || indices === null || indices.length < 3) {
+      geodesicCache.set(key, null);
+      return null;
+    }
+    const vr: ArrayLike<number> = input.vertexRegions;
+    const pos: ArrayLike<number> = input.restPositions;
+    const maxDist: number = Math.max(
+      0.04,
+      2 * Math.max(regions[selfR]!.radius, regions[partnerR]!.radius),
+    );
+    // Collect seam-crossing edges between `selfR` and `partnerR` first.
+    const seamU: number[] = [];
+    const seamD: number[] = [];
+    for (let t: number = 0; t < indices.length; t += 3) {
+      const a: number = indices[t]!;
+      const b: number = indices[t + 1]!;
+      const c: number = indices[t + 2]!;
+      if (vr[a] === vr[b] && vr[b] === vr[c]) continue;
+      for (const [u, w] of [
+        [a, b],
+        [b, a],
+        [b, c],
+        [c, b],
+        [c, a],
+        [a, c],
+      ] as const) {
+        if (vr[u] === selfR && vr[w] === partnerR) {
+          const d: number = Math.hypot(
+            pos[3 * u]! - pos[3 * w]!,
+            pos[3 * u + 1]! - pos[3 * w + 1]!,
+            pos[3 * u + 2]! - pos[3 * w + 2]!,
+          );
+          if (d < maxDist) {
+            seamU.push(u);
+            seamD.push(d);
+          }
+        }
+      }
+    }
+    if (seamU.length === 0) {
+      geodesicCache.set(key, null);
+      return null;
+    }
+
+    // Weld only vertices belonging to `selfR` (1 micrometre tolerance) using
+    // an open-addressed integer hash table (zero string allocations).
+    const selfMembers: Int32Array = lists[selfR]!;
+    let pCap: number = 16;
+    while (pCap < selfMembers.length * 2) pCap <<= 1;
+    const pMask: number = pCap - 1;
+    const pSlots: Int32Array = new Int32Array(pCap).fill(-1);
+    const physQX: Int32Array = new Int32Array(selfMembers.length);
+    const physQY: Int32Array = new Int32Array(selfMembers.length);
+    const physQZ: Int32Array = new Int32Array(selfMembers.length);
+    const vToLocalPhys: Map<number, number> = new Map();
+    let physCount: number = 0;
+    for (let i: number = 0; i < selfMembers.length; ++i) {
+      const v: number = selfMembers[i]!;
+      const qx: number = Math.round(pos[3 * v]! * 1e6);
+      const qy: number = Math.round(pos[3 * v + 1]! * 1e6);
+      const qz: number = Math.round(pos[3 * v + 2]! * 1e6);
+      let slot: number =
+        (Math.imul(qx, 73856093) ^
+          Math.imul(qy, 19349663) ^
+          Math.imul(qz, 83492791)) &
+        pMask;
+      let id: number = -1;
+      for (;;) {
+        const cur: number = pSlots[slot]!;
+        if (cur === -1) {
+          id = physCount++;
+          physQX[id] = qx;
+          physQY[id] = qy;
+          physQZ[id] = qz;
+          pSlots[slot] = id;
+          break;
+        }
+        if (physQX[cur] === qx && physQY[cur] === qy && physQZ[cur] === qz) {
+          id = cur;
+          break;
+        }
+        slot = (slot + 1) & pMask;
+      }
+      vToLocalPhys.set(v, id);
+    }
+
+    // Build adjacency only over triangles inside `selfR`.
+    const selfTris: Int32Array = regionTrisOf(selfR)!;
+    const adjHead: Int32Array = new Int32Array(physCount).fill(-1);
+    const edgeCap: number = Math.max(1, selfTris.length * 2);
+    const adjTo: Int32Array = new Int32Array(edgeCap);
+    const adjLen: Float64Array = new Float64Array(edgeCap);
+    const adjNext: Int32Array = new Int32Array(edgeCap);
+    let ptr: number = 0;
+    const pushDir = (u: number, w: number, len: number): void => {
+      adjTo[ptr] = w;
+      adjLen[ptr] = len;
+      adjNext[ptr] = adjHead[u]!;
+      adjHead[u] = ptr++;
+    };
+    for (let t: number = 0; t < selfTris.length; t += 3) {
+      const a: number = selfTris[t]!;
+      const b: number = selfTris[t + 1]!;
+      const c: number = selfTris[t + 2]!;
+      const pa: number = vToLocalPhys.get(a)!;
+      const pb: number = vToLocalPhys.get(b)!;
+      const pc: number = vToLocalPhys.get(c)!;
+      if (pa !== pb) {
+        const lab: number = Math.hypot(
+          pos[3 * b]! - pos[3 * a]!,
+          pos[3 * b + 1]! - pos[3 * a + 1]!,
+          pos[3 * b + 2]! - pos[3 * a + 2]!,
+        );
+        pushDir(pa, pb, lab);
+        pushDir(pb, pa, lab);
+      }
+      if (pb !== pc) {
+        const lbc: number = Math.hypot(
+          pos[3 * c]! - pos[3 * b]!,
+          pos[3 * c + 1]! - pos[3 * b + 1]!,
+          pos[3 * c + 2]! - pos[3 * b + 2]!,
+        );
+        pushDir(pb, pc, lbc);
+        pushDir(pc, pb, lbc);
+      }
+      if (pc !== pa) {
+        const lca: number = Math.hypot(
+          pos[3 * a]! - pos[3 * c]!,
+          pos[3 * a + 1]! - pos[3 * c + 1]!,
+          pos[3 * a + 2]! - pos[3 * c + 2]!,
+        );
+        pushDir(pc, pa, lca);
+        pushDir(pa, pc, lca);
+      }
+    }
+
+    const physDist: Float64Array = new Float64Array(physCount).fill(Infinity);
+    const heapP: number[] = [];
+    const heapD: number[] = [];
+    const push = (p: number, d: number): void => {
+      let i: number = heapP.length;
+      heapP.push(p);
+      heapD.push(d);
+      while (i > 0) {
+        const parent: number = (i - 1) >> 1;
+        if (heapD[parent]! <= d) break;
+        heapP[i] = heapP[parent]!;
+        heapD[i] = heapD[parent]!;
+        i = parent;
+      }
+      heapP[i] = p;
+      heapD[i] = d;
+    };
+    const pop = (): [number, number] => {
+      const p: number = heapP[0]!;
+      const d: number = heapD[0]!;
+      const lp: number = heapP.pop()!;
+      const ld: number = heapD.pop()!;
+      if (heapP.length > 0) {
+        let i: number = 0;
+        const n: number = heapP.length;
+        for (;;) {
+          const l: number = 2 * i + 1;
+          const r: number = l + 1;
+          let sm: number = i;
+          let bestD: number = ld;
+          if (l < n && heapD[l]! < bestD) {
+            bestD = heapD[l]!;
+            sm = l;
+          }
+          if (r < n && heapD[r]! < bestD) {
+            sm = r;
+          }
+          if (sm === i) break;
+          heapP[i] = heapP[sm]!;
+          heapD[i] = heapD[sm]!;
+          i = sm;
+        }
+        heapP[i] = lp;
+        heapD[i] = ld;
+      }
+      return [p, d];
+    };
+    for (let i: number = 0; i < seamU.length; ++i) {
+      const pu: number = vToLocalPhys.get(seamU[i]!)!;
+      const d: number = seamD[i]!;
+      if (d < physDist[pu]!) {
+        physDist[pu] = d;
+        push(pu, d);
+      }
+    }
+    while (heapP.length > 0) {
+      const [pu, du] = pop();
+      if (du > physDist[pu]!) continue;
+      for (let e: number = adjHead[pu]!; e !== -1; e = adjNext[e]!) {
+        const pw: number = adjTo[e]!;
+        const nd: number = du + adjLen[e]!;
+        if (nd < maxDist && nd < physDist[pw]!) {
+          physDist[pw] = nd;
+          push(pw, nd);
+        }
+      }
+    }
+    // Map only vertices within `maxDist` of the seam back to original indices.
+    const distByVert: Map<number, number> = new Map();
+    for (let i: number = 0; i < selfMembers.length; ++i) {
+      const v: number = selfMembers[i]!;
+      const d: number = physDist[vToLocalPhys.get(v)!]!;
+      if (d < maxDist) distByVert.set(v, d);
+    }
+    geodesicCache.set(key, distByVert);
+    return distByVert;
+  }
   // The compact field has no support beyond its region's box. Use the same
   // gate at rest and in the pose, including when the region is far away.
   lists.forEach((list: Int32Array, self: number): void => {
@@ -106,10 +386,19 @@ export function prepareImplicitRegions(
     const by: number[] = [];
     const invaders: number[] = [];
     const slopeOf: Float64Array = new Float64Array(3);
-    const winningGrad: Float64Array = new Float64Array(3);
-    const surfaces: (IRegionSurfaceQuery | null)[] = surfaceFactories.map(
-      (factory): IRegionSurfaceQuery | null => factory?.() ?? null,
-    );
+    const hitInfo: Float64Array = new Float64Array(4);
+    const surfaceReady: Uint8Array = new Uint8Array(regionCount);
+    const surfaces: (IRegionSurfaceQuery | null)[] = new Array<
+      IRegionSurfaceQuery | null
+    >(regionCount).fill(null);
+    function surfaceOf(r: number): IRegionSurfaceQuery | null {
+      if (surfaceReady[r]) return surfaces[r]!;
+      surfaceReady[r] = 1;
+      const factory: (() => IRegionSurfaceQuery) | null = surfaceFactoryOf(r);
+      const surface: IRegionSurfaceQuery | null = factory?.() ?? null;
+      surfaces[r] = surface;
+      return surface;
+    }
     const refitted: Uint8Array = new Uint8Array(regionCount);
     // The rigid carry of each region from rest to the pose, identity until the
     // first pose.
@@ -159,7 +448,6 @@ export function prepareImplicitRegions(
         const value: number = fieldAt(r, x, y, z, other);
         if (value > highest) {
           highest = value;
-          winningGrad.set(other);
           out.set(other);
         }
       }
@@ -334,6 +622,22 @@ export function prepareImplicitRegions(
         }
       for (const self of needed) {
         if (candidates[self]!.length === 0) continue;
+        // Pass 1: evaluate geometric signed distance and rest-relative PBD
+        // depth on vertices passing the implicit crease pre-check, keeping
+        // candidate entries in strictly increasing vertex order.
+        const activeEntries: {
+          v: number;
+          x0: number;
+          y0: number;
+          z0: number;
+          invaders: number[];
+          cap: number;
+          budget: number;
+        }[] = [];
+        const entryByVert: Map<number, number> = new Map();
+        const directDepthByPartner: Map<number, Map<number, number>> = new Map();
+        const rimExtByPartner: Map<number, Map<number, number>> = new Map();
+
         for (const v of lists[self]!) {
           const rest: number = restExcess[v]!;
           const x0: number = positions[3 * v]!;
@@ -352,23 +656,22 @@ export function prepareImplicitRegions(
             slopeOf[1]! * slopeOf[1]! +
             slopeOf[2]! * slopeOf[2]!;
           if (!(norm20 > 0)) continue;
-          if (!(d0 - Math.max(rest, -clearance * Math.sqrt(norm20)) > 0))
-            continue;
-          // Geometric entry test (Bærentzen & Aanæs 2005 angle-weighted
-          // pseudonormal) + PBD geometric separation stop (PositionBasedDynamics
-          // solve_TrianglePointDistanceConstraint, MIT aa62c44f): reject any
-          // partner whose posed surface is strictly outside `clearance`, and
-          // stop the Newton march once the vertex clears every invading
-          // partner's posed surface by `clearance`.
+          const norm0: number = Math.sqrt(norm20);
+          if (!(d0 - Math.max(rest, -clearance * norm0) > 0)) continue;
+
           invaders.length = 0;
           let cap: number = Infinity;
-          let entryWeight: number = 0;
+          let budget: number = 0;
+          const rx0: number = input.restPositions[3 * v]!;
+          const ry0: number = input.restPositions[3 * v + 1]!;
+          const rz0: number = input.restPositions[3 * v + 2]!;
+          let hasRim: boolean = false;
           for (const r of by) {
-            const surface: IRegionSurfaceQuery | null = surfaces[r]!;
+            const surface: IRegionSurfaceQuery | null = surfaceOf(r);
             if (surface === null) {
               invaders.push(r);
               cap = Math.min(cap, regions[r]!.radius / 4);
-              entryWeight = 1;
+              budget = Infinity;
               continue;
             }
             if (!refitted[r]) {
@@ -382,60 +685,209 @@ export function prepareImplicitRegions(
               positions,
               (qx: number, qy: number, qz: number, out: Float64Array): number =>
                 fieldAt(r, qx, qy, qz, out),
+              hitInfo,
             );
-            if (!(signed < gap)) continue;
+            const isCapHit: boolean = hitInfo[3]! > 0.5;
+            const geoMap: Map<number, number> | null = geodesicToPartner(
+              self,
+              r,
+            );
+            if (!(signed < clearance)) {
+              if (
+                geoMap === null &&
+                input.indices !== undefined &&
+                input.indices !== null
+              ) {
+                let rimMap: Map<number, number> | undefined =
+                  rimExtByPartner.get(r);
+                if (rimMap === undefined) {
+                  rimMap = new Map();
+                  rimExtByPartner.set(r, rimMap);
+                }
+                rimMap.set(v, signed - clearance);
+                hasRim = true;
+              }
+              continue;
+            }
+            const restSurface: IRegionSurfaceQuery | null = restSurfaceOf(r);
+            const signedRest: number =
+              restSurface === null
+                ? Infinity
+                : restSurface.signedDistance(
+                    rx0,
+                    ry0,
+                    rz0,
+                    input.restPositions,
+                    (
+                      qx: number,
+                      qy: number,
+                      qz: number,
+                      out: Float64Array,
+                    ): number => grids[r]!(qx, qy, qz, out),
+                  );
+            const pbdDepth: number = Math.min(clearance, signedRest) - signed;
+            if (!(pbdDepth > 0)) continue;
+            // Seam-connected regions share joint skinning blends, so a flexed
+            // vertex can drift off its rigid carrier field `f_self`; bound its
+            // Newton march by rest-relative PBD depth, rest-relative partner
+            // implicit interior depth (`f_r >= 0.5`, which also rejects empty
+            // air behind non-planar cut-rim cap lids), and half its rest
+            // geodesic distance to the seam (`0.5 * g_rest`). Disconnected
+            // regions (`geoMap === null`) ride independent carriers where
+            // Vaillant's crease `f_r = f_self` is already bounded on real skin;
+            // gate only synthetic cut-rim cap lids (`isCapHit`) by the
+            // partner's implicit interior depth.
+            const needsFieldBound: boolean = geoMap !== null || isCapHit;
+            let localBudget: number = needsFieldBound ? pbdDepth : Infinity;
+            if (needsFieldBound) {
+              const fp: number = fieldAt(r, x0, y0, z0, other);
+              const gpLen: number = Math.hypot(other[0]!, other[1]!, other[2]!);
+              const fpRest: number = grids[r]!(rx0, ry0, rz0, own);
+              const gpRestLen: number = Math.hypot(own[0]!, own[1]!, own[2]!);
+              const sdField: number =
+                gpLen > 1e-12
+                  ? (0.5 - fp) / gpLen
+                  : fp >= 0.5
+                    ? -Infinity
+                    : Infinity;
+              const sdFieldRest: number =
+                gpRestLen > 1e-12
+                  ? (0.5 - fpRest) / gpRestLen
+                  : fpRest >= 0.5
+                    ? -Infinity
+                    : Infinity;
+              const fieldDepth: number =
+                Math.min(clearance, sdFieldRest) - sdField;
+              localBudget = Math.min(localBudget, fieldDepth);
+            }
+            if (geoMap !== null) {
+              const gDist: number | undefined = geoMap.get(v);
+              if (gDist !== undefined)
+                localBudget = Math.min(localBudget, 0.5 * gDist);
+            }
+            if (!(localBudget > 0)) continue;
+            if (
+              geoMap === null &&
+              input.indices !== undefined &&
+              input.indices !== null
+            ) {
+              let dirMap: Map<number, number> | undefined =
+                directDepthByPartner.get(r);
+              if (dirMap === undefined) {
+                dirMap = new Map();
+                directDepthByPartner.set(r, dirMap);
+              }
+              dirMap.set(v, pbdDepth);
+            }
             invaders.push(r);
             cap = Math.min(cap, regions[r]!.radius / 4);
-            // C1 entry ramp over [clearance, 2 * clearance]: full separation
-            // inside `clearance` (keeping chord clearance), smooth zero at
-            // `gap = 2 * clearance` so baked interpolation sees no step jump.
-            let w: number = 1;
-            if (signed > clearance && clearance > 0) {
-              const t: number = (gap - signed) / clearance;
-              w = t * t * (3 - 2 * t);
-            }
-            if (w > entryWeight) entryWeight = w;
+            if (localBudget > budget) budget = localBudget;
           }
-          if (invaders.length === 0 || !(entryWeight > 0)) continue;
+          if (invaders.length > 0 || hasRim) {
+            entryByVert.set(v, activeEntries.length);
+            activeEntries.push({
+              v,
+              x0,
+              y0,
+              z0,
+              invaders: invaders.slice(),
+              cap,
+              budget,
+            });
+          }
+        }
+
+        // Pass 2 (coarse-mesh edge-corner resolution): when a triangle of
+        // `self` has one vertex `u` directly inside partner `r` (`pbdDepth(u)`)
+        // and an adjacent vertex `w` just outside (`ext = signed(w) - clearance`)
+        // that already passed `d0 > 0`, the edge chord can still slice a corner
+        // of `r`. Propagate the C0-continuous residual depth `pbdDepth(u) - ext`
+        // (vanishing smoothly at both `pbdDepth(u) -> 0` and `ext -> pbdDepth`).
+        if (directDepthByPartner.size > 0 && rimExtByPartner.size > 0) {
+          const selfTris: Int32Array | null = regionTrisOf(self);
+          if (selfTris !== null && selfTris.length > 0) {
+            for (const [r, rimMap] of rimExtByPartner) {
+              const dirMap: Map<number, number> | undefined =
+                directDepthByPartner.get(r);
+              if (dirMap === undefined || dirMap.size === 0) continue;
+              const geoMap: Map<number, number> | null = geodesicToPartner(
+                self,
+                r,
+              );
+              const rCap: number = regions[r]!.radius / 4;
+              for (let t: number = 0; t < selfTris.length; t += 3) {
+                const a: number = selfTris[t]!;
+                const b: number = selfTris[t + 1]!;
+                const c: number = selfTris[t + 2]!;
+                const da: number = dirMap.get(a) ?? 0;
+                const db: number = dirMap.get(b) ?? 0;
+                const dc: number = dirMap.get(c) ?? 0;
+                const peak: number = Math.max(da, db, dc);
+                if (!(peak > 0)) continue;
+                for (const w of [a, b, c]) {
+                  const ext: number | undefined = rimMap.get(w);
+                  if (ext === undefined) continue;
+                  let edgeBudget: number = peak - ext;
+                  if (!(edgeBudget > 0)) continue;
+                  if (geoMap !== null) {
+                    const gDist: number | undefined = geoMap.get(w);
+                    if (gDist !== undefined)
+                      edgeBudget = Math.min(edgeBudget, 0.5 * gDist);
+                  }
+                  if (!(edgeBudget > 0)) continue;
+                  const entry = activeEntries[entryByVert.get(w)!]!;
+                  if (!entry.invaders.includes(r)) entry.invaders.push(r);
+                  if (rCap < entry.cap) entry.cap = rCap;
+                  if (edgeBudget > entry.budget) entry.budget = edgeBudget;
+                }
+              }
+            }
+          }
+        }
+
+        // Pass 3: Newton march on every active vertex bounded by `budget`.
+        for (const entry of activeEntries) {
+          if (entry.invaders.length === 0 || !(entry.budget > 0)) continue;
+          const v: number = entry.v;
+          const rest: number = restExcess[v]!;
+          const x0: number = entry.x0;
+          const y0: number = entry.y0;
+          const z0: number = entry.z0;
+          const cap: number = entry.cap;
           let x: number = x0;
           let y: number = y0;
           let z: number = z0;
-          for (let step: number = 0; step < ITERATIONS; ++step) {
-            const d: number = excess(self, invaders, x, y, z, slopeOf);
+          let remaining: number = entry.budget;
+          for (
+            let step: number = 0;
+            step < ITERATIONS && remaining > CONVERGED;
+            ++step
+          ) {
+            const d: number = excess(self, entry.invaders, x, y, z, slopeOf);
             const gx: number = slopeOf[0]!;
             const gy: number = slopeOf[1]!;
             const gz: number = slopeOf[2]!;
             const norm2: number = gx * gx + gy * gy + gz * gz;
             if (!(norm2 > 0)) break;
-            // Vaillant et al. 2013 section 4.5: stop when moving down
-            // `grad(F - f_self)` no longer descends out of the invading field.
-            if (
-              gx * winningGrad[0]! +
-                gy * winningGrad[1]! +
-                gz * winningGrad[2]! <=
-              0
-            )
-              break;
             // Newton's step on d down to the larger of its rest value and
-            // `clearance` short of the crease, at most the invading field's reach.
-            const target: number =
-              d - Math.max(rest, -clearance * Math.sqrt(norm2));
+            // `clearance` short of the crease, bounded by per-step cap and
+            // remaining geometric penetration budget.
+            const norm: number = Math.sqrt(norm2);
+            const target: number = d - Math.max(rest, -clearance * norm);
             if (!(target > 0)) break;
-            let scale: number = target / norm2;
-            const length: number = scale * Math.sqrt(norm2);
-            if (length > cap) scale *= cap / length;
+            let length: number = target / norm;
+            if (length > cap) length = cap;
+            if (length > remaining) length = remaining;
+            const scale: number = length / norm;
             x -= scale * gx;
             y -= scale * gy;
             z -= scale * gz;
-            if (scale * Math.sqrt(norm2) < CONVERGED) break;
+            remaining -= length;
+            if (length < CONVERGED) break;
           }
           if (x === x0 && y === y0 && z === z0) continue;
           moved.push(v);
-          displacement.push(
-            (x - x0) * entryWeight,
-            (y - y0) * entryWeight,
-            (z - z0) * entryWeight,
-          );
+          displacement.push(x - x0, y - y0, z - z0);
         }
       }
       const order: number[] = moved

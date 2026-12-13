@@ -90,6 +90,8 @@ export namespace AutoMovieEngineImplicitSkinning {
     clearance: number;
     /** Optional triangle indices for exact posed pseudonormal entry tests. */
     indices?: ArrayLike<number> | null;
+    /** Optional rest outward vertex normals for triangle orientation voting. */
+    restNormals?: ArrayLike<number> | null;
   }
 
   /** Project a posed surface onto the creases of overlapping field pairs. */

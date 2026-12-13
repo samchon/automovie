@@ -503,4 +503,123 @@ describe("prepareImplicitContact", () => {
       assert.ok(inside < 0, `expected negative interior distance, got ${inside}`);
     }
   });
+
+  test("closes open cut-rim loops so interior queries stay negative and exterior rim queries stay positive", (): void => {
+    // Open cylinder along y in [0, 0.2] with radius 0.05 (no end caps in mesh).
+    const r: number = 0.05;
+    const h: number = 0.2;
+    const segs: number = 24;
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const indices: number[] = [];
+    for (let ring: number = 0; ring < 2; ++ring)
+      for (let j: number = 0; j < segs; ++j) {
+        const a: number = (2 * Math.PI * j) / segs;
+        positions.push(r * Math.cos(a), ring * h, r * Math.sin(a));
+        normals.push(Math.cos(a), 0, Math.sin(a));
+      }
+    for (let j: number = 0; j < segs; ++j) {
+      const next: number = (j + 1) % segs;
+      indices.push(j, j + segs, next, next, j + segs, next + segs);
+    }
+    const members: Int32Array = Int32Array.from({ length: 2 * segs }, (_, i) => i);
+    const vr: Int32Array = new Int32Array(2 * segs);
+    const restFieldGrad = (x: number, _y: number, z: number, out: Float64Array): number => {
+      out[0] = -x;
+      out[1] = 0;
+      out[2] = -z;
+      return 0.5;
+    };
+    const surface = prepareRegionSurface(positions, members, vr, 0, restFieldGrad, indices, normals)!();
+    surface.refit(positions);
+    // Deep inside near open cut end (y = 0.01, radial 0): must sign strictly negative
+    // (-0.01 m to cap) without flipping positive at the open rim.
+    const deepInside: number = surface.signedDistance(0, 0.01, 0, positions);
+    assert.ok(deepInside < -0.008 && deepInside > -0.012, `expected ~-0.01 m inside open cylinder, got ${deepInside}`);
+    // Outside past the open cut end looking into the tube (y = -0.02): must sign strictly positive.
+    const outsideEnd: number = surface.signedDistance(0, -0.02, 0, positions);
+    assert.ok(outsideEnd > 0.018 && outsideEnd < 0.022, `expected ~+0.02 m outside cut end, got ${outsideEnd}`);
+    // Radially outside near the rim (x = 0.07, y = 0.005): strictly positive.
+    const outsideSide: number = surface.signedDistance(0.07, 0.005, 0, positions);
+    assert.ok(outsideSide > 0.018, `expected > +0.018 m radially outside, got ${outsideSide}`);
+  });
+
+  test("bounds seam-connected displacement by half rest geodesic distance without tearing seam edges", (): void => {
+    // Two seam-connected halves of one continuous cylinder along x in [-0.1, 0.1].
+    // Region 0 owns x <= 0 (rings 0..20), region 1 owns x > 0 (rings 21..40).
+    // Even if region 1 bends into region 0 with huge excess, a vertex at rest
+    // geodesic distance g from the seam cannot move farther than 0.5 * g.
+    const shape = capsule();
+    const n: number = shape.positions.length / 3;
+    const vr: Int32Array = new Int32Array(n);
+    for (let v: number = 0; v < n; ++v) vr[v] = shape.positions[3 * v]! > 1e-6 ? 1 : 0;
+    const restBones: IAutoMovieResolvedBone[] = [
+      bone([-0.05, 0, 0], turn([0, 0, 1], 0)),
+      bone([0.05, 0, 0], turn([0, 0, 1], 0)),
+    ];
+    const regions: IAutoMovieImplicitRegion[] = [0, 1].map((r: number): IAutoMovieImplicitRegion => {
+      const members: number[] = [];
+      for (let v: number = 0; v < n; ++v) if (vr[v] === r) members.push(v);
+      const seg: [number, number, number, number, number, number] =
+        r === 0 ? [-HALF, 0, 0, 0, 0, 0] : [0, 0, 0, HALF, 0, 0];
+      const field: IAutoMovieImplicitRegion | null = fitImplicitRegion(
+        shape.positions,
+        shape.normals,
+        members,
+        seg,
+        [r === 1, r === 0],
+        40,
+      );
+      assert.ok(field !== null);
+      return field;
+    });
+    const project = prepareImplicitContact({
+      regions,
+      carriers: [0, 1],
+      restBones,
+      restPositions: shape.positions,
+      indices: shape.indices,
+      restNormals: shape.normals,
+      vertexRegions: vr,
+      pairs: [[0, 1]],
+      clearance: CLEARANCE,
+    });
+    // Fold region 1 sharply (140 deg around y) onto region 0.
+    const q1: IAutoMovieQuaternion = turn([0, 1, 0], (140 * Math.PI) / 180);
+    const posedBones: IAutoMovieResolvedBone[] = [
+      restBones[0]!,
+      bone(rotate(q1, [0.05, 0, 0]), q1),
+    ];
+    const posedPositions: Float64Array = Float64Array.from(shape.positions);
+    for (let v: number = 0; v < n; ++v) {
+      if (vr[v] !== 1) continue;
+      const p: [number, number, number] = rotate(q1, [
+        shape.positions[3 * v]!,
+        shape.positions[3 * v + 1]!,
+        shape.positions[3 * v + 2]!,
+      ]);
+      posedPositions[3 * v] = p[0];
+      posedPositions[3 * v + 1] = p[1];
+      posedPositions[3 * v + 2] = p[2];
+    }
+    const proj: IProjected = project(posedBones, posedPositions);
+    assert.ok(proj.vertices.length > 0);
+    const ringStep: number = (2 * HALF) / (RINGS - 1);
+    const shiftOf: Map<number, number> = new Map();
+    proj.vertices.forEach((v: number, i: number): void => {
+      shiftOf.set(v, Math.hypot(proj.shifts[3 * i]!, proj.shifts[3 * i + 1]!, proj.shifts[3 * i + 2]!));
+    });
+    // Every vertex on the seam rings (x = 0 or x = ringStep) has rest geodesic
+    // distance ringStep to the partner, so shift <= 0.5 * ringStep.
+    for (let v: number = 0; v < n; ++v) {
+      const x: number = shape.positions[3 * v]!;
+      if (Math.abs(x) <= 1e-6 || Math.abs(x - ringStep) <= 1e-6) {
+        const s: number = shiftOf.get(v) ?? 0;
+        assert.ok(
+          s <= 0.5 * ringStep + 1e-6,
+          `seam vertex ${v} (x=${x}) shifted ${s} m > 0.5 * ringStep (${0.5 * ringStep} m)`,
+        );
+      }
+    }
+  });
 });

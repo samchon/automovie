@@ -71,4 +71,53 @@ describe("readHumanSelfContactRegions", () => {
     // the first joint; the lining owner overrides its weights.
     assert.deepEqual(Array.from(vertexRegions), [0, 1, 1, 2, 3, 3, 4]);
   });
+
+  it("sums all slots per contact region under 8-influence skinning and follows twistSwing.source", (): void => {
+    const { regions, vertexRegions } = readHumanSelfContactRegions({
+      skin: {
+        joints: [
+          "hips",
+          "leftUpperLeg",
+          "leftUpperLegFront",
+          "leftUpperLegOuter",
+          "leftUpperLegBack",
+          "leftUpperLegInner",
+          "leftShoulder",
+          "leftUpperArmCorrectiveRoot",
+          "leftUpperArm",
+        ],
+        influences: 8,
+        // Vertex 0: single largest slot is hips (0.34), but five leftUpperLeg
+        // slots sum to 0.66 -> belongs to leftUpperLeg, not hips.
+        // Vertex 1: 0.72 on leftUpperArmCorrectiveRoot (parented to
+        // leftShoulder, twistSwing.source = leftUpperArm) -> belongs to
+        // leftUpperArm, not leftShoulder.
+        boneIndices: [
+          0, 1, 2, 3, 4, 5, 0, 0,
+          7, 6, 0, 0, 0, 0, 0, 0,
+        ],
+        weights: [
+          0.34, 0.16, 0.15, 0.14, 0.11, 0.1, 0, 0,
+          0.72, 0.28, 0, 0, 0, 0, 0, 0,
+        ],
+      },
+      helpers: [
+        { bone: "leftUpperLegFront", parent: "leftUpperLeg" },
+        { bone: "leftUpperLegOuter", parent: "leftUpperLeg" },
+        { bone: "leftUpperLegBack", parent: "leftUpperLeg" },
+        { bone: "leftUpperLegInner", parent: "leftUpperLeg" },
+        {
+          bone: "leftUpperArmCorrectiveRoot",
+          parent: "leftShoulder",
+          twistSwing: { source: "leftUpperArm", twist: 0, swing: 0.5 },
+        },
+      ],
+      owners: ["body"],
+      coordinates: [0, 0, 0, 0, 1, 0],
+      lining: new Set(),
+      parts: [],
+    });
+    assert.equal(regions[vertexRegions[0]!], "leftUpperLeg");
+    assert.equal(regions[vertexRegions[1]!], "leftUpperArm");
+  });
 });

@@ -157,6 +157,8 @@ describe("prepareMeshContact", () => {
         carriers: [0, 1],
         restBones: rest,
         restPositions: source.positions,
+        indices: source.indices,
+        restNormals: source.normals,
       });
     const { vertices, shifts }: AutoMovieEngineImplicitSkinning.IProjection =
       project(press, expected);
@@ -627,6 +629,8 @@ describe("prepareMeshContact", () => {
         carriers: [0, 1],
         restBones: rest,
         restPositions: source.positions,
+        indices: source.indices,
+        restNormals: source.normals,
       })(posed, expected);
     assert.ok(
       crease.vertices.some((v: number): boolean =>

@@ -75,6 +75,8 @@ export function prepareMeshContact(
           vertexRegions: contact.vertexRegions,
           pairs: contact.pairs,
           clearance: contact.clearance,
+          indices: mesh.indices,
+          restNormals: mesh.normals,
         });
   const membersByRegion: readonly Int32Array[] = prepared?.members ?? [];
   let pieces: (IAutoMovieMesh | null)[] | undefined;

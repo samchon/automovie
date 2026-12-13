@@ -139,6 +139,8 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
       carriers: [0, 1],
       restBones,
       restPositions: positions,
+      indices: mesh.indices,
+      restNormals: mesh.normals,
       vertexRegions,
       pairs: [[1, 0]],
       clearance: AutoMovieEngineFilmTolerance.REFINEMENT / 2,
@@ -223,4 +225,134 @@ test("baked contact excludes sub-threshold rest offsets from sparse supports", (
       );
     }
   }
+});
+
+test("head contact field does not let a recurved jaw child cull the face and forehead", (): void => {
+  const rest = {
+    translation: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+  const axes = {
+    flexion: { x: 1, y: 0, z: 0 },
+    abduction: { x: 0, y: 1, z: 0 },
+    twist: { x: 0, y: 0, z: 1 },
+  };
+  // Neck at y=0, head at y=0.06, jaw recurved downward at (0, 0.03, 0.02) so
+  // (jaw - head) · (head - neck) = -0.0018 < 0 (not a distal continuation).
+  const skeleton: IAutoMovieSkeleton = {
+    id: "neck-head-jaw",
+    bones: [
+      { bone: "upperChest", parent: null, rest, axes, constraint: null },
+      {
+        bone: "neck",
+        parent: "upperChest",
+        rest: { ...rest, translation: { x: 0, y: 0.08, z: 0 } },
+        axes,
+        constraint: { flexion: { min: 0, max: 45 }, abduction: null, twist: null },
+      },
+      {
+        bone: "head",
+        parent: "neck",
+        rest: { ...rest, translation: { x: 0, y: 0.06, z: 0 } },
+        axes,
+        constraint: { flexion: { min: 0, max: 45 }, abduction: null, twist: null },
+      },
+      {
+        bone: "jaw",
+        parent: "head",
+        rest: { ...rest, translation: { x: 0, y: -0.03, z: 0.02 } },
+        axes,
+        constraint: null,
+      },
+    ],
+  };
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  const boneIndices: number[] = [];
+  const weights: number[] = [];
+  // Build a sphere centred at head (0, 0.14, 0) with radius 0.08 m, plus a
+  // small chest ring at y=0 so head-upperChest contact is declared.
+  const stacks: number = 8;
+  const slices: number = 12;
+  const headR: number = 0.08;
+  const headCy: number = 0.14;
+  for (let i: number = 0; i <= stacks; ++i) {
+    const phi: number = (Math.PI * i) / stacks;
+    for (let j: number = 0; j < slices; ++j) {
+      const theta: number = (2 * Math.PI * j) / slices;
+      const nx: number = Math.sin(phi) * Math.cos(theta);
+      const ny: number = Math.cos(phi);
+      const nz: number = Math.sin(phi) * Math.sin(theta);
+      positions.push(headR * nx, headCy + headR * ny, headR * nz);
+      normals.push(nx, ny, nz);
+      // Lower ring belongs to neck; rest belongs to head.
+      const boneIdx: number = i === stacks ? 1 : 2;
+      boneIndices.push(boneIdx, 0, 0, 0);
+      weights.push(1, 0, 0, 0);
+    }
+  }
+  for (let i: number = 0; i < stacks; ++i)
+    for (let j: number = 0; j < slices; ++j) {
+      const a: number = i * slices + j;
+      const b: number = i * slices + ((j + 1) % slices);
+      indices.push(a, a + slices, b, b, a + slices, b + slices);
+    }
+  const chestStart: number = positions.length / 3;
+  for (let k: number = 0; k < 2; ++k)
+    for (let j: number = 0; j < slices; ++j) {
+      const theta: number = (2 * Math.PI * j) / slices;
+      positions.push(0.1 * Math.cos(theta), -0.05 + 0.05 * k, 0.1 * Math.sin(theta));
+      normals.push(Math.cos(theta), 0, Math.sin(theta));
+      boneIndices.push(0, 0, 0, 0);
+      weights.push(1, 0, 0, 0);
+    }
+  for (let j: number = 0; j < slices; ++j) {
+    const a: number = chestStart + j;
+    const b: number = chestStart + ((j + 1) % slices);
+    indices.push(a, a + slices, b, b, a + slices, b + slices);
+  }
+  const mesh: IAutoMovieMesh = {
+    positions,
+    normals,
+    indices,
+    uvs: null,
+    skin: {
+      joints: ["upperChest", "neck", "head", "jaw"],
+      boneIndices,
+      weights,
+      method: "linear",
+    },
+  };
+  const resolve = AutoMovieEngineKinematics.prepareResolvePose(skeleton);
+  const restBones: IAutoMovieResolvedBone[] = resolve({
+    skeleton: skeleton.id,
+    root: null,
+    joints: [],
+  });
+  const { contact } = prepareHumanImplicitContact({
+    mesh,
+    skeleton,
+    restBones,
+    jointAxes: {},
+    restFrames: {},
+    coordinates: new Float64Array(positions.length),
+    owners: ["body"],
+    lining: new Set(),
+  });
+  assert.ok(contact !== null);
+  const headIdx: number = contact.carriers.indexOf("head");
+  assert.ok(headIdx >= 0);
+  const headRegion: IAutoMovieImplicitRegion = contact.regions[headIdx]!;
+  // If jaw were erroneously treated as a distal cut child, the head segment
+  // would point downward and cull the crown/forehead (y > headCy). Verify the
+  // fitted head region keeps centres on the upper face and crown (y > 0.18 m).
+  let maxCentreY: number = -Infinity;
+  for (let k: number = 1; k < headRegion.centres.length; k += 3)
+    if (headRegion.centres[k]! > maxCentreY) maxCentreY = headRegion.centres[k]!;
+  assert.ok(
+    maxCentreY > headCy + 0.05,
+    `expected head centres to reach crown/forehead (> ${headCy + 0.05}), got max y = ${maxCentreY}`,
+  );
 });

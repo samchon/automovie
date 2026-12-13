@@ -299,10 +299,22 @@ export function prepareHumanImplicitContact(input: {
     const start = restOf(bone).worldPosition;
     const parent: AutoMovieHumanoidBone | null =
       bones.get(bone)?.parent ?? null;
+    const parentPos = parent === null ? null : restOf(parent).worldPosition;
     const children: IAutoMovieResolvedBone[] = skeleton.bones
-      .filter(
-        (b: IAutoMovieBone): boolean => b.parent === bone && numbers.has(b.bone),
-      )
+      .filter((b: IAutoMovieBone): boolean => {
+        if (b.parent !== bone || !numbers.has(b.bone)) return false;
+        if (parentPos === null) return true;
+        // Include only distal continuation children (`(child - start) · (start - parent) > 0`),
+        // so embedded sub-bones that fold back toward the parent (such as `jaw` under `head`)
+        // do not cull the carrier's distal surface.
+        const cp = restOf(b.bone).worldPosition;
+        return (
+          (cp.x - start.x) * (start.x - parentPos.x) +
+            (cp.y - start.y) * (start.y - parentPos.y) +
+            (cp.z - start.z) * (start.z - parentPos.z) >
+          0
+        );
+      })
       .map((b: IAutoMovieBone): IAutoMovieResolvedBone => restOf(b.bone));
     if (children.length > 0) {
       if (parent === null && children.length > 1) {
