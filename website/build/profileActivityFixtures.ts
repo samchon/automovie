@@ -73,7 +73,7 @@ export function profileActivityFixtures(): Map<string, IPlaygroundComposition> {
   const ladder = object("ladder", "createLadder", "fixed", 0, 0.35, 180, 0, { rungs: 8, spacing: 0.3 });
   stage("climbLadderAccess", [person("a", "m1", 0, 0, 0, [
     act("climbLadderAccess", {
-      ladder: "ladder", seconds: 20, landing: { prop: "deck", point: "top" },
+      ladder: "ladder", rungs: 3, seconds: 20, landing: { prop: "deck", point: "top" },
     }),
   ])], [
     { ...ladder, fixed: true },
