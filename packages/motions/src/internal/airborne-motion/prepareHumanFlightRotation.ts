@@ -7,7 +7,7 @@ import {
   AutoMovieEngineMath,
   AutoMovieEngineMotionAirborneRotation,
   AutoMovieEngineMotionAirborneTakeoff,
-  type AutoMovieEngineMotionKeyCurve,
+  AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -37,8 +37,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
-import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
-import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
+import { admitHumanKeyCurve } from "../prepared-tracks/admitHumanKeyCurve";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { FLIGHT_ROTATION_SHAPES } from "./FLIGHT_ROTATION_SHAPES";
 import { FLIGHT_ROTATION_SIDEWAYS } from "./FLIGHT_ROTATION_SIDEWAYS";
@@ -210,7 +209,10 @@ export function prepareHumanFlightRotation(
         time === start || time === end || props.shape === "straight"
           ? first
           : bonesAt(assemble({ ...flat, joints: joints(time) }).pose),
-      { start, end, step },
+      {
+        start, end, step,
+        ...(closed < open ? { hold: { start: closed, end: open } } : {}),
+      },
       purpose === "measure"
         ? undefined
         : (index: number, centre: IAutoMovieVector3): void => {
@@ -229,19 +231,30 @@ export function prepareHumanFlightRotation(
       tolerance: (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
     });
   const candidate: typeof solution.value = solution.value;
-  const centre: (time: number) => IAutoMovieVector3 =
-    centres.length === 0
-      ? (): IAutoMovieVector3 => firstCentre
-      : prepareReadPreparedVector(
-          prepareHumanCurve({
-            type: "vector",
-            keys: centres.map((value: IAutoMovieVector3, i: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-              time: i === centres.length - 1 ? end : start + i * step,
-              type: "pass",
-              value,
-            })),
-          }),
-        );
+  // The four secants of a modified Akima tangent use two neighbours
+  // on each side. Keep those at both transitions and join the identical
+  // interior centres with one flat span. The engine's vector reader is
+  // already the cubic; no sampled polynomial reconstruction is needed.
+  const keys: AutoMovieEngineMotionKeyCurve.IVectorKey[] = [];
+  for (let i: number = 0; i < centres.length; ++i) {
+    if (i >= 2 && i + 2 < centres.length &&
+        start + (i - 2) * step >= closed && start + (i + 2) * step <= open)
+      continue;
+    keys.push({
+      time: i === centres.length - 1 ? end : start + i * step,
+      type: "pass",
+      value: centres[i]!,
+    });
+  }
+  const curve: ReturnType<typeof admitHumanKeyCurve<AutoMovieEngineMotionKeyCurve.IPreparedVector>> | undefined =
+    keys.length === 0 ? undefined : admitHumanKeyCurve(
+      AutoMovieEngineMotionKeyCurve.prepareVector(keys, { peak: false }),
+      context,
+    );
+  if (curve?.success === false) return withContactWarnings(curve, entered, targetOf);
+  const centre: (time: number) => IAutoMovieVector3 = curve === undefined
+    ? (): IAutoMovieVector3 => firstCentre
+    : (time: number): IAutoMovieVector3 => curve.value.at(time);
   const value: IFlightRotationTurn = {
     measure: {
       duration,
@@ -274,6 +287,7 @@ export function prepareHumanFlightRotation(
     ...(entered.warnings ?? []),
     ...(targetOf?.warnings ?? []),
     ...(solution.warnings?.map(finding) ?? []),
+    ...(curve?.warnings ?? []),
   ];
   const notices: Pick<ReturnType<typeof prepareHumanFlightRotation>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };

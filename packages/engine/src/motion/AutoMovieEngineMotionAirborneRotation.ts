@@ -66,7 +66,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
     /** The last second. */
     end: number;
 
-    /** The largest knot spacing, seconds. */
+    /** The largest uniform sampling step, seconds. */
     step: number;
 
     /**
@@ -74,6 +74,13 @@ export namespace AutoMovieEngineMotionAirborneRotation {
      * that turns more is subdivided. Absent, none is.
      */
     turn?: number;
+
+    /**
+     * An optional closed interval on which the caller guarantees one
+     * unchanged root-frame shape. Its sampled mass parts are shared.
+     * Transition stencils and all uniform centre observations remain.
+     */
+    hold?: IAutoMovieIntegrateAirborneRotation.IHistorySpan;
   }
 
   /**
