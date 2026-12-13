@@ -1,14 +1,14 @@
 # Issue triage dossier
 
-## Live reconciliation (2026-12-14, against `test-run` `49131861766` and `7c10358af6` CI)
+## Live reconciliation (2026-12-14, against `test-run` `49131861766`, `49151053001` and `a4d0fae56b` CI)
 
 Standing closure policy (user order, 2026-12-14 04:15 KST): close every conquered issue with verified evidence immediately before PR merge rather than waiting for `origin/master` merge, while keeping unverified, failing-CI, tracker and excluded realistic-human issues strictly open.
 
-Audited and updated by `verification` across GitHub open issues vs this dossier's 295 unique references and verified CI runs (`test-run` `49131861766`, `build` `49146865884`, `test-build` `49146865975`, `e2e` `49146866030`):
+Audited and updated by `verification` across GitHub open issues vs this dossier's 295 unique references and verified CI runs (`test-run` `49131861766`, `test-run` `49151053001`, `build` `49151052983`, `test-build` `49151053072`, `e2e` `49151052967`):
 
-- Open GitHub count: 167 remaining after closing 16 proven-resolved issues (`183 → 167`; 6 issues filed after December 10 outside this dossier remain open: `#5118–#5122` excluded realistic-human F1/Luna and `#5117` structured-result migration; all 27 excluded realistic-human issues remain open and untouched).
-- Closed on 2026-12-14 (16 issues, verified with PR #5016, commit SHAs and passing CI): `#3534`, `#4883`, `#4971`, `#4981`, `#4995`, `#5030`, `#5036`, `#5037`, `#5039`, `#5040`, `#5053`, `#5058`, `#5067`, `#5079`, `#5080`, `#5083`.
-- Intentionally kept open among previously awaiting-merge rows (red CI or pending capture/still acceptance, plus umbrella trackers): `#4369`, `#4880`, `#4908`, `#4920`, `#4923`, `#4927`, `#4937`, `#4938`, `#4939`, `#4947`, `#4991`, `#5001`, `#5008`, `#5029`.
+- Open GitHub count: 166 remaining after closing 17 proven-resolved issues (`183 → 166`; 6 issues filed after December 10 outside this dossier remain open: `#5118–#5122` excluded realistic-human F1/Luna and `#5117` structured-result migration; all 27 excluded realistic-human issues remain open and untouched).
+- Closed on 2026-12-14 (17 issues, verified with PR #5016, commit SHAs and passing CI): `#3534`, `#4369` (`e6dc51b9db`, `890c37943f`, `test-run` `49151053001`), `#4883`, `#4971`, `#4981`, `#4995`, `#5030`, `#5036`, `#5037`, `#5039`, `#5040`, `#5053`, `#5058`, `#5067`, `#5079`, `#5080`, `#5083`.
+- Intentionally kept open among previously awaiting-merge rows (red CI or pending capture/still/bake acceptance, plus umbrella trackers): `#4880`, `#4908`, `#4920`, `#4923`, `#4927`, `#4937`, `#4938`, `#4939`, `#4947`, `#4991`, `#5001`, `#5008`, `#5029`.
 - Historical rows already closed on GitHub prior to 2026-12-14 (preserved below as December 10 historical records; do not re-triage as open): 52 rows in `Accepted issues by owner` (`#3542`, `#4895`, `#5018–#5027`, `#5032–#5035`, `#5038`, `#5041–#5049`, `#5051–#5052`, `#5054`, `#5057`, `#5059–#5066`, `#5068–#5078`, `#5081–#5082`, `#5097`) and 31 rows in `Resolved, awaiting merge` (`#3542`, `#4895`, `#5019–#5020`, `#5022–#5023`, `#5025–#5027`, `#5032`, `#5034–#5035`, `#5038`, `#5041–#5044`, `#5046–#5049`, `#5054`, `#5060–#5066`, `#5081–#5082`).
 
 ## Historical December 9–10 campaign dossier
