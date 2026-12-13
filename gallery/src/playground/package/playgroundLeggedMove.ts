@@ -51,6 +51,7 @@ export function playgroundLeggedMove(
   const draw = AutoMovieEngineEntity.prepareDrawFromLinks(animal, prepared.entity, restLinks);
   const value: ArchetypeRegistry.IRide = {
     plan,
+    linkParts: prepared.entity.bodies.flatMap(({ parts }) => parts),
     at: (seconds: number): ArchetypeRegistry.ISample => {
       const pose: IAutoMovieMotionPose<AutoMovieQuadrupedLink> =
         plan.pose(seconds);

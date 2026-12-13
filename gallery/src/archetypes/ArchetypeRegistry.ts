@@ -708,6 +708,9 @@ export namespace ArchetypeRegistry {
    * archetype ride plans it.
    */
   export interface IRide {
+    /** Parts carried by rig links independently of scalar articulation tracks. */
+    linkParts?: readonly string[];
+
     /** The ride at a film second. */
     at: (seconds: number) => ISample;
 

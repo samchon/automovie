@@ -45,6 +45,8 @@ export namespace PlaygroundObjects {
   export interface IPrepared {
     props: IAutoMovieMotionHumanProp[] | undefined;
     models: ReadonlyMap<string, SceneArchetype.Model>;
+    /** The same posed rides that supply the performance's contacts. */
+    trajectories: ReadonlyMap<string, playgroundVehicleTrajectory.ITrajectory | undefined>;
   }
 
   /** One placed object and its fitted appearance. */
@@ -78,7 +80,8 @@ export namespace PlaygroundObjects {
     observe?: PlaygroundConstraintRefusal.ObserveSample,
   ): IAutoMovieResult<IPrepared, IAutoMovieError> {
     const models = new Map<string, SceneArchetype.Model>();
-    if (objects.length === 0) return { success: true, value: { props: undefined, models } };
+    const trajectories: Map<string, playgroundVehicleTrajectory.ITrajectory | undefined> = new Map();
+    if (objects.length === 0) return { success: true, value: { props: undefined, models, trajectories } };
     const errors: IAutoMovieError[] = [];
     const warnings: IAutoMovieError[] = [];
     const human: typeof motions.AutoMovieMotionHumanObject =
@@ -106,7 +109,6 @@ export namespace PlaygroundObjects {
       staged.push({ object, fitting, rest: built.value });
     }
     const indexed = new Map(staged.map((entry) => [entry.object.subject, entry]));
-    const trajectories = new Map<string, playgroundVehicleTrajectory.ITrajectory | undefined>();
     const visiting = new Set<string>();
     const refused = new Set<string>();
     function travelOf(subject: string): playgroundVehicleTrajectory.ITrajectory | undefined {
@@ -263,7 +265,7 @@ export namespace PlaygroundObjects {
         made[index] = staging.value.blade;
       },
     );
-    const value: IPrepared = { props: made, models };
+    const value: IPrepared = { props: made, models, trajectories };
     return errors.length === 0
       ? { success: true, value, warnings }
       : { success: false, value, errors, warnings };

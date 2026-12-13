@@ -157,10 +157,6 @@ export function playgroundVehicleTrajectory(
     // articulations; a vehicle law's ride moves the model at rest.
     const shown: SceneArchetype.Model =
       (at(seconds).archetype as SceneArchetype.Model | undefined) ?? model;
-    const set: Partial<Record<string, number>> = {
-      ...state(seconds),
-      ...given,
-    };
     if (
       shown !== model &&
       keyed.size === 0 &&
@@ -170,6 +166,10 @@ export function playgroundVehicleTrajectory(
       )
     )
       return shown;
+    const set: Partial<Record<string, number>> = {
+      ...state(seconds),
+      ...given,
+    };
     const key: string = JSON.stringify(set);
     if (composed?.seconds !== seconds || composed.key !== key) {
       const posed = shown.articulate(set);
@@ -187,6 +187,7 @@ export function playgroundVehicleTrajectory(
   }
   const value: playgroundVehicleTrajectory.ITrajectory = {
     begins,
+    linkParts: ride.linkParts,
     plan: ride.plan,
     placement: (seconds: number): IAutoMovieRigidTransform => {
       const pose: IAutoMovieTransform = at(seconds).placement;
@@ -241,6 +242,9 @@ export function playgroundVehicleTrajectory(
 export namespace playgroundVehicleTrajectory {
   /** A vehicle trajectory's readers on the film clock. */
   export interface ITrajectory {
+    /** Model-local parts driven by the ride even when its scalar state is constant. */
+    linkParts: ArchetypeRegistry.IRide["linkParts"];
+
     /** The start cue, with undefined while the entire ride waits on it. */
     begins: number | undefined;
 

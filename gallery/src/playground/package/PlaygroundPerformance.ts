@@ -46,6 +46,9 @@ export namespace PlaygroundPerformance {
     /** The models admitted when placing the props. */
     models: ReadonlyMap<string, SceneArchetype.Model>;
 
+    /** Prepared rides shared by placement, contact and part tracks. */
+    trajectories: PlaygroundObjects.IPrepared["trajectories"];
+
     /** The native soft domains admitted with the placed props. */
     textiles?: NonNullable<IAutoMovieMotionHumanPerformance.IInput["props"]>;
   }
@@ -206,6 +209,7 @@ export namespace PlaygroundPerformance {
       performance: result.value,
       figures,
       models,
+      trajectories: staged.value.trajectories,
       ...(textiles.length === 0 ? {} : { textiles }),
     };
     const warnings = [...(staged.warnings ?? []), ...(node.warnings ?? []), ...(result.warnings ?? [])];

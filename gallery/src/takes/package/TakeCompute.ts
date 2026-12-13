@@ -1,6 +1,5 @@
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieError,
   IAutoMovieHumanCanonicalBody,
   IAutoMovieModelPart,
@@ -21,6 +20,7 @@ import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
 import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
 import { playgroundRefusal } from "../../playground/package/playgroundRefusal";
+import type { playgroundVehicleTrajectory } from "../../playground/package/playgroundVehicleTrajectory";
 import { playgroundWaterLaw } from "../../playground/package/playgroundWaterLaw";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IPlaygroundRefusal } from "../../playground/structures/IPlaygroundRefusal";
@@ -254,7 +254,7 @@ export namespace TakeCompute {
       if (errors.length > 0 && objects.length === 0 && built.figures.length === 0)
         return refuse();
       const readers: ((seconds: number) => SceneTrack.IPlacement[])[] =
-        objects.map(propReader(built.performance, built.models, sample));
+        objects.map(propReader(built, sample));
       const lastFrame: number = AutoMovieRenderFrameGrid.last(duration, fps);
       // Each body's rest bones and carrier offsets are the same at every
       // frame, so they are prepared once per figure.
@@ -367,13 +367,11 @@ export namespace TakeCompute {
   }
 
   /**
-   * Read a prop's world frame and the local frames of the parts its native
-   * articulation moves. The performance keeps each degree's last written value
-   * at the end, so props with no written state need no part tracks.
+   * Record a prop's world frame and the local frames of its moving parts.
+   * A ride can pose links independently of the last written joint values.
    */
   function propReader(
-    performance: AutoMovieMotionHumanPerformance,
-    models: ReadonlyMap<string, SceneArchetype.Model>,
+    { performance, models, trajectories }: PlaygroundPerformance.IBuilt,
     observe: PlaygroundConstraintRefusal.ObserveSample,
   ): (
     object: IPlaygroundComposition.IObject,
@@ -384,26 +382,28 @@ export namespace TakeCompute {
         performance.prop(subject);
       const stateAt: (t: number) => Record<string, number> =
         performance.state(subject);
+      const ride: playgroundVehicleTrajectory.ITrajectory | undefined = trajectories.get(subject);
+      const poseAt: playgroundVehicleTrajectory.ITrajectory["model"] | undefined =
+        ride?.linkParts === undefined ? undefined : ride.model;
       const driven: boolean =
         Object.keys(stateAt(performance.end)).length !== 0;
-      const model: SceneArchetype.Model | null = driven
+      const model: SceneArchetype.Model | null = driven || poseAt !== undefined
         ? models.get(subject) ?? null
         : null;
-      const moving: Set<string> = new Set(
-        model?.affordances.flatMap(
-          (affordance: IAutoMovieAffordance): readonly string[] =>
-            affordance.parts ?? [],
-        ) ?? [],
-      );
+      const moving: Set<string> = new Set(ride?.linkParts);
+      if (driven && model !== null)
+        for (const affordance of model.affordances)
+          for (const id of affordance.parts ?? []) moving.add(id);
       let previous: string | undefined;
       let parts: SceneTrack.IPlacement[] = [];
       return (seconds: number): SceneTrack.IPlacement[] => {
         const frame: IAutoMovieRigidTransform = propAt(seconds);
         if (model !== null && moving.size !== 0) {
           const state: Record<string, number> = stateAt(seconds);
-          const key: string = JSON.stringify(state);
-          if (key !== previous) {
-            const sampled = Object.keys(state).length === 0 ? undefined : model.articulate(state);
+          const key: string | undefined = poseAt === undefined ? JSON.stringify(state) : undefined;
+          if (poseAt !== undefined || key !== previous) {
+            const sampled: ReturnType<SceneArchetype.Model["articulate"]> | undefined =
+              poseAt !== undefined || Object.keys(state).length === 0 ? undefined : model.articulate(state);
             if (sampled !== undefined) {
               for (const warning of sampled.warnings ?? [])
                 observe(PlaygroundConstraintRefusal.sampled(warning, subject, seconds, frame.position));
@@ -411,7 +411,7 @@ export namespace TakeCompute {
                 for (const error of sampled.errors)
                   observe(PlaygroundConstraintRefusal.sampled(error, subject, seconds, frame.position));
             }
-            const posed: SceneArchetype.Model = sampled?.value ?? model;
+            const posed: SceneArchetype.Model = poseAt?.(seconds, state) ?? sampled?.value ?? model;
             parts = posed.parts
               .filter((part: IAutoMovieModelPart): boolean =>
                 moving.has(part.id),
