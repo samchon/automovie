@@ -46,6 +46,7 @@ import { prepareEvaluation } from "./prepareEvaluation";
 import { prepareIndependentBuild } from "./prepareIndependentBuild";
 import { prepareOverlay } from "./prepareOverlay";
 import { preparePlaced } from "./preparePlaced";
+import { prepareStandSwing } from "./prepareStandSwing";
 import { written } from "./written";
 
 /**
@@ -100,6 +101,7 @@ export function prepareDisplay(
   const holding: boolean = person.holds.length !== 0;
   const unoverlaid: boolean = person.overlays.length === 0;
   const { stops, transition: placedTransition }: ISegment = segment;
+  const swing: ReturnType<typeof prepareStandSwing> = prepareStandSwing(body, segment);
   const bearing: ReturnType<typeof prepareBearingFootPlants> =
     placedTransition === undefined ||
     placedTransition.kind === "redirect" ||
@@ -346,6 +348,19 @@ export function prepareDisplay(
               [],
               false,
             ).posture;
+            if (
+              swing !== undefined &&
+              plants[swing.limb] === undefined &&
+              !overlays.some(
+                ({ overlay, runs }: IDisplayOverlay): boolean =>
+                  overlay.channels.includes(swing.limb) && runs(t, entering),
+              )
+            ) {
+              const goal: IAutoMovieHumanLimbGoal = swing.read(t, posed(posture), posture.joints);
+              extra[swing.limb] = goal;
+              plants[swing.limb] = goal;
+              added = true;
+            }
           }
           const plain: boolean =
             unoverlaid && carried.length === 0 && !added && !moved;

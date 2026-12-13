@@ -62,6 +62,7 @@ import { prepareFindEnteredHumanSegment } from "./prepareFindEnteredHumanSegment
 import { prepareHumanTransition } from "./prepareHumanTransition";
 import { prepareLocate } from "./prepareLocate";
 import { preparePaceHumanMotion } from "./preparePaceHumanMotion";
+import { prepareStandLanding } from "./prepareStandLanding";
 import { previewHumanMotion } from "./previewHumanMotion";
 import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
@@ -310,7 +311,6 @@ export function preparePlaceHumanIntent(
         const length: number = accepted?.value ?? saved.timing.duration;
         const truncated: boolean =
           previous !== undefined && start < previous.end - 1e-9;
-        const located: ReturnType<typeof locate> = locate();
         const origin: number = start - saved.entrySecond;
         const fresh: IPrepareHumanContextResult = prepareHumanContext(self, {
           intent,
@@ -331,6 +331,9 @@ export function preparePlaceHumanIntent(
         const placedContext: IAutoMovieMotionHumanActionContext = fresh.rebase(
           rawContext,
           origin,
+        );
+        const located: ReturnType<typeof locate> = prepareStandLanding(
+          locate(), name, placedContext.entry, reusedCut, saved.entrySecond,
         );
         const bare: Omit<IAutoMovieMotionHumanSegment, "composed"> = {
           index: person.segments.length,
@@ -546,7 +549,9 @@ export function preparePlaceHumanIntent(
     // it starts, as the cut the motions just allowed.
     const truncated: boolean =
       !over && previous !== undefined && start < previous.end - 1e-9;
-    const located: ReturnType<typeof locate> = locate();
+    const located: ReturnType<typeof locate> = prepareStandLanding(
+      locate(), name, context.entry, cut, entrySecond,
+    );
     const placedContext: IAutoMovieMotionHumanActionContext = first.rebase(
       context,
       origin,
