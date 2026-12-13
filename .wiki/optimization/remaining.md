@@ -1,12 +1,12 @@
 # Remaining optimization work
 
-Use [6e5eef9ea8](https://github.com/samchon/automovie/commit/6e5eef9ea8) for the source review. The [consolidated plan](plan.md) sets the development order. The [motion](../performance/motion-cost-plan.md) and [engine](../performance/engine-cost-plan.md) inventories identify the workloads. Keep the [December 12 inventory](https://github.com/samchon/automovie/blob/6e5eef9ea8/.wiki/optimization/remaining.md) as historical context.
+Start with the [December 14 handover](handover.md) for the current implementation and verification limits. Use [6e5eef9ea8](https://github.com/samchon/automovie/commit/6e5eef9ea8) for the source review. The [consolidated plan](plan.md) sets the development order. The [motion](../performance/motion-cost-plan.md) and [engine](../performance/engine-cost-plan.md) inventories identify the workloads. Keep the [December 12 inventory](https://github.com/samchon/automovie/blob/6e5eef9ea8/.wiki/optimization/remaining.md) as historical context.
 
 ## Source coverage beyond the 14 candidates
 
 At [5e178cff3f](https://github.com/samchon/automovie/commit/5e178cff3f), the 14 candidates identify specific costs. They do not cover every primitive or prove that a template skips every calculation it does not need. This is a static inventory. It reports no elapsed times or completion percentage.
 
-### Count entry points separately from cases
+### Count entry points separately from cases before migration
 
 - [MotionInventory](../../gallery/src/motions/package/MotionInventory.ts) has 421 public owner/member pairs in 67 namespaces. The 63 additional bindings reuse these functions. Four replace an existing key in the map (`putDown`, `handOnHeart`, `blownKiss`, `blownKissSend`), leaving 480 human action names. The 13 mutual records expand to participants separately. A playing form may call a different builder before reaching its template.
 - Of the 421 functions, 382 declare delegated mechanics, 20 declare local calculations and 19 lack a mechanics tag on the declaration with the function body. Across the 480 names those counts are 420, 36 and 24. Delegation places the calculation in a shared owner. It gives no guarantee that the owner computes only the channels used.
@@ -44,7 +44,13 @@ The authoring change [754317a368](https://github.com/samchon/automovie/commit/75
 
 The three hand readers have different inputs. `prepareAt` reads a displayed performance at a film second, `prepareOfPose` accepts a pose and `prepareOf` consumes resolved bones. The grammar now directs mutual actions to `Chain.together`, passing a chain and a bound playing for each role. The eight operator meanings are unchanged.
 
-The post-migration source count at 00:49 KST on December 14 used `72ae9f8ed7` with concurrent edits to the public barrels' members and inventory. It found **760 callable names**, down from 768. Engine motion has 230, human authoring 444, legged 16 and entity 70. Removing the four Group entries counted as templates leaves 756. The 416 registered template functions all resolve in the SDK. The 52 additional fixed presets produce **468 gallery names**. The 13 mutual records remain separate. The exposure count does not measure how many distinct algorithms run.
+| Removed member | Replacement | Check |
+| --- | --- | --- |
+| `Envelope.prepareSmoother()` | `MotionSampling.prepareMinimumJerk().share` | Compare values near both endpoints after `2d2b2d99cb`. Floating-point rounding can differ. |
+| `Machine.drawbridge`, `Machine.crankSlider`, `Machine.ferrisWheel` | `Machine.stroke` with `announce: true` | Retain departure and arrival events in the [three fixtures](../../website/build/profile-entities/machines.ts). |
+| `Machine.crane` | `Machine.pickAndPlace` | Preserve the hook and payload binding from `b6861d8a5e`. |
+
+See the [human template and gallery migration](../oss/template-hints.md#human-action-migration) at `b6340e02ea`. The December 14 source count includes the changes committed in `754317a368`, `b6861d8a5e`, `b6340e02ea` and `2d2b2d99cb`. It found 760 callable names, down from 768. Engine motion has 230, human authoring 444, legged 16 and entity 70. Removing the four Group entries counted as templates leaves 756. The 416 registered template functions all resolve in the SDK. The 52 additional fixed presets produce **468 gallery names**. The 13 mutual records remain separate. The exposure count does not measure how many distinct algorithms run.
 
 The same call comparison still finds wrappers whose input types carry useful restrictions. [Tripod and tetrapod](../../packages/motions/src/legged/AutoMovieMotionInvertebrate.ts) accept exactly three and four leg pairs respectively. The worm excludes the bias that the [snake](../../packages/motions/src/entity/AutoMovieMotionSnake.ts) accepts. These pairs share implementation while keeping the input contracts. Check the two forms of floor fold and the two ground defense actions the same way before consolidating more names.
 

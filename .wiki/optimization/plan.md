@@ -1,6 +1,6 @@
 # Optimization plan for PR #5016
 
-Use [6e5eef9ea8](https://github.com/samchon/automovie/commit/6e5eef9ea8) as the source checkpoint. The [profile](../performance/motion-cost-plan.md) measured an earlier revision. Keep [the original plan](https://github.com/samchon/automovie/blob/6e5eef9ea8/.wiki/optimization/plan.md) for its experiment history. Compare the original handoff below with the [first implementation pass](#first-implementation-pass).
+Read the [December 14 handover](handover.md) for the implementation after the first pass and outstanding checks. The schedule below records the original plan. Use [6e5eef9ea8](https://github.com/samchon/automovie/commit/6e5eef9ea8) as the source checkpoint. The [profile](../performance/motion-cost-plan.md) measured an earlier revision. Keep [the original plan](https://github.com/samchon/automovie/blob/6e5eef9ea8/.wiki/optimization/plan.md) for its experiment history. Compare the original handoff below with the [first implementation pass](#first-implementation-pass).
 
 ## Two-hour handoff
 

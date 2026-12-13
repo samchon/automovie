@@ -1,6 +1,6 @@
 # What the motion profiles establish
 
-Prioritize preparation. The data support investigating repeated target searches. They do not identify which solver ran, count its iterations or show that a moving partner caused recursion.
+The [December 14 handover](../optimization/handover.md) identifies later revisions and their build failures. Use the complete run below as the pre-change baseline. Prioritize preparation. The data support investigating repeated target searches. They do not identify which solver ran, count its iterations or show that a moving partner caused recursion.
 
 ## Complete run on December 13, 2026
 
