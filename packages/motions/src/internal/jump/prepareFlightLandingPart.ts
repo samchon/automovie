@@ -205,7 +205,7 @@ export function prepareFlightLandingPart(
       kind: "plant",
       start: start / clockEnd,
       end: end / clockEnd,
-      support: { kind: "ground", height: feet[side].height },
+      support: landing.on ?? { kind: "ground", height: feet[side].height },
     })),
     ends: { kind: "standing" },
   });

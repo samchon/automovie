@@ -329,9 +329,10 @@ export namespace IAutoMovieMotionHumanFlight {
   export interface ISolve {
     /**
      * Where the flight leaves: the point that flies (the body's centre of
-     * mass, a hand), read at the action's start.
+     * mass, a hand), read at the action's start. Use "support" for the
+     * point under the entry root on the standing feet's level surface.
      */
-    start: IAutoMovieMotionFrameTarget;
+    start: IAutoMovieMotionFrameTarget | "support";
 
     /**
      * Where the flight arrives, read at the action's start: a landing
@@ -702,6 +703,9 @@ export namespace IAutoMovieMotionHumanFlight {
 
     /** Fixed world sole targets for the bearing feet. Defaults to the displayed footprints on the floor. */
     target?: Partial<IAutoMovieMotionHumanBase.IFootTargets>;
+
+    /** A stationary fixture bearing the landing instead of the world floor. */
+    on?: IAutoMovieMotionHumanContactWindowPropSupport;
 
     /**
      * Knee flexion at the deepest, degrees, 0 to 130; by the speed when absent.

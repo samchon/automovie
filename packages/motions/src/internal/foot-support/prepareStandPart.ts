@@ -117,8 +117,7 @@ export function prepareStandPart(
     foot: IHumanStandFoot,
     support: IAutoMovieMotionHumanPreparedContact["support"],
   ): IAutoMovieMotionHumanPreparedContact {
-    let bearing: IAutoMovieMotionHumanPreparedContact["support"] =
-      stand.on === undefined ? support : { kind: "prop", subject: stand.on.prop };
+    let bearing: IAutoMovieMotionHumanPreparedContact["support"] = support;
     if (foot.type === "planted" && bearing.kind === "ground") {
       // Publish the fixed bearing point without changing the sole outline
       // read by the support solver while the foot rocks flat.

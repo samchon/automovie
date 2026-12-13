@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanContactWindowGround,
+  IAutoMovieMotionHumanContactWindowPropSupport,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
@@ -7,8 +8,8 @@ import type {
 import { prepareHumanLegReader } from "../limb-swivel/prepareHumanLegReader";
 
 export interface IFlightTakeoffPushFoot {
-  /** The level ground the foot stands on and pushes off. */
-  support: IAutoMovieMotionHumanContactWindowGround;
+  /** The level surface the foot stands on and pushes off. */
+  support: IAutoMovieMotionHumanContactWindowGround | IAutoMovieMotionHumanContactWindowPropSupport;
   flat: IAutoMovieMotionHumanFoot.IPlacement;
   lift: number;
   read: (posture: IAutoMovieMotionHumanPosture, weight: number) => ReturnType<ReturnType<typeof prepareHumanLegReader>>;

@@ -15,7 +15,7 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 
-/** The horizontal launch surface, frozen at action origin. */
+/** The world height of a horizontal flight surface at action origin. */
 export function waterEntrySupport(
   context: IAutoMovieMotionHumanActionContext,
   support: IAutoMovieMotionHumanFlight.IWaterEntry["support"],
@@ -54,7 +54,7 @@ export function waterEntrySupport(
       kind: "base",
       axis: "support",
       value: surface.normal.y,
-      reason: "a supported dive requires a level launch surface",
+      reason: "a flight requires a level bearing surface",
       fix: "use an upward-facing horizontal bearing frame",
     }, context.offset, surface.point), admitted);
   return { ...admitted, value: surface.point.y };

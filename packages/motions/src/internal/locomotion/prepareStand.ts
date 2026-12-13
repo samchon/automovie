@@ -39,10 +39,7 @@ export function prepareStand(
         kind: "plant",
         start: 0,
         end: 1,
-        support:
-          on === undefined
-            ? { ...support }
-            : { kind: "prop", subject: on.prop },
+        support,
       };
     }
     return { ...admitted, value: {

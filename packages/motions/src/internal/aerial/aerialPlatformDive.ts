@@ -39,7 +39,7 @@ export function aerialPlatformDive(
   const solved: ReturnType<typeof AutoMovieMotionHumanFlight.solve> = AutoMovieMotionHumanFlight.solve(
     context,
     {
-      start: { type: "surface", under: context.entry.posture.root },
+      start: "support",
       end: p.to,
       apex: p.apex,
     },

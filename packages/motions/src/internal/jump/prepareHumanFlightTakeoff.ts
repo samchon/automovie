@@ -16,7 +16,6 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMoviePose,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -26,9 +25,9 @@ import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { prepareHumanGroundFrame } from "../floor-contact-audit/prepareHumanGroundFrame";
+import { fixedFlightSurface } from "../flight/fixedFlightSurface";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
-import { prepareHumanGroundClearance } from "../law/prepareHumanGroundClearance";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanFootPivot } from "../foot-support/prepareHumanFootPivot";
 import { prepareHumanLegReader } from "../limb-swivel/prepareHumanLegReader";
 import { SIDES } from "../reference-frames/SIDES";
@@ -136,9 +135,11 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     );
     if (context.entry.feet[other].planted)
       return flightTakeoffRefusal("feet", feet, "the opposite foot must already be free", context.offset + start);
-    if (support?.support.kind !== "ground")
-      return flightTakeoffRefusal("base", support?.support.kind, "the bearing foot needs a level ground support", context.offset + start);
-    return prepareHumanFlightOneFootSupport(context, {
+    if (support?.support.kind !== "ground" && support?.support.kind !== "prop")
+      return flightTakeoffRefusal("base", support?.support.kind, "the bearing foot needs a level support", context.offset + start);
+    const plane: ReturnType<typeof fixedFlightSurface> = fixedFlightSurface(context, support.support);
+    if (!plane.success) return plane;
+    return withContactWarnings(prepareHumanFlightOneFootSupport(context, {
       type: "takeoff",
       start,
       pivot,
@@ -149,8 +150,9 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
       heel: JUMP_PUSH_HEEL,
       velocity,
       arms,
-      height: support.support.height ?? 0,
-    });
+      height: plane.value,
+      ...(support.support.kind === "prop" ? { on: support.support } : {}),
+    }), plane);
   }
 
   // A countermovement lowers for longer than it propels (`JUMP_PUSH_DESCENT`).
@@ -159,12 +161,12 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   const bottom: number = start + descent;
   const { body }: IAutoMovieMotionHumanActionContext = context;
   const entry: IAutoMovieMotionHumanPosture = humanBeneathPosed(context.entry.pose, context.entry.posture);
-  const leftReading = prepareFoot("left");
+  const leftReading: ReturnType<typeof prepareFoot> = prepareFoot("left");
   if (!leftReading.success) return leftReading;
-  const rightReading = prepareFoot("right");
-  if (!rightReading.success) return rightReading;
-  const left = leftReading.value;
-  const right = rightReading.value;
+  const rightReading: ReturnType<typeof prepareFoot> = prepareFoot("right");
+  if (!rightReading.success) return withContactWarnings(rightReading, leftReading);
+  const left: IFlightTakeoffPushFoot = leftReading.value;
+  const right: IFlightTakeoffPushFoot = rightReading.value;
   const shorten: ReturnType<typeof prepareHumanPostureShort> =
     prepareHumanPostureShort(body);
   const hips: ReturnType<ReturnType<typeof prepareHipJoints>> = prepareHipJoints(body)(
@@ -333,7 +335,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     events: [{ name: "takeoff", time: end }],
     ends: { kind: "airborne" },
   });
-  return { success: true, value };
+  return withContactWarnings({ success: true, value }, leftReading, rightReading);
 
   function prepareFoot(side: AutoMovieHumanSide): IAutoMovieResult<IFlightTakeoffPushFoot, IAutoMovieMotionError, null> {
     const support: ReturnType<typeof AutoMovieMotionHumanEntry.support> = AutoMovieMotionHumanEntry.support(
@@ -349,12 +351,13 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     // The push leaves whatever level ground the foot bears on, a platform as
     // the floor: its stated height, or its level frame, under the ball.
     const bearing: IAutoMovieMotionHumanContactWindow.ISupport | undefined = support?.support;
-    if (bearing?.kind !== "ground")
-      return flightTakeoffRefusal("base", bearing?.kind, "both feet must start flat on a level ground support", context.offset + start, contact);
-    const plane: IAutoMovieRigidTransform = prepareHumanGroundFrame(bearing);
-    if (!isLevelFlightSupport(plane) || !isLevelFlightSupport({ position: contact, rotation: flat.rotation }) ||
-        Math.abs(prepareHumanGroundClearance(plane)(contact)) > AutoMovieEngineFilmTolerance.SITE)
-      return flightTakeoffRefusal("base", bearing.kind, "both feet must start flat on the level ground support they bear on", context.offset + start, contact);
+    if (bearing?.kind !== "ground" && bearing?.kind !== "prop")
+      return flightTakeoffRefusal("base", bearing?.kind, "both feet must start flat on a level support", context.offset + start, contact);
+    const plane: ReturnType<typeof fixedFlightSurface> = fixedFlightSurface(context, bearing);
+    if (!plane.success) return plane;
+    if (!isLevelFlightSupport({ position: contact, rotation: flat.rotation }) ||
+        Math.abs(contact.y - plane.value) > AutoMovieEngineFilmTolerance.SITE)
+      return withContactWarnings(flightTakeoffRefusal("base", bearing.kind, "both feet must start flat on the level support they bear on", context.offset + start, contact), plane);
     const heading: number = humanFootHeading(flat.rotation);
     const turn: ReturnType<ReturnType<typeof prepareHumanFootPivot>> = prepareHumanFootPivot(body, side, "ball")(
       contact,
@@ -366,7 +369,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
       flat.rotation,
       true,
     );
-    return { success: true, value: {
+    return { ...plane, value: {
       support: bearing,
       flat,
       lift: turn(-JUMP_PUSH_HEEL).ankle.y - flat.ankle.y,

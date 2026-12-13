@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanContactWindowPropSupport,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
@@ -13,4 +14,5 @@ export interface IFlightLanding {
   speed: number;
   feet: Readonly<Record<AutoMovieHumanSide, IFlightLandingFoot>>;
   depth?: number;
+  on?: IAutoMovieMotionHumanContactWindowPropSupport;
 }

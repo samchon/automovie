@@ -8,9 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { positive } from "./positive";
+import { fixedFlightSurface } from "./fixedFlightSurface";
 
 /**
  * The take-off velocity of a ballistic flight from one point to another,
@@ -32,13 +34,13 @@ export function flightSolve(
         "a flight between two points is fixed by its apex or by its time, and exactly one must be given",
       fix: "give either apex or duration",
     });
-  const origin: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.start })(0);
+  const origin: IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> =
+    departure();
   if (!origin.success) return origin;
   const destination: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: props.end })(0);
   if (!destination.success) return withContactWarnings(destination, origin);
-  const from: IAutoMovieVector3 = origin.value.position;
+  const from: IAutoMovieVector3 = origin.value;
   const to: IAutoMovieVector3 = destination.value.position;
   const g: number = AutoMovieEngineGravity.STANDARD;
   const rise: number = to.y - from.y;
@@ -78,4 +80,25 @@ export function flightSolve(
     duration,
   };
   return withContactWarnings({ success: true, value }, origin, destination);
+
+  function departure(): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+    if (props.start !== "support") {
+      const frame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
+        AutoMovieMotionHumanFrame.prepareAt(context, { target: props.start })(0);
+      return frame.success ? { ...frame, value: frame.value.position } : frame;
+    }
+    const left: ReturnType<typeof AutoMovieMotionHumanEntry.support> =
+      AutoMovieMotionHumanEntry.support(context, "leftFoot");
+    if (left === null || (left.support.kind !== "ground" && left.support.kind !== "prop"))
+      return refuseHumanMotion({
+        kind: "base", axis: "support", value: left?.support.kind,
+        reason: "the flight has no fixed departure surface",
+        fix: "stand on the ground or a stationary fixture before taking off",
+      }, context.offset);
+    const plane: ReturnType<typeof fixedFlightSurface> =
+      fixedFlightSurface(context, left.support);
+    return plane.success
+      ? { ...plane, value: { ...context.entry.posture.root, y: plane.value } }
+      : plane;
+  }
 }

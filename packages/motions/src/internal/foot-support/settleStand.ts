@@ -45,10 +45,18 @@ export function settleStand(
   );
   const sway: number =
     context.params.sway ?? STAND_SWAY * humanSkillSway(context.skill);
-  const left: IAutoMovieMotionHumanContactWindow.ISupport =
-    humanSupportFrameContact(context, "leftFoot");
-  const right: IAutoMovieMotionHumanContactWindow.ISupport =
-    humanSupportFrameContact(context, "rightFoot");
+  // The prop root carries the tracks. A continuing plant still bears on
+  // its own site, whose height may differ from that root's on a table.
+  function bearing(part: "leftFoot" | "rightFoot"): IAutoMovieMotionHumanContactWindow.ISupport {
+    const support: IAutoMovieMotionHumanContactWindow.ISupport =
+      humanSupportFrameContact(context, part);
+    const prop: string | undefined = context.params.on?.prop;
+    return prop === undefined || (support.kind === "prop" && support.subject === prop)
+      ? support
+      : { kind: "prop", subject: prop };
+  }
+  const left: IAutoMovieMotionHumanContactWindow.ISupport = bearing("leftFoot");
+  const right: IAutoMovieMotionHumanContactWindow.ISupport = bearing("rightFoot");
   const arms: ReturnType<ReturnType<typeof prepareStandClearArms>> = prepareStandClearArms(context.body)([
     prepareWriteStandFeet(context.body)(feet)(
       { root: middle, yaw, pitch: 0, roll: 0, joints: upright.joints, limbs: {} } satisfies IAutoMovieMotionHumanPosture,

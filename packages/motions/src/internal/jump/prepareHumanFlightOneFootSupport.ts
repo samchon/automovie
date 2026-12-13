@@ -16,6 +16,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindowGround,
+  IAutoMovieMotionHumanContactWindowPropSupport,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
@@ -318,7 +319,7 @@ export function prepareHumanFlightOneFootSupport(
       read: (): IAutoMovieMotionHumanPosture => lifted,
     });
   }
-  const support: IAutoMovieMotionHumanContactWindowGround = {
+  const support: IAutoMovieMotionHumanContactWindowGround | IAutoMovieMotionHumanContactWindowPropSupport = props.on ?? {
     kind: "ground",
     height,
   };

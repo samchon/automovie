@@ -4,11 +4,13 @@ import { test } from "vitest";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -22,6 +24,52 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { prepareSprintStart } from "./prepareSprintStart";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
+
+// Valamatos et al. (2022), section 4.1.2, report 16.2 cm for women
+// and 22.9 cm for men from the starting line to the centre of mass.
+test.each([
+  ["f-average", 0.162],
+  ["m-average", 0.229],
+] as const)(
+  "holds %s at the measured distance behind the line from set to gun",
+  async (name: "f-average" | "m-average", expected: number): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
+    const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAthletics.IParams> =
+      motionActionContext<IAutoMovieMotionHumanAthletics.IParams>(body, {
+        hold: 0.7,
+      });
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      prepareSprintStart(context),
+    );
+    const set: number | undefined = plan.events.find(
+      (event: (typeof plan.events)[number]): boolean => event.name === "set",
+    )?.time;
+    const gun: number | undefined = plan.events.find(
+      (event: (typeof plan.events)[number]): boolean => event.name === "gun",
+    )?.time;
+    assert.ok(set !== undefined && gun !== undefined && gun > set);
+    const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+      AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+    const display: ReturnType<typeof motionActionContext.prepareDisplay> =
+      motionActionContext.prepareDisplay(body);
+    const centre: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+      body.massModel,
+    );
+    // At the origin facing +Z the line is one foot length ahead.
+    for (const time of [set, (set + gun) / 2, gun]) {
+      const bones: IAutoMovieResolvedBones = display(
+        read(time, [], undefined, context.entry.posture),
+      ).bones;
+      const distance: number = body.measure.footLength - centre(bones).z;
+      assert.ok(
+        Math.abs(distance - expected) <= AutoMovieEngineFilmTolerance.REFINEMENT,
+        `${name} at ${time} s: ${distance} m behind the line, expected ${expected} m`,
+      );
+    }
+  },
+);
 
 test("prepares the sprint set with four load-bearing contacts through the gun", async () => {
   const body = await humanFixtureBody("m-average");

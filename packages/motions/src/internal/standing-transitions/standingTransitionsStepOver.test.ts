@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeKerb, type AutoMovieArchetype } from "@automovie/archetypes";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionParams,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
@@ -11,13 +12,12 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
-import { captureRefusal } from "../test/motions/captureRefusal";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { standingTransitionsStepOver } from "./standingTransitionsStepOver";
 import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 /** A crossing with its expected first foot and clock scale. */
@@ -144,14 +144,11 @@ describe("standingTransitionsStepOver", async () => {
         fixed: true,
       },
     );
-    const refused: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        standingTransitionsStepOver(
-          motionActionContext(body, { obstacle: "kerb" }, { props: [far] }),
-        ),
+    const refused: IAutoMovieMotionError = readMotionFinding(
+      standingTransitionsStepOver(
+        motionActionContext(body, { obstacle: "kerb" }, { props: [far] }),
+      ),
     );
-    assert.ok(refused);
     assert.equal(refused.kind, "reach");
     assert.equal(refused.axis, "obstacle");
   });

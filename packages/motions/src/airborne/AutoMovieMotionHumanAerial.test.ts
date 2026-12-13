@@ -4,7 +4,9 @@ import { nclose } from "@automovie/config";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindowPropSupport,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -19,6 +21,63 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+
+describe("flight from and onto a raised surface", (): void => {
+  const on: IAutoMovieMotionHumanContactWindowPropSupport =
+    { kind: "prop", subject: "box", point: "top" };
+  const box: IAutoMovieMotionHumanProp = {
+    subject: "box",
+    fixed: true,
+    frame: {
+      position: { x: 0, y: 0.1, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+    points: { top: { point: { x: 0, y: 0.3, z: 0 }, normal: { x: 0, y: 1, z: 0 } } },
+  };
+  const entry: motionActionContext.IOptions = {
+    at: { x: 0, y: 0.4, z: 0 },
+    props: [box],
+  };
+
+  test("takes off from the fixture bearing both soles", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanAerial.jump(motionActionContext(body, { apex: 0.25, push: 0.5 }, {
+        ...entry,
+        supports: [
+          { part: "leftFoot", kind: "plant", support: on },
+          { part: "rightFoot", kind: "plant", support: on },
+        ],
+      })),
+    );
+    assert.deepEqual(plan.contacts.map((contact: (typeof plan.contacts)[number]): typeof contact.support => contact.support), [on, on, on, on]);
+    assert.equal(plan.ends?.kind, "airborne");
+  });
+
+  test("touches the raised surface and refuses a floor or moving support at that height", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const airborne: motionActionContext.IOptions = {
+      ...entry,
+      base: { kind: "airborne" },
+      supports: [],
+      velocity: { x: 0, y: -0.8, z: 0 },
+    };
+    const landed: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanAerial.land(motionActionContext(body, { recover: 0.6, on }, airborne)),
+    );
+    assert.deepEqual(landed.contacts.map((contact: (typeof landed.contacts)[number]): typeof contact.support => contact.support), [on, on]);
+    assert.equal(landed.ends?.kind, "standing");
+    assert.equal(readMotionFinding(AutoMovieMotionHumanAerial.land(
+      motionActionContext(body, { recover: 0.6 }, airborne),
+    )).path, "target");
+    assert.equal(readMotionFinding(AutoMovieMotionHumanAerial.land(
+      motionActionContext(body, { recover: 0.6, on }, {
+        ...airborne,
+        props: [{ ...box, fixed: false }],
+      }),
+    )).path, "support");
+  });
+});
 
 describe("sport canopy descent plan", () => {
   /**

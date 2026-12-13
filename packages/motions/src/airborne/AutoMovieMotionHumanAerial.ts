@@ -73,6 +73,9 @@ export namespace AutoMovieMotionHumanAerial {
 
   /** A landing from an airborne entry. */
   export interface ILand {
+    /** A fixed fixture and optional site under the landing feet. */
+    on?: IAutoMovieMotionHumanFlight.ILand["on"];
+
     /** The feet that touch; both together when absent. */
     feet?: "both" | AutoMovieHumanSide;
 
@@ -245,7 +248,7 @@ export namespace AutoMovieMotionHumanAerial {
    * Absorb a landing from the air and rise to stand.
    *
    * Enter airborne, as {@link jump} and {@link salto} end, with the soles, or
-   * the balls with the heels raised, at the floor. The feet touch at the
+   * the balls with the heels raised, at the floor or named fixture. The feet touch at the
    * decisive `touchdown`, any raised heel lowers onto the floor, the knees take the
    * incoming speed and the body rises to stand by `stood`, `recover` seconds
    * later (scaled by the manner's tempo). The feet stay planted.
@@ -269,6 +272,7 @@ export namespace AutoMovieMotionHumanAerial {
         time: "start",
         end: "end",
         feet: context.params.feet ?? "both",
+        ...(context.params.on === undefined ? {} : { on: context.params.on }),
         ...(context.params.depth === undefined
           ? {}
           : { depth: context.params.depth }),
@@ -297,7 +301,7 @@ export namespace AutoMovieMotionHumanAerial {
       ...(to === undefined
         ? { start: { type: "root" }, end: { type: "root" } }
         : {
-            start: { type: "surface", under: context.entry.posture.root },
+            start: "support",
             end: to,
           }),
       apex: context.params.apex,
