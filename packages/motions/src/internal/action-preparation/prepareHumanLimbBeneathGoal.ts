@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -8,9 +8,8 @@ import type {
 
 import { prepareReadPreparedLimbFrame } from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
 import type { IHumanLimbBeneath } from "../reach-placement/IHumanLimbBeneath";
-import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { prepareDirectPostureBones } from "../body-kinematics/prepareDirectPostureBones";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import { prepareFrameHumanBone } from "./prepareFrameHumanBone";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 
 /**
@@ -28,14 +27,14 @@ export function prepareHumanLimbBeneathGoal(
     const effector: AutoMovieHumanoidBone =
       context.body.chains[beneath.limb]!.chain.effector;
     const observe: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(context);
-    const assemble: ReturnType<typeof prepareAssembleHumanPosture> = prepareAssembleHumanPosture(context.body);
-    const frame: ReturnType<typeof prepareFrameHumanBone> =
-      prepareFrameHumanBone(context.body, effector);
+    const frame: ReturnType<typeof prepareDirectPostureBones> =
+      prepareDirectPostureBones(context.body, [effector]);
+    const index: number = AutoMovieEngineBoneIndex[effector];
     return (t: number): Goal => {
       const observed: ReturnType<typeof observe> = observe(t);
       if (!observed.success) return observed;
       const end: IAutoMovieRigidTransform =
-        frame(context.body.poseResolution.read(assemble(observed.value).pose));
+        AutoMovieEngineRigidTransform.bone(frame(observed.value)[index]!);
       return { ...observed, value: {
         point: end.position,
         rotation: end.rotation,
