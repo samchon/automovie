@@ -53,6 +53,7 @@ import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareKneelBalance } from "./prepareKneelBalance";
 import { prepareKneelClock } from "./prepareKneelClock";
 import { prepareKneelPhases } from "./prepareKneelPhases";
+import { prepareKneelSwingArm } from "./prepareKneelSwingArm";
 import { prepareKneelWrite } from "./prepareKneelWrite";
 import { solveKneelKeys } from "./solveKneelKeys";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
@@ -379,6 +380,17 @@ export function planKneel(
       duration,
     });
     handParts.push(...sides.map(hand), ...sides.map(open));
+  }
+  if (kind === "one" && context.entry.holds[k] === undefined && !sides.includes(k)) {
+    const swingArm: IAutoMovieMotionHumanPrimitive | undefined = prepareKneelSwingArm(
+      k,
+      context.entry.posture,
+      clock.time(phases[1]!.name),
+      clock.time("settled"),
+      next === undefined ? undefined : clock.time(next.name),
+      duration,
+    );
+    if (swingArm !== undefined) handParts.push(swingArm);
   }
   const contacts: IAutoMovieMotionHumanContactWindow[] = kneelContacts(
     context,
