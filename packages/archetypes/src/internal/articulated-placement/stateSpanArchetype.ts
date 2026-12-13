@@ -16,18 +16,24 @@ export function stateSpanArchetype(
   span: AutoMovieArchetypeSpan.ISpan,
   parts: readonly IAutoMovieModelPart[],
   affordances: readonly IAutoMovieAffordance[],
+  partIndices?: ReadonlyMap<string, number>,
+  affordanceIndices?: ReadonlyMap<string, number>,
 ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeSpan.IState> {
   const anchoredStart = locateSpanArchetype(
     archetype,
     span.from,
     parts,
     affordances,
+    partIndices,
+    affordanceIndices,
   );
   const anchoredEnd = locateSpanArchetype(
     archetype,
     span.to,
     parts,
     affordances,
+    partIndices,
+    affordanceIndices,
   );
   const fromExtension = overhang(archetype, span.id, span.from);
   const toExtension = overhang(archetype, span.id, span.to);

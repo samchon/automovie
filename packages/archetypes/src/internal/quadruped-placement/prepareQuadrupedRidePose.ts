@@ -581,10 +581,13 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
                   if (distance > input.reach.maximum + input.margin ||
                       distance < input.reach.minimum - input.margin) return undefined;
                 }
+                const endpoint: IAutoMovieVector3 = z === undefined
+                  ? short(target, shoulder, coordinateScale)
+                  : { ...target.endpoint, z: target.endpoint.z + (z - input.target.z) };
+                if (prepared.trySolve !== undefined)
+                  return prepared.trySolve(shoulder, endpoint);
                 try {
-                  return prepared.solve(shoulder, z === undefined ? short(target, shoulder, coordinateScale) : {
-                    ...target.endpoint, z: target.endpoint.z + (z - input.target.z),
-                  });
+                  return prepared.solve(shoulder, endpoint);
                 } catch (error) {
                   if (error instanceof RangeError) return undefined;
                   throw error;

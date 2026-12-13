@@ -24,12 +24,17 @@ export function preparePoseArchetype<Id extends string>(
     "archetype" | "parts" | "affordances" | "spans"
   >,
   reusedSpans?: AutoMovieArchetypeSpan.Pose,
+  restTravels?: ReadonlyMap<string, number>,
 ): IPreparedArchetypePose<Id> {
   const articulate: AutoMovieArchetypeArticulation.IPreparedPose =
-    preparePoseArticulationArchetype(props.archetype, {
-      parts: props.parts,
-      affordances: props.affordances,
-    });
+    preparePoseArticulationArchetype(
+      props.archetype,
+      {
+        parts: props.parts,
+        affordances: props.affordances,
+      },
+      restTravels,
+    );
   const hasSpans: boolean = props.spans.length !== 0;
   const poseSpans = hasSpans
     ? (reusedSpans ?? preparePoseSpanArchetype(props.archetype, props.spans, props.parts))

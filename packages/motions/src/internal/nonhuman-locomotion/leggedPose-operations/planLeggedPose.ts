@@ -614,6 +614,27 @@ export function planLeggedPose<
         position.z + width * Math.sin(heading * RADIANS),
       );
     }));
+  let unevenGround: boolean = false;
+  if (ground !== undefined) {
+    if (ground.normal !== undefined || ground.sample !== undefined) {
+      unevenGround = true;
+    } else {
+      let refY: number | undefined;
+      for (let k: number = 0; k < limbs.length && !unevenGround; ++k) {
+        const stances = limbs[k]!.stride.stances;
+        const row = across![k]!;
+        for (let i: number = 0; i < stances.length; ++i) {
+          const y: number = stances[i]!.position.y;
+          const acrossY: number = row[i]!;
+          if (refY === undefined) refY = y;
+          if (y !== refY || acrossY !== refY) {
+            unevenGround = true;
+            break;
+          }
+        }
+      }
+    }
+  }
   const fitted: ReturnType<
     typeof AutoMovieEngineMotionGroundFit.preparePlacement
   > | null =
@@ -1409,7 +1430,7 @@ export function planLeggedPose<
           rotation: tip.rotation,
         };
       }
-      const fitted: ReturnType<typeof prepareLeggedFittedArticulation> = prepareLeggedFittedArticulation({
+          const fitted: ReturnType<typeof prepareLeggedFittedArticulation> = prepareLeggedFittedArticulation({
         times,
         rates: stanceRates(limb.stride.stances),
         fit: (t: number): readonly IAutoMovieQuaternion[] => {
@@ -1425,7 +1446,7 @@ export function planLeggedPose<
           // On uneven terrain, a planted limb can change which elbow
           // branch closes as the opposite foot crosses a step. Use the
           // same neutral reference throughout its support interval.
-          if (ground === undefined || !supporting || close === null) {
+          if (!unevenGround || !supporting || close === null) {
             const shown: IAutoMovieRigidTransform = readSole(t, candidate);
             if (AutoMovieEngineVector3.distance(shown.position, goal.target) <= keyTolerance &&
                 readLeggedAttitudeDegrees(shown.rotation, goal.rotation) <= AutoMovieEngineFilmTolerance.SITE_ATTITUDE)

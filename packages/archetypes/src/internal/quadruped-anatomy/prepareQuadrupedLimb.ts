@@ -153,19 +153,116 @@ export function prepareQuadrupedLimb(
   }
 
   /**
-   * Accept binary64 sagittal noise without projecting an input point.
+   * Non-throwing sagittal plane check for feasibility search loops.
    */
-  function admit(point: IAutoMovieVector3): void {
+  function isAdmitted(point: IAutoMovieVector3): boolean {
     const scale: number = Math.max(
       sourceScale,
       Math.abs(point.x),
       Math.abs(point.y),
       Math.abs(point.z),
     );
-    if (Math.abs(point.x - plane) > 64 * Number.EPSILON * scale)
+    return Math.abs(point.x - plane) <= 64 * Number.EPSILON * scale;
+  }
+
+  /**
+   * Accept binary64 sagittal noise without projecting an input point.
+   */
+  function admit(point: IAutoMovieVector3): void {
+    if (!isAdmitted(point))
       throw new RangeError(
         "Quadruped goals must remain in the actual sagittal plane",
       );
+  }
+
+  /**
+   * Non-throwing triangle fit for search loops: returns `undefined` instead of
+   * allocating a `RangeError` stack trace on out-of-band candidates.
+   */
+  function tryFit(
+    root: IAutoMovieVector3,
+    goal: IAutoMovieVector3,
+    lower: IQuadrupedLimbPiece,
+    oriented: boolean,
+    supportPlane: boolean = false,
+  ): IAutoMovieVector3[] | undefined {
+    if (!isAdmitted(root)) return undefined;
+    if (supportPlane && goal.x !== root.x) {
+      try {
+        return solveQuadrupedSupportPlane(
+          root,
+          goal,
+          (planar: IAutoMovieVector3): IAutoMovieVector3[] => {
+            const inner: IAutoMovieVector3[] | undefined = tryFit(root, planar, lower, oriented);
+            if (inner === undefined) throw new RangeError("unreachable");
+            return inner;
+          },
+        );
+      } catch (error) {
+        if (error instanceof RangeError) return undefined;
+        throw error;
+      }
+    }
+    if (!isAdmitted(goal)) return undefined;
+    const dy: number = goal.y - root.y;
+    const dz: number = goal.z - root.z;
+    const distance: number = Math.hypot(dy, dz);
+    if (distance <= 0 || distance < lower.minimum || distance > lower.maximum)
+      return undefined;
+    const lowerLen: number = lower.lower;
+    if (distance <= Math.abs(a - lowerLen) || distance >= a + lowerLen)
+      return undefined;
+    const cosine: number =
+      (a * a + distance * distance - lowerLen * lowerLen) / (2 * a * distance);
+    if (!(cosine >= -1 && cosine <= 1)) return undefined;
+    const upper: number = Math.atan2(dz, -dy) + branch * Math.acos(cosine);
+    const elbow: IAutoMovieVector3 = {
+      x: root.x,
+      y: root.y - a * Math.cos(upper),
+      z: root.z + a * Math.sin(upper),
+    };
+    const lowerDistance: number = Math.hypot(
+      goal.y - elbow.y,
+      goal.z - elbow.z,
+    );
+    if (lowerDistance <= 0) return undefined;
+    const middle: number =
+      Math.atan2(goal.z - elbow.z, elbow.y - goal.y) - lower.offset;
+    const wrist: IAutoMovieVector3 = {
+      x: root.x,
+      y: elbow.y - b * Math.cos(middle),
+      z: elbow.z + b * Math.sin(middle),
+    };
+    const ankle: IAutoMovieVector3 = oriented
+      ? { ...goal }
+      : {
+          x: root.x,
+          y: wrist.y - c * Math.cos(middle + lower.bend),
+          z: wrist.z + c * Math.sin(middle + lower.bend),
+        };
+    return [{ ...root }, elbow, wrist, ankle];
+  }
+
+  /**
+   * Non-throwing check that all four actual lengths are preserved.
+   */
+  function lengthsValid(solved: readonly IAutoMovieVector3[]): boolean {
+    for (let index: number = 0; index < 4; index++) {
+      const dx: number = solved[index + 1]!.x - solved[index]!.x;
+      const dy: number = solved[index + 1]!.y - solved[index]!.y;
+      const dz: number = solved[index + 1]!.z - solved[index]!.z;
+      const sq: number = dx * dx + dy * dy + dz * dz;
+      const length: number =
+        sq > 0 && Number.isFinite(sq) ? Math.sqrt(sq) : Math.hypot(dx, dy, dz);
+      const expected: number = lengths[index]!;
+      if (
+        length <= 0 ||
+        Math.abs(length - expected) >
+          64 * Number.EPSILON * (length > expected ? length : expected)
+      )
+        return false;
+    }
+    return true;
   }
 
   /**
@@ -354,6 +451,19 @@ export function prepareQuadrupedLimb(
               ...fit(root, target(endpoint), fold, lower, solve, true, supportPlane),
               { ...endpoint },
             ]);
+          },
+          trySolve: (root: IAutoMovieVector3, endpoint: IAutoMovieVector3): IAutoMovieVector3[] | undefined => {
+            if (!supportPlane && !isAdmitted(endpoint)) return undefined;
+            const goal: IAutoMovieVector3 = {
+              x: endpoint.x - terminal.x,
+              y: endpoint.y - terminal.y,
+              z: endpoint.z - terminal.z,
+            };
+            if (!supportPlane && !isAdmitted(goal)) return undefined;
+            const chain4: IAutoMovieVector3[] | undefined = tryFit(root, goal, lower, true, supportPlane);
+            if (chain4 === undefined) return undefined;
+            chain4.push({ ...endpoint });
+            return lengthsValid(chain4) ? chain4 : undefined;
           },
         };
         if (fold === 0) stance = prepared;

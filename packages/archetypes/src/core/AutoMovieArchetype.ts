@@ -481,17 +481,30 @@ export class AutoMovieArchetype<
   ): AutoMovieArchetype<Id, Dimension, Physical> {
     const reposedProps = reposeArchetype(this.#rest, parts, frames);
     const sameOrder: boolean =
-      this.#pose.spans !== undefined &&
       parts.length === this.#rest.parts.length &&
       parts.every(
         (part: IAutoMovieModelPart, index: number): boolean =>
           part.id === this.#rest.parts[index]!.id,
       );
+    let zeroRestTravels: ReadonlyMap<string, number> | undefined;
+    if (sameOrder && Object.keys(this.#state).length === 0) {
+      let allZero: boolean = true;
+      for (const value of this.#travels.values()) {
+        if (value !== 0) {
+          allZero = false;
+          break;
+        }
+      }
+      if (allZero) zeroRestTravels = this.#travels;
+    }
+    const reusedSpans = sameOrder ? this.#pose.spans : undefined;
     return new AutoMovieArchetype<Id, Dimension, Physical>(
       reposedProps,
       {},
       this.#readShapes,
-      sameOrder ? preparePoseArchetype(reposedProps, this.#pose.spans) : undefined,
+      reusedSpans !== undefined || zeroRestTravels !== undefined
+        ? preparePoseArchetype(reposedProps, reusedSpans, zeroRestTravels)
+        : undefined,
     );
   }
 

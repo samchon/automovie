@@ -18,6 +18,7 @@ const EMPTY_TRAVELS: ReadonlyMap<string, number> = new Map();
 export function preparePoseArticulationArchetype(
   archetype: string,
   rest: AutoMovieArchetypeArticulation.IPosed,
+  restTravels?: ReadonlyMap<string, number>,
 ): AutoMovieArchetypeArticulation.IPreparedPose {
   const hasArticulations: boolean = rest.affordances.some(
     (contact: IAutoMovieAffordance): boolean =>
@@ -61,20 +62,56 @@ export function preparePoseArticulationArchetype(
     };
     return Object.assign(pose, { project });
   }
-  const model = prepareModelArticulation(archetype, rest);
   const upright: IAutoMovieTransform = AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 });
-  const partsAtRest = rest.parts.map((part) => {
-    const owner: number | undefined = model.partOwners.get(part.id)?.place;
-    return {
-      part,
-      owner,
-      frame:
-        owner === undefined
-          ? undefined
-          : (part.transform ?? upright),
+  let prepared:
+    | {
+        readonly model: ReturnType<typeof prepareModelArticulation>;
+        readonly partsAtRest: readonly {
+          readonly part: IAutoMovieModelPart;
+          readonly owner: number | undefined;
+          readonly frame: IAutoMovieTransform | undefined;
+        }[];
+        readonly project: AutoMovieArchetypeArticulation.Project;
+      }
+    | undefined;
+  function ensurePrepared() {
+    if (prepared !== undefined) return prepared;
+    const model = prepareModelArticulation(archetype, rest);
+    const partsAtRest = rest.parts.map((part) => {
+      const owner: number | undefined = model.partOwners.get(part.id)?.place;
+      return {
+        part,
+        owner,
+        frame:
+          owner === undefined
+            ? undefined
+            : (part.transform ?? upright),
+      };
+    });
+    prepared = {
+      model,
+      partsAtRest,
+      project: prepareProjectionArticulation(rest, model),
     };
-  });
+    return prepared;
+  }
+  // On initial construction (`restTravels === undefined`), build eagerly so
+  // invalid articulation graphs fail immediately; on an already-admitted
+  // `reposed()` model whose rest travels are all zero, defer until non-rest
+  // articulation or projection is actually requested.
+  if (restTravels === undefined) ensurePrepared();
   const pose = (state: ReadonlyMap<string, number>): AutoMovieArchetype.IAdmission<AutoMovieArchetypeArticulation.IResult> => {
+    if (state.size === 0 && restTravels !== undefined) {
+      return {
+        success: true,
+        value: {
+          parts: [...rest.parts],
+          affordances: [...rest.affordances],
+          travels: restTravels,
+        },
+      };
+    }
+    const { model, partsAtRest } = ensurePrepared();
     const result = model.project(state);
     if (!result.success) return result;
     const selected: IArticulationPosedState = result.value;
@@ -98,7 +135,7 @@ export function preparePoseArticulationArchetype(
     );
     return { success: true, value: { parts, affordances, travels: selected.travels } };
   };
-  return Object.assign(pose, {
-    project: prepareProjectionArticulation(rest, model),
-  });
+  const project: AutoMovieArchetypeArticulation.Project = (state) =>
+    ensurePrepared().project(state);
+  return Object.assign(pose, { project });
 }

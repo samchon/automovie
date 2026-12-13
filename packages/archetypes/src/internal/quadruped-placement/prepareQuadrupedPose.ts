@@ -18,6 +18,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import { prepareResolveArchetypeSpanParts } from "../articulated-placement/prepareResolveArchetypeSpanParts";
+import { stateSpanArchetype } from "../articulated-placement/stateSpanArchetype";
 import { skinnedArchetypePart } from "../model-assembly/skinnedArchetypePart";
 import type { IQuadrupedBarrelBar } from "../quadruped-anatomy/IQuadrupedBarrelBar";
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
@@ -137,6 +138,14 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
           (binding: IPrepareQuadrupedPoseBinding): boolean => !limbParts.has(binding.part.id),
         )
       : bindings;
+  const spanPartIndices: Map<string, number> = new Map();
+  const spanAffordanceIndices: Map<string, number> = new Map();
+  if (spans.length !== 0) {
+    for (let i: number = 0; i < selected.length; ++i)
+      spanPartIndices.set(selected[i]!.part.id, i);
+    for (let i: number = 0; i < source.affordances.length; ++i)
+      spanAffordanceIndices.set(source.affordances[i]!.id, i);
+  }
   const body: readonly number[] = selected.flatMap(
     (binding: IPrepareQuadrupedPoseBinding, index: number): number[] =>
       limbParts.has(binding.part.id) ? [] : [index],
@@ -333,7 +342,14 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
       (
         span: AutoMovieArchetypeSpan.ISpan,
         parts: readonly IAutoMovieModelPart[],
-      ) => AutoMovieArchetypeSpan.state(source.archetype, span, parts, affordances),
+      ) => stateSpanArchetype(
+        source.archetype,
+        span,
+        parts,
+        affordances,
+        spanPartIndices,
+        spanAffordanceIndices,
+      ),
     )).parts;
     let lowest: number = Infinity;
     for (let index: number = 0; index < body.length; ++index) {

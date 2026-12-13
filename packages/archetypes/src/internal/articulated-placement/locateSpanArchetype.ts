@@ -15,11 +15,19 @@ export function locateSpanArchetype(
   end: AutoMovieArchetypeSpan.IEnd,
   parts: readonly IAutoMovieModelPart[],
   affordances: readonly IAutoMovieAffordance[],
+  partIndices?: ReadonlyMap<string, number>,
+  affordanceIndices?: ReadonlyMap<string, number>,
 ): AutoMovieArchetype.IAdmission<IAutoMovieVector3> {
   if (end.affordance !== undefined) {
-    const found: IAutoMovieAffordance | undefined = affordances.find(
-      (a: IAutoMovieAffordance): boolean => a.id === end.affordance,
-    );
+    const hinted: number | undefined = affordanceIndices?.get(end.affordance);
+    const candidate: IAutoMovieAffordance | undefined =
+      hinted === undefined ? undefined : affordances[hinted];
+    const found: IAutoMovieAffordance | undefined =
+      candidate !== undefined && candidate.id === end.affordance
+        ? candidate
+        : affordances.find(
+            (a: IAutoMovieAffordance): boolean => a.id === end.affordance,
+          );
     if (found === undefined)
       return refuseArchetypeOperation({
         kind: "affordance",
@@ -35,9 +43,15 @@ export function locateSpanArchetype(
       });
     return { success: true, value: { ...found.frame.translation } };
   }
-  const part: IAutoMovieModelPart | undefined = parts.find(
-    (p: IAutoMovieModelPart): boolean => p.id === end.part,
-  );
+  const hintedPart: number | undefined = partIndices?.get(end.part);
+  const candidatePart: IAutoMovieModelPart | undefined =
+    hintedPart === undefined ? undefined : parts[hintedPart];
+  const part: IAutoMovieModelPart | undefined =
+    candidatePart !== undefined && candidatePart.id === end.part
+      ? candidatePart
+      : parts.find(
+          (p: IAutoMovieModelPart): boolean => p.id === end.part,
+        );
   if (part === undefined)
     return refuseArchetypeOperation({
       kind: "parameter",
