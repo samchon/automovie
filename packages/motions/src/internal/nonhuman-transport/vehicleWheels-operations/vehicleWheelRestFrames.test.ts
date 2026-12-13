@@ -59,4 +59,7 @@ test("returns articulated rest frames in the sheet's order after resolving paren
     { x: 3, y: 1, z: 2 },
   ]);
   assert.equal(Math.abs(frames[0]!.rotation.y), 1);
+  const axle = readVehicleWheelRestFrames(entity, ["axle"]);
+  assert.deepEqual(axle, [undefined, frames[1], frames[2]]);
+  assert.deepEqual(readVehicleWheelRestFrames(entity, []), []);
 });

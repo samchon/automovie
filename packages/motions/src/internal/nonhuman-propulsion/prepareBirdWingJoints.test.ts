@@ -57,6 +57,32 @@ function birdEntity(shoulderLimit: number): IAutoMovieEntity<Link> {
 }
 
 describe("prepareBirdWingJoints", () => {
+  test("keeps whole-rig admission when an unbound tip cannot rest at zero", () => {
+    const entity = birdEntity(45);
+    const bones: Bone[] = entity.rig.bones.map((node: Bone): Bone =>
+      node.bone !== "rightTip" ? node : {
+        ...node,
+        joint: {
+          type: "revolute",
+          axis: { x: 0, y: 1, z: 0 },
+          limit: { type: "range", min: 5, max: 60 },
+        },
+      },
+    );
+    const result = prepareBirdWingJoints({ ...entity, rig: { ...entity.rig, bones } }, {
+      mode: "flap",
+      mass: 0.456,
+      span: 0.647,
+      area: 0.064,
+      frequency: 2,
+      amplitude: 60,
+      duty: 0.5,
+      shoulders: { left: "leftShoulder", right: "rightShoulder" },
+    });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ axis }) => axis), ["entity.rig"]);
+  });
+
   test("maps elevation and signed fold channels to bilateral revolute travels", () => {
     const fitted = prepareBirdWingJoints(birdEntity(45), {
       mode: "flapBound",

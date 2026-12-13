@@ -82,6 +82,35 @@ function near(actual: number, expected: number, tolerance: number): boolean {
 }
 
 describe("driveAckermann", () => {
+  test("uses the supplied straight progress without road load when neither pedal moves", () => {
+    let reads: number = 0;
+    let loads: number = 0;
+    const vehicle: typeof CAR.vehicle = {
+      ...CAR.vehicle,
+      accelerator: undefined,
+      brake: undefined,
+      get resistance() {
+        ++loads;
+        return CAR.vehicle.resistance;
+      },
+    };
+    const trajectory: IAutoMovieMotionTrajectory.IPlan = {
+      ...STRAIGHT,
+      at(t: number): IAutoMovieMotionTrajectory.IState {
+        ++reads;
+        return STRAIGHT.at(t);
+      },
+    };
+    const driven = driveAckermann({ ...CAR, trajectory }, vehicle);
+    assert.ok(!("success" in driven));
+    for (const t of [STRAIGHT.end, 0.3, 2, 0.3, 0]) {
+      const state = STRAIGHT.at(t);
+      assert.equal(driven.pose(state, t).travels.rearRightSpin, (state.progress / RADIUS) * DEG);
+    }
+    assert.equal(reads, 0);
+    assert.equal(loads, 0);
+  });
+
   test("holds the steering straight and rolls each wheel s / r on a straight", () => {
     const line = ride(STRAIGHT);
     for (const t of sweep(STRAIGHT)) {

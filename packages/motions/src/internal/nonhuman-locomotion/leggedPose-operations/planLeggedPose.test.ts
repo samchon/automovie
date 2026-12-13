@@ -36,6 +36,37 @@ const SHANK: readonly Link[] = ["knee", "hoof"];
 const SOLE: number = 0.25;
 
 describe("planLeggedPose", () => {
+  test("holds the sole without reading cycle phase when no bob or nod consumes it", () => {
+    const { props } = fixture(entity(1, LEG));
+    const { table } = props.reading;
+    const { cycle } = props.footfalls;
+    let reads: number = 0;
+    const plan = planLeggedPose({
+      ...props,
+      reading: {
+        ...props.reading,
+        table: { ...table, gaits: { walk: { ...table.gaits.walk!, bob: 0 } } },
+      },
+      footfalls: {
+        ...props.footfalls,
+        cycle: {
+          ...cycle,
+          turns(t: number): number {
+            ++reads;
+            return cycle.turns(t);
+          },
+        },
+      },
+    });
+    assert.ok(!("success" in plan), reason(plan));
+    const reader = AutoMovieEngineEntity.prepare(props.entity);
+    for (const t of [1.9375, 0, 1, 1.9375]) {
+      const { x, y, z } = reader.pose(plan.pose(t)).effectors.foot!.position;
+      assert.ok(Math.hypot(x, y, z - 0.25) <= 1e-9);
+    }
+    assert.equal(reads, 0);
+  });
+
   test("lowers the body and its limb mount while retaining the planted sole", () => {
     const plan = planLeggedPose(fixture(entity(1, LEG)).props);
     assert.ok(!("success" in plan), "the support fixture must be admitted");

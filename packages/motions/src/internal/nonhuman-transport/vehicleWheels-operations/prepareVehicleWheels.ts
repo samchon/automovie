@@ -13,6 +13,7 @@ import {
   type IPreparedVehicleRoll,
   type IPreparedVehicleRollDistance,
   type IPreparedVehicleRollGrid,
+  type IPreparedVehicleWheelRolls,
   type IVehicleRollGridInput,
   type IVehicleRollSample,
 } from "../vehicleRoll";
@@ -31,6 +32,8 @@ import { readVehicleWheelRestFrames } from "./readVehicleWheelRestFrames";
  * @param wheels The wheels.
  * @param rear The root's distance ahead of the rear axle, metres.
  * @param trajectory The planned trajectory.
+ * @param sliding Optional slip corrections for each contact.
+ * @param demand Whether the caller also needs the axle centres for steering or support.
  */
 export function prepareVehicleWheels<Link extends string>(
   entity: IAutoMovieEntity<Link>,
@@ -44,27 +47,35 @@ export function prepareVehicleWheels<Link extends string>(
       rolling: (state: IVehicleRollGridInput) => number,
     ) => (state: IVehicleRollGridInput) => number;
   },
+  demand: "spin" | "axles" = "spin",
 ): IPreparedVehicleWheels<Link> {
-  const frames = readVehicleWheelRestFrames(entity);
   const grid: IPreparedVehicleRollGrid = prepareVehicleRollGrid(
     trajectory,
     sliding?.knots,
+    sliding === undefined ? "rolling" : "general",
   );
+  const frames = readVehicleWheelRestFrames(
+    entity,
+    grid.straight && demand === "spin" ? [] : wheels.map(({ spin }) => spin),
+  );
+  const places: Map<Link, number> = new Map();
+  for (const [index, { bone }] of entity.rig.bones.entries()) places.set(bone, index);
+  const shared: IPreparedVehicleWheelRolls | undefined = grid.straight && wheels.length > 0
+    ? prepareVehicleWheelRoll(grid, (): number => 1)
+    : undefined;
+  function tracks(centre: IAutoMovieVector3): IPreparedVehicleWheelRolls {
+    const factor: (state: IVehicleRollGridInput) => number = prepareVehicleWheelFactor(rear, centre);
+    return prepareVehicleWheelRoll(grid, sliding?.factor(centre, factor) ?? factor);
+  }
   // Each wheel's joint, its signed roll and the path it covers.
   const rolling: IRolling<Link>[] = wheels.map(
     (wheel: IAutoMovieVehicle.IWheel<Link>): IRolling<Link> => {
-      const at: number = entity.rig.bones.findIndex(
-        (bone: IAutoMovieEntity<Link>["rig"]["bones"][number]): boolean =>
-          bone.bone === wheel.spin,
-      );
-      const centre = frames[at]!.translation;
-      const rolling = prepareVehicleWheelFactor(rear, centre);
-      const along = sliding?.factor(centre, rolling) ?? rolling;
+      const at: number = places.get(wheel.spin)!;
       return {
         spin: wheel.spin,
         radius: wheel.radius,
         travel: prepareVehicleWheelTravel(entity.rig.bones[at]!.joint),
-        ...prepareVehicleWheelRoll(grid, along),
+        ...(shared ?? tracks(frames[at]!.translation)),
       };
     },
   );
@@ -75,6 +86,7 @@ export function prepareVehicleWheels<Link extends string>(
     )!.roll;
   }
   return {
+    straight: grid.straight,
     frames,
     sample: (
       t: number,

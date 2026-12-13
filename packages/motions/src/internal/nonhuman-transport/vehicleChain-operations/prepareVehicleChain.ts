@@ -65,7 +65,11 @@ export function prepareVehicleChain<Link extends string>(
   )!.joint;
   const start: number = trajectory.knots[0]!;
   const end: number = trajectory.knots.at(-1)!;
-  const edges: number[] = sampleVehicleRollGrid(trajectory.knots);
+  const cornering: boolean = chain.strike !== undefined &&
+    (!rolled.straight || chain.strike <= 0);
+  const edges: number[] = cornering || developments.length > 1
+    ? sampleVehicleRollGrid(trajectory.knots)
+    : [];
   const drivenRoll: IPreparedVehicleRoll = rolled.roll(chain.driven);
   const speed: (t: number) => number = drivenRoll.rate;
 
@@ -78,7 +82,7 @@ export function prepareVehicleChain<Link extends string>(
       target: null,
     }),
   );
-  if (chain.strike !== undefined) {
+  if (cornering && chain.strike !== undefined) {
     const strike: number = chain.strike;
     for (const stretch of findVehicleStretchesAbove(
       (t: number): number => Math.abs(lean(t)) - strike,
@@ -155,7 +159,9 @@ export function prepareVehicleChain<Link extends string>(
   for (const [i, segmentStart] of [start, ...shifts].entries()) {
     const segmentEnd: number = shifts[i] ?? end;
     const middle: number = (segmentStart + segmentEnd) / 2;
-    const development: number = developments[gear(speed(middle))]!;
+    const development: number = developments.length === 1
+      ? developments[0]!
+      : developments[gear(speed(middle))]!;
     segments.push({ start: segmentStart, development, base, at });
     const endRoll: number = pedalled(segmentEnd);
     base += (endRoll - at) / development;
@@ -217,22 +223,25 @@ export function prepareVehicleChain<Link extends string>(
   const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
   const atStart: number = crank(start);
   const whole: number = crank(end);
-  const crankWhen: (value: number) => number = prepareMonotoneInverse(
-    crank,
-    start,
-    end,
-    atStart,
-    whole,
-  );
+  // With one development and no coasting or lean correction, each half
+  // revolution is a known path distance. The trajectory already owns the
+  // inverse of its speed profile, including authored holds.
+  const direct: boolean = rolled.straight && developments.length === 1 && still.length === 0;
+  const crankWhen: (value: number) => number = direct
+    ? (value: number): number => value <= atStart ? start : value > whole ? Infinity :
+      trajectory.when((value / 360) * developments[0]!)
+    : prepareMonotoneInverse(crank, start, end, atStart, whole);
   const targets: number[] = [];
   for (let k: number = 1; 180 * k <= whole; ++k) targets.push(180 * k);
-  readOrderedMonotoneInverses(crank, { start, end, atStart, atEnd: whole }, targets)
-    .forEach((time: number, index: number): void => {
-      instants.push({
-        name: index % 2 === 1 ? "leftTopDeadCentre" : "rightTopDeadCentre",
-        time,
-      });
+  const centres: readonly number[] = direct
+    ? targets.map(crankWhen)
+    : readOrderedMonotoneInverses(crank, { start, end, atStart, atEnd: whole }, targets);
+  centres.forEach((time: number, index: number): void => {
+    instants.push({
+      name: index % 2 === 1 ? "leftTopDeadCentre" : "rightTopDeadCentre",
+      time,
     });
+  });
   shifts.forEach((time: number, i: number): void => {
     if (!stopped(time)) instants.push({ name: `shift${i + 1}`, time: time });
   });

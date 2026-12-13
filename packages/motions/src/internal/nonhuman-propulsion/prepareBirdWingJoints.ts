@@ -37,11 +37,16 @@ export function prepareBirdWingJoints<Link extends string>(
   try {
     const { translation: position, rotation } =
       AutoMovieEngineTransform.identity();
-    AutoMovieEngineEntity.prepare(entity).pose({
+    // Admission checks every site and effector. At rest the wing binding
+    // needs scalar constraints alone, without world frames or contacts.
+    const prepared = AutoMovieEngineEntity.prepare(entity);
+    const rest: IAutoMovieMotionPose<Link> = {
       root: { position, rotation },
       links: {},
       travels: {},
-    });
+    };
+    if (prepared.links === undefined) prepared.pose(rest);
+    else prepared.links([])(rest);
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     return {
@@ -94,12 +99,18 @@ export function prepareBirdWingJoints<Link extends string>(
     });
   }
 
-  function bone(link: Link): IAutoMovieArticulatedRig.IBone<Link> | undefined {
-    return entity.rig.bones.find((candidate) => candidate.bone === link);
+  const bones: Map<Link, IAutoMovieArticulatedRig.IBone<Link>> = new Map();
+  const dependencies: Set<string> = new Set();
+  for (const node of entity.rig.bones) {
+    bones.set(node.bone, node);
+    const joint: IAutoMovieJoint = node.joint;
+    if (joint.type === "fixed" || joint.type === "spherical") continue;
+    if (joint.coupling !== undefined) dependencies.add(joint.coupling.leader);
+    if (joint.interlock !== undefined) dependencies.add(joint.interlock.by);
   }
 
   for (const [index, drive] of drives.entries()) {
-    const link: IAutoMovieArticulatedRig.IBone<Link> | undefined = bone(
+    const link: IAutoMovieArticulatedRig.IBone<Link> | undefined = bones.get(
       drive.link,
     );
     const joint: IAutoMovieJoint | undefined = link?.joint;
@@ -122,13 +133,7 @@ export function prepareBirdWingJoints<Link extends string>(
     if (
       joint.coupling !== undefined ||
       joint.interlock !== undefined ||
-      entity.rig.bones.some(
-        ({ joint }): boolean =>
-          joint.type !== "fixed" &&
-          joint.type !== "spherical" &&
-          (joint.coupling?.leader === drive.link ||
-            joint.interlock?.by === drive.link),
-      )
+      dependencies.has(drive.link)
     ) {
       errors.push(refuse(
         drive.axis,
@@ -140,7 +145,7 @@ export function prepareBirdWingJoints<Link extends string>(
     if (drive.shoulder !== undefined) {
       let parent: Link | null = link.parent;
       while (parent !== null && parent !== drive.shoulder)
-        parent = bone(parent)!.parent;
+        parent = bones.get(parent)!.parent;
       if (parent === null) {
         errors.push(refuse(
           drive.axis,

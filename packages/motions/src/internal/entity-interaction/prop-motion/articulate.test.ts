@@ -50,6 +50,28 @@ function equals<T>(title: string, actual: T, expected: T): void {
  * @evidence contracts/development/testing.md#independent-expectations The closer's critically damped return, the collider at `(d cos θ, 1, −d sin θ)` and the pendulum's exact period come from closed forms; a lagging collider, a wrong period or a swing through the bolt fails them.
  */
 describe("entity prop articulate", () => {
+  test("binds independent hinge limits in rig order even when the leaf precedes its frame", () => {
+    const door = fixtureEntities.door();
+    const entity = { ...door, rig: { ...door.rig, bones: [...door.rig.bones].reverse() } };
+    const profile: IAutoMovieMotionProfile = {
+      type: "minimum-jerk", start: 0, end: 1, from: 0, to: 60,
+    };
+    const opening = plan({
+      entity,
+      placement: fixtureEntities.ORIGIN,
+      tracks: [{ link: "leaf", profile }],
+    });
+    for (const t of [1, 0.5, 0, 0.5])
+      assert.ok(nclose(opening.pose(t).travels.leaf!, 60 * t, 1e-9));
+    const overrun = propArticulate({
+      entity,
+      placement: fixtureEntities.ORIGIN,
+      tracks: [{ link: "leaf", profile: { ...profile, to: 360 } }],
+    });
+    assert.ok(!overrun.success);
+    assert.ok(overrun.value !== null && overrun.value.end > 0 && overrun.value.end < 1);
+  });
+
   test("propArticulate moves an entity's own joints on closed", () => {
     const entity: IAutoMovieEntity<"frame" | "leaf"> = fixtureEntities.door();
     const opening: IAutoMovieMotionProfile = {

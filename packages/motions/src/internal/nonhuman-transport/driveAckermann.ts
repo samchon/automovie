@@ -69,6 +69,7 @@ export function driveAckermann<Link extends string>(
     vehicle.rear,
     trajectory,
     slides,
+    "axles",
   );
   const coupled: string[] = props.entity.rig.bones
     .filter(
@@ -101,7 +102,8 @@ export function driveAckermann<Link extends string>(
       };
     },
   );
-  const load: (speed: number) => number = prepareLoad(vehicle);
+  const load: ((speed: number) => number) | undefined =
+    vehicle.accelerator === undefined && vehicle.brake === undefined ? undefined : prepareLoad(vehicle);
   const bicycle: ReturnType<
     typeof AutoMovieEngineMotionVehicle.prepareAckermann
   > = AutoMovieEngineMotionVehicle.prepareAckermann({
@@ -192,11 +194,13 @@ export function driveAckermann<Link extends string>(
         axles.forEach((axle: IAxle<Link>, i: number): void => {
           if (axle.strut !== undefined) travels[axle.strut] = residuals[i]!;
         });
-      const gain: number = state.acceleration + load(state.speed);
-      const standing: boolean = state.speed === 0 && state.acceleration === 0;
-      if (accelerator !== null)
-        travels[accelerator.link] = accelerator.press(gain, standing);
-      if (brake !== null) travels[brake.link] = brake.press(-gain, standing);
+      if (load !== undefined) {
+        const gain: number = state.acceleration + load(state.speed);
+        const standing: boolean = state.speed === 0 && state.acceleration === 0;
+        if (accelerator !== null)
+          travels[accelerator.link] = accelerator.press(gain, standing);
+        if (brake !== null) travels[brake.link] = brake.press(-gain, standing);
+      }
       return { root, links: {}, travels };
     },
     cycles: wheels.cycles,

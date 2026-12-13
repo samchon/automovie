@@ -633,13 +633,11 @@ export function planLeggedPose<
   // Include explicitly cued gaits that lie outside the table's speed order.
   // Each stride's gait, the strides of one gait sharing it.
   const gaits: ILeggedPoseGait[] = [];
+  const byGait: Map<Gait, ILeggedPoseGait> = new Map();
   for (const [place, stride] of footfalls.strides.entries()) {
-    const first: number = footfalls.strides.findIndex(
-      (other: IAutoMovieMotionLegged.IStride<Gait, Effector>): boolean =>
-        other.gait === stride.gait,
-    );
-    if (first < place) {
-      gaits[place] = gaits[first]!;
+    const bound: ILeggedPoseGait | undefined = byGait.get(stride.gait);
+    if (bound !== undefined) {
+      gaits[place] = bound;
       continue;
     }
     const gait: IAutoMovieGaitTable.IGait<Effector, string> = readLeggedTableGait(
@@ -656,9 +654,10 @@ export function planLeggedPose<
       rises: limbs.map((limb: ILeggedPoseLimb<Link>): number => rise(limb, gait)),
       fold: gait.fold,
     };
+    byGait.set(stride.gait, gaits[place]!);
   }
   const fore: Record<IAutoMovieMotionLegged.Lead, number> | null =
-    reading.quadruped
+    nodded !== null && reading.quadruped
       ? {
           left: reading.table.limbs.findIndex(
             (limb: IAutoMovieGaitTable.ILimb<Effector, string>): boolean =>
@@ -804,16 +803,28 @@ export function planLeggedPose<
 
   // The body at a second without its limbs and tail posed: its root, its
   // neck's nod and the feet's goals, the height capped by the legs.
-  function unconstrained(t: number, height?: number): ILeggedPoseCarried<Link> {
+  const allGoals: number[] = limbs.map((_, index: number): number => index);
+  function unconstrained(
+    t: number,
+    height?: number,
+    requested: readonly number[] = allGoals,
+    frames: typeof carriedFrames = carriedFrames,
+  ): ILeggedPoseCarried<Link> {
     const state: IAutoMovieMotionTrajectory.IState = trajectory.at(t);
     const index: number = during(t);
     const gait: ILeggedPoseGait = gaits[index]!;
     const share: number = going(gait.minimum, state.speed);
-    const phase: number = wrapLeggedTablePhase(footfalls.cycle.turns(t));
+    const phase: number = gait.bob === 0 && (nods === null || gait.nodHalf === 0)
+      ? 0
+      : wrapLeggedTablePhase(footfalls.cycle.turns(t));
 
-    const feet: IAutoMovieMotionStride.IFoot[] = limbs.map(({ stride }) => stride.sample(t));
+    // The terrain fit consumes every support height. On level ground a
+    // stride is only needed by a requested foot or the live height cap.
+    const feet: IAutoMovieMotionStride.IFoot[] | undefined = fitted === null
+      ? undefined
+      : limbs.map(({ stride }) => stride.sample(t));
     let placement: IAutoMovieTransform = state.placement;
-    if (fitted !== null) {
+    if (fitted !== null && feet !== undefined) {
       const heights: number[] = [];
       for (const [k, foot] of feet.entries()) {
         const row: number[] = across![k]!;
@@ -855,38 +866,38 @@ export function planLeggedPose<
     if (neck !== undefined && nodded !== null && nods !== null)
       links[neck] = nodded(share * nods[index]!(phase));
     // Each foot's target and its sole's attitude.
-    const goals: ILeggedPoseGoal[] = limbs.map(
-      (limb: ILeggedPoseLimb<Link>, k: number): ILeggedPoseGoal => {
-        const foot: IAutoMovieMotionStride.IFoot = feet[k]!;
-        let target: IAutoMovieVector3 = foot.position;
-        if (!foot.planted) {
-          const swing: ILeggedPoseGait = swingOf(limb, foot.stance);
-          target = travel[k]?.(foot) ?? target;
-          target = {
-            x: target.x,
-            y:
-              target.y +
-              going(swing.minimum, state.speed) *
-                swing.rises[k]! *
-                Math.sin(Math.PI * foot.swing),
-            z: target.z,
-          };
-        }
-        const rotation: IAutoMovieQuaternion = limb.orientation(foot);
-        return {
-          foot,
-          target,
-          rotation,
-          // The tip's joint, where the sole held at its attitude puts it.
-          tip: AutoMovieEngineVector3.subtract(
-            target,
-            AutoMovieEngineQuaternion.rotateVector(rotation, limb.point),
-          ),
+    const goals: ILeggedPoseCarried<Link>["goals"] = [];
+    for (const k of requested) {
+      const limb: ILeggedPoseLimb<Link> = limbs[k]!;
+      const foot: IAutoMovieMotionStride.IFoot = feet?.[k] ?? limb.stride.sample(t);
+      let target: IAutoMovieVector3 = foot.position;
+      if (!foot.planted) {
+        const swing: ILeggedPoseGait = swingOf(limb, foot.stance);
+        target = travel[k]?.(foot) ?? target;
+        target = {
+          x: target.x,
+          y:
+            target.y +
+            going(swing.minimum, state.speed) *
+              swing.rises[k]! *
+              Math.sin(Math.PI * foot.swing),
+          z: target.z,
         };
-      },
-    );
+      }
+      const rotation: IAutoMovieQuaternion = limb.orientation(foot);
+      goals[k] = {
+        foot,
+        target,
+        rotation,
+        // The tip's joint, where the sole held at its attitude puts it.
+        tip: AutoMovieEngineVector3.subtract(
+          target,
+          AutoMovieEngineQuaternion.rotateVector(rotation, limb.point),
+        ),
+      };
+    }
     const body: ILeggedPoseCarriedBody<Link> = {
-      links: carriedFrames({ root, links: { ...links }, travels: {} }),
+      links: frames({ root, links: { ...links }, travels: {} }),
       translated: false,
     };
     const row: ILeggedPoseCarried<Link> = { root, links, body, goals, speed: state.speed };
@@ -1429,10 +1440,34 @@ export function planLeggedPose<
     }
   }
 
+  // Once the ceiling owns the height cap, only live reach and closure
+  // channels need a foot target and a parent frame. The tail simulation
+  // consumes just its anchor. Key fitting above always sees the full body.
+  function prepareCarriage(
+    requested: readonly number[],
+    extra: readonly Link[],
+  ): (t: number) => ILeggedPoseCarried<Link> {
+    if (ceiling === null) return carried;
+    const active: readonly Link[] = [...new Set([
+      ...requested.map((k: number): Link => limbs[k]!.parent), ...extra,
+    ])];
+    const empty: Partial<Record<Link, IAutoMovieRigidTransform>> = {};
+    const frames: typeof carriedFrames = active.length === 0
+      ? () => empty
+      : prepared.links?.(active) ?? carriedFrames;
+    return (t: number): ILeggedPoseCarried<Link> =>
+      unconstrained(t, ceiling(t), requested, frames);
+  }
+  const displayed: (t: number) => ILeggedPoseCarried<Link> = prepareCarriage(
+    allGoals.filter((k: number): boolean => articulations[k] === null || closers[k] !== null),
+    tail === null ? [] : [tail.parent, tail.links[0]!],
+  );
+
   // Prepare the tail's whole response before a caller samples the plan.
   // The same carriage supplies its knot frames and the frame at a sample.
   function prepareTail(): IAutoMovieSecondaryChain.IResult | null {
     if (tail === null) return null;
+    const anchor: (t: number) => ILeggedPoseCarried<Link> = prepareCarriage([], [tail.parent]);
     const chained: IAutoMovieSecondaryChain.IResult =
       AutoMovieEngineMotionSecondary.prepare({
         root: tail.root,
@@ -1446,7 +1481,7 @@ export function planLeggedPose<
           }),
         ),
         anchor: (t: number): IAutoMovieTransform =>
-          tailAnchor(carried(t).body.links[tail.parent]!),
+          tailAnchor(anchor(t).body.links[tail.parent]!),
         start: from,
         end: last,
       });
@@ -1469,7 +1504,7 @@ export function planLeggedPose<
 
   function pose(requested: number): IAutoMovieMotionPose<Link> {
     const t: number = Math.min(last, Math.max(from, requested));
-    const context: ILeggedPoseCarried<Link> = carried(t);
+    const context: ILeggedPoseCarried<Link> = displayed(t);
     const { root, links, body, goals }: ILeggedPoseCarried<Link> = context;
     limbs.forEach((limb: ILeggedPoseLimb<Link>, k: number): void => {
       const articulated: LeggedArticulationGuide | null =

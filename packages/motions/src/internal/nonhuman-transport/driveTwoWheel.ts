@@ -66,9 +66,10 @@ export function driveTwoWheel<Link extends string>(
     trajectory,
   );
   const lean: (state: IAutoMovieMotionTrajectory.IState) => number =
-    prepareLean(vehicle);
-  const forkTurn: ReturnType<typeof AutoMovieEngineMotionVehicle.prepareFork> =
-    AutoMovieEngineMotionVehicle.prepareFork({
+    wheels.straight ? (): number => 0 : prepareLean(vehicle);
+  const steers: boolean = vehicle.fork !== undefined && !wheels.straight;
+  const forkTurn: ReturnType<typeof AutoMovieEngineMotionVehicle.prepareFork> | null =
+    !steers ? null : AutoMovieEngineMotionVehicle.prepareFork({
       wheelbase: vehicle.wheelbase,
       caster: vehicle.caster,
     });
@@ -80,10 +81,10 @@ export function driveTwoWheel<Link extends string>(
   // `κc = κ − h φ'' / (v² cos φ)`, `κ` the path's, since `tan φ = v² κ / g`.
   // Entering a bend the lean accelerates, so `κc` turns briefly the other way:
   // the countersteer.
-  const contact: (
+  const contact: ((
     state: IAutoMovieMotionTrajectory.IState,
     leanDegrees: number,
-  ) => number = prepareContact(vehicle);
+  ) => number) | null = steers ? prepareContact(vehicle) : null;
   // A fork turns no further than its stops.
   const joint: IAutoMovieJoint | undefined = props.entity.rig.bones.find(
     (bone: (typeof props.entity.rig.bones)[number]): boolean =>
@@ -110,7 +111,7 @@ export function driveTwoWheel<Link extends string>(
           props.coasts ?? [],
           trajectory,
           props.cadence ?? CADENCE,
-          (t: number): number => lean(trajectory.at(t)),
+          wheels.straight ? (): number => 0 : (t: number): number => lean(trajectory.at(t)),
         );
   if (chain !== null && "success" in chain) return chain;
   const driven: Link | undefined = vehicle.chain?.driven;
@@ -129,7 +130,7 @@ export function driveTwoWheel<Link extends string>(
       const root: IAutoMovieRigidTransform = {
         position: base.position,
         rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
+          degrees === 0 ? base.rotation : AutoMovieEngineQuaternion.multiply(
             base.rotation,
             tilt(-degrees),
           ),
@@ -148,7 +149,9 @@ export function driveTwoWheel<Link extends string>(
       }
       if (vehicle.fork !== undefined)
         travels[vehicle.fork] = steer(
-          forkTurn({ curvature: contact(state, degrees), lean: degrees }),
+          forkTurn === null || contact === null
+            ? 0
+            : forkTurn({ curvature: contact(state, degrees), lean: degrees }),
         );
       if (chain !== null) travels[chain.link] = chain.crank(t, drivenDistance);
       return { root, links: {}, travels };

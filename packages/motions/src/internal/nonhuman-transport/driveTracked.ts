@@ -69,7 +69,6 @@ export function driveTracked<Link extends string>(
     });
   const differential: ReturnType<typeof AutoMovieEngineMotionVehicle.prepareTracked> =
     AutoMovieEngineMotionVehicle.prepareTracked({ track });
-  const grid: IPreparedVehicleRollGrid = prepareVehicleRollGrid(trajectory);
   const rest: readonly IAutoMovieTransform[] = readVehicleWheelRestFrames(
     entity,
   );
@@ -184,6 +183,7 @@ export function driveTracked<Link extends string>(
     belt.right = along + belt.right;
     return belt;
   }
+  const grid: IPreparedVehicleRollGrid = prepareVehicleRollGrid(trajectory, trajectory.knots, "rolling");
   const rolls: IPreparedVehicleBeltRolls = prepareVehicleBeltRolls(
     grid,
     factors,

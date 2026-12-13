@@ -7,6 +7,7 @@ import {
 import type {
   IAutoMovieArticulatedRigReader,
   IAutoMovieConstraintError,
+  IAutoMovieJoint,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
@@ -70,13 +71,19 @@ export function articulate<Link extends string>(
     });
   // Each moved link's tracks, in the order the links first appear.
   const moved: IMoved<Link>[] = [];
+  const indices: Map<Link, number> = new Map();
+  const joints: Map<Link, IAutoMovieJoint> = new Map();
+  let bounded: boolean = true;
+  for (const { bone, joint } of props.entity.rig.bones) {
+    joints.set(bone, joint);
+    if (joint.type !== "fixed" && joint.type !== "spherical" &&
+        (joint.coupling !== undefined || joint.interlock !== undefined)) bounded = false;
+  }
   const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
   const cycles: IAutoMovieMotionCycle[] = [];
   for (const [i, track] of props.tracks.entries()) {
-    const type: string | undefined = props.entity.rig.bones.find(
-      (bone: (typeof props.entity.rig.bones)[number]): boolean =>
-        bone.bone === track.link,
-    )?.joint.type;
+    const joint: IAutoMovieJoint | undefined = joints.get(track.link);
+    const type: string | undefined = joint?.type;
     if (
       type === undefined ||
       (type !== "revolute" && type !== "continuous" && type !== "prismatic")
@@ -102,9 +109,16 @@ export function articulate<Link extends string>(
       holdEntityPlan(props.entity, props.placement, track.profile.start));
     const plan: IAutoMovieMotionProfile.IPlan = prepared.value;
     const period: number | undefined = pendulum?.success === true ? pendulum.value.period : undefined;
-    const known: IMoved<Link> | undefined = moved.find(
-      ({ link }: IMoved<Link>): boolean => link === track.link,
-    );
+    // Every admitted rest-to-rest, braked or critically damped profile
+    // stays between its two stated values. A pendulum can cross its rest.
+    if (joint?.type === "revolute" || joint?.type === "prismatic") {
+      const profile: IAutoMovieMotionProfile = track.profile;
+      if (profile.type === "pendulum" ||
+          Math.min(profile.from, profile.to) < joint.limit.min ||
+          Math.max(profile.from, profile.to) > joint.limit.max) bounded = false;
+    }
+    const slot: number | undefined = indices.get(track.link);
+    const known: IMoved<Link> | undefined = slot === undefined ? undefined : moved[slot];
     const tracks: IMoved<Link> = known ?? { link: track.link, list: [] };
     const list: IPlanned[] = tracks.list;
     const previous: IPlanned | undefined = list.at(-1);
@@ -139,7 +153,10 @@ export function articulate<Link extends string>(
       profile: track.profile,
       period,
     });
-    if (known === undefined) moved.push(tracks);
+    if (known === undefined) {
+      indices.set(track.link, moved.length);
+      moved.push(tracks);
+    }
     if (period !== undefined) {
       const cycle: ReturnType<typeof AutoMovieEngineMotionCycle.prepareFromTime> =
         AutoMovieEngineMotionCycle.prepareFromTime({
@@ -162,54 +179,47 @@ export function articulate<Link extends string>(
         instants.push({ name: `launch:${track.link}`, time: t });
     }
   }
-  const plans: IAutoMovieMotionProfile.IPlan[] = moved.flatMap(
-    ({ list }: IMoved<Link>): IAutoMovieMotionProfile.IPlan[] =>
-      list.map((entry: IPlanned): IAutoMovieMotionProfile.IPlan => entry.plan),
-  );
   // The track each moved link is on, found by the track starts once its list
   // is whole.
-  const onTrack: ReturnType<
-    typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
-  >[] = moved.map(({ list }: IMoved<Link>): ((t: number) => number) =>
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-      list.length,
-      (index: number): number => list[index]!.start,
-    ),
+  const values: ((t: number) => number)[] = moved.map(
+    ({ list }: IMoved<Link>): ((t: number) => number) => {
+      const first: IPlanned = list[0]!;
+      if (list.length === 1) return (t: number): number => first.plan.at(t).value;
+      const after: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        list.length,
+        (index: number): number => list[index]!.start,
+      );
+      return (t: number): number => (list[after(t) - 1] ?? first).plan.at(t).value;
+    },
   );
-  // Each moved link's value at a second, in the order of `moved`.
-  function valuesAt(t: number): number[] {
-    return moved.map(({ list }: IMoved<Link>, k: number): number => {
-      const chosen: IPlanned = (list[onTrack[k]!(t) - 1] ?? list[0])!;
-      return chosen.plan.at(t).value;
-    });
-  }
   function travelsAt(t: number): Partial<Record<Link, number>> {
-    const values: number[] = valuesAt(t);
     const travels: Partial<Record<Link, number>> = {};
     for (let i: number = 0; i < moved.length; ++i)
-      travels[moved[i]!.link] = values[i]!;
+      travels[moved[i]!.link] = values[i]!(t);
     return travels;
   }
 
-  // The rig admits every planned pose: no joint past its limit, no
-  // interlocked joint off its rest while its holder is outside its free
-  // range, no coupled joint driven but through a reversible coupling. Each
-  // profile moves one way between its link's track ends, so the poses are
-  // read at every track's ends and on an even grid between consecutive ones.
+  // The rig resolves every scalar constraint even when no world frame is
+  // requested. Its parent-first order can differ from the author's order.
   const rig: IAutoMovieArticulatedRigReader<Link> =
     AutoMovieEngineKinematics.prepareArticulatedRig(props.entity.rig);
   // Where each rig bone's value stands among the moved links, or none.
-  const slots: number[] = props.entity.rig.bones.map(
-    (bone: (typeof props.entity.rig.bones)[number]): number =>
-      moved.findIndex(({ link }: IMoved<Link>): boolean => link === bone.bone),
-  );
-  const whole: IAutoMovieArticulatedRigReader.IDemand = rig.demand();
+  const slots: number[] = rig.bones.map((bone: Link): number => indices.get(bone) ?? -1);
+  const constraints: IAutoMovieArticulatedRigReader.IDemand = rig.demand([]);
   // The places of the moved links' values, in the rig's order.
   const order: number[] = slots.flatMap((slot: number, at: number): number[] =>
     slot < 0 ? [] : [at],
   );
   // The track ends once each, in time order.
-  const ends: number[] = moved
+  let startTime: number = Infinity;
+  let endTime: number = -Infinity;
+  for (const { list } of moved) {
+    startTime = Math.min(startTime, list[0]!.plan.start);
+    endTime = Math.max(endTime, list.at(-1)!.plan.end);
+  }
+  // The opening checks unmoved joints too. If any track lacks an interval
+  // proof, keep the entire diagnostic grid and its exact accepted prefix.
+  const ends: number[] = bounded ? [startTime] : moved
     .flatMap(({ list }: IMoved<Link>): number[] =>
       list.flatMap((entry: IPlanned): number[] => [
         entry.plan.start,
@@ -220,8 +230,6 @@ export function articulate<Link extends string>(
   const breaks: number[] = ends.filter(
     (value: number, at: number): boolean => at === 0 || value !== ends[at - 1],
   );
-  const startTime: number = Math.min(...plans.map((plan) => plan.start));
-  const endTime: number = Math.max(...plans.map((plan) => plan.end));
   let acceptedUntil: number | undefined;
   for (let k: number = 0; k < breaks.length; ++k) {
     const start: number = breaks[k]!;
@@ -233,11 +241,10 @@ export function articulate<Link extends string>(
     for (let step: number = 0; step < pieces; ++step) {
       const t: number =
         span.start + ((span.end - span.start) * step) / pieces;
-      const values: number[] = valuesAt(t);
-      const resolved: IAutoMovieArticulatedRigReader.IScalarResult = whole.read(
+      const resolved: IAutoMovieArticulatedRigReader.IScalarResult = constraints.read(
         undefined,
         undefined,
-        slots.map((slot: number): number | undefined => slot < 0 ? undefined : values[slot]),
+        slots.map((slot: number): number | undefined => slot < 0 ? undefined : values[slot]!(t)),
         order,
       );
       if (!resolved.success) {

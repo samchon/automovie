@@ -19,10 +19,19 @@ import type {
 /** Read rest frames in the entity sheet's bone order. */
 export function readVehicleWheelRestFrames<Link extends string>(
   entity: IAutoMovieEntity<Link>,
-): readonly IAutoMovieTransform[] {
+): readonly IAutoMovieTransform[];
+export function readVehicleWheelRestFrames<Link extends string>(
+  entity: IAutoMovieEntity<Link>,
+  only: readonly Link[],
+): readonly (IAutoMovieTransform | undefined)[];
+export function readVehicleWheelRestFrames<Link extends string>(
+  entity: IAutoMovieEntity<Link>,
+  only?: readonly Link[],
+): readonly (IAutoMovieTransform | undefined)[] {
   const rig = AutoMovieEngineKinematics.prepareArticulatedRig(entity.rig);
-  const frames = rig.demand().read();
+  const frames = rig.demand(only).read();
+  if (only?.length === 0) return [];
   const places: Map<Link, number> = new Map();
   for (const [index, bone] of rig.bones.entries()) places.set(bone, index);
-  return entity.rig.bones.map(({ bone }) => frames[places.get(bone) ?? -1]!);
+  return entity.rig.bones.map(({ bone }) => frames[places.get(bone) ?? -1]);
 }

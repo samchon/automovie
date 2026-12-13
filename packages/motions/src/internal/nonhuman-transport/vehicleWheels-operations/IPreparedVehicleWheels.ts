@@ -9,6 +9,8 @@ import type { ISpin } from "./ISpin";
 
 /** The prepared wheels. */
 export interface IPreparedVehicleWheels<Link extends string> {
+  /** Wheel travel follows chassis progress without slip or cornering. */
+  straight: boolean;
   /** The vehicle's link frames at rest, in the root frame, in the rig's order. */
   frames: readonly (IAutoMovieTransform | undefined)[];
 
