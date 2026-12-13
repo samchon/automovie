@@ -101,6 +101,28 @@ describe("readRenderOptions", () => {
     ]);
   });
 
+  test("keeps an explicit draft shade and trail when using the default raster and clock", (): void => {
+    const options: AutoMovieCliRenderTypes.Options = readRenderOptions(
+      new Map([
+        ["module", "scene.ts"],
+        ["draft", ""],
+        ["shade", "beauty"],
+        ["trail", "actor"],
+      ]),
+    );
+    assert.deepEqual(options.draft, {
+      width: 480,
+      height: 270,
+      slowMotion: 1,
+      overlay: false,
+    });
+    assert.deepEqual(options.request, new Map([
+      ["shade", "beauty"],
+      ["trail", "actor"],
+      ["rate", "15"],
+    ]));
+  });
+
   test("refuses options for the wrong mode and unsupported draft rasters or speeds", (): void => {
     const module: readonly [string, string] = ["module", "scene.ts"];
     const draft: readonly [string, string] = ["draft", ""];
@@ -108,11 +130,16 @@ describe("readRenderOptions", () => {
       [[["draft", "yes"]], /--draft is a switch/u],
       [[["overlay", ""]], /--overlay needs --draft/u],
       [[["fps", "15"]], /--fps needs --draft/u],
+      [[["size", "480x270"]], /--size needs --draft/u],
+      [[["slow-motion", "0.2"]], /--slow-motion needs --draft/u],
+      [[draft, ["overlay", "false"]], /--overlay is a switch/u],
       [[draft, ["background", "scene"]], /--draft does not take --background/u],
       [[draft, ["passes", "depth"]], /--draft does not take --passes/u],
       [[draft, ["pick", "0.5:0.5"]], /--draft does not take --pick/u],
       [[draft, ["rate", "5"]], /--draft does not take --rate/u],
       [[draft, ["size", "479x270"]], /positive even pixel dimensions/u],
+      [[draft, ["size", "480x271"]], /positive even pixel dimensions/u],
+      [[draft, ["size", "480"]], /needs an even/u],
       [[draft, ["slow-motion", "0.0"]], /playback speed above 0/u],
       [[draft, ["slow-motion", "1.1"]], /playback speed above 0/u],
     ];
