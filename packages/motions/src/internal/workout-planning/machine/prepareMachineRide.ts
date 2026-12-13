@@ -22,6 +22,7 @@ import { composeHumanPropSite } from "../../object-articulation/composeHumanProp
 import { prepareHumanObjectAffordance } from "../../object-articulation/prepareHumanObjectAffordance";
 import { prepareReadPreparedScalar } from "../../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
+import { prepareMachineSlider } from "./prepareMachineSlider";
 import { UP } from "../../reference-frames/UP";
 import { HUMAN_RIDE_TAKE } from "../../rider-placement/riding/HUMAN_RIDE_TAKE";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
@@ -98,7 +99,13 @@ export function prepareMachineRide(
           });
           if (!admitted.success) return humanValidationFailure(context, admitted.errors, key.time);
         }
-      drives.push({ prop: sites.on, articulation: id, travel: prepareHumanCurve({ type: "scalar", keys: absolute }) });
+      drives.push({
+        prop: sites.on,
+        articulation: id,
+        travel: kind === "slider"
+          ? prepareMachineSlider(absolute)
+          : prepareHumanCurve({ type: "scalar", keys: absolute }),
+      });
   }
   const read: readonly IReadMachineDrive[] = drives.map(
     ({ articulation, travel }: IAutoMovieMotionHumanPreparedDrive): IReadMachineDrive => ({

@@ -8,5 +8,8 @@ export function prepareHumanStopScalarCurve(
   from: AutoMovieEngineMotionKeyCurve.IStopKey,
   to: AutoMovieEngineMotionKeyCurve.IStopKey,
 ): IAutoMovieMotionHumanPreparedCurve {
-  return prepareHumanCurve({ type: "scalar", keys: [from, to] });
+  return {
+    ...prepareHumanCurve({ type: "scalar", keys: [from, to] }),
+    stops: [from.value, to.value],
+  };
 }

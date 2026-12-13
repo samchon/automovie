@@ -4,17 +4,15 @@ import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareMachineSlider } from "../workout-planning/machine/prepareMachineSlider";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 
 test("a returning slider remains inside both mechanical stops through the last instant", (): void => {
-  const curve: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
-    type: "scalar",
-    keys: [
-      { time: 0, type: "stop", value: 0.3 },
-      { time: 0.8, type: "stop", value: 0 },
-    ],
-  });
+  const curve: IAutoMovieMotionHumanPreparedCurve = prepareMachineSlider([
+    { time: 0, type: "stop", value: 0.3 },
+    { time: 0.8, type: "stop", value: 0 },
+  ]);
   const read: (t: number) => number = prepareReadPreparedScalar(curve);
   for (const t of [0.8, 0, 0.8 - Number.EPSILON, 0.4, 0.8, 0.2]) {
     const travel: number = read(t);

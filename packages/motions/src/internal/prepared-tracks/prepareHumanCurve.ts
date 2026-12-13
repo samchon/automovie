@@ -28,23 +28,6 @@ export function prepareHumanCurve(
   const times: number[] = keys.map(({ time }: IKey): number => time);
   const width: 1 | 3 | 4 =
     channel.type === "scalar" ? 1 : channel.type === "vector" ? 3 : 4;
-  if (channel.type === "scalar" && channel.angle !== true && times.length > 1 &&
-      channel.keys.every(({ type }): boolean => type === "stop")) {
-    // Flash and Hogan's minimum-jerk polynomial has prescribed endpoint
-    // values. Fitting it back from samples can overshoot a slider's strict
-    // mechanical stop by an ulp. Retain the stops for bounded playback.
-    const coefficients: number[] = [];
-    const stops: [number, number, ...number[]] = [channel.keys[0]!.value, channel.keys[1]!.value];
-    for (let i: number = 1; i < times.length; ++i) {
-      const from: number = channel.keys[i - 1]!.value;
-      const to: number = channel.keys[i]!.value;
-      const duration: number = times[i]! - times[i - 1]!;
-      const cubic: number = (to - from) / duration / duration / duration;
-      coefficients.push(from, 0, 0, 10 * cubic, -15 * cubic / duration, 6 * cubic / duration / duration);
-      if (i > 1) stops.push(to);
-    }
-    return { times, width: 1, degree: 5, coefficients, stops };
-  }
   if (
     rootStops && channel.type === "vector" && times.length > 1 &&
     channel.keys.every(({ type }): boolean => type === "stop")
