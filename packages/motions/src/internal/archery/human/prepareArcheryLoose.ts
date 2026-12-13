@@ -108,7 +108,7 @@ export function prepareArcheryLoose(
     "arm",
     1,
   );
-  const bowReach: number = 0.85 * armLength;
+  const bowReach: number = 0.72 * armLength;
   const anchorY: number = 0.08 * armLength;
   const naturalTravel: number = Math.min(
     bowInfo.value.maxTravel,
@@ -143,7 +143,7 @@ export function prepareArcheryLoose(
     >
   > = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
-      { name: "aim", length: delay.value, event: false },
+      { name: "aim", length: delay.value, event: false, fixed: true },
       { name: "release", length: 0.04, fixed: true },
       { name: "followThrough", length: followThrough.value, fixed: true },
     ],
@@ -245,6 +245,8 @@ export function prepareArcheryLoose(
     rotation: IDENTITY,
   };
 
+  const track: "frozen" | "live" =
+    context.carrier === undefined ? "frozen" : "live";
   const bowArmPart: ReturnType<typeof AutoMovieMotionHumanReach.arm> =
     AutoMovieMotionHumanReach.arm(overUpper, {
       phases,
@@ -256,12 +258,13 @@ export function prepareArcheryLoose(
             effector: { type: "held", prop: bow, site: "grip" },
             target: { type: "offset", of: aimed.value, transform: bowPose },
             align: "frame",
-            track: "frozen",
+            track,
           },
           start: "release",
           end: "end",
         },
       ],
+      ...(context.carrier === undefined ? {} : { recourse: [] }),
     });
   if (!bowArmPart.success)
     return withContactWarnings(
@@ -284,9 +287,10 @@ export function prepareArcheryLoose(
             effector: { type: "hand", side: hand },
             target: { type: "offset", of: aimed.value, transform: anchorPose },
             align: "frame",
-            track: "frozen",
+            track,
           },
           start: "release",
+          touch: true,
         },
         {
           type: "goal",
@@ -294,12 +298,13 @@ export function prepareArcheryLoose(
             effector: { type: "hand", side: hand },
             target: { type: "offset", of: aimed.value, transform: recoilPose },
             align: "frame",
-            track: "frozen",
+            track,
           },
-          start: "followThrough",
-          end: "end",
+          start: "end",
+          touch: true,
         },
       ],
+      ...(context.carrier === undefined ? {} : { recourse: [] }),
     });
   if (!drawArmPart.success)
     return withContactWarnings(

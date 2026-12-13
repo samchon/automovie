@@ -239,11 +239,11 @@ export function prepareHumanRideSeatedRide(
   const placeLeftRest: ReturnType<typeof prepareRideRestingHandsPlace> | undefined =
       rests.left === undefined
         ? undefined
-        : prepareRideRestingHandsPlace(rests.left);
+        : prepareRideRestingHandsPlace(rests.left, context.entry.holds.left !== undefined);
   const placeRightRest: ReturnType<typeof prepareRideRestingHandsPlace> | undefined =
       rests.right === undefined
         ? undefined
-        : prepareRideRestingHandsPlace(rests.right);
+        : prepareRideRestingHandsPlace(rests.right, context.entry.holds.right !== undefined);
   const contacts: IAutoMovieMotionHumanContactWindow[] = humanRideWindows({
       on,
       seat: saddle,

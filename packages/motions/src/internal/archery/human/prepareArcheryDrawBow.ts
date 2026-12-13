@@ -85,7 +85,7 @@ export function prepareArcheryDrawBow(
     "arm",
     1,
   );
-  const bowReach: number = 0.85 * armLength;
+  const bowReach: number = 0.72 * armLength;
   const anchorY: number = 0.08 * armLength;
   const naturalTravel: number = Math.min(
     bowInfo.value.maxTravel,
@@ -221,6 +221,8 @@ export function prepareArcheryDrawBow(
     rotation: IDENTITY,
   };
 
+  const track: "frozen" | "live" =
+    context.carrier === undefined ? "frozen" : "live";
   const parts: IAutoMovieResult<
     IAutoMovieMotionHumanPreparedPart,
     IAutoMovieMotionError,
@@ -238,12 +240,13 @@ export function prepareArcheryDrawBow(
             effector: { type: "held", prop: bow, site: "grip" },
             target: { type: "offset", of: aimed.value, transform: bowPose },
             align: "frame",
-            track: "frozen",
+            track,
           },
           start: "draw",
           end: "end",
         },
       ],
+      ...(context.carrier === undefined ? {} : { recourse: [] }),
     }),
     AutoMovieMotionHumanCustody.prepareCarry(context, {
       phases,
@@ -262,7 +265,7 @@ export function prepareArcheryDrawBow(
             effector: { type: "hand", side: hand },
             target: { type: "offset", of: aimed.value, transform: bracedPose },
             align: "frame",
-            track: "frozen",
+            track,
           },
           start: "draw",
         },
@@ -272,12 +275,13 @@ export function prepareArcheryDrawBow(
             effector: { type: "hand", side: hand },
             target: { type: "offset", of: aimed.value, transform: anchorPose },
             align: "frame",
-            track: "frozen",
+            track,
           },
           start: "drawn",
           end: "end",
         },
       ],
+      ...(context.carrier === undefined ? {} : { recourse: [] }),
     }),
     AutoMovieMotionHumanHand.shape(context, {
       phases,

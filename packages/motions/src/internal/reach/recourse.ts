@@ -530,65 +530,100 @@ export function recourse(
       // A fixed touch lies at a wrist with an assigned turn. Its grip offset
       // extends the limb only in the direction that turn gives it.
       const fixedWrist: boolean = stage.fixedWrist === true;
-      const baseTime: number = fixedWrist
-        ? humanOutgoingTrackSecond(reachTime, props.phases.end)
-        : reachTime;
-      const observed: ReturnType<typeof beneath> = (
-        so.fixedLower === undefined
-          ? beneath
-          : prepareHumanBeneathObservation(withParts(context, [so.fixedLower]))
-      )(baseTime);
-      if (!observed.success) return observed;
-      warnings.push(...(observed.warnings ?? []));
-      const posture: IAutoMovieMotionHumanPosture = observed.value;
-      const wrist: ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>> | undefined = fixedWrist
-        ? observeHumanReach(trajectory.read, posture, reachTime)
-        : undefined;
-      if (wrist !== undefined && !wrist.success) return wrist;
-      warnings.push(...(wrist?.warnings ?? []));
-      const fixed: IAutoMovieHumanLimbGoal | undefined = wrist?.value;
-      let target: IAutoMovieVector3;
-      if (fixed !== undefined) target = fixed.point;
-      else {
-        const located: ReturnType<typeof frameAt> = frameAt(goal.target, posture, reachTime);
-        if (!located.success) return located;
-        const frame: IAutoMovieRigidTransform = located.value;
-        target =
-          goal.offset === undefined
-            ? frame.position
-            : AutoMovieEngineRigidTransform.preparePoint(frame)(
-                goal.offset.position,
-              );
-      }
-      const { root: shoulder, distance }: IAutoMovieMotionHumanReach.ICheck =
-        check(posture, target);
-      const admitted: ReturnType<typeof admittedReach> = admittedReach(
-        context,
-        {
-          limb: arm,
-          side: props.side,
-          effector: fixedWrist
-            ? { type: "hand", side: props.side, surface: "wrist" }
-            : goal.effector,
-          ...(goal.margin === undefined ? {} : { margin: goal.margin }),
-        },
-        uses,
-      );
-      if (!admitted.success) return admitted;
-      warnings.push(...(admitted.warnings ?? []));
-      const reach: number = admitted.value;
-      if (distance <= reach) {
-        if (fixed === undefined) return passed;
-        const tested: ReturnType<NonNullable<typeof fixedFit>> = fixedFit!(
-          assemble!(posture).pose, fixed, [], context.offset + reachTime,
+      const sampleTimes: readonly number[] =
+        goal.track === "live" && leaveTime > reachTime
+          ? [reachTime, (reachTime + leaveTime) / 2, leaveTime]
+          : [reachTime];
+      const goalMisses: {
+        time: number;
+        baseTime: number;
+        gap: IGap;
+        distance: number;
+        fixed: IAutoMovieHumanLimbGoal | undefined;
+      }[] = [];
+      for (const sampleTime of sampleTimes) {
+        const baseTime: number = fixedWrist
+          ? humanOutgoingTrackSecond(sampleTime, props.phases.end)
+          : sampleTime;
+        const observed: ReturnType<typeof beneath> = (
+          so.fixedLower === undefined
+            ? beneath
+            : prepareHumanBeneathObservation(withParts(context, [so.fixedLower]))
+        )(baseTime);
+        if (!observed.success) return observed;
+        warnings.push(...(observed.warnings ?? []));
+        const posture: IAutoMovieMotionHumanPosture = observed.value;
+        const liveGripWrist: boolean =
+          !fixedWrist &&
+          goal.track === "live" &&
+          goal.effector.type === "hand" &&
+          goal.effector.surface !== undefined &&
+          goal.effector.surface !== "wrist";
+        const wrist: ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>> | undefined =
+          fixedWrist || liveGripWrist
+            ? observeHumanReach(trajectory.read, posture, sampleTime)
+            : undefined;
+        if (wrist !== undefined && !wrist.success) return wrist;
+        warnings.push(...(wrist?.warnings ?? []));
+        const fixed: IAutoMovieHumanLimbGoal | undefined = fixedWrist
+          ? wrist?.value
+          : undefined;
+        const measuredWrist: IAutoMovieHumanLimbGoal | undefined = wrist?.value;
+        let target: IAutoMovieVector3;
+        if (measuredWrist !== undefined) target = measuredWrist.point;
+        else {
+          const located: ReturnType<typeof frameAt> = frameAt(goal.target, posture, sampleTime);
+          if (!located.success) return located;
+          const frame: IAutoMovieRigidTransform = located.value;
+          target =
+            goal.offset === undefined
+              ? frame.position
+              : AutoMovieEngineRigidTransform.preparePoint(frame)(
+                  goal.offset.position,
+                );
+        }
+        const { root: shoulder, distance }: IAutoMovieMotionHumanReach.ICheck =
+          check(posture, target);
+        const admitted: ReturnType<typeof admittedReach> = admittedReach(
+          context,
+          {
+            limb: arm,
+            side: props.side,
+            effector:
+              measuredWrist !== undefined
+                ? { type: "hand", side: props.side, surface: "wrist" }
+                : goal.effector,
+            ...(goal.margin === undefined ? {} : { margin: goal.margin }),
+          },
+          uses,
         );
-        if (!tested.success) return tested;
-        warnings.push(...(tested.warnings ?? []));
-        if (tested.value.held) return passed;
+        if (!admitted.success) return admitted;
+        warnings.push(...(admitted.warnings ?? []));
+        const reach: number = admitted.value;
+        if (distance <= reach) {
+          if (fixed === undefined) continue;
+          const tested: ReturnType<NonNullable<typeof fixedFit>> = fixedFit!(
+            assemble!(posture).pose, fixed, [], context.offset + sampleTime,
+          );
+          if (!tested.success) return tested;
+          warnings.push(...(tested.warnings ?? []));
+          if (tested.value.held) continue;
+        }
+        goalMisses.push({
+          time: sampleTime,
+          baseTime,
+          gap: { shoulder, target, reach, pivot: posture.root },
+          distance,
+          fixed,
+        });
       }
+      if (goalMisses.length === 0) return passed;
+      const worst = goalMisses.reduce((best, next) =>
+        next.distance - next.gap.reach > best.distance - best.gap.reach
+          ? next
+          : best,
+      );
       const on: IClimb = own ? passed : climbed(passed);
-      const gap: IGap = { shoulder, target, reach, pivot: posture.root };
-      const above: boolean = gap.target.y > gap.shoulder.y;
       for (const rung of own ? [] : ladder) {
         if (rung === "lean")
           return {
@@ -597,7 +632,7 @@ export function recourse(
           };
         if (rung === "lower") {
           if (on.fixedLower !== undefined) continue;
-          if (fixed !== undefined) {
+          if (worst.fixed !== undefined) {
             const part: ReturnType<ReturnType<typeof prepareFixedHumanReachLower>> = lowerFixed!(
               {
                 phases: props.phases,
@@ -606,11 +641,11 @@ export function recourse(
                 rise: reachTime - so.opened,
                 fall: Math.max(0, upright - Math.max(leaveTime, reachTime)),
               },
-              reachTime,
-              baseTime,
-              reach,
+              worst.time,
+              worst.baseTime,
+              worst.gap.reach,
               trajectory.read,
-              own ? undefined : fixed.point,
+              own ? undefined : worst.fixed.point,
             );
             if (!part.success) return part;
             warnings.push(...(part.warnings ?? []));
@@ -618,9 +653,18 @@ export function recourse(
               return { ...on, lower: undefined, fixedLower: part.value };
             continue;
           }
-          const drop: number | null = above
-            ? null
-            : prepareHumanTrunkReachLower(reach)(gap);
+          let drop: number | null = 0;
+          for (const miss of goalMisses) {
+            const needed: number | null =
+              miss.gap.target.y > miss.gap.shoulder.y
+                ? null
+                : prepareHumanTrunkReachLower(miss.gap.reach)(miss.gap);
+            if (needed === null) {
+              drop = null;
+              break;
+            }
+            drop = Math.max(drop, needed);
+          }
           if (drop === null) continue;
           return {
             ...on,
@@ -635,7 +679,19 @@ export function recourse(
           };
         }
         if (rung === "turn") {
-          const yaw: number | null = turning(gap);
+          let yaw: number | null = null;
+          for (const miss of goalMisses) {
+            const needed: number | null = turning(miss.gap);
+            if (
+              needed === null ||
+              (yaw !== null && Math.sign(needed) !== Math.sign(yaw))
+            ) {
+              yaw = null;
+              break;
+            }
+            if (yaw === null || Math.abs(needed) > Math.abs(yaw))
+              yaw = needed;
+          }
           if (yaw === null) continue;
           return {
             ...on,
@@ -666,7 +722,16 @@ export function recourse(
         }
         // A rise onto the toes only lifts the shoulder.
         if (rung === "rise") {
-          const angle: number | null = above ? rising(gap) : null;
+          let angle: number | null = 0;
+          for (const miss of goalMisses) {
+            const needed: number | null =
+              miss.gap.target.y > miss.gap.shoulder.y ? rising(miss.gap) : null;
+            if (needed === null) {
+              angle = null;
+              break;
+            }
+            angle = Math.max(angle, needed);
+          }
           if (angle === null) continue;
           return {
             ...on,
@@ -682,17 +747,17 @@ export function recourse(
           };
         }
       }
-      const attitude: boolean = fixed !== undefined && distance <= reach;
+      const attitude: boolean = worst.fixed !== undefined && worst.distance <= worst.gap.reach;
       return refuseHumanMotion({
         kind: "reach",
         axis: `stages[${i}].goal.target`,
-        value: attitude ? undefined : distance,
+        value: attitude ? undefined : worst.distance,
         feasible: attitude
           ? null
-          : { kind: "range", minimum: 0, maximum: reach, unit: "m" },
+          : { kind: "range", minimum: 0, maximum: worst.gap.reach, unit: "m" },
         reason: attitude
-          ? `at ${reachTime} s no available recourse places the ${props.side} wrist at the fixed contact's attitude`
-          : `at ${reachTime} s the ${props.side} arm reaches ${mm(reach)} mm from the displayed shoulder within its margin, and the target lies ${mm(distance)} mm away with no recourse left to close the gap`,
+          ? `at ${worst.time} s no available recourse places the ${props.side} wrist at the fixed contact's attitude`
+          : `at ${worst.time} s the ${props.side} arm reaches ${mm(worst.gap.reach)} mm from the displayed shoulder within its margin, and the target lies ${mm(worst.distance)} mm away with no recourse left to close the gap`,
         fix: attitude
           ? "allow a supporting body adjustment or choose another contact"
           : "bring the target nearer, widen the margin, or add a rung such as lean to the recourse",

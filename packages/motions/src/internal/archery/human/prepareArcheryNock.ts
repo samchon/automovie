@@ -1,12 +1,17 @@
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieQuaternion,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -15,15 +20,48 @@ import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotio
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanHand } from "../../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { humanCustodyGrip } from "../../prop-custody/humanCustodyGrip";
+import { prepareHumanCustodyPlaced } from "../../prop-custody/prepareHumanCustodyPlaced";
 
 /**
- * Seat a held arrow's `nock` socket onto the held bow's `nock` socket and
- * transfer custody to a mount on the bowstring.
+ * Rotation placing a bow's `nock` socket (`+X` up the stave, `+Y` toward the
+ * archer's string side, `+Z` across the stave) upright in front of the chest
+ * (`+X` left, `+Y` up, `+Z` forward).
+ */
+const ARCHERY_NOCK_CHEST_ROTATION: IAutoMovieQuaternion =
+  AutoMovieEngineMath.quaternionFromBasis(
+    { x: 0, y: 1, z: 0 },
+    { x: 0, y: 0, z: -1 },
+    { x: -1, y: 0, z: 0 },
+  );
+
+/**
+ * Rotation placing a pinched arrow's `nock` socket (`+Y` toward tail = `-Z`
+ * chest so the shaft points forward through the bow, rotated 180 deg about the
+ * shaft axis so the drawing hand stays upright from the quiver draw without
+ * crossing a wrist swivel discontinuity).
+ */
+const ARCHERY_ARROW_NOCK_CHEST_ROTATION: IAutoMovieQuaternion =
+  AutoMovieEngineMath.quaternionFromBasis(
+    { x: 0, y: -1, z: 0 },
+    { x: 0, y: 0, z: -1 },
+    { x: 1, y: 0, z: 0 },
+  );
+
+/**
+ * Bring the bow hand slightly inward in front of the chest, seat a held
+ * arrow's `nock` socket onto the bow's `nock` socket there, and transfer
+ * custody of the arrow to a mount on the bowstring.
  */
 export function prepareArcheryNock(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanArchery.INock>,
@@ -61,11 +99,41 @@ export function prepareArcheryNock(
   );
   if (!hold.success) return humanValidationFailure(context, hold.errors);
 
-  const nockTarget: IAutoMovieMotionFrameTargetSite = {
-    type: "site",
-    entity: bow,
-    site: "nock",
+  const heldArrow: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
+    context,
+    hand,
+    arrow,
+  );
+  if (!heldArrow.success) return noHumanMotionValue(heldArrow);
+
+  const armLength: number = AutoMovieMotionHumanFrame.distance(
+    context,
+    "arm",
+    1,
+  );
+  const bowSideSign: number = bowHand === "left" ? 1 : -1;
+  const nockPosition = {
+    x: bowSideSign * 0.08 * armLength,
+    y: 0.04 * armLength,
+    z: 0.34 * armLength,
   };
+  const nockStation: IAutoMovieMotionFrameTarget = {
+    type: "offset",
+    of: { type: "link", link: "chest" },
+    transform: {
+      position: nockPosition,
+      rotation: ARCHERY_NOCK_CHEST_ROTATION,
+    },
+  };
+  const arrowNockStation: IAutoMovieMotionFrameTarget = {
+    type: "offset",
+    of: { type: "link", link: "chest" },
+    transform: {
+      position: nockPosition,
+      rotation: ARCHERY_ARROW_NOCK_CHEST_ROTATION,
+    },
+  };
+
   const measured: ReturnType<
     ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>
   > | undefined =
@@ -73,11 +141,12 @@ export function prepareArcheryNock(
       ? AutoMovieMotionHumanReach.prepareMeasure(context, {
           limb: hand === "left" ? "leftArm" : "rightArm",
           side: hand,
-          target: nockTarget,
+          target: nockStation,
           effector: { type: "held", prop: arrow, site: "nock" },
         })(0)
       : undefined;
-  if (measured?.success === false) return measured;
+  if (measured?.success === false)
+    return withContactWarnings(noHumanMotionValue(measured), heldArrow);
 
   const openDefault: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "grip.open" });
@@ -104,9 +173,11 @@ export function prepareArcheryNock(
     ],
   });
   if (!clock.success)
-    return measured === undefined
-      ? clock
-      : withContactWarnings(clock, measured);
+    return withContactWarnings(
+      clock,
+      heldArrow,
+      ...(measured === undefined ? [] : [measured]),
+    );
 
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "approach" | "nocked" | "release" | "end"
@@ -122,11 +193,55 @@ export function prepareArcheryNock(
     ],
   };
 
+  const track: "frozen" | "live" =
+    context.carrier === undefined ? "frozen" : "live";
+  const releaseTime: number = phases.time("release");
+  const placed: ReturnType<typeof prepareHumanCustodyPlaced> =
+    prepareHumanCustodyPlaced(
+      context,
+      arrow,
+      { type: "mount", entity: bow, site: "nock" },
+      undefined,
+      releaseTime / phases.end,
+      context.offset + releaseTime,
+    );
+  if (!placed.success)
+    return withContactWarnings(
+      noHumanMotionValue(placed),
+      heldArrow,
+      ...(measured === undefined ? [] : [measured]),
+      clock,
+    );
+
+  const arrowShaftAxis = AutoMovieEngineQuaternion.rotateVector(
+    heldArrow.value.frame.rotation,
+    { x: 0, y: 1, z: 0 },
+  );
+
   return withContactWarnings(
     AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
       base,
       parts: [
+        AutoMovieMotionHumanReach.arm(context, {
+          phases,
+          side: bowHand,
+          stages: [
+            {
+              type: "goal",
+              goal: {
+                effector: { type: "held", prop: bow, site: "nock" },
+                target: nockStation,
+                align: "frame",
+                track,
+              },
+              start: "nocked",
+              end: "end",
+            },
+          ],
+          start: "start",
+          ...(context.carrier === undefined ? {} : { recourse: [] }),
+        }),
         AutoMovieMotionHumanCustody.prepareCarry(context, {
           phases,
           prop: bow,
@@ -134,25 +249,53 @@ export function prepareArcheryNock(
           start: "start",
           end: "end",
         }),
-        AutoMovieMotionHumanCustody.place(context, {
+        AutoMovieMotionHumanReach.arm(context, {
           phases,
-          prop: arrow,
           side: hand,
-          via: "nock",
-          target: { type: "mount", entity: bow, site: "nock" },
+          stages: [
+            {
+              type: "goal",
+              goal: {
+                effector: { type: "held", prop: arrow, site: "nock" },
+                target: arrowNockStation,
+                align: "frame",
+                freedom: {
+                  type: "cylinder",
+                  axis: arrowShaftAxis,
+                },
+                track,
+              },
+              start: "nocked",
+              end: "release",
+            },
+          ],
           start: "start",
-          time: "nocked",
-          holdEnd: "release",
-          end: "end",
-          setback: 0,
-          retreat: 0,
+          ...(context.carrier === undefined ? { back: "end" } : { recourse: [] }),
         }),
+        AutoMovieMotionHumanHand.shape(context, {
+          phases,
+          side: hand,
+          shape: "relaxed",
+          start: "release",
+          end: "end",
+        }),
+        {
+          success: true,
+          value: prepareHumanPart({
+            contacts: [
+              humanCustodyGrip(hand, arrow, 0, releaseTime / phases.end),
+            ],
+            ...placed.value,
+          }),
+        },
       ],
       decisive: "nocked",
       overlay: true,
       yields: ["head"],
     }),
+    heldArrow,
     ...(measured === undefined ? [] : [measured]),
     clock,
+    placed,
   );
 }

@@ -20,6 +20,7 @@ import type { IRideRestingHandsRest } from "./IRideRestingHandsRest";
  */
 export function prepareRideRestingHandsPlace(
   rest: IRideRestingHandsRest,
+  keepTurn: boolean = true,
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieHumanLimbGoal {
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal => {
     const heading: IAutoMovieQuaternion = humanPostureHeading(posture);
@@ -28,7 +29,9 @@ export function prepareRideRestingHandsPlace(
         posture.root,
         AutoMovieEngineQuaternion.rotateVector(heading, rest.offset),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(heading, rest.turn),
+      ...(keepTurn
+        ? { rotation: AutoMovieEngineQuaternion.multiply(heading, rest.turn) }
+        : {}),
       bend: AutoMovieEngineVector3.add(
         posture.root,
         AutoMovieEngineQuaternion.rotateVector(heading, rest.elbow),

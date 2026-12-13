@@ -18,9 +18,11 @@ import type {
 import { describe, test } from "vitest";
 
 import {
+  AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanPerformance,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
@@ -124,8 +126,8 @@ describe("AutoMovieMotionHumanCrossbow", (): void => {
     assert.ok(nclose(plan.end, 1.9, SECONDS));
     assert.equal(plan.decisive, "spanned");
     assert.ok(
-      plan.drives.some((d) => d.prop === "crossbow" && d.articulation === "string"),
-      "drives the crossbow string slider",
+      plan.drives.some((d) => d.prop === "crossbow" && d.articulation === "crank"),
+      "drives the crossbow's controlling crank articulation to draw the coupled string",
     );
     assert.ok(
       plan.contacts.some(
@@ -144,6 +146,29 @@ describe("AutoMovieMotionHumanCrossbow", (): void => {
       ),
     );
     assert.deepEqual([refused?.kind, refused?.axis], ["parameter", "travel"]);
+
+    const settled = AutoMovieMotionHumanPerformance.prepare({
+      seed: "spanStirrup-settle",
+      performers: [
+        {
+          subject: "a",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      props: [crossbow],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "spanStirrup",
+        template: AutoMovieMotionHumanCrossbow.spanStirrup,
+        params: { crossbow: "crossbow", hand: "right" as const, foot: "left" as const, lean: 12 },
+      }).node,
+    });
+    assert.ok(
+      settled.success,
+      `spanStirrup settles through performance without crank/reach refusal: ${settled.success ? "" : settled.errors.map((e) => e.reason).join("; ")}`,
+    );
   });
 
   test("spanCranequin winds the cranequin crank articulation and refuses out-of-range angles", async (): Promise<void> => {
