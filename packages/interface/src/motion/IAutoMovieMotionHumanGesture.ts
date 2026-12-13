@@ -78,30 +78,6 @@ export namespace IAutoMovieMotionHumanGesture {
     balanceWindow?: IAutoMovieMotionHumanBalance.Window;
   }
 
-  /** The `gesture` parameters a preset fixes: `kind`. */
-  export type IGestureKindPreset = Pick<
-    IAutoMovieMotionHumanGesture.IParams,
-    "kind"
-  >;
-
-  /** The `gesture` parameters a preset fixes: `kind`, `shape`, `turn`, `aim`. */
-  export type IGestureKindShapeTurnAimPreset = Pick<
-    IAutoMovieMotionHumanGesture.IParams,
-    "kind" | "shape" | "turn" | "aim"
-  >;
-
-  /** The `gesture` parameters a preset fixes: `kind`, `shape`, `aim`. */
-  export type IGestureKindShapeAimPreset = Pick<
-    IAutoMovieMotionHumanGesture.IParams,
-    "kind" | "shape" | "aim"
-  >;
-
-  /** The `gesture` parameters a preset fixes: `kind`, `shape`. */
-  export type IGestureKindShapePreset = Pick<
-    IAutoMovieMotionHumanGesture.IParams,
-    "kind" | "shape"
-  >;
-
   /**
    * The arm phrase parameters a preset fixes: `phrase`, `target`, `mirror`,
    * `offset`, `swing`, `count`, `facing`.

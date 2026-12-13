@@ -98,7 +98,7 @@ const SPARRING: SceneBuild.Composition = {
         },
         { name: "strikeGuard", params: { duration: 1, facing: at("blue", "face") } },
         {
-          name: "pushed",
+          name: "leanBack",
           params: { target: at("blue", "soleRight") },
           anchor: "teeped",
         },

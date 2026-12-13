@@ -142,16 +142,6 @@ export interface IAutoMovieMotionHumanLexiconStageFightParams {
   grabbed: Omit<IAutoMovieMotionHumanGive.IParams, "part" | "way">;
 
   /**
-   * A choke from the front: both palms closed on the neck and held two seconds
-   * (provisional). The composition gives the two sides of the neck as `target`
-   * and `other`.
-   */
-  choke: Omit<
-    IAutoMovieMotionHumanTouch.IParams,
-    "effector" | "kind" | "count" | "hold"
-  >;
-
-  /**
    * A headlock or a choke from behind: the clinch's hold on the partner's neck,
    * kept two seconds (provisional).
    */
@@ -164,15 +154,6 @@ export interface IAutoMovieMotionHumanLexiconStageFightParams {
    * and a region beyond the arm is refused.
    */
   hairPull: Omit<
-    IAutoMovieMotionHumanTouch.IParams,
-    "effector" | "kind" | "count" | "hold"
-  >;
-
-  /**
-   * The receiver of a choke: both hands brought to the attacker's forearms. The
-   * composition gives them as `target` and `other`.
-   */
-  struggle: Omit<
     IAutoMovieMotionHumanTouch.IParams,
     "effector" | "kind" | "count" | "hold"
   >;
@@ -200,10 +181,4 @@ export interface IAutoMovieMotionHumanLexiconStageFightParams {
 
   /** A lean back out of a threat's line (`from`), the feet kept. */
   leanBack: Omit<IAutoMovieMotionHumanGive.IParams, "part" | "way">;
-
-  /**
-   * The receiver of a poke or a light push: the trunk giving way from the hand
-   * (`from`) without a step.
-   */
-  pushed: Omit<IAutoMovieMotionHumanGive.IParams, "part" | "way" | "intensity">;
 }

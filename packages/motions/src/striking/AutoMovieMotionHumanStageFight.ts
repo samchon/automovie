@@ -149,7 +149,7 @@ export namespace AutoMovieMotionHumanStageFight {
   /**
    * Shove a partner: the palm pressed once on the region (`palm`, `press`, one
    * stroke) and held for the press's dwell, the second palm on `other` when
-   * given. The receiver's `AutoMovieMotionHumanReaction.pushed` sells it from
+   * given. The receiver's `AutoMovieMotionHumanReaction.leanBack` sells it from
    * `ready`.
    *
    * Events: as `slap`.

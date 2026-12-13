@@ -15,6 +15,21 @@ Separate [AutoMovie entry points](../optimization/remaining.md#count-entry-point
 
 None of these counts sets a target for the whole catalog. Audit duplicates by comparing inputs, events, final state, refusals and the computation they invoke. Keep a named [row](../../.agents/skills/motion/templates.md#choosing-the-form) when only parameters differ. Share the calculation when distinct actions need it. For example, [Aerial.jump](../../packages/motions/src/airborne/AutoMovieMotionHumanAerial.ts#L115-L135) ends airborne and leaves absorption to a second action. [Jumping.jump](../../packages/motions/src/locomotion/AutoMovieMotionHumanJumping.ts#L27-L48) includes absorption and a return to standing. Their common name warrants a check of the flight calculation, while their exit states require different contracts.
 
+### Human action migration
+
+The [inventory](../../gallery/src/motions/package/MotionInventory.ts) now binds 416 SDK templates and 52 fixed presets. The [count history](../optimization/remaining.md#count-entry-points-separately-from-cases) separates these names from mutual records. Use these replacements when reading earlier scene or profile IDs.
+
+| Earlier entry | Current entry | Inputs to preserve |
+| --- | --- | --- |
+| `Handling.fasten`, gallery `handlingFasten` and `dressingFasten` | [Dressing.fasten](../../packages/motions/src/dressing/AutoMovieMotionHumanDressing.ts), gallery `fasten` | Same fixture, direction and stroke clock |
+| `Grappling.choke` and `Reaction.struggle` | [Grappling.grab](../../packages/motions/src/grappling/AutoMovieMotionHumanGrappling.ts) | Keep both targets and omit the optional hold |
+| `Reaction.pushed` and `Reaction.wince` | [Reaction.leanBack and Reaction.flinch](../../packages/motions/src/reaction/AutoMovieMotionHumanReaction.ts), respectively | Omit intensity for the former and target for the latter |
+| Gallery `armWrestle` role | [armWrestleRole](../../packages/motions/src/internal/coupled-choreography/humanSocialArmWrestle.ts) | Keep `armWrestle` for the mutual record |
+| Gallery `sprintStart`, `twoHandCatch`, `wind` | `athletics`, `catchObject`, `thrust` | Keep authored parameters and synchronization anchors |
+| Gallery `comeHere`, `handsUp`, `halt` | `gestureBeckon`, `gestureCheer`, `gestureStopPalm` | Each pair fixed the same gesture kind |
+
+[Ground defense](../../packages/motions/src/internal/ball-sport/prepareGroundDefense.ts) distinguishes a forward slide from a lateral dive by the required lean. [Floor folding](../../packages/motions/src/internal/stretching/prepareFloorFold.ts) uses the selected side to change the supporting limbs. Keep the separate template contracts in these two pairs.
+
 ## A foot swing with and without a search
 
 IHMC's [footstep message](https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/4d2cfccb1e2307d7c98455d4bb942ca8742839c2/ihmc-interfaces-jros2/messages/ihmc_interfaces/controller_msgs/msg/FootstepDataMessage.msg#L37-L58) distinguishes two kinds of input.

@@ -142,8 +142,8 @@ function checkGrappling({ performance }: checkSceneTakes.IPlayed): void {
 
 /** Both elbows bear while the displayed clasp travels with the theatrical pin. */
 function checkArmWrestle({ performance }: checkSceneTakes.IPlayed): void {
-  const challenger = named(performance.segments("tad"), "armWrestle");
-  const champion = named(performance.segments("uri"), "armWrestle");
+  const challenger = named(performance.segments("tad"), "armWrestleRole");
+  const champion = named(performance.segments("uri"), "armWrestleRole");
   const go = cue(challenger, "go");
   const pin = cue(challenger, "pin");
   assert(Math.abs(go - cue(champion, "go")) <= 1e-9);

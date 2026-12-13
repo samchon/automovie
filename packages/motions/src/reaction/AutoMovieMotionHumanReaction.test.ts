@@ -21,6 +21,7 @@ import {
   AutoMovieMotionHumanDefaults,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanFloor,
+  AutoMovieMotionHumanGrappling,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanReaction,
   AutoMovieMotionHumanStrike,
@@ -362,11 +363,11 @@ function on(region: IAutoMovieMotionTargetPerson["region"]): IAutoMovieMotionTar
  *
  * Scenarios:
  *
- * 1. `slapped` gives the head away from the hand; `grabbed` leads the trunk
- *    toward it; `pushed` and `leanBack` give the trunk away from it.
- * 2. `struggle` squeezes both palms on the attacker's forearms.
+ * 1. `slapped` gives the head away from the hand. `grabbed` leads the trunk
+ *    toward it. `leanBack` gives the trunk away from it.
+ * 2. `grab` squeezes both palms on the attacker's forearms.
  * 3. `startle` is the flinch at full intensity whatever intensity is asked of
- *    the manner, and `wince` is the flinch from no place.
+ *    the manner, and a targetless flinch uses the same clock.
  * 4. `dodge` is one guard step to the right.
  * 5. `duck` is the partial crouch held 0.3 s, and `diveForCover` the prone
  *    lie-down held 3 s.
@@ -382,7 +383,6 @@ describe("AutoMovieMotionHumanReaction rows", () => {
     const gives = [
       ["slapped", AutoMovieMotionHumanReaction.slapped, "head", "away"],
       ["grabbed", AutoMovieMotionHumanReaction.grabbed, "trunk", "toward"],
-      ["pushed", AutoMovieMotionHumanReaction.pushed, "trunk", "away"],
       ["leanBack", AutoMovieMotionHumanReaction.leanBack, "trunk", "away"],
     ] as const;
     for (const [name, row, part, way] of gives)
@@ -392,16 +392,26 @@ describe("AutoMovieMotionHumanReaction rows", () => {
         name,
       );
 
+    const lean = await facing({ target: on("palmRight"), intensity: 0.5 });
+    assert.deepEqual(
+      shape(requireMotionValue(AutoMovieMotionHumanReaction.leanBack(lean))),
+      shape(requireMotionValue(AutoMovieMotionHumanReaction.give({
+        ...lean,
+        params: { ...lean.params, part: "trunk", way: "away" },
+      }))),
+      "a half-strength lean keeps the trunk reaction clock and contacts",
+    );
+
     const arms = await facing({ target: on("forearmLeft"), other: on("forearmRight") });
     assert.deepEqual(
-      shape(requireMotionValue(AutoMovieMotionHumanReaction.struggle(arms))),
+      shape(requireMotionValue(AutoMovieMotionHumanGrappling.grab(arms))),
       shape(
         requireMotionValue(AutoMovieMotionHumanTouch.touch({
           ...arms,
           params: { ...arms.params, effector: "palm", kind: "squeeze", count: 1 },
         })),
       ),
-      "struggle",
+      "two-handed grab",
     );
 
     const threat = await facing({ target: on("handBackRight"), manner: { intensity: 0.5 } });
@@ -412,9 +422,9 @@ describe("AutoMovieMotionHumanReaction rows", () => {
     );
     const pain = await facing({ intensity: 0.5 });
     assert.deepEqual(
-      shape(requireMotionValue(AutoMovieMotionHumanReaction.wince(pain))),
+      shape(requireMotionValue(AutoMovieMotionHumanReaction.flinch({ ...pain, params: { manner: { intensity: 0.5 } } }))),
       shape(requireMotionValue(AutoMovieMotionHumanReaction.flinch(pain))),
-      "wince",
+      "a targetless flinch accepts intensity through the manner or directly",
     );
 
     const step: Parameters<typeof AutoMovieMotionHumanReaction.dodge>[0] = await facing({ length: 0.3 });

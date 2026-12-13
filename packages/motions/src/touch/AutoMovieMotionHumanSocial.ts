@@ -35,7 +35,7 @@ import { shoulderClasp as humanShoulderClasp } from "../internal/coupled-choreog
  * Things two or more people do together or to each other in company: rows of
  * the touch, kiss and meeting templates one performer plays, and mutual
  * records that cast every role of a shared act
- * (`AutoMovieMotionHumanChain.mutual`). A mutual record names the action each
+ * (`AutoMovieMotionHumanChain.together`). A mutual record names the action each
  * role performs, so a film registers those actions (the rows here, `touch`,
  * `support`, `bearing`, `borne`, `grapple` and the other laws a record names)
  * beside it.
@@ -275,9 +275,8 @@ export namespace AutoMovieMotionHumanSocial {
     humanSocialRockPaperScissors;
 
   /**
-   * Cast both seated roles of a tabletop bout. Register {@link armWrestleRole}
-   * as `armWrestle` in the action inventory and this record in the mutual
-   * inventory. Both actors share the authored clock, support faces and pin.
+   * Cast both seated roles of a tabletop bout. Each participant plays
+   * {@link armWrestleRole}. Both actors share the authored clock, support faces and pin.
    */
   export const armWrestle: typeof humanSocialArmWrestle = humanSocialArmWrestle;
 

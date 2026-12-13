@@ -114,8 +114,8 @@ export function* stageFightCases(
               params: { target: head },
             })
             .play({
-              name: "wince",
-              template: AutoMovieMotionHumanReaction.wince,
+              name: "flinch",
+              template: AutoMovieMotionHumanReaction.flinch,
               params: {},
             })
             .play({
@@ -235,7 +235,7 @@ const EXCHANGES: readonly IExchange[] = [
       count: 2,
     }),
     touch: { effector: "forefinger", region: "sternum" },
-    b: row(AutoMovieMotionHumanReaction.pushed, {
+    b: row(AutoMovieMotionHumanReaction.leanBack, {
       target: on("a", "palmRight"),
     }),
   },
@@ -245,7 +245,7 @@ const EXCHANGES: readonly IExchange[] = [
       target: on("b", "sternum"),
     }),
     touch: { effector: "palm", region: "sternum" },
-    b: row(AutoMovieMotionHumanReaction.pushed, {
+    b: row(AutoMovieMotionHumanReaction.leanBack, {
       target: on("a", "palmRight"),
     }),
   },
@@ -261,12 +261,12 @@ const EXCHANGES: readonly IExchange[] = [
   },
   {
     name: "grapplehold-choke",
-    a: row(AutoMovieMotionHumanGrappling.choke, {
+    a: row(AutoMovieMotionHumanGrappling.grab, {
       target: on("b", "neckLeft"),
       other: on("b", "neckRight"),
     }),
     touch: { effector: "palm", region: "neckLeft" },
-    b: row(AutoMovieMotionHumanReaction.struggle, {
+    b: row(AutoMovieMotionHumanGrappling.grab, {
       target: on("a", "forearmLeft"),
       other: on("a", "forearmRight"),
     }),

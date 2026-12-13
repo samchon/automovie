@@ -226,7 +226,7 @@ describe("AutoMovieMotionHumanGrappling rows", () => {
   test("A choke plans as both palms' squeeze on the neck's two sides", async () => {
     const choke = await facing({ target: on("neckLeft"), other: on("neckRight") });
     assert.deepEqual(
-      shape(requireMotionValue(AutoMovieMotionHumanGrappling.choke(choke))),
+      shape(requireMotionValue(AutoMovieMotionHumanGrappling.grab(choke))),
       shape(requireMotionValue(AutoMovieMotionHumanTouch.touch({ ...choke, params: { ...choke.params, ...squeeze } }))),
     );
   });

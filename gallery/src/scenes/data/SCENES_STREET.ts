@@ -232,13 +232,13 @@ export const SCENES_STREET: readonly IScene[] = [
         // Seven metres straight away from the officer, who stands behind him.
         act("run", { to: to(0, 7.5), pace: "run" }, { anchor: "bolt" }),
         act("flinch", { intensity: 1 }),
-        act("handsUp", { hold: 1 }),
+        act("gestureCheer", { hold: 1 }),
         act("kneel", { kind: "both", hold: 1, rise: false }),
       ]),
       person("cop", "m2", 0, -4, 0, [
         act("walk", { to: to(0, -2) }),
         act("gesture", { kind: "point", target: at("run", "upperBack") }),
-        act("halt", { hold: 0.5 }, { sync: { of: "spotted", event: "end" } }),
+        act("gestureStopPalm", { hold: 0.5 }, { sync: { of: "spotted", event: "end" } }),
         act("sprint", { to: to(0.3, 6.8) }),
         act("touch", {
           target: at("run", "upperArmRight"),
@@ -259,7 +259,7 @@ export const SCENES_STREET: readonly IScene[] = [
         act("flinch", { intensity: 1 }, { sync: { of: "bolt" } }),
         // Heads him off just beyond where his flight ends, facing him.
         act("run", { to: to(0.2, 8.7), pace: "run", face: 180 }),
-        act("halt", { hold: 2 }),
+        act("gestureStopPalm", { hold: 2 }),
         act("gesture", { kind: "point", target: at("run", "face") }),
         act("rest", { left: "hip", right: "hip", hold: 1.5 }),
       ]),
@@ -353,7 +353,7 @@ export const SCENES_STREET: readonly IScene[] = [
           HUSH,
           { sync: { of: "ike-in", offset: 0.5 } },
         ),
-        act("comeHere", { hand: "left" }),
+        act("gestureBeckon", { hand: "left" }),
       ]),
     ],
   ),

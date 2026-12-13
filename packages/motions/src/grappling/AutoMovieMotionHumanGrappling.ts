@@ -164,37 +164,6 @@ export namespace AutoMovieMotionHumanGrappling {
   }
 
   /**
-   * Choke a partner from the front: both palms closed on the two sides of the
-   * neck (`target` and `other`) in a squeeze (`palm`, `squeeze`, one stroke),
-   * held the touch's squeeze dwell and let go. The receiver's `struggle`
-   * brings its hands to the choking forearms.
-   *
-   * Events: as `grab`.
-   *
-   * @param context The occurrence, with the neck's two sides as `target` and
-   *   `other`.
-   * @returns The prepared choke.
-   * @throws {Error} Each refusal of
-   *   `AutoMovieMotionHumanTouch.touch`.
-   * @mechanics delegated
-   */
-  export function choke(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconStageFightParams["choke"]
-    >,
-  ): ReturnType<typeof AutoMovieMotionHumanTouch.touch> {
-    return AutoMovieMotionHumanTouch.touch({
-      ...context,
-      params: {
-        ...context.params,
-        effector: "palm",
-        kind: "squeeze",
-        count: 1,
-      },
-    });
-  }
-
-  /**
    * Pull a partner's hair: the fingers closed on the crown, a temple or the
    * nape (`fingertips`, `squeeze`, one stroke), held the touch's squeeze
    * dwell and let go. The puller stands as close as for a slap: the row does

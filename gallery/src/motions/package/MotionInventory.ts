@@ -13,15 +13,12 @@ import {
   AutoMovieMotionHumanAerial,
   AutoMovieMotionHumanAquatic,
   AutoMovieMotionHumanEveryday,
-  AutoMovieMotionHumanFencing,
   AutoMovieMotionHumanGroup,
   AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanMartialArt,
   AutoMovieMotionHumanRest,
   AutoMovieMotionHumanSocial,
   AutoMovieMotionHumanSport,
-  AutoMovieMotionHumanThrowing,
-  AutoMovieMotionHumanTouch,
   AutoMovieMotionHumanWorkout,
 } from "@automovie/motions";
 
@@ -377,7 +374,7 @@ export namespace MotionInventory {
       throwDart: "throwDart",
     },
     AutoMovieMotionHumanDressing: {
-      fasten: "dressingFasten",
+      fasten: "fasten",
       separatingZip: "separatingZip",
     },
     AutoMovieMotionHumanDrill: {
@@ -488,7 +485,6 @@ export namespace MotionInventory {
       headlock: "headlock",
       restrain: "restrain",
       grab: "grab",
-      choke: "choke",
       hairPull: "hairPull",
     },
     AutoMovieMotionHumanGroup: {
@@ -506,7 +502,6 @@ export namespace MotionInventory {
       pickUp: "pickUp",
       takeFromCarrier: "takeFromCarrier",
       putDown: "putDown",
-      fasten: "handlingFasten",
       play: "play",
       harp: "harp",
       bring: "bring",
@@ -616,11 +611,8 @@ export namespace MotionInventory {
       give: "give",
       slapped: "slapped",
       grabbed: "grabbed",
-      pushed: "pushed",
       leanBack: "leanBack",
-      struggle: "struggle",
       startle: "startle",
-      wince: "wince",
       duck: "duck",
       diveForCover: "diveForCover",
       dodge: "dodge",
@@ -917,10 +909,23 @@ export namespace MotionInventory {
     ([owner, members]): IBinding[] =>
       Object.entries(members).map(
         ([member, name]): IBinding => {
+          if (name === "putDown")
+            return action(
+              "actions",
+              name,
+              AutoMovieMotionHumanHandling.putDown,
+              `${owner}.${member}`,
+              undefined,
+              AutoMovieMotionHumanHandling.putDownPlaying,
+              "AutoMovieMotionHumanHandling.putDownPlaying",
+            );
           const template: Template = (
             Motions as unknown as Record<string, Record<string, Template>>
           )[owner]![member]!;
-          const family: string = owner.slice("AutoMovieMotionHuman".length);
+          const family: string =
+            name === "handOnHeart" || name === "blownKiss" || name === "blownKissSend"
+              ? "emblem"
+              : owner.slice("AutoMovieMotionHuman".length);
           return action(
             family[0]!.toLowerCase() + family.slice(1),
             name,
@@ -931,12 +936,9 @@ export namespace MotionInventory {
       ),
   );
 
-  // Bind authored variants and playing forms after their public templates.
-  const hand = [
-    // The mutual record casts each participant under the contest name.
-    action("social", "armWrestle", AutoMovieMotionHumanSocial.armWrestleRole, "AutoMovieMotionHumanSocial.armWrestleRole"),
+  // Each additional name fixes distinct inputs on a public template.
+  const presets = [
     action("stance", "thinking", AutoMovieMotionHumanRest.rest, "AutoMovieMotionHumanRest.rest", { left: "elbowSupport", right: "chinRest" }),
-    action("actions", "putDown", AutoMovieMotionHumanHandling.putDown, "AutoMovieMotionHumanHandling.putDown", undefined, AutoMovieMotionHumanHandling.putDownPlaying, "AutoMovieMotionHumanHandling.putDownPlaying"),
     action("martialArt", "karatePunches", AutoMovieMotionHumanMartialArt.martialArt, "AutoMovieMotionHumanMartialArt.martialArt", { kind: "chokuZuki" }),
     action("martialArt", "frontStance", AutoMovieMotionHumanMartialArt.martialArt, "AutoMovieMotionHumanMartialArt.martialArt", { kind: "frontStance" }),
     action("upperGesture", "gestureWave", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave" }),
@@ -954,7 +956,6 @@ export namespace MotionInventory {
     action("swim", "breaststroke", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "breaststroke" }),
     action("swim", "dogPaddle", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "dogPaddle" }),
     action("swim", "falter", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "falter" }),
-    action("athletics", "sprintStart", AutoMovieMotionHumanSport.athletics, "AutoMovieMotionHumanSport.athletics"),
     action("sport", "throwIn", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "throwIn" }),
     action("sport", "setShot", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "setShot" }),
     action("sport", "splitStep", AutoMovieMotionHumanSport.racket, "AutoMovieMotionHumanSport.racket", { kind: "splitStep" }),
@@ -963,21 +964,18 @@ export namespace MotionInventory {
     action("sport", "baseballHit", AutoMovieMotionHumanSport.implementHit, "AutoMovieMotionHumanSport.implementHit", { kind: "baseballHit" }),
     action("sport", "goalkeeperDiveLeft", AutoMovieMotionHumanSport.goalkeeperDive, "AutoMovieMotionHumanSport.goalkeeperDive", { side: "left" }),
     action("sport", "goalkeeperDiveRight", AutoMovieMotionHumanSport.goalkeeperDive, "AutoMovieMotionHumanSport.goalkeeperDive", { side: "right" }),
-    action("throwing", "twoHandCatch", AutoMovieMotionHumanThrowing.catchObject, "AutoMovieMotionHumanThrowing.catchObject"),
     action("sport", "volleyDig", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "dig" }),
     action("sport", "volleySet", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "set" }),
     action("sport", "relayIncoming", AutoMovieMotionHumanSport.relayPass, "AutoMovieMotionHumanSport.relayPass", { role: "incoming" }),
     action("sport", "relayOutgoing", AutoMovieMotionHumanSport.relayPass, "AutoMovieMotionHumanSport.relayPass", { role: "outgoing" }),
     action("sport", "catcherCrouch", AutoMovieMotionHumanSport.baseball, "AutoMovieMotionHumanSport.baseball", { kind: "catcherCrouch" }),
     action("sport", "fieldGrounder", AutoMovieMotionHumanSport.baseball, "AutoMovieMotionHumanSport.baseball", { kind: "groundBall" }),
-    action("fencing", "wind", AutoMovieMotionHumanFencing.thrust, "AutoMovieMotionHumanFencing.thrust"),
     action("aerial", "frontSalto", AutoMovieMotionHumanAerial.salto, "AutoMovieMotionHumanAerial.salto", { somersaults: 1 }),
     action("aerial", "backSalto", AutoMovieMotionHumanAerial.salto, "AutoMovieMotionHumanAerial.salto", { somersaults: -1 }),
     action("sport", "kickRight", AutoMovieMotionHumanSport.kickBall, "AutoMovieMotionHumanSport.kickBall", { foot: "right" }),
     action("sport", "kickLeft", AutoMovieMotionHumanSport.kickBall, "AutoMovieMotionHumanSport.kickBall", { foot: "left" }),
     action("dance", "sway", AutoMovieMotionHumanWorkout.dance, "AutoMovieMotionHumanWorkout.dance", { kind: "sway" }),
     action("emblem", "airQuotes", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "cheer", shape: "quotes" }),
-    action("emblem", "comeHere", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "beckon" }),
     action("emblem", "countFive", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count5" }),
     action("emblem", "countFour", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count4" }),
     action("emblem", "countOne", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count1" }),
@@ -986,28 +984,23 @@ export namespace MotionInventory {
     action("emblem", "crossedFingers", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "crossed" }),
     action("emblem", "dontKnow", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "shrug" }),
     action("emblem", "fingerSnap", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "snap" }),
-    action("emblem", "halt", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm" }),
-    action("emblem", "handsUp", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "cheer" }),
     action("emblem", "okSign", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "ok" }),
     action("emblem", "palmsTogether", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "palmsTogether" }),
     action("emblem", "shakeFist", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave", shape: "thumbUp" }),
+    // A wrist turn alone leaves the thumb oblique. Aim the digit in world space.
     action("emblem", "thumbsDown", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "thumbsDown", shape: "thumbUp", aim: { digit: "thumb", toward: "down" } }),
     action("emblem", "thumbsUp", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "thumbUp", turn: 90, aim: { digit: "thumb", toward: "up" } }),
     action("emblem", "victorySign", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "victory" }),
-    // The touch emblems stay in the emblem family beside the gesture emblems.
-    action("emblem", "handOnHeart", AutoMovieMotionHumanTouch.handOnHeart, "AutoMovieMotionHumanTouch.handOnHeart"),
-    action("emblem", "blownKiss", AutoMovieMotionHumanTouch.blownKiss, "AutoMovieMotionHumanTouch.blownKiss"),
-    action("emblem", "blownKissSend", AutoMovieMotionHumanTouch.blownKissSend, "AutoMovieMotionHumanTouch.blownKissSend"),
   ] as const;
 
   /** Each authored variant's name with its inputs. */
-  type HandEntry<B = (typeof hand)[number]> =
+  type PresetEntry<B = (typeof presets)[number]> =
     B extends IBinding<infer N, infer V> ? IActionInputs<N, V> : never;
 
   /** Every bound name with the inputs a scene writes for it. */
-  export type IActionEntry = PublicEntry | HandEntry;
+  export type IActionEntry = PublicEntry | PresetEntry;
 
-  const actions: readonly IBinding[] = [...publicActions, ...hand];
+  const actions: readonly IBinding[] = [...publicActions, ...presets];
   export const templates: ReadonlyMap<string, IBinding> = new Map(
     actions.map((binding) => [binding.name, binding]),
   );

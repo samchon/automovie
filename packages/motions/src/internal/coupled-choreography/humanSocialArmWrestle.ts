@@ -22,7 +22,7 @@ export const humanSocialArmWrestle: IAutoMovieMotionHumanMutual<
   ): IAutoMovieMotionHumanMutual.IAct => {
     const other: HumanMutualPairRole = role === "one" ? "other" : "one";
     return {
-      name: "armWrestle",
+      name: "armWrestleRole",
       params: {
         partner: cast[other],
         table: params.table,

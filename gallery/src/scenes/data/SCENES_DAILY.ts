@@ -184,7 +184,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("cal", "m2", 3, -1, 0, [
         act("stroll", { to: to(0.6, 2.6), via: [to(2.2, 2.6)] }),
         act("rest", { left: "claspedFront", right: "claspedFront" }),
-        act("comeHere"),
+        act("gestureBeckon"),
       ]),
     ],
     [
@@ -385,7 +385,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             },
           },
         }),
-        act("comeHere", { hand: "left" }),
+        act("gestureBeckon", { hand: "left" }),
       ]),
       person("jay", "m1", 0, -0.5, 0, [
         act("stroll", { to: to(0, 1.6) }),
@@ -647,11 +647,11 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("victorySign"),
       ]),
       person("yui", "m2", 0.4, 1.1, 200, [
-        act("comeHere"),
-        act("halt"),
+        act("gestureBeckon"),
+        act("gestureStopPalm"),
         act("handToFace", HUSH),
         act("fingerSnap"),
-        act("handsUp"),
+        act("gestureCheer"),
       ]),
     ],
   ),

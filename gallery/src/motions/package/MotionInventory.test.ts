@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IAutoMovieMotionHumanRest } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPutDown, IAutoMovieMotionHumanRest } from "@automovie/interface";
 
 import { MotionInventory } from "./MotionInventory";
 
@@ -61,6 +61,33 @@ describe("MotionInventory.templates", () => {
         if (name !== expected) wrong.push(`${owner}.${member}: ${name}, not ${expected}`);
       }
     assert.deepEqual(wrong, []);
+  });
+
+  test("each template and set of fixed inputs has one gallery name", () => {
+    const variants: Map<string, MotionInventory.IBinding[]> = new Map();
+    for (const binding of MotionInventory.templates.values()) {
+      const { expression, fixed } = binding.source;
+      const siblings: MotionInventory.IBinding[] = variants.get(expression) ?? [];
+      for (const other of siblings)
+        assert.notDeepEqual(fixed, other.source.fixed, `${binding.name} duplicates ${other.name}`);
+      siblings.push(binding);
+      variants.set(expression, siblings);
+    }
+  });
+
+  test("putDown binds the playing that carries the grasp demand", () => {
+    const placement: IAutoMovieMotionHumanPutDown.IParams = {
+      type: "world",
+      prop: "cup",
+      hand: "left",
+      to: { x: 0, y: 0.8, z: 0.3 },
+    };
+    const bound = MotionInventory.templates.get("putDown")?.bind(placement, "served");
+    assert.ok(bound?.success);
+    assert.equal(bound.value.anchor, "served");
+    assert.equal(bound.value.demands?.length, 1);
+    assert.equal(bound.value.demands?.[0]?.prop, "cup");
+    assert.equal(bound.value.demands?.[0]?.side, "left");
   });
 
   /**

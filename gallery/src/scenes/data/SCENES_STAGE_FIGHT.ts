@@ -74,7 +74,7 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
           { sync: { of: "ss-sold", event: "start", align: "stroke" } },
         ),
         act(
-          "pushed",
+          "leanBack",
           { target: at("vic", "indexTipRight") },
           { sync: { of: "ss-poke" } },
         ),
@@ -122,12 +122,12 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
           { anchor: "ch-grab" },
         ),
         act(
-          "choke",
+          "grab",
           { target: at("yan", "neckLeft"), other: at("yan", "neckRight") },
           { anchor: "choke" },
         ),
         act("stand", { hold: 1.4 }),
-        act("pushed", { target: at("yan", "palmRight") }, { anchor: "ch-off" }),
+        act("leanBack", { target: at("yan", "palmRight") }, { anchor: "ch-off" }),
         act("shakeFist"),
         act(
           "leanBack",
@@ -137,7 +137,7 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
       ]),
       person("yan", "m1", 0, 0.5, 180, [
         act(
-          "pushed",
+          "leanBack",
           { target: at("xia", "indexTipRight") },
           { sync: { of: "ch-poke" } },
         ),
@@ -146,9 +146,9 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
           { target: at("xia", "palmRight") },
           { sync: { of: "ch-grab" } },
         ),
-        act("halt"),
+        act("gestureStopPalm"),
         act(
-          "struggle",
+          "grab",
           {
             target: at("xia", "forearmLeft"),
             other: at("xia", "forearmRight"),
@@ -189,7 +189,7 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
         ),
         act("clinch", { partner: "abe", hold: 1.5 }, { anchor: "sc-tie" }),
         act("hairPull", { target: at("abe", "crown") }, { anchor: "pull" }),
-        act("pushed", { target: at("abe", "palmRight") }, { anchor: "sc-off" }),
+        act("leanBack", { target: at("abe", "palmRight") }, { anchor: "sc-off" }),
         act("shakeFist"),
         act(
           "leanBack",
@@ -204,9 +204,9 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
           { target: at("zak", "palmRight") },
           { sync: { of: "sc-grab" } },
         ),
-        act("wince"),
+        act("flinch"),
         act(
-          "struggle",
+          "grab",
           {
             target: at("zak", "forearmLeft"),
             other: at("zak", "forearmRight"),

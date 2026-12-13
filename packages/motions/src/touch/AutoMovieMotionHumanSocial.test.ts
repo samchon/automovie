@@ -11,8 +11,8 @@ describe("AutoMovieMotionHumanSocial", () => {
    *
    * A mutual record is data: it names the roles and chooses the ordinary
    * action, with its parameters, that each role performs for one cast. The
-   * gallery and productions join these records through
-   * `AutoMovieMotionHumanChain.mutual`, so a wrong partner or action key
+   * gallery and productions bind the roles to playings and join them through
+   * `AutoMovieMotionHumanChain.together`, so a wrong partner or action key
    * places a role against the wrong body or an unregistered law.
    *
    * Scenarios, one row per record, cast `a`, `b`, `c`, `d` in role order:
@@ -143,11 +143,11 @@ describe("AutoMovieMotionHumanSocial", () => {
         params: { ...table, winner: "other", pads: { one: leftPad, other: rightPad } },
         acts: {
           one: {
-            name: "armWrestle",
+            name: "armWrestleRole",
             params: { ...table, partner: "b", role: "loser", pad: leftPad, partnerPad: rightPad },
           },
           other: {
-            name: "armWrestle",
+            name: "armWrestleRole",
             params: { ...table, partner: "a", role: "winner", pad: rightPad, partnerPad: leftPad },
           },
         },

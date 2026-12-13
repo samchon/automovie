@@ -749,7 +749,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       ]),
       person("pv", "m1", -4, 4, 90, [
         act("workout", { kind: "armCircles", count: 2 }),
-        act("sprintStart", { hold: 1 }),
+        act("athletics", { hold: 1 }),
         act("run", { to: to(1, 4), pace: "sprint" }),
         act("stand", { hold: 2 }),
         act("gestureClap", {}, { sync: { of: "hj-clap" } }),
@@ -794,7 +794,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       // one a metre ahead in the next lane, so the hands meet at `at`, film
       // seconds about 1.5 s into both sprints.
       person("r1", "m1", -7, 0, 90, [
-        act("sprintStart", { hold: 1.3 }),
+        act("athletics", { hold: 1.3 }),
         act(
           "sprint",
           { to: to(1, 0) },
@@ -989,7 +989,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       person("ca", "f1", 0, 5, 180, [
         // The palms take the throw 0.5 s after its launch, about 10 m/s over
         // the 5 m between the two: the scene's choice, which the bake checks.
-        act("twoHandCatch", {
+        act("catchObject", {
           partner: "th",
           ball: "handball",
           intercept: 0.5,
@@ -1014,7 +1014,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("gestureBeckon"),
         // The toss crosses the 3.6 m in 0.6 s: the scene's choice, which the
         // bake checks.
-        act("twoHandCatch", {
+        act("catchObject", {
           partner: "by-pass",
           ball: "handball",
           intercept: 0.6,

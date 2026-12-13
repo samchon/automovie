@@ -22,7 +22,6 @@ import {
   knockdown as knockdownImplementation,
 } from "../internal/human-reaction/reactionTemplates";
 import { AutoMovieMotionHumanStrike } from "../striking/AutoMovieMotionHumanStrike";
-import { AutoMovieMotionHumanTouch } from "../touch/AutoMovieMotionHumanTouch";
 
 /**
  * The reaction templates: what a body does when struck, pushed, grabbed,
@@ -32,9 +31,6 @@ import { AutoMovieMotionHumanTouch } from "../touch/AutoMovieMotionHumanTouch";
 export namespace AutoMovieMotionHumanReaction {
   /** A startle's inputs: the threat; the startle is always at full size. */
   export type IStartle = Omit<IAutoMovieMotionHumanFlinch.IParams, "intensity">;
-
-  /** A wince's inputs: its size and manner; a wince answers no place. */
-  export type IWince = Omit<IAutoMovieMotionHumanFlinch.IParams, "target">;
 
   /** A standing performer reacting to an authored loss of balance. */
   export interface IBalanceRecovery {
@@ -312,27 +308,6 @@ export namespace AutoMovieMotionHumanReaction {
   }
 
   /**
-   * Be poked or lightly pushed: the trunk giving way from the hand
-   * (`target`) without a step, a row of `give` on the trunk, away, at the
-   * give's own intensity.
-   *
-   * @param context The occurrence, with the pushing hand as `target`.
-   * @returns The prepared reaction.
-   * @throws {Error} Each refusal of `give`.
-   * @mechanics delegated
-   */
-  export function pushed(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconStageFightParams["pushed"]
-    >,
-  ): ReturnType<typeof giveImplementation> {
-    return giveImplementation({
-      ...context,
-      params: { ...context.params, part: "trunk", way: "away" },
-    });
-  }
-
-  /**
    * Lean back out of a threat's line (`target`), the feet kept: a row of
    * `give` on the trunk, away, sized by `intensity`.
    *
@@ -349,39 +324,6 @@ export namespace AutoMovieMotionHumanReaction {
     return giveImplementation({
       ...context,
       params: { ...context.params, part: "trunk", way: "away" },
-    });
-  }
-
-  /**
-   * Struggle against a choke or a hold: both hands closed on the attacker's
-   * forearms (`target` and `other`) in a squeeze (`palm`, `squeeze`, one
-   * stroke), held the touch's squeeze dwell, a row of
-   * `AutoMovieMotionHumanTouch.touch`. Sync its start to the hold's
-   * `strokeStart`.
-   *
-   * Events: the touch's `ready` (decisive), `strokeStart`, `strokeEnd` and
-   * `relax`.
-   *
-   * @param context The occurrence, with the attacker's two forearms as
-   *   `target` and `other`.
-   * @returns The prepared struggle.
-   * @throws {Error} Each refusal of
-   *   `AutoMovieMotionHumanTouch.touch`.
-   * @mechanics delegated
-   */
-  export function struggle(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconStageFightParams["struggle"]
-    >,
-  ): ReturnType<typeof AutoMovieMotionHumanTouch.touch> {
-    return AutoMovieMotionHumanTouch.touch({
-      ...context,
-      params: {
-        ...context.params,
-        effector: "palm",
-        kind: "squeeze",
-        count: 1,
-      },
     });
   }
 
@@ -403,24 +345,6 @@ export namespace AutoMovieMotionHumanReaction {
       ...context,
       params: { ...context.params, intensity: 1 },
     });
-  }
-
-  /**
-   * Wince in pain: `flinch` from no place, the trunk and neck drawing straight
-   * back and in, sized by `intensity` (the manner's, or 1, when absent).
-   *
-   * Events: the flinch's.
-   *
-   * @param context The occurrence, with the intensity.
-   * @returns The prepared wince.
-   * @throws {Error} `parameter` (axis `intensity`) for
-   *   an intensity outside (0, 1].
-   * @mechanics delegated
-   */
-  export function wince(
-    context: IAutoMovieMotionHumanActionContext<IWince>,
-  ): ReturnType<typeof flinchImplementation> {
-    return flinchImplementation(context);
   }
 
   /**

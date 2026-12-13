@@ -57,8 +57,7 @@ export function profileHumanFixtures(): ReadonlyMap<string, IPlaygroundCompositi
     },
   };
   const pouch: IPlaygroundComposition.IObject = object("pouch", "createZipperPouch", undefined, -0.16, 0.34, 0, SceneBuild.COUNTER_TOP);
-  add(act("handlingFasten", zipper), [pouch]);
-  add(act("dressingFasten", zipper), [pouch]);
+  add(act("fasten", zipper), [pouch]);
   add(act("workUnderCar", {
     side: "right", target: {
       type: "world",

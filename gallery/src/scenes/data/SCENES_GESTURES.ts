@@ -40,7 +40,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
         act("gesture", { kind: "raiseHand" }),
         act("thumbsUp"),
         act("okSign"),
-        act("comeHere"),
+        act("gestureBeckon"),
       ]),
       person("bob", "m1", 1.2, 0.4, 270, [
         act("thumbsDown"),
@@ -70,7 +70,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
         }),
         // Hush: a fingertip held on the lips.
         act("handToFace", HUSH),
-        act("halt"),
+        act("gestureStopPalm"),
       ]),
     ],
   ),
@@ -143,7 +143,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           { prop: "camera", target: PORTRAIT },
           { anchor: "sn-shot2" },
         ),
-        act("comeHere", { hand: "left" }, { anchor: "sn-come" }),
+        act("gestureBeckon", { hand: "left" }, { anchor: "sn-come" }),
         act("look", { target: at("gil", "face"), duration: 1 }),
       ]),
       person("gil", "f1", 0, 2.5, 180, [

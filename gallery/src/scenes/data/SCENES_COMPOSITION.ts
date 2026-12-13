@@ -187,7 +187,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
           { kind: "shakeHead" },
           { sync: { of: "no-point", event: "strokeEnd" } },
         ),
-        act("halt"),
+        act("gestureStopPalm"),
         // A slow, wide sway over the planted feet: a staging choice.
         act("sway", { bpm: 60, count: 4, excursion: 0.06 }),
         act("gesture", { kind: "wave" }),

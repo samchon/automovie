@@ -184,7 +184,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           target: at("bea", "face"),
           duration: 0.9,
         }),
-        act("comeHere", {}, { anchor: "door-beckon" }),
+        act("gestureBeckon", {}, { anchor: "door-beckon" }),
         act("openDoor", { door: "door", handle: "push", duration: 1.5 }),
         act("rest", { left: "hip", right: "hip", hold: 1.6 }),
       ]),
