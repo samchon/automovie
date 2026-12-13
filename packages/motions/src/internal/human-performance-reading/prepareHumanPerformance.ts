@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPropFlight,
 } from "@automovie/interface";
 
+import { cutHolds } from "../human-contact-windows/human-performance-contacts/cutHolds";
 import { preparePlaced as humanPerformanceHoldPreparePlaced } from "../human-contact-windows/human-performance-hold/preparePlaced";
 import { seat as humanPerformanceHoldSeat } from "../human-contact-windows/human-performance-hold/seat";
 import { solve as humanPerformanceHitsSolve } from "../human-hit-resolution/human-performance-hits/solve";
@@ -60,85 +61,98 @@ export function prepareHumanPerformance(
     carried.size === 0
       ? undefined
       : indexHumanGripSources(self.people, carried);
-  const seats: IGripSeats[] = [];
-  const held: readonly IAutoMovieMotionHumanPerformanceState.IGrip[][] =
-    self.props.map(
-      (
-        state: IAutoMovieMotionHumanPerformanceState.IPropState,
-        index: number,
-      ): IAutoMovieMotionHumanPerformanceState.IGrip[] => {
-        const subject: string = state.prop.subject;
-        const rebind: (() => void)[] = [];
-        const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] =
-          collectHumanGrips(self, subject, state.prop, rebind, gripSources);
-        state.grips = grips;
-        // Custody times stay fixed while the grip offsets and hands settle.
-        if (state.prop.motion === undefined)
-          state.custody = prepareSelectFixedHumanCustody(grips);
-        const unseated: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
-          grips.filter((grip) => grip.offset === undefined);
-        if (unseated.length !== 0 || rebind.length !== 0)
-          seats.push({ index, rebind, unseated });
-        for (const grip of unseated) {
-          // The remainder is seated as its incoming flight ends, in the
-          // same sweep that publishes the flight before the next release.
-          if (grip.caught !== undefined || grip.rebound !== undefined) break;
+  let seats: IGripSeats[] = [];
+  const held: IAutoMovieMotionHumanPerformanceState.IGrip[][] = [];
+  const flown: (readonly IAutoMovieMotionHumanPropFlight.IFlight[])[] = [];
+  const frames: ReturnType<typeof prepareHumanPropFrame>[] = [];
+
+  // Only props whose declarations changed need new seats and flight intervals.
+  function prepareProps(
+    sources: ReadonlyMap<string, readonly IHumanPersonGripSources[]> | undefined,
+    changed?: ReadonlySet<string>,
+  ): void {
+    const firstSeat: number = seats.length;
+    for (const [index, state] of self.props.entries()) {
+      if (changed !== undefined && !changed.has(state.prop.subject)) continue;
+      const subject: string = state.prop.subject;
+      const rebind: (() => void)[] = [];
+      const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] =
+        collectHumanGrips(self, subject, state.prop, rebind, sources);
+      state.grips = grips;
+      // Custody times stay fixed while the grip offsets and hands settle.
+      if (state.prop.motion === undefined)
+        state.custody = prepareSelectFixedHumanCustody(grips);
+      const unseated: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
+        grips.filter((grip) => grip.offset === undefined);
+      if (unseated.length !== 0 || rebind.length !== 0)
+        seats.push({ index, rebind, unseated });
+      for (const grip of unseated) {
+        // The remainder is seated as its incoming flight ends, in the
+        // same sweep that publishes the flight before the next release.
+        if (grip.caught !== undefined || grip.rebound !== undefined) break;
+        try {
+          grip.offset = humanPerformanceHoldSeat(self, subject, grips, grip);
+        } catch (error) {
+          if (!(isHumanMotionAbort(error))) throw error;
+          recordHumanRefusal(self, error);
+        }
+      }
+      held[index] = grips;
+    }
+    for (const [index, state] of self.props.entries()) {
+      if (changed !== undefined && !changed.has(state.prop.subject)) continue;
+      const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
+        state.grips!;
+      const seat: ((flight: IAutoMovieMotionHumanPropFlight.IFlight) => void) | undefined =
+        prepareFlightGripSeats(self, state.prop.subject, grips);
+      const swept: ReturnType<ReturnType<typeof prepareSweep>> = prepareSweep(self, state, seat)();
+      const flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[] = swept.value;
+      for (const warning of swept.warnings ?? []) recordHumanMotionFinding(self, warning);
+      if (!swept.success) for (const error of swept.errors) recordHumanMotionFinding(self, error);
+      state.flights =
+        (): readonly IAutoMovieMotionHumanPropFlight.IFlight[] => flights;
+      state.activeFlight = prepareSelectHumanFlight(flights, true);
+      for (const grip of grips)
+        if (grip.offset === undefined && grip.caught === undefined && grip.rebound === undefined) {
           try {
-            grip.offset = humanPerformanceHoldSeat(self, subject, grips, grip);
+            grip.offset = humanPerformanceHoldSeat(self, state.prop.subject, grips, grip);
           } catch (error) {
             if (!(isHumanMotionAbort(error))) throw error;
             recordHumanRefusal(self, error);
           }
         }
-        return grips;
-      },
-    );
-  const flown: readonly (readonly IAutoMovieMotionHumanPropFlight.IFlight[])[] =
-    self.props.map(
-      (
-        state: IAutoMovieMotionHumanPerformanceState.IPropState,
-      ): readonly IAutoMovieMotionHumanPropFlight.IFlight[] => {
-        const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
-          state.grips!;
-        const seat: ((flight: IAutoMovieMotionHumanPropFlight.IFlight) => void) | undefined =
-          prepareFlightGripSeats(self, state.prop.subject, grips);
-        const swept: ReturnType<ReturnType<typeof prepareSweep>> = prepareSweep(self, state, seat)();
-        const flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[] = swept.value;
-        for (const warning of swept.warnings ?? []) recordHumanMotionFinding(self, warning);
-        if (!swept.success) for (const error of swept.errors) recordHumanMotionFinding(self, error);
-        state.flights =
-          (): readonly IAutoMovieMotionHumanPropFlight.IFlight[] => flights;
-        state.activeFlight = prepareSelectHumanFlight(flights, true);
-        for (const grip of grips)
-          if (grip.offset === undefined && grip.caught === undefined && grip.rebound === undefined) {
-            try {
-              grip.offset = humanPerformanceHoldSeat(self, state.prop.subject, grips, grip);
-            } catch (error) {
-              if (!(isHumanMotionAbort(error))) throw error;
-              recordHumanRefusal(self, error);
-            }
-          }
-        return flights;
-      },
-    );
-  for (const [i, state] of self.props.entries()) {
-    const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] = held[i]!;
-    discardUnseated(state, grips);
-    placeGripArrivals(self, state.prop.subject, grips);
-  }
-  for (const seat of seats)
-    seat.unseated = seat.unseated.filter((grip): boolean => grip.offset !== undefined);
-  const frames: ReturnType<typeof prepareHumanPropFrame>[] = [];
-  for (const [i, state] of self.props.entries()) {
-    const prepared: ReturnType<typeof prepareHumanPropFrame> =
-      prepareHumanPropFrame(self, state, held[i]!, flown[i]!, state.custody);
-    frames.push(prepared);
-    state.frame = prepared.frame;
+      flown[index] = flights;
+    }
+    for (const [index, state] of self.props.entries()) {
+      if (changed !== undefined && !changed.has(state.prop.subject)) continue;
+      const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] = held[index]!;
+      discardUnseated(state, grips);
+      placeGripArrivals(self, state.prop.subject, grips);
+    }
+    for (let i: number = firstSeat; i < seats.length; ++i) {
+      const seat: IGripSeats = seats[i]!;
+      seat.unseated = seat.unseated.filter((grip): boolean => grip.offset !== undefined);
+    }
+    for (const [index, state] of self.props.entries()) {
+      if (changed !== undefined && !changed.has(state.prop.subject)) continue;
+      const prepared: ReturnType<typeof prepareHumanPropFrame> =
+        prepareHumanPropFrame(self, state, held[index]!, flown[index]!, state.custody);
+      frames[index] = prepared;
+      state.frame = prepared.frame;
+    }
   }
 
+  prepareProps(gripSources);
   settleHumanSegments(self);
   for (const { rebind } of seats) for (const bind of rebind) bind();
-  verify(self);
+  const attempts: ReturnType<typeof verify> = verify(self);
+  if (attempts.size !== 0 && gripSources !== undefined) {
+    const changed: ReadonlySet<string> = retractRefusedCustody(self, attempts, gripSources, flown);
+    if (changed.size !== 0) {
+      seats = seats.filter(({ index }) => !changed.has(self.props[index]!.prop.subject));
+      prepareProps(indexHumanGripSources(self.people, changed), changed);
+    }
+  }
   const exact: readonly boolean[] = prepareHands(self, held);
   // Displaced grips and exact attachments seat against the final hand. The
   // provisional seats remain available while segment preparation reads props.
@@ -213,4 +227,30 @@ function discardUnseated(
   if (kept === grips.length) return;
   grips.length = kept;
   if (state.prop.motion === undefined) state.custody = prepareSelectFixedHumanCustody(grips);
+}
+
+/**
+ * A late refusal strips the action's effects after provisional prop placement.
+ * Undo its hand takeovers and identify the cached intervals that referred to it.
+ */
+function retractRefusedCustody(
+  self: IHumanPerformanceState,
+  rejected: ReturnType<typeof verify>,
+  sources: ReadonlyMap<string, readonly IHumanPersonGripSources[]>,
+  flown: readonly (readonly IAutoMovieMotionHumanPropFlight.IFlight[])[],
+): ReadonlySet<string> {
+  const changed: Set<string> = new Set();
+  // No part of a refused action's hold survives, even at its start.
+  for (const [entry, person] of rejected)
+    cutHolds(person, entry, -Infinity).apply();
+  for (const [subject, people] of sources)
+    for (const person of people)
+      for (const source of person.sources) {
+        const segment = source.type === "hold" ? source.hold.source : source.segment;
+        if (segment !== undefined && rejected.has(segment.entry)) changed.add(subject);
+      }
+  for (const [index, flights] of flown.entries())
+    if (flights.some(({ source }) => rejected.has(source.entry)))
+      changed.add(self.props[index]!.prop.subject);
+  return changed;
 }

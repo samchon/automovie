@@ -22,9 +22,13 @@ import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionA
 
 /**
  * Have each action verify its contacts with other performers on what is
- * displayed.
+ * displayed. Return the owners of attempts whose provisional prop effects
+ * must be withdrawn, including attempts refused while settling.
  */
-export function verify(self: IHumanPerformanceState): void {
+export function verify(
+  self: IHumanPerformanceState,
+): ReadonlyMap<number, IAutoMovieMotionHumanSegment.IPerson> {
+  const attempts = new Map<number, IAutoMovieMotionHumanSegment.IPerson>();
   const rejected = new Map<IAutoMovieMotionHumanSegment.IPerson, IAutoMovieMotionHumanSegment[]>();
   for (const person of self.people) {
     const { subject } = person.performer;
@@ -34,7 +38,10 @@ export function verify(self: IHumanPerformanceState): void {
       return prepareHumanPerformanceBones(self, subject, requested);
     }
     for (const segment of [...person.segments, ...person.overlays]) {
-      if (segment.attempted === true) continue;
+      if (segment.attempted === true) {
+        attempts.set(segment.entry, person);
+        continue;
+      }
       const { motion, entryTime, end } = segment;
       let refused: boolean = false;
       for (const track of motion.tracks)
@@ -64,6 +71,7 @@ export function verify(self: IHumanPerformanceState): void {
   for (const [person, segments] of rejected) {
     for (const segment of segments) {
       const tracks: typeof segment.motion.tracks = segment.motion.tracks;
+      attempts.set(segment.entry, person);
       segment.attempted = true;
       segment.motion = previewHumanMotion(segment.motion);
       segment.composed = composeHumanSegment(person, segment);
@@ -71,6 +79,8 @@ export function verify(self: IHumanPerformanceState): void {
     }
     composeHumanPerson(person);
   }
+
+  return attempts;
 
   function translation(
     person: IAutoMovieMotionHumanSegment.IPerson,

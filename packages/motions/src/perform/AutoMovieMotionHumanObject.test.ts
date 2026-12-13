@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { toHumanMotionError } from "../internal/human-refusal-diagnostics/toHumanMotionError";
 import { AutoMovieArchetypeCar } from "@automovie/archetypes";
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
@@ -378,9 +379,9 @@ describe("perform hold", () => {
    *
    * 1. The cup stays at its declared placement. The rack travels along +X.
    * 2. A mounted cup follows the rack's peg with its offset rotated by the peg.
-   * 3. A cycle of initial mounts refuses during construction.
+   * 3. The first mount in a cycle drops out. The other follows the free cup.
    * 4. A known rack lacking the named peg leaves the cup at its own placement
-   *    and reports the missing affordance. An unknown rack is structural.
+   *    and reports the missing affordance. A missing rack leaves it free too.
    */
   test("Read placed props on their own trajectories and on a moving socket", () => {
     const cup: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
@@ -429,16 +430,18 @@ describe("perform hold", () => {
         offset: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
       },
     };
-    const cycle: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => prepareProps(mounted, fixedRack),
-    );
+    const recovered = prepareProps(mounted, fixedRack);
+    assert.equal(recovered.errors.length, 1);
+    const cycle = recovered.errors[0];
+    assert.equal(cycle?.kind, "parameter");
     assert.deepStrictEqual(cycle?.axis, "props.cup.mounted", "initial mount cycle axis");
     assert.deepStrictEqual(cycle?.value, [
       "cup",
       "rack",
       "cup",
     ], "initial mount cycle path");
+    assert.deepEqual(recovered.prop("cup")(t), readCup(t));
+    assert.ok(vclose(recovered.prop("rack")(t).position, { x: 0, y: 0.1, z: 2 }, 1e-9));
 
     const badSocket: IAutoMovieMotionHumanProp = {
       ...mounted,
@@ -457,9 +460,13 @@ describe("perform hold", () => {
     assert.deepEqual(prepared.value.prop("cup")(t), readCup(t));
     assert.deepEqual(prepared.value.prop("rack")(t), readRack(t));
 
-    const missing = captureRefusal(isHumanMotionAbort, () => prepareProps(mounted));
+    const withoutRack = prepareProps(mounted);
+    assert.equal(withoutRack.errors.length, 1);
+    const missing = withoutRack.errors[0];
     assert.equal(missing?.kind, "participant");
     assert.equal(missing?.axis, "props.cup.mounted.prop");
+    assert.equal(missing?.value, "rack");
+    assert.deepEqual(withoutRack.prop("cup")(t), readCup(t));
   });
 });
 
@@ -896,19 +903,20 @@ describe("perform read missing", () => {
       params: { "target.subject": "cup" },
       template: bindTarget,
     });
-    expectRefusal(
+    const result = AutoMovieMotionHumanPerformance.prepare({
+      seed: "read-missing",
+      performers,
+      composition: chain.node,
+    });
+    assert.equal(result.success, false);
+    assert.deepEqual(
+      result.errors.map(({ kind, axis, value, feasible }) => [kind, axis, value, feasible]),
+      [["affordance", "target.subject", "cup", { kind: "alternatives", values: [] }]],
       "the authored target parameter supplies the axis at binding",
-      () =>
-        new AutoMovieMotionHumanPerformance({
-          seed: "read-missing",
-          performers,
-          composition: chain.node,
-        }),
-      "affordance",
-      "target.subject",
-      "cup",
-      [],
     );
+    assert.deepEqual(result.value.schedule.entries, []);
+    assert.deepEqual(result.value.segments("a"), []);
+    assert.deepEqual(result.value.pose("b")(0), display.pose("b")(0));
   });
 });
 
@@ -1112,6 +1120,73 @@ describe("perform hold ownership", () => {
     assert.deepStrictEqual(event?.kind === "hold" ? [event.subject, event.hands] : undefined, ["actor", ["left"]], `${label} possession owner`);
     assert.deepStrictEqual(display.play("spoon").events, [], `${label} excludes the late hold`);
   }
+
+  test("a refused settled takeover leaves the original grip and the other prop alone", async () => {
+    const actor: IAutoMovieMotionHumanPerformer = {
+      subject: "actor",
+      body: await humanFixtureBody("m-average"),
+      at: { x: 0, y: 0, z: 0 },
+      yaw: 0,
+      proficiency: { type: "level", level: "trained" },
+    };
+    const result = AutoMovieMotionHumanPerformance.prepare({
+      seed: "refused takeover",
+      performers: [actor],
+      props: ["cup", "spoon"].map((subject, index) =>
+        AutoMovieMotionHumanObject.prop(
+          subject,
+          { affordances: [] },
+          { type: "floor", at: { x: index * 0.2, y: 0, z: 0.5 }, yaw: 0 },
+        ),
+      ),
+      composition: AutoMovieMotionHumanChain.subject("actor")
+        .play({
+          name: "hold",
+          anchor: "cup-holder",
+          params: {},
+          template: () => ({
+            ...motion(1),
+            holds: [{ side: "left", prop: "cup", start: 0 }],
+          }),
+        })
+        .play({
+          name: "adjust",
+          anchor: "cup-adjust",
+          params: {},
+          template: (context) => {
+            const prepared: IAutoMovieMotionHumanPrepared = {
+              ...motion(1),
+              contacts: [{
+                part: "leftHand", kind: "grip", start: 0, end: 0.5,
+                support: { kind: "prop", subject: "cup" },
+              }],
+              holds: [{ side: "right", prop: "spoon", start: 0.5 }],
+            };
+            return context.settled === true
+              ? {
+                  success: false,
+                  value: prepared,
+                  errors: [toHumanMotionError({
+                    kind: "reach", axis: "target", value: 2,
+                    reason: "The spoon is outside the actor's reach.",
+                    fix: "Move the spoon closer.",
+                  }, 0.5, { x: 0, y: 1, z: 2 })],
+                }
+              : prepared;
+          },
+        }).node,
+    });
+    assert.equal(result.success, false);
+    assert.deepEqual(result.errors.map((error) => error.location?.act), ["adjust"]);
+    assert.deepEqual(
+      ["cup", "spoon"].map((subject) =>
+        result.value.play(subject).events.map((event) =>
+          event.kind === "hold" ? [event.subject, event.hands, event.start, event.end] : event.kind,
+        ),
+      ),
+      [[["actor", ["left"], 0, Infinity]], []],
+    );
+  });
 
   /**
    * Public prop custody follows a same-hand takeover and the cut that removes it.
