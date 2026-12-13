@@ -108,14 +108,15 @@ export namespace FigurePoster {
     );
 
     // Sample the take at its own rate from the first drawn second.
+    const sample: ReturnType<typeof FigureProjection.prepare> = FigureProjection.prepare(take, camera);
     const frames: FigureProjection.IFrame[] = [];
     for (let k: number = 0; k < take.track.frames; k++) {
       const seconds: number = Math.min(take.duration, k / take.track.fps);
       if (seconds + 1e-9 >= from)
-        frames.push(FigureProjection.sample(take, seconds, camera));
+        frames.push(sample(seconds));
     }
     if (frames.length === 0)
-      frames.push(FigureProjection.sample(take, from, camera));
+      frames.push(sample(from));
 
     // The key frame is where the limbs reach farthest from the trunk; the
     // ghosts and paths cover the window around it.

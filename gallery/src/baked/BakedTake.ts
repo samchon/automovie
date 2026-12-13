@@ -30,7 +30,8 @@ export namespace BakedTake {
    * @returns Its bytes, uncompressed.
    */
   export function encode(take: ITake): Uint8Array {
-    const { values, ...track }: ITake["track"] = take.track;
+    // Figure links refer to the same bones already in the take header.
+    const { values, figures: _figures, ...track }: ITake["track"] = take.track;
     const header: Uint8Array = new TextEncoder().encode(
       JSON.stringify({ ...take, track }),
     );
@@ -83,7 +84,7 @@ export namespace BakedTake {
       const delta: number = get(start + i * stride, true);
       values[i] = i >= width ? values[i - width]! + delta : delta;
     }
-    return { ...header, track: { ...header.track, values } };
+    return { ...header, track: { ...header.track, values, figures: header.figures } };
   }
 
   /** The offset after the header's even padding. */

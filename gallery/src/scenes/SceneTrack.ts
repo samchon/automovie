@@ -1,9 +1,11 @@
 import type {
   IAutoMovieConstraintError,
+  IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+import { prepareFigureTracks } from "./prepareFigureTracks";
 
 /**
  * The placements of one computed take, and how a pose at any second is read
@@ -19,9 +21,9 @@ import type {
  * Tracks that span more space keep the same precision in 32 bits.
  *
  * Frames follow the sampling rate up to the final frame, whose timestamp is the
- * exact end and may shorten the last interval. Reading between two frames
- * interpolates each position linearly and each rotation along the shorter arc,
- * so a take posed at a low rate still plays smoothly.
+ * exact end and may shorten the last interval. Each figure's joints move in
+ * their rotating parent frames. Roots and prop entries translate linearly.
+ * Rotations follow the shorter arc in the frame in which they were recorded.
  */
 export namespace SceneTrack {
   /**
@@ -47,6 +49,11 @@ export namespace SceneTrack {
   /** One entry's placement, the shape `buildHumanPolygon`'s `setPose` takes. */
   export type IPlacement = IAutoMovieHumanBonePlacement;
 
+  /** A figure supplies parent links by name, independently of packed order. */
+  export interface IFigure {
+    bones: readonly Pick<IAutoMovieHumanBindBone, "bone" | "parent">[];
+  }
+
   /** A track ready to be read. */
   export interface ITrack {
     /** Frames a second. */
@@ -60,6 +67,9 @@ export namespace SceneTrack {
 
     /** Each entry group's order: a figure's bones, or a prop's one frame. */
     orders: string[][];
+
+    /** Leading figure groups share the take's skeletons. Other groups are props. */
+    figures?: readonly IFigure[];
 
     /** The values. */
     values: Values;
@@ -244,37 +254,76 @@ export namespace SceneTrack {
     read(offset: number, into: ITransform): void;
   }
 
+  /** A reader with whole-pose sampling and bounds for curved joint paths. */
+  export interface IPrepared extends IReader {
+    /** Return independent placements in packed order. */
+    sample(seconds: number): IPlacement[][];
+
+    /** Visit curved joint paths without changing the current seek. */
+    sweep(visit: VisitArc): void;
+  }
+
+  /** Consume each point before the next call. Padding bounds the chord error in metres. */
+  export type VisitArc = (point: Readonly<ITransform["position"]>, padding: number) => void;
+
   /**
-   * Bind the group offsets and the track's fields without unpacking it.
+   * Bind the group offsets and prepare each figure's parent-local keys.
    *
    * After ozz-animation `src/animation/runtime/sampling_job.cc`:
    * `SamplingJob::Context::Resize` binds the workspace once, and
    * `SamplingJob::Run` writes each sample into caller-owned output.
    */
-  export function prepare(track: ITrack): IReader {
+  export function prepare(track: ITrack): IPrepared {
+    return bind(track);
+  }
+
+  /** A one-shot sample only needs the two keys around its time. */
+  function bind(track: ITrack, at?: number): IPrepared {
     const fps: number = track.fps;
     const frames: number = track.frames;
     const duration: number | undefined = track.duration;
     const values: Values = track.values;
+    const orders: string[][] = track.orders;
+    const figures: readonly IFigure[] | undefined = track.figures;
     const offsets: number[] = [];
     let width: number = 0;
-    for (const order of track.orders) {
+    for (const order of orders) {
       offsets.push(width);
       width += order.length * STRIDE;
     }
 
+    const fixed: number | undefined = at === undefined
+      ? undefined : frameAt(fps, frames, duration, at);
+    const skeleton: ReturnType<typeof prepareFigureTracks> | undefined =
+      figures === undefined || figures.length === 0 || (fixed !== undefined && Number.isInteger(fixed))
+        ? undefined
+        : prepareFigureTracks(figures, orders, values, width,
+            fixed === undefined ? 0 : Math.floor(fixed), fixed === undefined ? frames : 2,
+            STRIDE, POSITION_SCALE);
     let a: number = 0;
     let b: number = 0;
     let t: number = 0;
     function seek(seconds: number): void {
-      const frame: number = frameAt(fps, frames, duration, seconds);
+      const frame: number = fixed ?? frameAt(fps, frames, duration, seconds);
       const lower: number = Math.floor(frame);
       const upper: number = Math.min(frames - 1, lower + 1);
       t = frame - lower;
       a = lower * width;
       b = upper * width;
+      if (t !== 0) skeleton?.pose(lower, t);
     }
     function read(offset: number, into: ITransform): void {
+      if (t !== 0 && skeleton !== undefined && offset < skeleton.joints.length * STRIDE) {
+        const joint: typeof skeleton.joints[number] = skeleton.joints[offset / STRIDE]!;
+        into.position.x = joint.position.x;
+        into.position.y = joint.position.y;
+        into.position.z = joint.position.z;
+        into.rotation.x = joint.rotation.x;
+        into.rotation.y = joint.rotation.y;
+        into.rotation.z = joint.rotation.z;
+        into.rotation.w = joint.rotation.w;
+        return;
+      }
       into.position.x = translation(offset);
       into.position.y = translation(offset + 1);
       into.position.z = translation(offset + 2);
@@ -285,7 +334,29 @@ export namespace SceneTrack {
       const last = values[b + offset]!;
       return (first + (last - first) * t) / POSITION_SCALE;
     }
-    return { width, offsets, seek, read };
+    function sweep(visit: VisitArc): void {
+      if (skeleton === undefined) return;
+      try {
+        skeleton.sweep(visit);
+      } finally {
+        if (t !== 0) skeleton.pose(a / width, t);
+      }
+    }
+    function sample(seconds: number): IPlacement[][] {
+      seek(seconds);
+      return orders.map((order: string[], group: number): IPlacement[] =>
+        order.map((bone: string, entry: number): IPlacement => {
+          const placement: IPlacement = {
+            bone,
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          };
+          read(offsets[group]! + entry * STRIDE, placement);
+          return placement;
+        }),
+      );
+    }
+    return { width, offsets, seek, read, sample, sweep };
   }
 
   /**
@@ -296,19 +367,7 @@ export namespace SceneTrack {
    * @returns For each group, its placements in its order.
    */
   export function sample(track: ITrack, seconds: number): IPlacement[][] {
-    const { offsets, seek, read }: IReader = prepare(track);
-    seek(seconds);
-    return track.orders.map((order: string[], group: number): IPlacement[] =>
-      order.map((bone: string, entry: number): IPlacement => {
-        const placement: IPlacement = {
-          bone,
-          position: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-        };
-        read(offsets[group]! + entry * STRIDE, placement);
-        return placement;
-      }),
-    );
+    return bind(track, seconds).sample(seconds);
   }
 
   /**

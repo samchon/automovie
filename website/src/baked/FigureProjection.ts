@@ -143,19 +143,18 @@ export namespace FigureProjection {
     return { right, up, toward };
   }
 
-  /**
-   * Every figure's drawn joints at a second.
-   *
-   * @param take The take.
-   * @param seconds The film second.
-   * @param view The camera.
-   * @returns The projected frame.
-   */
-  export function sample(take: ITake, seconds: number, view: ICamera): IFrame {
-    const groups: SceneTrack.IPlacement[][] = SceneTrack.sample(
-      take.track,
-      seconds,
-    );
+  /** Bind the skeleton and camera once for all stills and playback seeks. */
+  export function prepare(take: ITake, view: ICamera): (seconds: number) => IFrame {
+    const reader: SceneTrack.IPrepared = SceneTrack.prepare(take.track);
+    return (seconds: number): IFrame => projectFrame(take, view, seconds, reader.sample(seconds));
+  }
+
+  function projectFrame(
+    take: ITake,
+    view: ICamera,
+    seconds: number,
+    groups: SceneTrack.IPlacement[][],
+  ): IFrame {
     const m: number[] = take.reflection;
     const hips: [number, number, number][] = [];
     const figures: IFigure[] = take.figures.map(

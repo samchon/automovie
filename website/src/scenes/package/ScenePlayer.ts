@@ -105,7 +105,7 @@ export namespace ScenePlayer {
   /** Build the scene of a computed take. */
   function build(record: IScene, take: ITake, prior?: IPlaygroundRefusal): IScenePlayer.IResult {
     const track: SceneTrack.ITrack = take.track;
-    const reader: SceneTrack.IReader = SceneTrack.prepare(track);
+    const reader: SceneTrack.IPrepared = SceneTrack.prepare(track);
     const { width, offsets }: SceneTrack.IReader = reader;
     if (
       take.duration < 0 ||
@@ -297,8 +297,7 @@ export namespace ScenePlayer {
     poseSceneProps(reader, props, 0, propTransform);
     for (const replace of replacements) replace(0);
 
-    // Start with the drawn bodies and props, then include every recorded
-    // position. Interpolated positions lie between the recorded endpoints.
+    // Include the initial meshes, all recorded positions and joint arcs.
     const box: THREE.Box3 = new THREE.Box3().setFromObject(scene);
     expandSceneTrackBounds(
       box,

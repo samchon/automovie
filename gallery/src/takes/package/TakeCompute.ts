@@ -334,7 +334,7 @@ export namespace TakeCompute {
       );
       const take: ITake = {
         duration: end,
-        track: { fps, frames: count, duration: end, orders, values },
+        track: { fps, frames: count, duration: end, orders, values, figures },
         reflection: [...AutoMovieHumanCanonicalBody.REFLECTION],
         figures,
         props,

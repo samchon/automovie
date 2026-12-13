@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { BakedTake } from "../baked/BakedTake";
+import type { ITake } from "../takes/structures/ITake";
 import { SceneTrack } from "./SceneTrack";
 
 /** Reads of each track field, counted by getters on the input. */
@@ -177,6 +179,103 @@ describe("SceneTrack.prepare", () => {
     });
     assert.deepEqual(decode(reader, 0.125).position, { x: 1, y: 0, z: 0 });
     assert.deepEqual(decode(reader, 3).position, { x: 2, y: 0, z: 0 });
+  });
+});
+
+/** A translated quarter turn of a 300 mm arm and a 200 mm forearm. */
+function turningArm(): ITake {
+  const figures: ITake.IFigure[] = [{
+    subject: "actor",
+    body: "test",
+    bones: [
+      { bone: "upper", parent: "absent", position: [0, 0, 0], tip: null, radius: 0.04 },
+      { bone: "lower", parent: "upper", position: [0.3, 0, 0], tip: null, radius: 0.03 },
+      { bone: "hand", parent: "lower", position: [0.5, 0, 0], tip: null, radius: 0.02 },
+    ],
+  }];
+  const q: number = 23170;
+  return {
+    duration: 0.75,
+    figures,
+    reflection: [],
+    timeline: { duration: 0.75, tracks: [] },
+    props: ["stand"],
+    track: {
+      figures, duration: 0.75, fps: 1, frames: 2,
+      orders: [["hand", "upper", "lower"], ["frame"]],
+      values: Int32Array.from([
+        40500, 0, 0, 0, 0, 0, 32767,
+        40000, 0, 0, 0, 0, 0, 32767,
+        40300, 0, 0, 0, 0, 0, 32767,
+        0, 0, 0, 0, 0, 0, 32767,
+        41000, 500, 0, 0, 0, q, q,
+        41000, 0, 0, 0, 0, -q, -q,
+        41000, 300, 0, 0, 0, q, q,
+        1000, 0, 0, 0, 0, q, q,
+      ]),
+    },
+  };
+}
+
+describe("articulated playback", () => {
+  test("binds the hierarchy once and keeps the cursor through a bounds visit", (): void => {
+    const { track, figures }: ITake = turningArm();
+    let reads: number = 0;
+    track.figures = [{
+      get bones(): ITake.IFigure["bones"] {
+        reads++;
+        return figures[0]!.bones;
+      },
+    }];
+    const reader: SceneTrack.IPrepared = SceneTrack.prepare(track);
+    assert.equal(reads, 1);
+    const held: SceneTrack.ITransform = decode(reader, 0.375);
+    reader.sweep((): void => {});
+    reader.read(0, held);
+    assert.ok(Math.abs(held.position.y - Math.SQRT1_2 / 2) < 1e-12);
+    for (const t of [0.75, 0.25, 0, 0.25, 0.6]) reader.sample(t);
+    assert.equal(reads, 1);
+  });
+
+  for (const baked of [false, true])
+    test(`keeps translated links at a constant radius with shuffled rows (${baked ? "baked" : "live"})`, (): void => {
+      const source: ITake = turningArm();
+      const track: SceneTrack.ITrack = baked
+        ? BakedTake.decode(BakedTake.encode(source)).track
+        : source.track;
+      const reader: SceneTrack.IReader = SceneTrack.prepare(track);
+      for (const t of [0.5, 1, 0.25, 0, 0.5]) {
+        const seconds: number = t * source.duration;
+        const hand: SceneTrack.ITransform = decode(reader, seconds);
+        const angle: number = t * Math.PI / 2;
+        // Both 90° quaternion components round identically, so only double
+        // precision error remains in the direction of the two collinear links.
+        assert.ok(Math.abs(hand.position.y - 0.5 * Math.sin(angle)) < 1e-12, String(hand.position.y));
+        assert.ok(Math.abs(hand.position.x - (40 + t + 0.5 * Math.cos(angle))) < 1e-12);
+        const groups: SceneTrack.IPlacement[][] = SceneTrack.sample(track, seconds);
+        assert.ok(Math.abs(groups[0]![2]!.position.y - 0.3 * Math.sin(angle)) < 1e-12);
+        assert.ok(Math.abs(groups[1]![0]!.position.x - t) < 1e-12);
+      }
+    });
+
+  test("keeps half turns independent of quaternion signs and of adjacent figures", (): void => {
+    const figures: ITake.IFigure[] = turningArm().figures;
+    const reader: SceneTrack.IReader = SceneTrack.prepare({
+      fps: 1, frames: 2,
+      figures: [figures[0]!, figures[0]!],
+      orders: [["lower", "upper"], ["lower", "upper"]],
+      values: Int16Array.from([
+        300, 0, 0, 0, 0, 0, 32767, 0, 0, 0, 0, 0, 0, 32767,
+        1300, 0, 0, 0, 0, 0, 32767, 1000, 0, 0, 0, 0, 0, 32767,
+        -300, 0, 0, 0, 0, 32767, 0, 0, 0, 0, 0, 0, 32767, 0,
+        700, 0, 0, 0, 0, -32767, 0, 1000, 0, 0, 0, 0, -32767, 0,
+      ]),
+    });
+    const first: SceneTrack.ITransform = decode(reader, 0.5);
+    assert.ok(Math.abs(first.position.y - 0.3) < 1e-12);
+    reader.read(reader.offsets[1]!, first);
+    assert.ok(Math.abs(first.position.y - 0.3) < 1e-12);
+    assert.ok(Math.abs(first.position.x - 1) < 1e-12);
   });
 });
 
