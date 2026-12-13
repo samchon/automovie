@@ -18,8 +18,15 @@ import type { HumanBodySegmentName } from "./HumanBodySegmentName";
  * depend on the vertex's place alone.
  */
 export interface IHumanBodyWeightLaw {
-  /** The family's name, the bone whose weight it shares, such as `UpperArm`. */
+  /** The family's name, the primary bone whose weight it shares, such as `Shoulder`. */
   family: string;
+
+  /**
+   * Additional bone families pooled with `family` before applying the softmax
+   * partition, such as `["UpperArm"]` when the clavicle and upper-arm helpers
+   * share one continuous multinomial law across the glenohumeral joint.
+   */
+  companions?: readonly string[];
 
   /** The segment the logits are read on. */
   segment: HumanBodySegmentName;

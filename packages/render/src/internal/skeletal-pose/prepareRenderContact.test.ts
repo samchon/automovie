@@ -144,6 +144,8 @@ test("a folded polygon skin projects its driven rings independently and clears o
       carriers: [0, 1],
       restBones: rest,
       restPositions: mesh.positions,
+      indices: mesh.indices,
+      restNormals: mesh.normals,
     })(posed, expected);
   assert.ok(projection.vertices.length > 0);
   projection.vertices.forEach((v: number, i: number): void => {

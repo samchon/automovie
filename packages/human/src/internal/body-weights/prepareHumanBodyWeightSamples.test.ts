@@ -32,3 +32,57 @@ test("preserves directional support at tied and coincident donors", (): void => 
     }
   }
 });
+
+test("uses Wendland C2 compact RBF weights without Shepard 1/d^2 terracing", (): void => {
+  // Three collinear donors at x = 0, 1, 4 (R = 4 - x for x in (0, 1)) give
+  // closed-form Wendland C2 weights psi_{3,1}(t) = (1 - t)^4 (4t + 1).
+  const read: ReturnType<typeof prepareHumanBodyWeightSamples> =
+    prepareHumanBodyWeightSamples(
+      [0, 0, 0, 1, 0, 0, 4, 0, 0],
+      (row: Map<AutoMovieSkinJoint, number>, vertex: number, share: number): void => {
+        const bone: AutoMovieSkinJoint =
+          vertex === 0 ? "hips" : vertex === 1 ? "spine" : "chest";
+        row.set(bone, share);
+      },
+      (): number => 1,
+    );
+  const wendland = (t: number): number => (1 - t) ** 4 * (4 * t + 1);
+  const row: Map<AutoMovieSkinJoint, number> = new Map();
+  const x: number = 0.25;
+  const r: number = 4 - x;
+  read([x, 0, 0], row, [0, 0, 1]);
+  const k0: number = wendland(x / r);
+  const k1: number = wendland((1 - x) / r);
+  assert.ok(Math.abs((row.get("hips") ?? 0) - k0 / (k0 + k1)) < 1e-12);
+  assert.ok(Math.abs((row.get("spine") ?? 0) - k1 / (k0 + k1)) < 1e-12);
+  assert.equal(row.get("chest"), undefined);
+
+  // On a uniform linear ramp across 65 spaced donors (spacing h = 1),
+  // modified Shepard concentrates slope to ~2/h at the midpoint between
+  // adjacent donors, whereas Wendland C2 stays strictly near the true 1/h ramp.
+  const count: number = 65;
+  const positions: number[] = [];
+  for (let i: number = 0; i < count; ++i) positions.push(i, 0, 0);
+  const ramp: ReturnType<typeof prepareHumanBodyWeightSamples> =
+    prepareHumanBodyWeightSamples(
+      positions,
+      (out: Map<AutoMovieSkinJoint, number>, vertex: number, share: number): void => {
+        const value: number = vertex / (count - 1);
+        out.set("spine", (out.get("spine") ?? 0) + share * value);
+        out.set("hips", (out.get("hips") ?? 0) + share * (1 - value));
+      },
+      (): number => 1,
+    );
+  const sampleAt = (coord: number): number => {
+    const out: Map<AutoMovieSkinJoint, number> = new Map();
+    ramp([coord, 0, 0], out, [0, 0, 1]);
+    return out.get("spine") ?? 0;
+  };
+  const eps: number = 1e-3;
+  const midSlope: number = (sampleAt(32.5 + eps) - sampleAt(32.5 - eps)) / (2 * eps);
+  const trueSlope: number = 1 / (count - 1);
+  assert.ok(
+    Math.abs(midSlope / trueSlope - 1) < 0.05,
+    `expected Wendland C2 ramp slope near 1.0x true slope, got ${(midSlope / trueSlope).toFixed(4)}x`,
+  );
+});

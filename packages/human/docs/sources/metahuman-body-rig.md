@@ -50,12 +50,11 @@ The following measurements use the published rounded fit on the reference mesh a
 - the joint error is `abs(w - W s)`;
 - the mean divides the sum of joint errors by the sum of `W` over the same vertex and joint pairs.
 
-A share can differ by nearly one at a vertex where its family carries little weight; there the joint error stays small. The largest joint error is 0.1551 on the shank. These measurements precede the four-influence limit and give no bound on posed vertex error.
+A share can differ by nearly one at a vertex where its family carries little weight; there the joint error stays small. The shoulder (`clavicle`) and upper arm (`upperarm`) share one coupled 11-member law in the upper-arm segment frame so the clavicle-to-deltoid transition follows the MetaHuman rig rather than the helper-free HM08 inter-bone boundary (where `Shoulder + UpperArm` total mass matches within 0.02 while the uncoupled HM08 split doubles medial `UpperArmOuter` weight on the trapezius). The largest joint error is 0.1918 on the coupled shoulder-and-upper-arm family (weighted mean per-joint error 0.0115 across 3,641 vertices, distal leak ≤ 0.00105 across 2.14M F1 vertices). These measurements precede the eight-influence limit and give no bound on posed vertex error.
 
 | Family | Vertices | Weighted mean share error | Maximum share error | Maximum joint error | Polar fit: mean, maximum joint |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Shoulder | 2,760 | 0.0153 | 0.8078 | 0.0409 | 0.0280, 0.0782 |
-| Upper arm | 2,997 | 0.0141 | 1.0000 | 0.1438 | 0.0269, 0.2423 |
+| Shoulder + Upper arm | 3,641 | 0.0115 | 1.0000 | 0.1918 | — |
 | Forearm | 2,630 | 0.0063 | 0.9991 | 0.0611 | 0.0111, 0.1135 |
 | Hand | 1,401 | 0.0178 | 0.9950 | 0.0798 | 0.0359, 0.1136 |
 | Thigh | 3,953 | 0.0113 | 1.0000 | 0.1066 | 0.0199, 0.1622 |

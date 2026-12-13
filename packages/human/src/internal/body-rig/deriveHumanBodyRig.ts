@@ -385,13 +385,16 @@ function prepareFamily(
   segments: IHumanBodyRig["segments"],
   side: "left" | "right",
 ): IPreparedFamily {
-  const bones: AutoMovieSkinJoint[] =
-    law.family === "UpperChest"
-      ? ["upperChest"]
-      : [
-          `${side}${law.family}` as AutoMovieSkinJoint,
-          ...(ROLLED.has(law.family) ? [`${side}${law.family}Twist` as AutoMovieSkinJoint] : []),
-        ];
+  const sources: readonly string[] = [law.family, ...(law.companions ?? [])];
+  const bones: AutoMovieSkinJoint[] = [];
+  for (const source of sources) {
+    if (source === "UpperChest") bones.push("upperChest");
+    else {
+      bones.push(`${side}${source}` as AutoMovieSkinJoint);
+      if (ROLLED.has(source))
+        bones.push(`${side}${source}Twist` as AutoMovieSkinJoint);
+    }
+  }
   interface ISection {
     segment: IHumanBodySegment;
     along: number;

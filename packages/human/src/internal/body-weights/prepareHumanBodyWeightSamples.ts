@@ -1,11 +1,14 @@
 import type { AutoMovieSkinJoint, AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
- * Interpolate registered body samples with the compact modified Shepard
- * weights used in bindHumanFaceUnits. Renka 1988 (Algorithm 661, QS3VAL)
- * recommends 32 neighbours. The next distance gives a continuous radius
- * at the query even when a neighbour changes. Constant nodal values keep
- * each influence nonnegative and reproduce the source row at the node.
+ * Interpolate registered body samples with Wendland's (1995) compact C2
+ * positive-definite radial kernel `(1 - d / R)^4 (4 d / R + 1)` over the 32
+ * nearest donors. Unlike modified Shepard's `1 / d^2` weights, Wendland C2
+ * has finite value at every donor, avoiding flat donor plateaus and steep
+ * inter-ring cliffs on coarse donor meshes while remaining strictly
+ * nonnegative and C2 smooth to zero at the continuous radius `R` (the 33rd
+ * nearest distance). Coincident donors within 1 nm still reproduce the source
+ * row exactly.
  *
  * A balanced k-d tree splits the longest extent at its median. Visit the
  * farther child only if its half space meets the current search ball.
@@ -103,8 +106,10 @@ export function prepareHumanBodyWeightSamples(
     for (let i: number = 0; i < used; ++i) {
       let weight: number = affinity(ids[i]!, normal);
       if (!uniform && weight > 0) {
-        const distance: number = Math.sqrt(distances[i]!);
-        weight *= ((radius - distance) / (radius * distance)) ** 2;
+        const ratio: number = Math.sqrt(distances[i]!) / radius;
+        const complement: number = 1 - ratio;
+        const complement2: number = complement * complement;
+        weight *= complement2 * complement2 * (4 * ratio + 1);
       }
       distances[i] = weight;
       sum += weight;

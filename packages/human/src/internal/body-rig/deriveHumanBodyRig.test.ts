@@ -345,15 +345,15 @@ test("two exponential examples interpolate continuously and monotonically along 
 
 test("a roll helper rejoins the arm before truncation and all seam copies use the same partition", (): void => {
   const { body } = build(1);
-  const palette: AutoMovieSkinJoint[] = ["hips", "leftUpperArm", "leftUpperArmTwist", ...body.helpers.map((h: IAutoMovieHelperBone): AutoMovieSkinJoint => h.bone)];
+  const palette: AutoMovieSkinJoint[] = ["hips", "leftShoulder", "leftUpperArm", "leftUpperArmTwist", ...body.helpers.map((h: IAutoMovieHelperBone): AutoMovieSkinJoint => h.bone)];
   const weights: number[] = [0.25, 0.75, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
-  const boneIndices: number[] = [1, 2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0];
+  const boneIndices: number[] = [2, 3, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0];
   shareHumanBodySkinWeights({
     positions: [0.04, 1.22, -0.22, 0.04, 1.22, -0.22, 0.04, 1.22, -0.22],
     coincident: Int32Array.of(0, 0, 2), palette, paletteIndex: new Map(palette.map((joint: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [joint, i])),
     weights, boneIndices, share: body.share,
   });
-  assert.equal(boneIndices.includes(2), false);
+  assert.equal(boneIndices.includes(3), false);
   assert.ok(weights[0]! > 0 && weights[0]! < 1);
   assert.ok(Math.abs(weights.slice(0, 4).reduce((sum: number, w: number): number => sum + w, 0)-1) < 1e-12);
   for (const offset of [4, 8]) {
@@ -424,30 +424,41 @@ test("quadratic-logit share laws match the independent Newton fit at five repres
     expected: Readonly<Record<string, number>>;
   }[] = [
     {
-      family: "Shoulder",
-      segment: "shoulder",
+      family: "Shoulder+UpperArm (medial)",
+      segment: "upperArm",
       bone: "leftShoulder",
-      probe: [0.5, 0.1, 0.2],
+      probe: [-0.2, 0, 0.25],
       expected: {
-        leftShoulder: 0.978571,
-        leftShoulderOuter: 0.017734,
-        leftShoulderScapula: 0.003696,
+        leftShoulder: 0.678657,
+        leftShoulderOuter: 0.041698,
+        leftShoulderScapula: 0.00605,
+        leftUpperArmBack: 0.006847,
+        leftUpperArmFront: 0.10215,
+        leftUpperArmInner: 0,
+        leftUpperArmOuter: 0.162878,
+        leftUpperArmTwist1Corrective: 0.001607,
+        leftUpperArmTwist2Corrective: 0,
+        leftUpperArmTriceps: 0,
+        leftUpperArmBiceps: 0,
       },
     },
     {
-      family: "UpperArm",
+      family: "Shoulder+UpperArm (deltoid)",
       segment: "upperArm",
       bone: "leftUpperArm",
       probe: [0.25, -0.15, 0.15],
       expected: {
-        leftUpperArmBack: 0.278106,
-        leftUpperArmFront: 0.001278,
-        leftUpperArmInner: 0.000189,
-        leftUpperArmOuter: 0.35617,
-        leftUpperArmTwist1Corrective: 0.312006,
-        leftUpperArmTwist2Corrective: 0.047578,
-        leftUpperArmTriceps: 0.002382,
-        leftUpperArmBiceps: 0.002291,
+        leftShoulder: 0.028352,
+        leftShoulderOuter: 0,
+        leftShoulderScapula: 0.002428,
+        leftUpperArmBack: 0.204815,
+        leftUpperArmFront: 0.002284,
+        leftUpperArmInner: 0,
+        leftUpperArmOuter: 0.38028,
+        leftUpperArmTwist1Corrective: 0.329401,
+        leftUpperArmTwist2Corrective: 0.047121,
+        leftUpperArmTriceps: 0.002098,
+        leftUpperArmBiceps: 0.002566,
       },
     },
     {
