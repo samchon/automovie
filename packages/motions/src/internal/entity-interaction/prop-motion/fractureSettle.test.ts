@@ -73,7 +73,11 @@ describe("fractureSettle", () => {
       if (refused.success) continue;
       assert.equal(refused.errors[0]!.cause, "floor", label);
       assert.equal(refused.errors[0]!.axis, axis, label);
-      assert.equal(refused.value, value, label);
+      assert.equal(refused.errors[0]!.value, value, label);
+      assert.equal(refused.errors[0]!.location?.filmTime, value, label);
+      assert.ok(refused.value, label);
+      assert.equal(refused.value.end, ("end" in change ? change.end : 5), label);
+      assert.equal(refused.value.at(value)?.length, 2, label);
     }
   });
 });

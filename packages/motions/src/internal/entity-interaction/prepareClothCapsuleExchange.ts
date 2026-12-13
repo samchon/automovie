@@ -219,11 +219,17 @@ export function prepareClothCapsuleExchange<Link extends string>(
     point: IAutoMovieVector3,
     position: IAutoMovieVector3,
     path: string,
+    value: IAutoMovieVector3,
     expected: string,
   ): void => {
-    const reached: number = attitude.distance(
-      AutoMovieEngineVector3.subtract(point, position),
-    );
+    let reached: number;
+    try {
+      reached = attitude.distance(AutoMovieEngineVector3.subtract(point, position));
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      findings.push("physics", path, error.message, value);
+      return;
+    }
     if (reached < radius)
       findings.push("physics", path, expected, reached, radius - reached);
   };
@@ -263,6 +269,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
       particlePosition,
       position,
       "$input.from.position",
+      position,
       `initial cloth particle ${particle} must be on or outside the capsule`,
     );
   }
@@ -348,6 +355,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
         pin.position,
         rootPosition,
         `$input.pins[${step}][${index}].position`,
+        pin.position,
         "a pin on or outside the capsule",
       );
     if (findings.items.length > 0) return refused();

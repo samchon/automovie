@@ -179,6 +179,7 @@ describe("AutoMovieMotionHumanHostage", () => {
       composition: defenderChain.with(attackerChain).node,
     });
 
+    assert.deepEqual(performance.errors, [], "both participants admit their actions");
     const disarmSeg: IAutoMovieMotionHumanSegment = performance.segments("defender")[0]!;
     const yieldSeg: IAutoMovieMotionHumanSegment = performance.segments("attacker")[0]!;
     assert.equal(disarmSeg.motion.decisive, "taken");

@@ -8,6 +8,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -36,7 +37,6 @@ import {
 } from "../internal/test/motions/motionActionContext";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 describe("affordance operate lean", () => {
@@ -68,6 +68,7 @@ describe("affordance operate lean", () => {
     );
     const resolution: IAutoMovieMotionHumanBody["poseResolution"] = body.poseResolution;
     const prepareBones: typeof resolution.prepareBones = resolution.prepareBones;
+    const notices: IAutoMovieMotionError[] = [];
     let shoulderReads: number = 0;
     resolution.prepareBones = (requested) => {
       const demand = prepareBones(requested);
@@ -83,15 +84,13 @@ describe("affordance operate lean", () => {
     try {
       motion = requireMotionValue(AutoMovieMotionHumanAffordance.operate({
         ...context,
+        notice: (finding: IAutoMovieMotionError): void => { notices.push(finding); },
         prepareAim: (): ReturnType<IAutoMovieMotionHumanActionContext["prepareAim"]> => (): ReturnType<ReturnType<IAutoMovieMotionHumanActionContext["prepareAim"]>> => ({ success: true, value: ({ point, normal: OUTWARD }) }),
       }));
     } finally {
       resolution.prepareBones = prepareBones;
     }
-    assert.ok(
-      shoulderReads > 0,
-      "the fixture observes shoulder FK during preparation",
-    );
+    assert.equal(shoulderReads, 2, "one entry shoulder for elbow knots and one standing shoulder for both reach bounds");
     shoulderReads = 0;
 
     const read: IAutoMovieMotionHumanActionPlan.Read = trunk(motion);
@@ -118,12 +117,11 @@ describe("affordance operate lean", () => {
     );
 
     point.z += 2 * (body.measure.upperArm + body.measure.forearm);
-    assert.throws(
-      () => read(0),
-      (error) =>
-        isHumanMotionAbort(error) &&
-        error.kind === "reach" && error.axis === "target",
-    );
+    assert.deepEqual(notices, []);
+    read(0);
+    assert.deepEqual(notices.map(({ kind, axis, severity }) => [kind, axis, severity]), [
+      ["reach", "target", "error"],
+    ]);
   }
 
   function verifyAnimated(
@@ -320,8 +318,8 @@ describe("affordance operate lean", () => {
    *    frame moves. The lean reads its actual film second and follows that
    *    motion. Elbow preparation and carrier admission retain their
    *    stroke-derived seconds.
-   * 3. Far geometry can still refuse at the zero-weight opening read, under the
-   *    original endpoint admission.
+   * 3. After the borrowed slider point moves out of reach, reading the
+   *    opening reports a located target error through the action context.
    *
    * @evidence contracts/development/common.md#meaningful-documentation The cases name the timed reads, fixed geometry and unreachable endpoint.
    * @evidence contracts/development/testing.md#behavioral-verification The public affordance prepares its normal posture track from typed stationary and articulated slider inputs. The first case counts the track's actual shoulder FK demand.
@@ -363,14 +361,26 @@ describe("affordance operate washer stop", () => {
     const body = await humanFixtureBody("m-average");
     const washer = requireArchetypeFixture(AutoMovieArchetypeWashingMachine.create({}, 1));
     const placement: IAutoMovieVector3 = { x: 0, y: 0.914, z: 0.77 };
+    // Face the middle of the swing from outside the door. Align the
+    // working shoulder with the handle's arc, keeping both ends in front.
+    const yaw: number = 90 - 94 / 2;
+    const angle: number = yaw * Math.PI / 180;
+    const shoulder: number = body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!.x;
+    const hinge: IAutoMovieVector3 = washer.affordance("door").frame.translation;
+    const width: number = washer.affordance("doorHandle").frame.translation.x - hinge.x;
+    const distance: number = width + 0.3;
     const film = new AutoMovieMotionHumanPerformance({
       seed: "washer-stop",
       performers: [
         {
           subject: "resident",
           body,
-          at: { x: 0.12, y: 0, z: -0.13 },
-          yaw: 0,
+          at: {
+            x: placement.x - hinge.x - distance * Math.sin(angle) - shoulder * Math.cos(angle),
+            y: 0,
+            z: placement.z - hinge.z - distance * Math.cos(angle) + shoulder * Math.sin(angle),
+          },
+          yaw,
           proficiency: { type: "level", level: "trained" },
         },
       ],
@@ -404,6 +414,7 @@ describe("affordance operate washer stop", () => {
           },
         }).node,
     });
+    assert.deepEqual(film.errors, [], "the washer operation admits both actions");
     const start: number = requireMotionValue(film.time({ of: "close", event: "strokeStart" }));
     const end: number = requireMotionValue(film.time({ of: "close", event: "strokeEnd" }));
     const travel = film.state("washer");

@@ -218,7 +218,11 @@ export function aquaticCrewPrepareScull<Link extends string>(
       extraction: release,
       nextCatch: to,
       at: (seconds: number): ReturnType<typeof place> =>
-        seconds === from ? first : seconds === release ? finish : place(pose(second(seconds).time), seconds),
+        seconds === from
+          ? structuredClone(first)
+          : seconds === release
+            ? structuredClone(finish)
+            : place(pose(second(seconds).time), seconds),
     },
   };
 }

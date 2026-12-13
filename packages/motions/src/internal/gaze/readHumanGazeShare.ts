@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMath } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanGaze,
@@ -17,6 +17,18 @@ export function readHumanGazeShare(
     return createHumanRangeRefusal("end", props.end, {
       kind: "range", minimum: props.start, maximum: null, unit: "s", open: "both",
     }, refuseHumanMotion);
+  const duration: number = props.end - props.start;
+  if (AutoMovieEngineMath.overflowsBinary64(duration)) {
+    // The endpoint farther from zero consumes the greater share of the span.
+    const axis: "start" | "end" = Math.abs(props.start) > Math.abs(props.end) ? "start" : "end";
+    return refuseHumanMotion({
+      kind: "parameter",
+      axis,
+      value: props[axis],
+      reason: "The attention window exceeds the representable duration in seconds.",
+      fix: "Move the endpoints closer together.",
+    });
+  }
   const layers: readonly IAutoMovieMotionHumanGaze.ILayer[] = props.layers;
   function start(index: number): number {
     return layers[index]!.start;
@@ -45,5 +57,5 @@ export function readHumanGazeShare(
     );
     looked += Math.max(0, end - Math.max(props.start, layer.start));
   }
-  return { success: true, value: looked / (props.end - props.start) };
+  return { success: true, value: looked / duration };
 }

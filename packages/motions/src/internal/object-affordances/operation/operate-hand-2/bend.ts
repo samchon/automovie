@@ -3,7 +3,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -16,7 +15,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../../../authoring/AutoMovieMotionHumanBend";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareCheckHumanReach } from "../../../reach-placement/prepareCheckHumanReach";
+import { prepareHumanTrunkPoseShoulder } from "../../../trunk-pose/prepareHumanTrunkPoseShoulder";
 import type { Bend as OperateHandBend } from "../operate-hand/Bend";
 import { FINEST as OPERATE_HAND_FINEST } from "../operate-hand/FINEST";
 import type { IArmFrame } from "../operate-hand/IArmFrame";
@@ -33,7 +32,7 @@ import { armFrame } from "../operate-hand/armFrame";
  * the arm's own frame: along the line from the shoulder to the wrist, toward
  * the world's down square to that line, and across both, so a sample
  * rebuilds it from its own shoulder (the trunk's closed form,
- * `AutoMovieMotionHumanReach.prepareCheck`) and wrist, following a lean or
+ * `prepareHumanTrunkPoseShoulder`) and wrist, following a lean or
  * a moving part without a sweep. The knots are the stroke's ends, and between
  * two knots the middle is solved and added only where the hint carried
  * linearly there misses the solved one by more than the arm planner's
@@ -54,22 +53,23 @@ export function bend(
   const body: IAutoMovieMotionHumanBody = context.body;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const tolerance: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
-  const limb: AutoMovieHumanLimb = `${side}Arm`;
-  const reach: ReturnType<typeof prepareCheckHumanReach> =
-    prepareCheckHumanReach(body, limb);
+  const shoulderOf: ReturnType<typeof prepareHumanTrunkPoseShoulder> =
+    prepareHumanTrunkPoseShoulder(body, side);
   const solve: AutoMovieMotionHumanBend.PresetReader =
     AutoMovieMotionHumanBend.prepareSolve({
       body,
       side,
       fallback: "hang",
     });
-  // The elbow's place in the arm's frame on a posture with a wrist.
+  // Every refinement knot belongs to the same entry trunk. Keep its
+  // shoulder only during planning. A displayed trunk can move independently.
+  const shoulder: IAutoMovieVector3 = shoulderOf(entry);
   function local(
-    posture: IAutoMovieMotionHumanPosture,
+    root: IAutoMovieVector3,
     wrist: IAutoMovieVector3,
     elbow: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    const frame: IArmFrame = armFrame(reach(posture, wrist).root, wrist);
+    const frame: IArmFrame = armFrame(root, wrist);
     const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       elbow,
       frame.shoulder,
@@ -81,11 +81,11 @@ export function bend(
     };
   }
   function world(
-    posture: IAutoMovieMotionHumanPosture,
+    root: IAutoMovieVector3,
     wrist: IAutoMovieVector3,
     place: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    const frame: IArmFrame = armFrame(reach(posture, wrist).root, wrist);
+    const frame: IArmFrame = armFrame(root, wrist);
     return AutoMovieEngineVector3.add(
       frame.shoulder,
       AutoMovieEngineVector3.add(
@@ -116,7 +116,7 @@ export function bend(
       ratio,
       wrist: asked.point,
       elbow,
-      place: local(entry, asked.point, elbow),
+      place: local(shoulder, asked.point, elbow),
     };
   }
   const start: IOperateHandKnot | undefined = solved(0);
@@ -128,7 +128,7 @@ export function bend(
     const middle: IOperateHandKnot | undefined = solved((a.ratio + b.ratio) / 2);
     if (middle === undefined) return [];
     const carried: IAutoMovieVector3 = world(
-      entry,
+      shoulder,
       middle.wrist,
       AutoMovieEngineVector3.prepareLerp(a.place, b.place)(0.5),
     );
@@ -169,7 +169,7 @@ export function bend(
       segment.end > segment.start
         ? (p - segment.start) / (segment.end - segment.start)
         : 0;
-    return world(posture, wrist, segment.place(u));
+    return world(shoulderOf(posture), wrist, segment.place(u));
   };
   return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
 }

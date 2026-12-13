@@ -4,7 +4,7 @@ import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 export function segmentResidualDistance(x: number, y: number, z: number): number {
   const distance: number = Math.hypot(x, y, z);
   if (overflowsBinary64(distance))
-    throw new Error(
+    throw new RangeError(
       "Segment proximity cannot represent its witness distance.",
     );
   return distance;

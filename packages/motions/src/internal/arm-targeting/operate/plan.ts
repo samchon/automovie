@@ -10,7 +10,6 @@ import type {
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanLeanInto,
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateDrive,
   IAutoMovieMotionHumanPerformanceAim,
@@ -28,6 +27,7 @@ import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotio
 import { mapPreparedHumanPlan } from "../../action-preparation/mapPreparedHumanPlan";
 import { humanArmPhraseStroke } from "../../arm-motion-phrases/humanArmPhraseStroke";
 import { prepareHumanTimingAimed } from "../../authored-motion-timing/prepareHumanTimingAimed";
+import type { IPreparedStrokeLean } from "../../balance-reading/IPreparedStrokeLean";
 import { prepareHumanLeanInto } from "../../balance-reading/prepareHumanLeanInto";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { frameBones as humanHandFrameBones } from "../../hand-placement/human-hand/frameBones";
@@ -235,7 +235,7 @@ export function prepareOperatePlan(
   const pitchWarnings: IAutoMovieMotionError[] = [];
   const pitchErrors: IAutoMovieMotionError[] = [];
   let planning: boolean = true;
-  const lean: IAutoMovieMotionHumanLeanInto.ILean = prepareHumanLeanInto({
+  const lean: IPreparedStrokeLean = prepareHumanLeanInto({
     notice: (finding: IAutoMovieMotionError): void => {
       if (!planning) context.notice?.(finding);
       else if (finding.severity === "warning") pitchWarnings.push(finding);
@@ -267,42 +267,46 @@ export function prepareOperatePlan(
   // parts it moves), so the part is worked by the arm alone, and one that
   // would need a lean is refused there instead of leaned to.
   const grounded: boolean = context.carrier === undefined;
-  const strokeStart: number = clock.time("strokeStart");
-  const strokeEnd: number = clock.time("strokeEnd");
-  const progress: (t: number) => number = clock.ratio("strokeStart", "strokeEnd");
-  // The live writer samples the stroke boundaries at zero weight. Only
-  // active contact follows the scene outside the stroke itself.
-  const samples: Set<number> = new Set();
-  if (grounded) {
-    const ready: number = clock.time("ready");
-    samples.add(ready);
-    samples.add((ready + strokeStart) / 2);
-  }
-  for (let k: number = 0; k <= 8; k++)
-    samples.add(grounded ? strokeStart + (strokeEnd - strokeStart) * (k / 8) : k / 8);
-  if (grounded) {
-    const relax: number = clock.time("relax");
-    samples.add((strokeEnd + relax) / 2);
-    samples.add(relax);
-  }
-  for (const sample of samples) {
-    const pitched: ReturnType<typeof lean.pitch> = grounded
-      ? lean.pitch(standing, progress(sample), sample)
-      : lean.pitch(standing, sample);
-    if (!pitched.success)
-      return withContactWarnings(pitched, route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings });
-    pitchWarnings.push(...(pitched.warnings ?? []));
-    const needed: number = pitched.value;
-    if (!grounded && needed > 1e-6)
-      return withContactWarnings(refuseHumanMotion({
-        kind: "reach",
-        performer: context.subject,
-        axis: "at",
-        value: needed,
-        feasible: { kind: "range", minimum: 0, maximum: 0, unit: "deg" },
-        reason: `${context.subject}: the ${mechanism.kind} needs a lean of ${needed.toFixed(1)} degrees to reach, and the action it is performed over keeps the trunk for itself`,
-        fix: "operate it as an action of its own, or bring the body nearer first",
-      }, context.offset), route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings });
+  // Both ends of a fixed affine stroke lie inside one shoulder's reach
+  // ball. Its interior and endpoint holds need no further reach samples.
+  if (!lean.uprightStroke) {
+    const strokeStart: number = clock.time("strokeStart");
+    const strokeEnd: number = clock.time("strokeEnd");
+    const progress: (t: number) => number = clock.ratio("strokeStart", "strokeEnd");
+    // The live writer samples the stroke boundaries at zero weight. Only
+    // active contact follows the scene outside the stroke itself.
+    const samples: Set<number> = new Set();
+    if (grounded) {
+      const ready: number = clock.time("ready");
+      samples.add(ready);
+      samples.add((ready + strokeStart) / 2);
+    }
+    for (let k: number = 0; k <= 8; k++)
+      samples.add(grounded ? strokeStart + (strokeEnd - strokeStart) * (k / 8) : k / 8);
+    if (grounded) {
+      const relax: number = clock.time("relax");
+      samples.add((strokeEnd + relax) / 2);
+      samples.add(relax);
+    }
+    for (const sample of samples) {
+      const pitched: ReturnType<typeof lean.pitch> = grounded
+        ? lean.pitch(standing, progress(sample), sample)
+        : lean.pitch(standing, sample);
+      if (!pitched.success)
+        return withContactWarnings(pitched, route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings });
+      pitchWarnings.push(...(pitched.warnings ?? []));
+      const needed: number = pitched.value;
+      if (!grounded && needed > 1e-6)
+        return withContactWarnings(refuseHumanMotion({
+          kind: "reach",
+          performer: context.subject,
+          axis: "at",
+          value: needed,
+          feasible: { kind: "range", minimum: 0, maximum: 0, unit: "deg" },
+          reason: `${context.subject}: the ${mechanism.kind} needs a lean of ${needed.toFixed(1)} degrees to reach, and the action it is performed over keeps the trunk for itself`,
+          fix: "operate it as an action of its own, or bring the body nearer first",
+        }, context.offset), route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings });
+    }
   }
   const balanced: ReturnType<typeof readBalanceWindow> = readBalanceWindow(
     context.params,

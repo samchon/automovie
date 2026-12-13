@@ -8,6 +8,7 @@ import type {
 
 import { humanMotionDrives } from "../../held-stroke/humanMotionDrives";
 import { readHumanOccupiedHand } from "../../law/refuseHumanOccupiedHand";
+import { gripSecond } from "../../prop-custody/gripSecond";
 import type { IHoldAdmission } from "./IHoldAdmission";
 import type { ITakeover } from "./ITakeover";
 import { cutHolds } from "./cutHolds";
@@ -42,8 +43,8 @@ export function hold(
         c.support.kind === "prop" &&
         c.support.carries !== false &&
         c.support.subject === held.prop &&
-        segment.offset + c.start * motion.end <= segment.end + 1e-9 &&
-        segment.offset + c.end * motion.end >= segment.entryTime - 1e-9,
+        segment.offset + gripSecond(motion, c.start) <= segment.end + 1e-9 &&
+        segment.offset + gripSecond(motion, c.end) >= segment.entryTime - 1e-9,
     );
     if (take !== undefined) {
       takeovers.push({
@@ -51,7 +52,7 @@ export function hold(
         end: Math.max(
           held.start,
           segment.entryTime,
-          segment.offset + take.start * motion.end,
+          segment.offset + gripSecond(motion, take.start),
         ),
       });
     } else if (humanMotionDrives(motion, held.side)) {
@@ -78,7 +79,7 @@ export function hold(
     }
     for (const hold of motion.holds) {
       // Use a pinned catch's admitted film second at a coincident cut.
-      const from: number = hold.caught?.at ?? segment.offset + hold.start * motion.end;
+      const from: number = hold.caught?.at ?? segment.offset + gripSecond(motion, hold.start);
       if (
         from > segment.end + 1e-9 ||
         ((hold.caught !== undefined || hold.rebound !== undefined) &&

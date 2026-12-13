@@ -32,7 +32,7 @@ import { vehicleEntities } from "../internal/test/motions/vehicleEntities";
  *    extraction is at 14.47 after placement. The following catch is at 16.
  * 2. The named seats, sole balls, and grips remain assigned to their rowers.
  *    The blades are covered halfway through drive and clear halfway through
- *    recovery. Reverse and repeated reads match, with one hull pose per read.
+ *    recovery. Reverse and repeated reads match, with both stations sharing each hull pose.
  * 3. An absent handle and a far stretcher refuse with their own site ids.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the placed stroke, four phases, shared clock, and missing and unreachable sites.
@@ -354,7 +354,16 @@ describe("aquatic crew", () => {
       for (const role of ["bow", "stroke"] as const)
         checkReplay(actual[role], recorded[i]![role]);
     }
-    assert.deepEqual(reads, 13, "two key reads and one pose per query");
+    // Catch and extraction are the two placed keys. Of eleven queries,
+    // five read those keys and six read another time.
+    assert.equal(reads, 8, "the two keys and one hull pose per non-key query");
+    for (const i of [0, 2]) {
+      const key: IAutoMovieMotionHumanAquaticCrew.IStations<IAutoMovieMotionHumanAquaticCrew.IStationFrame> = stations(prepared.at(times[i]!));
+      assert.notEqual(key.bow.seat.position, recorded[i]!.bow.seat.position);
+      key.bow.seat.position.x = -20;
+      checkReplay(stations(prepared.at(times[i]!)).bow, recorded[i]!.bow);
+    }
+    assert.equal(reads, 8, "replaying a key does not read the hull");
     const again: IAutoMovieMotionHumanAquaticCrew.IStations<IAutoMovieMotionHumanAquaticCrew.IStationFrame> = stations(prepared.at(times[1]!));
     again.bow.seat.position.x = -20;
     checkReplay(stations(prepared.at(times[1]!)).bow, recorded[1]!.bow);

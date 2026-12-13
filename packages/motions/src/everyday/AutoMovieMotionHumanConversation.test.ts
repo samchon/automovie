@@ -156,6 +156,7 @@ describe("everyday conversation share range", () => {
     for (const [start, end, axis] of [
       [3, 3, "end"],
       [3, 2.9, "end"],
+      [-Number.MAX_VALUE, Number.MAX_VALUE, "end"],
       [3, Infinity, "end"],
       [-Infinity, 3, "start"],
     ] as const)

@@ -188,7 +188,8 @@ describe("AutoMovieEngineMotionStride.preparePlace", (): void => {
     ])
       assert.ok(!attempt.success &&
           attempt.errors[0]!.reason.includes("stance 0 at 0 s") &&
-          attempt.errors[0]!.reason.includes("clearance under the whole sole"), "a supported centre with the sole over the ledge gives a stance refusal");
+          attempt.errors[0]!.cause === "gap" &&
+          attempt.errors[0]!.fix.includes("clearance under the whole sole"), "a supported centre with the sole over the ledge gives a stance refusal");
 
     const tilted: ReturnType<typeof AutoMovieEngineMotionStride.preparePlace> =
       AutoMovieEngineMotionStride.preparePlace({

@@ -16,6 +16,7 @@ import { HUMAN_REACH_LEAN_LIMIT } from "../reach-range/HUMAN_REACH_LEAN_LIMIT";
 import { prepareHumanTrunkPoseTip } from "../trunk-pose/prepareHumanTrunkPoseTip";
 import type { ILeanIntoProps } from "./ILeanIntoProps";
 import type { IPitchReach } from "./IPitchReach";
+import type { IPreparedStrokeLean } from "./IPreparedStrokeLean";
 import type { IPreparedUpright } from "./IPreparedUpright";
 import { magnitude } from "./magnitude";
 import { prepareHumanBalanceOffset } from "./prepareHumanBalanceOffset";
@@ -50,7 +51,7 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
  */
 export function prepareHumanLeanInto(
   props: ILeanIntoProps,
-): (standing: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanLeanInto.ILean {
+): (standing: IAutoMovieMotionHumanPosture) => IPreparedStrokeLean {
   // The step of the scan for the first pitch that reaches, degrees
   // (provisional: the measured distances change by a few millimetres per
   // five degrees near their least, so a reach is not stepped over).
@@ -94,7 +95,7 @@ export function prepareHumanLeanInto(
   }
   return (
     standing: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanLeanInto.ILean => {
+  ): IPreparedStrokeLean => {
     // The hips' shift at each step of the pitch, solved on the standing
     // posture tipped there: the centre held where the unleaned body with its
     // arm placed has it, so a pitch of 0 shifts nothing. Only when balance
@@ -102,21 +103,25 @@ export function prepareHumanLeanInto(
     // Every knot the pitch can reach, 0 to the limit, solved here.
     const held: number | undefined =
       offset === undefined ? undefined : offset(weighed(standing));
-    const steps: readonly number[] = Array.from(
-      { length: Math.ceil(limit / KNOT) + 1 },
-      (_: unknown, index: number): number =>
-        index === 0 || held === undefined || shifted === undefined
-          ? 0
-          : shifted(
-              (shift: number): IAutoMovieMotionHumanPosture =>
-                weighed(tipped(standing, Math.min(limit, index * KNOT), shift)),
-              HUMAN_BALANCE_RANGE,
-              held,
-            ),
-    );
+    const steps: readonly number[] | undefined =
+      held === undefined || shifted === undefined
+        ? undefined
+        : Array.from(
+            { length: Math.ceil(limit / KNOT) + 1 },
+            (_: unknown, index: number): number =>
+              index === 0
+                ? 0
+                : shifted(
+                    (shift: number): IAutoMovieMotionHumanPosture =>
+                      weighed(tipped(standing, Math.min(limit, index * KNOT), shift)),
+                    HUMAN_BALANCE_RANGE,
+                    held,
+                  ),
+          );
     // Between two steps the shift is carried in proportion, so it follows
     // the pitch continuously.
     function back(pitch: number): number {
+      if (steps === undefined) return 0;
       const knot: number = Math.min(limit, Math.max(0, pitch)) / KNOT;
       const below: number = Math.floor(knot);
       const u: number = knot - below;
@@ -200,7 +205,11 @@ export function prepareHumanLeanInto(
     ): IAutoMovieMotionHumanPosture {
       return { ...leaned, root: lower(leaned).root };
     }
+    const upright: IPreparedUpright | undefined = props.linearWrist === undefined
+      ? undefined
+      : prepareUprightStroke(props.linearWrist);
     return {
+      uprightStroke: upright !== undefined,
       pitch,
       tip,
       primitive: (
@@ -214,10 +223,6 @@ export function prepareHumanLeanInto(
           "strokeStart",
           "strokeEnd",
         );
-        const upright: ReturnType<typeof prepareUprightStroke> =
-          props.linearWrist === undefined
-            ? undefined
-            : prepareUprightStroke(props.linearWrist);
         return {
           channels: ["root", "trunk"],
           start: 0,

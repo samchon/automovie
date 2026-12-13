@@ -29,12 +29,10 @@ import {
   AutoMovieMotionHumanHousehold,
   AutoMovieMotionHumanPosture,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Household actions place their cues and retain or release the entering grip.
@@ -149,8 +147,8 @@ describe("daily household plan", () => {
       });
     }
 
-    const laundry: IAutoMovieMotionHumanPrepared =
-      requireMotionValue(AutoMovieMotionHumanHousehold.loadLaundry(
+    const loaded: ReturnType<typeof AutoMovieMotionHumanHousehold.loadLaundry> =
+      AutoMovieMotionHumanHousehold.loadLaundry(
         held<AutoMovieMotionHumanHousehold.ILoadLaundry>({
           bundle: prop.subject,
           side: "right",
@@ -160,7 +158,9 @@ describe("daily household plan", () => {
           dwellSeconds: 0.2,
           retractSeconds: 0.45,
         }),
-      ));
+      );
+    assert.ok(loaded.success, loaded.success ? undefined : JSON.stringify(loaded.errors));
+    const laundry: IAutoMovieMotionHumanPrepared = loaded.value;
     expectCues(laundry, "loaded", [
       ["loaded", 0.55],
       ["released", 0.75],
@@ -346,11 +346,11 @@ describe("daily household plan", () => {
         AutoMovieMotionHumanHousehold.dropObject(held({ ...dropParams, side: "left" })),
       ).kind, "affordance", "a hand without custody cannot drop the prop");
 
-    assert.deepEqual(captureRefusal(isHumanMotionAbort, () =>
+    assert.deepEqual(readMotionFinding(
         AutoMovieMotionHumanHousehold.washDish(held({ ...scrub, side: "left" })),
-      )?.kind, "affordance", "the working hand must enter with the sponge");
-    assert.deepEqual(captureRefusal(isHumanMotionAbort, () =>
+      ).kind, "affordance", "the working hand must enter with the sponge");
+    assert.deepEqual(readMotionFinding(
         AutoMovieMotionHumanHousehold.washDish(held({ ...scrub, approachSeconds: -0.4 })),
-      )?.axis, "phases[0].length", "a negative scrub approach refuses beside the admitted positive one");
+      ).axis, "phases[0].length", "a negative scrub approach refuses beside the admitted positive one");
   });
 });
