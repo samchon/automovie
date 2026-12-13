@@ -211,8 +211,24 @@ export function prepareContactImpactScan(
         };
       let free: number = Infinity;
       let exact: boolean = true;
-      const departures: (number | null | undefined)[] = [...state.departures];
-      const ahead: (number | undefined)[] = [...state.ahead];
+      let departures: (number | null | undefined)[] = state.departures as (number | null | undefined)[];
+      let departuresCopied: boolean = false;
+      let ahead: (number | undefined)[] = state.ahead as (number | undefined)[];
+      let aheadCopied: boolean = false;
+      function setDeparture(at: number, value: number | null): void {
+        if (!departuresCopied) {
+          departures = departures.slice();
+          departuresCopied = true;
+        }
+        departures[at] = value;
+      }
+      function setAhead(at: number, value: number): void {
+        if (!aheadCopied) {
+          ahead = ahead.slice();
+          aheadCopied = true;
+        }
+        ahead[at] = value;
+      }
       const frame: IAutoMovieResolveContactEvents.IWeaponFrame = sample(
         t,
         stops,
@@ -220,18 +236,19 @@ export function prepareContactImpactScan(
       let weaponBox: IAutoMovieResolveContactEvents.IBounds | undefined;
       let least: number = Infinity;
       let against: number = -1;
-      others.forEach(({ body, place, distance }: IContactImpactScanOther, at: number): void => {
+      for (let at: number = 0; at < others.length; ++at) {
+        const { body, place, distance }: IContactImpactScanOther = others[at]!;
         const release: number | null | undefined = departures[at];
-        if (release === null) return;
+        if (release === null) continue;
         if (release !== undefined && t < release) {
           free = Math.min(free, release - t);
-          return;
+          continue;
         }
         const advanced: number | undefined =
           certify === undefined ? undefined : ahead[at];
         if (advanced !== undefined && t < advanced) {
           free = Math.min(free, advanced - t);
-          return;
+          continue;
         }
         if (bodyBounds !== undefined) {
           const bodyBox: IAutoMovieResolveContactEvents.IBounds | undefined =
@@ -248,7 +265,7 @@ export function prepareContactImpactScan(
               ) {
                 free = 0;
                 exact = false;
-                return;
+                continue;
               }
               const lower: number = boxGap * (1 - 4 * Number.EPSILON);
               const spared: number = clear(at, t, lower, certify, limit);
@@ -258,9 +275,9 @@ export function prepareContactImpactScan(
               );
               if (t + spared >= nextGrid) {
                 free = Math.min(free, spared);
-                if (spared > 0) ahead[at] = t + spared;
+                if (spared > 0) setAhead(at, t + spared);
                 exact = false;
-                return;
+                continue;
               }
             }
           }
@@ -271,7 +288,7 @@ export function prepareContactImpactScan(
         const spared: number =
           certify !== undefined && t < limit ? clear(at, t, d, certify, limit) : 0;
         free = Math.min(free, spared);
-        if (spared > 0) ahead[at] = t + spared;
+        if (spared > 0) setAhead(at, t + spared);
         if (initial && d <= 0 && body.departure !== undefined) {
           const proof: IAutoMovieResolveContactEvents.IDeparture | undefined =
             body.departure({
@@ -285,8 +302,8 @@ export function prepareContactImpactScan(
             });
           if (proof !== undefined) {
             if (proof.kind === "no-entry") {
-              departures[at] = null;
-              return;
+              setDeparture(at, null);
+              continue;
             }
             if (proof.time <= start || proof.time > until)
               throw new RangeError(
@@ -301,15 +318,15 @@ export function prepareContactImpactScan(
               throw new RangeError(
                 "Contact departure has no positive clearance",
               );
-            departures[at] = proof.time;
-            return;
+            setDeparture(at, proof.time);
+            continue;
           }
         }
         if (d < least) {
           least = d;
           against = place;
         }
-      });
+      }
       return { distance: least, against, safe: free, exact, departures, ahead };
     }
 

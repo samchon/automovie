@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { axisAngle } from "../rotation/quaternion/axisAngle";
 import type { IGoal } from "./IGoal";
 import type { ILink } from "./ILink";
 import type { IReacher } from "./IReacher";
@@ -51,37 +51,43 @@ export function prepareTwoBone(reacher: IReacher): ISolve {
       rotations[0]!,
     );
     const root: IAutoMovieVector3 = rootFrame.position;
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      goal.target,
-      root,
-    );
-    const d: number = AutoMovieEngineVector3.length(toward);
+    const tx: number = goal.target.x - root.x;
+    const ty: number = goal.target.y - root.y;
+    const tz: number = goal.target.z - root.z;
+    const d: number = Math.hypot(tx, ty, tz);
     // Out of reach: the posture so far, never a chain laid straight or folded
     // toward a target it cannot meet.
     if (d > span.far + NONE || d < span.near - NONE || d <= NONE)
       return { ...reacher.unchanged(goal, [...rotations]), span };
-    const u: IAutoMovieVector3 = AutoMovieEngineVector3.scale(toward, 1 / d);
+    const invD: number = 1 / d;
+    const ux: number = tx * invD;
+    const uy: number = ty * invD;
+    const uz: number = tz * invD;
     const firstOffset: IAutoMovieVector3 = firstSegment.offset(
       rootFrame.rotation,
     );
-    const side: IAutoMovieVector3 =
-      goal.pole === undefined
-        ? firstOffset
-        : AutoMovieEngineVector3.subtract(goal.pole, root);
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      side,
-      AutoMovieEngineVector3.scale(u, AutoMovieEngineVector3.dot(side, u)),
-    );
-    if (
-      AutoMovieEngineVector3.length(across) <=
-      1e-9 * Math.max(1, AutoMovieEngineVector3.length(side))
-    )
+    const sx: number =
+      goal.pole === undefined ? firstOffset.x : goal.pole.x - root.x;
+    const sy: number =
+      goal.pole === undefined ? firstOffset.y : goal.pole.y - root.y;
+    const sz: number =
+      goal.pole === undefined ? firstOffset.z : goal.pole.z - root.z;
+    const sideDotU: number = sx * ux + sy * uy + sz * uz;
+    const ax: number = sx - ux * sideDotU;
+    const ay: number = sy - uy * sideDotU;
+    const az: number = sz - uz * sideDotU;
+    const acrossLength: number = Math.hypot(ax, ay, az);
+    const sideLength: number = Math.hypot(sx, sy, sz);
+    if (acrossLength <= 1e-9 * Math.max(1, sideLength))
       throw new RangeError(
         goal.pole === undefined
           ? "A two-bone reach of a straight chain along the line to its target needs a pole to name its bend plane"
           : "A two-bone reach's pole lies on the line from its root joint to its target",
       );
-    const v: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(across);
+    const invAcross: number = 1 / acrossLength;
+    const vx: number = ax * invAcross;
+    const vy: number = ay * invAcross;
+    const vz: number = az * invAcross;
     const cosine: number =
       d >= far - NONE
         ? 1
@@ -89,24 +95,19 @@ export function prepareTwoBone(reacher: IReacher): ISolve {
           ? Math.sign(a - b)
           : Math.max(-1, Math.min(1, (differenceSquared / d + d) / (2 * a)));
     const sine: number = Math.sqrt(Math.max(0, 1 - cosine * cosine));
-    const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      root,
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(u, a * cosine),
-        AutoMovieEngineVector3.scale(v, a * sine),
-      ),
-    );
+    const aCos: number = a * cosine;
+    const aSin: number = a * sine;
+    const kneeOffset: IAutoMovieVector3 = {
+      x: ux * aCos + vx * aSin,
+      y: uy * aCos + vy * aSin,
+      z: uz * aCos + vz * aSin,
+    };
     // The bend plane's two normals, along which a hinge's axis may stand; one
     // trial of none without a hinge.
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(u, v);
-    const wanteds: readonly (IAutoMovieVector3 | null)[] =
-      hinge === null
-        ? [null]
-        : [normal, AutoMovieEngineVector3.scale(normal, -1)];
-    const firstTurn: IAutoMovieQuaternion = fromTo(
-      firstOffset,
-      AutoMovieEngineVector3.subtract(knee, root),
-    );
+    const nx: number = uy * vz - uz * vy;
+    const ny: number = uz * vx - ux * vz;
+    const nz: number = ux * vy - uy * vx;
+    const firstTurn: IAutoMovieQuaternion = fromTo(firstOffset, kneeOffset);
     const firstRotation: IAutoMovieQuaternion = first.spun(
       goal.parent,
       rotations[0]!,
@@ -116,42 +117,58 @@ export function prepareTwoBone(reacher: IReacher): ISolve {
       goal.parent,
       firstRotation,
     );
+    const trials: number = hinge === null ? 1 : 2;
     let best: IAutoMovieMotionChain.IReachResult | null = null;
-    for (const wanted of wanteds) {
+    for (let signIndex: number = 0; signIndex < trials; ++signIndex) {
       const trial: IAutoMovieQuaternion[] = [firstRotation, rotations[1]!];
       let placedRoot: IAutoMovieRigidTransform = firstPlaced;
-      if (hinge !== null && wanted !== null) {
+      if (hinge !== null) {
+        const sign: number = signIndex === 0 ? 1 : -1;
+        const wx: number = nx * sign;
+        const wy: number = ny * sign;
+        const wz: number = nz * sign;
         // Roll the first link about its own segment so the hinge's axis
         // stands along the wanted normal.
-        const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-          firstSegment.offset(placedRoot.rotation),
+        const segOffset: IAutoMovieVector3 = firstSegment.offset(
+          placedRoot.rotation,
         );
+        const segLen: number = Math.hypot(
+          segOffset.x,
+          segOffset.y,
+          segOffset.z,
+        );
+        const along: IAutoMovieVector3 =
+          segLen > 0
+            ? {
+                x: segOffset.x / segLen,
+                y: segOffset.y / segLen,
+                z: segOffset.z / segLen,
+              }
+            : { x: 0, y: 0, z: 0 };
         const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           placedRoot.rotation,
           hinge,
         );
-        const flat: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          axis,
-          AutoMovieEngineVector3.scale(
-            along,
-            AutoMovieEngineVector3.dot(axis, along),
-          ),
-        );
-        if (AutoMovieEngineVector3.length(flat) > NONE) {
+        const axisDotAlong: number =
+          axis.x * along.x + axis.y * along.y + axis.z * along.z;
+        const fx: number = axis.x - along.x * axisDotAlong;
+        const fy: number = axis.y - along.y * axisDotAlong;
+        const fz: number = axis.z - along.z * axisDotAlong;
+        if (Math.hypot(fx, fy, fz) > NONE) {
+          const cx: number = fy * wz - fz * wy;
+          const cy: number = fz * wx - fx * wz;
+          const cz: number = fx * wy - fy * wx;
           const degrees: number =
             (Math.atan2(
-              AutoMovieEngineVector3.dot(
-                AutoMovieEngineVector3.cross(flat, wanted),
-                along,
-              ),
-              AutoMovieEngineVector3.dot(flat, wanted),
+              cx * along.x + cy * along.y + cz * along.z,
+              fx * wx + fy * wy + fz * wz,
             ) *
               180) /
             Math.PI;
           trial[0] = first.spun(
             goal.parent,
             trial[0]!,
-            AutoMovieEngineQuaternion.prepareAxisAngle(along)(degrees),
+            axisAngle(along, degrees),
           );
           placedRoot = first.child(goal.parent, trial[0]!);
         }
@@ -161,15 +178,18 @@ export function prepareTwoBone(reacher: IReacher): ISolve {
         placedRoot,
         trial[1]!,
       );
-      const to: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        goal.target,
-        middle.position,
-      );
-      if (AutoMovieEngineVector3.length(to) > NONE)
+      const toX: number = goal.target.x - middle.position.x;
+      const toY: number = goal.target.y - middle.position.y;
+      const toZ: number = goal.target.z - middle.position.z;
+      if (Math.hypot(toX, toY, toZ) > NONE)
         trial[1] = second.spun(
           placedRoot,
           trial[1]!,
-          fromTo(reacher.tipOffset(middle.rotation), to),
+          fromTo(reacher.tipOffset(middle.rotation), {
+            x: toX,
+            y: toY,
+            z: toZ,
+          }),
         );
       const result: IAutoMovieMotionChain.IReachResult = {
         ...reacher.unchanged(goal, trial),

@@ -33,8 +33,9 @@ export function prepareComposePoseFrames(
   rootRotation: IAutoMovieQuaternion,
   rootTranslation: IAutoMovieVector3,
   into?: IPoseFrames,
-  row?: number,
+  row?: number | ArrayLike<number>,
   channel?: "position" | "rotation",
+  leafChannel?: "position" | "rotation",
 ) => IPoseFrames {
   const parents: Int32Array = tables.parents;
   const rests: Float64Array = tables.rests;
@@ -49,8 +50,9 @@ export function prepareComposePoseFrames(
     rootRotation: IAutoMovieQuaternion,
     rootTranslation: IAutoMovieVector3,
     into?: IPoseFrames,
-    row?: number,
+    row?: number | ArrayLike<number>,
     channel?: "position" | "rotation",
+    leafChannel?: "position" | "rotation",
   ): IPoseFrames => {
     const work: IPoseFrames = into ?? output ?? createPoseFrames(tableCount);
     const { local, rotation: world, position: place }: IPoseFrames = work;
@@ -61,9 +63,25 @@ export function prepareComposePoseFrames(
     const originX: number = rootTranslation.x;
     const originY: number = rootTranslation.y;
     const originZ: number = rootTranslation.z;
-    const stop: number = row === undefined ? count : row + 1;
-    for (let ordinal: number = row ?? 0; ordinal < stop; ++ordinal) {
-      const index: number = rows === undefined ? ordinal : rows[ordinal]!;
+    const list: ArrayLike<number> | undefined =
+      typeof row === "object" ? row : undefined;
+    const start: number = typeof row === "number" ? row : 0;
+    const stop: number =
+      list !== undefined
+        ? list.length
+        : typeof row === "number"
+          ? row + 1
+          : count;
+    const last: number = stop - 1;
+    for (let ordinal: number = start; ordinal < stop; ++ordinal) {
+      const index: number =
+        list !== undefined
+          ? list[ordinal]!
+          : rows === undefined
+            ? ordinal
+            : rows[ordinal]!;
+      const mode: "position" | "rotation" | undefined =
+        ordinal === last && leafChannel !== undefined ? leafChannel : channel;
       const q: number = 4 * index;
       const v: number = 3 * index;
 
@@ -88,7 +106,7 @@ export function prepareComposePoseFrames(
         oz = place[pv + 2]!;
       }
 
-      if (channel !== "position") {
+      if (mode !== "position") {
         // local = rest x articulation
         const ax: number = rests[q]!;
         const ay: number = rests[q + 1]!;
@@ -112,7 +130,7 @@ export function prepareComposePoseFrames(
         world[q + 1] = pw * ly - px * lz + py * lw + pz * lx;
         world[q + 2] = pw * lz + px * ly - py * lx + pz * lw;
         world[q + 3] = pw * lw - px * lx - py * ly - pz * lz;
-        if (channel === "rotation") continue;
+        if (mode === "rotation") continue;
       }
 
       // position = parent position + parent-rotated rest offset

@@ -45,23 +45,43 @@ export function prepareReadMotion<T>(
   const clipTime: (t: number) => number = prepareNativePlaybackTime(motion);
   const first: IAutoMovieKeyframe = frames[0]!;
   const last: IAutoMovieKeyframe = frames[frames.length - 1]!;
-  const segments: ((t: number) => T)[] = [];
-  for (let k: number = 0; k + 1 < frames.length; ++k)
-    segments.push(
-      prepareEasedSegment(
-        frames[k]!,
-        frames[k + 1]!,
-        interior(frames[k]!, frames[k + 1]!, k),
-      ),
-    );
+  const segmentCount: number = frames.length - 1;
+  const segments: ((t: number) => T)[] = new Array<(t: number) => T>(segmentCount);
+  const firstTime: number = first.time;
+  const step: number = segmentCount > 0 ? frames[1]!.time - firstTime : 0;
+  const stepTolerance: number =
+    1e-12 * Math.max(1, Math.abs(firstTime), Math.abs(last.time));
+  let uniform: boolean = segmentCount >= 2 && step > 0;
+  for (let k: number = 0; k < segmentCount; ++k) {
+    const lo: IAutoMovieKeyframe = frames[k]!;
+    const hi: IAutoMovieKeyframe = frames[k + 1]!;
+    if (uniform && Math.abs(hi.time - lo.time - step) > stepTolerance)
+      uniform = false;
+    segments[k] = prepareEasedSegment(lo, hi, interior(lo, hi, k));
+  }
   // Precondition: the clip has strictly increasing keyframe times (the contract
-  // validateMotion enforces), so the binary search lands on a segment with a
-  // positive span.
-  const segmentOf: (t: number, hint?: number) => number = prepareSegment(
-    frames.length,
-    (index: number): number => frames[index]!.time,
-    "next",
-  );
+  // validateMotion enforces). Uniformly spaced clips index directly in O(1)
+  // arithmetic with exact boundary verification; irregular clips bisect in
+  // O(log K) with caller-hint acceleration.
+  let segmentOf: (t: number, hint?: number) => number;
+  if (uniform) {
+    const invStep: number = 1 / step;
+    const final: number = segmentCount - 1;
+    segmentOf = (local: number): number => {
+      let index: number = Math.floor((local - firstTime) * invStep);
+      if (index < 0) index = 0;
+      else if (index > final) index = final;
+      while (index > 0 && local < frames[index]!.time) --index;
+      while (index < final && local >= frames[index + 1]!.time) ++index;
+      return index;
+    };
+  } else {
+    segmentOf = prepareSegment(
+      frames.length,
+      (index: number): number => frames[index]!.time,
+      "next",
+    );
+  }
   return (t: number, cursor?: ISegmentCursor): T => {
     const local: number = clipTime(t);
     if (local <= first.time) return atKey(first, 0);

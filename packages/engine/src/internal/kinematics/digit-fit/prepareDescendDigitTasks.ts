@@ -1,5 +1,6 @@
 import type { IAutoMovieFitDigitDescent } from "@automovie/interface";
 
+import { prepareDenseCholesky } from "../../dense-linear-algebra/prepareDenseCholesky";
 import { prepareDenseSolver } from "../../dense-linear-algebra/prepareDenseSolver";
 import { solveDenseSystem } from "../../dense-linear-algebra/solveDenseSystem";
 import type { IDigitTaskDescentProps } from "./IDigitTaskDescentProps";
@@ -31,16 +32,15 @@ export function prepareDescendDigitTasks(
   project: IAutoMovieFitDigitDescent.IProps["project"],
   step: number,
 ): (props: IDigitTaskDescentProps) => IDigitTaskDescentResult {
-  const all: readonly number[] = Array.from(
-    { length: n },
-    (_: unknown, i: number): number => i,
-  );
   const completeJacobian: ReturnType<typeof prepareJacobian> = prepareJacobian(
     n,
     project,
     step,
   );
   return (props: IDigitTaskDescentProps): IDigitTaskDescentResult => {
+    const active: Uint8Array = new Uint8Array(n);
+    const stepInput: number[] = new Array<number>(n);
+    const choleskyLower: Float64Array = new Float64Array(n * n);
     let x: number[] = [...project(props.start)];
     const opening: IAutoMovieFitDigitDescent.IReading = props.read(x);
     let r1: number[] = [...opening.primary];
@@ -50,6 +50,17 @@ export function prepareDescendDigitTasks(
         values: x,
         primary: r1,
         primaryJacobian: r1.map((): number[] => []),
+      };
+    if (
+      r2.length === 0 &&
+      props.skipFinalJacobian === true &&
+      (props.admitted?.(x, opening) === true ||
+        (props.maxIterations !== undefined && props.maxIterations <= 0))
+    )
+      return {
+        values: x,
+        primary: r1,
+        primaryJacobian: [],
       };
     function together(at: readonly number[]): number[] {
       const reading: IAutoMovieFitDigitDescent.IReading = props.read(at);
@@ -70,6 +81,11 @@ export function prepareDescendDigitTasks(
     let J: number[][] = jacobian(x, opening);
     let J1: number[][] = J.slice(0, r1.length);
     let J2: number[][] = J.slice(r1.length);
+    if (
+      (r2.length === 0 && props.admitted?.(x, opening) === true) ||
+      (props.maxIterations !== undefined && props.maxIterations <= 0)
+    )
+      return { values: x, primary: r1, primaryJacobian: J1 };
     let maxDiag: number = -Infinity;
     for (let i: number = 0; i < n; ++i) {
       let s1: number = 0;
@@ -125,7 +141,7 @@ export function prepareDescendDigitTasks(
       // with diagonal damping takes a zero step, unless a secondary task
       // needs it. The full residual and Jacobian still govern admission.
       const primary: number[][] = [];
-      const active: Uint8Array = new Uint8Array(n);
+      active.fill(0);
       const primaryGradient: number[] = new Array<number>(n).fill(0);
       for (let r: number = 0; r < J1.length; ++r) {
         const row: number[] = J1[r]!;
@@ -139,11 +155,24 @@ export function prepareDescendDigitTasks(
         }
         if (present) primary.push(row);
       }
-      const secondaryGradient: number[] | undefined =
-        J2.length === 0 || !served ? undefined : times(J2, all, r2);
+      let secondaryGradient: number[] | undefined;
+      if (useSecondary) {
+        if (served) secondaryGradient = new Array<number>(n).fill(0);
+        for (let r: number = 0; r < J2.length; ++r) {
+          const row: number[] = J2[r]!;
+          const residual: number = served ? r2[r]! : 0;
+          for (let i: number = 0; i < n; ++i) {
+            const slope: number = row[i]!;
+            if (slope === 0) continue;
+            active[i] = 1;
+            if (secondaryGradient !== undefined)
+              secondaryGradient[i] = secondaryGradient[i]! + slope * residual;
+          }
+        }
+      }
       const free: number[] = [];
       for (let i: number = 0; i < n; ++i) {
-        if (!useSecondary && active[i] === 0) continue;
+        if (active[i] === 0) continue;
         const gradient: number =
           primaryGradient[i]! + (secondaryGradient?.[i] ?? 0);
         if (gradient === 0) {
@@ -199,7 +228,10 @@ export function prepareDescendDigitTasks(
       };
     }
     let linearization: ILinearization | null = linearized();
-    while (linearization !== null) {
+    let iterations: number = 0;
+    const maxIterations: number = props.maxIterations ?? Infinity;
+    while (linearization !== null && iterations < maxIterations) {
+      ++iterations;
       const {
         met,
         served,
@@ -214,9 +246,11 @@ export function prepareDescendDigitTasks(
       }: ILinearization = linearization;
 
       // The primary's damped step and its damped null space.
-      const A1: number[][] = damped(G, mu);
+      // G = J^T J is symmetric PSD; when mu > 0, G + mu*I is SPD so Cholesky
+      // halves factorization work without copying damped rows.
       const solvePrimary: ((right: readonly number[]) => number[]) | null =
-        prepareDenseSolver(A1);
+        (mu > 0 ? prepareDenseCholesky(G, mu, choleskyLower) : null) ??
+        prepareDenseSolver(damped(G, mu));
       if (solvePrimary === null) break;
       const h1: number[] = solvePrimary(right);
       let h: number[] = h1;
@@ -255,10 +289,13 @@ export function prepareDescendDigitTasks(
         const negGrad: number[] = times(M, local, b);
         for (let i: number = 0; i < negGrad.length; ++i)
           negGrad[i] = -negGrad[i]!;
-        const z: number[] | null = solveDenseSystem(
-          damped(gram(M, local), mu),
-          negGrad,
-        );
+        const secondaryGram: number[][] = gram(M, local);
+        const solveSecondary: ((right: readonly number[]) => number[]) | null =
+          mu > 0 ? prepareDenseCholesky(secondaryGram, mu, choleskyLower) : null;
+        const z: number[] | null =
+          solveSecondary !== null
+            ? solveSecondary(negGrad)
+            : solveDenseSystem(damped(secondaryGram, mu), negGrad);
         if (z !== null) {
           const combined: number[] = new Array<number>(m);
           for (let a: number = 0; a < m; ++a) {
@@ -285,9 +322,9 @@ export function prepareDescendDigitTasks(
       let trial: number[] = x;
       let t1: number[] = r1;
       let t2: number[] = r2;
+      let t1Squared: number = primarySquared;
       let tried: IAutoMovieFitDigitDescent.IReading = opening;
       let accepted: boolean = false;
-      const stepInput: number[] = new Array<number>(n);
       for (;;) {
         for (let i: number = 0; i < n; ++i) {
           const a: number = places[i]!;
@@ -298,9 +335,10 @@ export function prepareDescendDigitTasks(
         tried = props.read(trial);
         t1 = tried.primary.slice();
         t2 = tried.secondary.slice();
+        t1Squared = squared(t1);
         accepted = !served
-          ? squared(t1) < primarySquared
-          : Math.sqrt(squared(t1)) <= met && squared(t2) < secondarySquared;
+          ? t1Squared < primarySquared
+          : Math.sqrt(t1Squared) <= met && squared(t2) < secondarySquared;
         if (accepted || !served || J2.length === 0 || maximum / 2 <= step)
           break;
         scale /= 2;
@@ -310,9 +348,25 @@ export function prepareDescendDigitTasks(
         x = trial;
         r1 = t1;
         r2 = t2;
+        const doneByAdmitted: boolean =
+          r2.length === 0 && props.admitted?.(x, tried) === true;
+        // Ceres 70d6efc7c7, internal/ceres/trust_region_minimizer.cc:
+        // stop when relative cost reduction is within functionTolerance.
+        const doneByFunctionTolerance: boolean =
+          !served &&
+          r2.length === 0 &&
+          props.functionTolerance !== undefined &&
+          primarySquared - t1Squared <= props.functionTolerance * primarySquared;
+        const done: boolean = doneByAdmitted || doneByFunctionTolerance;
+        if (
+          props.skipFinalJacobian === true &&
+          (done || iterations >= maxIterations)
+        )
+          return { values: x, primary: r1, primaryJacobian: [] };
         J = jacobian(x, tried);
         J1 = J.slice(0, r1.length);
         J2 = J.slice(r1.length);
+        if (done) break;
         mu /= 3;
         nu = 2;
         linearization = linearized();

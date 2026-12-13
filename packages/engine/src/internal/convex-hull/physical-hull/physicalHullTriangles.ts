@@ -153,8 +153,12 @@ export function physicalHullTriangles(
 
     // One new triangle on every horizon edge, each meeting the next at the
     // horizon vertex they share.
-    const fan: IPhysicalHullTriangle[] = [];
-    for (const [at, edge] of horizon.entries()) {
+    const horizonCount: number = horizon.length;
+    const fan: IPhysicalHullTriangle[] = new Array<IPhysicalHullTriangle>(
+      horizonCount,
+    );
+    for (let at: number = 0; at < horizonCount; ++at) {
+      const edge: IPhysicalHullHorizonEdge = horizon[at]!;
       const created: IPhysicalHullTriangle = createPhysicalHullTriangle(
         points,
         edge.from,
@@ -162,24 +166,24 @@ export function physicalHullTriangles(
         apex,
       );
       joinPhysicalHullTriangles(created, 0, edge.beyond, edge.side);
-      if (
-        horizon
-          .slice(0, at)
-          .some(
-            (earlier: IPhysicalHullHorizonEdge): boolean =>
-              earlier.from === edge.from || earlier.to === edge.to,
-          )
-      )
-        throw new Error("A hull horizon must be one closed loop");
-      fan.push(created);
+      for (let prev: number = 0; prev < at; ++prev) {
+        const earlier: IPhysicalHullHorizonEdge = horizon[prev]!;
+        if (earlier.from === edge.from || earlier.to === edge.to)
+          throw new Error("A hull horizon must be one closed loop");
+      }
+      fan[at] = created;
     }
-    for (const created of fan) {
-      const after: IPhysicalHullTriangle | undefined = fan.find(
-        (next: IPhysicalHullTriangle): boolean => next.corners[0] === created.corners[1],
-      );
-      const before: IPhysicalHullTriangle | undefined = fan.find(
-        (next: IPhysicalHullTriangle): boolean => next.corners[1] === created.corners[0],
-      );
+    for (let i: number = 0; i < horizonCount; ++i) {
+      const created: IPhysicalHullTriangle = fan[i]!;
+      const c0: number = created.corners[0]!;
+      const c1: number = created.corners[1]!;
+      let after: IPhysicalHullTriangle | undefined;
+      let before: IPhysicalHullTriangle | undefined;
+      for (let j: number = 0; j < horizonCount; ++j) {
+        const next: IPhysicalHullTriangle = fan[j]!;
+        if (after === undefined && next.corners[0] === c1) after = next;
+        if (before === undefined && next.corners[1] === c0) before = next;
+      }
       if (after === undefined || before === undefined)
         throw new Error("A hull horizon must be one closed loop");
       // The fan's triangles meet along the edges to and from the apex.

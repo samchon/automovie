@@ -104,4 +104,64 @@ describe("prepareFitDigitDescent", () => {
       assert.ok(Math.abs(a! - 12) <= 0.01);
       assert.ok(Math.abs(b! + 8) <= 0.01);
     });
+
+  test("stops on admitted without differentiating the admitted iterate and honors maxIterations", (): void => {
+    let jacobians: number = 0;
+    const fit: ReturnType<typeof prepareFitDigitDescent> = prepareFitDigitDescent(1, {
+      step: 1e-6,
+      project: (x: readonly number[]): number[] => [...x],
+      admitted: (_x: readonly number[], reading: IAutoMovieFitDigitDescent.IReading): boolean =>
+        Math.abs(reading.primary[0]!) <= 0.05,
+      read: ([x]: readonly number[]): IAutoMovieFitDigitDescent.IReading => ({
+        primary: [x!],
+        secondary: [],
+        jacobian: (): number[][] => {
+          ++jacobians;
+          return [[1]];
+        },
+      }),
+      tolerance: (): number => 0,
+    });
+    assert.deepEqual(fit([0.02]), [0.02]);
+    assert.equal(jacobians, 0, "admitted opening avoids Jacobian");
+    const solved: number[] = fit([1]);
+    assert.ok(Math.abs(solved[0]!) <= 0.05);
+    assert.equal(jacobians, 1, "admitted step skips final Jacobian");
+
+    let cappedSteps: number = 0;
+    const capped: ReturnType<typeof prepareFitDigitDescent> = prepareFitDigitDescent(1, {
+      step: 1e-6,
+      maxIterations: 2,
+      project: (x: readonly number[]): number[] => [...x],
+      read: ([x]: readonly number[]): IAutoMovieFitDigitDescent.IReading => ({
+        primary: [Math.sin(x!) - 0.9],
+        secondary: [],
+        jacobian: (): number[][] => {
+          ++cappedSteps;
+          return [[Math.cos(x!)]];
+        },
+      }),
+      tolerance: (): number => 0,
+    });
+    capped([0]);
+    assert.ok(cappedSteps <= 2, `expected at most 2 Jacobians, got ${cappedSteps}`);
+
+    let stagnatedSteps: number = 0;
+    const stagnated: ReturnType<typeof prepareFitDigitDescent> = prepareFitDigitDescent(1, {
+      step: 1e-6,
+      functionTolerance: 0.5,
+      project: (x: readonly number[]): number[] => [...x],
+      read: ([x]: readonly number[]): IAutoMovieFitDigitDescent.IReading => ({
+        primary: [Math.sqrt(1 + x! * x!)],
+        secondary: [],
+        jacobian: (): number[][] => {
+          ++stagnatedSteps;
+          return [[x! / Math.sqrt(1 + x! * x!)]];
+        },
+      }),
+      tolerance: (): number => 0,
+    });
+    stagnated([0.1]);
+    assert.equal(stagnatedSteps, 1, "functionTolerance exits when relative cost drop is small");
+  });
 });

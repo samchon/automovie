@@ -1,7 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { cross } from "../../vectors/vector3/cross";
-import { dot } from "../../vectors/vector3/dot";
 import { normalize } from "../../vectors/vector3/normalize";
 import { prepareSortedPlanarHull } from "../prepareSortedPlanarHull";
 import type { IPhysicalHullPlanarPoint as IPlanarPoint } from "./IPhysicalHullPlanarPoint";
@@ -16,10 +15,14 @@ import { comparePhysicalHullPlanarPoints } from "./comparePhysicalHullPlanarPoin
  */
 export function preparePhysicalHullLoop(
   points: readonly IAutoMovieVector3[],
-): (member: readonly boolean[], normal: IAutoMovieVector3) => number[] {
+): (
+  member: readonly boolean[],
+  normal: IAutoMovieVector3,
+  indices?: readonly number[],
+) => number[] {
   const walk: (sorted: readonly IPlanarPoint[]) => IPlanarPoint[] =
     prepareSortedPlanarHull("x", "y");
-  return (member, normal): number[] => {
+  return (member, normal, indices): number[] => {
     const seed: IAutoMovieVector3 =
       Math.abs(normal.x) <= Math.abs(normal.y) &&
       Math.abs(normal.x) <= Math.abs(normal.z)
@@ -29,16 +32,39 @@ export function preparePhysicalHullLoop(
           : { x: 0, y: 0, z: 1 };
     const u: IAutoMovieVector3 = normalize(cross(normal, seed));
     const v: IAutoMovieVector3 = cross(normal, u);
+    const ux: number = u.x;
+    const uy: number = u.y;
+    const uz: number = u.z;
+    const vx: number = v.x;
+    const vy: number = v.y;
+    const vz: number = v.z;
     const flat: IPlanarPoint[] = [];
-    points.forEach((p: IAutoMovieVector3, index: number): void => {
-      if (member[index]!)
+    if (indices !== undefined) {
+      for (let i: number = 0; i < indices.length; ++i) {
+        const index: number = indices[i]!;
+        const p: IAutoMovieVector3 = points[index]!;
         flat.push({
           index,
-          x: dot(p, u),
-          y: dot(p, v),
+          x: p.x * ux + p.y * uy + p.z * uz,
+          y: p.x * vx + p.y * vy + p.z * vz,
         });
-    });
+      }
+    } else {
+      for (let index: number = 0; index < points.length; ++index) {
+        if (member[index]!) {
+          const p: IAutoMovieVector3 = points[index]!;
+          flat.push({
+            index,
+            x: p.x * ux + p.y * uy + p.z * uz,
+            y: p.x * vx + p.y * vy + p.z * vz,
+          });
+        }
+      }
+    }
     flat.sort(comparePhysicalHullPlanarPoints);
-    return walk(flat).map((p: IPlanarPoint): number => p.index);
+    const hull: IPlanarPoint[] = walk(flat);
+    const out: number[] = new Array<number>(hull.length);
+    for (let i: number = 0; i < hull.length; ++i) out[i] = hull[i]!.index;
+    return out;
   };
 }

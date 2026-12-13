@@ -1,0 +1,67 @@
+/**
+ * Factor a symmetric positive-definite matrix plus nonnegative diagonal damping
+ * by Cholesky decomposition `L L^T` in a flat lower-triangular buffer.
+ *
+ * Follows Ceres Solver (`ceres-solver/ceres-solver@70d6efc7c7`, BSD-3-Clause,
+ * `internal/ceres/dense_normal_cholesky_solver.cc`): forming only the lower
+ * triangle requires `(1/3) n^3` operations with no row swaps or per-row copies.
+ * Returns `null` when a diagonal pivot is non-positive or falls below
+ * `1e-28` times the largest diagonal entry so the caller may fall back to
+ * partial-pivot elimination.
+ */
+export function prepareDenseCholesky(
+  rows: readonly (readonly number[])[],
+  damping: number = 0,
+  scratch?: Float64Array,
+): ((right: readonly number[]) => number[]) | null {
+  const size: number = rows.length;
+  const needed: number = size * size;
+  const lower: Float64Array =
+    scratch !== undefined && scratch.length >= needed
+      ? scratch
+      : new Float64Array(needed);
+
+  let largestDiag: number = 0;
+  for (let i: number = 0; i < size; ++i) {
+    const diag: number = rows[i]![i]! + damping;
+    if (diag > largestDiag) largestDiag = diag;
+  }
+  const threshold: number = 1e-28 * largestDiag;
+
+  for (let i: number = 0; i < size; ++i) {
+    const rowI: readonly number[] = rows[i]!;
+    const offI: number = i * size;
+    for (let j: number = 0; j < i; ++j) {
+      let sum: number = rowI[j]!;
+      const offJ: number = j * size;
+      for (let k: number = 0; k < j; ++k) sum -= lower[offI + k]! * lower[offJ + k]!;
+      lower[offI + j] = sum / lower[offJ + j]!;
+    }
+    let diag: number = rowI[i]! + damping;
+    for (let k: number = 0; k < i; ++k) {
+      const value: number = lower[offI + k]!;
+      diag -= value * value;
+    }
+    if (!(diag > threshold)) return null;
+    lower[offI + i] = Math.sqrt(diag);
+  }
+
+  return (right: readonly number[]): number[] => {
+    const solution: number[] = new Array<number>(size);
+    // Forward solve: L y = right.
+    for (let i: number = 0; i < size; ++i) {
+      let sum: number = right[i]!;
+      const offI: number = i * size;
+      for (let j: number = 0; j < i; ++j) sum -= lower[offI + j]! * solution[j]!;
+      solution[i] = sum / lower[offI + i]!;
+    }
+    // Backward solve: L^T x = y.
+    for (let i: number = size - 1; i >= 0; --i) {
+      let sum: number = solution[i]!;
+      for (let j: number = i + 1; j < size; ++j)
+        sum -= lower[j * size + i]! * solution[j]!;
+      solution[i] = sum / lower[i * size + i]!;
+    }
+    return solution;
+  };
+}

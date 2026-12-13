@@ -8,6 +8,7 @@ import type { AutoMovieEngineMotionAirborneRotation } from "../../motion/AutoMov
 import type { IAirborneOwnedInstant } from "../airborne-motion/IAirborneOwnedInstant";
 import type { IReduction as IAirborneShapeReductionReduction } from "../airborne-motion/airborne-shape-reduction/IReduction";
 import { prepareAirborneShapeReduction } from "../airborne-motion/airborne-shape-reduction/prepareAirborneShapeReduction";
+import { declareConstantAirborneFactor } from "../airborne-motion/constant-airborne-factor/declareConstantAirborneFactor";
 import type { IKnots as ITabulateAirborneShapeKnotsKnots } from "../airborne-motion/tabulate-airborne-shape-knots/IKnots";
 import { prepareAirborneOwnedInstant } from "../airborne-motion/prepareAirborneOwnedInstant";
 import { tabulateAirborneShapeKnots } from "../airborne-motion/tabulateAirborneShapeKnots";
@@ -51,6 +52,39 @@ export function airborneRotationPrepareTabulated(
   const turn: number = span.turn ?? Infinity;
   if (turn <= 0)
     throw new Error("A tabulated shape history needs a positive turn bound");
+
+  // When a declared hold covers the entire flight span, pose and factor the
+  // constant inertia once so commuting flights take the direct invariant arc.
+  if (hold !== undefined && hold.start <= start && hold.end >= end) {
+    const posed: IPosedBody = reduction.pose(shape(start));
+    if (uniformCentre !== undefined) {
+      for (let k: number = 0; k <= intervals; ++k)
+        uniformCentre(k, { ...posed.centre });
+    }
+    const raw: number[][] = reduction.tensor(posed);
+    reduction.admit(raw);
+    const matrix: number[][] = symmetricTensor((i: number): number =>
+      i === 0
+        ? raw[0]![0]!
+        : i === 1
+          ? raw[1]![1]!
+          : i === 2
+            ? raw[2]![2]!
+            : i === 3
+              ? (raw[0]![1]! + raw[1]![0]!) / 2
+              : i === 4
+                ? (raw[0]![2]! + raw[2]![0]!) / 2
+                : (raw[1]![2]! + raw[2]![1]!) / 2,
+    );
+    const factor: ReturnType<typeof preparePhysicalInertiaFactor> =
+      preparePhysicalInertiaFactor(matrix);
+    return declareConstantAirborneFactor(
+      (): IAirborneOwnedInstant =>
+        prepareAirborneOwnedInstant(matrix, { x: 0, y: 0, z: 0 }, factor),
+      factor,
+      { start, end },
+    );
+  }
 
   let held: IPosedBody | undefined;
   const { times, knots }: ITabulateAirborneShapeKnotsKnots = tabulateAirborneShapeKnots(

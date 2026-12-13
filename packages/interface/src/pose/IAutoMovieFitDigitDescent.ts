@@ -48,6 +48,30 @@ export namespace IAutoMovieFitDigitDescent {
     stopAtTolerance?: boolean;
 
     /**
+     * Optional caller admission predicate for a primary-only search, tested on
+     * the opening and each accepted reading before differentiating it. Return
+     * true to stop immediately at that accepted iterate.
+     */
+    admitted?: (x: readonly number[], reading: IReading) => boolean;
+
+    /**
+     * Optional cap on outer Levenberg-Marquardt iterations. Omit for an
+     * unbounded descent to resolution or admission.
+     *
+     * @minimum 0
+     */
+    maxIterations?: number;
+
+    /**
+     * Optional Ceres `function_tolerance` relative cost-change stop for a
+     * primary-only descent: stop when an accepted step reduces squared
+     * residual by at most `functionTolerance * previousSquared`.
+     *
+     * @minimum 0
+     */
+    functionTolerance?: number;
+
+    /**
      * The primary residual's length at which the primary counts as met, at `x`
      * with its Jacobian.
      *

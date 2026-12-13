@@ -66,11 +66,17 @@ describe("prepareJacobian", () => {
     assert.deepEqual(seen, [[1, 0.125]]);
   });
 
-  test("gives a zero column for a variable the projection pins", () => {
+  test("gives a zero column for a variable the projection pins without probing it", () => {
+    let probes: number = 0;
     const pinned = (x: readonly number[]): number[] => [1, x[1]!];
-    close(prepareJacobian(2, pinned, 0.1)(residual, [1, 0.5]), [
+    const counted = (x: readonly number[]): number[] => {
+      ++probes;
+      return residual(x);
+    };
+    close(prepareJacobian(2, pinned, 0.1)(counted, [1, 0.5]), [
       [0, -1],
       [0, 2],
     ]);
+    assert.equal(probes, 2);
   });
 });

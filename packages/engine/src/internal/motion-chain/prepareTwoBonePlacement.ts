@@ -12,6 +12,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionTwoBone } from "../../motion/AutoMovieEngineMotionTwoBone";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
+import { axisAngle } from "../rotation/quaternion/axisAngle";
 import { ROUNDING } from "./prepare-two-bone-placement/ROUNDING";
 import { lengthRefusal } from "./prepare-two-bone-placement/lengthRefusal";
 import { weighted } from "./prepare-two-bone-placement/weighted";
@@ -169,7 +170,7 @@ export function prepareTwoBonePlacement(
       }
       if (swivel !== 0)
         root = AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.prepareAxisAngle(axis)(swivel),
+          axisAngle(axis, swivel),
           aim,
         );
     }
